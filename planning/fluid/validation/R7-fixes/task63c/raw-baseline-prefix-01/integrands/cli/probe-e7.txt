@@ -1,0 +1,34 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/integrands/probes/e7.fe Line 11:
+SYNTAX ERROR 1106: Illegal token 'e7'.
+  Input line so far: 
+e7:
+
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/integrands/probes/e7.fe Line 23:
+WARNING 1139: Inconsistent number of components in edge 1 constraint 1 content or energy integrands.
+
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/integrands/probes/e7.fe Line 24:
+WARNING 1139: Inconsistent number of components in edge 2 constraint 1 content or energy integrands.
+
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/integrands/probes/e7.fe Line 25:
+WARNING 1139: Inconsistent number of components in edge 3 constraint 1 content or energy integrands.
+
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/integrands/probes/e7.fe Line 26:
+WARNING 1139: Inconsistent number of components in edge 4 constraint 1 content or energy integrands.
+
+
+NOTE: There were warning messages. To review, do "print warning_messages"
+ERROR 1325: Invalid datafile.  Surface may not be in a consistent state.
+
+Enter new datafile name (none to continue, q to quit): Cannot open datafile list.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile g.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
+Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

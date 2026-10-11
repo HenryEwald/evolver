@@ -1,0 +1,9 @@
+{
+    "requestedScale":  1,
+    "expectedDpr":  1.5,
+    "originalPrefixEnd":  "display-backend",
+    "retry":  0,
+    "runnerSerialException":  "shell",
+    "parallel":  4,
+    "count":  48
+}

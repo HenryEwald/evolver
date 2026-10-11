@@ -1,0 +1,2 @@
+﻿design-interaction PASS 76/76 9s exit=0
+TOTAL 1 routes, 0 FAIL, 9s, parallel 1, evidence build-21-gui/design-interaction-first (not committed)

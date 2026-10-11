@@ -1,0 +1,22 @@
+[
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "EF458A379A4B588FD6042A3BCC7D0B9631352745600AE933A7FAEC4C851B16BB",
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\gui\\bin\\Qt6Gui.dll"
+    },
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "EF458A379A4B588FD6042A3BCC7D0B9631352745600AE933A7FAEC4C851B16BB",
+        "Path":  "C:\\Qt\\6.8.3\\mingw_64\\bin\\Qt6Gui.dll"
+    },
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "9076B021A060DC8C0AE5A50F3DBF9C23018D7729FE102F7A75ADBDF863FA2D0D",
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\gui\\bin\\Qt6Widgets.dll"
+    },
+    {
+        "Algorithm":  "SHA256",
+        "Hash":  "9076B021A060DC8C0AE5A50F3DBF9C23018D7729FE102F7A75ADBDF863FA2D0D",
+        "Path":  "C:\\Qt\\6.8.3\\mingw_64\\bin\\Qt6Widgets.dll"
+    }
+]

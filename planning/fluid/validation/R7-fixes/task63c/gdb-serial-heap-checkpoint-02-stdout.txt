@@ -1,0 +1,347 @@
+Breakpoint 1 at 0x1408a664b
+Breakpoint 2 at 0x140025470 (2 locations)
+Breakpoint 3 at 0x140d4b760
+[New Thread 35420.0x8cd8]
+[New Thread 35420.0x9204]
+[New Thread 35420.0x5d50]
+[New Thread 35420.0x954c]
+[New Thread 35420.0x9248]
+[New Thread 35420.0x72e8]
+[New Thread 35420.0x4634]
+[Thread 35420.0x4634 exited with code 0]
+[New Thread 35420.0x4fc0]
+[New Thread 35420.0x2f1c]
+[New Thread 35420.0x9360]
+[New Thread 35420.0x884c]
+[New Thread 35420.0x8568]
+[New Thread 35420.0x9658]
+[Thread 35420.0x884c exited with code 0]
+[Thread 35420.0x8568 exited with code 0]
+[Thread 35420.0x9658 exited with code 0]
+[New Thread 35420.0x95f8]
+[New Thread 35420.0x9628]
+[New Thread 35420.0x15fc]
+[New Thread 35420.0x8d48]
+[Thread 35420.0x8d48 exited with code 0]
+[New Thread 35420.0x8bac]
+[New Thread 35420.0x5bdc]
+[New Thread 35420.0x8f78]
+[New Thread 35420.0x5d34]
+[New Thread 35420.0x9238]
+[New Thread 35420.0x7734]
+[New Thread 35420.0x1028]
+[New Thread 35420.0x8e2c]
+[New Thread 35420.0x9918]
+CHECKPOINT verifyDisplayEntry entry rcx=0x4b7b1fdf50
+#0  0x00007ff7819b664b in verifyDisplayEntry(Shell&, Engine&, QString const&, QString const&) ()
+#1  0x00007ff7811140e5 in QtPrivate::QCallableObject<qMain(int, char**)::{lambda()#86}, QtPrivate::List<>, void>::impl(int, QtPrivate::QSlotObjectBase*, QObject*, void**, bool*) ()
+#2  0x00007ff90476bfae in z_adler32_combine () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff904475f04 in QSignalMapper::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff90445f7d9 in QObject::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#7  0x00007ff9045d9307 in QEventDispatcherWin32Private::sendTimerEvent(int) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff9045da78b in QEventDispatcherWin32::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES verifyDisplayEntry entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE verifyDisplayEntry entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE verifyDisplayEntry entry kind=CRT heap=0x213d7150000 valid=1
+[New Thread 35420.0x88cc]
+CHECKPOINT verifyDisplayEntry return rcx=0x0
+#0  0x00007ff7811140e5 in QtPrivate::QCallableObject<qMain(int, char**)::{lambda()#86}, QtPrivate::List<>, void>::impl(int, QtPrivate::QSlotObjectBase*, QObject*, void**, bool*) ()
+#1  0x00007ff90476bfae in z_adler32_combine () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff904475f04 in QSignalMapper::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff90445f7d9 in QObject::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff9045d9307 in QEventDispatcherWin32Private::sendTimerEvent(int) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#7  0x00007ff9045da78b in QEventDispatcherWin32::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+HEAP_IDENTITIES verifyDisplayEntry return process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE verifyDisplayEntry return kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE verifyDisplayEntry return kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT Shell destructor entry rcx=0x4b7b1fdf50
+#0  0x00007ff781135470 in Shell::~Shell() ()
+#1  0x00007ff781118601 in qMain(int, char**) ()
+#2  0x00007ff781e5eb36 in qtEntryPoint () at C:/Users/qt/work/qt/qtbase/src/entrypoint/qtentrypoint_win.cpp:45
+#3  0x00007ff7811112ef in __tmainCRTStartup ()
+#4  0x00007ff7811113e6 in WinMainCRTStartup ()
+HEAP_IDENTITIES Shell destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE Shell destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE Shell destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fc685be0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9d8ee55 in QDockWidget::~QDockWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fc685be0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fc98ed20
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fc98ed20
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fda4cc20
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fda4cc20
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fda83ab0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fda83ab0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdbf9110
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdbf9110
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdd37e00
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdd37e00
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdd73d30
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdd73d30
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdfdede0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213fdfdede0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213dadcdf50
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff8f9d8ee55 in QDockWidget::~QDockWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff781118601 in qMain(int, char**) ()
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x213dadcdf50
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff8f9d8ee55 in QDockWidget::~QDockWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_IDENTITIES QPlainTextEdit destructor entry process=0x213d6ea0000 crt=0x213d7150000
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=process heap=0x213d6ea0000 valid=1
+HEAP_VALIDATE QPlainTextEdit destructor entry kind=CRT heap=0x213d7150000 valid=1
+[Thread 35420.0x7734 exited with code 0]
+[Thread 35420.0x9238 exited with code 0]
+[Thread 35420.0x8f78 exited with code 0]
+[Thread 35420.0x1028 exited with code 0]
+[Thread 35420.0x5bdc exited with code 0]
+[Thread 35420.0x88cc exited with code 0]
+[Thread 35420.0x8e2c exited with code 0]
+[Thread 35420.0x5d34 exited with code 0]
+[Thread 35420.0x5d50 exited with code 0]
+[Thread 35420.0x8cd8 exited with code 0]
+[Thread 35420.0x954c exited with code 0]
+[Thread 35420.0x72e8 exited with code 0]
+[Thread 35420.0x9248 exited with code 0]
+[Thread 35420.0x2f1c exited with code 0]
+[Thread 35420.0x9204 exited with code 0]
+[Thread 35420.0x4fc0 exited with code 0]
+[Thread 35420.0x9628 exited with code 0]
+[Thread 35420.0x9360 exited with code 0]
+[Thread 35420.0x8bac exited with code 0]
+[Thread 35420.0x9918 exited with code 0]
+[Thread 35420.0x15fc exited with code 0]
+[Thread 35420.0x95f8 exited with code 0]
+[Inferior 1 (process 35420) exited normally]

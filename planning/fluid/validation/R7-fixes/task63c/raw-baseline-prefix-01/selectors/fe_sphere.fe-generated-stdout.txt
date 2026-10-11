@@ -1,0 +1,65 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: gogo := {  // @author 36b28a56-c5de-4a0f-b6cf-e76f2d47b33f
+more>   g 5;  // @author 50acb3f6-dbfe-43b4-ab50-7fb54480660a
+more>   r;  // @author 4bb52aa7-b2bf-4096-b89d-5f4cd2d1b234
+more>   g 5;  // @author 5e89e090-3ba9-439c-b379-c596daeb3992
+more>   r;  // @author d242c07f-5ee0-4253-841b-cdf460ba362a
+more>   g 5;  // @author 8bfb7b63-36ae-434c-955a-8ba0e21dcb3a
+more>   r;  // @author 0a3fb607-9728-46e0-8610-d20aa35c8d93
+more>   g 10;  // @author 0082f33b-96be-4531-a338-c1236594ccfa
+more>   conj_grad;  // @author 898a440b-a896-456b-a27a-c5eae658b837
+more>   g 20;  // @author fa8c5586-9e9c-4557-9173-fb8e363392cd
+more> }  // @author 36b28a56-c5de-4a0f-b6cf-e76f2d47b33f
+Enter command: 
+Enter command: section := {  // @author 6ca3ec9a-dd18-4f36-9f4e-392191f8a98c
+more>   thisv := 3;  // @author 78338fc3-72b5-4901-bda5-03d92812948e
+more>   nextv := thisv;  // @author 745d34de-3490-4e42-a96c-8ef9128ae220
+more>   do {  // @author 7f2ea3f5-8c86-467b-ab20-14aa39636a3d
+more>     printf "%9.6f %9.6f %9.6f\n", vertex[thisv].x, vertex[thisv].y, vertex[thisv].z;  // @author 7d08b2ad-4b82-4606-a666-0051b3c32204
+more>     foreach vertex[thisv].edge ee do {  // @author 19d5e0d4-da0c-4c4c-90d0-18ac4b64e1cf
+more>       if ee.x > 10*abs(ee.y) then {  // @author 9d31f473-59d4-4197-8649-b08b159cd06c
+more>         nextv := ee.vertex[2].id;  // @author 74df620f-046d-4e9d-9f30-1c412e69eb8d
+more>         break;  // @author 93d43ecd-e635-48d5-86c7-dcc506df1763
+more>       };  // @author 9d31f473-59d4-4197-8649-b08b159cd06c
+more>     };  // @author 19d5e0d4-da0c-4c4c-90d0-18ac4b64e1cf
+more>     if nextv == thisv then {  // @author c7127efe-0543-4f88-a50f-3f82ea68be34
+more>       break;  // @author 6e2d0c71-ce7f-480b-889f-65078d8855a3
+more>     };  // @author c7127efe-0543-4f88-a50f-3f82ea68be34
+more>     thisv := nextv;  // @author 4968e2b0-e119-4b0c-b799-169be93040c7
+more>   } while 1;  // @author 7f2ea3f5-8c86-467b-ab20-14aa39636a3d
+more> }  // @author 6ca3ec9a-dd18-4f36-9f4e-392191f8a98c
+Enter command: 
+Enter command: 21v-listing
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  r ; 
+  g 5; 
+  r ; 
+  g 10; 
+  conj_grad ON ; 
+  g 20
+}
+
+Enter command: { thisv := 3; 
+  nextv := thisv; 
+  do 
+    { printf "%9.6f %9.6f %9.6f\n" 
+      ,vertex[thisv].x, vertex[thisv].y, vertex[thisv].z; 
+      foreach vertex[thisv].edges ee  do 
+        { if ( ee.x > 10*abs(ee.y) ) then 
+            { nextv := ee.vertex[2].id; 
+              break 
+            }
+        }; 
+      if ( nextv == thisv ) then 
+        { break 
+        }; 
+      thisv := nextv
+    }
+   while (1) 
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

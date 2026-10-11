@@ -1,0 +1,12 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: V21T2 4 6 END
+Enter command:   5. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  4. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  3. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.0104141
+Enter command: V21T2G 5.1124931277273973 END
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/view-transforms/direct-canonical.dmp.
+Enter command: Enter new datafile name (none to continue, q to quit): 

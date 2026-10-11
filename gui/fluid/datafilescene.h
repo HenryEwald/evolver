@@ -32,6 +32,7 @@ struct GeneratedText {
     QByteArray text;
     double l0 = 0;
     QStringList errors;
+    QStringList warnings;
 };
 class GeneratedCache {
 public:

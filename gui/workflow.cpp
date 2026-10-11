@@ -12,6 +12,8 @@
 #include "install.h"
 #include "programs.h"
 #include "theme.h"
+#include "fluid/datafiledoc.h"
+#include "fluid/datafilescene.h"
 #include <QProgressBar>
 #include <QAction>
 #include <QDateTime>
@@ -307,6 +309,22 @@ void Shell::noteModelLoaded(const QString &path,int record)
         fileKind(loadedModelPath)==FileKind::Snapshot?ModelOrigin::Snapshot:ModelOrigin::Datafile;
     QFile file(loadedModelPath);
     modelLoadBytes=!loadedModelPath.isEmpty() && file.open(QIODevice::ReadOnly)?file.readAll():QByteArray();
+    // A design saved while Generate failed holds the design block alone, so
+    // the engine loads an empty surface. Say why nothing is drawn.
+    if(viewport) viewport->emptyModelNote.clear();
+    if(modelOrigin==ModelOrigin::Datafile && fileKind(loadedModelPath)==FileKind::DatafileWithDesign &&
+       !modelLoadBytes.startsWith("// >>> design ") && !modelLoadBytes.contains("\n// >>> design ")) {
+        QString why;
+        if(const auto embedded=Fluid::readDesignFile(modelLoadBytes).design) {
+            const auto errors=Fluid::generatedTextFor(*embedded).errors;
+            if(!errors.isEmpty())why=": "+errors.mid(0,3).join("; ");
+        }
+        const auto note=QFileInfo(loadedModelPath).fileName()+" holds a fluid design but no generated model"+
+            (why.isEmpty()?QString("; open it in Design and Generate to see why"):" because Generate refused it"+why);
+        if(transcript) transcript->appendPlainText("["+note+"]");
+        if(viewport) viewport->emptyModelNote=note;
+        statusBar()->showMessage(note);
+    }
 }
 
 bool Shell::saveSnapshot(const QString &path)

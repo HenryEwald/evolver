@@ -3406,3 +3406,32 @@ Boundary "(experimental)" everywhere, and Level-set and Auto
 wall adds a Study warning that names the failed gate. Template 13 keeps
 Level-set and says it is not validated. Exact and Level-set on analytic walls
 (gate 2.2e-10) remain the validated representations.
+
+## D-179 - Visible sketches, direct planar support picks and dimension handles (2026-10-11)
+
+After R7 approval, the user requested three interaction additions and confirmed
+that surface support means planar faces of solids. Create Sketch now accepts
+a direct click on a design solid's planar face; solid faces take priority over
+origin-plane guides. Face-only picking is available from the chooser. Curved
+faces retain the existing planar-support refusal. Face feature/index references
+remain the existing document representation and follow support geometry edits.
+
+Finished, visible sketches retain their 2D curves projected on their assigned
+plane in the 3D viewport. Construction curves stay dashed. The curves are a
+GUI-owned annotation layer, with sketch/entity pick identities and Fit bounds;
+they add no physical surfaces. Browser visibility applies to them. The active
+controller draws its sketch once, and engine snapshots remain untouched.
+
+Extrude distance, Revolve portion and primitive dimensions gain command-preview
+arrowheads. A drag edits the matching dialog field from the press value in
+document units, accounting for feature rotations and symmetric extrusion.
+Angular drags unwrap across the circle and keep the valid sweep interval.
+End-on extrusion views retain a screen arrow using the local camera scale.
+These gestures share CommandSession and Shell::previewDesign: OK commits one
+applyDesignEdit, Cancel restores the document. Existing Move/Rotate gestures
+retain their route. No engine, solver, protocol or document-schema change.
+
+The new real-window route is `design-interaction`; affected Design/sketch
+routes and units are required again. Evidence and the updated package are
+recorded under `planning/gui/validation/design-interaction/`. These additions
+do not claim the pending final R7 branch/release check has passed.

@@ -1,0 +1,208 @@
+{
+    "camera": {
+        "dimension": 4,
+        "preview_uncommitted": false,
+        "source": "engine view_matrix at the current published owner state",
+        "view": [
+            "2",
+            "0",
+            "0",
+            "-1",
+            "0",
+            "2",
+            "0",
+            "-1",
+            "0",
+            "0",
+            "2",
+            "-1",
+            "0",
+            "0",
+            "0",
+            "1"
+        ]
+    },
+    "documents": [
+        {
+            "kind": ".cmd",
+            "modified": false,
+            "path": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/edited.cmd"
+        }
+    ],
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1",
+            "-i"
+        ],
+        "real_kind": "double",
+        "screen_graphics": false,
+        "state_generation": "1",
+        "state_revision": "15",
+        "thread_count": "1",
+        "threads": true,
+        "working_directory": "C:/Users/Henry/Documents/evolver"
+    },
+    "files": {
+        "last_export": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/view A restored.eps",
+        "last_export_format": "postscript",
+        "last_image": "",
+        "last_script": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/replay.cmd",
+        "last_snapshot": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/surface.dmp",
+        "last_source_save": ""
+    },
+    "history": [
+        {
+            "command": "go 5",
+            "origin": "Files gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "postscript \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/view A.eps\"",
+            "origin": "Export postscript",
+            "outcome": "ok"
+        },
+        {
+            "command": "ooglfile \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/oogl base\"",
+            "origin": "Export oogl",
+            "outcome": "ok"
+        },
+        {
+            "command": "binary_off_file \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/movie.boff\"",
+            "origin": "Export binary_off",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Export off",
+            "outcome": "sent"
+        },
+        {
+            "command": "6",
+            "origin": "Export off",
+            "outcome": "sent"
+        },
+        {
+            "command": "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-baseline-prefix-01\\files\\files work\\mesh.off",
+            "origin": "Export off",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Export triangle",
+            "outcome": "sent"
+        },
+        {
+            "command": "4",
+            "origin": "Export triangle",
+            "outcome": "sent"
+        },
+        {
+            "command": "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-baseline-prefix-01\\files\\files work\\tri file.tri",
+            "origin": "Export triangle",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Export softimage",
+            "outcome": "sent"
+        },
+        {
+            "command": "5",
+            "origin": "Export softimage",
+            "outcome": "sent"
+        },
+        {
+            "command": "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-baseline-prefix-01\\files\\files work\\s",
+            "origin": "Export softimage",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Files gate",
+            "outcome": "sent"
+        },
+        {
+            "command": "0",
+            "origin": "Files gate (menu cancel)",
+            "outcome": "ok"
+        },
+        {
+            "command": "dump \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/surface.dmp\"",
+            "origin": "Save snapshot",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.86602540378443893; view_matrix[1][2] := -1.5; view_matrix[1][3] := 0.99999999999999989; view_matrix[1][4] := -0.18301270189221941; view_matrix[2][1] := 1.7320508075688772; view_matrix[2][2] := 1.0000000000000002; view_matrix[2][3] := 0; view_matrix[2][4] := -1.3660254037844388; view_matrix[3][1] := -0.5; view_matrix[3][2] := 0.86602540378443849; view_matrix[3][3] := 1.7320508075688774; view_matrix[3][4] := -1.049038105676658; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "postscript \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/view B.eps\"",
+            "origin": "Export postscript",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "postscript \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/files/files work/view A restored.eps\"",
+            "origin": "Export postscript",
+            "outcome": "ok"
+        }
+    ],
+    "kind": "evolver-gui-workspace",
+    "layout": "AAAA/wAAAAD9AAAAAwAAAAAAAADmAAADp/wCAAAAAfwAAABAAAADpwAAAGUA////+gAAAAACAAAAB/sAAAAKAG0AbwBkAGUAbAEAAAAA/////wAAAGUA////+wAAAAwAYQB1AHQAaABvAHIAAAAAAP////8AAAU2AP////sAAAAWAGUAeABwAHIAZQBzAHMAaQBvAG4AcwAAAAAA/////wAAArcA////+wAAABgAZABlAGMAbABhAHIAYQB0AGkAbwBuAHMAAAAAAP////8AAABlAP////sAAAAUAHEAdQBhAG4AdABpAHQAaQBlAHMAAAAAAP////8AAABlAP////sAAAAaAG0AbwBkAGUAbABTAGUAdAB0AGkAbgBnAHMAAAAAAP////8AAABlAP////sAAAAOAHAAcgBvAGcAcgBhAG0AAAAAAP////8AAABlAP///wAAAAEAAAGBAAADp/wCAAAAAvwAAABAAAAB9gAAAfYBAAAX+gAAAAACAAAACfsAAAASAGkAbgBzAHAAZQBjAHQAbwByAQAAAAD/////AAAAjQD////7AAAAEgBlAHYAbwBsAHUAdABpAG8AbgEAAAAA/////wAAAGUA////+wAAAAgAbQBlAHMAaAEAAAAA/////wAAAGUA////+wAAABQAbQBvAGQAZQBsAFAAYQBuAGUAbAEAAAAA/////wAAAGUA////+wAAACAAYQBkAHYAYQBuAGMAZQBkAEEAbgBhAGwAeQBzAGkAcwEAAAAA/////wAAAGUA////+wAAABgAZABpAHMAcABsAGEAeQBQAGEAbgBlAGwBAAAAAP////8AAABlAP////sAAAAMAHMAbwB1AHIAYwBlAQAAAAD/////AAAB3gD////7AAAACgBmAGkAbABlAHMBAAAAAP////8AAABlAP////sAAAAWAGMAaABlAGMAawBwAG8AaQBuAHQAcwEAAAAA/////wAAAGUA////+wAAABIAcwBlAGwAZQBjAHQAaQBvAG4BAAACPAAAAasAAAGrAP///wAAAAMAAAUAAAAAw/wBAAAAAfwAAAAAAAAFAAAAAIEA////+gAAAAABAAAAAvsAAAAOAGMAbwBuAHMAbwBsAGUBAAAAAP////8AAABpAP////sAAAAOAGgAaQBzAHQAbwByAHkBAAAAAP////8AAABaAP///wAAAo0AAAOnAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAIAAAASAHcAbwByAGsAcwBwAGEAYwBlAQAAAAD/////AAAAAAAAAAAAAAAQAHcAbwByAGsAZgBsAG8AdwEAAAFZ/////wAAAAAAAAAA",
+    "model": {
+        "counts": {
+            "bodies": "1",
+            "boundaries": "0",
+            "constraints": "0",
+            "edges": "36",
+            "facetedges": "72",
+            "facets": "24",
+            "parameters": "1",
+            "quantities": "0",
+            "vertices": "14"
+        },
+        "path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "present": true,
+        "total_energy": "5.1124931277273973"
+    },
+    "presentation": {
+        "animate": true,
+        "cube": true,
+        "edge_classes": false,
+        "gradient": true,
+        "grid": false,
+        "home": null,
+        "lighting": "studio",
+        "orientation_tint": false,
+        "perspective": false,
+        "preset": "evolver",
+        "section_plane": 0,
+        "shrink": 0,
+        "style": "engine",
+        "triad": true,
+        "vertex_markers": false,
+        "views": [
+        ],
+        "xray": false
+    },
+    "recent_models": [
+        "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/constraint-drop.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/catenoid.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/tank-levelset.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/tank-boundary.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-templates/14-catenoid-film.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-templates/13-spline-tank.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-templates/12-double-bubble.generated.fe"
+    ],
+    "saved_utc": "2026-10-10T23:07:14Z",
+    "workspace_version": 1
+}

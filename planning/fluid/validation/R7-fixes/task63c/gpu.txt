@@ -1,0 +1,11 @@
+
+
+Name          : NVIDIA GeForce RTX 4080 SUPER
+DriverVersion : 32.0.15.9186
+
+Name          : AMD Radeon(TM) Graphics
+DriverVersion : 32.0.21036.18
+
+
+
+

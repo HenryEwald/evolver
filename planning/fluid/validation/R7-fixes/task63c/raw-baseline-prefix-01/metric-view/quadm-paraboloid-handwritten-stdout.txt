@@ -1,0 +1,70 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := {  r; g 12; U; r; g 12; r; g 12; r; g 20; }
+Enter command: 21u load 1.2807675155331761
+Enter command: Vertices: 9  Edges: 16  Facets: 8  Bodies: 0  Facetedges: 24
+Element memory: 5464
+Total data memory: 275884 bytes.
+ 12. area:  1.09613531587311 energy:  1.09613531587311  scale: 0.107807
+ 11. area:  1.09331336782583 energy:  1.09331336782583  scale: 0.0681697
+ 10. area:  1.09216702257222 energy:  1.09216702257222  scale: 1.00000
+  9. area:  1.09192449189835 energy:  1.09192449189835  scale: 0.574214
+  8. area:  1.09171670683257 energy:  1.09171670683257  scale: 0.0777781
+  7. area:  1.09155371109364 energy:  1.09155371109364  scale: 0.525191
+  6. area:  1.09141244937469 energy:  1.09141244937469  scale: 0.0805667
+  5. area:  1.09129860910169 energy:  1.09129860910169  scale: 0.486594
+  4. area:  1.09119905764994 energy:  1.09119905764994  scale: 0.0829923
+  3. area:  1.09111670676668 energy:  1.09111670676668  scale: 0.458371
+  2. area:  1.09104435493987 energy:  1.09104435493987  scale: 0.0850863
+  1. area:  1.09098330017572 energy:  1.09098330017572  scale: 0.437723
+Enter command: 21u evolved 1.0909833001757194
+Enter command: // datafilename: C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/metric-view/quadm-paraboloid-handwritten.fe
+// Total energy: 1.09098330017572
+SOAPFILM
+
+LINEAR
+
+SCALE: 0.437722672100069
+
+
+TOTAL_TIME 3.98449
+
+INTEGRAL_ORDER_1D: 13
+
+INTEGRAL_ORDER_2D: 7
+
+CONSTRAINT_TOLERANCE: 1e-12
+
+METRIC
+ 1 + 4*(x)^2 4*x*y 2*x
+ 4*x*y 1 + 4*(y)^2 2*y
+ 2*x 2*y 1
+
+VIEW_MATRIX 
+ 1.000000000000000   0.000000000000000   0.000000000000000  -0.500000000000000  
+ 0.000000000000000   1.000000000000000   0.000000000000000  -0.500000000000000  
+ 0.000000000000000   0.000000000000000   1.000000000000000   1.000000000000000  
+ 0.000000000000000   0.000000000000000   0.000000000000000   1.000000000000000  
+clip_coeff = {{ 1.00000, 0.00000, 0.00000, 0.00000}}
+
+slice_coeff = { 1.00000, 0.00000, 0.00000, 0.50000}
+
+
+CONSTRAINT 1  
+FUNCTION:  x
+
+CONSTRAINT 2  
+FUNCTION:  x = 1
+
+CONSTRAINT 3  
+FUNCTION:  y
+
+CONSTRAINT 4  
+FUNCTION:  y = 1
+
+CONSTRAINT 5  
+FUNCTION:  (x)^2 + (y)^2 + z
+Enter command: Enter new datafile name (none to continue, q to quit): 

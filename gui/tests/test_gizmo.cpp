@@ -19,4 +19,10 @@ UNIT_SUITE(designGizmo) {
     const auto pick=pickDesign(scene,close,{400,400},{200,200});
     u.check(pick.hit&&pick.feature==b.id&&pick.face==1,"nearest design face picked");
     u.check(!pickDesign(scene,close,{400,400},{10,10}).hit,"pick miss");
+    DesignEdge annotation{{-.0003f, -.0003f, .001f, .0003f, -.0003f, .001f}, "sketch", 7};
+    scene.sketchEdges.append(annotation);
+    const auto curve = pickDesign(scene, close, {400, 400}, {200, 231});
+    u.check(curve.hit && curve.feature == "sketch" && curve.face == 7, "visible sketch layer owns a click within the curve's pixel radius");
+    const auto faceOnly = pickDesign(scene, close, {400, 400}, {200, 231}, true);
+    u.check(faceOnly.hit && faceOnly.feature == b.id && faceOnly.face == 1, "face support and placement ignore the sketch annotation layer");
 }

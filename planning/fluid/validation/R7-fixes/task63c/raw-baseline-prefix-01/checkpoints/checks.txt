@@ -1,0 +1,130 @@
+PASS real window is exposed
+PASS the Checkpoints panel is integrated in the dockable shell
+note checkpoint store C:\Users\Henry\Documents\evolver\build-21-gui\r7-task63c-baseline-prefix-01\checkpoints\store
+PASS engine is ready with a real model
+PASS the engine is put at one of its own prompts
+PASS a checkpoint is refused while the engine is waiting for a prompt answer
+PASS the refusal names the prompt: the engine is waiting for an answer to its own prompt
+PASS the console answers the engine's menu and the session returns to ready
+PASS the refused checkpoint wrote nothing into the store
+PASS ten iterations run through the shared registry
+PASS the mesh refines through the shared registry
+PASS ten more iterations run on the refined mesh
+note evolved+refined energy 4.9046537626615123
+note evolved+refined counts 1 0 0 144 288 96 1 0 50
+PASS a labelled checkpoint is created from validated state
+PASS the store holds exactly one checkpoint and it validates
+note checkpoint dump C:\Users\Henry\Documents\evolver\build-21-gui\r7-task63c-baseline-prefix-01\checkpoints\store\cp-20261010-230716636-evolved-and-refined.dmp
+note checkpoint sha256 f9cd6e5be5df04630563f408ee0157d88ad76c1ec3b82f235e13be322e0b63c4
+PASS the checkpoint carries its label
+PASS the checkpoint's data file identifies itself as an engine dump
+PASS the manifest records the engine's own published energy, digit for digit
+PASS the manifest records the engine's own published element counts
+PASS the manifest records the build settings the numbers depend on
+PASS the manifest carries the list of what a restore does not put back
+PASS the surface is evolved further, away from the checkpoint
+note energy after moving on 4.9021109307453123
+PASS the surface really is at a different energy now
+PASS the checkpoint restores through the engine's ordinary load route
+PASS the engine loaded a model from the checkpoint
+PASS every element count comes back identical to the manifest's
+note restore relative energy difference 1.09e-15
+note restored energy 4.9046537626615176
+PASS the restore is within the documented dump/reload fidelity of 1e-12 relative
+PASS the reported restored energy is the engine's own published value
+PASS the engine's published counts after the restore are the checkpointed ones
+PASS the measured relative difference is within the bound
+note restore fidelity bound asserted 1e-12; measured 1.09e-15
+PASS a copy of the checkpoint is made for the truncation case
+PASS the copy's dump is truncated
+PASS a truncated dump: the manifest does not validate
+PASS a truncated dump: the reason names what is wrong ("the dump is 6566 bytes and the manifest recorded 13133: it is truncated or was replaced")
+PASS a truncated dump: the restore is refused
+PASS a truncated dump: the refused restore moved no engine state
+PASS a copy of the checkpoint is made for the corrupted-byte case
+PASS one byte of the copy's dump is changed, and its size is not
+PASS the corrupted dump is still exactly the recorded size
+PASS a dump whose bytes changed but whose size did not: the manifest does not validate
+PASS a dump whose bytes changed but whose size did not: the reason names what is wrong ("the dump's SHA-256 does not match the manifest: the checkpoint is corrupt")
+PASS a dump whose bytes changed but whose size did not: the restore is refused
+PASS a dump whose bytes changed but whose size did not: the refused restore moved no engine state
+PASS a copy of the checkpoint is made for the missing-dump case
+PASS the copy's dump is removed
+PASS a checkpoint whose dump is gone: the manifest does not validate
+PASS a checkpoint whose dump is gone: the reason names what is wrong ("the checkpoint's dump missing.dmp is missing")
+PASS a checkpoint whose dump is gone: the restore is refused
+PASS a checkpoint whose dump is gone: the refused restore moved no engine state
+PASS a copy of the checkpoint is made for the unreadable-manifest case
+PASS the copy's manifest is damaged
+PASS a manifest that is not JSON: the manifest does not validate
+PASS a manifest that is not JSON: the reason names what is wrong ("the manifest is not valid JSON (unterminated object)")
+PASS a manifest that is not JSON: the restore is refused
+PASS a manifest that is not JSON: the refused restore moved no engine state
+PASS a copy of the checkpoint is made for the unknown-version case
+PASS a manifest from a future version: the manifest does not validate
+PASS a manifest from a future version: the reason names what is wrong ("checkpoint version 99 is not one this build reads")
+PASS a manifest from a future version: the restore is refused
+PASS a manifest from a future version: the refused restore moved no engine state
+PASS a copy of the checkpoint is made for the wrong-kind case
+PASS a workspace is written to stand in for a dump
+PASS the checkpoint's data file is replaced by it
+PASS a data file whose size and hash agree but which is not a dump: the manifest does not validate
+PASS a data file whose size and hash agree but which is not a dump: the reason names what is wrong ("the checkpoint's data file is a GUI workspace, not an engine dump")
+PASS a data file whose size and hash agree but which is not a dump: the restore is refused
+PASS a data file whose size and hash agree but which is not a dump: the refused restore moved no engine state
+PASS a damaged checkpoint is placed in the live store
+PASS and its dump is truncated there
+PASS the panel lists the damaged checkpoint as REJECTED with its reason
+PASS the damaged checkpoint is removed from the live store again
+PASS the session writes a file outside the checkpoint store
+PASS that file exists before the restore
+PASS the checkpoint is restored again
+PASS the file the session wrote is still there: a restore reverses no file write
+PASS the restore says in words that it reverses nothing outside the surface
+PASS nothing in the session transcript calls a restore an Undo
+PASS the panel lists the file, random-stream and optimizer limits as unrestored
+PASS the engine answers `print random` after the restore
+PASS the same checkpoint is restored once more
+PASS the engine answers `print random` after that restore
+note random after first restore 0.973821102381653, after second 0.886940507336422
+PASS the random stream is NOT put back by a restore, exactly as the panel says
+PASS the model changes with autosave off
+PASS autosave off writes nothing at all
+note autosaves kept 2 of a bound of 2
+PASS autosave wrote checkpoints while the model was changing
+PASS autosave is bounded: never more than the configured number is kept
+PASS every kept autosave validates like a manual checkpoint
+PASS rotation removes only autosaves: the labelled checkpoint survives
+PASS each dump in the store belongs to exactly one manifest
+PASS the plain CLI executable is available: C:/Users/Henry/Documents/evolver/build-native/bin/evolver.exe
+note CLI exit code 0, stderr 
+PASS the CLI process finished
+PASS the plain CLI loaded the checkpoint's dump and printed its energy
+note CLI energy from the checkpoint 4.9046537626615176
+note CLI vs checkpoint relative difference 1.09e-15
+PASS the plain CLI reproduces the checkpointed energy within 1e-12 relative
+PASS a checkpoint is taken before the engine is killed
+PASS that checkpoint validates
+PASS the surface moves on from it
+PASS the live surface is no longer the checkpointed one
+PASS the real engine process is forcibly terminated
+PASS the crash is seen and the window stays usable
+PASS the crash offers recovery choices rather than restoring by itself
+PASS the offer says plainly that nothing has been restored
+PASS and that restarting does not undo what the session wrote
+PASS the recovery choices are visible in the panel
+PASS the recovery record is on disk
+PASS the crashed session's record is still marked unclean
+PASS the record names the newest valid checkpoint of that session
+PASS the recovery choice to restore is present
+PASS a fresh isolated engine reaches a ready boundary after the crash
+PASS the crash-recovery restore finishes at that engine's boundary
+PASS the pre-crash checkpoint restores into the new engine within fidelity
+note post-crash restore relative difference 1.45e-15
+PASS the recovered session's published energy is the reported one
+PASS the recovered session takes ordinary commands again
+PASS an unclean record from another session is recognised on a scan
+PASS and it is described as a session that did not finish
+PASS a record marked clean is not offered as a crash on the next scan
+engine generation 2 revision 2
+RESULT PASS

@@ -8,6 +8,7 @@
 #include "browseroverlay.h"
 #include "evaluator.h"
 #include "designscene.h"
+#include "designsketchscene.h"
 #include "vecmath.h"
 #include "units.h"
 #include "sketchsolver.h"
@@ -44,6 +45,8 @@
 #include <QTimer>
 #include "generator.h"
 #include "templates.h"
+#include "savereview.h"
+#include <QSettings>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QListWidget>
@@ -286,7 +289,10 @@ void Shell::renderDesign()
     };
     for(const auto &p:design.parameters) add(0,p.name,p.id);
     for(const auto &f:design.fluids) add(1,f.name,f.id);
-    for(const auto &s:design.sketches) add(2,s.name,s.id);
+    for(const auto &s:design.sketches) {
+        auto item = add(2, s.name, s.id);
+        item->setCheckState(0, designHidden.contains(s.id) ? Qt::Unchecked : Qt::Checked);
+    }
     for(const auto &f:design.features) {
         auto item=add(3,f.name+(f.suppressed?" (suppressed)":""),f.id);
         item->setIcon(0, Theme::icon(icons.value(int(f.role))));
@@ -431,7 +437,8 @@ void Shell::renderDesign()
         viewport->setDesignScene(scene);
         if(commandDialog)
             commandDialog->refreshPreview();
-        viewport->designSelected=sketchEditing.isEmpty()&&design.feature(designSelection)?designSelection:QString();
+        viewport->designSelected=sketchEditing.isEmpty()?designSelection:QString();
+        viewport->designGizmoEnabled = sketchEditing.isEmpty() && design.feature(designSelection);
         if(const auto f=design.feature(designSelection)) {
             Fluid::Evaluator e(design);QString why;
             viewport->designAnchor={e.length(f->origin.x,&why).value_or(0),e.length(f->origin.y,&why).value_or(0),e.length(f->origin.z,&why).value_or(0)};
@@ -447,6 +454,7 @@ void Shell::renderDesign()
 Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStringList *errors)
 {
     auto scene=Fluid::tessellate(Fluid::evaluate(shown,errors),Theme::tokens(Theme::current()),designHidden,designSelection);
+    Fluid::appendSketchScene(scene, shown, designHidden, sketchEditing, errors);
     viewport->designAxisHighlights.clear();
     if (commandDialog && commandDialog->session().kind() == Fluid::CommandKind::Revolve) {
         const auto &context = commandDialog->session().context();
@@ -466,12 +474,6 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
                 const auto from = frame->origin + frame->eu * (a.x() * scale) + frame->ev * (a.y() * scale);
                 const auto to = frame->origin + frame->eu * (b.x() * scale) + frame->ev * (b.y() * scale);
                 const std::array<float, 6> line = {float(from.x), float(from.y), float(from.z), float(to.x), float(to.y), float(to.z)};
-                scene.lines.append(line);
-                scene.pickEdges.append({line, sketch.id, entity.id});
-                for (int k = 0; k < 3; ++k) {
-                    scene.low[k] = qMin(scene.low[k], qMin(double(line[k]), double(line[k + 3])));
-                    scene.high[k] = qMax(scene.high[k], qMax(double(line[k]), double(line[k + 3])));
-                }
                 if (context.axisEntity == entity.id && context.axisRef.isEmpty())
                     viewport->designAxisHighlights.append(line);
             }
@@ -617,6 +619,7 @@ bool Shell::runDesignAction(const QString &id)
         const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;All files (*)"):
             operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)");
         if(path.isEmpty())return false;
+        if(operation!="open"&&!reviewDesignSave(path)){statusBar()->showMessage("Save cancelled");return false;}
         QString why;const bool ok=operation=="open"?openDesign(path,&why):saveDesign(path,&why);
         if(!ok)statusBar()->showMessage(why);
         return ok;
@@ -648,7 +651,7 @@ GeneratedText generatedTextFor(const FluidDesign &design)
     if(design.features.isEmpty())
         return result;
     const auto study=generate(design);
-    result.errors=study.errors;
+    result.errors=study.errors;result.warnings=study.warnings;
     if(study.errors.isEmpty()) {
         result.text=emitDatafile(study);
         result.l0=study.scales.L0;
@@ -689,7 +692,69 @@ bool Shell::saveDesign(const QString &path,QString *why)
     if(!problems.isEmpty())statusBar()->showMessage("Saved with problems: "+problems.join("; "));
     QSaveFile file(path);
     if(!file.open(QIODevice::WriteOnly)||file.write(bytes)!=bytes.size()||!file.commit()){if(why)*why=file.errorString();return false;}
-    designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();renderDesign();renderFiles();return true;
+    designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();
+    // A refused Generate leaves only the design block: Explore / Evolve would
+    // load an empty model, so the reason stays on screen.
+    const bool noModel=asDatafile&&!design.features.isEmpty()&&!bytes.startsWith("// >>> design ")&&!bytes.contains("\n// >>> design ");
+    if(noModel)studyStatus="Saved the design only; no model was generated:\n"+problems.join("\n");
+    renderDesign();renderFiles();
+    if(noModel){renderDesignPanels();statusBar()->showMessage("Saved the design only; no model was generated: "+problems.join("; "));}
+    return true;
+}
+bool Shell::reviewDesignSave(const QString &path)
+{
+    if(design.features.isEmpty())
+        return true;
+    const auto &current=design;
+    const auto &generated=generatedCache.get(design.sha256Hex(),[&current]{return Fluid::generatedTextFor(current);});
+    if(generated.errors.isEmpty()&&(generated.warnings.isEmpty()||QSettings().value("design/skipSaveWarnings",false).toBool()))
+        return true;
+    Fluid::SaveReviewDialog review(this,QFileInfo(path).fileName(),QFileInfo(path).suffix().toLower()=="fe",
+                                   Fluid::saveIssues(generated.errors,generated.warnings));
+    const bool accepted=review.exec()==QDialog::Accepted;
+    if(accepted&&review.skipWarningsLater())
+        QSettings().setValue("design/skipSaveWarnings",true);
+    return accepted;
+}
+void Shell::followWorkspaceFile(int workspace)
+{
+    auto datafile=[](const QString &p){return !p.isEmpty()&&QFileInfo(p).suffix().toLower()=="fe"&&QFileInfo(p).isFile();};
+    auto same=[](const QString &a,const QString &b){return !a.isEmpty()&&QFileInfo(a).canonicalFilePath()==QFileInfo(b).canonicalFilePath();};
+    if(workspace==2) {
+        // Explore / Evolve's datafile becomes the Design document.
+        if(modelOrigin!=ModelOrigin::Datafile||!datafile(loadedModelPath)||same(designPath,loadedModelPath))
+            return;
+        const auto name=QFileInfo(loadedModelPath).fileName();
+        if(!designUndo.isClean()) {
+            statusBar()->showMessage("Design keeps its unsaved document; "+name+" stays open in Explore / Evolve");
+            return;
+        }
+        QString why;
+        if(openDesign(loadedModelPath,&why))
+            statusBar()->showMessage("Design opened "+name+" from Explore / Evolve");
+        else if(!why.isEmpty())
+            statusBar()->showMessage(why);
+        return;
+    }
+    if(workspace!=0||!datafile(designPath)||!engine)
+        return;
+    // The saved Design file is loaded unless the engine already holds exactly
+    // those bytes, so evolving in Explore / Evolve survives a look at Design.
+    QFile file(designPath);
+    const auto bytes=file.open(QIODevice::ReadOnly)?file.readAll():QByteArray();
+    const auto name=QFileInfo(designPath).fileName();
+    if(same(designPath,loadedModelPath)&&bytes==modelLoadBytes)
+        return;
+    if(engine->busy()||(!engine->ready&&engine->inputContext()!="file_name")) {
+        statusBar()->showMessage("Explore / Evolve is busy; open "+name+" when the engine is ready");
+        return;
+    }
+    if(!openModel(designPath))
+        return;
+    if(!designUndo.isClean())
+        statusBar()->showMessage("Explore / Evolve opened the last saved "+name+"; save the design to include newer changes");
+    else
+        statusBar()->showMessage("Explore / Evolve opened "+name+" from Design");
 }
 bool Shell::openDesign(const QString &path,QString *why)
 {
@@ -746,7 +811,7 @@ bool Shell::generateDesignStudy()
     if(generatedStudy->errors.isEmpty()) {
         Fluid::GeneratedText text;
         text.text=Fluid::emitDatafile(*generatedStudy);
-        text.l0=generatedStudy->scales.L0;
+        text.l0=generatedStudy->scales.L0;text.warnings=generatedStudy->warnings;
         generatedCache.store(generatedDesignHash,text);
     }
     studyStatus=(generatedStudy->errors+generatedStudy->warnings).join("\n");

@@ -145,3 +145,22 @@ UNIT_SUITE(fluidCurvedGenerator) {
     u.check(generate(invalid).errors.join(" ").contains("conflicting sketch"),"invalid sketch constraints refused");
     auto roundTrip=FluidDesign::fromJson(polygonPinDesign().toJson(),nullptr);u.check(roundTrip&&generate(*roundTrip).errors.isEmpty(),"pinned line design JSON round trip generates");
 }
+UNIT_SUITE(fluidJoin) {
+    // A same-fluid liquid built on a face of another (sketch on face, then
+    // Extrude) is one body; the default mesh length shrinks to fit it.
+    auto d=sessileDesign(90,true);auto top=d.features[1];top.id=Authoring::newAuthorId();top.name="Top";top.origin.z="1";top.dims={{"width","0.5"},{"depth","0.5"},{"height","0.5"}};d.features.append(top);
+    const auto s=generate(d);
+    u.check(s.errors.isEmpty(),"stacked same-fluid liquids join: "+s.errors.join("; "));
+    u.check(s.model.bodies.size()==1,"joined liquids are one body");
+    if(s.model.bodies.size()==1)u.near(s.model.bodies[0].targetVolume->toDouble(),1.125e-9/std::pow(s.scales.L0,3),1e-12,"joined target is the sum of both volumes");
+    u.check(s.warnings.join(" ").contains("too large for the smallest face"),"default mesh length shrinks with a warning");
+    QMap<Id,int> uses;for(const auto &f:s.model.facets)for(const auto &r:f.boundary)++uses[r.target];
+    bool closed=true;for(const auto &e:s.model.edges)closed&=uses.value(e.authorId)==2||(uses.value(e.authorId)==1&&!e.properties.constraints.isEmpty());
+    u.check(closed,"joined surface is closed except on the wall contact line");
+    d.features[2].dims["width"]="1";
+    u.check(generate(d).errors.join(" ").contains("partially coincident"),"a face reaching the other face's edge stays refused");
+    d.features[2].dims["width"]="0.5";d.features[1].meshLength="0.2";
+    u.check(generate(d).errors.join(" ").contains("target edge length too large"),"an explicit feature mesh length stays binding");
+    auto other=d.fluids[1];other.id=Authoring::newAuthorId();other.name="Oil";d.fluids.append(other);d.features[2].fluid=other.id;d.features[1].meshLength.clear();d.mesh.targetLength="0.1";d.tensions={{d.fluids[1].id,other.id,"30"}};
+    u.check(generate(d).errors.join(" ").contains("partially coincident"),"different fluids are not joined");
+}

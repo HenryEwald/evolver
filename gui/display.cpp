@@ -431,6 +431,9 @@ void Shell::renderDisplay()
         bool ok=false; const double value=entry.toString().toDouble(&ok);
         valid &= ok && std::isfinite(value); current.view.append(value);
     }
+    // An empty model's collapsed view_matrix is drawn through the identity,
+    // as Viewport::setSnapshot does.
+    if(valid && current.degenerate()) current.setIdentity(current.dimension);
     if(valid) {
         viewport->published=current;
         viewport->committed=current;

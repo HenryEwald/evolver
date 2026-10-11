@@ -184,6 +184,18 @@ QVector<double> Camera::translationMatrix(int dimension, const double q[3])
     return m;
 }
 
+bool Camera::degenerate() const
+{
+    if (isEmpty()) return false;
+    const int n = qMin(dimension - 1, 3);
+    double largest = 0;
+    for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j) {
+        if (!std::isfinite(at(i, j))) return true;
+        largest = qMax(largest, std::fabs(at(i, j)));
+    }
+    return n > 0 && largest < 1e-12;
+}
+
 CameraParts Camera::decompose() const
 {
     CameraParts p;

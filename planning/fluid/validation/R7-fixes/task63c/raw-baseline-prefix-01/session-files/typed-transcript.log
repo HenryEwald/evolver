@@ -1,0 +1,18 @@
+Logfile ON.
+keylogfile "C:/Users/Henry/AppData/Local/Temp/evolver-gui-WBCwHJ/typed-keystrokes.log"
+Keylogfile ON.
+g 5; r; g 5
+  5. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  4. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  3. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.0104141
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 47264
+Total data memory: 341417 bytes.
+  5. area:  4.92221108976211 energy:  4.92221108976211  scale: 0.249909
+  4. area:  4.91072281416657 energy:  4.91072281416657  scale: 0.209412
+  3. area:  4.90935398238164 energy:  4.90935398238164  scale: 0.264455
+  2. area:  4.90835977000001 energy:  4.90835977000001  scale: 0.400919
+  1. area:  4.90749027778484 energy:  4.90749027778484  scale: 0.263380
+logfile off

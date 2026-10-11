@@ -1,0 +1,14 @@
+﻿design-interaction FAIL 81/85 10s exit=1 exit 1
+    FAIL revolve displays angular arrow
+    FAIL angular arrow changes revolve portion to 135 degrees
+    FAIL OK enabled
+    FAIL revolve commits exactly one Undo entry
+sketch PASS 459/459 94s exit=0
+design-layout PASS 163/163 41s exit=0
+design-start PASS 10/10 2s exit=0
+design-workspace PASS 127/127 7s exit=0
+design-datafile PASS 70/70 7s exit=0
+design-commands PASS 285/285 75s exit=0
+sketch-tools PASS 179/179 52s exit=0
+navigation PASS 142/142 28s exit=0
+TOTAL 9 routes, 1 FAIL, 316s, parallel 1, evidence build-21-gui/design-interaction-final (not committed)

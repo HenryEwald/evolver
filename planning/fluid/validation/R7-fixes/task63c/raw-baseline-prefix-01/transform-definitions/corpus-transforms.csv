@@ -1,0 +1,9 @@
+name,typed,source_line,block
+all,1,"all := show facet","all := show facet"
+bunch,1,"bunch := transform_expr 'abc'","bunch := transform_expr 'abc'"
+column1,1,"column1:= show facet ff where max(ff.body,id==3 or id==4)","column1 := show facet ff where max(ff.body,id==3 or id==4)"
+column2,1,"column2:= show facet ff where max(ff.body,id==5 or id==6)","column2 := show facet ff where max(ff.body,id==5 or id==6)"
+column3,1,"column3:= show facet ff where max(ff.body,id==7 or id==8)","column3 := show facet ff where max(ff.body,id==7 or id==8)"
+dodecs,1,"dodecs:= show facet ff where max(ff.body,id==1 or id==2)","dodecs := show facet ff where max(ff.body,id==1 or id==2)"
+few,1,"few := transforms off","few := transforms off"
+lots,1,"lots := transform_expr 'abcdef'","lots := transform_expr 'abcdef'"

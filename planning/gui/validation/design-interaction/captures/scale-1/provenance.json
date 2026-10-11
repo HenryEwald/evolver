@@ -1,0 +1,86 @@
+﻿[
+    {
+        "file":  "box-dimension-preview-composited.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\box-dimension-preview-composited.png",
+        "bytes":  135349,
+        "sha256":  "1606f7b3971e70513a0332fcf6f38afc44ad46fae4a289e3bb895b4b1a3b6b99"
+    },
+    {
+        "file":  "box-dimension-preview.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\box-dimension-preview.png",
+        "bytes":  138887,
+        "sha256":  "58cd88441ba6fe6d3fce7302ebf9bd4fc457118caded13ad643821ea201dd4b0"
+    },
+    {
+        "file":  "extrude-arrow-composited.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\extrude-arrow-composited.png",
+        "bytes":  144255,
+        "sha256":  "cb479cc9b1fe63444a9765b5c65738cef6a2f2645989dd153308eede00527c97"
+    },
+    {
+        "file":  "extrude-arrow.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\extrude-arrow.png",
+        "bytes":  149753,
+        "sha256":  "2fdedabb406b3b7a9f7e287b9687e895706a62453c2ef5f981eda6d263f4b99b"
+    },
+    {
+        "file":  "extrude-end-on-composited.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\extrude-end-on-composited.png",
+        "bytes":  114298,
+        "sha256":  "42a79001174c02794faf7b607d817ad940d2d0113dbaa4a1bea642abade98d53"
+    },
+    {
+        "file":  "extrude-end-on.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\extrude-end-on.png",
+        "bytes":  120653,
+        "sha256":  "c55b109aaa38e8dffa3258768075dd971f966c772170b1a08247004f239f036c"
+    },
+    {
+        "file":  "face-sketch-edit-composited.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\face-sketch-edit-composited.png",
+        "bytes":  222731,
+        "sha256":  "d7dd36db8b4816859ca90a987c5b0450138a8173eaee0e5c62683aa3dedd160d"
+    },
+    {
+        "file":  "face-sketch-edit.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\face-sketch-edit.png",
+        "bytes":  155583,
+        "sha256":  "d28334c6f4aa0cb0323ee884ea9bd15d4dd668aa95198b7296fa3ce51a21e8d0"
+    },
+    {
+        "file":  "finished-sketch-3d-composited.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\finished-sketch-3d-composited.png",
+        "bytes":  132438,
+        "sha256":  "6b4cd920831a0d3e0ad10cb67ed6a8811154a1b24148513531988cb85ce1d61a"
+    },
+    {
+        "file":  "finished-sketch-3d.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\finished-sketch-3d.png",
+        "bytes":  136347,
+        "sha256":  "1517aa32ddd329cfe1982ce884e4d26d84d92fa7254240253eddb2b6c283513a"
+    },
+    {
+        "file":  "pinned-ring-move-composited.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\pinned-ring-move-composited.png",
+        "bytes":  130427,
+        "sha256":  "e01d87ca1584fd923c23c4038fcfb09011e7cb080b069d0f110740b220799d40"
+    },
+    {
+        "file":  "pinned-ring-move.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\pinned-ring-move.png",
+        "bytes":  134657,
+        "sha256":  "999b29ff864b064a9bf7349ac8fa9712dba9b9eaf35c4adf08a9db297fee034b"
+    },
+    {
+        "file":  "revolve-arrow-composited.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\revolve-arrow-composited.png",
+        "bytes":  171584,
+        "sha256":  "794a407f516d7b5814fe766df6a1a746c80324cea02b5d494a0f6f7275b56e1c"
+    },
+    {
+        "file":  "revolve-arrow.png",
+        "source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\design-interaction-verified\\design-interaction\\revolve-arrow.png",
+        "bytes":  177672,
+        "sha256":  "2c28d848e5b73a823856a363b26e61edfda2d4b0abbfb2c651c5668660397938"
+    }
+]

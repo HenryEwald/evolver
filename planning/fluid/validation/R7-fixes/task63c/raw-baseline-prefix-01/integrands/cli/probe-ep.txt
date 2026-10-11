@@ -1,0 +1,21 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+CONSTRAINT 1  
+FUNCTION:  z
+ENERGY 
+E1: P1
+E2: 0
+E3: 0
+Enter command:   5. area:  5.96945593522535 energy: 0.730284991081508  scale: 0.560063
+  4. area:  16.5166793408182 energy: -13.4499566958905  scale: 1.00000
+WARNING 1055: Volume or quantity constraints don't converge in 10 projections.
+Total difference 1.07127 times tolerance
+
+  3. area:  17.0051731541127 energy: -1.65979158383819  scale: 0.371133
+  2. area:  9.62985057429266 energy: -13.3852231055498  scale: 0.307094
+  1. area:  8.23269160388485 energy: -3.82417137478443  scale: 0.186705
+Enter command: 21j probe energy -3.8241713747844273
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

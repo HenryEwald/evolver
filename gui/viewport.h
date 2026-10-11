@@ -15,6 +15,7 @@
 #include "viewcube.h"
 #include "sectiontool.h"
 #include "fluid/gizmo.h"
+#include "fluid/commandhandles.h"
 #include "fluid/designsection.h"
 
 // The engine's own display settings, as published in the state snapshot's
@@ -35,6 +36,7 @@ public:
 
     QString renderer, version, failure;
     QString notice = "No engine connected";
+    QString emptyModelNote;   // why the loaded model has no geometry, shown with an empty snapshot
     int frames = 0;
     int grantedSamples = -1;
     ViewPresentation presentation;
@@ -55,18 +57,26 @@ public:
     Fluid::Id designSelected;
     Fluid::Vec3 designAnchor;
     bool designRotate=false;
+    bool designGizmoEnabled = false;
     std::function<void(const Fluid::DesignPick &)> designPicked;
+    std::function<bool()> designPickFacesOnly;
     std::function<bool(int)> designDragStarted;
     std::function<void(int,double,double,bool)> designDragged;
     QVector<std::array<float, 6>> designAxisHighlights;
+    QVector<Fluid::CommandHandle> commandHandles;
+    std::function<bool(int)> commandHandleStarted;
+    std::function<void(double)> commandHandleDragged;
+    QPointF commandHandlePixel(int index) const;
     QPointF designAxisPixel(int axis) const;
     // Display-only Design guides (Task 23a). The ground grid on z = 0 follows
     // presentation.grid, which is on by default in Design; the origin axes
     // always show. Create Sketch offers the three origin planes for picking.
     bool designPlanePick = false;
+    bool designFacePickOnly = false;
     int designPlaneHover = -1;          // Fluid::OriginPlane under the cursor, -1 none
     void setDesignPlanePick(bool);
     std::function<void(int plane)> designPlanePicked;
+    std::function<void(const Fluid::DesignPick &)> designSketchFacePicked;
     std::function<void()> designPlanePickCancelled;
     double designGridStep() const;
     double designGridHalfSize() const;
@@ -284,6 +294,19 @@ private:
     Fluid::Vec3 designDragAnchor;
     QPointF designDragFrom;
     void paintDesignGizmo(QPainter &);
+    void paintDesignSketches(QPainter &);
+    void paintCommandHandles(QPainter &);
+    int commandHandleAt(QPointF) const;
+    bool pressCommandHandle(QPointF);
+    void moveCommandHandle(QPointF);
+    bool commandHandleDragging = false;
+    Fluid::CommandHandle commandHandleStart;
+    QPointF commandHandleFrom, commandHandleLast;
+    double commandHandleAngle = 0;
+    QPointF commandHandleAnchor(const Fluid::CommandHandle &) const;
+    QPointF commandHandleEnd(const Fluid::CommandHandle &) const;
+    double commandHandleScale(const Fluid::CommandHandle &) const;
+    double commandHandleTurn(const Fluid::CommandHandle &, QPointF, QPointF) const;
     int designGridLineCount = 0;
     bool designAxesPainted = false;
     void paintDesignGuideLines();

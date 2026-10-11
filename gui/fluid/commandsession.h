@@ -4,6 +4,7 @@
 // only ever proposes a design; the Shell commits it through applyDesignEdit.
 #pragma once
 #include "designcommandmodel.h"
+#include "commandhandles.h"
 #include <QMap>
 #include <QSet>
 #include <optional>
@@ -32,6 +33,8 @@ public:
     void clearSelection(const QString &key);
     bool beginGizmo();
     void dragGizmo(int axis, double distanceSI, double degrees);
+    bool beginHandle(const QString &key);
+    void dragHandle(double displacement);
     // The design after the command, or nothing with the reason in `why`.
     // Never changes before().
     std::optional<FluidDesign> proposed(QString *why) const;
@@ -42,6 +45,7 @@ private:
     QMap<QString, QString> typed;
     QSet<QString> cleared;      // selection keys emptied with x in edit mode, until picked again
     QMap<QString, double> gizmoStart;
+    std::optional<CommandHandle> handleStart;
 };
 QString commandIconName(CommandKind);
 }

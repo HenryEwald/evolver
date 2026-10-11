@@ -1,0 +1,48 @@
+PASS active real engine reaches a ready boundary
+PASS the 21ac audit lists 40 runtime-command occurrences (40 expected)
+fe/bonnet_movie.cmd: valid 1 lossless 1 audit 5 runtime blocks 5 left 0 forms quiet on | quiet off | recalc | quiet on | quiet off
+fe/cmccousin.cmd: valid 1 lossless 1 audit 2 runtime blocks 2 left 0 forms autodisplay | autodisplay
+fe/reorder.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms reorder_storage
+fe/rewrap.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms recalc
+fe/rewrap2.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms recalc
+fe/unshear.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms recalc
+fe/100grain.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms clipped
+fe/cat.fe#read: valid 1 lossless 1 audit 6 runtime blocks 6 left 0 forms recalc | g | recalc | g | U | recalc
+fe/catman.fe#read: valid 1 lossless 1 audit 4 runtime blocks 4 left 0 forms g | g | U | recalc
+fe/column.fe#read: valid 1 lossless 1 audit 6 runtime blocks 6 left 0 forms recalc | recalc | recalc | recalc | recalc | recalc
+fe/knotty.fe#read: valid 1 lossless 1 audit 2 runtime blocks 2 left 0 forms r 2 | U
+fe/mylarcube.fe#read: valid 1 lossless 1 audit 6 runtime blocks 6 left 0 forms recalc | conj_grad | hessian_seek | hessian_seek | hessian_seek | hessian_seek
+fe/octa.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms U
+fe/quadm.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms U
+fe/simplex3.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms U
+fe/sphere.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms conj_grad
+PASS all 16 audited sources import valid and keep their exact bytes
+PASS none of the 40 runtime-command occurrences stays source-only; 40 Runtime blocks
+PASS handwritten fixture saved
+handwritten runtime blocks: g | recalc | U | g | U | U 2 | conj_grad | autodisplay | r 2 | quiet on | quiet off | recalc | hessian_seek | reorder_storage | recalc | clipped
+PASS the fixture imports with no source-only block; its 16 runtime forms are typed in execution order (three inside a command) and the text keeps its bytes
+PASS the registry forms beside them (conj_grad off, autodisplay off, g 2) stay operation blocks
+PASS the fixture validates without errors
+PASS canonical source generated
+PASS the generated text reimports as the same runtime blocks in the same order
+PASS a dock edit of an imported repeat count changes only those bytes 
+PASS an r block without its count is refused (a bare r is Refine whole mesh)
+PASS a letter the program redefines stays a call of its definition
+PASS recalc and reorder_storage with an argument are not typed (the engine reads no argument)
+PASS the Program dock offers a runtime command kind with all ten forms
+dock forms: g | U 2 | r 1 | recalc | quiet off | autodisplay | conj_grad | hessian_seek | reorder_storage | clipped
+PASS every runtime form opens an existing local manual anchor
+PASS the dock shows each form's spelling field, count or state, and measured effect
+PASS widget gestures emit g, U 2, r 1, recalc, quiet off and the bare forms, which import back typed
+PASS undo and redo keep the blocks' AuthorIds
+PASS a separate real engine loads fe/cube.fe
+PASS the separate engine reads the handwritten file
+PASS the Program dock runs the generated program in the active engine 
+engine handwritten: 21ac1 start 6 | 21ac1 g 5.13907252918614 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 autodisplay 1 | 21ac1 vertices 194 | 21ac1 quiet 4.8579265906245 | 21ac1 seek 4.85463654580845 | 21ac1 command 4.85449051606489 0 | 21ac1 reordered 4.85449051606488 194 | 21ac1 done | WARNING 1254
+active generated:   21ac1 start 6 | 21ac1 g 5.13907252918614 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 autodisplay 1 | 21ac1 vertices 194 | 21ac1 quiet 4.8579265906245 | 21ac1 seek 4.85463654580845 | 21ac1 command 4.85449051606489 0 | 21ac1 reordered 4.85449051606488 194 | 21ac1 done | WARNING 1254
+CLI handwritten:    21ac1 start 6 | 21ac1 g 5.13907252918614 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 autodisplay 1 | 21ac1 vertices 194 | 21ac1 quiet 4.8579265906245 | 21ac1 seek 4.85463654580845 | 21ac1 command 4.85449051606489 0 | 21ac1 reordered 4.85449051606488 194 | 21ac1 done | WARNING 1254
+CLI generated:      21ac1 start 6 | 21ac1 g 5.13907252918614 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 cg 1 | 21ac1 autodisplay 1 | 21ac1 vertices 194 | 21ac1 quiet 4.8579265906245 | 21ac1 seek 4.85463654580845 | 21ac1 command 4.85449051606489 0 | 21ac1 reordered 4.85449051606488 194 | 21ac1 done | WARNING 1254
+PASS the handwritten program prints its 12 report lines and only the measured WARNING 1254 (clipped on a non-torus model)
+PASS handwritten and generated text agree in a separate real engine, the active engine and the CLI (largest relative difference 0, 1e-9 allowed)
+checks 24
+RESULT PASS

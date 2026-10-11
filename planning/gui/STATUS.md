@@ -4,8 +4,21 @@ Updated: 2026-10-11
 
 ## Current state
 
-**Redesign: Task 63 native checkpoint prepared; checkpoint approval and final branch review pending.**
-The final pinned Windows binaries pass the exhaustive 113-route matrix:
+**Redesign: R7 approved; final branch check remains pending.**
+The requested D-179 interaction additions are implemented: finished sketch
+curves in the 3D viewport, direct planar solid-face sketch picking, and draggable
+Extrude, Revolve and primitive dimension arrows. Current pinned units pass
+92 suites/2904 checks; all nine affected real-window routes pass 1545/1545
+checks with no retries. See [interaction evidence](validation/design-interaction/checks.txt)
+and [captures](validation/design-interaction/captures/index.md).
+The new route passes 110/110 at each requested factor 1/1.5/2; the matching
+185-file package passes all manifest hashes and its 22/22 staged runtime gate.
+Installer lifecycle checks remain NOT RUN because the existing-installation
+guard stops the selftest before it changes the user's installation.
+The current inventory has 114 routes; the full matrix has not been rerun after
+these additions. Final R7 branch/release acceptance remains pending.
+
+The approved R7 checkpoint's earlier pinned Windows binaries passed the exhaustive 113-route matrix:
 113 PASS, 13538/13538 checks, every actual GUI exit 0, no FAIL/KNOWN/null
 exits or retries. Original verified focus 27 plus fresh resumed complement 86
 form the exact disjoint inventory; the interrupted complement is retained
@@ -22,7 +35,8 @@ unchanged originals and labelled composited counterparts at requested factors
 NOT RUN. R6 shows actual Front, expanded Properties, pre-Apply authoring;
 its status bar belongs to the previously applied engine model. Post-Solve
 state/replay supplies results; capped catenoid/Constraint solves are unconverged.
-User capture approval remains pending. Standard design-layout checks establish
+R7 checkpoint and capture approval is recorded by the user's 2026-10-11 request.
+Standard design-layout checks establish
 window budgets independently of expanded role forms.
 
 D-178 remains binding: Boundary and Auto/Level-set spline walls are experimental
@@ -32,8 +46,8 @@ correction is validated, but the original heap-corrupting writer is unidentified
 The old RawCopies 1/222 aggregate audit issue and Fillet extra-Tab/spec 6.8
 sequence discrepancy remain deferred for final branch review. Earlier failed
 attempts and the interrupted packet remain labelled and byte-preserved.
-No release acceptance, merge, push or publishing is claimed. Next: independent
-Task 63 review, user capture/checkpoint approval, then final branch review.
+No release acceptance, merge, push or publishing is claimed. Next: review the
+D-179 additions, then run the final R7 branch check on the resulting binary.
 
 **Redesign history: R3 completed and approved.**
 The Design workspace redesign (D-174,

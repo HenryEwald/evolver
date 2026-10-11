@@ -561,6 +561,9 @@ void Shell::buildAuthorPanel()
         setAuthorMode(index==1);
         if(index==2) setDesignMode(true);
     });
+    // Only a user's choice carries the open .fe across; programmatic switches
+    // (templates, Detach, verification routes) keep their own documents.
+    connect(mode,&QComboBox::activated,this,[this](int index) { followWorkspaceFile(index); });
 
     // V13: a new document never replaces unsaved author edits silently.
     auto keepUnsaved=[this] {

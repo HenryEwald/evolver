@@ -31,6 +31,31 @@ QString glyphIcon(Fluid::ConstraintKind kind)
 }
 }
 
+void Viewport::paintDesignSketches(QPainter &painter)
+{
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    for (const auto &edge : designGeometry.sketchEdges) {
+        if (sketchController && edge.feature == sketchController->sketch().id)
+            continue;
+        QPointF a, b;
+        const double from[] = {edge.p[0], edge.p[1], edge.p[2]};
+        const double to[] = {edge.p[3], edge.p[4], edge.p[5]};
+        if (!projectPoint(from, &a) || !projectPoint(to, &b))
+            continue;
+        const QColor color = edge.feature == designSelected ? Theme::tokens(Theme::current()).selection :
+            edge.construction ? QColor("#f0a24a") : QColor("#7fb2ff");
+        painter.setPen(QPen(color, 2, edge.construction ? Qt::DashLine : Qt::SolidLine));
+        if (a == b) {
+            painter.drawLine(a + QPointF(-4, 0), a + QPointF(4, 0));
+            painter.drawLine(a + QPointF(0, -4), a + QPointF(0, 4));
+        } else {
+            painter.drawLine(a, b);
+        }
+    }
+    painter.restore();
+}
+
 QPointF Viewport::sketchPixel(QPointF p) const
 {
     const auto q=sketchFrame.origin+sketchFrame.eu*(p.x()*sketchUnit)+sketchFrame.ev*(p.y()*sketchUnit);

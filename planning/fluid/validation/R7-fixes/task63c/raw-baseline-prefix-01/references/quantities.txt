@@ -1,0 +1,73 @@
+qarea.value | engine ok | builder ok
+qarea.modulus | engine ok | builder ok
+qarea.target | engine ok | builder ok
+qarea.pressure | engine ok | builder ok
+qarea.volconst | engine ok | builder ok
+qarea.tolerance | engine ok | builder ok
+qarea.fixed | engine ok | builder ok
+qarea.energy | engine ok | builder ok
+qarea.info_only | engine ok | builder ok
+qarea.conserved | engine ok | builder ok
+qarea.pdelta | engine 3819 | builder refused ('qarea' is a quantity; it has no pdelta (engine error 3819))
+qarea.pscale | engine 3819 | builder refused ('qarea' is a quantity; it has no pscale (engine error 3819))
+qvol.value | engine ok | builder ok
+qvol.modulus | engine ok | builder ok
+qvol.target | engine ok | builder ok
+qvol.pressure | engine ok | builder ok
+qvol.volconst | engine ok | builder ok
+qvol.tolerance | engine ok | builder ok
+qvol.fixed | engine ok | builder ok
+qvol.energy | engine ok | builder ok
+qvol.info_only | engine ok | builder ok
+qvol.conserved | engine ok | builder ok
+qvol.pdelta | engine 3819 | builder refused ('qvol' is a quantity; it has no pdelta (engine error 3819))
+qvol.pscale | engine 3819 | builder refused ('qvol' is a quantity; it has no pscale (engine error 3819))
+elen.value | engine ok | builder ok
+elen.modulus | engine ok | builder ok
+elen.target | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.pressure | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.volconst | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.tolerance | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.fixed | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.energy | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.info_only | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.conserved | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.pdelta | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+elen.pscale | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+side21.value | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.modulus | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.target | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.pressure | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.volconst | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.tolerance | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.fixed | engine ok | builder ok
+side21.energy | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.info_only | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.conserved | engine 3817 | builder refused ('side21' is a variable; a variable has only pdelta and pscale (engine error 3817))
+side21.pdelta | engine ok | builder ok
+side21.pscale | engine ok | builder ok
+total qarea | engine ok | builder ok
+total elen | engine 2385 | builder refused ('total' takes a named quantity; 'elen' is a method instance: write elen.value (engine error 2385))
+TOTAL QVOL | engine ok | builder ok
+qarea.foo | engine 3819 | builder refused ('foo' is not a quantity attribute; a quantity has value, modulus, pressure, target, tolerance, volco)
+elen.target | engine 3907 | builder refused ('elen' is a method instance; it has only value and modulus (engine error 3907))
+qarea | engine 1896 | builder refused ('qarea' is an element attribute: use it inside an aggregate or foreach, or of one element such as ve)
+newx[1] | engine ok | builder refused ('newx[...]' has no element here: the engine silently reads element 1's value (measured, no error). N)
+vertex[1].newx + 1 | engine 2333 | builder refused ('newx' is an array attribute: give its index, such as newx[1] (a whole array in an operation is engi)
+vertex[1].newx[1][1] | engine 3268 | builder refused ('newx' takes 1 index(es); this has 2 (engine error 3268))
+edge[1].ebox[1] | engine 3268 | builder refused ('ebox' takes 2 index(es); this has 1 (engine error 3268))
+vertex[1].newx[0] | engine 2238 | builder refused (An attribute index starts at 1 (engine error 2238))
+vertex[1].x[1][1] | engine 2568 | builder refused (A coordinate takes one index, as in x[2] (engine error 2568))
+vertex[1].id[1] | engine 1498 | builder refused ('id' is not an array attribute; it takes no index (engine error 1498, illegal subscript))
+vertex[1].ebox[1][1] | engine 3678 | builder refused ('ebox' is a edge extra attribute, not a vertex attribute (engine error 3678))
+facet[1].edge[1] | engine 3574 | builder parse (An element is not a value by itself: add an attribute, such as .length (engine error 3574, missing a)
+vertex[1].edges | engine 3574 | builder parse ('edges' without an index lists elements (a generator for foreach or an aggregate); in a value give o)
+ff.vertex[1].x | engine 2381 | builder refused ('ff' is not an element name bound by an enclosing foreach or aggregate here; the engine reads an une)
+vertex[1].sq_mean_curvature | engine 3573 | builder refused ('sq_mean_curvature' is not a built-in attribute, a known extra attribute or a quantity; the engine c)
+vertex[1].qarea | engine ok | builder ok
+facet[1].qarea | engine ok | builder ok
+edge[1].elen | engine ok | builder ok
+sum(facets, qarea) | engine ok | builder ok
+sum(vertices, newx[1]) | engine ok | builder ok
+sum(vertices, x[2]) | engine ok | builder ok
+vertex[1].__v_constraint_list | engine ok | builder ok

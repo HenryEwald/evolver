@@ -19,7 +19,7 @@ struct Face {
     bool patchForward = true;   // Revolved: grid orientation, independent of the physical radial normal
     int patchCols=0,patchRows=0; double patchWidth=0,patchHeight=0;
 };
-struct Solid { Id feature; Role role; QVector<Face> faces; double volume = 0; };   // volume in SI (m^3)
+struct Solid { Id feature; Role role; QVector<Face> faces; double volume = 0; QVector<Id> joined; };   // volume in SI (m^3); joined: features merged into this body
 QVector<Solid> evaluate(const FluidDesign &, QStringList *diagnostics);            // suppressed features skipped
 std::optional<Feature> tankFill(const FluidDesign &, const Id &tank, const Id &fluid,
                                const QString &height, bool fraction, QString *error);

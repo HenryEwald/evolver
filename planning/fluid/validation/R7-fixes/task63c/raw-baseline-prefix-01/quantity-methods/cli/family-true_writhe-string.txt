@@ -1,0 +1,6 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21p v0 0.0017801007174704786
+Enter command: ERROR 1578: Method gradient function not implemented for true_writhe.
+

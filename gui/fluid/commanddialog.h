@@ -26,6 +26,8 @@ public:
     void refreshPreview();
     bool beginGizmo();
     void dragGizmo(int axis, double distanceSI, double degrees);
+    bool beginHandle(int index);
+    void dragHandle(double displacement);
     void accept();
     void reject();
     // Called once, after OK (true) or Cancel (false), before the frame goes.

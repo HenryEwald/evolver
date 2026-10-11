@@ -1,0 +1,49 @@
+PASS active real engine reaches a ready boundary
+PASS the 21ac audit lists 17 geometry-call occurrences (17 expected)
+fe/multiplicate.cmd: valid 1 lossless 1 audit 1 geometry blocks 1 left 0 calls edge_merge(ee.oid, eee.oid)
+fe/rewrap.cmd: valid 1 lossless 1 audit 6 geometry blocks 6 left 0 calls wrap_vertex(vv.id, 1) | wrap_vertex(vv.id, 31) | wrap_vertex(vv.id, 64) | wrap_vertex(vv.id, 1984) | wrap_vertex(vv.id, 4096) | wrap_vertex(vv.id, 126976)
+fe/rewrap2.cmd: valid 1 lossless 1 audit 4 geometry blocks 4 left 0 calls wrap_vertex(vv.id, 1) | wrap_vertex(vv.id, 31) | wrap_vertex(vv.id, 64) | wrap_vertex(vv.id, 1984)
+fe/slicer.cmd: valid 1 lossless 1 audit 4 geometry blocks 4 left 0 calls wrap_vertex(ee.vertex[2].id, ee.wrap) | wrap_vertex(ee.vertex[1].id, wrap_inverse(ee.wrap)) | wrap_vertex(ee.vertex[2].id, ee.wrap) | wrap_vertex(ee.vertex[1].id, wrap_inverse(ee.wrap))
+fe/unshear.cmd: valid 1 lossless 1 audit 2 geometry blocks 2 left 0 calls wrap_vertex(vv.id, (vshifts imod 32)) | wrap_vertex(vv.id, (vshifts imod 32)*64)
+PASS all 5 audited sources import valid and keep their exact bytes
+PASS none of the 17 geometry-call occurrences stays source-only; 17 typed call blocks
+PASS the checks report no error on the sample programs' geometry calls
+PASS fixture model and handwritten programs saved
+merges calls: vertex_merge(edge[8].vertex[1].id, 12) | edge_merge(ee.oid, -edge[9].oid) | facet_merge(1, -5)
+PASS merges: the fixture imports with no source-only block, its calls typed in order with their element path arguments, and the text keeps its bytes
+merges described: Merge vertices (vertex_merge): vertex_merge(edge[8].vertex[1].id, 12) | Merge edges (edge_merge): edge_merge(ee.oid, -edge[9].oid) | Merge facets (facet_merge): facet_merge(1, -5)
+PASS merges: the fixture validates without errors 
+PASS merges: canonical source generated
+PASS merges: the generated text reimports as the same calls in the same order
+wraps calls: wrap_vertex(1, 1) | wrap_vertex(vv.id, 31) | wrap_vertex(ee.vertex[2].id, wrap_inverse(ee.wrap)) | wrap_vertex(vv.id, (2 imod 32)*64)
+PASS wraps: the fixture imports with no source-only block, its calls typed in order with their element path arguments, and the text keeps its bytes
+wraps described: Wrap vertex (wrap_vertex): wrap_vertex(1, 1) | Wrap vertex (wrap_vertex): wrap_vertex(vv.id, 31) | Wrap vertex (wrap_vertex): wrap_vertex(ee.vertex[2].id, wrap_inverse(ee.wrap)) | Wrap vertex (wrap_vertex): wrap_vertex(vv.id, (2 imod 32)*64)
+PASS wraps: the fixture validates without errors 
+PASS wraps: canonical source generated
+PASS wraps: the generated text reimports as the same calls in the same order
+PASS a dock edit of an imported wrap code changes only those bytes 
+PASS a call without two arguments is the engine's syntax error (3637, 3808): invalid:3637 invalid:3808
+PASS vertex numbers below 1 (silently retargeted or 3916) and edge 0 (3878) are refused: error:geometry_vertex error:geometry_vertex error:geometry_vertex error:geometry_element
+PASS the measured silent forms warn: the same edge (3887), its own reverse, wrap 0, a truncated number and a vertex number given as an edge: warning:geometry_same warning:geometry_same warning:wrap_identity warning:geometry_fraction warning:geometry_element_type
+PASS a geometry call used as a value is refused with the engine's ERROR 2385 and no Print block is typed: edge_merge is a command (a Program block), not a value; in an expression the engine reports ERROR 2385
+PASS the Program dock offers the four geometry commands as built-in call targets
+dock calls: wrap_vertex(1, 31) | vertex_merge(7, 12) | edge_merge(2, -9) | facet_merge(1, -5)
+PASS the dock refuses a geometry call without two arguments with the engine's syntax error
+PASS every geometry command opens an existing local manual anchor
+PASS the dock shows each command's argument roles and measured effect
+PASS widget gestures emit the four calls, which import back typed
+PASS undo and redo keep the blocks' AuthorIds
+merges engine handwritten: 21ac2 start 14 16 6 3 | 21ac2 merged 8 12 5 2.5 | 21ac2 edge 1 1 2 | 21ac2 edge 2 2 3 | 21ac2 edge 3 3 4 | 21ac2 edge 4 4 1 | 21ac2 edge 5 1 3 | 21ac2 edge 6 2 6 | 21ac2 edge 7 6 7 | 21ac2 edge 8 7 3 | 21ac2 edge 10 2 7 | 21ac2 edge 14 7 13 | 21ac2 edge 15 13 14 | 21ac2 edge 16 7 14 | 21ac2 facet 1 1 2 -5 | 21ac2 facet 2 5 3 4 | 21ac2 facet 3 6 7 -10 | 21ac2 facet 4 10 8 -2 | 21ac2 facet 6 14 15 -16 | 21ac2 evolved 0.1619578716245 | 21ac2 done
+merges engine generated:   21ac2 start 14 16 6 3 | 21ac2 merged 8 12 5 2.5 | 21ac2 edge 1 1 2 | 21ac2 edge 2 2 3 | 21ac2 edge 3 3 4 | 21ac2 edge 4 4 1 | 21ac2 edge 5 1 3 | 21ac2 edge 6 2 6 | 21ac2 edge 7 6 7 | 21ac2 edge 8 7 3 | 21ac2 edge 10 2 7 | 21ac2 edge 14 7 13 | 21ac2 edge 15 13 14 | 21ac2 edge 16 7 14 | 21ac2 facet 1 1 2 -5 | 21ac2 facet 2 5 3 4 | 21ac2 facet 3 6 7 -10 | 21ac2 facet 4 10 8 -2 | 21ac2 facet 6 14 15 -16 | 21ac2 evolved 0.1619578716245 | 21ac2 done
+merges CLI handwritten:    21ac2 start 14 16 6 3 | 21ac2 merged 8 12 5 2.5 | 21ac2 edge 1 1 2 | 21ac2 edge 2 2 3 | 21ac2 edge 3 3 4 | 21ac2 edge 4 4 1 | 21ac2 edge 5 1 3 | 21ac2 edge 6 2 6 | 21ac2 edge 7 6 7 | 21ac2 edge 8 7 3 | 21ac2 edge 10 2 7 | 21ac2 edge 14 7 13 | 21ac2 edge 15 13 14 | 21ac2 edge 16 7 14 | 21ac2 facet 1 1 2 -5 | 21ac2 facet 2 5 3 4 | 21ac2 facet 3 6 7 -10 | 21ac2 facet 4 10 8 -2 | 21ac2 facet 6 14 15 -16 | 21ac2 evolved 0.1619578716245 | 21ac2 done
+merges CLI generated:      21ac2 start 14 16 6 3 | 21ac2 merged 8 12 5 2.5 | 21ac2 edge 1 1 2 | 21ac2 edge 2 2 3 | 21ac2 edge 3 3 4 | 21ac2 edge 4 4 1 | 21ac2 edge 5 1 3 | 21ac2 edge 6 2 6 | 21ac2 edge 7 6 7 | 21ac2 edge 8 7 3 | 21ac2 edge 10 2 7 | 21ac2 edge 14 7 13 | 21ac2 edge 15 13 14 | 21ac2 edge 16 7 14 | 21ac2 facet 1 1 2 -5 | 21ac2 facet 2 5 3 4 | 21ac2 facet 3 6 7 -10 | 21ac2 facet 4 10 8 -2 | 21ac2 facet 6 14 15 -16 | 21ac2 evolved 0.1619578716245 | 21ac2 done
+PASS merges: the plates go from 14 vertices, 16 edges and 6 facets to 8, 12 and 5 with the measured edge and facet orientation, with no engine diagnostic
+PASS merges: handwritten and generated text give the same topology, orientation and energies in separate real engines and the CLI (largest relative difference 0, 1e-9 allowed)
+wraps engine handwritten: 21ac2 start 3.34807621135332 | 21ac2 vertex 1 1.5 0 0.75 | 21ac2 vertex 2 -0.75 0 0.5 | 21ac2 vertex 3 0 0.25 0.5 | 21ac2 vertex 4 -0.25 0 0.5 | 21ac2 vertex 5 0 2.5 0.75 | 21ac2 edge 1 1 2 2 | 21ac2 edge 2 2 3 31 | 21ac2 edge 3 1 4 2 | 21ac2 edge 4 3 5 1920 | 21ac2 edge 5 2 6 31 | 21ac2 edge 6 2 7 2015 | 21ac2 edge 7 1 8 4097 | 21ac2 edge 8 4 6 31 | 21ac2 edge 9 5 9 4224 | 21ac2 edge 10 3 10 0 | 21ac2 edge 11 3 4 0 | 21ac2 edge 12 6 8 0 | 21ac2 body 1 0.5 | 21ac2 body 2 0.5 | 21ac2 wrapped 3.34807621135332 | 21ac2 evolved 3.34807621135332 | 21ac2 done
+wraps engine generated:   21ac2 start 3.34807621135332 | 21ac2 vertex 1 1.5 0 0.75 | 21ac2 vertex 2 -0.75 0 0.5 | 21ac2 vertex 3 0 0.25 0.5 | 21ac2 vertex 4 -0.25 0 0.5 | 21ac2 vertex 5 0 2.5 0.75 | 21ac2 edge 1 1 2 2 | 21ac2 edge 2 2 3 31 | 21ac2 edge 3 1 4 2 | 21ac2 edge 4 3 5 1920 | 21ac2 edge 5 2 6 31 | 21ac2 edge 6 2 7 2015 | 21ac2 edge 7 1 8 4097 | 21ac2 edge 8 4 6 31 | 21ac2 edge 9 5 9 4224 | 21ac2 edge 10 3 10 0 | 21ac2 edge 11 3 4 0 | 21ac2 edge 12 6 8 0 | 21ac2 body 1 0.5 | 21ac2 body 2 0.5 | 21ac2 wrapped 3.34807621135332 | 21ac2 evolved 3.34807621135332 | 21ac2 done
+wraps CLI handwritten:    21ac2 start 3.34807621135332 | 21ac2 vertex 1 1.5 0 0.75 | 21ac2 vertex 2 -0.75 0 0.5 | 21ac2 vertex 3 0 0.25 0.5 | 21ac2 vertex 4 -0.25 0 0.5 | 21ac2 vertex 5 0 2.5 0.75 | 21ac2 edge 1 1 2 2 | 21ac2 edge 2 2 3 31 | 21ac2 edge 3 1 4 2 | 21ac2 edge 4 3 5 1920 | 21ac2 edge 5 2 6 31 | 21ac2 edge 6 2 7 2015 | 21ac2 edge 7 1 8 4097 | 21ac2 edge 8 4 6 31 | 21ac2 edge 9 5 9 4224 | 21ac2 edge 10 3 10 0 | 21ac2 edge 11 3 4 0 | 21ac2 edge 12 6 8 0 | 21ac2 body 1 0.5 | 21ac2 body 2 0.5 | 21ac2 wrapped 3.34807621135332 | 21ac2 evolved 3.34807621135332 | 21ac2 done
+wraps CLI generated:      21ac2 start 3.34807621135332 | 21ac2 vertex 1 1.5 0 0.75 | 21ac2 vertex 2 -0.75 0 0.5 | 21ac2 vertex 3 0 0.25 0.5 | 21ac2 vertex 4 -0.25 0 0.5 | 21ac2 vertex 5 0 2.5 0.75 | 21ac2 edge 1 1 2 2 | 21ac2 edge 2 2 3 31 | 21ac2 edge 3 1 4 2 | 21ac2 edge 4 3 5 1920 | 21ac2 edge 5 2 6 31 | 21ac2 edge 6 2 7 2015 | 21ac2 edge 7 1 8 4097 | 21ac2 edge 8 4 6 31 | 21ac2 edge 9 5 9 4224 | 21ac2 edge 10 3 10 0 | 21ac2 edge 11 3 4 0 | 21ac2 edge 12 6 8 0 | 21ac2 body 1 0.5 | 21ac2 body 2 0.5 | 21ac2 wrapped 3.34807621135332 | 21ac2 evolved 3.34807621135332 | 21ac2 done
+PASS wraps: the wrapped vertices move by the measured periods and edge wraps (4224: +2 in the second period, +1 in the third) with the surface unchanged and no engine diagnostic
+PASS wraps: handwritten and generated text give the same topology, orientation and energies in separate real engines and the CLI (largest relative difference 0, 1e-9 allowed)
+checks 29
+RESULT PASS

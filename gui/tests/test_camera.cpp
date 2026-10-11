@@ -61,3 +61,14 @@ UNIT_SUITE(cameraParts)
         u.near(b1.y() / b1.w(), a1.y() / a1.w(), 1e-5, "perspective y matches ortho at depth 0");
     }
 }
+UNIT_SUITE(cameraDegenerate)
+{
+    Camera c; c.setIdentity(4);
+    u.check(!c.degenerate(), "identity is not degenerate");
+    for (int i = 0; i < 3; ++i) c.view[i * 4 + i] = -1e-30;
+    u.check(c.degenerate(), "empty-model view (scale -1e-30) is degenerate");
+    c.zoom(1e-3);
+    Camera small; small.setIdentity(4); small.zoom(1e-6);
+    u.check(!small.degenerate(), "a small but real scale is not degenerate");
+    u.check(!Camera().degenerate(), "an empty camera is not degenerate");
+}

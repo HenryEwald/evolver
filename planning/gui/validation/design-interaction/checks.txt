@@ -1,0 +1,101 @@
+Design interaction additions (D-179) after R7 approval
+Date: 2026-10-11; branch design-redesign; base ff183f0cbff3d418b0a9ed7cb3df9a4ea45419d1; uncommitted changes.
+Scope: finished sketches remain visible/selectable in 3D; Create Sketch accepts clicked planar solid faces; Extrude/Revolve/primitive dimensions have draggable preview arrows.
+User clarified planar faces only. No engine, protocol or physics implementation change.
+All Design edits use applyDesignEdit; previewDesign remains local; OK is one Undo entry; Cancel restores the document.
+
+PASS GUI pinned build (Qt 6.8.3, MinGW-w64 GCC 13.1.0)
+  cmake --build build-21-gui --parallel 2
+  Final log gui-build-ring-fixture.txt; all targets built.
+PASS native CLI + engine build (TDM-GCC 10.3)
+  cmake --build build-native --parallel 2
+  native-build.txt
+PASS units: 92 suites, 2904 passed, 0 failed
+  ctest --test-dir build-21-gui -R gui-unit --output-on-failure
+  unit-final.txt, unit-final-detail.txt. Pure logic unchanged after this run.
+PASS nine affected real-window routes: 1545/1545 checks, every GUI exit 0, no retries
+  planning/gui/validation/regressions.ps1 -Build build-21-gui -Engine build-native/bin/evolver-engine.exe -Routes design-interaction,sketch,design-layout,design-start,design-workspace,design-datafile,design-commands,sketch-tools,navigation -Parallel 1 -Retry 0 -Out build-21-gui/design-interaction-verified -Summary planning/gui/validation/design-interaction/verified-routes.txt
+  design-interaction 110; sketch 459; design-layout 163; design-start 10;
+  design-workspace 127; design-datafile 70; design-commands 285;
+  sketch-tools 179; navigation 142. Summary verified-routes.txt.
+  Raw checks/screenshots: build-21-gui/design-interaction-verified/<route>.
+  New gate uses real production inputs for face picking, sketch drawing, finish,
+  selection, Browser visibility, extrusion and revolve arrow drags, preview
+  purity, exact Cancel/Undo/Redo and the existing edge-only Ring Move gizmo.
+  End-on extrusion and invalid face offset rejection are covered.
+PASS hardware scale runs: requested factors 1.5 and 2, each 110/110, GUI exit 0, no retries
+  Same regression command with -Routes design-interaction, QT_SCALE_FACTOR=1.5/2,
+  -Out build-21-gui/design-interaction-scale-15 / design-interaction-scale-2.
+  Summaries scale-15.txt, scale-2.txt.
+  NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2, GL 4.6.0 NVIDIA 591.86.
+  Real exposed native windows off desktop; no mock/offscreen/software renderer.
+  Windows display 150%; actual DPR 1.5/2.25/3 for requested factors 1/1.5/2.
+  Actual DPR 1 NOT RUN.
+PASS capture copy integrity: 42 unchanged PNGs, original and composited
+  captures/index.md; per-scale checks.txt/provenance.json.
+  Visually inspected current finished-sketch-3d and Extrude at default,
+  and Revolve at factor 2. Source images retain native dimensions.
+PASS existing sketch known-solution physics gate and independent engine/CLI replay
+  Spherical cap energy measured 3.8383890541539532, expected 3.8383165853550265,
+  relative error 1.8880360000303685e-5 < fixed tolerance 0.005.
+  Independent engine and fresh CLI energies both 3.8383890541539532;
+  relative difference 0 at tolerance 1e-12.
+  Raw sketch/checks.txt in the nine-route run.
+PASS native CLI smoke, unchanged output
+  cmake -DEVOLVER_EXECUTABLE=C:/Users/Henry/Documents/evolver/build-native/bin/evolver.exe -P scripts/smoke.cmake
+  cli-smoke.txt: EVOLVER_SMOKE_OK; energy 6 -> 4.90465376266204.
+PASS coverage: authoring 80/80; operational 202/202; inventories disjoint
+  C:/Users/Henry/AppData/Local/Python/pythoncore-3.14-64/python.exe planning/gui/validation/V14-coverage.py --tally planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv
+  coverage-verified.txt. Updated design.workspace and design.sketch rows.
+PASS paths/manual anchors checked; path-check.txt
+PASS git diff --check; diff-check-final.txt
+
+PASS matching package build (local artifact; existing user installation untouched)
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File packaging/windows/stage.ps1 -GuiBuild build-21-gui -EngineBuild build-native -Out build-package-design-interaction-verified
+  package-build-verified.txt, package-build-metadata.txt.
+  185 staged files; all SHA-256 manifest entries match: package-manifest-verified.txt.
+  Installer: build-package-design-interaction-verified/SurfaceEvolver-2.30c-win64-setup.exe
+  Installer bytes 23400469
+  Installer SHA-256 e7dcee01dd3dcbe46dcb7987c7804e3d74a32b0868e962561c244ea361b46b74
+  GUI SHA-256 ccd730f04f98fb418e5cfba90b9801e7c18343fb82797f37b6c85505ba2a7544
+  Engine SHA-256 aa0608cca3eaeb00aa0c0b75dd958c0d7842d22c7bda2adfbed4b5f855e91fc3
+  CLI SHA-256 d1f94ffe25383b47891d5894b43edb96521ae5db01fd1656f654c4d4a91a44ca
+  Engine and CLI hashes exactly match approved R7 package.
+PASS staged developer-machine package runtime gate: 22/22, actual GUI exit 0
+  stage/evolver-gui.exe --verify-package <absolute package-gate-verified directory> -qwindowgeometry 1400x900+-4000+-4000
+  PATH only Windows/System32 and Windows; EVOLVERPATH absent.
+  Launched via Diagnostics.Process with retained handle/WaitForExit; working directory
+  package-work is isolated inside this evidence directory, outside package stage.
+  package-gate-verified/checks.txt, exit.txt, stdout.txt, stderr.txt.
+  Packaged engine/sample/manual discovery, writable work, sample evolution,
+  Unicode snapshot save/reload and exact energy, real hardware graphics,
+  File > Exit and engine exit 0 pass.
+NOT RUN install/uninstall and clean-machine package acceptance
+  packaging/windows/selftest.ps1 -Installer build-package-design-interaction-verified/SurfaceEvolver-2.30c-win64-setup.exe -OffDesktop -Out planning/gui/validation/design-interaction/installer-precheck-verified
+  Exit 1: "FAIL no per-user Surface Evolver install is present before the test".
+  Existing installation guard stopped before install or uninstall.
+  installer-precheck-verified/checks.txt; earlier installer-precheck retained.
+  This is a guard refusal, not a passing installer test.
+
+Failed/superseded attempts are retained, not acceptance evidence:
+  gui-build-first.txt: test function collided with the commandHandles helper; renamed.
+  affected-routes.txt/route-first.txt: sketch annotations initially lost picking
+  priority and face camera pivot displaced input. Corrected production picking
+  and alignment; final affected matrix passes.
+  final-routes.txt: verifier construction-axis click reached Browser; fixture zoom
+  and actual canvas routing checks corrected.
+  verified-gate.txt: Ring is not a ribbon entry; verifier now uses the registered
+  command and asserts actual edge-only Ring kind/role before the mouse drag.
+  first/ contains corresponding failed checks; superseded raw runs remain in build.
+  package-build.txt: PowerShell Stop interpreted windeployqt optional dxcompiler/dxil
+  warning stderr as failure. Capturing the existing script in a child PowerShell
+  allowed the unmodified package script to complete.
+  coverage.txt: WindowsApps python alias failed; explicit installed Python passed.
+  complete-routes.txt and earlier package logs are superseded by verified evidence.
+
+Pending: full current 114-route matrix, final R7 branch/release acceptance,
+independent branch review, and clean-machine installer lifecycle gate.
+No merge, push, publication, installation or release acceptance claimed.
+D-178 experimental spline wall physics limitations and earlier R7 review issues
+remain unchanged; this card does not reopen or accept them.
+

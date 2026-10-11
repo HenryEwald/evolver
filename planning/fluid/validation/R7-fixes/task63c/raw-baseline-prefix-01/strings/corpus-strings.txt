@@ -1,0 +1,4 @@
+typed string nodes by form: datafilename 22, sprintf 27, variable 41
+files: fe/bonnet_movie.cmd (3), fe/compdump.cmd (3), fe/gzipdump.cmd (5), fe/iges.cmd (12), fe/iges128.cmd (27), fe/iges136.cmd (31), fe/jvx.cmd (1), fe/povray.cmd (1), fe/povrays.cmd (1), fe/rib.cmd (1), fe/vrml.cmd (1), fe/wavefront.cmd (2), fe/x3d.cmd (1), fe/addload_example.fe#read (1)
+string text inside blocks another row owns:
+  

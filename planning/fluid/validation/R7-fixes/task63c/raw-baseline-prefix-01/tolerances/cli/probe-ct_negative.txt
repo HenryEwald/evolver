@@ -1,0 +1,14 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/tolerances/probes/ct_negative.fe Line 3:
+WARNING 2102: Tolerance must be positive.
+
+
+NOTE: There were warning messages. To review, do "print warning_messages"
+Enter command: 21n r1 9.9999999999999998e-13
+Enter command: 21n energy 6
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/tolerances/probes/ct_negative-dump.fe.
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

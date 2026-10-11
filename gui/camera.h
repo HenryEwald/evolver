@@ -40,6 +40,9 @@ public:
 
     void setIdentity(int dimension);
     bool isEmpty() const { return dimension <= 0 || view.size() != dimension * dimension; }
+    // A model with no geometry makes src/grapher.c resize() publish a
+    // collapsed view (scale -1e-30); nothing can be drawn or navigated in it.
+    bool degenerate() const;
     double at(int i, int j) const { return view.at(i * dimension + j); }
 
     // src/grapher.c's view_transform operations, left-multiplied exactly as the

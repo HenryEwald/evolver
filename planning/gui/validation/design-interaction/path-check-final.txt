@@ -1,0 +1,6 @@
+﻿PASS planning/gui/validation/design-interaction/checks.txt
+PASS planning/gui/validation/design-interaction/captures/index.md
+PASS planning/gui/validation/design-interaction/verified-routes.txt
+PASS planning/gui/validation/design-interaction/package-gate-verified/checks.txt
+PASS planning/gui/sessions/design-interaction.md
+PASS 43 capture index links

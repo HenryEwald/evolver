@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QCryptographicHash>
+#include <array>
 namespace Fluid {
 namespace {
 QString num(double v){return QString::number(v,'g',17);}
@@ -58,6 +59,46 @@ QVector<QString> gravityField(const PlaneFrame &f) {
     const QStringList names{"x","y","z","gx","gy","gz"};
     return {(global*f.ev.x).text(names),(global*f.ev.y).text(names),(global*f.ev.z).text(names)};
 }
+// True when segment ab crosses or touches segment cd in a plane frame.
+bool segmentsMeet(const PlaneFrame &fr,Vec3 a,Vec3 b,Vec3 c,Vec3 e,double tolerance) {
+    auto at=[&](Vec3 p){return std::array<double,2>{dot(p-fr.origin,fr.eu),dot(p-fr.origin,fr.ev)};};
+    const auto p=at(a),q=at(b),r=at(c),s=at(e);
+    auto side=[](std::array<double,2> o,std::array<double,2> u,std::array<double,2> v){return (u[0]-o[0])*(v[1]-o[1])-(u[1]-o[1])*(v[0]-o[0]);};
+    const double d1=side(r,s,p),d2=side(r,s,q),d3=side(p,q,r),d4=side(p,q,s);
+    if(((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0)))return true;
+    auto near=[&](Vec3 x,Vec3 u,Vec3 v){const Vec3 delta=v-u;const double t=qBound(0.0,dot(x-u,delta)/dot(delta,delta),1.0);return norm(x-(u+delta*t))<=tolerance;};
+    return near(a,c,e)||near(b,c,e)||near(c,a,b)||near(e,a,b);
+}
+// A liquid extruded from a face of another liquid of the same fluid (sketch
+// on face, then Extrude) joins it into one body. The smaller face, wholly
+// inside the face it sits on, is dropped and becomes a hole in that face.
+// A face that reaches the other face's boundary would need a face split, so
+// it stays an unjoined overlap and generateBodies refuses it.
+void joinLiquids(const FluidDesign &d,QVector<Solid> &solids) {
+    for(bool merged=true;merged;) {
+        merged=false;
+        for(int a=0;a<solids.size()&&!merged;++a)for(int b=0;b<solids.size()&&!merged;++b) {
+            if(a==b||solids[a].role!=Role::Liquid||solids[b].role!=Role::Liquid)continue;
+            const auto fa=d.feature(solids[a].feature),fb=d.feature(solids[b].feature);
+            if(!fa||!fb||fa->fluid.isEmpty()||fa->fluid!=fb->fluid)continue;
+            auto &x=solids[a],&y=solids[b];const double tolerance=1e-9*std::cbrt(qMax(x.volume,y.volume));
+            for(int fi=0;fi<x.faces.size()&&!merged;++fi)for(int gi=0;gi<y.faces.size()&&!merged;++gi) {
+                const auto &big=x.faces[fi],&small=y.faces[gi];
+                if(big.patch||small.patch||big.surface.type!=SurfaceType::Plane||small.surface.type!=SurfaceType::Plane||small.loops.size()!=1)continue;
+                if(dot(big.outward,small.outward)>-1+1e-9||std::fabs(dot(small.surface.point-big.surface.point,big.outward))>tolerance)continue;
+                const auto fr=frame(big.surface.point,big.outward);const auto &loop=small.loops[0].points;bool inside=!loop.isEmpty();
+                for(auto p:loop)inside&=insideFace(p,big,tolerance);
+                for(int i=0;i<loop.size()&&inside;++i)for(const auto &l:big.loops)for(int j=0;j<l.points.size()&&inside;++j)
+                    inside&=!segmentsMeet(fr,loop[i],loop[(i+1)%loop.size()],l.points[j],l.points[(j+1)%l.points.size()],tolerance);
+                if(!inside)continue;
+                x.faces[fi].loops.append(small.loops[0]);
+                for(int k=0;k<y.faces.size();++k)if(k!=gi)x.faces.append(y.faces[k]);
+                x.volume+=y.volume;x.joined<<y.feature<<y.joined;
+                solids.removeAt(b);merged=true;
+            }
+        }
+    }
+}
 }
 static QVector<QString> variablePlaneField(Density density,const PlaneFrame &f,const QString &offset,Vec3 direction,bool heightMoment=false) {
     // Preserve y.n/3 + c0.n/3 and G=g.c0 symbolically at the shifted origin.
@@ -81,7 +122,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     Evaluator evaluator(d);out.errors=evaluator.diagnostics();
     auto value=[&](const QString &s){QString why;auto v=evaluator.value(s,&why);if(!v)out.errors.append(why);return v.value_or(NAN);};
     auto length=[&](const QString &s){QString why;auto v=evaluator.length(s,&why);if(!v)out.errors.append(why);return v.value_or(NAN);};
-    QStringList geometryErrors;const auto solids=evaluate(d,&geometryErrors);out.errors+=geometryErrors;
+    QStringList geometryErrors;auto solids=evaluate(d,&geometryErrors);out.errors+=geometryErrors;joinLiquids(d,solids);
     const Solid *liquid=nullptr;const Feature *feature=nullptr;
     for(const auto &s:solids) {
         if(s.role==Role::Liquid||s.role==Role::Gas){if(liquid)out.errors.append("single-body generation received multiple bodies");else {liquid=&s;feature=d.feature(s.feature);}}
@@ -438,7 +479,16 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&pins.isEmpty())out.errors.append("liquid "+feature->name+" has no support under gravity");
     if(!out.errors.isEmpty())return out;
     QVector<int> faces;for(int i=0;i<liquid->faces.size();++i)if(options.closeWettedFaces||std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.face==i;})){if(options.closeWettedFaces||std::none_of(pins.cbegin(),pins.cend(),[&](const Pin &p){return p.face==i;}))faces.append(i);}
-    QString meshText=feature->meshLength.isEmpty()?d.mesh.targetLength:feature->meshLength;MeshDiagnostics md;const auto mesh=cache?meshFacesCached(*liquid,faces,length(meshText),&md,*cache):meshFaces(*liquid,faces,length(meshText),&md);out.errors+=md.errors;out.warnings+=md.warnings;
+    QString meshText=feature->meshLength.isEmpty()?d.mesh.targetLength:feature->meshLength;MeshDiagnostics md;
+    double h=length(meshText);auto mesh=cache?meshFacesCached(*liquid,faces,h,&md,*cache):meshFaces(*liquid,faces,h,&md);
+    // The design-wide default length can be too coarse for a small face (a
+    // narrow extrude on a face). A feature's own mesh length stays binding.
+    if(feature->meshLength.isEmpty()&&!md.errors.isEmpty()&&md.largestLength>0&&md.largestLength<h&&
+       std::all_of(md.errors.cbegin(),md.errors.cend(),[](const QString &e){return e.startsWith("target edge length too large");})) {
+        out.warnings.append(QString("target edge length %1 is too large for the smallest face; %2 was used").arg(meshText).arg(fromSI(Quantity::Length,d.units.length,md.largestLength),0,'g',6));
+        h=md.largestLength;md=MeshDiagnostics{};mesh=cache?meshFacesCached(*liquid,faces,h,&md,*cache):meshFaces(*liquid,faces,h,&md);
+    }
+    out.errors+=md.errors;out.warnings+=md.warnings;
     if(!out.errors.isEmpty())return out;
     out.model.settings.order=d.mesh.order;if(d.mesh.order=="lagrange")out.model.settings.lagrangeOrder=2;
     out.model.settings.symmetricContent=true;out.model.settings.gravityConstant="0";
@@ -596,7 +646,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     return out;
 }
 static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions &options) {
-    QStringList errors;const auto evaluated=evaluate(d,&errors);QVector<Solid> fluids;
+    QStringList errors;auto evaluated=evaluate(d,&errors);joinLiquids(d,evaluated);QVector<Solid> fluids;
     for(const auto &s:evaluated)if(s.role==Role::Liquid||s.role==Role::Gas)fluids.append(s);
     if(fluids.size()<2)return generateOne(d,options);
     GeneratedStudy out;out.errors=errors;if(!errors.isEmpty())return out;
@@ -694,7 +744,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     const double weld=out.scales.L0*1e-10;auto key=[&](Vec3 p){return QString::number(qRound64(p.x/weld))+","+QString::number(qRound64(p.y/weld))+","+QString::number(qRound64(p.z/weld));};
     double meshLength=INFINITY;for(const auto &s:fluids){const auto f=d.feature(s.feature);QString why;auto h=evaluator.length(f->meshLength.isEmpty()?d.mesh.targetLength:f->meshLength,&why);if(!h||!(*h>0))out.errors.append(why.isEmpty()?"target edge length must be positive":why);else meshLength=qMin(meshLength,*h);}
     if(!out.errors.isEmpty())return out;
-    for(int bi=0;bi<fluids.size();++bi){auto one=d;one.features.removeIf([&](const Feature &f){return (f.role==Role::Liquid||f.role==Role::Gas)&&f.id!=fluids[bi].feature;});
+    for(int bi=0;bi<fluids.size();++bi){auto one=d;one.features.removeIf([&](const Feature &f){return (f.role==Role::Liquid||f.role==Role::Gas)&&f.id!=fluids[bi].feature&&!fluids[bi].joined.contains(f.id);});
         for(auto &f:one.features)if(f.id==fluids[bi].feature)f.meshLength=num(fromSI(Quantity::Length,d.units.length,meshLength));
         auto s=generateOne(one,options,&out.scales,&cache,"_"+QString::number(bi+1),true);out.errors+=s.errors;out.warnings+=s.warnings;if(!s.errors.isEmpty())return out;
         supported[bi]=!s.wallConstraintName.isEmpty()||!s.model.boundaries.isEmpty();

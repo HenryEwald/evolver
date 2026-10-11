@@ -1,0 +1,13 @@
+21ac1 start 6
+21ac1 g 5.13907252918614
+21ac1 cg 1
+21ac1 cg 1
+21ac1 cg 1
+21ac1 autodisplay 1
+21ac1 vertices 194
+21ac1 quiet 4.8579265906245
+21ac1 seek 4.85463654580845
+21ac1 command 4.85449051606489 0
+21ac1 reordered 4.85449051606488 194
+21ac1 done
+WARNING 1254

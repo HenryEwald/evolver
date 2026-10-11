@@ -209,6 +209,8 @@ public:
     bool projectDesignFace(const Fluid::DesignPick &);
     bool runDesignAction(const QString &);
     bool saveDesign(const QString &,QString *why);
+    bool reviewDesignSave(const QString &path);   // the pre-save review of Generate problems; false cancels
+    void followWorkspaceFile(int workspace);      // a user's workspace switch keeps one .fe open
     bool openDesign(const QString &,QString *why);
     bool newDesignFromTemplate(const QString &resource,QString *why);
     bool designMeshPreview=false;
@@ -958,6 +960,8 @@ int verifyChrome(Shell &,Engine &,const QString &);
 int verifySketch(Shell &,Engine &,const QString &);
 int verifySketchTools(Shell &, Engine &, const QString &);
 int verifyDesignCommands(Shell &, Engine &, const QString &);
+int verifyDesignInteraction(Shell &, Engine &, const QString &);
+int verifyDesignSaveFollow(Shell &, Engine &, const QString &);
 int verifyDesignLayout(Shell &,Engine &,const QString &);
 int verifyDesignStart(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);

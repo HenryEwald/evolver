@@ -132,6 +132,8 @@ int main(int argc, char **argv)
         QString verifyDesignDatafileDir;
         QString verifySketchToolsDir;
         QString verifyDesignCommandsDir;
+        QString verifyDesignInteractionDir;
+        QString verifyDesignSaveFollowDir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidWallsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -180,6 +182,8 @@ int main(int argc, char **argv)
             else if(option=="--verify-sketch") verifySketchDir=value;
             else if (option == "--verify-sketch-tools") verifySketchToolsDir = value;
             else if (option == "--verify-design-commands") verifyDesignCommandsDir = value;
+            else if (option == "--verify-design-interaction") verifyDesignInteractionDir = value;
+            else if (option == "--verify-design-save-follow") verifyDesignSaveFollowDir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-design-datafile") verifyDesignDatafileDir=value;
             else if(option=="--verify-chrome") verifyChromeDir=value;
@@ -359,6 +363,12 @@ int main(int argc, char **argv)
         });
         if (!verifyDesignCommandsDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignCommandsDir] {
             app.exit(verifyDesignCommands(shell, *engine, verifyDesignCommandsDir));
+        });
+        if (!verifyDesignInteractionDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignInteractionDir] {
+            app.exit(verifyDesignInteraction(shell, *engine, verifyDesignInteractionDir));
+        });
+        if (!verifyDesignSaveFollowDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignSaveFollowDir] {
+            app.exit(verifyDesignSaveFollow(shell, *engine, verifyDesignSaveFollowDir));
         });
         if (!verifyDesignDatafileDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignDatafileDir] {
             app.exit(verifyDesignDatafile(shell, *engine, verifyDesignDatafileDir));

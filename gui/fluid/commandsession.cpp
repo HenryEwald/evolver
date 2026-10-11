@@ -102,6 +102,30 @@ bool CommandSession::beginGizmo()
     return true;
 }
 
+bool CommandSession::beginHandle(const QString &key)
+{
+    handleStart.reset();
+    const auto after = proposed(nullptr);
+    if (!after)
+        return false;
+    for (const auto &handle : commandHandles(commandKind, *after, commandContext)) {
+        if (handle.key == key) {
+            handleStart = handle;
+            return true;
+        }
+    }
+    return false;
+}
+
+void CommandSession::dragHandle(double displacement)
+{
+    if (!handleStart)
+        return;
+    const double number = draggedHandleValue(*handleStart, displacement);
+    const double value = handleStart->angular ? number : fromSI(Quantity::Length, opened.units.length, number);
+    setValue(handleStart->key, QString::number(value, 'g', 17));
+}
+
 void CommandSession::dragGizmo(int axis, double distanceSI, double degrees)
 {
     if (axis < 0 || axis > 2 || gizmoStart.isEmpty())

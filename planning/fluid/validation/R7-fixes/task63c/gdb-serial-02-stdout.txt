@@ -1,0 +1,93 @@
+[New Thread 37688.0x1a44]
+[New Thread 37688.0x83ec]
+[New Thread 37688.0x8e4c]
+[New Thread 37688.0x8950]
+[New Thread 37688.0x88d4]
+[New Thread 37688.0x70d0]
+[New Thread 37688.0x74ec]
+[Thread 37688.0x74ec exited with code 0]
+[New Thread 37688.0x8f10]
+[New Thread 37688.0x2214]
+[New Thread 37688.0x9320]
+[New Thread 37688.0x88a4]
+[New Thread 37688.0x28f8]
+[New Thread 37688.0x5530]
+[Thread 37688.0x88a4 exited with code 0]
+[Thread 37688.0x28f8 exited with code 0]
+[Thread 37688.0x5530 exited with code 0]
+[New Thread 37688.0x4634]
+[New Thread 37688.0x8814]
+[New Thread 37688.0x9848]
+[New Thread 37688.0x7e04]
+[Thread 37688.0x7e04 exited with code 0]
+[New Thread 37688.0x4fcc]
+[New Thread 37688.0x74a4]
+[New Thread 37688.0x89d8]
+[New Thread 37688.0xa68]
+[New Thread 37688.0x76f0]
+[New Thread 37688.0x6de8]
+[New Thread 37688.0x7220]
+[New Thread 37688.0x2fec]
+[New Thread 37688.0x9a44]
+[New Thread 37688.0x9b08]
+
+Thread 1 received signal SIGTRAP, Trace/breakpoint trap.
+0x00007ffa0db36ba5 in ntdll!LdrResSearchResource () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#0  0x00007ffa0db36ba5 in ntdll!LdrResSearchResource () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0db01262 in ntdll!RtlSetProcessPreferredUILanguages () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0dbc058a in ntdll!RtlLengthCurrentClearRunForwardEx () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#3  0x00007ffa0daffd6b in ntdll!RtlGetSuiteMask () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x00007ffa0dacbbef in ntdll!RtlAllocateHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#5  0x00007ffa0dabd200 in ntdll!RtlFreeHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#6  0x00007ffa0dba8fcd in ntdll!RtlCreateEnvironment () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x00007ffa0dacc4b7 in ntdll!RtlAllocateHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#8  0x00007ffa0dabd200 in ntdll!RtlFreeHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#9  0x00007ffa0d91d60c in msvcrt!free () from C:\WINDOWS\System32\msvcrt.dll
+#10 0x00007ff8ee6a2523 in QTextEngine::~QTextEngine() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#11 0x00007ff8ee6ccbd8 in QTextLayout::~QTextLayout() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#12 0x00007ff8ee6715c7 in QTextDocumentPrivate::~QTextDocumentPrivate() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#13 0x00007ff8ee671851 in QTextDocumentPrivate::~QTextDocumentPrivate() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#14 0x00007ff8ee656cdc in QTextDocument::~QTextDocument() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#15 0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#16 0x00007ff904469c68 in QObject::~QObject() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#17 0x00007ff8fa08290b in QUndoView::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#18 0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#19 0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#20 0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#21 0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#22 0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#23 0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#24 0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#25 0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#26 0x00007ff8f9d8ee55 in QDockWidget::~QDockWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#27 0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#28 0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#29 0x00007ff781118601 in qMain(int, char**) ()
+#30 0x00007ff781e5eb36 in qtEntryPoint () at C:/Users/qt/work/qt/qtbase/src/entrypoint/qtentrypoint_win.cpp:45
+#31 0x00007ff7811112ef in __tmainCRTStartup ()
+#32 0x00007ff7811113e6 in WinMainCRTStartup ()
+rax            0x0                 0
+rbx            0xc0000374          3221226356
+rcx            0x32022d901d570000  3603492748840599552
+rdx            0x0                 0
+rsi            0x1                 1
+rdi            0x7ffa0dc6d0e0      140711949684960
+rbp            0x16bb2f634b0       0x16bb2f634b0
+rsp            0x4485fbad0         0x4485fbad0
+r8             0x5                 5
+r9             0x40                64
+r10            0x7ffa0dac6b31      140711947954993
+r11            0x16b8d4a0000       1561443565568
+r12            0x0                 0
+r13            0x0                 0
+r14            0x4485fbce8         18394103016
+r15            0x16b91ac7ff0       1561517129712
+rip            0x7ffa0db36ba5      0x7ffa0db36ba5 <ntdll!LdrResSearchResource+2037>
+eflags         0x202               [ IF ]
+cs             0x33                51
+ss             0x2b                43
+ds             0x2b                43
+es             0x2b                43
+fs             0x53                83
+gs             0x2b                43
+0xc0000374:	

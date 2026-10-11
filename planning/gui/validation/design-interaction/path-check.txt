@@ -1,0 +1,2 @@
+Path check: 9 files, 0 missing
+Guide anchors PASS

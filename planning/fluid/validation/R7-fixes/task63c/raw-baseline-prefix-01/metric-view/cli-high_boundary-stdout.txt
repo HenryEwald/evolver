@@ -1,0 +1,15 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/metric-view/cli-high_boundary.fe Line 1:
+SYNTAX ERROR 1106: Illegal token 'high_boundary'.
+  Input line so far: 
+high_boundary
+
+
+NOTE: There were warning messages. To review, do "print warning_messages"
+ERROR 1325: Invalid datafile.  Surface may not be in a consistent state.
+
+Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
+Enter new datafile name (none to continue, q to quit): 

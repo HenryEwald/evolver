@@ -1,0 +1,159 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // band.cmd
+Enter command: 
+Enter command: // Surface Evolver command to create triangulated band bordering
+Enter command: // deisgnated edges and vertices.  Purpose is to make extremely
+Enter command: // accurate PostScript files without notching on thick edges.
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: // WARNING: This command modifies the surface by creating a lot of
+Enter command: // tiny facets.  You should use only on a disposable copy of your surface.
+Enter command: 
+Enter command: // Usage: set bandcolor and bandwidth to desired values; bandwidth is
+Enter command: //           the width of the band in surface coordinates on one
+Enter command: //           side of an edge.
+Enter command: //        set the edge attribute inband to nonzero for those edges
+Enter command: //           to have band drawn along them.
+Enter command: //        run makeband
+Enter command: 
+Enter command: // When creating PostScript file, use the NN response to P 3 "Show grid lines?"
+Enter command: 
+Enter command: // IMPORTANT NOTE:  The algorithm has trouble where inband edges meet
+Enter command: // at an angle, since each vertex has a single band distance attribute
+Enter command: // and the vertex may be a neighbor to two different bands.  This results
+Enter command: // in ragged bands near corners.  A cure is to do banding in stages,
+Enter command: // doing one "original" edge at a time.
+Enter command: 
+Enter command: // Not wise to run more than once along a given edge.  Numerical
+Enter command: // variations due to new vertices lead to a lot more unnecessary
+Enter command: // refinements.
+Enter command: 
+Enter command: define edge attribute inband integer // 1 if band center, 0 if not
+Enter command: define vertex attribute banddist real // distance from band center.
+Enter command: define facet attribute bandused integer // so use each facet at most once
+Enter command: 
+Enter command: bandcolor := black  // Set this to desired color before makeband.
+Enter command: bandwidth := 0.010  // Set this to desired half-width before makeband.
+Enter command: 
+Enter command: makeband := {
+more>    local maxbanddist,changed,eps;
+more> 
+more>    maxbanddist := 100000*bandwidth;
+more>    set vertex banddist maxbanddist;
+more>    foreach edge ee where inband do set ee.vertex banddist 0;
+more>    foreach edge ee where (ee.inband==0) and (ee.vertex[1].banddist==0)
+more>        and (ee.vertex[2].banddist==0)  
+more>     do { refine ee; ee.vertex[2].banddist := maxbanddist; } ;
+more>    set facet bandused 0;
+more>    // Calculate vertex distances from band center 
+more>    do
+more>    { changed := 0;
+more>      foreach facet ff do
+more>      { local s1,s2,s3,d1,d2,d3;
+more>        local newd1,newd2,newd3;
+more> 
+more>        if ff.bandused then continue;
+more>        s1 := ff.edge[1].length;
+more>        s2 := ff.edge[2].length;
+more>        s3 := ff.edge[3].length;
+more>        d1 := ff.vertex[1].banddist;
+more>        d2 := ff.vertex[2].banddist;
+more>        d3 := ff.vertex[3].banddist;
+more>        if ( (d2 < d1 or d3 < d1) and 
+more>           (  ( (d2 < bandwidth) && (d3 < maxbanddist) ) 
+more>          or ( (d2 < maxbanddist) && (d3 < bandwidth) ) ) ) then
+more>        { newd1 := d3 + s3*sin(asin((d2-d3)/s2)+acos((-s1^2+s2^2+s3^2)/2/s2/s3));
+more>          if ( newd1 > 0 and newd1 < d1 ) then
+more>             { ff.vertex[1].banddist := newd1; changed += 1; 
+more>               ff.bandused := 1; continue;
+more>             };
+more>        };
+more>        if ( (d1 < d2 or d3 < d2 ) and 
+more>           ( ( (d1 < bandwidth) && (d3 < maxbanddist) ) 
+more>          or ( (d1 < maxbanddist) && (d3 < bandwidth) ) ) ) then
+more>        { newd2 := d1 + s1*sin(asin((d3-d1)/s3)+acos((-s2^2+s3^2+s1^2)/2/s3/s1));
+more>          if ( newd2 > 0 and newd2 < d2 ) then
+more>             { ff.vertex[2].banddist := newd2; changed += 1;
+more>               ff.bandused := 1; continue; 
+more>             };
+more>        };
+more>        if ( (d1 < d3 or d2 < d3 ) and 
+more>           ( ( (d1 < bandwidth) && (d2 < maxbanddist) ) 
+more>          or ( (d1 < maxbanddist) && (d2 < bandwidth) ) ) ) then
+more>        { newd3 := d2 + s2*sin(asin((d1-d2)/s1)+acos((-s3^2+s1^2+s2^2)/2/s1/s2));
+more>          if ( newd3 > 0 and newd3 < d3 ) then
+more>             { ff.vertex[3].banddist := newd3; changed += 1; 
+more>               ff.bandused := 1; continue; 
+more>             };
+more>        };
+more>      };
+more>    } while ( changed > 0 );
+more>    printf "\n";
+more> 
+more>    // Subdivide edges spanning band boundary
+more>    eps := 1e-4*bandwidth;  // numerical margin for error
+more>    foreach edge ee do
+more>    { local d1,d2;
+more>      local new_x,new_y,new_z;
+more>      local lambda;
+more> 
+more>      d1 := ee.vertex[1].banddist;
+more>      d2 := ee.vertex[2].banddist;
+more>      if ( ((d1<=bandwidth+eps)&&(d2<=bandwidth+eps)) || 
+more>            ((d1>=bandwidth-eps)&&(d2>=bandwidth-eps)))
+more>        then continue;
+more>      lambda := (bandwidth - d2)/(d1 - d2);
+more>      if ( lambda < .00001 or lambda > .99999 ) then continue;
+more>      new_x := lambda*ee.vertex[1].x + (1-lambda)*ee.vertex[2].x;
+more>      new_y := lambda*ee.vertex[1].y + (1-lambda)*ee.vertex[2].y;
+more>      new_z := lambda*ee.vertex[1].z + (1-lambda)*ee.vertex[2].z;
+more>      refine ee;
+more>      ee.vertex[2].x := new_x;
+more>      ee.vertex[2].y := new_y;
+more>      ee.vertex[2].z := new_z;
+more>      ee.vertex[2].banddist := bandwidth;
+more>    };
+more> 
+more>    // Color band triangles
+more>    foreach facet ff do
+more>    { if avg(ff.vertex,banddist) < bandwidth then set ff color bandcolor; };
+more> 
+more> }
+Enter command: 
+Enter command: // to do edges on different constraints one constraint at a time.
+Enter command: cband := {
+more>    local connum;
+more>    for ( connum := 1 ; connum <= high_constraint ; connum += 1 ) 
+
+C:/Users/Henry/Documents/evolver/fe/band.cmd Line 126:
+syntax error
+
+ERROR 2381: Syntax error: Unexpected new identifier 'high_constraint'.
+  Input line so far: 
+   for ( connum := 1 ; connum <= high_constraint ; 
+
+Enter command: 21w-listing
+Enter command: // Procedures without arguments:
+procedure gogo
+procedure gogo2
+procedure makeband
+Enter command: Enter new datafile name (none to continue, q to quit): 

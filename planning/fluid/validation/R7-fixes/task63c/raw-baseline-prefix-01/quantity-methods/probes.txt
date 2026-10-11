@@ -1,0 +1,48 @@
+probe	author	load	values read	dumped defaults	note	emission	refusal or author warning
+function	author accepts	loads	foo.value=12.703703703703562 total_energy=18.70370370370356	dump []	a compound quantity	canonical emission reports the same	
+function_modulus	author accepts	loads	foo.value=25.407407407407124 total_energy=31.407407407407124	dump []		canonical emission reports the same	
+function_parameter	author accepts	loads	foo.value=9.9999999999999609 total_energy=15.999999999999961	dump []	parameters are read	canonical emission reports the same	
+function_continued	author accepts	loads	foo.value=5.3333333333333126 total_energy=11.333333333333313	dump []	an incomplete line continues	canonical emission reports the same	
+function_quantity	author accepts	loads	foo.value=8.333333333333325 total_energy=14.333333333333325	dump []	a quantity above it	canonical emission reports the same	
+function_math	author accepts	loads	foo.value=0.72308588173833066 total_energy=6.7230858817383305	dump []		canonical emission reports the same	
+function_fixed	author accepts	loads	foo.value=2.3333333333333246 total_energy=6	dump []		canonical emission reports the same	
+function_formula	author accepts	loads	foo.value=12.703703703703562 total_energy=18.70370370370356	dump []	the formula spelling	canonical emission reports the same	
+function_settings	author accepts	loads	foo.value=2.3333333333333246 foo.pressure=3 total_energy=8.333333333333325	dump []	the function ends at the next keyword	canonical emission reports the same	Quantity foo is energy: the engine takes its lagrange_multiplier but never uses it, and dump drops it (measured); it is the starting multiplier of a fixed or conserved quantity
+function_and_method	author refuses	not loaded		dump []			Quantity foo has a function and a method list; the engine takes one or the other (engine errors 1737 and 1740, measured)
+method_after_function	author refuses	not loaded		dump []			Quantity foo has a function and a method list; the engine takes one or the other (engine errors 1737 and 1740, measured)
+function_forward	author refuses	not loaded		dump []	a forward reference		Quantity foo: the function reads qa before it is declared; the reader knows only the method instances and quantities above (engine errors 2381 and 1741, measured)
+function_coordinate	author refuses	not loaded		dump []			Quantity foo function: A compound quantity's function reads global values, not coordinates: 'x' is SYNTAX ERROR 1447 and the datafile is refused (DATAFILE ERROR 1741, measured); use method instances' values, such as name.value
+function_empty	author refuses	not loaded		dump []			Quantity foo: function needs an expression (engine DATAFILE ERROR 1741)
+lagrange_fixed	author accepts	loads	foo.value=2.3333333333333246 foo.pressure=2.5 total_energy=6	dump []	the starting multiplier	canonical emission reports the same	
+lagrange_expression	author accepts	loads	foo.value=6 foo.pressure=4 total_energy=6	dump []		canonical emission reports the same	
+lagrange_negative	author accepts	loads	foo.value=6 foo.pressure=-1 total_energy=6	dump []		canonical emission reports the same	
+lagrange_energy	author accepts	loads	foo.value=6 foo.pressure=2.5 total_energy=12	dump []	taken, unused, not dumped: a warning	canonical emission reports the same	Quantity foo is energy: the engine takes its lagrange_multiplier but never uses it, and dump drops it (measured); it is the starting multiplier of a fixed or conserved quantity
+lagrange_conserved	author accepts	loads	foo.value=0 foo.pressure=3 total_energy=6	dump []		canonical emission reports the same	
+lagrange_missing	author refuses	not loaded		dump []			Quantity foo: lagrange_multiplier needs a value (engine DATAFILE ERROR 2126; the reader then misreads the next word)
+element_modulus	author accepts	loads	foo.value=2.5 total_energy=8.5	dump []		canonical emission reports the same	
+element_modulus_instance	author accepts	loads	foo.value=2.5 total_energy=8.5	dump []		canonical emission reports the same	
+element_modulus_modulus	author accepts	loads	foo.value=7.5 total_energy=13.5	dump []		canonical emission reports the same	
+element_modulus_edge	author refuses	not loaded		dump []			Quantity foo method 1: element_modulus mymod is a edge attribute, but facet_area sums over facets (engine error 2124)
+element_modulus_integer	author refuses	not loaded		dump []			Quantity foo method 1: element_modulus mymod is integer; it must be real (engine error 2125)
+element_modulus_undeclared	author refuses	not loaded		dump []			element_modulus mymod is not an extra attribute declared above; the reader looks it up here (engine DATAFILE ERROR 2123, measured)
+element_modulus_array	author refuses	not loaded		dump []			Quantity foo method 1: element_modulus mymod is an array; the reader takes a scalar attribute only (engine error 2123)
+element_modulus_below	author refuses	not loaded		dump []	declared below		element_modulus mymod is not an extra attribute declared above; the reader looks it up here (engine DATAFILE ERROR 2123, measured)
+area_method	author accepts	loads	total_energy=6 total_area=6 body[1].volume=1	dump [area_method_name "facet_area"]		canonical emission reports the same	
+area_null	author accepts	loads	total_energy=0 total_area=6 body[1].volume=1	dump [area_method_name "null_area"]		canonical emission reports the same	
+area_case	author accepts	loads	total_energy=6 total_area=6 body[1].volume=1	dump [area_method_name "FACET_AREA"]	stricmp	canonical emission reports the same	
+area_instance	author accepts	loads	total_energy=12 total_area=6 body[1].volume=1	dump [area_method_name "myarea"]	an instance name first	canonical emission reports the same	
+volume_length	author accepts	loads	total_energy=6 total_area=6 body[1].volume=1 default_length.value=28.970562748477128	dump [volume_method_name "facet_volume"; length_method_name "edge_length"]	length is info_only in a soap film	canonical emission reports the same	length_method_name in a soapfilm model: the default length is info_only there, so it changes no energy (measured: default_length)
+area_unknown	author refuses	not loaded		dump []			area_method_name "no_such" is no compiled method or method_instance (engine errors 1559 and 2446: the datafile is refused, measured)
+area_unquoted	author refuses	not loaded		dump []			area_method_name needs one quoted method name (engine DATAFILE ERROR 2590)
+area_edge_method	author refuses	loads	total_energy=2 total_area=0 body[1].volume=1	dump [area_method_name "edge_area"]	loads with area 0: a silent misreading		area_method_name "edge_area" is an edge method; the area of this model is summed over facets (measured: area_method_name "edge_area" in a soap film loads with area 0)
+area_twice	author refuses	loads	total_energy=0 total_area=6 body[1].volume=1	dump [area_method_name "null_area"]	the last one wins		area_method_name appears twice in the header; the engine keeps the last name (measured): write it once
+normal	author accepts	loads	vertex[7].vertexnormal[1]=0.40824829046386307 vertex[7].vertexnormal[2]=0.40824829046386307 vertex[7].vertexnormal[3]=0.81649658092772615	dump [hessian_special_normal_vector; c1: x1; c2: x2; c3: x3 + 1]		canonical emission reports the same	
+normal_no_colon	author accepts	loads	vertex[7].vertexnormal[1]=0.57735026918962584 vertex[7].vertexnormal[2]=0.57735026918962584 vertex[7].vertexnormal[3]=0.57735026918962584	dump [hessian_special_normal_vector; c1: x1; c2: x2; c3: x3]		canonical emission reports the same	
+normal_case	author accepts	loads	vertex[7].vertexnormal[1]=1 vertex[7].vertexnormal[2]=0 vertex[7].vertexnormal[3]=0	dump [hessian_special_normal_vector; c1: 1; c2: 0; c3: 0]		canonical emission reports the same	
+normal_one_line	author accepts	loads	vertex[7].vertexnormal[1]=1 vertex[7].vertexnormal[2]=0 vertex[7].vertexnormal[3]=0	dump [hessian_special_normal_vector; c1: 1; c2: 0; c3: 0]		canonical emission reports the same	
+normal_parameter	author accepts	loads	vertex[7].vertexnormal[1]=1 vertex[7].vertexnormal[2]=0 vertex[7].vertexnormal[3]=0	dump [hessian_special_normal_vector; c1: pp*x1; c2: 0; c3: 0]		canonical emission reports the same	
+normal_missing	author refuses	loads	vertex[7].vertexnormal[1]=1 vertex[7].vertexnormal[2]=0 vertex[7].vertexnormal[3]=0	dump [hessian_special_normal_vector; c1: 1; c2: 0; c3: {}]			hessian_special_normal_vector lists 2 of c1..c3; each use of a missing component is engine warning 1253 (measured)
+normal_order	author refuses	not loaded		dump []			hessian_special_normal_vector lists c3: where the engine reads c2 (engine SYNTAX ERROR 1106, measured)
+normal_extra	author refuses	not loaded		dump []			hessian_special_normal_vector lists c4: beyond c3 of R^3 (engine SYNTAX ERROR 1106, measured)
+normal_empty	author refuses	not loaded		dump []			hessian_special_normal_vector c1 has no expression (engine error 2095)
+normal_twice	author refuses	loads	vertex[7].vertexnormal[1]=0.57735026918962584 vertex[7].vertexnormal[2]=0.57735026918962584 vertex[7].vertexnormal[3]=0.57735026918962584	dump [hessian_special_normal_vector; c1: 1; c2: 1; c3: 1]	the last block wins		hessian_special_normal_vector appears twice; the engine keeps the last block (measured): write it once

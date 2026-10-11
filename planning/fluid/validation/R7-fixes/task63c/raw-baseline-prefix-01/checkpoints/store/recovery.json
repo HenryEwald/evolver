@@ -1,0 +1,13 @@
+{
+    "clean_exit": false,
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/checkpoints/store/cp-20261010-230726499-before-the-crash.dmp",
+    "newest_valid_checkpoint": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/checkpoints/store/cp-20261010-230726499-before-the-crash.evc",
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "recovery_version": 1,
+    "session": "acd00c5a-ccb9-483e-b741-3dde61ae9df5",
+    "updated_utc": "2026-10-10T23:07:26Z"
+}

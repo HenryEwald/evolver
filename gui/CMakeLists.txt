@@ -202,6 +202,12 @@ target_sources(evolver-gui-unit PRIVATE tests/test_designcommandmodel.cpp fluid/
 target_sources(evolver-gui PRIVATE fluid/designcommandmodel.cpp fluid/designcommandedit.cpp fluid/designmeasure.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandsession.cpp fluid/commandsession.cpp)
 target_sources(evolver-gui PRIVATE fluid/commandsession.cpp fluid/commanddialog.cpp fluid/commandwiring.cpp)
+target_sources(evolver-gui PRIVATE fluid/savereview.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/savereview.cpp tests/test_savereview.cpp)
+target_sources(evolver-gui PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp viewporthandles.cpp)
+target_sources(evolver-gui PRIVATE verify_designinteraction.cpp)
+target_sources(evolver-gui PRIVATE verify_designsavefollow.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 
 # Task 46: the local Design section plane.

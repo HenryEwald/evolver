@@ -1,0 +1,6 @@
+source,valid,lossless,audit_occurrences,geometry_blocks,geometry_opaque_left,calls
+fe/multiplicate.cmd,1,1,1,1,0,"edge_merge(ee.oid, eee.oid)"
+fe/rewrap.cmd,1,1,6,6,0,"wrap_vertex(vv.id, 1) | wrap_vertex(vv.id, 31) | wrap_vertex(vv.id, 64) | wrap_vertex(vv.id, 1984) | wrap_vertex(vv.id, 4096) | wrap_vertex(vv.id, 126976)"
+fe/rewrap2.cmd,1,1,4,4,0,"wrap_vertex(vv.id, 1) | wrap_vertex(vv.id, 31) | wrap_vertex(vv.id, 64) | wrap_vertex(vv.id, 1984)"
+fe/slicer.cmd,1,1,4,4,0,"wrap_vertex(ee.vertex[2].id, ee.wrap) | wrap_vertex(ee.vertex[1].id, wrap_inverse(ee.wrap)) | wrap_vertex(ee.vertex[2].id, ee.wrap) | wrap_vertex(ee.vertex[1].id, wrap_inverse(ee.wrap))"
+fe/unshear.cmd,1,1,2,2,0,"wrap_vertex(vv.id, (vshifts imod 32)) | wrap_vertex(vv.id, (vshifts imod 32)*64)"

@@ -1,0 +1,557 @@
+Breakpoint 1 at 0x1408a664b
+Breakpoint 2 at 0x140025470 (2 locations)
+Breakpoint 3 at 0x140d4b760
+[New Thread 37848.0x91b0]
+[New Thread 37848.0x932c]
+[New Thread 37848.0x8164]
+[New Thread 37848.0x744c]
+[New Thread 37848.0x8cd8]
+[New Thread 37848.0x8b0c]
+[New Thread 37848.0x8e04]
+[Thread 37848.0x8e04 exited with code 0]
+[New Thread 37848.0x95f4]
+[New Thread 37848.0x9538]
+[New Thread 37848.0x27fc]
+[New Thread 37848.0x95fc]
+[New Thread 37848.0x8b00]
+[New Thread 37848.0x8a34]
+[Thread 37848.0x95fc exited with code 0]
+[Thread 37848.0x8b00 exited with code 0]
+[Thread 37848.0x8a34 exited with code 0]
+[New Thread 37848.0x5d2c]
+[New Thread 37848.0x92c0]
+[New Thread 37848.0x44cc]
+[New Thread 37848.0x8f18]
+[Thread 37848.0x8f18 exited with code 0]
+[New Thread 37848.0x9848]
+[New Thread 37848.0x8fb4]
+[New Thread 37848.0x95c0]
+[New Thread 37848.0x26f8]
+[New Thread 37848.0x19b4]
+[New Thread 37848.0x966c]
+[New Thread 37848.0x83ec]
+[New Thread 37848.0x7ef8]
+[New Thread 37848.0x8a94]
+[New Thread 37848.0x88a4]
+CHECKPOINT verifyDisplayEntry entry rcx=0x7200dfdcb0
+#0  0x00007ff7819b664b in verifyDisplayEntry(Shell&, Engine&, QString const&, QString const&) ()
+#1  0x00007ff7811140e5 in QtPrivate::QCallableObject<qMain(int, char**)::{lambda()#86}, QtPrivate::List<>, void>::impl(int, QtPrivate::QSlotObjectBase*, QObject*, void**, bool*) ()
+#2  0x00007ff90476bfae in z_adler32_combine () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff904475f04 in QSignalMapper::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff90445f7d9 in QObject::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#7  0x00007ff9045d9307 in QEventDispatcherWin32Private::sendTimerEvent(int) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff9045da78b in QEventDispatcherWin32::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE verifyDisplayEntry entry heap=0x25278b10000 valid=1
+CHECKPOINT verifyDisplayEntry return rcx=0x0
+#0  0x00007ff7811140e5 in QtPrivate::QCallableObject<qMain(int, char**)::{lambda()#86}, QtPrivate::List<>, void>::impl(int, QtPrivate::QSlotObjectBase*, QObject*, void**, bool*) ()
+#1  0x00007ff90476bfae in z_adler32_combine () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff904475f04 in QSignalMapper::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff90445f7d9 in QObject::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff9045d9307 in QEventDispatcherWin32Private::sendTimerEvent(int) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#7  0x00007ff9045da78b in QEventDispatcherWin32::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+HEAP_VALIDATE verifyDisplayEntry return heap=0x25278b10000 valid=1
+CHECKPOINT Shell destructor entry rcx=0x7200dfdcb0
+#0  0x00007ff781135470 in Shell::~Shell() ()
+#1  0x00007ff781118601 in qMain(int, char**) ()
+#2  0x00007ff781e5eb36 in qtEntryPoint () at C:/Users/qt/work/qt/qtbase/src/entrypoint/qtentrypoint_win.cpp:45
+#3  0x00007ff7811112ef in __tmainCRTStartup ()
+#4  0x00007ff7811113e6 in WinMainCRTStartup ()
+HEAP_VALIDATE Shell destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521e3837c0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9d8ee55 in QDockWidget::~QDockWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521e3837c0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521e68c950
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521e68c950
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f74bdc0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f74bdc0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f7801f0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f7801f0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f8f1dd0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f8f1dd0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521fa33ed0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521fa33ed0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f7ff240
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521f7ff240
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521fcdcc20
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2521fcdcc20
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9d99575 in QGroupBox::~QGroupBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff78154e76d in ProgramPanel::~ProgramPanel() ()
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2527c6ea3a0
+#0  0x00007ff8f9e2aac9 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#2  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#3  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#6  0x00007ff8f9d8ee55 in QDockWidget::~QDockWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff781118601 in qMain(int, char**) ()
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+CHECKPOINT QPlainTextEdit destructor entry rcx=0x2527c6ea3a0
+#0  0x00007ff8f9e2aa34 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff8f9e2aad1 in QPlainTextEdit::~QPlainTextEdit() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#2  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#4  0x00007ff8f9ca2d21 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#5  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff8f9d8ee55 in QDockWidget::~QDockWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#8  0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+HEAP_VALIDATE QPlainTextEdit destructor entry heap=0x25278b10000 valid=1
+
+Thread 1 received signal SIGTRAP, Trace/breakpoint trap.
+0x00007ffa0daffb10 in ntdll!RtlGetSuiteMask () from C:\WINDOWS\SYSTEM32\ntdll.dll
+
+Thread 28 (Thread 37848.0x88a4):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 27 (Thread 37848.0x8a94):
+#0  0x00007ffa0dc00ee4 in ntdll!ZwRemoveIoCompletion () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa09f46b1f in Tcpip6_WSHGetSockaddrType () from C:\WINDOWS\system32\mswsock.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 26 (Thread 37848.0x7ef8):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 25 (Thread 37848.0x83ec):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 24 (Thread 37848.0x966c):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 23 (Thread 37848.0x19b4):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 22 (Thread 37848.0x26f8):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 21 (Thread 37848.0x95c0):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 20 (Thread 37848.0x8fb4):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff9045b6d37 in QWaitCondition::wait(QMutex*, QDeadlineTimer) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#3  0x00007ff9045e65c8 in QThreadPool::startOnReservedThread(QRunnable*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff9045df409 in QThread::setTerminationEnabled(bool) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 19 (Thread 37848.0x9848):
+#0  0x00007ffa0dc01914 in ntdll!ZwWaitForMultipleObjects () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ff9fb2cff76 in joySetThreshold () from C:\WINDOWS\SYSTEM32\winmm.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 17 (Thread 37848.0x44cc):
+#0  0x00007ffa0b2baee4 in win32u!NtUserMsgWaitForMultipleObjectsEx () from C:\WINDOWS\System32\win32u.dll
+#1  0x00007ff94f14135f in nvoglv64!DrvValidateVersion () from C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvoglv64.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 16 (Thread 37848.0x92c0):
+#0  0x00007ffa0dc01914 in ntdll!ZwWaitForMultipleObjects () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae32773 in WaitForMultipleObjectsEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ffa0ae32641 in WaitForMultipleObjects () from C:\WINDOWS\System32\KernelBase.dll
+#3  0x00007ff94f17b9d7 in nvoglv64!DrvPresentBuffers () from C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvoglv64.dll
+#4  0x00007ff94f17af88 in nvoglv64!DrvPresentBuffers () from C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvoglv64.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 15 (Thread 37848.0x5d2c):
+#0  0x00007ffa0dc00e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae2be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff94f148dfa in nvoglv64!DrvValidateVersion () from C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvoglv64.dll
+#3  0x00007ff94eeccd89 in ?? () from C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvoglv64.dll
+#4  0x00007ff94eecc78e in ?? () from C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvoglv64.dll
+#5  0x00007ff94f14ad18 in nvoglv64!DrvValidateVersion () from C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvoglv64.dll
+#6  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#7  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#8  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 11 (Thread 37848.0x27fc):
+#0  0x00007ffa0dc04a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0daba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 10 (Thread 37848.0x9538):
+#0  0x00007ffa0dc04a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0daba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 9 (Thread 37848.0x95f4):
+#0  0x00007ffa0dc01914 in ntdll!ZwWaitForMultipleObjects () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae32773 in WaitForMultipleObjectsEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ffa0d40feae in combase!CoReleaseServerProcess () from C:\WINDOWS\System32\combase.dll
+#3  0x00007ffa0d4e57af in combase!RoParameterizedTypeExtraGetTypeSignature () from C:\WINDOWS\System32\combase.dll
+#4  0x00007ffa0d4e56bf in combase!RoParameterizedTypeExtraGetTypeSignature () from C:\WINDOWS\System32\combase.dll
+#5  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 7 (Thread 37848.0x8b0c):
+#0  0x00007ffa0dc01914 in ntdll!ZwWaitForMultipleObjects () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0ae32773 in WaitForMultipleObjectsEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ffa0b4db4d7 in I_CryptWalkAllLruCacheEntries () from C:\WINDOWS\System32\crypt32.dll
+#3  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#4  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#5  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 6 (Thread 37848.0x8cd8):
+#0  0x00007ffa0dc04a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0daba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 5 (Thread 37848.0x744c):
+#0  0x00007ffa0dc04a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0daba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 4 (Thread 37848.0x8164):
+#0  0x00007ffa0dc04a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0daba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 3 (Thread 37848.0x932c):
+#0  0x00007ffa0dc04a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0daba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 2 (Thread 37848.0x91b0):
+#0  0x00007ffa0dc04a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0daba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0bc5cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffa0db4caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 1 (Thread 37848.0x7ce0):
+#0  0x00007ffa0daffb10 in ntdll!RtlGetSuiteMask () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffa0dacbbef in ntdll!RtlAllocateHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffa0dabd200 in ntdll!RtlFreeHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#3  0x00007ffa0dba8fcd in ntdll!RtlCreateEnvironment () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x00007ffa0dacc4b7 in ntdll!RtlAllocateHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#5  0x00007ffa0dabd200 in ntdll!RtlFreeHeap () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#6  0x00007ffa0d91d60c in msvcrt!free () from C:\WINDOWS\System32\msvcrt.dll
+#7  0x00007ff8f9c8601c in QWidgetPrivate::~QWidgetPrivate() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#8  0x00007ff8fa056cbe in QUndoView::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#9  0x00007ff8f9d60115 in QCheckBox::~QCheckBox() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#10 0x00007ff9044654bf in QObjectPrivate::deleteChildren() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#11 0x00007ff8f9ca2b39 in QWidget::~QWidget() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+rax            0x7200ac2000        489637552128
+rbx            0x25220806dc0       2551755861440
+rcx            0xa19069dfc88e0000  -6804822627093446656
+rdx            0x7b04007f          2063859839
+rsi            0x150               336
+rdi            0x25278d40000       2553237733376
+rbp            0x25220806650       0x25220806650
+rsp            0x7200dfbde0        0x7200dfbde0
+r8             0x2521158b4f0       2551501599984
+r9             0x0                 0
+r10            0x7ff904426475      140707495044213
+r11            0x25278d40000       2553237733376
+r12            0x0                 0
+r13            0x0                 0
+r14            0x7200dfbea8        489640935080
+r15            0x60                96
+rip            0x7ffa0daffb10      0x7ffa0daffb10 <ntdll!RtlGetSuiteMask+13040>
+eflags         0x202               [ IF ]
+cs             0x33                51
+ss             0x2b                43
+ds             0x2b                43
+es             0x2b                43
+fs             0x53                83
+gs             0x2b                43
+[Thread 37848.0x95c0 exited with code 0]
+[Thread 37848.0x8fb4 exited with code 0]
+[Thread 37848.0x19b4 exited with code 0]
+[Thread 37848.0x966c exited with code 0]
+[Thread 37848.0x26f8 exited with code 0]
+[Thread 37848.0x7ef8 exited with code 0]
+[Thread 37848.0x83ec exited with code 0]
+[Thread 37848.0x88a4 exited with code 0]
+[Thread 37848.0x95f4 exited with code 0]
+[Thread 37848.0x744c exited with code 0]
+[Thread 37848.0x932c exited with code 0]
+[Thread 37848.0x9538 exited with code 0]
+[Thread 37848.0x8164 exited with code 0]
+[Thread 37848.0x91b0 exited with code 0]
+[Thread 37848.0x8cd8 exited with code 0]
+[Thread 37848.0x8b0c exited with code 0]
+[Thread 37848.0x27fc exited with code 0]
+[Thread 37848.0x44cc exited with code 0]
+[Thread 37848.0x9848 exited with code 0]
+[Thread 37848.0x92c0 exited with code 0]
+[Thread 37848.0x8a94 exited with code 0]
+[Thread 37848.0x5d2c exited with code 0]
+[Inferior 1 (process 37848) exited normally]

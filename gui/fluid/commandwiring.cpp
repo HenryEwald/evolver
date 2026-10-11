@@ -125,6 +125,10 @@ std::optional<CommandContext> routePick(CommandKind kind, const QString &key, co
         return std::optional<CommandContext>();
     };
     CommandContext c = context;
+    if (isSweep(kind) && (key == "sketch" || key == "profile") && sketchById(d, pick.feature)) {
+        useSketch(kind, d, c, pick.feature, 0);
+        return c;
+    }
     if (kind == CommandKind::Revolve && key == "axis") {
         const auto *sketch = sketchById(d, c.sketch);
         const auto *line = sketch ? findEntity(*sketch, pick.index) : nullptr;

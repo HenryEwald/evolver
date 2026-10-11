@@ -1,0 +1,142 @@
+{
+    "camera": {
+        "dimension": 4,
+        "preview_uncommitted": false,
+        "source": "engine view_matrix at the current published owner state",
+        "view": [
+            "2",
+            "0",
+            "0",
+            "-1",
+            "0",
+            "2",
+            "0",
+            "-1",
+            "0",
+            "0",
+            "2",
+            "-1",
+            "0",
+            "0",
+            "0",
+            "1"
+        ]
+    },
+    "documents": [
+    ],
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1"
+        ],
+        "real_kind": "double",
+        "screen_graphics": false,
+        "state_generation": "2",
+        "state_revision": "1",
+        "thread_count": "1",
+        "threads": true,
+        "working_directory": "C:/Users/Henry/Documents/evolver"
+    },
+    "files": {
+        "last_export": "",
+        "last_export_format": "",
+        "last_image": "",
+        "last_script": "",
+        "last_snapshot": "",
+        "last_source_save": ""
+    },
+    "history": [
+        {
+            "command": "'P'",
+            "origin": "Checkpoints gate",
+            "outcome": "sent"
+        },
+        {
+            "command": "0",
+            "origin": "Checkpoints gate (menu cancel)",
+            "outcome": "ok"
+        },
+        {
+            "command": "go 10",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "'r'",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "go 10",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "dump \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/checkpoints/store/cp-20261010-230716636-evolved-and-refined.dmp\"",
+            "origin": "Checkpoint",
+            "outcome": "ok"
+        },
+        {
+            "command": "go 20",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "load \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/checkpoints/store/cp-20261010-230716636-evolved-and-refined.dmp\"",
+            "origin": "Open",
+            "outcome": "ok"
+        }
+    ],
+    "kind": "evolver-gui-workspace",
+    "layout": "AAAA/wAAAAD9AAAAAwAAAAAAAADmAAADp/wCAAAAAfwAAABAAAADpwAAAGUA////+gAAAAACAAAAB/sAAAAKAG0AbwBkAGUAbAEAAAAA/////wAAAGUA////+wAAAAwAYQB1AHQAaABvAHIAAAAAAP////8AAAU2AP////sAAAAWAGUAeABwAHIAZQBzAHMAaQBvAG4AcwAAAAAA/////wAAArcA////+wAAABgAZABlAGMAbABhAHIAYQB0AGkAbwBuAHMAAAAAAP////8AAABlAP////sAAAAUAHEAdQBhAG4AdABpAHQAaQBlAHMAAAAAAP////8AAABlAP////sAAAAaAG0AbwBkAGUAbABTAGUAdAB0AGkAbgBnAHMAAAAAAP////8AAABlAP////sAAAAOAHAAcgBvAGcAcgBhAG0AAAAAAP////8AAABlAP///wAAAAEAAAGBAAADp/wCAAAAAvwAAABAAAAB9gAAAfYBAAAX+gAAAAACAAAACfsAAAASAGkAbgBzAHAAZQBjAHQAbwByAQAAAAD/////AAAAjQD////7AAAAEgBlAHYAbwBsAHUAdABpAG8AbgEAAAAA/////wAAAGUA////+wAAAAgAbQBlAHMAaAEAAAAA/////wAAAGUA////+wAAABQAbQBvAGQAZQBsAFAAYQBuAGUAbAEAAAAA/////wAAAGUA////+wAAACAAYQBkAHYAYQBuAGMAZQBkAEEAbgBhAGwAeQBzAGkAcwEAAAAA/////wAAAGUA////+wAAABgAZABpAHMAcABsAGEAeQBQAGEAbgBlAGwBAAAAAP////8AAABlAP////sAAAAMAHMAbwB1AHIAYwBlAQAAAAD/////AAAB3gD////7AAAACgBmAGkAbABlAHMBAAAAAP////8AAABlAP////sAAAAWAGMAaABlAGMAawBwAG8AaQBuAHQAcwEAAAAA/////wAAAGUA////+wAAABIAcwBlAGwAZQBjAHQAaQBvAG4BAAACPAAAAasAAAGrAP///wAAAAMAAAUAAAAAw/wBAAAAAfwAAAAAAAAFAAAAAIEA////+gAAAAABAAAAAvsAAAAOAGMAbwBuAHMAbwBsAGUBAAAAAP////8AAABpAP////sAAAAOAGgAaQBzAHQAbwByAHkBAAAAAP////8AAABaAP///wAAAo0AAAOnAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAIAAAASAHcAbwByAGsAcwBwAGEAYwBlAQAAAAD/////AAAAAAAAAAAAAAAQAHcAbwByAGsAZgBsAG8AdwEAAAFZ/////wAAAAAAAAAA",
+    "model": {
+        "counts": {
+            "bodies": "1",
+            "boundaries": "0",
+            "constraints": "0",
+            "edges": "144",
+            "facetedges": "288",
+            "facets": "96",
+            "parameters": "1",
+            "quantities": "0",
+            "vertices": "50"
+        },
+        "path": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/checkpoints/store/cp-20261010-230716636-evolved-and-refined.dmp",
+        "present": true,
+        "total_energy": "4.9046537626615176"
+    },
+    "presentation": {
+        "animate": true,
+        "cube": true,
+        "edge_classes": false,
+        "gradient": true,
+        "grid": false,
+        "home": null,
+        "lighting": "studio",
+        "orientation_tint": false,
+        "perspective": false,
+        "preset": "evolver",
+        "section_plane": 0,
+        "shrink": 0,
+        "style": "engine",
+        "triad": true,
+        "vertex_markers": false,
+        "views": [
+        ],
+        "xray": false
+    },
+    "recent_models": [
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/checkpoints/store/cp-20261010-230716636-evolved-and-refined.dmp",
+        "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/constraint-drop.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/catenoid.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/tank-levelset.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-walls/tank-boundary.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-templates/14-catenoid-film.generated.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/fluid-templates/13-spline-tank.generated.fe"
+    ],
+    "saved_utc": "2026-10-10T23:07:16Z",
+    "workspace_version": 1
+}

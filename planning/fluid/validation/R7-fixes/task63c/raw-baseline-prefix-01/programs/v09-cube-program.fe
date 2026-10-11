@@ -1,0 +1,75 @@
+// cube.fe
+// Evolver data for cube of prescribed volume.
+
+vertices
+1  0.0 0.0 0.0 
+2  1.0 0.0 0.0
+3  1.0 1.0 0.0
+4  0.0 1.0 0.0
+5  0.0 0.0 1.0
+6  1.0 0.0 1.0
+7  1.0 1.0 1.0
+8  0.0 1.0 1.0
+
+edges  /* given by endpoints and attribute */
+1   1 2   
+2   2 3   
+3   3 4  
+4   4 1 
+5   5 6
+6   6 7  
+7   7 8 
+8   8 5
+9   1 5   
+10  2 6  
+11  3 7 
+12  4 8
+
+faces  /* given by oriented edge loop */
+1   1 10 -5  -9
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8
+6  -4 -3 -2  -1
+
+bodies  /* one body, defined by its oriented faces */
+1   1 2 3 4 5 6  volume 1
+
+read
+
+// Typical evolution to sphere
+gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+
+// Evolution to very high accuracy, using higher-order Lagrange elements.
+// To be run on original datafile.
+gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+           lagrange 2; g 5; hessian; 
+           lagrange 4; g 5; hessian; 
+           lagrange 6; g 5; hessian; 
+           ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+           printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+           printf "Vertex radius spread: %g\n",
+             max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+               - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+}
+go 5  // @author f0f065a5-17dd-4f10-ae42-6b80610335af
+
+e_first := total_energy  // @author d390b738-7d45-41a4-a87d-35bafe76eefd
+
+'r'  // @author 993e0065-b5bc-434e-bf14-ae2bfb91d5c6
+
+go 10  // @author 0cf02ed3-d183-45e3-ace0-d85aa2f9c798
+
+e_drop := e_first - total_energy  // @author 941fb39d-9de6-4c33-b616-1db8f6ccd2b0
+
+printf "V09 energy %.17g drop %.17g\n", total_energy, e_drop  // @author 7eb53075-977d-4d57-b49e-72e2f0559f9d
+
+printf "V09 counts %d %d %d\n", vertex_count, edge_count, facet_count  // @author 12c9f63c-e890-4eb1-82be-40eee0808b72
+
+show_vol  // @author b0ce7f5b-6265-4b1d-896b-08d6f3cdd19f
+
+e_drop *= 2  // @author a92a758d-b64f-424a-b404-fc4a08b70135
+
+print e_drop / e_first  // @author e8cc9a48-ac26-4c65-a3f3-c66802415955
+

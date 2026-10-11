@@ -1,0 +1,4 @@
+﻿design-interaction FAIL 107/109 12s exit=1 exit 1
+    FAIL production ribbon design.create_6
+    FAIL OK enabled
+TOTAL 1 routes, 1 FAIL, 12s, parallel 1, evidence build-21-gui/design-interaction-verified-gate (not committed)

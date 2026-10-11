@@ -1,0 +1,62 @@
+PASS 21t prerequisite gate recorded RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS src/datafile.lex spells the modes raw_cells, clipped/clipped_cells and connected/connected_cells
+PASS fe/twointor.fe keeps a read program (gogo) after `read`
+PASS the Model settings dock offers the engine default and the three display modes as a choice
+PASS the display mode manual link opens the local doc/toggle.htm, which documents all three modes
+PASS twointor opens in the Author with its text kept and no startup display mode
+PASS choosing raw_cells in the dock is one Author entry that writes `raw_cells` as the first read-section line; every other byte, the gogo program included, is unchanged
+PASS the periodic summary states the raw_cells startup display
+PASS the saved raw_cells text imports the mode as a linked model setting; the read section is still a program
+PASS raw_cells: Preview accepts the text in a disposable engine; the active simulation is unchanged
+PASS generated raw_cells text saved as evidence
+PASS choosing clipped in the dock is one Author entry that writes `clipped` as the first read-section line; every other byte, the gogo program included, is unchanged
+PASS the periodic summary states the clipped startup display
+PASS the saved clipped text imports the mode as a linked model setting; the read section is still a program
+PASS clipped: Preview accepts the text in a disposable engine; the active simulation is unchanged
+PASS generated clipped text saved as evidence
+PASS choosing connected in the dock is one Author entry that writes `connected` as the first read-section line; every other byte, the gogo program included, is unchanged
+PASS the periodic summary states the connected startup display
+PASS the saved connected text imports the mode as a linked model setting; the read section is still a program
+PASS connected: Preview accepts the text in a disposable engine; the active simulation is unchanged
+PASS generated connected text saved as evidence
+PASS the saved author document reopens with the connected startup mode and the same text
+PASS canonical emission writes the mode after `read` and imports it back
+default published default manifest default edges 0 facets 72 toggles raw 1 clipped 0 connected 0 energy_load 3.3480762113533178 energy_r_g5 3.3442984752921836 after_raw_cells raw 1 clipped 0 connected 0 published raw
+PASS handwritten raw_cells file saved as evidence
+raw_cells-generated published raw manifest raw edges 0 facets 72 toggles raw 1 clipped 0 connected 0 energy_load 3.3480762113533178 energy_r_g5 3.3442984752921836 after_raw_cells raw 1 clipped 0 connected 0 published raw
+raw_cells-handwritten published raw manifest raw edges 0 facets 72 toggles raw 1 clipped 0 connected 0 energy_load 3.3480762113533178 energy_r_g5 3.3442984752921836 after_raw_cells raw 1 clipped 0 connected 0 published raw
+PASS raw_cells: both real engines publish torus_display_mode "raw" in their state and geometry snapshots
+PASS raw_cells: the engine toggles read raw 1 clipped 0 connected 0 in both engines
+PASS raw_cells: the rendered geometry has the same edge and facet counts in both engines (0 edges, 72 facets)
+PASS raw_cells: load and r; g 5 energies print identically (%.17g) in both engines and equal the default display run: the mode is display state only
+PASS raw_cells: a later raw_cells command overrides the startup mode the same way in both engines
+PASS handwritten clipped file saved as evidence
+clipped-generated published clipped manifest clipped edges 0 facets 136 toggles raw 0 clipped 1 connected 0 energy_load 3.3480762113533178 energy_r_g5 3.3442984752921836 after_raw_cells raw 1 clipped 0 connected 0 published raw
+clipped-handwritten published clipped manifest clipped edges 0 facets 136 toggles raw 0 clipped 1 connected 0 energy_load 3.3480762113533178 energy_r_g5 3.3442984752921836 after_raw_cells raw 1 clipped 0 connected 0 published raw
+PASS clipped: both real engines publish torus_display_mode "clipped" in their state and geometry snapshots
+PASS clipped: the engine toggles read raw 0 clipped 1 connected 0 in both engines
+PASS clipped: the rendered geometry has the same edge and facet counts in both engines (0 edges, 136 facets)
+PASS clipped: load and r; g 5 energies print identically (%.17g) in both engines and equal the default display run: the mode is display state only
+PASS clipped: a later raw_cells command overrides the startup mode the same way in both engines
+PASS handwritten connected file saved as evidence
+connected-generated published connected manifest connected edges 0 facets 144 toggles raw 0 clipped 0 connected 1 energy_load 3.3480762113533178 energy_r_g5 3.3442984752921836 after_raw_cells raw 1 clipped 0 connected 0 published raw
+connected-handwritten published connected manifest connected edges 0 facets 144 toggles raw 0 clipped 0 connected 1 energy_load 3.3480762113533178 energy_r_g5 3.3442984752921836 after_raw_cells raw 1 clipped 0 connected 0 published raw
+PASS connected: both real engines publish torus_display_mode "connected" in their state and geometry snapshots
+PASS connected: the engine toggles read raw 0 clipped 0 connected 1 in both engines
+PASS connected: the rendered geometry has the same edge and facet counts in both engines (0 edges, 144 facets)
+PASS connected: load and r; g 5 energies print identically (%.17g) in both engines and equal the default display run: the mode is display state only
+PASS connected: a later raw_cells command overrides the startup mode the same way in both engines
+PASS without a mode the engine publishes "default"; clipped and connected draw different facet counts from raw_cells, so each mode is observed in the rendered result
+PASS Apply loads the connected text into the active simulation, which publishes torus_display_mode "connected"
+PASS changing connected to clipped rewrites only the mode word
+PASS choosing the engine default removes the line; the text is byte-identical to fe/twointor.fe
+PASS the clipped_cells spelling imports as the clipped mode
+PASS a kept spelling is patched word only, its comment kept
+PASS a mode command after other read-section code stays part of the program, not a startup setting
+PASS connected on a model without bodies is refused like the engine (warning 1234 keeps the mode)
+refusal connected without bodies: connected display needs a body: with none the engine keeps its current mode (engine warning 1234)
+PASS clipped on a non-periodic model is accepted with the engine's no-effect warning 1254
+PASS Model settings dock screenshot saved as evidence
+checks 52
+RESULT PASS

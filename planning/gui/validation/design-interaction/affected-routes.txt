@@ -1,0 +1,13 @@
+﻿design-interaction FAIL 86/87 10s exit=1 exit 1
+    FAIL a finished curve selects its sketch in the 3D viewport
+design-layout PASS 163/163 41s exit=0
+design-start PASS 10/10 2s exit=0
+design-workspace PASS 127/127 7s exit=0
+design-datafile PASS 70/70 7s exit=0
+design-commands PASS 285/285 75s exit=0
+sketch FAIL 457/459 96s exit=1 exit 1
+    FAIL sketch click inside viewport
+    FAIL sketch click inside viewport
+sketch-tools PASS 179/179 51s exit=0
+navigation PASS 142/142 29s exit=0
+TOTAL 9 routes, 2 FAIL, 319s, parallel 1, evidence build-21-gui/design-interaction-affected (not committed)

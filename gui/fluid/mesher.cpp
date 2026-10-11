@@ -46,6 +46,7 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
             smallest=qMin(hi[0]-lo[0],hi[1]-lo[1]);
         } else md.errors.append("unsupported mesh surface");
         size=qMax(size,smallest);
+        md.largestLength=md.largestLength>0?qMin(md.largestLength,smallest/4):smallest/4;
         if(smallest<4*h*(1-1e-12))md.errors.append(QString("target edge length too large for face %1; use at most %2").arg(fi).arg(smallest/4,0,'g',17));
     }
     const double estimate=2*total/(std::sqrt(3.0)/4*h*h);md.estimatedFacets=int(qMin(estimate,double(std::numeric_limits<int>::max())));

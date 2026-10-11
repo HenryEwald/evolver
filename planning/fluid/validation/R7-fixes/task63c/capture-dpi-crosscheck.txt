@@ -1,0 +1,1 @@
+windowPhysicalWidth=1920 windowPhysicalHeight=1844 sourceLogicalSizeFromMain=1280x800 expectedDpr=1.5

@@ -151,7 +151,11 @@ void Shell::editSketch(const Fluid::Id &id)
     viewport->sketchFrame = Fluid::sketchPlaneFrame(design, *found, &why).value_or(Fluid::PlaneFrame{});
     viewport->sketchUnit = Fluid::toSI(Fluid::Quantity::Length, design.units.length, 1);
     const double normal[] = {viewport->sketchFrame.n.x, viewport->sketchFrame.n.y, viewport->sketchFrame.n.z};
-    viewport->standardView(normal);
+    // The sketch origin is the alignment pivot. Finished sketches elsewhere
+    // in the scene must not move this workplane while turning normal to it.
+    const double origin[] = {viewport->sketchFrame.origin.x, viewport->sketchFrame.origin.y, viewport->sketchFrame.origin.z};
+    QString note;
+    viewport->navigation.animateTo(Navigation::standardTarget(viewport->camera, origin, normal, &note));
     ribbon->setContextualVisible("SKETCH", true);
     viewport->designSelected.clear();
     if (!sketchPalette)
@@ -263,9 +267,17 @@ bool Shell::runSketchAction(const QString &id)
                 button->setObjectName("sketchPlane" + names[i]);
                 layout->addWidget(button);
                 connect(button, &QPushButton::clicked, this, [this, chooser, offset, i] {
+                    if (i == 3 && !designMovingFace.hit) {
+                        viewport->designFacePickOnly = true;
+                        viewport->setDesignPlanePick(true);
+                        statusBar()->showMessage("Click a planar face of a solid to start the sketch");
+                        return;
+                    }
                     viewport->setDesignPlanePick(false);
-                    newSketch(Fluid::SketchPlane(i), offset->text());
-                    chooser->hide();
+                    if (newSketch(Fluid::SketchPlane(i), offset->text()))
+                        chooser->hide();
+                    else
+                        viewport->setDesignPlanePick(true);
                 });
             }
             auto construction = new QWidget(chooser);
@@ -290,6 +302,13 @@ bool Shell::runSketchAction(const QString &id)
             viewport->designPlanePickCancelled = [chooser] {
                 chooser->hide();
             };
+            viewport->designSketchFacePicked = [this, chooser, offset](const Fluid::DesignPick &pick) {
+                designMovingFace = pick;
+                if (!newSketch(Fluid::SketchPlane::Face, offset->text()))
+                    return;
+                viewport->setDesignPlanePick(false);
+                chooser->hide();
+            };
             // Esc cancels plane picking from any focus in the window, not only
             // the viewport's; enabled only while the planes show.
             auto escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -304,7 +323,7 @@ bool Shell::runSketchAction(const QString &id)
                 escape->setEnabled(on);
             };
         }
-        chooser->findChild<QPushButton *>("sketchPlaneFace")->setEnabled(designMovingFace.hit);
+        chooser->findChild<QPushButton *>("sketchPlaneFace")->setEnabled(true);
         fillConstructionPlaneChoices(chooser, chooser->findChild<QLineEdit *>("sketchPlaneOffset"));
         chooser->adjustSize();
         chooser->move(qMax(0, viewportCentre->width() - chooser->width() - 12), 12);
@@ -435,6 +454,9 @@ void Shell::buildDesignWorkspace()
     ribbon->workspaceChosen = [this](int index) {
         if (auto mode = findChild<QComboBox *>("workspaceMode"))
             mode->setCurrentIndex(index);
+        // The ribbon's workspace menu is the user's choice in Design, where
+        // the workspace selector is hidden.
+        followWorkspaceFile(index);
     };
     viewport->sketchChanged = [this] {
         const QStringList tools = Fluid::sketchToolNames();
@@ -554,7 +576,8 @@ void Shell::buildDesignWorkspace()
             QTimer::singleShot(0,this,[this]{renderDesign();});
             return;
         }
-        if(!design.feature(id)) return;
+        const bool sketch = std::any_of(design.sketches.cbegin(), design.sketches.cend(), [&](const auto &s) { return s.id == id; });
+        if(!design.feature(id) && !sketch) return;
         if(item->checkState(0)==Qt::Checked) designHidden.remove(id);
         else designHidden.insert(id);
         QTimer::singleShot(0,this,[this]{renderDesign();});
@@ -633,6 +656,19 @@ void Shell::buildDesignWorkspace()
         }
     setPropertiesCollapsed(QSettings().value("design/propertiesCollapsed", false).toBool());
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
+    viewport->designPickFacesOnly = [this] {
+        if (!commandDialog)
+            return false;
+        const auto key = commandDialog->activeSelection();
+        return key == "moving" || key == "target" || key == "first" || key == "second" || key == "tank";
+    };
+    viewport->commandHandleStarted = [this](int index) {
+        return commandDialog && commandDialog->beginHandle(index);
+    };
+    viewport->commandHandleDragged = [this](double displacement) {
+        if (commandDialog)
+            commandDialog->dragHandle(displacement);
+    };
     viewport->sketchFacePicked = [this](const Fluid::DesignPick &pick) {
         projectDesignFace(pick);
     };

@@ -113,4 +113,6 @@ design-start
 design-datafile
 sketch-tools
 design-commands
+design-interaction
 fluid-walls
+design-save-follow

@@ -249,6 +249,11 @@ positive ends as you orbit and zoom. Create Sketch offers blue XY, green XZ
 and orange YZ translucent planes with labels. Hover highlights a plane; click
 it to start a sketch there, or use the plane chooser. Esc cancels the picker
 from any focused control.</p>
+<p>While Create Sketch is waiting, click a planar face of a solid, such as a box
+face, to start a sketch there. Solid faces take priority over origin guides.
+Finish Sketch keeps the flat sketch curves visible in the 3D view. Click a
+curve to select its sketch, or select it in the Browser; Browser visibility
+also hides sketch curves.</p>
 <p>Choose Design in the workspace selector. Create inserts parametric primitives;
 select one in Browser or the viewport and edit its dimensions, origin, rotation,
 role and fluid in Properties. Expressions show their evaluation errors.
@@ -473,8 +478,13 @@ reports distances and angles between picked entities and does not edit the
 document. Clicking an item in the <a href="#fluid-history">History bar</a>
 reopens its dialog in edit mode.</p>
 <p>With Move or Rotate open, dragging the gizmo updates the dialog fields and
-preview; OK commits once and Cancel discards the drag. Other command dialogs
-block gizmo drags. In Revolve, click the Axis selection box and pick any source-sketch
+preview; OK commits once and Cancel discards the drag. Extrude displays a distance
+arrow; Revolve displays an angular arrow for its sweep portion. Drag the arrowhead
+to update the preview and its numeric field. Primitives have matching arrows for
+width, depth, height, radius, thickness and tank wall thickness. These handles also
+work when editing an existing feature. A symmetric extrusion arrow edits half of
+the total distance; the field shows the total. Looking straight down an extrusion
+still leaves a screen arrow you can drag. In Revolve, click the Axis selection box and pick any source-sketch
 line in the viewport. The chosen line is highlighted; use the box's clear button
 to choose again. Named construction axes remain available in the Construction axis choice.</p>
 <h2 id="fluid-history">History bar and Section</h2>

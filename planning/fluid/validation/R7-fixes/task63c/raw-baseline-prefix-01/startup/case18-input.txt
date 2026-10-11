@@ -1,0 +1,4 @@
+options: -p1 -q -x -e -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/startup/scripts/evolve.cmd
+autodisplay on
+show_all_quantities on
+Q

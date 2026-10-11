@@ -253,6 +253,22 @@ void CommandDialog::dragGizmo(int axis, double distanceSI, double degrees)
     refresh();
 }
 
+bool CommandDialog::beginHandle(int index)
+{
+    const auto &handles = shell->viewport->commandHandles;
+    return index >= 0 && index < handles.size() && state.beginHandle(handles[index].key);
+}
+
+void CommandDialog::dragHandle(double displacement)
+{
+    state.dragHandle(displacement);
+    for (const auto &field : state.fields()) {
+        auto input = findChild<QLineEdit *>("commandField_" + field.key);
+        if (input && input->text() != field.value)
+            input->setText(field.value);
+    }
+}
+
 // Rebuilds the proposed design from the current values and shows it; an
 // invalid proposal shows the current document and the reason, and disables OK.
 void CommandDialog::refresh()
@@ -271,6 +287,8 @@ void CommandDialog::refresh()
         shell->previewDesign(*after);
     else
         shell->endDesignPreview();
+    shell->viewport->commandHandles = after ? Fluid::commandHandles(state.kind(), *after, state.context()) : QVector<Fluid::CommandHandle>();
+    shell->viewport->update();
     reason->setText(measure ? QString() : why);
     reason->setVisible(!measure && !why.isEmpty());
     ok->setEnabled(measure || after.has_value());
@@ -334,6 +352,7 @@ void CommandDialog::finish(bool accepted)
         return;
     finishedOnce = true;
     closing = true;
+    shell->viewport->commandHandles.clear();
     if (shell->commandDialog == this)
         shell->commandDialog = nullptr;
     shell->endDesignPreview();

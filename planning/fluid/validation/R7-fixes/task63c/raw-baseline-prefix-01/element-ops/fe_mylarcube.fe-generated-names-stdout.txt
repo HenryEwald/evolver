@@ -1,0 +1,87 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: refine edge where id >= 1 and id <=12  // @author a311fa08-ad81-4cc9-9c27-5a883702fef8
+Edges refined: 12
+Enter command: 
+Enter command: set facet poisson_ratio 0.80  // @author 0c525ff8-80ce-44ed-8ac3-2ad22c410432
+Enter command: 
+Enter command: set vertex ref_coord[1] x  // @author 11e87d70-602e-44b4-a375-eadc2c1a6fef
+Enter command: 
+Enter command: set vertex ref_coord[2] y  // @author 98ea1405-4ec4-47f6-bd2b-af310994b5d3
+Enter command: 
+Enter command: set vertex ref_coord[3] z  // @author 9f229a89-d642-4b7c-a05f-e85804df5324
+Enter command: 
+Enter command: set_form_factors := {  // @author 488f12b3-a9b2-4356-af5b-0fafd0a23f31
+more>   foreach facet ff do {  // @author 495e6015-366e-4d7d-9e38-c508db7db49d
+more>     set ff form_factors[1] (ff.vertex[2].ref_coord[1] - ff.vertex[1].ref_coord[1])^2
+more>         + (ff.vertex[2].ref_coord[2] - ff.vertex[1].ref_coord[2])^2
+more>         + (ff.vertex[2].ref_coord[3] - ff.vertex[1].ref_coord[3])^2;  // @author 614e9571-2cc0-47e6-bc6c-60a18fce6c44
+more>     set ff form_factors[2] (ff.vertex[2].ref_coord[1] - ff.vertex[1].ref_coord[1])
+more>          *(ff.vertex[3].ref_coord[1] - ff.vertex[1].ref_coord[1])
+more>         + (ff.vertex[2].ref_coord[2] - ff.vertex[1].ref_coord[2])
+more>          *(ff.vertex[3].ref_coord[2] - ff.vertex[1].ref_coord[2])
+more>         + (ff.vertex[2].ref_coord[3] - ff.vertex[1].ref_coord[3])
+more>          *(ff.vertex[3].ref_coord[3] - ff.vertex[1].ref_coord[3]);  // @author 1eedb3cf-8ab4-4657-9d52-5d09f423d7c6
+more>     set ff form_factors[3] (ff.vertex[3].ref_coord[1] - ff.vertex[1].ref_coord[1])^2
+more>         + (ff.vertex[3].ref_coord[2] - ff.vertex[1].ref_coord[2])^2
+more>         + (ff.vertex[3].ref_coord[3] - ff.vertex[1].ref_coord[3])^2;  // @author 7d9ea2a4-5a36-40bd-ac45-331cde366be7
+more>   };  // @author 495e6015-366e-4d7d-9e38-c508db7db49d
+more> }  // @author 488f12b3-a9b2-4356-af5b-0fafd0a23f31
+Enter command: 
+Enter command: set_form_factors  // @author 265841fd-3061-4076-a61a-b776122c2ee6
+Enter command: 
+Enter command: r :::= {  // @author e884c23e-c93f-4259-a7ba-cf8b4d13caf6
+more>   set vertex old_vid id;  // @author fa378eb3-3bce-4078-bc0f-77f0b8836039
+more>   set edge old_eid id;  // @author f55595bb-4253-4e80-9a45-0ebbea627adb
+more>   'r';  // @author ef93e083-1163-4a08-a76e-82b1c77e087e
+more>   foreach vertex vv where old_vid == 0 do {  // @author 9752d364-685a-4ab7-a8a0-e8423a2a1969
+more>     vv.ref_coord[1] := avg(vv.edge ee where old_eid != 0,sum(ee.vertex where old_vid != 0,
+more>                     ref_coord[1]));  // @author 74663362-f68f-4bf2-8ba6-d445f9d9737d
+more>     vv.ref_coord[2] := avg(vv.edge ee where old_eid != 0,sum(ee.vertex where old_vid != 0,
+more>                     ref_coord[2]));  // @author 0c64fdbb-a849-45c3-b21a-834c585708dc
+more>     vv.ref_coord[3] := avg(vv.edge ee where old_eid != 0,sum(ee.vertex where old_vid != 0,
+more>                     ref_coord[3]));  // @author 565a8544-8810-4225-b77f-6d2be83ebd6a
+more>   };  // @author 9752d364-685a-4ab7-a8a0-e8423a2a1969
+more>   set_form_factors;  // @author 76c35691-abb2-4542-9377-1323c074fdcd
+more>   recalc;  // @author 5866575f-0ca8-4375-9a52-dc7e25249936
+more> }  // @author e884c23e-c93f-4259-a7ba-cf8b4d13caf6
+Enter command: 
+Enter command: echeck := {  // @author 7ca91d5e-e2ca-449d-8638-96b9d00f5693
+more>   histogram(edge ee, ee.length/sqrt(
+more>     (ee.vertex[2].ref_coord[1] - ee.vertex[1].ref_coord[1])^2
+more>   + (ee.vertex[2].ref_coord[2] - ee.vertex[1].ref_coord[2])^2
+more>   + (ee.vertex[2].ref_coord[3] - ee.vertex[1].ref_coord[3])^2));  // @author 37f5141b-960e-4c46-9a21-6072f8da944d
+more> }  // @author 7ca91d5e-e2ca-449d-8638-96b9d00f5693
+Enter command: 
+Enter command: gogo := {  // @author c6fe97a1-0e09-4988-8aff-eda6022b19f1
+more>   g 10;  // @author b8e5e1aa-8220-4ce4-83c0-e5087f836206
+more>   r;  // @author 6022649f-f262-47c9-83de-d1c9e1243ba0
+more>   g 10;  // @author 1bdbaf21-3376-447e-8d26-34d465e0d482
+more>   stretch.modulus := 100;  // @author bd6213b6-179c-441c-b57a-8e350c06bcb4
+more>   g 10;  // @author f18cc6fd-2558-41d0-9a3d-864dcd811e0f
+more>   r;  // @author d56e0095-0848-4228-84e9-ee62306003cf
+more>   g 10;  // @author 9c9f8c90-540b-447f-93ca-2ec412c9c2bd
+more>   conj_grad;  // @author 50923198-79bf-4409-add1-36dcb549e9c3
+more>   g 20;  // @author 0864ee8f-6fb8-4f5d-b10a-ef0d49cfe755
+more>   r;  // @author ef9f7845-bf54-4e38-ae42-66bb06257ba0
+more>   g 50;  // @author 3b7ed1a9-b85b-498f-b563-3bb19e5b81cf
+more>   stretch.modulus := 1000;  // @author 4ad84e9c-afec-4d33-abd5-2dd6bc1dac0b
+more>   g 50;  // @author e113956c-ff89-435f-9bc7-5540b9cceaf8
+more>   stretch.modulus := 10000;  // @author 75035820-fb17-42a5-9c68-5ee1f14f2cf9
+more>   g 150;  // @author 1afe4333-178a-45a2-aed7-8e224604e95a
+more>   g 200;  // @author a0b03a21-8210-498a-ae35-cb52648b3d37
+more>   hessian_seek;  // @author be76103c-0757-475c-b7d8-dbbc7d384048
+more>   hessian_seek;  // @author aad8f19f-257c-4a9a-b37d-83fc9a991c5f
+more>   hessian_seek;  // @author 4ba28246-af25-457a-8827-076878fac25f
+more>   hessian_seek;  // @author 31580b89-38a0-4169-8624-9ec6a73d2179
+more> }  // @author c6fe97a1-0e09-4988-8aff-eda6022b19f1
+Enter command: 
+Enter command: 21w-listing
+Enter command: // Procedures without arguments:
+procedure set_form_factors
+procedure echeck
+procedure gogo
+// Redefined single letter commands: 
+r
+Enter command: Enter new datafile name (none to continue, q to quit): 

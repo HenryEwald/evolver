@@ -1,0 +1,4 @@
+warning: Temporarily disabling breakpoints for unloaded shared library "C:\WINDOWS\System32\DriverStore\FileRepository\nv_dispig.inf_amd64_f4c7a2fd13e0f763\nvgpucomp64.dll"
+warning: QIODevice::read (QAbstractSocket): device not open
+warning: HEAP[evolver-gui.exe]: 
+warning: HEAP: Free Heap block 0000025220806DC0 modified at 0000025220806E40 after it was freed

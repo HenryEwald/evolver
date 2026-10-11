@@ -40,6 +40,12 @@ Create Sketch displays distinct translucent XY (blue), XZ (green) and YZ
 (orange) planes with readable labels; hover brightens the plane and its border,
 and clicking it starts that plane's sketch. Esc cancels the picker from any
 focused control. These guides are display-only and follow orbit and zoom.
+You can also click a planar face of a solid while Create Sketch is waiting,
+for example the top or side of a box. The face takes priority over origin
+guides. Pick a planar face enters face-only picking when no face is selected.
+Finish Sketch keeps its flat curves visible in the 3D view; select them there
+or in the Browser to use the sketch in a feature. Browser visibility hides
+the sketch display as well.
 Properties is a right dock that collapses to a 24 px rail; Fluid setup, Mesh,
 Study, Results and Sketch tools are docks tabbed with it, opened from the
 ribbon. The Design dock layout is saved separately from the other workspaces
@@ -89,6 +95,16 @@ Wall representations (Auto, Exact, Boundary, Level-set) are a per-feature
 physics gates (planning/fluid/validation/R6.txt), so Level-set remains the Auto
 choice for spline walls. Coverage rows: `design.workspace`, `design.sketch`,
 `design.roles`.
+
+Extrude and Revolve command previews show draggable arrows for distance and
+sweep angle. Primitive previews show their dimension arrows (width, depth,
+height, radius, thickness and tank wall thickness); the same arrows appear
+when editing a feature from History. Drag an arrowhead to update its field
+and preview, then OK to commit once or Cancel to discard it. Symmetric
+extrusion handles follow the end cap and edit the total distance. An extrusion
+viewed along its axis keeps a screen arrow with the local camera's length
+scale. `--verify-design-interaction DIR` checks these gestures, face support,
+retained sketch curves, Undo/Redo and authoring isolation with real input.
 
 Select **Design** in the workspace selector to build a fluid design. Browser
 visibility is display-only; Suppress and feature order are document edits.
@@ -1383,7 +1399,8 @@ line and an angle in (0,360], with planar end caps for partial angles. Click its
 Axis selection box and pick a source-sketch line in the viewport; the line is
 highlighted and the box can be cleared. Properties describes lines by geometry.
 With Move or Rotate open, gizmo drags update the dialog fields and preview;
-OK commits once, Cancel discards them. Other command dialogs block gizmo drags.
+OK commits once, Cancel discards them. Extrude, Revolve and primitive dialogs
+provide their own dimension arrows; drag an arrowhead to update the field and preview.
 Mirror skips the axis and geometry lying entirely on it. Escape cancels a spline
 gesture whose commit fails. Inner
 loops become holes. Open, branching and intersecting profiles are refused.

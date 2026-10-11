@@ -1,0 +1,91 @@
+PASS real engine ready
+PASS real native window exposed off desktop
+PASS hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86 factor 1 DPR 1.5
+PASS workspace selector
+PASS production ribbon design.create_0
+PASS local camera settled
+PASS local camera settled
+PASS visible dimension handle width
+PASS drag target projects
+PASS handle accessible in viewport
+PASS box width changes through its arrow
+PASS primitive drag is a preview only
+PASS whole window box-dimension-preview
+PASS viewport annotations box-dimension-preview
+PASS Cancel enabled
+PASS Cancel restores geometry and removes handles
+PASS production ribbon design.create_0
+PASS OK enabled
+PASS local camera settled
+PASS local camera settled
+PASS box created by production command
+PASS production ribbon design.sketch_new
+PASS Create Sketch waits for a support pick
+PASS box top projects
+PASS local camera settled
+PASS clicking box face starts a supported planar sketch directly
+PASS production ribbon design.sketch_tool_rectangle
+PASS real input draws a rectangle on the box face
+PASS production ribbon design.sketch_tool_line
+PASS production ribbon design.sketch_construction
+PASS whole window face-sketch-edit
+PASS viewport annotations face-sketch-edit
+PASS production ribbon design.sketch_finish
+PASS Finish Sketch retains its 2D display in the 3D viewport
+PASS local camera settled
+PASS local camera settled
+PASS whole window finished-sketch-3d
+PASS viewport annotations finished-sketch-3d
+PASS finished sketch blue curves appear in hardware framebuffer
+FAIL a finished curve selects its sketch in the 3D viewport
+PASS sketch has a Browser visibility control
+PASS hiding a sketch removes curves and picks without a document edit
+PASS sketch has a Browser visibility control
+PASS showing the sketch restores its curves
+PASS production ribbon design.create_9
+PASS local camera settled
+PASS normal-to-sketch view retains extrusion arrow
+PASS handle accessible in viewport
+PASS end-on screen arrow changes extrusion length
+PASS whole window extrude-end-on
+PASS viewport annotations extrude-end-on
+PASS local camera settled
+PASS local camera settled
+PASS visible dimension handle distance
+PASS drag target projects
+PASS handle accessible in viewport
+PASS extrusion arrow changes distance with model scale
+PASS extrusion drag leaves Design and Undo unchanged until OK
+PASS whole window extrude-arrow
+PASS viewport annotations extrude-arrow
+PASS OK enabled
+PASS extrusion OK commits one Undo entry
+PASS extrusion Undo restores exact document
+PASS extrusion Redo restores exact document
+PASS existing extrusion opens for editing
+PASS local camera settled
+PASS local camera settled
+PASS visible dimension handle distance
+PASS drag target projects
+PASS handle accessible in viewport
+PASS Cancel enabled
+PASS editing extrusion Cancel preserves its exact record
+PASS production ribbon design.create_10
+PASS local camera settled
+PASS local camera settled
+PASS revolve displays angular arrow
+PASS revolve angular drag target projects
+PASS handle accessible in viewport
+revolve dragged angle 134.883
+PASS angular arrow changes revolve portion to 135 degrees
+PASS revolve drag remains a proposal
+PASS whole window revolve-arrow
+PASS viewport annotations revolve-arrow
+PASS OK enabled
+PASS revolve commits exactly one Undo entry
+PASS finished command clears its arrows
+PASS all authoring gestures leave engine History and state untouched
+viewport share height 0.839583 area 0.823841
+PASS viewport layout budget retained
+RESULT FAIL

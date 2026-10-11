@@ -1,0 +1,57 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/integrands/probes/e3c1.fe Line 11:
+WARNING 1695: Inconsistent number of components in content integrand.
+
+
+NOTE: There were warning messages. To review, do "print warning_messages"
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+WARNING 1253: Trying to evaluate null expression for .
+
+Enter command: 
+CONSTRAINT 1  
+FUNCTION:  z
+ENERGY 
+E1: y
+E2: 0
+E3: 0
+CONTENT 
+C1: 0
+C2: {}
+C3: {}
+Enter command: ERROR 1017: Internal error: eval_all expression node null.
+
+Enter command: 21j probe energy 4
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

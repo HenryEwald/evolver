@@ -2,7 +2,7 @@
 #include "vecmath.h"
 #include <QQuaternion>
 namespace Fluid {
-DesignPick pickDesign(const DesignScene &scene,const QMatrix4x4 &clip,const QSize &pixels,const QPointF &pixel)
+DesignPick pickDesign(const DesignScene &scene,const QMatrix4x4 &clip,const QSize &pixels,const QPointF &pixel, bool facesOnly)
 {
     DesignPick best;if(pixels.width()<=0||pixels.height()<=0)return best;
     bool ok=false;const auto inverse=clip.inverted(&ok);if(!ok)return best;
@@ -19,6 +19,8 @@ DesignPick pickDesign(const DesignScene &scene,const QMatrix4x4 &clip,const QSiz
         const double distance=dot(e2,v)/det;if(distance<0||distance>1||distance>=nearest)continue;
         nearest=distance;best={true,t.feature,t.face,origin+direction*distance,{t.n[0],t.n[1],t.n[2]}};
     }
+    if (facesOnly)
+        return best;
     for(const auto &e:scene.pickEdges) {
         QVector4D points[2];QPointF projected[2];bool visible=true;
         for(int i=0;i<2;++i){points[i]=clip*QVector4D(e.p[i*3],e.p[i*3+1],e.p[i*3+2],1);if(points[i].w()<=0){visible=false;break;}
@@ -28,6 +30,33 @@ DesignPick pickDesign(const DesignScene &scene,const QMatrix4x4 &clip,const QSiz
         const auto error=pixel-projected[0]-delta*t;const double depth=(points[0].z()*(1-t)+points[1].z()*t+1)/2;
         if(std::hypot(error.x(),error.y())<=6&&depth<=nearest+1e-6){nearest=depth;best={true,e.feature,e.face,
             {e.p[0]*(1-t)+e.p[3]*t,e.p[1]*(1-t)+e.p[4]*t,e.p[2]*(1-t)+e.p[5]*t},{0,0,1}};}
+    }
+    // Finished sketches are painted as an annotation layer. Pick the nearest
+    // visible curve in that same layer, including coplanar screen-pixel error.
+    double sketchDistance = 6;
+    for (const auto &edge : scene.sketchEdges) {
+        QPointF projected[2];
+        bool visible = true;
+        for (int i = 0; i < 2; ++i) {
+            auto p = clip * QVector4D(edge.p[i * 3], edge.p[i * 3 + 1], edge.p[i * 3 + 2], 1);
+            if (p.w() <= 0 || p.z() / p.w() < -1 || p.z() / p.w() > 1) {
+                visible = false;
+                break;
+            }
+            projected[i] = {(p.x() / p.w() + 1) * pixels.width() / 2, (1 - p.y() / p.w()) * pixels.height() / 2};
+        }
+        if (!visible)
+            continue;
+        const auto delta = projected[1] - projected[0];
+        const double length = QPointF::dotProduct(delta, delta);
+        const double t = length > 1e-10 ? qBound(0.0, QPointF::dotProduct(pixel - projected[0], delta) / length, 1.0) : 0;
+        const auto error = pixel - projected[0] - delta * t;
+        const double distance = std::hypot(error.x(), error.y());
+        if (distance < sketchDistance) {
+            sketchDistance = distance;
+            best = {true, edge.feature, edge.face,
+                    {edge.p[0] * (1 - t) + edge.p[3] * t, edge.p[1] * (1 - t) + edge.p[4] * t, edge.p[2] * (1 - t) + edge.p[5] * t}, {0, 0, 1}};
+        }
     }
     return best;
 }

@@ -126,7 +126,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 {
     if(cameraMode==CameraMode::Local) {
         scene=next; modelGeneration=generation; sceneDirty=true;
-        if(next.viewDimension>0) {published.dimension=next.viewDimension;published.view=next.view;engineCamera=published;}
+        if(next.viewDimension>0) {published.dimension=next.viewDimension;published.view=next.view;if(published.degenerate())published.setIdentity(next.viewDimension);engineCamera=published;}
         return;
     }
     if (generation != modelGeneration) { cancelSection(); navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
@@ -149,6 +149,12 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
         Camera arrived;
         arrived.dimension = scene.viewDimension;
         arrived.view = scene.view;
+        // An empty model's collapsed view would shrink the view cube and the
+        // triad to a point; frame it with the identity instead.
+        if (arrived.degenerate()) {
+            arrived.setIdentity(scene.viewDimension);
+            camerastate = "\nThe model has no geometry; using the identity view";
+        }
         published = arrived;
         committed = Camera();
         if (loadedCamera.isEmpty()) loadedCamera=arrived;
@@ -159,6 +165,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     }
     notice = QString("%1 facets, %2 edges").arg(scene.facets.size()).arg(scene.edges.size());
     notice += camerastate;
+    if (scene.facets.isEmpty() && scene.edges.isEmpty() && !emptyModelNote.isEmpty()) notice += "\n" + emptyModelNote;
     if (scene.truncated) notice += " (snapshot truncated at the protocol ceiling)";
     if (scene.dropped) notice += QString(" (%1 primitive(s) dropped as non-finite)").arg(scene.dropped);
     updateSketchScale();
@@ -282,7 +289,7 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
-    if(cameraMode==CameraMode::Local){paintDesignOrigin(painter);paintDesignGizmo(painter);paintSketch(painter);}
+    if(cameraMode==CameraMode::Local){paintDesignOrigin(painter);paintDesignSketches(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
     else if(sectionEnabled)paintSection(painter);
     if (cameraMode == CameraMode::Local && !designAxisHighlights.isEmpty()) {
         painter.save();
@@ -433,7 +440,9 @@ void Viewport::paintGL()
         text = notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
     else
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
-    painter.drawText(rect().adjusted(16, 16, -16, -16), Qt::AlignTop | Qt::TextWordWrap, text);
+    // Wrap clear of the view cube in the top-right corner.
+    const int cubeMargin = live && !authorMode && presentation.showCube ? 128 : 16;
+    painter.drawText(rect().adjusted(16, 16, -cubeMargin, -16), Qt::AlignTop | Qt::TextWordWrap, text);
 }
 
 bool Viewport::fit()
@@ -763,6 +772,10 @@ void Viewport::leaveEvent(QEvent *event)
 
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
+    if (cameraMode == CameraMode::Local && !sketchController && !designPlanePick &&
+        event->button() == Qt::LeftButton && event->modifiers() == Qt::NoModifier &&
+        pressCommandHandle(event->position()))
+        return;
     updateSketchScale();
     clearHover();
     setFocus();
@@ -788,7 +801,7 @@ void Viewport::mousePressEvent(QMouseEvent *event)
         if(sectionChanged)sectionChanged();
         update();return;
     }
-    if(cameraMode==CameraMode::Local && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier && !designSelected.isEmpty()) {
+    if(cameraMode==CameraMode::Local && !designPlanePick && commandHandles.isEmpty() && designGizmoEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier && !designSelected.isEmpty()) {
         double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
         double closest=8;int axis=-1;
         for(int k=0;k<3;++k) {
@@ -822,6 +835,10 @@ void Viewport::mousePressEvent(QMouseEvent *event)
 }
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
+    if (commandHandleDragging) {
+        moveCommandHandle(event->position());
+        return;
+    }
     updateSketchScale();
     if (sketchController && !(event->buttons() & ~Qt::LeftButton)) {
         if (event->buttons().testFlag(Qt::LeftButton) && property("sketchDragDeferred").toBool()) {
@@ -888,10 +905,15 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
 }
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (commandHandleDragging && event->button() == Qt::LeftButton) {
+        moveCommandHandle(event->position());
+        commandHandleDragging = false;
+        return;
+    }
     updateSketchScale();
     if (sketchController && event->button() == Qt::LeftButton && sketchController->tool() == Fluid::SketchTool::Project) {
         // The existing design pick, not sketch geometry, takes the click.
-        const auto pick = Fluid::pickDesign(designGeometry, projectionMatrix() * camera.modelView(), size(), event->position());
+        const auto pick = Fluid::pickDesign(designGeometry, projectionMatrix() * camera.modelView(), size(), event->position(), true);
         if (sketchFacePicked)
             sketchFacePicked(pick);
         dragged = false;
@@ -936,9 +958,17 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         if(!dragged && event->button()==Qt::LeftButton && authorClicked) authorClicked(authorCoordinate(event->position().toPoint()));
     } else if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton) {
         if(cameraMode==CameraMode::Local) {
-            const auto pick=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position());
+            const bool facesOnly = designPlanePick || (designPickFacesOnly && designPickFacesOnly());
+            const auto pick=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position(), facesOnly);
+            // A solid face is the sketch support; origin guides must not steal its click.
+            if (designPlanePick && pick.hit) {
+                if (designSketchFacePicked)
+                    designSketchFacePicked(pick);
+                dragged = false;
+                return;
+            }
             double planeDepth=0;
-            const int plane=designPlanePick?designPlaneAt(event->position(),&planeDepth):-1;
+            const int plane=designPlanePick && !designFacePickOnly?designPlaneAt(event->position(),&planeDepth):-1;
             double faceDepth=INFINITY;
             if(pick.hit) {
                 const double point[3]={pick.point.x,pick.point.y,pick.point.z};
@@ -1093,6 +1123,8 @@ QPolygonF Viewport::designOriginArrow(int axis) const
 
 void Viewport::setDesignPlanePick(bool on)
 {
+    if (!on)
+        designFacePickOnly = false;
     designPlanePick=on;
     designPlaneHover=-1;
     update();
@@ -1165,7 +1197,7 @@ void Viewport::paintDesignGuideLines()
 
 void Viewport::paintDesignPlanes()
 {
-    if(!designPlanePick || sketchController)
+    if(!designPlanePick || designFacePickOnly || sketchController)
         return;
     const double half=designPlaneHalfSize();
     if(!(half>0))
@@ -1213,7 +1245,7 @@ void Viewport::paintDesignOrigin(QPainter &painter)
         painter.setPen(designGuideColours().axis[axis]);
         painter.drawText(arrow.first() + QPointF(6, -6), QString("+%1").arg(QChar('X' + axis)));
     }
-    if(designPlanePick && !sketchController) {
+    if(designPlanePick && !designFacePickOnly && !sketchController) {
         const QStringList names={"XY","XZ","YZ"};
         const double half=designPlaneHalfSize();
         for(int plane=0;plane<3;++plane) {
@@ -1238,7 +1270,7 @@ void Viewport::paintDesignOrigin(QPainter &painter)
 
 void Viewport::paintDesignGizmo(QPainter &painter)
 {
-    if(designSelected.isEmpty())return;
+    if(designSelected.isEmpty() || !designGizmoEnabled || !commandHandles.isEmpty())return;
     painter.save();painter.setRenderHint(QPainter::Antialiasing);painter.setBrush(Qt::NoBrush);
     double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
     const auto &t=Theme::tokens(Theme::current());const QColor colors[]={t.axisX,t.axisY,t.axisZ};
