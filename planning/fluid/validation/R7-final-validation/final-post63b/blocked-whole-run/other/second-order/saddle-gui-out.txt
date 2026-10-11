@@ -1,1 +1,0 @@
-Lowest eigenvalue 0.0257120981203033. Not a saddle point.

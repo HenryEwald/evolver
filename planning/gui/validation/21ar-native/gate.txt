@@ -1,2 +1,0 @@
-﻿geometry-queries PASS 330/330 25s
-TOTAL 1 routes, 0 FAIL, 25s, parallel 4, evidence planning/gui/validation/21ar (not committed)

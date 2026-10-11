@@ -1,5 +1,0 @@
-value	respelled	handwritten	result
-a45 energy	1.9022368825636722	1.9022368825636722	identical
-g10 energy	3.8915064799379642	3.8915064799379642	identical
-g10 residual	0	0	identical
-g10 volume	0.99999999916579752	0.99999999916579752	identical

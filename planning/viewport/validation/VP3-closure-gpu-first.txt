@@ -1,6 +1,0 @@
-acceptance FAIL 47/48 20s exit 1
-    FAIL kept-text author gesture measured at 5000 vertices: 111.5 ms; TARGET MISSED, recorded on card 21ab3 (preserving model patches re-import the file)
-usability FAIL 67/68 41s exit 1
-    FAIL large_long_solve: GUI event loop never blocked 100 ms
-presentation PASS 337/337 10s
-TOTAL 3 routes, 2 FAIL, 72s, parallel 1, evidence build-21-gui/vp3gpu (not committed)

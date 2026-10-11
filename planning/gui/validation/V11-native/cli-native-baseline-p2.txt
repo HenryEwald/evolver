@@ -1,2 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-Created 2 worker threads on 20 processor machine.

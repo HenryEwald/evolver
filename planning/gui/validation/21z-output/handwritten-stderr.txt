@@ -1,4 +1,0 @@
-21z warning 6
-21z error line
-21z no space
-21z stderr only

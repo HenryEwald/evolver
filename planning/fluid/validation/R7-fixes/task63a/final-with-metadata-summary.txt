@@ -1,5 +1,0 @@
-﻿design-workspace PASS 127/127 7s exit=0
-design-commands PASS 285/285 75s exit=0
-design-layout PASS 163/163 41s exit=0
-design-datafile PASS 70/70 7s exit=0
-TOTAL 4 routes, 0 FAIL, 131s, parallel 1, evidence build-21-gui/r7-task63a-final/with-metadata (not committed)

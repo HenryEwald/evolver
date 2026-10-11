@@ -1,2 +1,0 @@
-Partition 27 + 86 = 113, unique and disjoint
-27 source files match candidate scan exactly.

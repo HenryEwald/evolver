@@ -1,1 +1,0 @@
-METHOD_INSTANCE qi1_edge_length METHOD edge_length global  ignore_constraints  ignore_fixed 

@@ -1,6 +1,0 @@
-﻿runtime-commands PASS 24/24 5s exit=0
-external-io PASS 50/50 5s exit=0
-display-entry PASS 89/89 9s exit=0
-fluid-results FAIL 113/114 38s exit=1 exit 1
-    FAIL inclined rim attached to every contact vertex and edge in the real engine
-TOTAL 4 routes, 1 FAIL, 47s, parallel 4, evidence build-21-gui/r7-task63b-clean-parallel4 (not committed)

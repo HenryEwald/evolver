@@ -1,6 +1,0 @@
-options: -p1 -q
-autodisplay on
-show_all_quantities on
-Q
-g 5
-printf "STARTUP %.17g\n",total_energy

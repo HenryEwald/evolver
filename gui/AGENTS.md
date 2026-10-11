@@ -107,9 +107,14 @@ decision entry.
 - Protocol changes: `ctest` in a `gui/protocol` build, `protocol/test_protocol.py`
   and `protocol/test_real_engine.py`.
 - Record evidence under `../planning/gui/validation/<card>/` with
-  `checks.txt`, keep failed first attempts, and update `STATUS.md`, the session
-  card and, when a row changes, the coverage CSVs (regenerate with
-  `../planning/gui/validation/V14-coverage.py`).
+  `checks.txt`, keep failed first attempts, and update `STATUS.md` and, when a
+  row changes, the coverage CSVs (regenerate with
+  `../planning/gui/validation/V14-coverage.py`). Commit compact text evidence;
+  raw transcripts and captures stay untracked under the build tree, as
+  `regressions.ps1` does. Earlier per-card evidence and most session cards were
+  pruned in the repository cleanup and are in git history
+  (`git show 257c2a93:<path>`); keep the files that verify routes and
+  `V14-coverage.py` still read (fixtures, prior `checks.txt`, engine-rules).
 - User-visible behavior changes update `README.md` and `user-guide.html`.
   An executable change after the release also needs a new package build and
   hashes (`../packaging/windows/stage.ps1`, `selftest.ps1`).

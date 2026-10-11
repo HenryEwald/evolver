@@ -1,2 +1,0 @@
-exit=
-Outer PowerShell process actual exit=0 (exec session 3788); wrapper LASTEXITCODE was unset because the successful runner returns without native exit.

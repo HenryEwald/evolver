@@ -1,2 +1,0 @@
-coverage_row,occurrences,coverage_status,examples
-roundtrip.opaque,25,partial_21ac,"fe/multiplicate.cmd;fe/rewrap.cmd;fe/rewrap2.cmd;fe/slicer.cmd;fe/unshear.cmd;fe/phelanc.fe#read"

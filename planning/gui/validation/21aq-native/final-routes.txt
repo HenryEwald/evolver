@@ -1,8 +1,0 @@
-﻿info-queries PASS 291/291 25s
-actions PASS 70/70 3s
-selection PASS 84/84 9s
-energy-force PASS 167/167 16s
-analysis PASS 40/40 6s
-quantity-tools PASS 161/161 16s
-acceptance PASS 48/48 10s
-TOTAL 7 routes, 0 FAIL, 44s, parallel 2, evidence build-21-gui/r21aq-final (not committed)

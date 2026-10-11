@@ -1,6 +1,0 @@
-syntax error
-
-ERROR 2381: Syntax error: Unexpected new identifier 'missing_21aj1_name'.
-  Input line so far: 
-missing_21aj1_name
-

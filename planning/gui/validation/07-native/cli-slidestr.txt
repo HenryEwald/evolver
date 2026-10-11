@@ -1,7 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 20 processor machine.
-Enter command: 
-Enter command: // Typical evolution, doing V's to keep vertices spread.
-Enter command: gogo := { r; {g 10; V;} 40 }
-Enter command: more> CLI slidestr 6.9710537227038802 7 5Enter command: Enter new datafile name (none to continue, q to quit): 

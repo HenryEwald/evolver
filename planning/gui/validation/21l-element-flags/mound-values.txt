@@ -1,5 +1,0 @@
-value	widgets	fe/mound.fe
-fixedfacets	4	4
-g10	3.9469159280722441	3.9469159280722441
-load	5	5
-rfacets	84	84

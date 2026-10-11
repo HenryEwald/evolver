@@ -1,2 +1,0 @@
-﻿roundtrip KNOWN 58/69 19s 11 known
-TOTAL 1 routes, 0 FAIL, 19s, parallel 1, evidence build-21-gui/regressions-21x-rerun (not committed)

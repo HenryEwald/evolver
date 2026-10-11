@@ -1,2 +1,0 @@
-﻿display PASS 74/74 11s
-TOTAL 1 routes, 0 FAIL, 12s, parallel 4, evidence build-21-gui/r21ah1final (not committed)

@@ -1,2 +1,0 @@
-planning/fluid/validation/R6-walls/fix-round1/spline-tank-boundary.fe:1816: new blank line at EOF.
-planning/fluid/validation/R6-walls/fix-round1/spline-tank-levelset.fe:1806: new blank line at EOF.

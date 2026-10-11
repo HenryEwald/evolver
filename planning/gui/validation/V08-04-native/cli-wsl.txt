@@ -1,7 +1,0 @@
-wsl bipyramid generated = handwritten (unthreaded)
-wsl simplex3 re-emitted = original (unthreaded)
-wsl bipyramid generated-p1 = handwritten (unthreaded)
-wsl simplex3 re-emitted-p1 = original (unthreaded)
-wsl bipyramid generated-p2 = handwritten (unthreaded)
-wsl simplex3 re-emitted-p2 = original (unthreaded)
- 144 total

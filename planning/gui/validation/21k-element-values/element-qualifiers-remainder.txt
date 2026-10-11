@@ -1,2 +1,0 @@
-sphere.fe: SYMMETRIC_CONTENT // natural for a sphere
-tankex.fe: SYMMETRIC_CONTENT // for volume calculations

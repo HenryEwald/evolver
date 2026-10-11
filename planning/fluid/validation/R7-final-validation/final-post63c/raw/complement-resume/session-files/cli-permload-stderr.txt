@@ -1,6 +1,0 @@
-ERROR 3364: Calling permload in non-permanent command.
-(source file stdin, line 2)
-
-ERROR 3364: Calling permload in non-permanent command.
-(source file stdin, line 2)
-

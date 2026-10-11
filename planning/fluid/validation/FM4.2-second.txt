@@ -1,7 +1,0 @@
-PASS fluidMultiphase: coincident boxes:
-PASS fluidMultiphase: two bodies
-PASS fluidMultiphase: one shared interface with opposite body orientation and pair tension
-PASS fluidMultiphase: opposite body gravity uses a negated twin
-FAIL fluidMultiphase: nested spheres: target edge length too large for face 0; use at most 0.00014999999999999999
-PASS fluidMultiphase: intersecting spheres refused naming both features
-1 suites, 5 passed, 1 failed

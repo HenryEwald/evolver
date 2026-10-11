@@ -1,4 +1,0 @@
-PASS real cube multiline, MOREIN/chunk assembly, parser error recovery, READ, redirection, load, clean shutdown
-PASS NO_MODEL filename reply and real startup completion
-PASS q leaves surface and second q completes at STOPPED
-PASS disconnect releases waiting owner and invalidates session

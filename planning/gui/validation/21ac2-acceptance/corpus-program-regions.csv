@@ -1,9 +1,0 @@
-source,coverage_row,kind,first_line
-fe/phelanc.fe#read,roundtrip.opaque,block,"dodecs:= show facet ff where max(ff.body,id==1 or id==2)"
-fe/phelanc.fe#read,roundtrip.opaque,block,"column1:= show facet ff where max(ff.body,id==3 or id==4)"
-fe/phelanc.fe#read,roundtrip.opaque,block,"column2:= show facet ff where max(ff.body,id==5 or id==6)"
-fe/phelanc.fe#read,roundtrip.opaque,block,"column3:= show facet ff where max(ff.body,id==7 or id==8)"
-fe/phelanc.fe#read,roundtrip.opaque,block,"bunch := transform_expr 'abc'"
-fe/phelanc.fe#read,roundtrip.opaque,block,"lots := transform_expr 'abcdef'"
-fe/phelanc.fe#read,roundtrip.opaque,block,"few := transforms off"
-fe/phelanc.fe#read,roundtrip.opaque,block,"all := show facet"

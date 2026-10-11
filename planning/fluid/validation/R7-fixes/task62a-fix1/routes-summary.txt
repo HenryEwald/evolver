@@ -1,2 +1,0 @@
-﻿fluid-walls PASS 149/149 353s
-TOTAL 1 routes, 0 FAIL, 353s, parallel 1, evidence planning/fluid/validation/R7-fixes/task62a-fix1/routes (not committed)

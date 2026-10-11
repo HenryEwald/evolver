@@ -1,6 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Converting to named quantities for Lagrange model.
-Converting to all named quantities...Done.
-Enter command: marker := 1
-Enter command: 21S kept 0.49999999999999795\nEnter command: Enter new datafile name (none to continue, q to quit): 

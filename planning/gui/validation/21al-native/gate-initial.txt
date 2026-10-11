@@ -1,5 +1,0 @@
-﻿torus-duplicate FAIL 114/117 103s exit 1
-    FAIL period-1: duplicated surface published to viewport
-    FAIL period-2: duplicated surface published to viewport
-    FAIL period-3: duplicated surface published to viewport
-TOTAL 1 routes, 1 FAIL, 103s, parallel 4, evidence build-21-gui/r21al-initial (not committed)

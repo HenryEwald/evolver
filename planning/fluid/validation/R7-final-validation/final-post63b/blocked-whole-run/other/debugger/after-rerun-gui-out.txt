@@ -1,8 +1,0 @@
-outer
-first 5.11249
-  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.000650880
-  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 7.23021e-05
-second 5.11249
-  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
-third
-outer done

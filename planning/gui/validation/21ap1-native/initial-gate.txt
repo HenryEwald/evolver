@@ -1,4 +1,0 @@
-﻿energy-force FAIL 30/32 5s exit 3
-    FAIL initial-curvature: inspector opens guided form
-    FAIL initial-normal: inspector opens guided form
-TOTAL 1 routes, 1 FAIL, 5s, parallel 4, evidence build-21-gui/r21ap1-gate1 (not committed)

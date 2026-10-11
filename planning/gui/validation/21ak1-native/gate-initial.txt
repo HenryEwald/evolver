@@ -1,2 +1,0 @@
-﻿topology-toggles PASS 674/674 55s
-TOTAL 1 routes, 0 FAIL, 55s, parallel 4, evidence build-21-gui/r21ak1-gate (not committed)

@@ -1,3 +1,0 @@
-﻿display-entry FAIL 90/91 9s exit=1 exit 1
-    FAIL active engine finished before verifier returns
-TOTAL 1 routes, 1 FAIL, 9s, parallel 1, evidence build-21-gui/r7-task63c-source-fix-red (not committed)

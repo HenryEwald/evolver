@@ -1,3 +1,0 @@
-PASS new archive CRC/member bytes/hashes/index normalization: 35 members; 19 normalized by Git
-PASS immutable original archive CRC/all 73 member hashes
-PASS new CLI/input provenance and both design-header hashes

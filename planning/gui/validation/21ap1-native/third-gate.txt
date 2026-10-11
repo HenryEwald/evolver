@@ -1,2 +1,0 @@
-﻿energy-force PASS 163/163 15s
-TOTAL 1 routes, 0 FAIL, 15s, parallel 4, evidence build-21-gui/r21ap1-gate3 (not committed)

@@ -1,2 +1,0 @@
-usability PASS 68/68 27s
-TOTAL 1 routes, 0 FAIL, 27s, parallel 1, evidence build-21-gui/vp5-usability-first (not committed)

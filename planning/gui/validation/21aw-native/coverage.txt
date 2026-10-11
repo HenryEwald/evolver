@@ -1,3 +1,0 @@
-authoring: 80/80 visual; partial 0, source-only 0, not started 0; classified 1; open row cards 0 (12 recorded, performance cards 21ab1, 21ab2 and 21ab3 closed)
-operational: 190/196 implemented; partial 1, not started 5; excluded 2; moved to authoring 2; cards 4
-PASS: the two inventories are disjoint and published separately; every outstanding authoring row and every outstanding operational row has a numbered card; no implemented row keeps source-only text in the corpus

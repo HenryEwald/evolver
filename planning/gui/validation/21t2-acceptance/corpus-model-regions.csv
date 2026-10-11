@@ -1,8 +1,0 @@
-file,coverage_row,first_line
-metric.fe,data.metric,"METRIC"
-metric.fe,roundtrip.opaque,"G11 0"
-metric.fe,roundtrip.opaque,"0   G11"
-quadm.fe,data.metric,"METRIC"
-quadm.fe,data.metric,"1 0 0"
-quadm.fe,data.metric,"0 1 0"
-quadm.fe,data.metric,"0 0 1"

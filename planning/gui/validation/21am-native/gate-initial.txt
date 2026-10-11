@@ -1,5 +1,0 @@
-﻿model-order FAIL 326/329 25s exit 1
-    FAIL cube-M-3: consistency count zero
-    FAIL form disables a two-digit M reply the engine would misread
-    FAIL form disables an order above MAXLAGRANGE
-TOTAL 1 routes, 1 FAIL, 25s, parallel 4, evidence build-21-gui/r21am-gate (not committed)

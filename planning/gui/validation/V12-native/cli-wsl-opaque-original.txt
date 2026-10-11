@@ -1,5 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008
-V12 exec 7
-V12 proto 4
-V12 errprintf 4
-V12 opaque done 7 4

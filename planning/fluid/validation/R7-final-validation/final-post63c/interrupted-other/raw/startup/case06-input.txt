@@ -1,2 +1,0 @@
-options: -p1 -x -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c/startup/scripts/warning.cmd
-autodisplay on

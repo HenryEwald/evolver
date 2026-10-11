@@ -1,4 +1,0 @@
-﻿programs PASS 41/41 5s
-roundtrip KNOWN 58/69 20s 11 known
-arrays PASS 18/18 2s
-TOTAL 3 routes, 0 FAIL, 20s, parallel 3, evidence build-gui/regressions-21x-arrays-final (not committed)

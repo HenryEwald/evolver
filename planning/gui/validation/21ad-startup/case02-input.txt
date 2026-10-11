@@ -1,2 +1,0 @@
-options: -p1 -f C:/Users/Henry/Documents/evolver/planning/gui/validation/21ad-startup/scripts/evolve.cmd
-autodisplay on

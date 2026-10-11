@@ -1,2 +1,0 @@
-﻿usability PASS 68/68 27s
-TOTAL 1 routes, 0 FAIL, 27s, parallel 4, evidence planning/gui/validation/22 (not committed)

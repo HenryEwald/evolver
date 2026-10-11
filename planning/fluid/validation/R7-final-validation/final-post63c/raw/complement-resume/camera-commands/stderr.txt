@@ -1,5 +1,0 @@
-ERROR 1231: Zoom vertex 999999 not found.
-(source file stdin, line 51)
-
-ERROR 1541: Must have positive cut-off radius.
-

@@ -1,3 +1,0 @@
-﻿merge-rebody FAIL 113/114 69s exit -1
-    FAIL existing View control shows rebody result
-TOTAL 1 routes, 1 FAIL, 69s, parallel 4, evidence build-21-gui/r21al1-pass (not committed)

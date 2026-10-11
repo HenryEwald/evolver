@@ -1,3 +1,0 @@
-[  0%] Building CXX object gui/CMakeFiles/evolver-gui.dir/actions.cpp.obj
-[  1%] Linking CXX executable bin\evolver-gui.exe
-[100%] Built target evolver-gui

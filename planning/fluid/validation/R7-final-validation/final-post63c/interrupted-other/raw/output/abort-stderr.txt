@@ -1,3 +1,0 @@
-C:/Users/Henry/AppData/Local/Temp/evolver-gui-VbxDdp/program.cmd Line 8:
-ERROR 3234: Command aborted.
-(source file C:/Users/Henry/AppData/Local/Temp/evolver-gui-VbxDdp/program.cmd, line 4)

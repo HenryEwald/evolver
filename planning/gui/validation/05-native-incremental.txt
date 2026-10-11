@@ -1,4 +1,0 @@
-[ 49%] Built target evolver
-[ 50%] Building C object src/CMakeFiles/evolver-engine.dir/bridge.c.obj
-[ 51%] Linking C executable ..\bin\evolver-engine.exe
-[100%] Built target evolver-engine

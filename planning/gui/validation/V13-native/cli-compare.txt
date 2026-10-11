@@ -1,4 +1,0 @@
-cli-native-p1-lines.txt: 36 lines, identical True, same lines apart from numbers True, largest relative difference 0
-cli-native-lines.txt: 36 lines, identical False, same lines apart from numbers True, largest relative difference 3.09e-11 (first at line 8)
-cli-wsl-p1-lines.txt: 36 lines, identical False, same lines apart from numbers True, largest relative difference 4.63e-12 (first at line 8)
-cli-wsl-lines.txt: 36 lines, identical False, same lines apart from numbers True, largest relative difference 3.09e-11 (first at line 8)

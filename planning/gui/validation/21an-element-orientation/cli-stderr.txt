@@ -1,4 +1,0 @@
-ERROR 2400: SELF not defined, since not in attribute function def.
-  Input line so far: 
-print self
-

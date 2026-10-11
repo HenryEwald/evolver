@@ -1,9 +1,0 @@
-typed string nodes by form: datafilename 19, sprintf 21, variable 61
-files: fe/bonnet_movie.cmd (1), fe/compdump.cmd (3), fe/gzipdump.cmd (5), fe/iges.cmd (33), fe/iges128.cmd (23), fe/iges136.cmd (29), fe/jvx.cmd (1), fe/povray.cmd (1), fe/rib.cmd (1), fe/vrml.cmd (1), fe/wavefront.cmd (2), fe/x3d.cmd (1)
-string text inside blocks another row owns:
-  fe/bonnet_movie.cmd [program.files]: postscript sprintf"%s.%03d",datafilename,angle
-  fe/iges128.cmd [roundtrip.opaque]: message := sprintf "%9.7f,%9.7f,%9.7f,", ff.vertex
-  fe/iges128.cmd [roundtrip.opaque]: message := sprintf "%9.7f,%9.7f,%9.7f,", ff.vertex
-  fe/iges128.cmd [roundtrip.opaque]: message := sprintf "%9.7f,%9.7f,%9.7f,", ff.vertex
-  fe/iges128.cmd [roundtrip.opaque]: message := sprintf "%9.7f,%9.7f,%9.7f,", ff.vertex
-  fe/iges136.cmd [roundtrip.opaque]: message := sprintf "%d,%d,%d,%d,%d,%d,%s;",entype,

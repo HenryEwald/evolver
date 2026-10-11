@@ -1,8 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 32 processor machine.
-Enter new datafile name (none to continue, q to quit): Enter new datafile name (none to continue, q to quit): 
-backslash.fe Line 5:
-ERROR 3659: Illegal backslash. Backslash is line continuation character.
-
-Cannot open datafile print.

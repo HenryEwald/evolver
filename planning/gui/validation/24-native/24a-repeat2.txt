@@ -1,5 +1,0 @@
-﻿output-settings FAIL 56/59 78s exit -1
-    FAIL verbose-on-script: fixed script runs in both
-    FAIL verbose-on-script: identical stdout and stderr transcripts
-    FAIL verbose-off: fresh cube in both
-TOTAL 1 routes, 1 FAIL, 78s, parallel 1, evidence build-21-gui/r24a-repeat2 (not committed)

@@ -1,6 +1,0 @@
-native generated = handwritten (23 program lines)
-native generated = read section
-native-p1 generated = handwritten (23 program lines)
-native-p1 generated = read section
-native-p2 generated = handwritten (23 program lines)
-native-p2 generated = read section

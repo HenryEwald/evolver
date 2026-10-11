@@ -1,2 +1,0 @@
-﻿topology-settings PASS 275/275 28s
-TOTAL 1 routes, 0 FAIL, 28s, parallel 4, evidence build-21-gui/r21ak-final (not committed)

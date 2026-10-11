@@ -1,2 +1,0 @@
-﻿design-workspace PASS 56/56 5s
-TOTAL 1 routes, 0 FAIL, 5s, parallel 1, evidence build-21-gui/fm2-design-gate-2 (not committed)

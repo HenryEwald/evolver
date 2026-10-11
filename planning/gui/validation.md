@@ -1,5 +1,12 @@
 # GUI validation evidence
 
+> **Evidence pruned.** Most files under `validation/`, `sessions/` and the
+> fluid/viewport `validation/` directories that this page links to were removed
+> in the repository cleanup. Only the regression runner, route list,
+> `24-numerical.py`, `V14-coverage.py`, the inputs verify routes still read and
+> the per-phase summaries remain. Treat the links below as history: recover a
+> file with `git show 257c2a93:planning/gui/validation/<path>`.
+
 ## Phase 24 final audit (2026-10-04): complete on the selected matrix
 
 The final rebuilt native Qt/NVIDIA matrix passes **94/94 routes**, zero FAIL,

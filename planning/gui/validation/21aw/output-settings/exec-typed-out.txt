@@ -1,1 +1,0 @@
-procedure energy 4.9022865090591674

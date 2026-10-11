@@ -1,5 +1,0 @@
-﻿runtime-commands PASS 24/24 5s exit=0
-external-io PASS 50/50 5s exit=0
-display-entry PASS 89/89 9s exit=0
-fluid-results PASS 115/115 37s exit=0
-TOTAL 4 routes, 0 FAIL, 56s, parallel 1, evidence build-21-gui/r7-task63b-final-serial (not committed)

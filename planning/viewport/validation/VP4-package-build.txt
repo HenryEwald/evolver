@@ -1,4 +1,0 @@
-Initial staging attempt: exit 1. PowerShell promoted native stderr to NativeCommandError under ErrorActionPreference Stop.
-windeployqt.exe : Warning: Cannot find any version of the dxcompiler.dll and dxil.dll.
-At packaging/windows/stage.ps1:57 char:1
-The later native-stream-redirection run preserves this warning and exits 0.

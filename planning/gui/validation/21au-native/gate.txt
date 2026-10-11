@@ -1,2 +1,0 @@
-﻿flow-models PASS 268/268 37s
-TOTAL 1 routes, 0 FAIL, 37s, parallel 4, evidence planning/gui/validation/21au (not committed)

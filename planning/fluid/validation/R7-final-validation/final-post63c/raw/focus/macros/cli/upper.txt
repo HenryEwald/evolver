@@ -1,9 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 32 processor machine.
-Enter new datafile name (none to continue, q to quit): Enter new datafile name (none to continue, q to quit): Enter new datafile name (none to continue, q to quit): 
-upper.fe Line 4:
-ERROR 3681: Illegal # directive.
-
-Cannot open datafile printf.
-Cannot open datafile nergy.

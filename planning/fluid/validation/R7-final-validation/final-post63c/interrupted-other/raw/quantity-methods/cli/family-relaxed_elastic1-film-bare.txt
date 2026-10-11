@@ -1,8 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 32 processor machine.
-ERROR 2161: Facet extra attribute poisson_ratio missing. Needed by relaxed_elastic.
-
-Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
-Enter new datafile name (none to continue, q to quit): Cannot open datafile g.
-Enter new datafile name (none to continue, q to quit): 

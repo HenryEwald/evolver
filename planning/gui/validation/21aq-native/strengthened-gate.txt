@@ -1,8 +1,0 @@
-﻿info-queries FAIL 285/291 24s exit 1
-    FAIL inverted-edge-oid: exact captured preview
-    FAIL inverted-edge-oid: exact printed digits visible
-    FAIL inverted-edge-oid: SAME engine typed print digits equal
-    FAIL inverted-edge-oid: independent engine digits equal
-    FAIL oriented ID preserves confirmed negative orientation
-    FAIL inverted-edge-oid: exact fresh CLI parity
-TOTAL 1 routes, 1 FAIL, 24s, parallel 4, evidence build-21-gui/r21aq-strengthened (not committed)

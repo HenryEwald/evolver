@@ -1,2 +1,0 @@
-﻿runtime-attributes PASS 231/231 26s
-TOTAL 1 routes, 0 FAIL, 26s, parallel 4, evidence build-21-gui/r21am1-gate1 (not committed)

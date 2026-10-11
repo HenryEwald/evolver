@@ -1,4 +1,0 @@
-﻿actions PASS 70/70 3s
-model-order PASS 329/329 26s
-acceptance PASS 48/48 9s
-TOTAL 3 routes, 0 FAIL, 26s, parallel 4, evidence build-21-gui/r21am-final (not committed)

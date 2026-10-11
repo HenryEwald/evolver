@@ -1,9 +1,0 @@
-
-C:/Users/Henry/Documents/evolver/build-21-gui/fm4-regressions-first/fluid-multiphase/ideal-gas.fe Line 17:
-WARNING 1672: Need PARAMETER identifier.
-
-
-C:/Users/Henry/Documents/evolver/build-21-gui/fm4-regressions-first/fluid-multiphase/ideal-gas.fe Line 17:
-SYNTAX ERROR 1106: Illegal token 'ambient_pressure'.
-  Input line so far:
-parameter ambient_pressure

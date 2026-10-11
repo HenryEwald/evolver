@@ -1,4 +1,0 @@
-[ 35%] Built target evolver-gui-unit
-[ 36%] Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/filmgen.cpp.obj
-[ 36%] Linking CXX executable bin\evolver-gui.exe
-[100%] Built target evolver-gui

@@ -1,9 +1,0 @@
-numbers only: cli-native-v09-canonical-p1.txt
-numbers only: cli-native-v09-canonical-p2.txt
-numbers only: cli-native-v09-original-p1.txt
-numbers only: cli-native-v09-original-p2.txt
-numbers only: cli-native-v10-canonical-p1.txt
-numbers only: cli-native-v10-canonical-p2.txt
-numbers only: cli-native-v10-original-p1.txt
-numbers only: cli-native-v10-original-p2.txt
-identical 28, numbers only 8, other 0; largest relative difference 1 (any number, including an iteration scale), 0.000181 on the programs' own report lines

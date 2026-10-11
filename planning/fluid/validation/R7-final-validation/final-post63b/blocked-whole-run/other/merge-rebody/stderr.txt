@@ -1,2 +1,0 @@
-WARNING 2171: Nonzero VOLCONST on body 2.  May need adjusting due to rebody.
-

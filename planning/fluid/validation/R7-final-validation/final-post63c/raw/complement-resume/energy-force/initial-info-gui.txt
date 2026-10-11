@@ -1,9 +1,0 @@
-Datafile: C:/Users/Henry/Documents/evolver/fe/cube.fe
-Total energy:                 6
-Total area:                   6
-Integral order 1D: 3    2D: 6
-Vertices: 14  Edges: 36  Facets: 24  Bodies: 1  Facetedges: 72
-Element memory: 12304
-Total data memory: 308121 bytes.
-Representation: LINEAR
-Motion scale factor optimizing at 0.1; upper bound 1.000000

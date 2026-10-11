@@ -1,1 +1,0 @@
--3 gui/protocol/test_protocol.py build-protocol/bin/protocol-mock-engine.exe -v

@@ -1,4 +1,0 @@
-     18 +Created N worker threads on N processor machine.
-      8 +Total data memory: N bytes.
-     18 -Created N worker threads on N processor machine.
-      8 -Total data memory: N bytes.

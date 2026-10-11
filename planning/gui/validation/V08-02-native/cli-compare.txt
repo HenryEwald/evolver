@@ -1,3 +1,0 @@
-cube: values 13; native generated = handwritten 13/13; native CLI = GUI engine 13/13; WSL generated = handwritten 13/13; WSL = native 11/13, worst relative 1.1e-15
-string: values 13; native generated = handwritten 13/13; native CLI = GUI engine 13/13; WSL generated = handwritten 13/13; WSL = native 13/13, worst relative 0
-RESULT PASS

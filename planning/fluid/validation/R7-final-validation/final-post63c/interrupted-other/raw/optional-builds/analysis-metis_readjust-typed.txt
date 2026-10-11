@@ -1,2 +1,0 @@
-ERROR 1624: This Evolver not compiled with METIS library.
-

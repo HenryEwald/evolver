@@ -1,8 +1,0 @@
-2026-10-02, native Windows 11 Home 10.0.26200.
-AMD Ryzen 9 7950X3D 16-Core Processor.
-Qt 6.8.3, MinGW GCC 13.1.0, Release, existing build-21-gui cache.
-CLI/engine: bin/evolver.exe, bin/evolver-engine.exe, build-v14-native.
-Acceptance: minimized real Qt window, real engines and independent CLI replay.
-External-I/O: exposed real Qt window placed off desktop,
--qwindowgeometry 1400x900+-4000+-4000, WindowStyle Normal.
-Concurrent-regression timings and isolated retries are recorded separately.

@@ -1,3 +1,0 @@
-Converting to all named quantities...Done.
-Quantities and instances:
-(not showing internal quantities; to show, do "show_all_quantities")

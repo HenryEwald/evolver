@@ -1,3 +1,0 @@
-bipyramid-handwritten: WSL vs native 12/12 identical strings, worst relative difference 0
-simplex3-original: WSL vs native 12/12 identical strings, worst relative difference 0
-native CLI = GUI engine: bipyramid 12/12, simplex3 12/12

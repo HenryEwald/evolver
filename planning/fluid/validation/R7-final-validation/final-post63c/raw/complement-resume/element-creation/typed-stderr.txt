@@ -1,6 +1,0 @@
-ERROR 2010: Invalid head vertex 999 in new_edge.
-(source file stdin, line 11)
-
-ERROR 2012: Inconsistency: edge 39 tail vertex 17 disagrees with previous head 16.
-(source file stdin, line 12)
-

@@ -1,2 +1,0 @@
-﻿curvature-settings PASS 403/403 61s
-TOTAL 1 routes, 0 FAIL, 61s, parallel 4, evidence planning/gui/validation/21as (not committed)

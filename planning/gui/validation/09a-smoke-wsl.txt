@@ -1,5 +1,0 @@
-﻿Enter command: Smoke energy: 6 -> 4.90465376266204
-Enter command: EVOLVER_SMOKE_OK
-Enter command: Enter new datafile name (none to continue, q to quit): 
--- Evolver smoke check passed
-SMOKE_EXIT=

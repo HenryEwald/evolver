@@ -1,4 +1,0 @@
-element-creation PASS 219/219 20s
-energy-force PASS 167/167 16s
-geometry-queries PASS 330/330 24s
-TOTAL 3 routes, 0 FAIL, 60s, parallel 1, evidence build-21-gui/vp3-exit-retries (not committed)

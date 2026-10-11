@@ -1,3 +1,0 @@
-ERROR 1233: Cannot do homothety without bodies.
-(source file stdin, line 76)
-

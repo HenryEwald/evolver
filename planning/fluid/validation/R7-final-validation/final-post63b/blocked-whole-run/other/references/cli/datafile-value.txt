@@ -1,5 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 32 processor machine.
-
-[exit code -1073741819, crash exit]

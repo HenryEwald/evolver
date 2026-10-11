@@ -1,2 +1,0 @@
-﻿variables PASS 15/15 2s
-TOTAL 1 routes, 0 FAIL, 2s, parallel 1, evidence build-21-gui/regressions-21x-final (not committed)

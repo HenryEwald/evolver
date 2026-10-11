@@ -1,1 +1,0 @@
--nx -batch -x planning/fluid/validation/R7-fixes/task63c/heap-checkpoints.gdb --args build-21-gui/gui/bin/evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --engine C:\Users\Henry\Documents\evolver/build-native/bin/evolver-engine.exe --model fe/cube.fe --directory . --verify-display-entry build-21-gui/r7-task63c-gdb-serial-heap-checkpoint-01

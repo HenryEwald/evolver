@@ -1,5 +1,0 @@
-[ 24%] Built target evolver-gui-unit
-[ 24%] Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/mesher.cpp.obj
-[ 24%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_fluidmultiphase.cpp.obj
-[ 24%] Linking CXX executable bin\evolver-gui.exe
-[100%] Built target evolver-gui

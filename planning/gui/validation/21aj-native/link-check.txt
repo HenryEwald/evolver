@@ -1,1 +1,0 @@
-PASS all local Markdown file targets in 21aj/21aj1/21aj2 and STATUS exist.

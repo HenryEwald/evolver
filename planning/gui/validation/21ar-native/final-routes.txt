@@ -1,9 +1,0 @@
-﻿geometry-queries PASS 330/330 25s
-references PASS 21/21 15s
-expressions PASS 71/71 9s
-actions PASS 70/70 3s
-selection PASS 84/84 9s
-info-queries PASS 291/291 25s
-element-values PASS 27/27 17s
-acceptance PASS 48/48 10s
-TOTAL 8 routes, 0 FAIL, 61s, parallel 2, evidence build-21-gui/r21ar-final (not committed)

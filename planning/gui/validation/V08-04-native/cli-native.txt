@@ -1,7 +1,0 @@
-native bipyramid generated = handwritten (unthreaded)
-native simplex3 re-emitted = original (unthreaded)
-native bipyramid generated-p1 = handwritten (unthreaded)
-native simplex3 re-emitted-p1 = original (unthreaded)
-native bipyramid generated-p2 = handwritten (unthreaded)
-native simplex3 re-emitted-p2 = original (unthreaded)
- 144 total

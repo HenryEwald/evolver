@@ -1,9 +1,0 @@
-value	widgets	fe/mylarcube.fe	without the define lines
-form	12	12	
-g5	-1.0507448447374088	-1.0507448447374088	
-load	-1	-1	
-oldeid	72	72	
-poisson	38.399999999999991	38.399999999999991	
-ref	13	13	
-rform	6	6	
-rvertices	98	98	

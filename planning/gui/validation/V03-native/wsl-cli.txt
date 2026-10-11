@@ -1,7 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008
-
-Created 1 worker threads.
-Enter command: // V03 preserves this program as opaque source; it is not visually editable yet.
-Enter command: gogo := { g 5; r; g 5; }
-Enter command: V02 GENERATED 5.8808348113526536 14 36 24 1
-Enter command: Enter new datafile name (none to continue, q to quit): 

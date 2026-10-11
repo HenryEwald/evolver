@@ -1,2 +1,0 @@
-ERROR 1646: Force not implemented yet for div_normal_curvature.
-

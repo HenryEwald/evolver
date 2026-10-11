@@ -1,8 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 32 processor machine.
-Enter command: 21p v0 12.703703703703562
-Enter command: 21p v1 18.70370370370356
-Enter command: Dumping to C:/Users/Henry/Documents/evolver/planning/gui/validation/21p-quantity-methods/dumps/probe-function.dmp.
-Enter command: Enter new datafile name (none to continue, q to quit): 
-[exit code 0]

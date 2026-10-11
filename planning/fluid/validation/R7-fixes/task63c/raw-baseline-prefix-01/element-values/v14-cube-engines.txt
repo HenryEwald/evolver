@@ -1,8 +1,0 @@
-value	authored (active engine)	handwritten (separate engine)	result
-bottom	0	0	identical
-g10	5.1130025831926442	5.1130025831926442	identical
-g10volume	0.99999999728141642	0.99999999728141653	within 1e-12
-load	6	6	identical
-loadvolume	1	1	identical
-rg10	4.9067422516164685	4.906742251616472	within 1e-12
-rg10volume	1.0000000025604165	1.0000000025604168	within 1e-12

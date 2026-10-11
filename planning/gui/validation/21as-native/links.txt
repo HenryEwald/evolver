@@ -1,9 +1,0 @@
-PASS doc/toggle.htm#boundary_curvature
-PASS doc/toggle.htm#normal_curvature
-PASS doc/toggle.htm#mean_curvature_integral
-PASS doc/toggle.htm#sqgauss
-PASS doc/toggle.htm#conf_edge
-PASS doc/toggle.htm#div_normal_curvature
-PASS doc/toggle.htm#kusner
-PASS doc/toggle.htm#effective_area
-PASS 729 local planning link paths

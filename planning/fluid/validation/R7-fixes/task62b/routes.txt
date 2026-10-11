@@ -1,7 +1,0 @@
-﻿sketch-tools PASS 179/179 52s exit=0
-design-commands PASS 285/285 76s exit=0
-fluid-walls PASS 159/159 353s exit=0
-design-layout PASS 163/163 42s exit=0
-design-start PASS 10/10 2s exit=0
-sketch PASS 459/459 96s exit=0
-TOTAL 6 routes, 0 FAIL, 621s, parallel 1, evidence build-21-gui/task62b-regressions (not committed)

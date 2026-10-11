@@ -17,7 +17,10 @@ web application.
   `STATUS.md` (current state and next task), `DECISIONS.md` (accepted decisions,
   cited as D-nnn), `protocol.md` (frozen protocol v1 and its additive fields) and
   `validation.md`. Do not redesign an accepted decision without evidence of a
-  concrete incompatibility; record a new one in `DECISIONS.md`.
+  concrete incompatibility; record a new one in `DECISIONS.md`. Historical
+  per-card evidence, session cards, `STATUS-history.md` and the completed
+  `*_PROMPTS.md` files were pruned in the repository cleanup; recover them from
+  git history (for example `git show 257c2a93:<path>`).
 - Keep changes focused and follow the surrounding legacy style. Avoid sweeping
   formatting, compiler modernization, or parser regeneration in unrelated tasks.
 - Search specific source files and HTML manual pages with `rg`. Generated parser
@@ -69,7 +72,8 @@ cmake -P scripts/smoke.cmake
   Avoid graphics commands during unattended validation.
 - For GUI, protocol or bridge changes, follow `gui/AGENTS.md`: build both native
   targets, run the feature's real-window `--verify-*` route and the affected
-  regression routes, and record evidence under `planning/gui/validation/`. A
+  regression routes, and record compact evidence (`checks.txt`, summaries)
+  under `planning/gui/validation/`; raw route output stays untracked. A
   bridge change must also leave the CLI smoke check and its output unchanged.
 - Documentation-only changes need link/path and diff checks, not a rebuild.
 - Run `git diff --check`; report what changed, checks actually run, and any missing

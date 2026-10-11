@@ -1,4 +1,0 @@
-{
-    "ProcessId":  20992,
-    "CommandLine":  "\"C:\\Qt\\Tools\\mingw1310_64\\bin\\gdb.exe\" -nx -batch -ex \"python import ast\" -ex \"python ast.parse(open(\u0027planning/fluid/validation/R7-fixes/task63c/free-write.py\u0027).read())\""
-}

@@ -1,9 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 32 processor machine.
-Enter command: 21n energy 6
-Enter command: Scale fixed at 0.1.
-Enter command: Conjugate gradient now ON. (was off)
-Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/tolerances/probes/sw_twice-dump.fe.
-Enter command: Enter new datafile name (none to continue, q to quit): 
-[exit code 0]

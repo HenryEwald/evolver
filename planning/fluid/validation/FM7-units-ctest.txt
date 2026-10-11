@@ -1,7 +1,0 @@
-﻿Test project C:/Users/Henry/Documents/Research/evolver/build-21-gui
-    Start 1: gui-unit
-1/1 Test #1: gui-unit .........................   Passed   31.25 sec
-
-100% tests passed, 0 tests failed out of 1
-
-Total Test time (real) =  31.33 sec

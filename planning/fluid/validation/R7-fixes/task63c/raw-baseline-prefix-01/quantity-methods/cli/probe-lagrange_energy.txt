@@ -1,9 +1,0 @@
-Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
-
-Created 1 worker threads on 32 processor machine.
-Enter command: 21p v0 6
-Enter command: 21p v1 2.5
-Enter command: 21p v2 12
-Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-task63c-baseline-prefix-01/quantity-methods/dumps/probe-lagrange_energy.dmp.
-Enter command: Enter new datafile name (none to continue, q to quit): 
-[exit code 0]

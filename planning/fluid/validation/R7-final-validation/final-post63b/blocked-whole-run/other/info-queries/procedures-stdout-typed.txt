@@ -1,6 +1,0 @@
-// Procedures without arguments:
-procedure gogo
-procedure gogo2
-procedure info_command
-// Procedures and functions with argument lists:
-procedure info_proc(real arg);

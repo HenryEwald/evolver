@@ -1,9 +1,0 @@
-﻿runtime-commands PASS 24/24 5s exit=0
-geometry-calls PASS 29/29 7s exit=0
-transform-definitions PASS 24/24 6s exit=0
-external-io PASS 50/50 5s exit=0
-display-entry PASS 91/91 9s exit=0
-display-text PASS 82/82 11s exit=0
-display-backend PASS 67/67 9s exit=0
-camera-commands PASS 180/180 19s exit=0
-TOTAL 8 routes, 0 FAIL, 26s, parallel 4, evidence build-21-gui/r7-task63c-source-fix-neighborhood (not committed)

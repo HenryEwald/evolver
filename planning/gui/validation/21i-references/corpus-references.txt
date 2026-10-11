@@ -1,5 +1,0 @@
-typed nodes by kind: attribute 816, indexed attribute 114, subelement 460
-source-only of the rows:
-  
-fields that do not parse:
-  

@@ -1,4 +1,0 @@
-coverage_row,occurrences,coverage_status,examples
-program.action_blocks,10,partial_v09,"fe/compdump.cmd;fe/gzipdump.cmd;fe/multiplicate.cmd;fe/orderdmp.cmd;fe/strdup.cmd;fe/wetfoam2.cmd"
-program.files,3,planned,"fe/bonnet_movie.cmd;fe/addload_example.fe#read"
-roundtrip.opaque,67,partial_v12,"fe/bonnet_movie.cmd;fe/cmccousin.cmd;fe/compdump.cmd;fe/gzipdump.cmd;fe/multiplicate.cmd;fe/reorder.cmd;fe/rewrap.cmd;fe/rewrap2.cmd;fe/slicer.cmd;fe/unshear.cmd;fe/100grain.fe#read;fe/cat.fe#read"

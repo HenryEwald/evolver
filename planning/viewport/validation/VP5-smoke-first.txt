@@ -1,8 +1,0 @@
-cmake : CMake Error at scripts/smoke.cmake:11 (message):
-At line:2 char:126
-+ ... -build.txt; cmake -DEVOLVER_EXECUTABLE=build-native/bin/evolver.exe - ...
-+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (CMake Error at ...e:11 (message)::String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
-
-  Evolver not found: build-native/bin/evolver.  Build first; see AGENTS.md.

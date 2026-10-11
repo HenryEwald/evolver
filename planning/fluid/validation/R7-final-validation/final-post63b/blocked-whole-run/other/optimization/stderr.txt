@@ -1,6 +1,0 @@
-ERROR 1225: Notching angle not positive.
-(source file stdin, line 57)
-
-ERROR 2073: Command aborted due to user interrupt.
-(source file stdin, line 58)
-

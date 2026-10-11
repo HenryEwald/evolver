@@ -1,2 +1,0 @@
-﻿output-settings PASS 197/197 36s
-TOTAL 1 routes, 0 FAIL, 36s, parallel 1, evidence build-21-gui/r24a-diagnose (not committed)

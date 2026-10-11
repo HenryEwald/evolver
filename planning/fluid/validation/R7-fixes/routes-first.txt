@@ -1,6 +1,0 @@
-﻿fluid-walls FAIL 14/14 4s exit -1073741819
-fluid-templates PASS 275/275 699s
-design-datafile PASS 70/70 7s
-fluid-core PASS 102/102 124s
-design-commands PASS 205/205 57s
-TOTAL 5 routes, 1 FAIL, 895s, parallel 4, evidence build-21-gui/regressions-62a (not committed)

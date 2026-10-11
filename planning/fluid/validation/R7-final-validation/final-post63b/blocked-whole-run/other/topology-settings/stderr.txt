@@ -1,6 +1,0 @@
-syntax error
-
-ERROR 2381: Syntax error: Unexpected new identifier 'unknown_cutoff_symbol'.
-  Input line so far: 
-autochop := unknown_cutoff_symbol
-

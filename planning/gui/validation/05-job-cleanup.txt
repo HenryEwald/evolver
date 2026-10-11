@@ -1,2 +1,0 @@
-PASS Windows job kills the engine when its GUI parent is forcibly terminated
-GUI PID 52624 engine PID 21212

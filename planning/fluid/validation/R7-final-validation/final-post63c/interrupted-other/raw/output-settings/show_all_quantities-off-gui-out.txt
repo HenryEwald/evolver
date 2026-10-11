@@ -1,1 +1,0 @@
-show_all_quantities OFF. (was on)

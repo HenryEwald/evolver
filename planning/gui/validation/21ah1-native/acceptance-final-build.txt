@@ -1,2 +1,0 @@
-﻿acceptance PASS 48/48 10s
-TOTAL 1 routes, 0 FAIL, 10s, parallel 4, evidence build-21-gui/a21ah1b (not committed)

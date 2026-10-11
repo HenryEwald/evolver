@@ -1,1 +1,0 @@
-Only matrix runner and failure-preservation helper were executed. Subsequent gate/scales/docs helpers remained local and were not executed; the prepared numerical wrapper was syntax-checked only. This is FAILED evidence; no checkpoint/release acceptance.

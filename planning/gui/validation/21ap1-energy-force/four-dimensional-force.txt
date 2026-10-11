@@ -1,9 +1,0 @@
-C:/Users/Henry/Documents/evolver/build-21-gui/r21ap1-final4/energy-force/four-dimensional-force.txt: Dump of force.
-
-
-vertices              coordinates      
-
-
-
-
-

@@ -1,5 +1,0 @@
-﻿design-workspace FAIL 48/51 5s exit 1
-    FAIL production control designCreate_4Button
-    FAIL production control designPreviewMesh
-    FAIL design scene and mesh drawn by real OpenGL
-TOTAL 1 routes, 1 FAIL, 5s, parallel 1, evidence build-21-gui/fm2-design-first (not committed)

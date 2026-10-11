@@ -1,4 +1,0 @@
-fluid-physics FAIL 152/153 402s exit 1
-    FAIL column energy agrees within 0.5 percent
-energy-force PASS 167/167 15s
-TOTAL 2 routes, 1 FAIL, 417s, parallel 1, evidence build-21-gui/fm3c (not committed)
