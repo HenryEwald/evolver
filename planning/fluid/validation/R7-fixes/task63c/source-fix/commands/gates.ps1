@@ -9,5 +9,6 @@ $routes=switch($Phase){
     'owners' { @('session','session-files') }
 }
 $parallel=if($Phase -eq 'neighborhood'){4}else{1}
+$global:LASTEXITCODE=0
 & planning/gui/validation/regressions.ps1 -Build build-21-gui -Engine build-native/bin/evolver-engine.exe -Routes $routes -Out "build-21-gui/r7-task63c-source-fix-$Phase" -Parallel $parallel -Retry 0 -Summary "$evidence/$Phase-summary.txt" *> "$evidence/$Phase-run.txt"
-exit 0
+exit $LASTEXITCODE

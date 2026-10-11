@@ -1,0 +1,46 @@
+﻿[
+    {
+        "State":  "after",
+        "Outcome":  "failure",
+        "RunnerExpectedExit":  1,
+        "ExpectedControlObservation":  1,
+        "ActualWrapperExit":  1,
+        "Completed":  true,
+        "MatchesControlExpectation":  true,
+        "PropagatesRunner":  true,
+        "SeedLASTEXITCODE":  75,
+        "Arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-failure/gates-controlled.ps1",
+                          "-Phase",
+                          "serial"
+                      ],
+        "SourceWrapperSHA256":  "76587136810D97C116F822102519AC5735160E93880EE1DF4ADD53B6583C47BF",
+        "FixtureSHA256":  "1393E73737A42059D6F1CCDAF0CD7C8306B07B7ED8902C3304F19510F1F25F50"
+    },
+    {
+        "State":  "after",
+        "Outcome":  "success",
+        "RunnerExpectedExit":  0,
+        "ExpectedControlObservation":  0,
+        "ActualWrapperExit":  0,
+        "Completed":  true,
+        "MatchesControlExpectation":  true,
+        "PropagatesRunner":  true,
+        "SeedLASTEXITCODE":  75,
+        "Arguments":  [
+                          "-NoProfile",
+                          "-ExecutionPolicy",
+                          "Bypass",
+                          "-File",
+                          "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-success/gates-controlled.ps1",
+                          "-Phase",
+                          "serial"
+                      ],
+        "SourceWrapperSHA256":  "76587136810D97C116F822102519AC5735160E93880EE1DF4ADD53B6583C47BF",
+        "FixtureSHA256":  "061B7820D316222F194356C4C63EA12ACA8A1E2BBFF7C66C8E4F5CD7EE20653A"
+    }
+]

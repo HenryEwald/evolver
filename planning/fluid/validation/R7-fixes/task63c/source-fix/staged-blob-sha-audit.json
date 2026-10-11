@@ -1,5 +1,5 @@
 ﻿{
-    "AuditedFiles":  265,
+    "AuditedFiles":  297,
     "EveryStagedBlobEqual":  true,
     "ExcludedSelf":  "planning/fluid/validation/R7-fixes/task63c/source-fix/staged-blob-sha-audit.json",
     "Files":  [
@@ -40,9 +40,9 @@
                   },
                   {
                       "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/commands/gates.ps1",
-                      "Blob":  "2bd139852e20df704ad9aa54d0cf254eb94b387a",
-                      "StagedSHA256":  "33841E2401B297938E35E00B169C4A138EF4C7CA4C581D9450DC128492A9D467",
-                      "WorkingSHA256":  "33841E2401B297938E35E00B169C4A138EF4C7CA4C581D9450DC128492A9D467",
+                      "Blob":  "a17c1b7d7b3df1ab56d84d688bec7caafe7f065b",
+                      "StagedSHA256":  "76587136810D97C116F822102519AC5735160E93880EE1DF4ADD53B6583C47BF",
+                      "WorkingSHA256":  "76587136810D97C116F822102519AC5735160E93880EE1DF4ADD53B6583C47BF",
                       "Equal":  true
                   },
                   {
@@ -134,6 +134,230 @@
                       "Blob":  "73b87e2e0510b325f0ef43dba3ad4c2129e7a8f9",
                       "StagedSHA256":  "616395DBC1C1FC41482FB7286A1D15ABE7BE93CF8217A5D583AA1BF578598B8D",
                       "WorkingSHA256":  "616395DBC1C1FC41482FB7286A1D15ABE7BE93CF8217A5D583AA1BF578598B8D",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/README.md",
+                      "Blob":  "869d6bbd4d083543cde631559a99eb0e0f5f4eb4",
+                      "StagedSHA256":  "EEDD4EA11B74743A7E1BE98B25A83902C6884B0E4FB28C23CDB0F2D693187ACF",
+                      "WorkingSHA256":  "EEDD4EA11B74743A7E1BE98B25A83902C6884B0E4FB28C23CDB0F2D693187ACF",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-controls-exit.txt",
+                      "Blob":  "18748286e5b8b4de5db905f87cdfed1a7d48fe60",
+                      "StagedSHA256":  "13BF7B3039C63BF5A50491FA3CFD8EB4E699D1BA1436315AEF9CBE5711530354",
+                      "WorkingSHA256":  "13BF7B3039C63BF5A50491FA3CFD8EB4E699D1BA1436315AEF9CBE5711530354",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-failure/gates-controlled.ps1",
+                      "Blob":  "bfd2961e5d9f8625d1dbb30743b778374f4c80bd",
+                      "StagedSHA256":  "A8DCA4B5016CE61D7B6EB9A3185A1AFB268CC8FF60C05C5D80F7046809EF5471",
+                      "WorkingSHA256":  "A8DCA4B5016CE61D7B6EB9A3185A1AFB268CC8FF60C05C5D80F7046809EF5471",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-failure/serial-run.txt",
+                      "Blob":  "e7aec5ba9e258247c6bf12b63d728eed02fc533b",
+                      "StagedSHA256":  "2B1162B4831D6288E8C52BC0D1DE348D1CB5CE8E6C442BE21854AF8C86D5DCB2",
+                      "WorkingSHA256":  "2B1162B4831D6288E8C52BC0D1DE348D1CB5CE8E6C442BE21854AF8C86D5DCB2",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-failure/serial-summary.txt",
+                      "Blob":  "6101cd2cf00653deee4f0b004ac6ea1c9acb30ca",
+                      "StagedSHA256":  "76487E9D9BDF2547E0652FF200848438AA1FA6AA6855A33D4C1870E03A0AD4CE",
+                      "WorkingSHA256":  "76487E9D9BDF2547E0652FF200848438AA1FA6AA6855A33D4C1870E03A0AD4CE",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-failure/stderr.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-failure/stdout.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-results.json",
+                      "Blob":  "e4f4b8823532f0fe9caf349ce75c84257f7c50f7",
+                      "StagedSHA256":  "982CC226778C9DD6FC9059A7FB8490608C2E18B3B947A17DEB30F6AF0DC0DC5B",
+                      "WorkingSHA256":  "982CC226778C9DD6FC9059A7FB8490608C2E18B3B947A17DEB30F6AF0DC0DC5B",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-success/gates-controlled.ps1",
+                      "Blob":  "97543411c17475f894aa1eb1de2ba5f76ebde9a4",
+                      "StagedSHA256":  "5D8F373B9C8D3D2D1E1CD1C0B9C5313D975FB54DA3A0A43BCA54C5C2EA0867E0",
+                      "WorkingSHA256":  "5D8F373B9C8D3D2D1E1CD1C0B9C5313D975FB54DA3A0A43BCA54C5C2EA0867E0",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-success/serial-run.txt",
+                      "Blob":  "83e612db7facb499611bc8ac586c3ddad3b3966f",
+                      "StagedSHA256":  "81AB219A9D42E86F6B246395FFEAB15D9FA88BBC80842CD9C02F18396E900103",
+                      "WorkingSHA256":  "81AB219A9D42E86F6B246395FFEAB15D9FA88BBC80842CD9C02F18396E900103",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-success/serial-summary.txt",
+                      "Blob":  "f448e95fd19c42175c811a6b60e668f31e32b3bb",
+                      "StagedSHA256":  "128FA39F0B2758333A7FA473EF807543DDD7AC38BFA1EB49570A7D333E8CF3E0",
+                      "WorkingSHA256":  "128FA39F0B2758333A7FA473EF807543DDD7AC38BFA1EB49570A7D333E8CF3E0",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-success/stderr.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/after-success/stdout.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-controls-exit.txt",
+                      "Blob":  "18748286e5b8b4de5db905f87cdfed1a7d48fe60",
+                      "StagedSHA256":  "13BF7B3039C63BF5A50491FA3CFD8EB4E699D1BA1436315AEF9CBE5711530354",
+                      "WorkingSHA256":  "13BF7B3039C63BF5A50491FA3CFD8EB4E699D1BA1436315AEF9CBE5711530354",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-failure/gates-controlled.ps1",
+                      "Blob":  "cf1c4c60c110c3bd0bae9b659f537daa5bed5758",
+                      "StagedSHA256":  "D613D9537FFC1F0D80BD310B4E84C6FDCEE4609E1696B6057D006430F37EBC4F",
+                      "WorkingSHA256":  "D613D9537FFC1F0D80BD310B4E84C6FDCEE4609E1696B6057D006430F37EBC4F",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-failure/serial-run.txt",
+                      "Blob":  "e7aec5ba9e258247c6bf12b63d728eed02fc533b",
+                      "StagedSHA256":  "2B1162B4831D6288E8C52BC0D1DE348D1CB5CE8E6C442BE21854AF8C86D5DCB2",
+                      "WorkingSHA256":  "2B1162B4831D6288E8C52BC0D1DE348D1CB5CE8E6C442BE21854AF8C86D5DCB2",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-failure/serial-summary.txt",
+                      "Blob":  "6101cd2cf00653deee4f0b004ac6ea1c9acb30ca",
+                      "StagedSHA256":  "76487E9D9BDF2547E0652FF200848438AA1FA6AA6855A33D4C1870E03A0AD4CE",
+                      "WorkingSHA256":  "76487E9D9BDF2547E0652FF200848438AA1FA6AA6855A33D4C1870E03A0AD4CE",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-failure/stderr.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-failure/stdout.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-results.json",
+                      "Blob":  "fc14d6aab497866a0bd87dea7e6b4700d4f6b1dd",
+                      "StagedSHA256":  "194CA72775B42A8691FD6B7452E58AFEFFAF32CE2296006897DE0A759EBE72D5",
+                      "WorkingSHA256":  "194CA72775B42A8691FD6B7452E58AFEFFAF32CE2296006897DE0A759EBE72D5",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-success/gates-controlled.ps1",
+                      "Blob":  "b564e1230d46eeab95018a23aa1f538fb2e5fd50",
+                      "StagedSHA256":  "9B536C6CA4B312AAD6DBD28A0B5DE75004F89529E267B080F6548E504CAD8298",
+                      "WorkingSHA256":  "9B536C6CA4B312AAD6DBD28A0B5DE75004F89529E267B080F6548E504CAD8298",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-success/serial-run.txt",
+                      "Blob":  "83e612db7facb499611bc8ac586c3ddad3b3966f",
+                      "StagedSHA256":  "81AB219A9D42E86F6B246395FFEAB15D9FA88BBC80842CD9C02F18396E900103",
+                      "WorkingSHA256":  "81AB219A9D42E86F6B246395FFEAB15D9FA88BBC80842CD9C02F18396E900103",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-success/serial-summary.txt",
+                      "Blob":  "f448e95fd19c42175c811a6b60e668f31e32b3bb",
+                      "StagedSHA256":  "128FA39F0B2758333A7FA473EF807543DDD7AC38BFA1EB49570A7D333E8CF3E0",
+                      "WorkingSHA256":  "128FA39F0B2758333A7FA473EF807543DDD7AC38BFA1EB49570A7D333E8CF3E0",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-success/stderr.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/before-success/stdout.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/controls/runner-failure.ps1",
+                      "Blob":  "8dd0f9014749746b1111516ea7110a4f5897c5f2",
+                      "StagedSHA256":  "1393E73737A42059D6F1CCDAF0CD7C8306B07B7ED8902C3304F19510F1F25F50",
+                      "WorkingSHA256":  "1393E73737A42059D6F1CCDAF0CD7C8306B07B7ED8902C3304F19510F1F25F50",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/controls/runner-success.ps1",
+                      "Blob":  "68042f0215717e62d32f2204f437e858fcfd1e36",
+                      "StagedSHA256":  "061B7820D316222F194356C4C63EA12ACA8A1E2BBFF7C66C8E4F5CD7EE20653A",
+                      "WorkingSHA256":  "061B7820D316222F194356C4C63EA12ACA8A1E2BBFF7C66C8E4F5CD7EE20653A",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/cr-aware-diff-check.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/default-diff-check.txt",
+                      "Blob":  "417cf7e9e03a84659f185913ccd57d605114f907",
+                      "StagedSHA256":  "7F12DCB2B4916198835951B6308A1506FB7C91BF6A43853724F4E3AD5BDB6BCF",
+                      "WorkingSHA256":  "7F12DCB2B4916198835951B6308A1506FB7C91BF6A43853724F4E3AD5BDB6BCF",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/diff-check-results.json",
+                      "Blob":  "50ab61389fa072f507942fd221677399dbc9a6c6",
+                      "StagedSHA256":  "66266732EC92E3BF54DA007EB6616A51AF74683EF9DA4E7EEF6DF80D671A9F0C",
+                      "WorkingSHA256":  "66266732EC92E3BF54DA007EB6616A51AF74683EF9DA4E7EEF6DF80D671A9F0C",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/source-doc-diff-check.txt",
+                      "Blob":  "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                      "StagedSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "WorkingSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "Equal":  true
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63c/source-fix/fix-round1/verify-wrapper.ps1",
+                      "Blob":  "aec055bfd5f739ad94973fba831c7bd0dca6e1d2",
+                      "StagedSHA256":  "0A2A2DE1212E0425A9F278FA9782F1E48EE39451B2863B8D497DA0572A78045C",
+                      "WorkingSHA256":  "0A2A2DE1212E0425A9F278FA9782F1E48EE39451B2863B8D497DA0572A78045C",
                       "Equal":  true
                   },
                   {
