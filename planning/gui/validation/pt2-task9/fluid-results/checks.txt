@@ -2,9 +2,9 @@ PASS real engine ready
 PASS real window exposed off desktop
 PASS real OpenGL context
 renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
-PASS sessile design saved 
+PASS sessile design saved
 PASS designStudy_generate production control enabled
-PASS sessile generated: 
+PASS sessile generated:
 PASS designStudy_apply production control enabled
 PASS sessile Apply real engine
 PASS sessile provenance matches
@@ -45,9 +45,9 @@ PASS explicit new revision
 PASS report cleared on next revision
 PASS pendant previous session closed
 PASS pendant fresh real session ready
-PASS pendant design saved 
+PASS pendant design saved
 PASS designStudy_generate production control enabled
-PASS pendant generated: 
+PASS pendant generated:
 PASS designStudy_apply production control enabled
 PASS pendant Apply real engine
 PASS pendant provenance matches
@@ -63,9 +63,9 @@ PASS pendant normal force weight component within 1 percent
 PASS inclined rim fixture computed from the generated wall frame
 PASS inclined previous session closed
 PASS inclined fresh real session ready
-PASS inclined design saved 
+PASS inclined design saved
 PASS designStudy_generate production control enabled
-PASS inclined generated: 
+PASS inclined generated:
 inclined fixture: a circular rim constraint supplies tangential support (D-163), with no normal component; wall measures remain attached
 PASS inclined rim constraint is in the design's datafile text
 PASS designStudy_apply production control enabled
@@ -86,9 +86,9 @@ inclined normal force weight component within 1 percent measured 9.2875436456813
 PASS inclined normal force weight component within 1 percent
 PASS bridge previous session closed
 PASS bridge fresh real session ready
-PASS bridge design saved 
+PASS bridge design saved
 PASS designStudy_generate production control enabled
-PASS bridge generated: 
+PASS bridge generated:
 PASS designStudy_apply production control enabled
 PASS bridge Apply real engine
 PASS bridge provenance matches
@@ -114,9 +114,9 @@ PASS bridge 0.8 pi r Stable
 PASS CSV includes virtual work and stability with units
 PASS unstable previous session closed
 PASS unstable fresh real session ready
-PASS unstable design saved 
+PASS unstable design saved
 PASS designStudy_generate production control enabled
-PASS unstable generated: 
+PASS unstable generated:
 PASS designStudy_apply production control enabled
 PASS unstable Apply real engine
 PASS unstable provenance matches
@@ -131,9 +131,9 @@ PASS bridge 1.2 pi r Unstable with negative eigenvalue
 1.2 pi r Unstable: 1 negative eigenvalue(s); Ritz: 0.0008848794961228831, 0.00088487949612291021, 0.02827617863407764, -0.012470286237205128, 0.028276178634077109
 PASS tank-box previous session closed
 PASS tank-box fresh real session ready
-PASS tank-box design saved 
+PASS tank-box design saved
 PASS designStudy_generate production control enabled
-PASS tank-box generated: 
+PASS tank-box generated:
 PASS designStudy_apply production control enabled
 PASS tank-box Apply real engine
 PASS tank-box provenance matches

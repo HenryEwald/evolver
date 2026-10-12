@@ -7,10 +7,10 @@ PASS hardware GPU context
 renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
 GL 4.6.0 NVIDIA 591.86
 PASS independent real engine ready at p1
-PASS plane-0-30-open.fe: generation 
+PASS plane-0-30-open.fe: generation
 PASS plane-0-30-open.fe: saved
 plane-0-30-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
-PASS plane-0-30-closed.fe: generation 
+PASS plane-0-30-closed.fe: generation
 PASS plane-0-30-closed.fe: saved
 plane-0-30-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS plane-0-30: open static load
@@ -24,10 +24,10 @@ PASS plane-0-30: volume integral self-check
 quantity gravity_Water value 0.015714123147683064
 plane-0-30: complete body gravity integral self-check a 0.015714123147683039 b 0.015714123147683064 relative 1.5454969033544909e-15 tolerance 1.0000000000000001e-09
 PASS plane-0-30: complete body gravity integral self-check
-PASS plane-0-90-open.fe: generation 
+PASS plane-0-90-open.fe: generation
 PASS plane-0-90-open.fe: saved
 plane-0-90-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
-PASS plane-0-90-closed.fe: generation 
+PASS plane-0-90-closed.fe: generation
 PASS plane-0-90-closed.fe: saved
 plane-0-90-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS plane-0-90: open static load
@@ -41,10 +41,10 @@ PASS plane-0-90: volume integral self-check
 quantity gravity_Water value 0.015714123147683064
 plane-0-90: complete body gravity integral self-check a 0.015714123147683039 b 0.015714123147683064 relative 1.5454969033544909e-15 tolerance 1.0000000000000001e-09
 PASS plane-0-90: complete body gravity integral self-check
-PASS plane-0-140-open.fe: generation 
+PASS plane-0-140-open.fe: generation
 PASS plane-0-140-open.fe: saved
 plane-0-140-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
-PASS plane-0-140-closed.fe: generation 
+PASS plane-0-140-closed.fe: generation
 PASS plane-0-140-closed.fe: saved
 plane-0-140-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS plane-0-140: open static load
@@ -58,10 +58,10 @@ PASS plane-0-140: volume integral self-check
 quantity gravity_Water value 0.015714123147683064
 plane-0-140: complete body gravity integral self-check a 0.015714123147683039 b 0.015714123147683064 relative 1.5454969033544909e-15 tolerance 1.0000000000000001e-09
 PASS plane-0-140: complete body gravity integral self-check
-PASS plane-1-30-open.fe: generation 
+PASS plane-1-30-open.fe: generation
 PASS plane-1-30-open.fe: saved
 plane-1-30-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
-PASS plane-1-30-closed.fe: generation 
+PASS plane-1-30-closed.fe: generation
 PASS plane-1-30-closed.fe: saved
 plane-1-30-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS plane-1-30: open static load
@@ -75,10 +75,10 @@ PASS plane-1-30: volume integral self-check
 quantity gravity_Water value 0.014651543721526534
 plane-1-30: complete body gravity integral self-check a 0.014651543721526539 b 0.014651543721526534 relative 3.5519604806449709e-16 tolerance 1.0000000000000001e-09
 PASS plane-1-30: complete body gravity integral self-check
-PASS plane-1-90-open.fe: generation 
+PASS plane-1-90-open.fe: generation
 PASS plane-1-90-open.fe: saved
 plane-1-90-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
-PASS plane-1-90-closed.fe: generation 
+PASS plane-1-90-closed.fe: generation
 PASS plane-1-90-closed.fe: saved
 plane-1-90-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS plane-1-90: open static load
@@ -92,10 +92,10 @@ PASS plane-1-90: volume integral self-check
 quantity gravity_Water value 0.014651543721526534
 plane-1-90: complete body gravity integral self-check a 0.014651543721526539 b 0.014651543721526534 relative 3.5519604806449709e-16 tolerance 1.0000000000000001e-09
 PASS plane-1-90: complete body gravity integral self-check
-PASS plane-1-140-open.fe: generation 
+PASS plane-1-140-open.fe: generation
 PASS plane-1-140-open.fe: saved
 plane-1-140-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
-PASS plane-1-140-closed.fe: generation 
+PASS plane-1-140-closed.fe: generation
 PASS plane-1-140-closed.fe: saved
 plane-1-140-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS plane-1-140: open static load
@@ -125,7 +125,7 @@ quantity gravity_wall_Water_Plate_1 value -0.0010938188829335623
 PASS runtime tension and Bond edit
 runtime tension and Bond scale complete energy a 1.1142074885609601 b 1.1142074885609647 relative 4.1849805815324328e-15 tolerance 1.0000000000000001e-09
 PASS runtime tension and Bond scale complete energy
-PASS sessile-90.fe: generation 
+PASS sessile-90.fe: generation
 PASS sessile-90.fe: saved
 sessile-90.fe: initial facets 575 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS sessile-90.fe: generated solve completes
@@ -138,7 +138,7 @@ PASS sessile-90.fe: spherical cap height
 PASS sessile-90.fe: CLI replay exits
 sessile-90.fe: CLI replay energy a 3.8384055843985827 b 3.8384055843985827 relative 0 tolerance 9.9999999999999998e-13
 PASS sessile-90.fe: CLI replay energy
-PASS sessile-60.fe: generation 
+PASS sessile-60.fe: generation
 PASS sessile-60.fe: saved
 sessile-60.fe: initial facets 672 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS sessile-60.fe: generated solve completes
@@ -151,7 +151,7 @@ PASS sessile-60.fe: spherical cap height
 PASS sessile-60.fe: CLI replay exits
 sessile-60.fe: CLI replay energy a 2.6047431448454281 b 2.6047431448454281 relative 0 tolerance 9.9999999999999998e-13
 PASS sessile-60.fe: CLI replay energy
-PASS mound-5.fe: generation 
+PASS mound-5.fe: generation
 PASS mound-5.fe: saved
 mound-5.fe: initial facets 360 refinements 1 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS mound-5.fe: generated solve completes
@@ -162,7 +162,7 @@ PASS mound-5.fe: reference mound loads
 PASS mound-5.fe: reference mound converges
 mound-5.fe: mound energy comparison a 5.0761435867923455 b 5.079385093388173 relative 0.00063816909650087821 tolerance 0.0050000000000000001
 PASS mound-5.fe: mound energy comparison
-PASS mound--2.fe: generation 
+PASS mound--2.fe: generation
 PASS mound--2.fe: saved
 mound--2.fe: initial facets 360 refinements 1 iterations 20 convergence tolerance 1e-7 limit 2000
 PASS mound--2.fe: generated solve completes

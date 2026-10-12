@@ -1,4 +1,4 @@
-﻿fluid-results PASS 148/148 39s exit=0
+fluid-results PASS 148/148 39s exit=0
 fluid-core PASS 102/102 126s exit=0
 fluid-templates PASS 275/275 814s exit=0
 fluid-multiphase PASS 71/71 107s exit=0
