@@ -9,6 +9,7 @@
 #include "filmgen.h"
 #include "constraintrole.h"
 #include "freebody.h"
+#include "bodymoments.h"
 #include "../authoring/programsource.h"
 #include "../actions.h"
 #include <QRegularExpression>
@@ -668,6 +669,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     out.bodyNames["1"]=feature->name;
+    out.bodyFeatures["1"]=feature->id;
+    out.bodyFeatureMembers["1"]={feature->id};
+    for(const auto &id:liquid->joined)out.bodyFeatureMembers["1"].insert(id);
     return out;
 }
 static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions &options) {
@@ -814,6 +818,8 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             out.reportWalls.append(w);
         }
         out.bodyNames[QString::number(bi+1)]=d.feature(fluids[bi].feature)->name;
+        out.bodyFeatures[QString::number(bi+1)]=fluids[bi].feature;
+        out.bodyFeatureMembers[QString::number(bi+1)]=s.bodyFeatureMembers.value("1");
         auto remap=[&](auto &properties){for(auto &c:properties.constraints)c=declarations.value(c,c);};
         QMap<Id,Id> vertices,edges,facets;QMap<Id,bool> edgeReverse,facetReverse;
         for(auto v:s.model.vertices){remap(v.properties);Vec3 p{v.coordinates.value(0).toDouble()*out.scales.L0,v.coordinates.value(1).toDouble()*out.scales.L0,v.coordinates.value(2).toDouble()*out.scales.L0};
@@ -916,6 +922,7 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
     }
     auto s=generateBodies(d,options);
     canonicalFreeBodyGeometry(s,d);
+    addBodyMoments(s);
     obstacleSolveHooks(s);
     s.warnings += experimental;
     if(s.errors.isEmpty()) {

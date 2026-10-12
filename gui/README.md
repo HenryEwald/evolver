@@ -1432,6 +1432,15 @@ Results clear on a later revision. Export CSV writes every table row with units.
 Explicit contact-vertex and guard-count readings warn about running off a wall
 or a free surface held by a guard without wetting it. No report runs on refresh.
 
+Closed bodies with exclusive facets also report their x/y/z centroids from
+engine-evaluated first moments (D-191). Shared interfaces and open wetted or
+pinned boundaries show an unavailable centroid with a reason. An exact closed
+container reports the volume and centroid of its ambient complement, subtracting
+only its member bodies; the gas-bubble case is labelled "Liquid in <container>".
+Missing or stale member values leave the corresponding result unavailable.
+Obstacle volume is ignored, with a labelled flat-plate estimate in active units;
+overlap and rounded-edge corrections are excluded. These rows follow into CSV.
+
 Mark a wall's Variable wall offset in Properties, then Generate and Apply to
 enable Results > Virtual work. It moves the wall by +/-1e-4 model units,
 recalculates and restores; vertices are re-projected. Fixed-volume pressure

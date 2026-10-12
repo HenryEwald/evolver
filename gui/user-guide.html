@@ -452,6 +452,13 @@ Energy and fixed-face constants are separate. Results clear on the next
 revision; Export CSV writes every table row with its unit. Contact-vertex and
 guard readings warn when a contact line runs off the drawn wall, or a free
 surface is held by a wall without wetting it.</p>
+<p>Closed bodies with no shared facets also show their x/y/z centroid. Shared
+interfaces and open wetted or pinned bodies show an unavailable centroid with
+the reason. Closed containers show the remaining ambient volume and centroid;
+for gas bubbles this is labelled "Liquid in &lt;container&gt;". Each container
+subtracts only the bodies inside it. Missing or stale values leave the affected
+result unavailable. Obstacle volume is ignored; the table and CSV disclose a
+flat-plate estimate that excludes overlap and rounded-edge corrections.</p>
 <p>To use Virtual work, enable Variable wall offset in Properties, Generate and
 Apply again. The action moves the wall by +/-1e-4 model units, recalculates and
 restores; vertices are re-projected. It subtracts pressure work for fixed body

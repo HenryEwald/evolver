@@ -1,5 +1,6 @@
 #include "results.h"
 #include "vecmath.h"
+#include "bodymoments.h"
 #include <QJsonArray>
 #include <QRegularExpression>
 #include "../actions.h"
@@ -30,6 +31,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     if(s.scales.capillary)out.capillaryLength=L;
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i){PhysicalResults::Body b;b.name=i.value();
         for(auto p:state["bodies"].toArray()){auto o=p.toObject();if(o["ordinal"].toString()!=i.key())continue;b.volume=number(o["volume"])*L*L*L;b.target=number(o["target_volume"])*L*L*L;b.pressure=number(o["pressure"])*S/L;pressures[i.key()]=number(o["pressure"]);}
+        if(report.bodyVolumes.contains(i.key()))b.volume=report.bodyVolumes.value(i.key())*L*L*L;
         for(const auto &r:report.bodies)if(r.body==i.key())b.height=r.heightUp*L;
         out.bodies.append(b);
     }
@@ -52,6 +54,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
         if(report.guards.value(w.label)>0){const auto warning="the free surface is held by "+w.name+" without wetting it";if(!out.warnings.contains(warning))out.warnings.append(warning);}
         out.walls.append(p);
     }
+    addPhysicalCentroids(out,s,state,report);
     if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
     return out;
 }
@@ -60,7 +63,23 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     QVector<ResultRow> rows;
     auto add=[&](QString name,double v,QString unit){rows.append({name,std::isfinite(v)?QString::number(v,'g',17):"unavailable",unit});};
     auto converted=[&](QString name,double v,Quantity q,QString unit){add(name,fromSI(q,unit,v),unit);};
+    auto centroid=[&](QString label,Vec3 point) {
+        QString value="unavailable";
+        if(std::isfinite(point.x)&&std::isfinite(point.y)&&std::isfinite(point.z))
+            value=QString::number(fromSI(Quantity::Length,u.length,point.x),'g',17)+", "+QString::number(fromSI(Quantity::Length,u.length,point.y),'g',17)+", "+QString::number(fromSI(Quantity::Length,u.length,point.z),'g',17);
+        rows.append({label,value,u.length});
+    };
     for(const auto &b:r.bodies){converted(b.name+" volume",b.volume,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" target",b.target,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" pressure",b.pressure,Quantity::Pressure,u.pressure);converted(b.name+" height up",b.height,Quantity::Length,u.length);}
+    for(const auto &b:r.bodies)centroid("Centroid "+b.name,b.centroid);
+    for(const auto &c:r.complements) {
+        converted(c.phase+" in "+c.container+" volume",c.volume,Quantity::Volume,u.length);rows.last().unit+="^3";
+        centroid(c.phase+" in "+c.container+" centroid",c.centroid);
+    }
+    for(const auto &o:r.obstacleEstimates) {
+        const auto h=QString::number(fromSI(Quantity::Length,u.length,o.halfThickness),'g',17);
+        const auto volume=QString::number(fromSI(Quantity::Volume,u.length,o.volume),'g',17);
+        rows.append({"Obstacle volume ignored (half-thickness "+h+" "+u.length+")","about "+volume+" (summed flat plate estimate; overlap corrections and rounding excluded)",u.length+"^3"});
+    }
     for(const auto &w:r.walls){converted(w.name+" wetted area",w.wettedArea,Quantity::Area,u.length);rows.last().unit+="^2";converted(w.name+" contact length",w.contactLength,Quantity::Length,u.length);
         add(w.name+" angle input",w.inputAngle,"deg");add(w.name+" angle mean",w.angleMean,"deg");add(w.name+" angle min",w.angleMin,"deg");add(w.name+" angle max",w.angleMax,"deg");
         if(w.planar)converted(w.name+" normal force",w.normalForce,Quantity::Force,u.force);

@@ -1,0 +1,21 @@
+PT2 Task 9 body centroids and container complements, 2026-10-12
+Independent source review: PASS; D-191 records closed-boundary scope and current-volume authority.
+Kit: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui.
+Pinned evolver-gui-unit and evolver-gui builds: PASS, exit 0.
+Native engine and CLI build: PASS, exit 0; current native CLI smoke: energy 6 -> 4.90465376266204.
+Targeted units: 18 suites, 593 checks PASS, 0 failed; final affected rerun: 6 suites, 211 checks PASS, 0 failed.
+New moments/centroid/containment suites: 28/32/47 checks PASS (moment suite includes 10 evidence-export checks).
+SI compatibility: 14 original template emissions retain frozen pre-Task8 byte counts, SHA-256 and full bytes after exactly removing PT9-owned info-only moments, facet attachments and report reads from a test copy. Original fixtures are unchanged; 85 checks PASS.
+Real CLI: 5 emitted models, each run twice; all 10 exits 0, no identifier/syntax diagnostics, identical repeated numerical outputs.
+Fixed CLI centroid tolerance: 1e-12 absolute in model coordinates; largest final error 1.29674049276218e-13.
+Analytic cube and reversed-facet cube centroid: (2, 3, 4.4) m; current volume 0.48 m^3; model-coordinate error <= 2.31e-14.
+Analytic tank/cube complement: volume 5863.826286700947 m^3; centroid (-0.0001637156274866571, -0.00024557344122998567, -0.00036017438047064565) m.
+Coordinate-edit witness: x doubled without recalc, followed by explicit fluid_report; report alone publishes volume 2 in model units and centroid (5.108729549290369, 3.8315471619677721, 5.6196025042194124), error <= 2.31e-14, before subsequent direct body-volume reads.
+Sphere fixtures compare with independently reconstructed signed-tetrahedron moments of the emitted mesh. Initial spherical bisection is slightly asymmetric; CAD-proxy centre is recorded separately, never substituted for engine moments.
+First CLI attempts FAILED: long single-line fixture commands truncated in the legacy interpreter; corrected multiline fixture commands pass. Initial sphere-CAD-centre comparison FAILED; discrete-mesh oracle identifies the approximation error with the original 1e-12 tolerance unchanged.
+Real-window fluid-results: numerical checks PASS, including production Apply/Update report/table/CSV, exact complement, independent typed engine and fresh CLI. Centroid tolerance fixed at 1e-10 m; energy replay tolerance 1e-12, measured relative difference 0.
+Real-window affected routes: fluid-results 148/148, fluid-core 102/102, fluid-templates 275/275, fluid-multiphase 71/71; total 596/596, every exit 0, no retries or failures. Windows exposed off desktop with real OpenGL and the native engine.
+Compact route evidence: planning/gui/validation/pt2-task9/; raw transcripts/captures remain untracked under build-21-gui/pt2-task9-routes/.
+git diff --check: PASS. README and user guide updated; existing user plan/reference and task-53 evidence preserved.
+Obstacle volume is ignored, with explicitly labelled summed flat-plate estimates in active units; shared/nested/open centroids remain unavailable.
+No src, bridge or protocol changes. Packaging/full batch remain Task 17; Task 11 tank physics acceptance remains NOT RUN.

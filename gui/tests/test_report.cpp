@@ -11,6 +11,9 @@ UNIT_SUITE(fluidReport)
     if(!r.bodies.isEmpty())u.near(r.bodies[0].heightUp,2,0,"height exact");
     u.check(!Fluid::parseReport("fluid_report wall broken\nfluid_report body 1 height nan\n").errors.isEmpty(),"malformed report refused");
     u.near(Fluid::parseReport("fluid_report quantity wetted_area 3.125\n").quantities.value("wetted_area",NAN),3.125,0,"explicit info quantity reading");
+    u.near(Fluid::parseReport("fluid_report body 1 volume 2.5\n").bodyVolumes.value("1",NAN),2.5,0,"explicit current body-volume reading");
+    u.check(!Fluid::parseReport("fluid_report body 1 volume nan\n").errors.isEmpty(),"nonfinite body volume refused");
+    u.check(!Fluid::parseReport("fluid_report body 1 volume 2\nfluid_report body 1 volume 2\n").errors.isEmpty(),"duplicate body volume refused");
     const auto s=Fluid::generate(sessileDesign(60,false));const auto text=Fluid::reportProcedureText(s);
     u.check(s.errors.isEmpty(),"report generates: "+s.errors.join("; "));
     u.check(text.contains("on_constraint 1")&&text.contains("ff.x*(0) + ff.y*(0) + ff.z*(1)"),"sessile plate liquid-side normal");

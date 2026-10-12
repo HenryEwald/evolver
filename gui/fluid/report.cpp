@@ -34,7 +34,18 @@ QString reportProcedureText(const GeneratedStudy &s) {
     }
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i) {
         text+=" hmax := -1e300; hmin := 1e300;\n foreach body["+i.key()+"].facet ff do foreach ff.vertex vv do {\n  ht := -(gx*vv.x + gy*vv.y + gz*vv.z); if ht > hmax then hmax := ht; if ht < hmin then hmin := ht;\n };\n printf \"fluid_report body "+i.key()+" height %.17g\\n\",hmax-hmin;\n";
+        // .value refreshes a quantity but not body content. This explicit
+        // volume read refreshes content at the same revision as the moments.
+        bool needsVolume=s.bodyMomentQuantities.contains(i.key());
+        for(const auto &members:s.containerBodies)needsVolume=needsVolume || members.contains(i.key());
+        if(needsVolume)text+=" printf \"fluid_report body "+i.key()+" volume %.17g\\n\",body["+i.key()+"].volume;\n";
     }
+    QSet<QString> moments;
+    for(const auto &names:s.bodyMomentQuantities)
+        for(const auto &quantity:names)if(!moments.contains(quantity)) {
+            moments.insert(quantity);
+            text+=" printf \"fluid_report quantity "+quantity+" %.17g\\n\","+quantity+".value;\n";
+        }
     return text+"}\n";
 }
 ReportResult parseReport(const QString &text) {
@@ -50,6 +61,10 @@ ReportResult parseReport(const QString &text) {
             const auto key="wall/"+w.wall+"/"+w.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.walls.append(w);
         } else if(t.size()==5&&t[1]=="body"&&t[3]=="height") {
             BodyReport b;b.body=id(2);b.heightUp=value(4);ok&=b.heightUp>=0;const auto key="body/"+b.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.bodies.append(b);
+        } else if(t.size()==5&&t[1]=="body"&&t[3]=="volume") {
+            const auto body=id(2);const double volume=value(4);ok&=volume>=0;
+            const auto key="volume/"+body;ok&=!seen.contains(key);seen.insert(key);
+            if(ok)out.bodyVolumes[body]=volume;
         } else if(t.size()==8&&t[1]=="vertex"&&t[3]=="body") {
             ContactVertex v;v.wall=id(2);v.body=id(4);v.point={value(5),value(6),value(7)};if(ok)out.vertices.append(v);
         } else if(t.size()==5&&t[1]=="guard"&&t[3]=="count") {

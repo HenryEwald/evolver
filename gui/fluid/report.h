@@ -9,6 +9,7 @@ struct ReportResult {
     QVector<WallReport> walls; QVector<BodyReport> bodies;
     QVector<ContactVertex> vertices; QMap<QString,int> guards; QStringList errors;
     QMap<QString,double> quantities;
+    QMap<QString,double> bodyVolumes; // explicit current engine content reads, keyed by ordinal
 };
 ReportResult parseReport(const QString &);
 }

@@ -59,6 +59,48 @@ QByteArray normalized(QByteArray bytes)
         bytes.remove(0, bytes.indexOf('\n') + 1);
     return QString::fromUtf8(bytes).replace(QRegularExpression("@author [0-9a-f-]{36}"), "@author").toUtf8();
 }
+// Retain the frozen pre-Task8 baseline. PT9 intentionally adds only info-only
+// moments and their explicit report reads; remove those exact owned additions
+// from a test copy before comparing every remaining emitted byte.
+GeneratedStudy beforeCentroids(Unit &u, GeneratedStudy study)
+{
+    QSet<QString> quantities;
+    QSet<Id> methods;
+    QSet<QString> reportFormats;
+    for (auto body = study.bodyMomentQuantities.cbegin(); body != study.bodyMomentQuantities.cend(); ++body) {
+        reportFormats.insert("fluid_report body " + body.key() + " volume %.17g\\n");
+        for (const auto &name : body.value()) {
+            quantities.insert(name);
+            reportFormats.insert("fluid_report quantity " + name + " %.17g\\n");
+        }
+    }
+    bool informational = true;
+    for (const auto &quantity : study.model.quantities) {
+        if (!quantities.contains(quantity.name))
+            continue;
+        informational = informational && quantity.role == "info_only";
+        for (const auto &method : quantity.methods)
+            methods.insert(method.reference);
+    }
+    for (const auto &method : study.model.methodInstances)
+        if (methods.contains(method.authorId))
+            informational = informational && method.method == "facet_vector_integral" && method.modulus == "1";
+    u.check(informational, "PT9 baseline exclusions are exclusively informational facet moments");
+    study.model.quantities.removeIf([&](const auto &quantity) { return quantities.contains(quantity.name); });
+    study.model.methodInstances.removeIf([&](const auto &method) { return methods.contains(method.authorId); });
+    for (auto &facet : study.model.facets)
+        facet.properties.quantities.removeIf([&](const auto &method) { return methods.contains(method); });
+    for (auto &statement : study.program.statements) {
+        const auto variable = study.program.variable(statement.variable);
+        if (!variable || variable->name != "fluid_report")
+            continue;
+        statement.body.removeIf([&](const auto &line) {
+            return line.kind == Authoring::Statement::Kind::Printf && reportFormats.contains(line.format);
+        });
+    }
+    study.bodyMomentQuantities.clear();
+    return study;
+}
 void save(Unit &u, const QString &name, const GeneratedStudy &study)
 {
     const auto directory = qEnvironmentVariable("EVOLVER_DIMENSIONLESS_EVIDENCE_DIR");
@@ -367,7 +409,7 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
             continue;
         const auto study = generate(*design);
         u.check(study.errors.isEmpty(), "SI fixture generates " + entry.title + ": " + study.errors.join(';'));
-        const auto actual = normalized(emitDatafile(study));
+        const auto actual = normalized(emitDatafile(beforeCentroids(u, study)));
         const auto stem = QFileInfo(entry.resource).baseName();
         bool matches = false;
         for (const auto &fixture : fixtures)

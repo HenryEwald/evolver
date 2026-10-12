@@ -7,6 +7,7 @@
 #include "fluid/results.h"
 #include "fluid/oracles.h"
 #include "fluid/vecmath.h"
+#include "fluid/tankvolume.h"
 #include "tests/fluidfixture.h"
 #include "verify_sync.h"
 #include <QCheckBox>
@@ -177,5 +178,95 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     }
     bridge.features[2].dims["height"]=QString::number(1.2*M_PI,'g',17);bridge.features[1].origin.z=bridge.features[2].dims["height"];bridge.study.refinements=1;
     if(load(bridge,"unstable",false)){check(shell.dispatch("go 30","FM6 establish cylinder saddle pressures")&&settle(),"unstable cylinder saddle pressures set by explicit iteration");report("unstable");click("fluidResultsStability");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value(),"production unstable check finishes");check(shell.fluidResults&&shell.fluidResults->stability.startsWith("Unstable:"),"bridge 1.2 pi r Unstable with negative eigenvalue");if(shell.fluidResults)log<<"1.2 pi r "<<shell.fluidResults->stability<<'\n';}
+    // D-191: a closed translated body checks signed facet moments through the
+    // production Apply/Report controls, an independent engine and a fresh CLI.
+    auto tankBox=FluidDesign::empty();
+    tankBox.gravity.enabled=false;
+    tankBox.units.length="m";
+    tankBox.mesh.targetLength="0.2";
+    tankBox.study.refinements=0;
+    Feature tank;
+    tank.id=Authoring::newAuthorId();
+    tank.name="Moment tank";
+    tank.kind=FeatureKind::DomedTank;
+    tank.role=Role::Wall;
+    tank.dims={{"radius","10"},{"length","12"},{"low_aspect","0.5"},{"high_aspect","0.5"},{"wall","0.5"}};
+    Feature bubble;
+    bubble.id=Authoring::newAuthorId();
+    bubble.name="Translated box";
+    bubble.kind=FeatureKind::Box;
+    bubble.role=Role::Gas;
+    bubble.fluid=tankBox.fluids[1].id;
+    bubble.origin={"2","3","4"};
+    bubble.dims={{"width","1"},{"depth","0.6"},{"height","0.8"}};
+    tankBox.features={tank,bubble};
+    tankBox.angles={{bubble.fluid,tank.id,"0"}};
+    if(load(tankBox,"tank-box",false)) {
+        const auto moments=shell.generatedStudy->bodyMomentQuantities.value("1");
+        check(moments.size()==3,"closed tank body publishes three info-only moment quantities");
+        const auto physical=report("tank-box");
+        const Vec3 expected{2,3,4.4};
+        auto point=[&](Vec3 actual,Vec3 reference,const QString &name) {
+            log<<name<<" measured "<<QString::number(actual.x,'g',17)<<","<<QString::number(actual.y,'g',17)<<","<<QString::number(actual.z,'g',17)
+               <<" expected "<<QString::number(reference.x,'g',17)<<","<<QString::number(reference.y,'g',17)<<","<<QString::number(reference.z,'g',17)<<" absolute tolerance 1e-10 m\n";
+            check(std::isfinite(actual.x)&&std::isfinite(actual.y)&&std::isfinite(actual.z)&&norm(actual-reference)<=1e-10,name);
+        };
+        relative(physical.bodies.value(0).volume,.48,1e-12,"closed translated box current volume");
+        point(physical.bodies.value(0).centroid,expected,"closed translated box known centroid");
+        const auto exact=domedTankMoments(10,12,.5,.5,{}, {0,0,1});
+        check(exact.has_value()&&physical.complements.size()==1,"tank liquid complement available");
+        if(exact) {
+            relative(physical.complements.value(0).volume,exact->volume-.48,1e-12,"tank complement exact volume");
+            point(physical.complements.value(0).centroid,expected*(-.48/(exact->volume-.48)),"tank complement exact moment subtraction");
+        }
+        const auto displayed=resultRows(physical,tankBox.units);
+        auto displayedTable=shell.findChild<QTableWidget *>("fluidResultsTable");
+        bool rowsMatch=displayedTable&&displayedTable->rowCount()==displayed.size();
+        for(int i=0;rowsMatch&&i<displayed.size();++i)
+            rowsMatch=displayedTable->item(i,0)->text()==displayed[i].quantity&&displayedTable->item(i,1)->text()==displayed[i].value&&displayedTable->item(i,2)->text()==displayed[i].unit;
+        check(rowsMatch&&read("tank-box.csv")==toCsv(physical,tankBox.units),"production centroid/complement table and CSV agree");
+        const QString file=out.filePath("tank-box.generated.fe");
+        Engine typed(nullptr);
+        typed.options={"-x"};
+        typed.launch(executable,file,workingDirectory);
+        auto typedReady=[&]{return wait([&]{return typed.failed||typed.finished||(typed.ready&&!typed.busy());})&&!typed.failed&&!typed.finished;
+        };
+        check(typedReady()&&typed.submit("fluid_report() >>> "+Actions::quoteString(out.filePath("tank-box-typed-report.txt")))&&typedReady(),"independent engine current moment report");
+        const auto typedReport=parseReport(QString::fromUtf8(read("tank-box-typed-report.txt")));
+        check(typedReport.errors.isEmpty()&&typedReport.bodyVolumes.size()==1&&typedReport.quantities.size()==3,"independent engine moment/volume report parses");
+        const auto independentPhysical=toPhysical(*shell.generatedStudy,typed.stateValues,typedReport);
+        relative(independentPhysical.energy,physical.energy,1e-12,"independent engine unchanged moment-only energy");
+        point(independentPhysical.bodies.value(0).centroid,expected,"independent engine centroid");
+        typed.stop();
+        check(wait([&]{return typed.finished;}),"independent moment engine closes");
+        const auto commands=("fluid_report() >>> "+Actions::quoteString(out.filePath("tank-box-cli-report.txt"))+"\nprintf \"PT9_CLI_ENERGY %.17g\\n\",total_energy\nq\nq\n").toUtf8();
+        save("tank-box-cli.cmd",commands);
+        QProcess momentCli;
+        momentCli.setWorkingDirectory(workingDirectory);
+        momentCli.start(QFileInfo(executable).dir().filePath("evolver.exe"),{"-x",file});
+        check(momentCli.waitForStarted(),"fresh moment CLI starts");
+        momentCli.write(commands);
+        momentCli.closeWriteChannel();
+        check(wait([&]{return momentCli.state()==QProcess::NotRunning;})&&momentCli.exitCode()==0,"fresh moment CLI completes");
+        const auto cliOut=momentCli.readAllStandardOutput(),cliErr=momentCli.readAllStandardError();
+        save("tank-box-cli-stdout.txt",cliOut);
+        save("tank-box-cli-stderr.txt",cliErr);
+        check(!QRegularExpression("(?:ERROR\\s+[0-9]+|syntax error|not defined)",QRegularExpression::CaseInsensitiveOption).match(QString::fromUtf8(cliOut+cliErr)).hasMatch(),"fresh moment CLI has no identifier or syntax diagnostics");
+        const auto cliMomentReport=parseReport(QString::fromUtf8(read("tank-box-cli-report.txt")));
+        check(cliMomentReport.errors.isEmpty()&&cliMomentReport.bodyVolumes.size()==1&&cliMomentReport.quantities.size()==3,"fresh CLI moment/volume report parses");
+        // ReportResult quantities and volumes are engine-authority decimals;
+        // no numerical moments are inferred from the initial CAD mesh.
+        const auto cliPhysical=toPhysical(*shell.generatedStudy,{},cliMomentReport);
+        point(cliPhysical.bodies.value(0).centroid,expected,"fresh CLI known centroid");
+        point(cliPhysical.complements.value(0).centroid,physical.complements.value(0).centroid,"fresh CLI liquid complement centroid");
+        const auto marker=QRegularExpression("PT9_CLI_ENERGY ([-+0-9.eE]+)").match(QString::fromUtf8(cliOut));
+        bool parsed=false;
+        const double cliE=marker.captured(1).toDouble(&parsed);
+        check(parsed,"fresh CLI moment fixture energy parses");
+        relative(cliE*shell.generatedStudy->scales.sigma0*std::pow(shell.generatedStudy->scales.L0,2),physical.energy,1e-12,"fresh CLI moment-only energy replay");
+        const auto currentRevision=engine->stateRevision;
+        QTest::qWait(250);
+        check(engine->stateRevision==currentRevision,"centroid table refresh sends no hidden numerical command");
+    }
     save("console.txt",shell.transcript->toPlainText().toUtf8());save("events.jsonl",engine->records.join("\n").toUtf8());save("engine-stdout.txt",engine->stdoutBytes);save("engine-stderr.txt",engine->stderrBytes);shell.viewport->grabFramebuffer().save(out.filePath("results.png"));log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

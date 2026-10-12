@@ -141,6 +141,9 @@ FreeBodyConstraints attachFreeBodyConstraints(GeneratedStudy &out, const FluidDe
                 continue;
             out.containers.append(policy.containers[i]);
             out.containerFeatures.append(policy.containerFeatures[i]);
+            out.containerBodyFeatures[policy.containerFeatures[i]].insert(liquid.feature);
+            if(const auto feature=original.feature(policy.containerFeatures[i]))
+                out.containerNames[feature->id]=feature->name;
             if (!wetted(policy.containerFeatures[i])) {
                 freeFields.containers.append(policy.containers[i]);
                 freeFields.containerFeatures.append(policy.containerFeatures[i]);
@@ -187,13 +190,17 @@ void mergeFreeBodyGeometry(GeneratedStudy &out, const GeneratedStudy &one, const
     out.containerFeatures += one.containerFeatures;
     out.obstacles += one.obstacles;
     out.obstacleFeatures += one.obstacleFeatures;
+    for(auto i=one.containerBodyFeatures.cbegin();i!=one.containerBodyFeatures.cend();++i)
+        out.containerBodyFeatures[i.key()].unite(i.value());
+    for(auto i=one.containerNames.cbegin();i!=one.containerNames.cend();++i)
+        out.containerNames[i.key()]=i.value();
 }
 void canonicalFreeBodyGeometry(GeneratedStudy &study, const FluidDesign &design)
 {
     QMap<Id, int> featureOrder;
     for (int i = 0; i < design.features.size(); ++i)
         featureOrder[design.features[i].id] = i;
-    auto canonical = [&](auto &geometry, QVector<Id> &features, auto formula) {
+    auto canonical = [&](auto &geometry, QVector<Id> &features, auto formula, bool containers) {
         QVector<int> order;
         for (int i = 0; i < geometry.size(); ++i)
             order.append(i);
@@ -202,20 +209,39 @@ void canonicalFreeBodyGeometry(GeneratedStudy &study, const FluidDesign &design)
         });
         std::decay_t<decltype(geometry)> unique;
         QVector<Id> owners;
-        QSet<QString> seen;
+        QMap<QString,Id> seen;
         for (int i : order) {
             const QString text = formula(geometry[i]);
-            if (seen.contains(text))
+            const Id feature=features.value(i);
+            if (seen.contains(text)) {
+                if(containers) {
+                    const Id owner=seen.value(text);
+                    study.containerBodyFeatures[owner].unite(study.containerBodyFeatures.value(feature));
+                    study.containerAliases[feature]=owner;
+                }
                 continue;
-            seen.insert(text);
+            }
+            seen[text]=feature;
+            if(containers)study.containerAliases[feature]=feature;
             unique.append(geometry[i]);
             owners.append(features.value(i));
         }
         geometry = unique;
         features = owners;
     };
-    canonical(study.containers, study.containerFeatures, containmentFormula);
-    canonical(study.obstacles, study.obstacleFeatures, plateFormula);
+    canonical(study.containers, study.containerFeatures, containmentFormula, true);
+    canonical(study.obstacles, study.obstacleFeatures, plateFormula, false);
+    for(const auto &container:study.containerFeatures) {
+        bool gasOnly=true;
+        const auto members=study.containerBodyFeatures.value(container);
+        for(auto body=study.bodyFeatures.cbegin();body!=study.bodyFeatures.cend();++body) {
+            if(!members.contains(body.value()))continue;
+            study.containerBodies[container].insert(body.key());
+            const auto feature=design.feature(body.value());
+            gasOnly=gasOnly && feature && feature->role==Role::Gas;
+        }
+        study.containerPhases[container]=gasOnly?"Liquid":design.ambient()?design.ambient()->name:"Ambient";
+    }
     // Body composition discovers declarations in body order. Keep existing
     // contact/guard labels (and their program/report selectors), then assign
     // the new free fields in the owning feature's document order.

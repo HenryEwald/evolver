@@ -17,6 +17,15 @@ struct GeneratedStudy {
     QVector<Id> obstacleFeatures, containerFeatures; // descriptor provenance, aligned with geometry
     QSet<Id> freeConstraintIds; // composed declarations used for the physical-constraint budget
     QMap<QString,QString> bodyNames;
+    QMap<QString,Id> bodyFeatures; // engine body ordinal -> stable primary feature
+    QMap<QString,QSet<Id>> bodyFeatureMembers; // includes same-fluid joined features
+    QMap<Id,QSet<Id>> containerBodyFeatures; // canonical container -> primary body features
+    QMap<Id,QSet<QString>> containerBodies; // canonical container -> final engine body ordinals
+    QMap<Id,QString> containerPhases; // Liquid for gas-only contents, otherwise ambient display name
+    QMap<Id,Id> containerAliases;
+    QMap<Id,QString> containerNames;
+    QMap<QString,QStringList> bodyMomentQuantities; // ordinal -> x/y/z quantity names
+    QMap<QString,QString> bodyMomentUnavailable;
     Authoring::ModelDocument model;
     Authoring::ProgramDocument program;
     Scales scales;

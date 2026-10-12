@@ -3686,3 +3686,41 @@ vane obstacles. D-189's reference geometry and checker-naming handoffs remain
 binding. Until Task 10 supplies the actual obstacle procedures, the generated
 Program uses owned, validated empty procedure stubs with the required solve
 calls; this foundation does not establish the later physics gates.
+
+## D-191 - Closed signed body moments and explicit container membership (2026-10-12)
+
+D-187's facet-vector moments describe a complete body only when its emitted
+boundary is closed. Existing wetted and pinned bodies omit wall faces and use
+contact-line content or fixed volume corrections; integrating only their free
+facets would publish an incorrect centroid. Task 9 therefore assigns moments
+after body welding and nested-interface composition. Bodies with shared,
+incomplete or open boundaries retain successful generation but report their
+centroids as unavailable. No contact-line moment correction is claimed.
+
+An exclusive reversed facet uses a negative vector-integral instance under the
+same quantity, preserving the final body's oriented boundary. Generated names
+share a case-insensitive symbol registry, with stable shortening to the existing
+31-character quantity and 39-character method limits.
+
+Body ordinals retain stable feature provenance, joined feature aliases and
+explicit container membership. Coincident container aliases share one physical
+descriptor. A complement subtracts each member body once; disjoint tanks never
+subtract unrelated bodies. Exact container volume and first moments integrate
+the existing local polynomial containment pieces, retaining D-190's placement
+and polynomial origins.
+
+Body moments and volumes come from published engine state or the existing
+explicit report. Missing, malformed, nonfinite or stale moments remain
+unavailable; an unavailable member moment also makes the complement centroid
+unavailable. The complement volume can still be shown when its member volumes
+are known. No hidden solver command or protocol extension is needed. The
+planned liquid label applies to gas bubbles; other complements name the ambient.
+
+Obstacle volume is ignored. Results and CSV disclose a flat-plate estimate
+(area times twice the half-thickness), with active units and explicit exclusion
+of overlap and rounded-edge corrections. This estimate is never subtracted
+from the container or treated as an engine result.
+
+Consequences: D-187 is implemented for closed exclusive bodies and exact
+container complements. Open and shared body centroids require further
+mathematics before they can be offered.
