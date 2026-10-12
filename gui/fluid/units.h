@@ -2,6 +2,8 @@
 #include <QStringList>
 #include <QVector>
 namespace Fluid {
+struct Units;
+Units effectiveUnits(const Units &);
 enum class Quantity { Length, Tension, Density, Pressure, Force, Acceleration, Energy, Area, Volume };
 double toSI(Quantity, const QString &unit, double value);       // throws nothing; NaN on unknown unit
 double fromSI(Quantity, const QString &unit, double value);

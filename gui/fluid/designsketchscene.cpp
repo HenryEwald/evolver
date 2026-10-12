@@ -8,7 +8,7 @@ namespace Fluid {
 void appendSketchScene(DesignScene &scene, const FluidDesign &design, const QSet<Id> &hidden,
                        const Id &editing, QStringList *errors)
 {
-    const double scale = toSI(Quantity::Length, design.units.length, 1);
+    const double scale = toSI(Quantity::Length, effectiveUnits(design.units).length, 1);
     for (const auto &sketch : design.sketches) {
         if (hidden.contains(sketch.id) || sketch.id == editing)
             continue;

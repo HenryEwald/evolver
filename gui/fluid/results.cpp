@@ -55,7 +55,8 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
     return out;
 }
-QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &u) {
+QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
+    const auto u = effectiveUnits(stored);
     QVector<ResultRow> rows;
     auto add=[&](QString name,double v,QString unit){rows.append({name,std::isfinite(v)?QString::number(v,'g',17):"unavailable",unit});};
     auto converted=[&](QString name,double v,Quantity q,QString unit){add(name,fromSI(q,unit,v),unit);};
@@ -67,7 +68,8 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &u) {
     for(auto i=r.virtualForces.cbegin();i!=r.virtualForces.cend();++i)converted(i.key()+" virtual work force",i.value(),Quantity::Force,u.force);
     for(auto i=r.bond.cbegin();i!=r.bond.cend();++i)add(i.key()+" Bond",i.value(),"1");
     converted("Capillary length",r.capillaryLength,Quantity::Length,u.length);converted("L0",r.L0,Quantity::Length,u.length);converted("sigma0",r.sigma0,Quantity::Tension,u.tension);
-    converted("Energy",r.energy,Quantity::Energy,"uJ");converted("Fixed-face energy constant",r.energyConstant,Quantity::Energy,"uJ");
+    const QString energyUnit = u.system == "dimensionless" ? "1" : "uJ";
+    converted("Energy",r.energy,Quantity::Energy,energyUnit);converted("Fixed-face energy constant",r.energyConstant,Quantity::Energy,energyUnit);
     rows.append({"Capillary number","not applicable (static equilibrium)","1"});
     if(!r.stability.isEmpty())rows.append({"Stability",r.stability,"1"});
     return rows;

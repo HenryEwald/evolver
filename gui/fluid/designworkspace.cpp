@@ -149,7 +149,7 @@ void Shell::editSketch(const Fluid::Id &id)
     viewport->sketchController = sketchController.get();
     QString why;
     viewport->sketchFrame = Fluid::sketchPlaneFrame(design, *found, &why).value_or(Fluid::PlaneFrame{});
-    viewport->sketchUnit = Fluid::toSI(Fluid::Quantity::Length, design.units.length, 1);
+    viewport->sketchUnit = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(design.units).length, 1);
     const double normal[] = {viewport->sketchFrame.n.x, viewport->sketchFrame.n.y, viewport->sketchFrame.n.z};
     // The sketch origin is the alignment pivot. Finished sketches elsewhere
     // in the scene must not move this workplane while turning normal to it.
@@ -193,7 +193,7 @@ bool Shell::newSketch(Fluid::SketchPlane plane, const QString &offset, const Flu
     applyDesignEdit(after, "New sketch");
     if (design.features.isEmpty()) {
         auto parts = viewport->camera.decompose();
-        parts.scale = Fluid::fromSI(Fluid::Quantity::Length, design.units.length, 1) * 0.5;
+        parts.scale = Fluid::fromSI(Fluid::Quantity::Length, Fluid::effectiveUnits(design.units).length, 1) * 0.5;
         for (int i = 0; i < 3; ++i)
             parts.translation[i] = 0;
         viewport->camera.compose(parts);
@@ -710,7 +710,7 @@ void Shell::buildDesignWorkspace()
             if(!viewport->designRotate) {
                 if(distance==0)continue;
                 auto component=axis==0?&f.origin.x:axis==1?&f.origin.y:&f.origin.z;
-                *component=QString::number(component->toDouble()+Fluid::fromSI(Fluid::Quantity::Length,design.units.length,distance),'g',17);
+                *component=QString::number(component->toDouble()+Fluid::fromSI(Fluid::Quantity::Length,Fluid::effectiveUnits(design.units).length,distance),'g',17);
             } else {
                 if(degrees==0)continue;
                 auto old=QQuaternion::fromAxisAndAngle(float(f.rotationAxis.x.toDouble()),float(f.rotationAxis.y.toDouble()),float(f.rotationAxis.z.toDouble()),float(f.rotationDegrees.toDouble()));

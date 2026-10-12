@@ -156,7 +156,7 @@ Vec3 bodyCentroid(const FluidDesign &d, const Solid &solid, const std::function<
     for (int i = 0; i < solid.faces.size(); ++i)
         faces.append(i);
     const auto feature = d.feature(solid.feature);
-    const double h = toSI(Quantity::Length, d.units.length, value(feature->meshLength.isEmpty() ? d.mesh.targetLength : feature->meshLength));
+    const double h = toSI(Quantity::Length, effectiveUnits(d.units).length, value(feature->meshLength.isEmpty() ? d.mesh.targetLength : feature->meshLength));
     MeshDiagnostics diagnostics;
     auto mesh = meshFaces(solid, faces, h, &diagnostics);
     if (feature->meshLength.isEmpty() && !diagnostics.errors.isEmpty() && diagnostics.largestLength > 0

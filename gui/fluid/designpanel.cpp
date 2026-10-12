@@ -113,7 +113,7 @@ bool Shell::refreshDatafileScene()
     key+=QByteArray::number(int(scheme));
     if(key==datafileSceneKey)
         return false;
-    double scale=Fluid::datafileUnitScale(design.units.length);
+    double scale=Fluid::datafileUnitScale(Fluid::effectiveUnits(design.units).length);
     Fluid::GeneratedText generated;
     if(!design.features.isEmpty()) {
         const auto *hit=generatedCache.find(design.sha256Hex());
@@ -465,7 +465,7 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
             const auto frame = Fluid::sketchPlaneFrame(shown, sketch, &why);
             if (!frame)
                 continue;
-            const double scale = Fluid::toSI(Fluid::Quantity::Length, shown.units.length, 1);
+            const double scale = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(shown.units).length, 1);
             for (const auto &entity : sketch.entities) {
                 if (entity.kind != Fluid::EntityKind::Line)
                     continue;

@@ -85,7 +85,9 @@ containment, domed geometry and moments, convex pieces and plate obstacles.
 Decisions D-180 to D-189 apply; [PT1 evidence](../fluid/validation/PT1.txt)
 records the checks and remaining limitations. Task 7 (film-separated generation)
 is implemented and independently reviewed ([Task 7 evidence](../fluid/validation/PT2-task7.txt)).
-Task 8 (dimensionless scales and Bond input) is next. D-190 records exact
+Task 8 (dimensionless scales and Bond input) is also implemented and independently
+reviewed ([Task 8 evidence](../fluid/validation/PT2-task8.txt)); Task 9
+(centroids and container complements) is next. D-190 records exact
 containment families, scoped constraints and clear-start requirements.
 D-189 requires reference-vane geometry reconciliation before the PT2
 physics gate; tank physics and the new controls are not yet accepted.

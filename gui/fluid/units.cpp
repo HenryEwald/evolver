@@ -1,4 +1,5 @@
 #include "units.h"
+#include "fluiddesign.h"
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -7,6 +8,18 @@
 #include <cmath>
 #include <limits>
 namespace Fluid {
+Units effectiveUnits(const Units &stored)
+{
+    Units result = stored;
+    if (stored.system == "dimensionless") {
+        result.length = "1";
+        result.tension = "1";
+        result.density = "1";
+        result.pressure = "1";
+        result.force = "1";
+    }
+    return result;
+}
 static QMap<QString,double> factors(Quantity q) {
     switch(q) {
     case Quantity::Length: case Quantity::Area: case Quantity::Volume: return {{"mm",1e-3},{"cm",1e-2},{"m",1}};
@@ -20,12 +33,18 @@ static QMap<QString,double> factors(Quantity q) {
     return {};
 }
 static double factor(Quantity q,const QString &unit) {
+    if (unit == "1")
+        return 1;
     const double f=factors(q).value(unit,std::numeric_limits<double>::quiet_NaN());
     return q==Quantity::Area ? f*f : q==Quantity::Volume ? f*f*f : f;
 }
 double toSI(Quantity q,const QString &unit,double value) {return value*factor(q,unit);}
 double fromSI(Quantity q,const QString &unit,double value) {return value/factor(q,unit);}
-QStringList unitsFor(Quantity q) {return factors(q).keys();}
+QStringList unitsFor(Quantity q) {
+    auto result = factors(q).keys();
+    result.append("1");
+    return result;
+}
 QVector<LibraryFluid> library() {
     QFile file(":/fluid/fluids.json"); if(!file.open(QIODevice::ReadOnly))return {};
     QVector<LibraryFluid> result;

@@ -237,7 +237,7 @@ std::optional<Measurement> measureSelected(const FluidDesign &d, const CommandCo
 
 QString describeMeasurement(const Measurement &m, const FluidDesign &d)
 {
-    const QString length = d.units.length;
+    const QString length = effectiveUnits(d.units).length;
     auto distance = [&](double v) { return QString::number(fromSI(Quantity::Length, length, v), 'g', 6) + " " + length; };
     auto area = [&](double v) { return QString::number(fromSI(Quantity::Area, length, v), 'g', 6) + " " + length + "^2"; };
     return "Centroid distance " + distance(m.centroidDistance) + "\nClosest distance " + distance(m.closestDistance)

@@ -18,7 +18,7 @@ QVector<CommandHandle> commandHandles(CommandKind kind, const FluidDesign &desig
 {
     QVector<CommandHandle> handles;
     Evaluator evaluator(design);
-    const double scale = toSI(Quantity::Length, design.units.length, 1);
+    const double scale = toSI(Quantity::Length, Fluid::effectiveUnits(design.units).length, 1);
     const Feature *feature = design.feature(context.edited.isEmpty() ? context.newId : context.edited);
     if (!feature || feature->suppressed)
         return handles;

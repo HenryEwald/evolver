@@ -185,7 +185,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     fill->setEnabled(tanks->count()>0);
     form->addRow("Tank",tanks);
     form->addRow("Fill fluid",fluids);
-    form->addRow("Fill height ("+design.units.length+") / fraction",height);
+    form->addRow("Fill height ("+Fluid::effectiveUnits(design.units).length+") / fraction",height);
     form->addRow(fraction);
     form->addRow(fill);
     connect(fill,&QPushButton::clicked,this,[this] {
@@ -215,14 +215,14 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
                 for(auto &f:after.features)if(f.id==id)f.gasModel=gas->currentData().toString();
                 applyDesignEdit(after,"Set gas model");
             });
-            text("Ambient pressure ("+design.units.pressure+")","ambientPressure",selected->dims.value("ambient_pressure",QString::number(Fluid::fromSI(Fluid::Quantity::Pressure,design.units.pressure,101325),'g',17)),[id](auto &d,QString v) {
+            text("Ambient pressure ("+Fluid::effectiveUnits(design.units).pressure+")","ambientPressure",selected->dims.value("ambient_pressure",QString::number(design.units.system=="dimensionless"?1:Fluid::fromSI(Fluid::Quantity::Pressure,Fluid::effectiveUnits(design.units).pressure,101325),'g',17)),[id](auto &d,QString v) {
                 for(auto &f:d.features)if(f.id==id)f.dims["ambient_pressure"]=v;
             });
         }
     }
     auto table=new QTableWidget(int(design.fluids.size()),4);
     table->setObjectName("designFluids");
-    table->setHorizontalHeaderLabels({"Name","Tension ("+design.units.tension+")","Density ("+design.units.density+")","Source"});
+    table->setHorizontalHeaderLabels({"Name","Tension ("+Fluid::effectiveUnits(design.units).tension+")","Density ("+Fluid::effectiveUnits(design.units).density+")","Source"});
     for(int row=0;row<design.fluids.size();++row) {
         const auto &f=design.fluids[row];
         const QStringList values={f.name,f.tension,f.density,f.source};
@@ -273,19 +273,19 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         if(library->currentIndex()<0)return;
         auto f=values[library->currentIndex()];
         auto d=design;
-        d.fluids.append({Authoring::newAuthorId(),f.name,QString::number(Fluid::fromSI(Fluid::Quantity::Tension,d.units.tension,f.tension),'g',17),QString::number(Fluid::fromSI(Fluid::Quantity::Density,d.units.density,f.density),'g',17),f.source,false});
+        d.fluids.append({Authoring::newAuthorId(),f.name,QString::number(Fluid::fromSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(d.units).tension,f.tension),'g',17),QString::number(Fluid::fromSI(Fluid::Quantity::Density,Fluid::effectiveUnits(d.units).density,f.density),'g',17),f.source,false});
         applyDesignEdit(d,"Add library fluid");
     });
     connect(custom,&QPushButton::clicked,this,[this] {
         auto d=design;
-        d.fluids.append({Authoring::newAuthorId(),"Custom",QString::number(Fluid::fromSI(Fluid::Quantity::Tension,d.units.tension,0.07275),'g',17),QString::number(Fluid::fromSI(Fluid::Quantity::Density,d.units.density,998.21),'g',17),"User supplied",false});
+        d.fluids.append({Authoring::newAuthorId(),"Custom",QString::number(Fluid::fromSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(d.units).tension,0.07275),'g',17),QString::number(Fluid::fromSI(Fluid::Quantity::Density,Fluid::effectiveUnits(d.units).density,998.21),'g',17),"User supplied",false});
         applyDesignEdit(d,"Add custom fluid");
     });
     for(int i=0;i<design.fluids.size();++i)for(int j=i+1;j<design.fluids.size();++j)if(!design.fluids[i].ambient&&!design.fluids[j].ambient) {
         const auto a=design.fluids[i].id,b=design.fluids[j].id;
         QString tension;
         for(auto t:design.tensions)if((t.a==a&&t.b==b)||(t.a==b&&t.b==a))tension=t.tension;
-        text(design.fluids[i].name+" / "+design.fluids[j].name+" ("+design.units.tension+")","interface_"+a+"_"+b,tension,[a,b](auto &d,QString v) {
+        text(design.fluids[i].name+" / "+design.fluids[j].name+" ("+Fluid::effectiveUnits(design.units).tension+")","interface_"+a+"_"+b,tension,[a,b](auto &d,QString v) {
             for(auto &t:d.tensions)if((t.a==a&&t.b==b)||(t.a==b&&t.b==a)) {
                 t.tension=v;
                 return;
@@ -356,16 +356,40 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     auto numeric=[&](QString s) {
         return e.value(s,&why).value_or(NAN);
     };
-    if(liquid&&design.ambient()) {
-        const double sigma=Fluid::toSI(Fluid::Quantity::Tension,design.units.tension,numeric(liquid->tension));
-        const double rho=Fluid::toSI(Fluid::Quantity::Density,design.units.density,numeric(liquid->density)),ambient=Fluid::toSI(Fluid::Quantity::Density,design.units.density,numeric(design.ambient()->density)),acceleration=numeric(design.gravity.magnitude);
+    if(liquid&&design.ambient()&&design.units.system=="dimensionless") {
+        const double scale = numeric(design.units.lengthScale);
+        const double ambient = numeric(design.ambient()->density);
+        double reference = 0;
+        for (const auto &fluid : design.fluids)
+            reference = qMax(reference, numeric(fluid.density));
+        const bool direct = !design.gravity.bond.isEmpty();
+        const double input = numeric(direct ? design.gravity.bond : design.gravity.magnitude);
+        QStringList summary;
+        summary << QString("sigma0: 1; L0: %1; Capillary length: not applicable").arg(scale, 0, 'g', 17);
+        for (const auto &fluid : design.fluids) {
+            if (fluid.ambient)
+                continue;
+            const double difference = numeric(fluid.density) - ambient;
+            const double requested = direct ? input * (difference / reference) : difference * input * scale * scale;
+            const double current = design.gravity.enabled ? requested : 0;
+            summary << QString("%1 Bond: %2").arg(fluid.name).arg(current, 0, 'g', 17);
+        }
+        auto live = new QLabel(summary.join('\n'));
+        live->setObjectName("designScales");
+        const double difference = numeric(liquid->density) - ambient;
+        live->setProperty("bond", design.gravity.enabled ? (direct ? input * (difference / reference) : difference * input * scale * scale) : 0);
+        live->setWordWrap(true);
+        form->addRow(live);
+    } else if(liquid&&design.ambient()) {
+        const double sigma=Fluid::toSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(design.units).tension,numeric(liquid->tension));
+        const double rho=Fluid::toSI(Fluid::Quantity::Density,Fluid::effectiveUnits(design.units).density,numeric(liquid->density)),ambient=Fluid::toSI(Fluid::Quantity::Density,Fluid::effectiveUnits(design.units).density,numeric(design.ambient()->density)),acceleration=numeric(design.gravity.magnitude);
         const auto scales=Fluid::scales(sigma,rho,ambient,acceleration,design.gravity.enabled,volume);
         QStringList summary;
         summary<<QString("sigma0: %1 N/m; L0: %2 m; Capillary length: %3 m").arg(scales.sigma0,0,'g',17).arg(scales.L0,0,'g',17).arg(std::sqrt(sigma/(std::fabs(rho-ambient)*acceleration)),0,'g',17);
         for(const auto &f:design.fluids)if(!f.ambient) {
-            const double dr=Fluid::toSI(Fluid::Quantity::Density,design.units.density,numeric(f.density))-ambient;
-            const double b=Fluid::bond(dr,design.gravity.enabled?acceleration:0,scales.L0,Fluid::toSI(Fluid::Quantity::Tension,design.units.tension,numeric(f.tension)));
-            const double geometric=Fluid::bond(dr,design.gravity.enabled?acceleration:0,std::cbrt(volume),Fluid::toSI(Fluid::Quantity::Tension,design.units.tension,numeric(f.tension)));
+            const double dr=Fluid::toSI(Fluid::Quantity::Density,Fluid::effectiveUnits(design.units).density,numeric(f.density))-ambient;
+            const double b=Fluid::bond(dr,design.gravity.enabled?acceleration:0,scales.L0,Fluid::toSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(design.units).tension,numeric(f.tension)));
+            const double geometric=Fluid::bond(dr,design.gravity.enabled?acceleration:0,std::cbrt(volume),Fluid::toSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(design.units).tension,numeric(f.tension)));
             summary<<QString("%1 Bond (L0): %2; Geometry Bond (cube root of liquid volume): %3").arg(f.name).arg(b,0,'g',17).arg(geometric,0,'g',17);
             if(volume>0)summary<<Fluid::bondWarnings(geometric);
         }
@@ -407,7 +431,7 @@ void Shell::buildMeshForm(QFormLayout *form)
         });
     };
 
-    text("Target edge length ("+design.units.length+")","meshLength",design.mesh.targetLength,[](auto &d,QString v) {
+    text("Target edge length ("+Fluid::effectiveUnits(design.units).length+")","meshLength",design.mesh.targetLength,[](auto &d,QString v) {
         d.mesh.targetLength=v;
     });
     if(const auto f=design.feature(designSelection)) {

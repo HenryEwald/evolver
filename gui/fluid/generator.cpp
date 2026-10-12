@@ -32,6 +32,34 @@ QString methodName(const QString &base,const QString &suffix={}) {
     const auto hash=QString::fromLatin1(QCryptographicHash::hash(full.toUtf8(),QCryptographicHash::Sha256).toHex().left(10));
     return base.left(38-suffix.size()-hash.size())+"_"+hash+suffix;
 }
+Scales designScales(const FluidDesign &d, double sigma, double rho, double ambient, double gravity,
+                    double volume, const std::function<double(const QString &)> &value)
+{
+    if (d.units.system == "dimensionless")
+        return {1, value(d.units.lengthScale), gravity, false};
+    return Fluid::scales(sigma, rho, ambient, gravity, d.gravity.enabled, volume);
+}
+double bodyBond(const FluidDesign &d, double rho, double ambient, double gravity, const Scales &scales,
+                const std::function<double(const QString &)> &value, QStringList &errors)
+{
+    if (d.units.system != "dimensionless" || d.gravity.bond.isEmpty())
+        return d.gravity.enabled ? bond(rho - ambient, gravity, scales.L0, scales.sigma0) : 0;
+    const double requested = value(d.gravity.bond);
+    double reference = 0;
+    for (const auto &fluid : d.fluids) {
+        const double density = toSI(Quantity::Density, effectiveUnits(d.units).density, value(fluid.density));
+        if (!std::isfinite(density) || density < 0) {
+            errors.append("Bond reference densities must be finite and nonnegative");
+            return NAN;
+        }
+        reference = std::max(reference, density);
+    }
+    if (!(reference > 0) || !std::isfinite(reference)) {
+        errors.append("Bond reference density must be finite and positive");
+        return NAN;
+    }
+    return d.gravity.enabled ? requested * ((rho - ambient) / reference) : 0;
+}
 struct Contact {
     int face;
     const Feature *wall;
@@ -112,16 +140,20 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(!out.errors.isEmpty())return out;
     const double sigma=toSI(Quantity::Tension,d.units.tension,value(fluid->tension));
     const double rho=toSI(Quantity::Density,d.units.density,value(fluid->density)),rhoA=toSI(Quantity::Density,d.units.density,value(ambient->density));
-    const double gravity=value(d.gravity.magnitude);
+    // D-186: a direct Bond expression makes magnitude irrelevant, even if
+    // its stored expression is invalid. The positive magnitude gates support.
+    const double gravity=d.units.system!="dimensionless"||d.gravity.bond.isEmpty()?value(d.gravity.magnitude):std::fabs(value(d.gravity.bond));
     Vec3 g{value(d.gravity.direction.x),value(d.gravity.direction.y),value(d.gravity.direction.z)};
     if(!(sigma>0)||!(liquid->volume>0)||rho<0||rhoA<0||gravity<0||norm(g)==0||!std::isfinite(norm(g)))out.errors.append("invalid tension, density, volume or gravity");
     if(!out.errors.isEmpty())return out;
-    g=unit(g);out.scales=common?*common:Fluid::scales(sigma,rho,rhoA,gravity,d.gravity.enabled,liquid->volume);
+    g=unit(g);out.scales=common?*common:designScales(d,sigma,rho,rhoA,gravity,liquid->volume,value);
     if(!(out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid model scales");return out;}
+    const double initialBond=bodyBond(complete?*complete:d,rho,rhoA,gravity,out.scales,value,out.errors);
+    if(!out.errors.isEmpty())return out;
     const QString fluidName=name(fluid->name)+suffix,tension=identifier("tension_"+fluidName),bondName=identifier("bond_"+fluidName);
     auto parameter=[&](QString n,QString v){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=v;out.model.parameters.append(p);};
     for(const auto &p:d.parameters)if(p.runtime)parameter(p.name,num(value(p.expression)));
-    parameter(tension,num(sigma/out.scales.sigma0));parameter(bondName,num(d.gravity.enabled?bond(rho-rhoA,gravity,out.scales.L0,out.scales.sigma0):0));
+    parameter(tension,num(sigma/out.scales.sigma0));parameter(bondName,num(initialBond));
     parameter("gx",num(g.x));parameter("gy",num(g.y));parameter("gz",num(g.z));
     double size=std::cbrt(liquid->volume);const double tolerance=1e-9*size;QVector<Contact> contacts;
     for(int fi=0;fi<liquid->faces.size();++fi) {
@@ -403,7 +435,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 };
                 volconst+=integral(content);out.gravityConstants[bondName]+=integral(grav);
                 out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
-                out.energyConstant+=integral(grav)*(d.gravity.enabled?bond(rho-rhoA,gravity,out.scales.L0,out.scales.sigma0):0);
+                out.energyConstant+=integral(grav)*initialBond;
             }
         }
     }
@@ -434,7 +466,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     gravityIntegral-=area*dot(g,pin.frame.n)/12*(ha*ha+hb*hb+hc*hc+ha*hb+hb*hc+hc*ha);
                 }
                 for(int j=0;j<pin.points.size();++j){Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);const auto a=pin.points[j],v=pin.points[(j+1)%pin.points.size()]-a;boundary.components={num(a.x)+"+p1*("+num(v.x)+")",num(a.y)+"+p1*("+num(v.y)+")",num(a.z)+"+p1*("+num(v.z)+")"};pin.segments.append(boundary.authorId);out.model.boundaries.append(boundary);}
-                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*(d.gravity.enabled?bond(rho-rhoA,gravity,out.scales.L0,out.scales.sigma0):0);for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}}
+                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}}
                 continue;
             }
             Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);pin.boundary=boundary.authorId;
@@ -447,7 +479,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 const double gn=dot(g,pin.frame.n),gc=dot(g,pin.frame.origin);
                 const double integral=-area*gn/2*(gc*gc+pin.radius*pin.radius/4*(1-gn*gn));
                 out.gravityConstants[bondName]+=integral;
-                out.energyConstant+=integral*(d.gravity.enabled?bond(rho-rhoA,gravity,out.scales.L0,out.scales.sigma0):0);
+                out.energyConstant+=integral*initialBond;
             }
         }
     }
@@ -607,7 +639,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 edge.properties.constraints.append(constraint.authorId);
     Authoring::Body body;body.authorId=Authoring::newAuthorId();body.sourceLabel="1";body.volconst=num(volconst);body.targetVolume=num(liquid->volume/std::pow(out.scales.L0,3));for(const auto &f:out.model.facets)body.boundary.append({f.authorId,false});out.model.bodies={body};
     if(feature->role==Role::Gas&&feature->gasModel=="ideal_gas") {
-        const double pressure=(feature->dims.contains("ambient_pressure")?toSI(Quantity::Pressure,d.units.pressure,value(feature->dims["ambient_pressure"])):101325)*out.scales.L0/out.scales.sigma0;
+        const double pressure=(feature->dims.contains("ambient_pressure")?toSI(Quantity::Pressure,d.units.pressure,value(feature->dims["ambient_pressure"])):d.units.system=="dimensionless"?1:101325)*out.scales.L0/out.scales.sigma0;
         if(!(pressure>0)||!std::isfinite(pressure)){out.errors.append("ambient pressure must be positive on "+feature->name);return out;}
         parameter("fluid_ambient_pressure",num(pressure));out.model.settings.physicalSettings["pressure"]="fluid_ambient_pressure";
         out.model.bodies[0].targetVolume.reset();out.model.bodies[0].pressure="fluid_ambient_pressure";
@@ -710,8 +742,8 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     if(!out.errors.isEmpty())return out;
     double total=0;for(int i=0;i<fluids.size();++i)if(fluids[i].role==Role::Liquid){total+=fluids[i].volume;for(int j=0;j<fluids.size();++j)if(parent[j]==i)total-=fluids[j].volume;}
     if(total<=0)for(int i=0;i<fluids.size();++i)if(parent[i]<0)total+=fluids[i].volume;
-    const double sigma=toSI(Quantity::Tension,d.units.tension,value(first->tension)),rho=toSI(Quantity::Density,d.units.density,value(first->density)),rhoA=toSI(Quantity::Density,d.units.density,value(ambient->density)),gravity=value(d.gravity.magnitude);
-    out.scales=Fluid::scales(sigma,rho,rhoA,gravity,d.gravity.enabled,total);
+    const double sigma=toSI(Quantity::Tension,d.units.tension,value(first->tension)),rho=toSI(Quantity::Density,d.units.density,value(first->density)),rhoA=toSI(Quantity::Density,d.units.density,value(ambient->density)),gravity=d.units.system!="dimensionless"||d.gravity.bond.isEmpty()?value(d.gravity.magnitude):std::fabs(value(d.gravity.bond));
+    out.scales=designScales(d,sigma,rho,rhoA,gravity,total,value);
     if(!(sigma>0&&out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid multiphase scales");return out;}
     out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();out.provenance="// evolver-fluid-design "+d.id+" sha256 "+d.sha256Hex();
     InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity;QVector<Authoring::ProgramDocument> programs;
@@ -853,7 +885,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     return out;
 }
-GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
+static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
     const auto unresolved = appliesToErrors(d);
     if (!unresolved.isEmpty()) {
         GeneratedStudy refused;
@@ -903,6 +935,13 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
         else for(const auto &diagnostic:imported.diagnostics)s.errors.append("fluid report import: "+diagnostic.message);
     }
     return s;
+}
+GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options) {
+    auto design = stored;
+    design.units = effectiveUnits(stored.units);
+    auto study = generateEffective(design, options);
+    study.provenance = "// evolver-fluid-design " + stored.id + " sha256 " + stored.sha256Hex();
+    return study;
 }
 QByteArray emitDatafile(const GeneratedStudy &s) {
     if(!s.errors.isEmpty())return {};

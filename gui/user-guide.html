@@ -690,6 +690,14 @@ against the ambient fluid, and length scale L0 is the capillary length when
 gravity is on, otherwise the cube root of the liquid volume. Fluid shows the
 Bond number and warns when the geometry Bond number is above 100 or below 1e-6,
 a usual sign of a unit mistake.</p>
+<p>Dimensionless design documents use pure numbers for lengths, tensions and
+densities. Their tension scale is 1 and their positive length scale defaults
+to 1. A direct Bond number sets each body's signed gravity strength relative
+to the largest fluid density; a gas of density 0 in a liquid of density 1 has
+Bond -Bo. The settling direction keeps its meaning: acceleration toward +y
+means settling toward -y. Stored SI unit choices and gravity magnitude do not
+rescale a design with a direct dimensionless Bond number. Ideal-gas ambient
+pressure defaults to 1 in this system.</p>
 <p><strong>Results.</strong> Results converts published engine values to
 physical units: volume, pressure, wetted area, contact length, measured contact
 angles, planar wall forces, virtual-work forces for curved walls, Bond number

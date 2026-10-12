@@ -1166,6 +1166,15 @@ pre-check.
 
 ## Fluid modeler core (FM1)
 
+Fluid design documents also support `units.system: "dimensionless"` (D-186).
+Stored SI unit choices are ignored in this system: tensions and densities are
+pure numbers, sigma0 is 1, and `units.length_scale` sets the positive length
+scale (default 1). A direct `gravity.bond` expression overrides the stored
+gravity magnitude and sets each body's Bond by its density difference divided
+by the largest fluid density. Gas in a unit-density liquid has Bond -Bo.
+Ideal-gas ambient pressure defaults to the pure number 1. SI designs retain
+their existing scales and gravity magnitude, including after a units switch.
+
 The `gui/fluid/` library reads and writes version-1 `.evfd` design documents,
 evaluates design expressions through the authoring advisory evaluator,
 meshes primitives and generates ordinary author model/program documents for

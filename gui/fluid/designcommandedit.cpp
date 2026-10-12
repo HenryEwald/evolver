@@ -149,7 +149,7 @@ std::optional<FluidDesign> applyPlace(const FluidDesign &d, const CommandContext
     }
     centre = centre * (1.0 / outer.size());
     const Placement placed = placeOnFace(numeric, *moving, *target, centre);
-    auto length = [&](double si) { return number(fromSI(Quantity::Length, d.units.length, si)); };
+    auto length = [&](double si) { return number(fromSI(Quantity::Length, Fluid::effectiveUnits(d.units).length, si)); };
     FluidDesign after = d;
     Feature &g = after.features[at];
     g.origin = { length(placed.origin.x), length(placed.origin.y), length(placed.origin.z) };

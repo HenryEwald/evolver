@@ -1,0 +1,21 @@
+PT2 Task 8 dimensionless foundation, 2026-10-12
+Independent source/numerical review: PASS; no unresolved code defect.
+Kit: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui.
+Pinned evolver-gui-unit and evolver-gui builds: PASS, exit 0.
+Targeted new/affected units: 20 suites, 760 checks PASS, 0 failed.
+New dimensionless/film/handle checks: 53/7/8 PASS; identity-unit checks: 37 PASS.
+SI compatibility: all 14 templates retain exact emitted bytes, normalizing only provenance and generated author UUIDs.
+Committed baseline byte counts/SHA-256: 43 checks PASS without external fixtures; explicit frozen full-byte comparison plus manifest: 71 checks PASS.
+Real CLI: 4 emitted models (bubble, multibody, ideal gas, film) exit 0, diagnostics 0.
+Bubble Bond: -0.29999999999999999; after 40 gradient steps volume 0.11309733552914733; vertex-average y 0.0014861394866214873 (initial approximately 0). This is not a moment-based centroid or numerical acceptance gate.
+Multibody Bonds: -0.11249999999999999 and +0.14999999999999999; after 5 steps volumes 0.01413716694116177 and 0.014137166941162738.
+Ideal gas: explicit pure pressure 3 with L0=2 publishes normalized pressure 6; default pure pressure is 1.
+Film: L0=2; emitted rim radius squared 0.25000000000000011; after 10 steps energy 1.6574705803839342.
+Effective units reach evaluator, geometry, meshes, films, copy axes, authoring handles/edits, measurement/property labels and Results; stored document units and original provenance are preserved.
+Direct Bond applies only to dimensionless designs; invalid ignored magnitude stays ignored. SI uses magnitude even with a stale optional Bond field.
+Reference density includes every original fluid, is finite and positive, and normalization precedes multiplication to avoid intermediate overflow.
+First fixture failures retained under ignored .sdd/tank/task-8: excessive mesh length, incorrect gizmo route/dimension key/parameter label and unregistered suite names; corrected final tests pass.
+git diff --check: PASS. README and user-guide support notes updated.
+No src, bridge or protocol changes. Existing untracked reference, plan and task-53 evidence preserved.
+Task 7 binary regression checks: fluid-multiphase 71/71 exit 0; fluid-walls 159/159 exit 0. fluid-core 102/102 checks, exit unavailable after direct asynchronous launch; no route PASS claimed for that incomplete exit evidence. Template route still running separately at this recording.
+Task 11 tank physics and phase visual acceptance, final batch and packaging remain NOT RUN. Task 9 is next.

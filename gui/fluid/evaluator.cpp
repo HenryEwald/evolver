@@ -18,7 +18,7 @@ QStringList Evaluator::undefined(const QString &text) const {
     for(const auto &name:identifiers(text))if(!names.contains(name)&&!allowed.contains(name))result.append("undefined name "+name);
     return result;
 }
-Evaluator::Evaluator(const FluidDesign &d):model(Authoring::ModelDocument::linearSoapFilm()),unit(d.units.length) {
+Evaluator::Evaluator(const FluidDesign &d):model(Authoring::ModelDocument::linearSoapFilm()),unit(effectiveUnits(d.units).length) {
     QMap<QString,QString> defs;
     for(const auto &p:d.parameters) {
         if(defs.contains(p.name.toLower()))problems.append("duplicate parameter "+p.name);

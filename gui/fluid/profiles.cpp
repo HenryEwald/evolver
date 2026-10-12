@@ -434,7 +434,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
         for(auto hole:profile.holes)
             loops.append(hole);
     }
-    const double unitLength=toSI(Quantity::Length,d.units.length,1);QString frameError;auto basis=sketchPlaneFrame(d,sketch,&frameError);if(!basis)return fail(frameError);
+    const double unitLength=toSI(Quantity::Length,effectiveUnits(d.units).length,1);QString frameError;auto basis=sketchPlaneFrame(d,sketch,&frameError);if(!basis)return fail(frameError);
     Vec3 o=basis->origin,eu=basis->eu,ev=basis->ev,normal=basis->n;
     auto embed=[=](QPointF p){return o+eu*(p.x()*unitLength)+ev*(p.y()*unitLength);};
     Solid solid;solid.feature=f.id;solid.role=f.role;

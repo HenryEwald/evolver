@@ -373,7 +373,7 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         case FeatureKind::Ring: {const double r=dim("radius");auto a=disk(f.id,0,r,0,{0,0,1});s.faces={a};break;}
         case FeatureKind::Extrude:case FeatureKind::Revolve:{auto swept=sketchSolid(d,f,e,&errors);if(swept)s=*swept;break;}
         }
-        if(f.dims.contains("target_volume")) {const double volume=val(f.dims["target_volume"])*toSI(Quantity::Volume,d.units.length,1);if(!(volume>0))errors.append(f.name+": target volume must be positive");else s.volume=volume;}
+        if(f.dims.contains("target_volume")) {const double volume=val(f.dims["target_volume"])*toSI(Quantity::Volume,effectiveUnits(d.units).length,1);if(!(volume>0))errors.append(f.name+": target volume must be positive");else s.volume=volume;}
         if(errors.size()!=before)continue;
         for(int i=0;i<s.faces.size();++i){auto &a=s.faces[i];a.index=i;if(a.patch){auto patch=a.patch;a.patch=[patch,rotate,o](double u,double v){return rotate(patch(u,v))+o;};}a.outward=rotate(a.outward);a.surface.point=rotate(a.surface.point)+o;a.surface.axis=rotate(a.surface.axis);for(auto &l:a.loops)for(auto &p:l.points)p=rotate(p)+o;}
         result.append(s);

@@ -4,6 +4,12 @@
 using namespace Fluid;
 UNIT_SUITE(fluidUnits)
 {
+    for (const auto quantity : {Quantity::Length, Quantity::Tension, Quantity::Density, Quantity::Pressure,
+             Quantity::Force, Quantity::Acceleration, Quantity::Energy, Quantity::Area, Quantity::Volume}) {
+        u.near(toSI(quantity, "1", 2.5), 2.5, 0, "dimensionless toSI identity");
+        u.near(fromSI(quantity, "1", 2.5), 2.5, 0, "dimensionless fromSI identity");
+        u.check(unitsFor(quantity).last() == "1", "dimensionless unit listed last");
+    }
     u.near(toSI(Quantity::Length, "mm", 2.5), 0.0025, 1e-18, "mm to m");
     u.near(fromSI(Quantity::Pressure, "kPa", 1500), 1.5, 1e-15, "Pa to kPa");
     u.near(toSI(Quantity::Tension, "dyn/cm", 72.8), 0.0728, 1e-15, "dyn/cm to N/m");

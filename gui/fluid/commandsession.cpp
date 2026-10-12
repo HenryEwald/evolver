@@ -122,7 +122,7 @@ void CommandSession::dragHandle(double displacement)
     if (!handleStart)
         return;
     const double number = draggedHandleValue(*handleStart, displacement);
-    const double value = handleStart->angular ? number : fromSI(Quantity::Length, opened.units.length, number);
+    const double value = handleStart->angular ? number : fromSI(Quantity::Length, Fluid::effectiveUnits(opened.units).length, number);
     setValue(handleStart->key, QString::number(value, 'g', 17));
 }
 
@@ -132,7 +132,7 @@ void CommandSession::dragGizmo(int axis, double distanceSI, double degrees)
         return;
     if (commandKind == CommandKind::Move) {
         const QString key = QStringList{"dx", "dy", "dz"}[axis];
-        setValue(key, QString::number(gizmoStart.value(key) + fromSI(Quantity::Length, opened.units.length, distanceSI), 'g', 17));
+        setValue(key, QString::number(gizmoStart.value(key) + fromSI(Quantity::Length, Fluid::effectiveUnits(opened.units).length, distanceSI), 'g', 17));
         return;
     }
     const auto old = QQuaternion::fromAxisAndAngle(float(gizmoStart.value("axis_x")), float(gizmoStart.value("axis_y")), float(gizmoStart.value("axis_z")), float(gizmoStart.value("degrees")));

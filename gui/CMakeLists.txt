@@ -60,6 +60,7 @@ target_sources(evolver-gui-unit PRIVATE authoring/programdocument.cpp authoring/
 target_sources(evolver-gui-unit PRIVATE actions.cpp)
 target_sources(evolver-gui-unit PRIVATE install.cpp selection.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_units.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_dimensionless.cpp)
 target_sources(evolver-gui PRIVATE fluid/units.cpp fluid/oracles.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/units.cpp fluid/oracles.cpp)
 qt_add_resources(evolver-gui fluid PREFIX "/fluid" BASE fluid FILES fluid/fluids.json)

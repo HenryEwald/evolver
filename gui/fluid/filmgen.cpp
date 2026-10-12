@@ -98,6 +98,7 @@ QVector<Curve> curves(const FluidDesign &design, GeneratedStudy &out)
     QVector<Curve> result;
     Evaluator evaluator(design);
     const double lengthUnit = out.scales.L0;
+    const double sketchUnit = toSI(Quantity::Length, effectiveUnits(design.units).length, 1);
     auto add = [&](const Feature &feature, Vec3 origin, Vec3 u, Vec3 v, double radius) {
         Curve curve{feature.id, Authoring::newAuthorId(), origin, u, v, radius, feature.fixed};
         Authoring::Boundary boundary;
@@ -180,8 +181,8 @@ QVector<Curve> curves(const FluidDesign &design, GeneratedStudy &out)
         };
         QMap<int, Vec3> points;
         for (const auto &point : sketch.points) {
-            points[point.id] = rotate(basis->origin + basis->eu * (point.x * lengthUnit)
-                + basis->ev * (point.y * lengthUnit)) + shift;
+            points[point.id] = rotate(basis->origin + basis->eu * (point.x * sketchUnit)
+                + basis->ev * (point.y * sketchUnit)) + shift;
         }
         QMap<int, int> degree;
         bool any = false;
@@ -191,9 +192,9 @@ QVector<Curve> curves(const FluidDesign &design, GeneratedStudy &out)
             any = true;
             if (entity.kind == EntityKind::Circle && points.contains(entity.centre)
                 && std::isfinite(entity.radius) && entity.radius > 0) {
-                add(feature, points[entity.centre], rotate(basis->eu), rotate(basis->ev), entity.radius * lengthUnit);
+                add(feature, points[entity.centre], rotate(basis->eu), rotate(basis->ev), entity.radius * sketchUnit);
             } else if (entity.kind == EntityKind::Line && points.contains(entity.a) && points.contains(entity.b)
-                && norm(points[entity.b] - points[entity.a]) > lengthUnit * 1e-12) {
+                && norm(points[entity.b] - points[entity.a]) > sketchUnit * 1e-12) {
                 ++degree[entity.a];
                 ++degree[entity.b];
                 add(feature, points[entity.a], points[entity.b] - points[entity.a], {}, 0);
@@ -230,8 +231,11 @@ GeneratedStudy generateFilms(const FluidDesign &design)
     out.provenance = "// evolver-fluid-design " + design.id + " sha256 " + design.sha256Hex();
     // A film has no volume or capillary length. Preserve design length/tension
     // units as the common scales; the native engine minimizes tension * area.
-    out.scales = {toSI(Quantity::Tension, design.units.tension, 1),
-        toSI(Quantity::Length, design.units.length, 1), 0, false};
+    const auto units = effectiveUnits(design.units);
+    Evaluator evaluator(design);
+    out.scales = {toSI(Quantity::Tension, units.tension, 1),
+        design.units.system == "dimensionless" ? evaluator.value(design.units.lengthScale, nullptr).value_or(NAN)
+            : toSI(Quantity::Length, units.length, 1), 0, false};
     if (!(out.scales.L0 > 0) || !std::isfinite(out.scales.L0)
         || !(out.scales.sigma0 > 0) || !std::isfinite(out.scales.sigma0))
         out.errors.append("invalid film length or tension units");
@@ -249,7 +253,6 @@ GeneratedStudy generateFilms(const FluidDesign &design)
         out.errors.append("invalid film study refinements or iterations");
     if (!QStringList{"linear", "quadratic", "lagrange"}.contains(design.mesh.order))
         out.errors.append("unknown mesh element order");
-    Evaluator evaluator(design);
     out.errors += evaluator.diagnostics();
     const auto tolerance = evaluator.value(design.study.tolerance, nullptr);
     if (!tolerance || !std::isfinite(*tolerance) || *tolerance <= 0)
