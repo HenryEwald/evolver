@@ -107,7 +107,10 @@ UNIT_SUITE(fluidGenerator) {
     s=generate(d,{true});bool wet=false;for(const auto &f:s.model.facets)wet|=f.properties.density=="-tension_Water*cos(theta_Water_Plate*pi/180)";
     u.check(wet,"closed variant has wet facets");bool namedWet=false;for(const auto &i:s.model.methodInstances)namedWet|=i.name.startsWith("wetting_");u.check(!namedWet,"closed variant has no wetting instance");
     auto unsupported=d;unsupported.features.removeFirst();u.check(generate(unsupported).errors.join(" ").contains("no support under gravity"),"unsupported liquid refused");
-    for(double theta:{0,180}){d.angles[0].degrees=QString::number(theta);u.check(generate(d).errors.join(" ").contains("strictly between"),"contact angle limits");}
+    d.angles[0].degrees="0";
+    u.check(generate(d).errors.join(" ").contains("containment needs"),"zero-angle open planar support explicitly refused");
+    d.angles[0].degrees="180";
+    u.check(generate(d).errors.join(" ").contains("strictly between"),"contact angle upper limit");
     for(double theta:{5,175}){d.angles[0].degrees=QString::number(theta);auto g=generate(d);u.check(g.errors.isEmpty()&&!g.warnings.isEmpty(),"near-limit contact angle warning");}
     d=sessileDesign();d.features[0].kind=FeatureKind::Sphere;d.features[0].dims={{"radius","10"}};
     u.check(!generate(d).errors.isEmpty(),"unsupported floating drop still refused");

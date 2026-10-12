@@ -28,10 +28,9 @@ int pieceAt(const Containment &c, double s)
         ++i;
     return i;
 }
-QVector<double> dome(double R, double h, double join)
+QVector<double> dome(double R, double h)
 {
-    // R^2 (1 - ((s - join)/h)^2) with join = sign*half
-    return {R * R * (1 - join * join / (h * h)), R * R * 2 * join / (h * h), -R * R / (h * h)};
+    return {R * R, 0, -R * R / (h * h)};
 }
 }
 Containment domedTank(Vec3 c0, Vec3 axis, double R, double L, double lowAspect, double highAspect)
@@ -44,12 +43,12 @@ Containment domedTank(Vec3 c0, Vec3 axis, double R, double L, double lowAspect, 
     const double hl = lowAspect * R;
     const double hh = highAspect * R;
     if (hl > 0)
-        c.pieces.append({-half - hl, -half, dome(R, hl, -half)});
+        c.pieces.append({-half - hl, -half, dome(R, hl), -half});
     else
         c.flatLow = true;
     c.pieces.append({-half, half, {R * R}});
     if (hh > 0)
-        c.pieces.append({half, half + hh, dome(R, hh, half)});
+        c.pieces.append({half, half + hh, dome(R, hh), half});
     else
         c.flatHigh = true;
     return c;
@@ -58,8 +57,10 @@ double containmentValue(const Containment &c, Vec3 x)
 {
     const Vec3 y = x - c.c0;
     const double s = dot(y, c.axis);
-    const double rho2 = dot(y, y) - s * s;
-    double f = (polyValue(c.pieces[pieceAt(c, s)].r2, s) - rho2) / (c.R * c.R);
+    const Vec3 radial = y - c.axis * s;
+    const double rho2 = dot(radial, radial);
+    const auto &piece = c.pieces[pieceAt(c, s)];
+    double f = (polyValue(piece.r2, s - piece.polynomialOrigin) - rho2) / (c.R * c.R);
     if (c.flatLow)
         f = std::min(f, 2 * (s - c.pieces.first().sFrom) / c.R);
     if (c.flatHigh)
@@ -72,9 +73,11 @@ QString containmentFormula(const Containment &c)
     const QString dy = "(y-(" + num(c.c0.y) + "))";
     const QString dz = "(z-(" + num(c.c0.z) + "))";
     const QString s = "(" + num(c.axis.x) + "*" + dx + "+" + num(c.axis.y) + "*" + dy + "+" + num(c.axis.z) + "*" + dz + ")";
-    const QString rho2 = "(" + dx + "^2+" + dy + "^2+" + dz + "^2-" + s + "^2)";
+    const QString rho2 = "((" + dx + "-(" + num(c.axis.x) + ")*" + s + ")^2+(" + dy
+        + "-(" + num(c.axis.y) + ")*" + s + ")^2+(" + dz + "-(" + num(c.axis.z) + ")*" + s + ")^2)";
     auto piece = [&](int i) {
-        return "((" + polyText(c.pieces[i].r2, s) + "-" + rho2 + ")/(" + num(c.R * c.R) + "))";
+        const QString at = "(" + s + "-(" + num(c.pieces[i].polynomialOrigin) + "))";
+        return "((" + polyText(c.pieces[i].r2, at) + "-" + rho2 + ")/(" + num(c.R * c.R) + "))";
     };
     QString f = piece(0);
     for (int i = 1; i < c.pieces.size(); ++i)

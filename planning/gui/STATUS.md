@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-11 (condensed in the repository cleanup)
+Updated: 2026-10-12 (condensed in the repository cleanup)
 
 ## Current state
 
@@ -84,7 +84,10 @@ PT1 Tasks 1-6 are implemented and independently reviewed: document fields,
 containment, domed geometry and moments, convex pieces and plate obstacles.
 Decisions D-180 to D-189 apply; [PT1 evidence](../fluid/validation/PT1.txt)
 records the checks and remaining limitations. Task 7 (film-separated generation)
-is next. D-189 requires reference-vane geometry reconciliation before the PT2
+is implemented and independently reviewed ([Task 7 evidence](../fluid/validation/PT2-task7.txt)).
+Task 8 (dimensionless scales and Bond input) is next. D-190 records exact
+containment families, scoped constraints and clear-start requirements.
+D-189 requires reference-vane geometry reconciliation before the PT2
 physics gate; tank physics and the new controls are not yet accepted.
 
 1. Review the D-179 additions (evidence and captures above).

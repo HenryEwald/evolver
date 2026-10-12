@@ -3620,3 +3620,69 @@ this naming rule.
 
 Consequences: D-183/D-184 remain adopted. The supplied Task 6 distance and depth
 implementation is corrected with corner, internal-seam and partial-seam tests.
+
+## D-190 - Exact free-body fields, scope and clear starts (2026-10-11)
+
+PT2 implements D-180/D-181/D-183 with containment selected against the closed
+initial body's centroid. Global declarations require both zero-angle separation
+from every wall and membership of every physical body in the original design.
+Two bubbles in disjoint tanks cannot share global containment: their feasible
+intersection is empty. Other memberships attach to vertices, edges and facets;
+composition preserves scope, deduplicates emitted declarations and retains
+memberships on shared interfaces.
+Both single- and multi-body studies expose one physical descriptor per exact
+emitted formula, retaining first feature order; this does not attempt polygon
+or algebraic equivalence canonicalization. The 20-global limit is distinct from
+the engine's 23-member constraint-processing scratch-array capacity. Its maps
+are dynamic, but the safe incident count includes existing contacts and guards.
+Parameter-boundary elements cannot also carry these constraints,
+including globals (the CLI rejects that combination with ERROR 1126), so that
+combination is explicitly refused.
+
+Exact closed-revolve containment supports a contiguous outer meridian made of
+lines, circles centred on the revolution axis and Bezier pieces affine in the
+axial coordinate. Their squared radii are polynomials, including degree six
+for cubic Beziers. Offset radial circles introduce square roots; nonlinear
+axial Beziers require inversion. Those families, hollow/multivalued profiles,
+internal radial ledges, partial and open revolves are explicitly refused when
+new containment is requested. Existing nonzero-angle wetting paths retain
+their accepted representations. Only end disks are omitted from the meridian;
+both axial ends are clipped, including poles, to exclude mirrored cone
+extrapolation. Machine-roundoff-sized on-axis projection residue is handled
+without admitting genuinely offset circles.
+
+Expanded polynomials about a distant origin lose finite precision: a radius
+0.7 circle centred at axial position 1e7 can give squared radius 0.484375
+instead of 0.49. A long-axis norm subtraction likewise gives radial square
+0.15625 instead of 0.16. `ContainPiece` therefore adds an optional polynomial
+origin, default zero for existing aggregate initializers. Exact pieces expand
+around their local midpoint or circle centre; domed ends expand around their
+join. C++ and Evolver text compute explicit projected radial components and
+use the same local polynomial. Fill checks and clipped edge-extremum checks
+respect that origin. No protocol or document format changes.
+
+Vertex clearance alone permits a thin plate to pierce an edge or a facet
+whose vertices all stay clear. Initial feasibility also checks exact
+triangle-to-triangle distances against convex plate fans, including coplanar
+and rounded-edge proximity, and uses the closed pre-contact mesh to detect an
+entirely enclosed plate. Container edge extrema cover the triangular surface
+because each axial cross-section is a convex disk. Invalid or nonfinite
+placements, coefficients, squared edge lengths and closed-mesh centroids are
+refused. Containment supplies gravity support without adding wetting energy.
+
+The SI default plate half-thickness is physically 0.5 mm in every active length
+unit. JSON omission uses the corresponding default string in mm/cm/m, preserving
+explicit nondefault thickness on reload. The dimensionless default is
+`0.02*Units.lengthScale`; `L` in an explicit obstacle thickness is that local
+length-scale context, with conflicting design parameters diagnosed. Missing
+expressions remain errors. Exact obstacle outlines currently require closed
+simple line profiles, matching the polygon representation; curved profiles
+are refused instead of silently sampled.
+
+The Task 7 radius-4 free sphere cannot wet a remote wall merely by changing its
+angle to 30; its wetting regression uses a coincident cylinder. A radius-9.5
+sphere fits the specified tank, so its crossing-refusal fixture retains the
+vane obstacles. D-189's reference geometry and checker-naming handoffs remain
+binding. Until Task 10 supplies the actual obstacle procedures, the generated
+Program uses owned, validated empty procedure stubs with the required solve
+calls; this foundation does not establish the later physics gates.

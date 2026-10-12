@@ -2,12 +2,20 @@
 #include "fluiddesign.h"
 #include "units.h"
 #include "geometry.h"
+#include "obstacle.h"
+#include "containment.h"
+#include <QSet>
 #include "../authoring/programdocument.h"
 namespace Fluid {
 struct GenerateOptions { bool closeWettedFaces = false; };   // closed variant for the self-check only
 struct GeneratedStudy {
     struct Wall { QString label, guard, body, name, area, length, tension, theta, offset, heightMoment, bond; QStringList boundaries; Face face; Vec3 offsetDirection; QVector<QString> normal; bool planar=true; };
     QVector<Wall> reportWalls;
+    // Model coordinates, unique by emitted formula, retaining first feature order.
+    QVector<PlateObstacle> obstacles;
+    QVector<Containment> containers;
+    QVector<Id> obstacleFeatures, containerFeatures; // descriptor provenance, aligned with geometry
+    QSet<Id> freeConstraintIds; // composed declarations used for the physical-constraint budget
     QMap<QString,QString> bodyNames;
     Authoring::ModelDocument model;
     Authoring::ProgramDocument program;

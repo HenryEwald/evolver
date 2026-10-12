@@ -33,7 +33,8 @@ QJsonObject FluidDesign::toJson() const {
                 continue;
             if (f.role == Role::Obstacle) {
                 const QMap<QString, QString> defaults{
-                    {"half_thickness", units.system == "dimensionless" ? "0.02*L" : "0.5"},
+                    {"half_thickness", units.system == "dimensionless" ? "0.02*L"
+                        : units.length == "mm" ? "0.5" : units.length == "cm" ? "0.05" : "0.0005"},
                     {"copies", "1"}, {"copy_axis_point", "0,0,0"}, {"copy_axis_dir", "0,0,1"}};
                 if (defaults.contains(i.key()) && i.value() == defaults.value(i.key()))
                     continue;

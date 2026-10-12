@@ -41,13 +41,16 @@ bool sphereFits(const Containment &tank, double centre, double r)
         if (lo > hi)
             continue;
         const double a = piece.r2.value(2) + 1;
-        const double b = piece.r2.value(1) - 2 * centre;
-        const double c = piece.r2.value(0) - r * r + centre * centre;
+        const double localCentre = centre - piece.polynomialOrigin;
+        const double b = piece.r2.value(1) - 2 * localCentre;
+        const double c = piece.r2.value(0) - r * r + localCentre * localCentre;
+        const double localLow = lo - piece.polynomialOrigin;
+        const double localHigh = hi - piece.polynomialOrigin;
         auto gap = [&](double s) { return (a * s + b) * s + c; };
-        double minimum = std::min(gap(lo), gap(hi));
+        double minimum = std::min(gap(localLow), gap(localHigh));
         if (a > 0) {
             const double critical = -b / (2 * a);
-            if (critical > lo && critical < hi)
+            if (critical > localLow && critical < localHigh)
                 minimum = std::min(minimum, gap(critical));
         }
         if (minimum < -tolerance)
@@ -273,7 +276,7 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         auto dim=[&](const QString &key){const double v=val(f.dims.value(key),true);if(!(v>0))errors.append(f.name+": dimension "+key+" must be positive");return v;};
         const Vec3 o{val(f.origin.x,true),val(f.origin.y,true),val(f.origin.z,true)};
         Vec3 axis{val(f.rotationAxis.x),val(f.rotationAxis.y),val(f.rotationAxis.z)};
-        const double angle=val(f.rotationDegrees)*M_PI/180;
+        const double angle=f.kind==FeatureKind::DomedTank?val(f.rotationDegrees)*(M_PI/180):val(f.rotationDegrees)*M_PI/180;
         if (f.kind == FeatureKind::DomedTank) {
             const double axisLength = std::hypot(axis.x, axis.y, axis.z);
             if (!std::isfinite(axisLength) || !(axisLength > 0))

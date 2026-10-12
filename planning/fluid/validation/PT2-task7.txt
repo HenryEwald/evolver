@@ -1,0 +1,22 @@
+PT2 Task 7 foundation, 2026-10-12
+Independent implementation and source review: PASS; declaration feature-order issue corrected.
+Kit: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui.
+Pinned evolver-gui-unit build: PASS, exit 0.
+Pinned evolver-gui build and final incremental build: PASS, exit 0.
+Affected units: 25 suites, 2021 checks PASS, 0 failed.
+New generator/field/local-budget suites: 51/46/6 checks PASS.
+confinedSplinePhysicsFixtures: 0 checks without fixture-export environment; no physics acceptance claimed.
+SI compatibility: 14/14 templates byte-identical against pre-Task7 generation; only generated author UUIDs normalized.
+Real CLI loads: 11/11 fixtures exit 0, diagnostics 0; shared local memberships, disjoint tanks, mixed wetting, rotated/arc revolves and 21 separate local containers.
+Obstacle solve stubs execute; actual obstacle refinement/check procedures remain Task 10.
+Analytic offset/long-span containment CLI probes: 3/3 PASS, fixed absolute tolerance 1e-12, maximum error 1.11022302462516e-16.
+Native engine and CLI build: PASS, TDM-GCC 10.3, build-native; prior executable locks cleared.
+CLI smoke: PASS, energy 6 -> 4.90465376266204.
+GUI SHA256: c13b87b2473454378cfce03c583f4d7cc0aab0932a4b02ab56ec9e11c7755969.
+git diff --check: PASS.
+First attempts retained in ignored .sdd/tank/task-7: test lookup compile errors, excessive fixture mesh length, transient unit executable link lock; corrected final builds/tests pass.
+D-190: global scope requires every original body; welded vertices/edges/shared facets retain local memberships; 20 globals and 23 total incident fields enforced; parameter-boundary combinations refused.
+Clear starts check vertices, container edge extrema, triangle/plate distance and plate enclosure in the closed starting mesh.
+No src, bridge or protocol changes. Existing untracked reference, plan and task-53 evidence preserved.
+Task 11 tank physics, phase real-window gates/captures, final regression batch and packaging: NOT RUN; later checkpoints apply.
+Task 8 is next. Task 11 requires user approval before Task 12.
