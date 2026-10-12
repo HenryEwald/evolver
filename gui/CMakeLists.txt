@@ -240,6 +240,8 @@ target_sources(evolver-gui PRIVATE fluid/freebody.cpp fluid/freebodyclearance.cp
 target_sources(evolver-gui-unit PRIVATE fluid/freebody.cpp fluid/freebodyclearance.cpp fluid/freebodyintegration.cpp tests/test_freebody.cpp tests/test_freebody_budget.cpp)
 target_sources(evolver-gui PRIVATE fluid/bodymoments.cpp fluid/centroidresults.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/bodymoments.cpp fluid/centroidresults.cpp tests/test_bodymoments.cpp tests/test_containmentmoments.cpp)
+target_sources(evolver-gui PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp tests/test_sweep.cpp tests/test_obstacleunion.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_wallrepresentation.cpp)
 target_sources(evolver-gui PRIVATE fluid/wallrepresentation.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/wallrepresentation.cpp)

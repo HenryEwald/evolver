@@ -11,6 +11,8 @@ struct PhysicalResults {
     QVector<Body> bodies; QVector<Wall> walls; QMap<QString,double> bond;
     QVector<Complement> complements;
     QVector<ObstacleEstimate> obstacleEstimates;
+    int obstacleCrossings = -1;
+    double obstacleDeepest = NAN;
     double capillaryLength=NAN,energy=NAN,energyConstant=NAN,sigma0=NAN,L0=NAN;
     QMap<QString,double> virtualForces;QStringList warnings;QString stability;
 };

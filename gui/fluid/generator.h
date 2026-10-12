@@ -9,6 +9,7 @@
 namespace Fluid {
 struct GenerateOptions { bool closeWettedFaces = false; };   // closed variant for the self-check only
 struct GeneratedStudy {
+    struct BondLoad { QString parameter; double ratio = 0, requested = 0; };
     struct Wall { QString label, guard, body, name, area, length, tension, theta, offset, heightMoment, bond; QStringList boundaries; Face face; Vec3 offsetDirection; QVector<QString> normal; bool planar=true; };
     QVector<Wall> reportWalls;
     // Model coordinates, unique by emitted formula, retaining first feature order.
@@ -26,6 +27,9 @@ struct GeneratedStudy {
     QMap<Id,QString> containerNames;
     QMap<QString,QStringList> bodyMomentQuantities; // ordinal -> x/y/z quantity names
     QMap<QString,QString> bodyMomentUnavailable;
+    QMap<QString,BondLoad> bodyBondLoads; // ordinal -> signed load, frozen before obstacle meshing
+    double requestedBaseBond = 0;
+    QSet<QString> runtimeParameters; // exact declared user parameters, never generated controls
     Authoring::ModelDocument model;
     Authoring::ProgramDocument program;
     Scales scales;

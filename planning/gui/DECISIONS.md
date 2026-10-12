@@ -3724,3 +3724,51 @@ from the container or treated as an engine result.
 Consequences: D-187 is implemented for closed exclusive bodies and exact
 container complements. Open and shared body centroids require further
 mathematics before they can be offered.
+
+## D-192 - Physical crossing groups and safe temporary gravity loads (2026-10-12)
+
+D-183/D-185/D-188 require crossing checks for the physical obstacle region.
+Separate coplanar plate copies can share an edge that is interior to their
+union: two half-squares report zero crossing depth on their shared seam, while
+the full square has positive depth there. Task 10 groups connected coplanar
+copies in a common orthonormal frame, preserving CCW winding after reflections.
+Equal-thickness nonoverlapping convex partitions use D-189's exposed boundary;
+distance constraints remain per copy. Disconnected coplanar regions retain
+their own thickness and crossing thresholds. True interior overlaps and
+touching groups of unequal thickness are explicitly refused until their
+physical boundary has a supported representation. Concatenating overlaps into
+the existing nonoverlapping partition contract is incorrect.
+
+The initial requested load and each body's signed density ratio are recorded
+before obstacle models start at zero Bond. Every load change, including
+temporary pushes and restoration, goes through ten ramp steps. Refinement
+protection must precede splitting an edge; a hook after a refinement cannot
+undo a deep crossing that was split. Global refinement retains its ordinary
+topology and refuses an unsafe pass; selected refinement retains its original
+predicate with crossing protection. Existing solve hooks remain attached to
+their corresponding refinements.
+
+Edge selectors bind the selected edge explicitly before reading its endpoint
+vertices: bare vertex[1] in an edge predicate addresses the global vertex list
+in the legacy interpreter. Adaptive refinement reserves each candidate edge's
+actual facet valence against the hard facet budget. Ramp and restoration final
+steps assign their saved target exactly, avoiding subtraction cancellation.
+Density contrasts subtract finite nonnegative densities before normalization,
+preserving small contrasts between large densities. Push labels name
+acceleration, opposite the settling gravity direction of D-186. Cancellation
+restores saved push control values without additional evolution; normal changes
+and restorations use the full ten-step ramps.
+
+Existing fixed-face gravity corrections are scalar values computed at the
+initial gravity direction (generator.cpp), and Results displays the stored
+constant separately from raw engine energy. Neither zeroing a Bond parameter
+nor rotating a push updates that correction. A zero scalar does not prove the
+correction vanishes for other directions. New obstacle ramp and sweep studies
+therefore refuse nonempty fixed-face gravity correction metadata, including
+zero-valued entries, until an exact runtime correction exists. Ordinary models
+without these new procedures retain their existing behavior; contact models
+without fixed-face corrections remain eligible.
+
+Consequences: crossing checks operate on the physical coplanar region, each
+copy retains its actual thickness, and temporary loads cannot silently publish
+an obsolete fixed-face correction. No engine or protocol change is needed.

@@ -1441,6 +1441,17 @@ Missing or stale member values leave the corresponding result unavailable.
 Obstacle volume is ignored, with a labelled flat-plate estimate in active units;
 overlap and rounded-edge corrections are excluded. These rows follow into CSV.
 
+Obstacle studies generate adaptive refinement and crossing-check procedures
+(D-192). Deep crossing parents are protected before refinement, and the facet
+budget limits added triangles. Update report shows the crossing count and
+deepest penetration; a positive count is an error and is retained in CSV.
+Configured sweeps generate `fluid_sweep`, callable through the console or
+Program. It changes fill or a declared runtime parameter gradually, reports
+phase centroids, and restores saved gravity loads after each push. Push labels
+name acceleration directions. Connected coplanar obstacles with unequal
+thickness, overlapping interiors, and runtime fixed-face gravity corrections
+are refused. The Sweep dialog and plots are planned in later propellant tasks.
+
 Mark a wall's Variable wall offset in Properties, then Generate and Apply to
 enable Results > Virtual work. It moves the wall by +/-1e-4 model units,
 recalculates and restores; vertices are re-projected. Fixed-volume pressure

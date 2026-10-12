@@ -1,4 +1,5 @@
 #include "generator.h"
+#include "sweep.h"
 #include "geometry.h"
 #include "mesher.h"
 #include "evaluator.h"
@@ -152,8 +153,30 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     const double initialBond=bodyBond(complete?*complete:d,rho,rhoA,gravity,out.scales,value,out.errors);
     if(!out.errors.isEmpty())return out;
     const QString fluidName=name(fluid->name)+suffix,tension=identifier("tension_"+fluidName),bondName=identifier("bond_"+fluidName);
+    const auto &loadDesign=complete?*complete:d;
+    const bool loadProgram=!loadDesign.sweep.body.isEmpty()||std::any_of(loadDesign.features.cbegin(),loadDesign.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Obstacle;});
+    if(loadProgram) {
+        double reference=0;
+        for(const auto &f:loadDesign.fluids) {
+            const double density=toSI(Quantity::Density,loadDesign.units.density,value(f.density));
+            if(!std::isfinite(density)||density<0)out.errors.append("load ramp reference densities must be finite and nonnegative");
+            reference=std::max(reference,density);
+        }
+        if(!(reference>0)||!std::isfinite(reference))out.errors.append("load ramp reference density must be finite and positive");
+        if(!out.errors.isEmpty())return out;
+        const long double base=loadDesign.units.system=="dimensionless"&&!loadDesign.gravity.bond.isEmpty()?value(loadDesign.gravity.bond):
+            static_cast<long double>(reference)*gravity*out.scales.L0*out.scales.L0/out.scales.sigma0;
+        out.requestedBaseBond=loadDesign.gravity.enabled?double(base):0;
+        // Finite nonnegative densities cannot overflow when subtracted.
+        // Subtract first to retain a small contrast between large densities.
+        const double ratio=(rho-rhoA)/reference;
+        if(!std::isfinite(out.requestedBaseBond)||!std::isfinite(initialBond)||!std::isfinite(ratio)) {
+            out.errors.append("load ramp Bond values and density ratios must be finite");return out;
+        }
+        out.bodyBondLoads["1"]={bondName,ratio,initialBond};
+    }
     auto parameter=[&](QString n,QString v){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=v;out.model.parameters.append(p);};
-    for(const auto &p:d.parameters)if(p.runtime)parameter(p.name,num(value(p.expression)));
+    for(const auto &p:d.parameters)if(p.runtime){parameter(p.name,num(value(p.expression)));out.runtimeParameters.insert(p.name);}
     parameter(tension,num(sigma/out.scales.sigma0));parameter(bondName,num(initialBond));
     parameter("gx",num(g.x));parameter("gy",num(g.y));parameter("gz",num(g.z));
     double size=std::cbrt(liquid->volume);const double tolerance=1e-9*size;QVector<Contact> contacts;
@@ -776,6 +799,8 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int bi=0;bi<fluids.size();++bi){auto one=d;one.features.removeIf([&](const Feature &f){return (f.role==Role::Liquid||f.role==Role::Gas)&&f.id!=fluids[bi].feature&&!fluids[bi].joined.contains(f.id);});
         for(auto &f:one.features)if(f.id==fluids[bi].feature)f.meshLength=num(fromSI(Quantity::Length,d.units.length,meshLength));
         auto s=generateOne(one,options,&out.scales,&cache,"_"+QString::number(bi+1),true,&d,&evaluated);out.errors+=s.errors;out.warnings+=s.warnings;if(!s.errors.isEmpty())return out;
+        if(s.bodyBondLoads.contains("1")){out.bodyBondLoads[QString::number(bi+1)]=s.bodyBondLoads.value("1");out.requestedBaseBond=s.requestedBaseBond;}
+        out.runtimeParameters.unite(s.runtimeParameters);
         supported[bi]=!s.wallConstraintName.isEmpty()||!s.model.boundaries.isEmpty()||!s.containers.isEmpty();
         if(bi==0)out.model.settings=s.model.settings;
         out.model.settings.metricView.interpBdryParam |= s.model.settings.metricView.interpBdryParam;
@@ -924,6 +949,7 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
     canonicalFreeBodyGeometry(s,d);
     addBodyMoments(s);
     obstacleSolveHooks(s);
+    integrateSweepProcedures(s,d);
     s.warnings += experimental;
     if(s.errors.isEmpty()) {
         // Reports use one numeric wall identity across the engine's separate
@@ -937,8 +963,27 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
             if (!wall.boundaries.isEmpty())
                 wall.label = QString::number(nextLabel++);
         }
-        const auto imported=Authoring::importProgramText(reportProcedureText(s).toUtf8());
-        if(imported.valid){s.program.variables+=imported.program.variables;s.program.statements+=imported.program.statements;}
+        auto imported=Authoring::importProgramText(reportProcedureText(s).toUtf8());
+        if(imported.valid) {
+            // The report is imported separately from the generated obstacle
+            // procedures. Bind its calls to the existing Program identities.
+            std::function<void(Authoring::Statement &)> bindCalls = [&](auto &statement) {
+                if (statement.kind == Authoring::Statement::Kind::Call && !statement.callee.isEmpty()) {
+                    const auto callable = s.program.variableNamed(statement.callee);
+                    if (callable && callable->role == "procedure") {
+                        statement.variable = callable->authorId;
+                        statement.callee.clear();
+                    }
+                }
+                for (auto list : {&statement.body, &statement.elseBody, &statement.init, &statement.step})
+                    for (auto &child : *list)
+                        bindCalls(child);
+            };
+            for (auto &statement : imported.program.statements)
+                bindCalls(statement);
+            s.program.variables+=imported.program.variables;
+            s.program.statements+=imported.program.statements;
+        }
         else for(const auto &diagnostic:imported.diagnostics)s.errors.append("fluid report import: "+diagnostic.message);
     }
     return s;

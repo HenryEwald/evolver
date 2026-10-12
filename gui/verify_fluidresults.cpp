@@ -8,6 +8,7 @@
 #include "fluid/oracles.h"
 #include "fluid/vecmath.h"
 #include "fluid/tankvolume.h"
+#include "fluid/sweep.h"
 #include "tests/fluidfixture.h"
 #include "verify_sync.h"
 #include <QCheckBox>
@@ -199,12 +200,24 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     bubble.fluid=tankBox.fluids[1].id;
     bubble.origin={"2","3","4"};
     bubble.dims={{"width","1"},{"depth","0.6"},{"height","0.8"}};
-    tankBox.features={tank,bubble};
+    Feature obstacle;
+    obstacle.id=Authoring::newAuthorId();
+    obstacle.name="Report plate";
+    obstacle.kind=FeatureKind::Plate;
+    obstacle.role=Role::Obstacle;
+    obstacle.origin.z="8";
+    obstacle.dims={{"width","0.4"},{"depth","0.4"},{"half_thickness","0.02"}};
+    tankBox.features={tank,bubble,obstacle};
     tankBox.angles={{bubble.fluid,tank.id,"0"}};
+    tankBox.sweep.body=bubble.id;
+    tankBox.sweep.from=tankBox.sweep.to="0.9999";
+    tankBox.sweep.step="0.00001";
+    tankBox.sweep.maxIterations=10;
     if(load(tankBox,"tank-box",false)) {
         const auto moments=shell.generatedStudy->bodyMomentQuantities.value("1");
         check(moments.size()==3,"closed tank body publishes three info-only moment quantities");
         const auto physical=report("tank-box");
+        check(physical.obstacleCrossings==0,"explicit production report checks obstacles with zero crossings");
         const Vec3 expected{2,3,4.4};
         auto point=[&](Vec3 actual,Vec3 reference,const QString &name) {
             log<<name<<" measured "<<QString::number(actual.x,'g',17)<<","<<QString::number(actual.y,'g',17)<<","<<QString::number(actual.z,'g',17)
@@ -267,6 +280,38 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         const auto currentRevision=engine->stateRevision;
         QTest::qWait(250);
         check(engine->stateRevision==currentRevision,"centroid table refresh sends no hidden numerical command");
+        const auto sweepStart=engine->stdoutBytes.size();
+        check(shell.dispatch("fluid_sweep()","PT10 generated Program sweep")&&settle()
+            &&verifyOutputBarrier(*engine),"generated sweep completes through shared dispatcher");
+        const auto sweepRows=parseSweep(QString::fromUtf8(engine->stdoutBytes.mid(sweepStart)));
+        check(sweepRows.size()==1&&sweepRows[0].start=="none"&&sweepRows[0].crossings==0,
+            "real engine publishes one valid fourteen-field sweep row without crossings");
+        const auto swept=report("tank-box-swept");
+        if(sweepRows.size()==1) {
+            const double length=shell.generatedStudy->scales.L0;
+            const auto gas=sweepRows[0].gasCentroid*length;
+            const auto liquid=sweepRows[0].liquidCentroid*length;
+            // Ten significant digits are intentionally printed in sweep rows.
+            check(norm(gas-swept.bodies.value(0).centroid)<=1e-8*length
+                &&norm(liquid-swept.complements.value(0).centroid)<=1e-8*length,
+                "printed sweep centroids agree with current explicit report within serialization precision");
+        }
+        const double length=shell.generatedStudy->scales.L0;
+        const QString below=QString::number(7.9/length,'g',17);
+        const QString above=QString::number(8.1/length,'g',17);
+        const QString crossingFixture="{\n local probehigh;\n"
+            " probehigh:=max(edge probefind,(probefind.vertex[1].z+probefind.vertex[2].z)/2);\n"
+            " foreach edge probeedge where (probeedge.vertex[1].z+probeedge.vertex[2].z)/2 >= probehigh-1e-12 do {\n"
+            "  probeedge.vertex[1].x:=0;\n  probeedge.vertex[1].y:=0;\n  probeedge.vertex[1].z:="+below+";\n"
+            "  probeedge.vertex[2].x:=0;\n  probeedge.vertex[2].y:=0;\n  probeedge.vertex[2].z:="+above+";\n"
+            "  break;\n };\n}";
+        check(shell.dispatch(crossingFixture,"PT10 forced edge crossing fixture")&&settle(),
+            "explicit validation edit creates a crossing parent without splitting it");
+        const auto crossed=report("tank-box-crossed");
+        check(crossed.obstacleCrossings>0&&crossed.warnings.join(' ').contains("Error: obstacle crossings"),
+            "production Results reports a positive crossing count as an error");
+        check(read("tank-box-crossed.csv").contains("Error: obstacle crossings"),
+            "production CSV retains the obstacle crossing error");
     }
     save("console.txt",shell.transcript->toPlainText().toUtf8());save("events.jsonl",engine->records.join("\n").toUtf8());save("engine-stdout.txt",engine->stdoutBytes);save("engine-stderr.txt",engine->stderrBytes);shell.viewport->grabFramebuffer().save(out.filePath("results.png"));log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

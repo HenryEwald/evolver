@@ -459,6 +459,15 @@ for gas bubbles this is labelled "Liquid in &lt;container&gt;". Each container
 subtracts only the bodies inside it. Missing or stale values leave the affected
 result unavailable. Obstacle volume is ignored; the table and CSV disclose a
 flat-plate estimate that excludes overlap and rounded-edge corrections.</p>
+<p>Obstacle reports include the crossing count and deepest penetration. A
+positive count is an error, also included in CSV. Generated obstacle procedures
+protect crossing edges before refinement and enforce a facet budget. Configured
+sweeps generate <code>fluid_sweep</code>, callable from the console or Program;
+they change fill or a declared runtime parameter gradually and report phase
+centroids. Push labels name acceleration directions, and each push restores
+the saved gravity controls. Overlapping coplanar interiors, touching plates
+with unequal thickness, and fixed-face gravity corrections during ramps are
+currently refused. Sweep controls and plots follow in later propellant tasks.</p>
 <p>To use Virtual work, enable Variable wall offset in Properties, Generate and
 Apply again. The action moves the wall by +/-1e-4 model units, recalculates and
 restores; vertices are re-projected. It subtracts pressure work for fixed body

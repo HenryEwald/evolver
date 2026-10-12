@@ -1,0 +1,20 @@
+PT2 Task 10 generated obstacle procedures and sweeps, 2026-10-12
+Subagent implementation and independent source review; root fixed review findings and real-CLI failures. D-192 records scope and numerical decisions.
+Pinned Qt 6.8.3 / MinGW-w64 GCC 13.1.0 evolver-gui-unit and evolver-gui builds: PASS, exit 0. Native CLI/engine unchanged.
+Final targeted units: 14 suites, 533 checks PASS, 0 failed (includes evidence-export checks).
+SI compatibility: all 14 frozen template byte counts, hashes and full bytes retained after the existing exact PT9 informational exclusions; 85 checks PASS. Original fixtures unchanged.
+Program source imports and emits typed functions/procedures, preserves callable identities and all composed refinement hooks. Selector predicates explicitly bind the selected edge before reading endpoints.
+Real CLI fixtures: procedures, sweep, multiple-push, exact-endpoints, facet-budget and physical-union PASS; all six exits 0.
+Per-copy thickness classification: 0,1,0,1. Deep crossing parent split count 0; shallow parent split count 1.
+Distance/depth probes: .050000000000000044 / .20000000000000001; lazy guards -1e30. Seven physical-union probes maximum absolute error 5.551115123125783e-17, fixed tolerance 1e-12.
+Generated sweep: one valid fourteen-field row; multiple-body/push fixture: two rows; finite centroids and energy, zero crossings, actual relax count 20.
+Positive-x acceleration witness: gas centroid x changes -0.400000004 -> -0.3999964577; saved controls restore exactly to loads (-.001,.004), gravity (0,1,0).
+Ramp/restoration cancellation witness: exact final loads .125,.125,-.125 with interpolation starts 1e30; no endpoint cancellation error.
+Hard facet budget: 432 initial facets, 432 final facets, budget 433; one expected limit warning, no overshoot. No unexpected runtime diagnostics in final fixtures.
+Desktop routes (real OpenGL/native engine, off desktop): fluid-results 163/163, fluid-core 102/102, fluid-walls 159/159, total 424/424 PASS; every exit 0, no retries. Final linked binary feature rerun fluid-results 163/163 PASS.
+Production feature check applies generated obstacle study, dispatches fluid_sweep through shared router, compares centroids with explicit current report, then creates a crossing parent and verifies Results/CSV error.
+Current native CLI smoke PASS: energy 6 -> 4.90465376266204, identical to PT9.
+Failed attempts retained under ignored .sdd/tank/task-10: untyped dynamic evolve count, imported-global initialization, separately imported callable binding, bare endpoint selector, advisory conditional evaluation, overlapping old test copies, UUID-only roundtrip mismatch, test fixture empty indexing. Corrected checks pass without changing numerical tolerances.
+Final GUI link first failed because the owned real-window route held evolver-gui.exe; route completed normally and the subsequent build passed. PowerShell python alias unavailable; installed py launcher ran all CLI fixtures.
+Compact desktop checks: planning/gui/validation/pt2-task10/. Raw outputs/captures remain under build-21-gui/pt2-task10*-routes and .sdd/tank/task-10.
+README and user guide updated. git diff --check PASS. No src, engine bridge or protocol changes; packaging/full matrix deferred to Task 17 by the plan. Tank physics acceptance is NOT RUN until Task 11.

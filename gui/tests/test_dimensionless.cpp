@@ -57,7 +57,9 @@ QByteArray normalized(QByteArray bytes)
 {
     if (bytes.startsWith("// evolver-fluid-design"))
         bytes.remove(0, bytes.indexOf('\n') + 1);
-    return QString::fromUtf8(bytes).replace(QRegularExpression("@author [0-9a-f-]{36}"), "@author").toUtf8();
+    return QString::fromUtf8(bytes)
+        .replace(QRegularExpression("@author [0-9a-f-]{36}"), "@author")
+        .replace(QRegularExpression("(@author init )[0-9a-f-]{36}( step )[0-9a-f-]{36}"), "\\1UUID\\2UUID").toUtf8();
 }
 // Retain the frozen pre-Task8 baseline. PT9 intentionally adds only info-only
 // moments and their explicit report reads; remove those exact owned additions
@@ -231,15 +233,15 @@ UNIT_SUITE(fluidDimensionless)
     plate.name = "Obstacle";
     plate.kind = FeatureKind::Plate;
     plate.role = Role::Obstacle;
-    plate.origin = {"0.7", "0", "0.7"};
+    plate.origin = {"0.9", "0", "0.7"};
     plate.dims = {{"width", "0.2"}, {"depth", "0.2"}, {"copies", "2"}, {"copy_axis_point", "0.7,0,0"}, {"copy_axis_dir", "0,0,1"}};
     obstacle.features.append(plate);
     const auto obstacles = generate(obstacle);
     u.check(obstacles.errors.isEmpty() && obstacles.obstacles.size() == 2, "dimensionless obstacle copies generate: " + obstacles.errors.join(';'));
     if (!obstacles.obstacles.isEmpty()) {
         u.near(obstacles.obstacles[0].halfThickness, 0.02, 1e-15, "implicit .02 L0 thickness normalizes to .02");
-        u.near(obstacles.obstacles[0].origin.x, 0.35, 1e-15, "copy axis and origin use pure lengths divided by L0");
-        u.near(obstacles.obstacles[1].origin.x, 0.35, 1e-15, "copy rotation preserves offset physical axis");
+        u.near(obstacles.obstacles[0].origin.x, 0.45, 1e-15, "copy axis and origin use pure lengths divided by L0");
+        u.near(obstacles.obstacles[1].origin.x, 0.25, 1e-15, "copy rotation preserves offset physical axis");
     }
     QString why;
     const auto loaded = FluidDesign::fromJson(obstacle.toJson(), &why);

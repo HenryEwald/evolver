@@ -1,0 +1,4 @@
+fluid-results PASS 163/163 41s exit=0
+fluid-core PASS 102/102 123s exit=0
+fluid-walls PASS 159/159 350s exit=0
+TOTAL 3 routes, 0 FAIL, 513s, parallel 1, evidence build-21-gui/pt2-task10-routes (not committed)

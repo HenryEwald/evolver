@@ -89,7 +89,13 @@ Task 8 (dimensionless scales and Bond input) is also implemented and independent
 reviewed ([Task 8 evidence](../fluid/validation/PT2-task8.txt)). Task 9
 (centroids and container complements) is implemented and independently reviewed
 ([Task 9 evidence](../fluid/validation/PT2-task9.txt)); four affected desktop
-routes pass 596/596 checks. Task 10 (obstacle procedures and sweeps) is next.
+routes pass 596/596 checks. Task 10 (obstacle procedures and sweeps) is
+implemented ([Task 10 evidence](../fluid/validation/PT2-task10.txt)): 14 targeted
+unit suites pass 533 checks, six CLI fixtures pass, and three affected desktop
+routes pass 424 checks. Final feature route passes 163/163 after the last source
+fixes. D-192 records physical crossing groups, refinement protection, signed
+ramps and acceleration-labelled pushes. Task 11 (matched tank physics gates)
+is next; it must stop for the user's PT2 approval before Task 12.
 D-190 records exact containment families, scoped constraints and clear starts;
 D-191 records closed signed moments, current report volumes and explicit
 container membership. Shared and open body centroids remain unavailable.

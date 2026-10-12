@@ -7,6 +7,10 @@
 namespace Fluid {
 namespace {
 double number(const QJsonValue &v){bool ok=false;double n=v.toString().toDouble(&ok);return ok&&std::isfinite(n)?n:NAN;}
+QString crossingError(int count)
+{
+    return "Error: obstacle crossings " + QString::number(count) + "; refine or reduce step.";
+}
 bool inside(Vec3 p,const Face &face) {
     const auto f=frame(face.surface.point,face.surface.axis);const auto y=p-f.origin;
     const double x=dot(y,f.eu),v=dot(y,f.ev);bool contained=false;
@@ -23,6 +27,10 @@ bool inside(Vec3 p,const Face &face) {
 PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,const ReportResult &report) {
     PhysicalResults out;const double L=s.scales.L0,S=s.scales.sigma0;out.sigma0=S;out.L0=L;
     out.energy=number(state["total_energy"])*S*L*L;out.energyConstant=s.energyConstant*S*L*L;out.warnings=report.errors;
+    out.obstacleCrossings = report.obstacleCrossings;
+    out.obstacleDeepest = report.obstacleDeepest * L;
+    if (out.obstacleCrossings > 0)
+        out.warnings.append(crossingError(out.obstacleCrossings));
     QMap<QString,double> parameters,quantities,pressures;
     for(auto p:state["parameters"].toArray()){auto o=p.toObject();parameters[o["name"].toString()]=number(o["value"]);}
     for(auto p:state["quantities"].toArray()){auto o=p.toObject();quantities[o["name"].toString()]=number(o["value"]);}
@@ -71,6 +79,12 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     };
     for(const auto &b:r.bodies){converted(b.name+" volume",b.volume,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" target",b.target,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" pressure",b.pressure,Quantity::Pressure,u.pressure);converted(b.name+" height up",b.height,Quantity::Length,u.length);}
     for(const auto &b:r.bodies)centroid("Centroid "+b.name,b.centroid);
+    if (r.obstacleCrossings >= 0) {
+        add("Obstacle crossings", r.obstacleCrossings, "1");
+        converted("Deepest obstacle crossing", r.obstacleDeepest, Quantity::Length, u.length);
+        if (r.obstacleCrossings > 0)
+            rows.append({"Obstacle check", crossingError(r.obstacleCrossings), ""});
+    }
     for(const auto &c:r.complements) {
         converted(c.phase+" in "+c.container+" volume",c.volume,Quantity::Volume,u.length);rows.last().unit+="^3";
         centroid(c.phase+" in "+c.container+" centroid",c.centroid);

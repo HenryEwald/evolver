@@ -46,6 +46,8 @@ QString reportProcedureText(const GeneratedStudy &s) {
             moments.insert(quantity);
             text+=" printf \"fluid_report quantity "+quantity+" %.17g\\n\","+quantity+".value;\n";
         }
+    if (!s.obstacles.isEmpty())
+        text += " fluid_obstacle_check();\n";
     return text+"}\n";
 }
 ReportResult parseReport(const QString &text) {
@@ -69,6 +71,16 @@ ReportResult parseReport(const QString &text) {
             ContactVertex v;v.wall=id(2);v.body=id(4);v.point={value(5),value(6),value(7)};if(ok)out.vertices.append(v);
         } else if(t.size()==5&&t[1]=="guard"&&t[3]=="count") {
             const auto k=id(2);double count=value(4);ok&=count>=0&&count==std::floor(count);if(ok)out.guards[k]=int(count);
+        } else if (t.size() == 5 && t[1] == "obstacle_crossings" && t[3] == "deepest") {
+            bool countOk = false;
+            const int count = t[2].toInt(&countOk);
+            const double deepest = value(4);
+            ok &= countOk && count >= 0 && deepest >= 0 && !seen.contains("obstacle_crossings");
+            seen.insert("obstacle_crossings");
+            if (ok) {
+                out.obstacleCrossings = count;
+                out.obstacleDeepest = deepest;
+            }
         } else if(t.size()==4&&t[1]=="quantity"&&QRegularExpression("^[A-Za-z_][A-Za-z_0-9]*$").match(t[2]).hasMatch()) {
             const auto v=value(3);if(ok)out.quantities[t[2]]=v;
         } else ok=false;
