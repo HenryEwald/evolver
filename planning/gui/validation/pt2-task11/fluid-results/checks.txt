@@ -1,0 +1,189 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real OpenGL context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+PASS sessile design saved
+PASS designStudy_generate production control enabled
+PASS sessile generated:
+PASS designStudy_apply production control enabled
+PASS sessile Apply real engine
+PASS sessile provenance matches
+PASS designStudy_solve production control enabled
+PASS sessile solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS sessile report boundary
+PASS sessile parsed production report: Explicit report
+PASS sessile export production CSV
+contact angle mean 59.434383669739034 target 60 tolerance 2 degrees
+PASS sessile contact angle within 2 degrees
+sessile wetted area within 1 percent measured 3.1298003142952792e-06 expected 3.1256382472068282e-06 relative 0.0013315895056538898 tolerance 0.01
+PASS sessile wetted area within 1 percent
+PASS independent real engine identical solve
+PASS independent typed report
+independent engine energy measured 1.8950513898879934e-07 expected 1.8950513898879934e-07 relative 0 tolerance 1e-12
+PASS independent engine energy
+independent engine contact angle measured 59.434383669739034 expected 59.434383669739034 relative 0 tolerance 1e-12
+PASS independent engine contact angle
+PASS fresh CLI starts
+PASS fresh CLI identical solve finishes
+PASS fresh CLI energy reading
+fresh CLI energy measured 1.8950513898879934e-07 expected 1.8950513898879932e-07 relative 1.3967842636321002e-16 tolerance 1e-12
+PASS fresh CLI energy
+PASS fresh CLI report parses
+fresh CLI contact angle measured 59.434383669739034 expected 59.434383669739034 relative 0 tolerance 1e-12
+PASS fresh CLI contact angle
+PASS every physical result displayed
+PASS CSV contains every displayed value and unit
+PASS threaded constrained Hessian refused explicitly
+PASS threaded stability refusal explains startup configuration
+PASS Results refresh sends no command
+PASS explicit running engine for refusal check
+PASS stability refused while engine running
+PASS running stability capability explanation
+PASS explicit Stop returns to ready boundary
+PASS explicit new revision
+PASS report cleared on next revision
+PASS pendant previous session closed
+PASS pendant fresh real session ready
+PASS pendant design saved
+PASS designStudy_generate production control enabled
+PASS pendant generated:
+PASS designStudy_apply production control enabled
+PASS pendant Apply real engine
+PASS pendant provenance matches
+PASS pendant explicit conjugate-gradient action
+PASS designStudy_solve production control enabled
+PASS pendant solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS pendant report boundary
+PASS pendant parsed production report: Explicit report
+PASS pendant export production CSV
+pendant normal force weight component within 1 percent measured 9.9954702360002188e-05 expected 9.9700599999996028e-05 relative 0.0025486542709489261 tolerance 0.01
+PASS pendant normal force weight component within 1 percent
+PASS inclined rim fixture computed from the generated wall frame
+PASS inclined previous session closed
+PASS inclined fresh real session ready
+PASS inclined design saved
+PASS designStudy_generate production control enabled
+PASS inclined generated:
+inclined fixture: a circular rim constraint supplies tangential support (D-163), with no normal component; wall measures remain attached
+PASS inclined rim constraint is in the design's datafile text
+PASS designStudy_apply production control enabled
+PASS inclined Apply real engine
+PASS inclined provenance matches
+PASS inclined rim constraint and attachment in the applied datafile
+PASS inclined startup stdout reaches acknowledged boundary
+inclined rim attached in the engine: inclined_rim vertices 25 edges 25
+PASS inclined rim attached to every contact vertex and edge in the real engine
+PASS inclined explicit conjugate-gradient action
+PASS designStudy_solve production control enabled
+PASS inclined solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS inclined report boundary
+PASS inclined parsed production report: Explicit report
+PASS inclined export production CSV
+inclined normal force weight component within 1 percent measured 9.2875436456813624e-05 expected 9.3687918107927492e-05 relative 0.0086722137445502633 tolerance 0.01
+PASS inclined normal force weight component within 1 percent
+PASS bridge previous session closed
+PASS bridge fresh real session ready
+PASS bridge design saved
+PASS designStudy_generate production control enabled
+PASS bridge generated:
+PASS designStudy_apply production control enabled
+PASS bridge Apply real engine
+PASS bridge provenance matches
+PASS designStudy_solve production control enabled
+PASS bridge solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS bridge report boundary
+PASS bridge parsed production report: Explicit report
+PASS bridge export production CSV
+Bottom / Bridge bridge force within 1 percent measured -0.00022849682996017623 expected -0.00022855086554865746 relative 0.00023642696933792197 tolerance 0.01
+PASS Bottom / Bridge bridge force within 1 percent
+Top / Bridge bridge force within 1 percent measured -0.00022849682996017653 expected -0.00022855086554865746 relative 0.00023642696933661741 tolerance 0.01
+PASS Top / Bridge bridge force within 1 percent
+PASS fluidResultsVirtualWork production control enabled
+PASS production virtual work finishes
+bridge virtual work within 2 percent measured -0.00022849427997787239 expected -0.00022849682996017653 relative 1.1159814797372276e-05 tolerance 0.02
+PASS bridge virtual work within 2 percent
+PASS virtual work restores offset
+PASS fluidResultsStability production control enabled
+PASS production stable check finishes
+PASS bridge 0.8 pi r Stable
+0.8 pi r Stable: no negative eigenvalues; Ritz: 1.2905804236081932e-07, 1.2905804237426342e-07, 0.0012582065748379233, 0.003492004188729937, 0.003492004188729957
+PASS CSV includes virtual work and stability with units
+PASS unstable previous session closed
+PASS unstable fresh real session ready
+PASS unstable design saved
+PASS designStudy_generate production control enabled
+PASS unstable generated:
+PASS designStudy_apply production control enabled
+PASS unstable Apply real engine
+PASS unstable provenance matches
+PASS unstable cylinder saddle pressures set by explicit iteration
+PASS fluidResultsUpdate production control enabled
+PASS unstable report boundary
+PASS unstable parsed production report: Explicit report
+PASS unstable export production CSV
+PASS fluidResultsStability production control enabled
+PASS production unstable check finishes
+PASS bridge 1.2 pi r Unstable with negative eigenvalue
+1.2 pi r Unstable: 1 negative eigenvalue(s); Ritz: 0.0008848794961228831, 0.00088487949612291021, 0.02827617863407764, -0.012470286237205128, 0.028276178634077109
+PASS tank-box previous session closed
+PASS tank-box fresh real session ready
+PASS tank-box design saved
+PASS designStudy_generate production control enabled
+PASS tank-box generated:
+PASS designStudy_apply production control enabled
+PASS tank-box Apply real engine
+PASS tank-box provenance matches
+PASS closed tank body publishes three info-only moment quantities
+PASS fluidResultsUpdate production control enabled
+PASS tank-box report boundary
+PASS tank-box parsed production report: Explicit report
+PASS tank-box export production CSV
+PASS explicit production report checks obstacles with zero crossings
+closed translated box current volume measured 0.48000000000000104 expected 0.47999999999999998 relative 2.1973164029039558e-15 tolerance 1e-12
+PASS closed translated box current volume
+closed translated box known centroid measured 1.9999999999999936,2.9999999999999889,4.3999999999999879 expected 2,3,4.4000000000000004 absolute tolerance 1e-10 m
+PASS closed translated box known centroid
+PASS tank liquid complement available
+tank complement exact volume measured 5863.8262867009471 expected 5863.8262867009471 relative 0 tolerance 1e-12
+PASS tank complement exact volume
+tank complement exact moment subtraction measured -0.00016371562748665694,-0.00024557344122998529,-0.00036017438047064544 expected -0.0001637156274866571,-0.00024557344122998567,-0.00036017438047064565 absolute tolerance 1e-10 m
+PASS tank complement exact moment subtraction
+PASS production centroid/complement table and CSV agree
+PASS independent engine current moment report
+PASS independent engine moment/volume report parses
+independent engine unchanged moment-only energy measured 0.27353999999999984 expected 0.27353999999999984 relative 0 tolerance 1e-12
+PASS independent engine unchanged moment-only energy
+independent engine centroid measured 1.9999999999999936,2.9999999999999889,4.3999999999999879 expected 2,3,4.4000000000000004 absolute tolerance 1e-10 m
+PASS independent engine centroid
+PASS independent moment engine closes
+PASS fresh moment CLI starts
+PASS fresh moment CLI completes
+PASS fresh moment CLI has no identifier or syntax diagnostics
+PASS fresh CLI moment/volume report parses
+fresh CLI known centroid measured 1.9999999999999936,2.9999999999999889,4.3999999999999879 expected 2,3,4.4000000000000004 absolute tolerance 1e-10 m
+PASS fresh CLI known centroid
+fresh CLI liquid complement centroid measured -0.00016371562748665694,-0.00024557344122998529,-0.00036017438047064544 expected -0.00016371562748665694,-0.00024557344122998529,-0.00036017438047064544 absolute tolerance 1e-10 m
+PASS fresh CLI liquid complement centroid
+PASS fresh CLI moment fixture energy parses
+fresh CLI moment-only energy replay measured 0.27353999999999984 expected 0.27353999999999984 relative 0 tolerance 1e-12
+PASS fresh CLI moment-only energy replay
+PASS centroid table refresh sends no hidden numerical command
+PASS generated sweep completes through shared dispatcher
+PASS real engine publishes one valid fourteen-field sweep row without crossings
+PASS fluidResultsUpdate production control enabled
+PASS tank-box-swept report boundary
+PASS tank-box-swept parsed production report: Explicit report
+PASS tank-box-swept export production CSV
+PASS printed sweep centroids agree with current explicit report within serialization precision
+PASS explicit validation edit creates a crossing parent without splitting it
+PASS fluidResultsUpdate production control enabled
+PASS tank-box-crossed report boundary
+PASS tank-box-crossed parsed production report: Explicit report
+PASS tank-box-crossed export production CSV
+PASS production Results reports a positive crossing count as an error
+PASS production CSV retains the obstacle crossing error
+RESULT PASS

@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-12 (condensed in the repository cleanup)
+Updated: 2026-10-13 (P11 physics gate resumed)
 
 ## Current state
 
@@ -95,12 +95,20 @@ unit suites pass 533 checks, six CLI fixtures pass, and three affected desktop
 routes pass 424 checks. Final feature route passes 163/163 after the last source
 fixes. D-192 records physical crossing groups, refinement protection, signed
 ramps and acceleration-labelled pushes. Task 11 (matched tank physics gates)
-is next; it must stop for the user's PT2 approval before Task 12.
+has an implemented gate harness and remains open: the zero-g sphere and Bo5
+containment/sign gates pass, but paired tank runs time out or fail the unchanged containment,
+reference energy and centroid bounds. D-193 records the matched cube seed,
+exact disconnected vane profiles and physical union constraints. Gate parsing
+checks completed rows even when later rows are missing. [PT2 evidence](../fluid/validation/PT2.txt)
+and the [P11 handoff](../fluid/validation/PT2-task11-handoff.md) preserve the
+numbers and next diagnostic work. No PT2 physics acceptance or checkpoint
+approval is claimed. Task 12 remains unstarted; the plan requires the user's
+PT2 approval before that task.
 D-190 records exact containment families, scoped constraints and clear starts;
 D-191 records closed signed moments, current report volumes and explicit
 container membership. Shared and open body centroids remain unavailable.
-D-189 requires reference-vane geometry reconciliation before the PT2
-physics gate; tank physics and the new controls are not yet accepted.
+D-193 reconciles the reference-vane geometry required by D-189; tank physics
+and the new controls are not yet accepted.
 
 1. Review the D-179 additions (evidence and captures above).
 2. Run the final R7 branch check on the resulting binary, including the full

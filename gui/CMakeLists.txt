@@ -242,6 +242,8 @@ target_sources(evolver-gui PRIVATE fluid/bodymoments.cpp fluid/centroidresults.c
 target_sources(evolver-gui-unit PRIVATE fluid/bodymoments.cpp fluid/centroidresults.cpp tests/test_bodymoments.cpp tests/test_containmentmoments.cpp)
 target_sources(evolver-gui PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp tests/test_sweep.cpp tests/test_obstacleunion.cpp)
+target_sources(evolver-gui PRIVATE fluid/seedmesh.cpp fluid/obstacleprofiles.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/seedmesh.cpp fluid/obstacleprofiles.cpp tests/test_seedmesh.cpp tests/test_tankphysics.cpp tests/test_tankphysicsgate.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_wallrepresentation.cpp)
 target_sources(evolver-gui PRIVATE fluid/wallrepresentation.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/wallrepresentation.cpp)

@@ -1,0 +1,102 @@
+PT2 / Task 11 physics gates, resumed 2026-10-13
+
+Result: FAIL. Gate harness implemented and independently reviewed;
+Task 11 remains open. No PT2 acceptance, checkpoint approval or Task 12 work.
+Production source and gate source reviews PASS; review is not physics acceptance.
+
+Changes: optional volume-matched cube seed for one closed linear Sphere body;
+actual stored orientation/volume/centre and emitted-seed feasibility checks;
+disconnected line profiles reproduce the reference vane gap; opposing copies
+emit two physical union constraints while retaining four-copy metadata (D-193).
+Gate-only follow-up checks row identities, independent target volumes,
+convergence and every available comparison despite later missing rows.
+Timeout evidence is retained; executed model/command/log hashes are verified.
+
+Builds: pinned Qt 6.8.3 / MinGW-w64 GCC 13.1.0 unit and GUI PASS, exit 0;
+TDM-GCC 10.3 CLI and engine PASS, exit 0. Native CLI smoke PASS,
+energy 6 -> 4.90465376266204, unchanged from PT10.
+Latest targeted checks: 13 suites, 395 PASS, 0 failed, including 33 gate
+validation checks and 85 SI compatibility checks. All 14 frozen SI template
+full bytes/hash/byte counts retained with the existing scoped PT9 exclusions.
+Real CLI gate reparse: 87 checks PASS, 22 FAIL, exit 1 (includes evidence write).
+The compact harness summary counts 86 PASS before its evidence-write check.
+
+Preserved V3 settings and receipts were produced on 2026-10-12; the completed
+eight-run evidence was hash-verified and reparsed with the corrected harness
+on 2026-10-13. No numerical rerun is claimed for gate-only source changes.
+Acceptance bounds unchanged: relative sphere area .002, containment -1e-9,
+reference relative energy .005, centroid coordinate .01 RD, replay 1e-12.
+Final independent obstacle clearance -1e-8 and relative volume residual 1e-7.
+Preparation: matched outward cube coordinates/triangles, four global refinements
+at Bo0 before adaptive refinement, ten-step fill/load ramps, facet cap 40000.
+Relaxation: g10, refine/u before batches 1/3/5/..., energy change
+<1e-7*(1+abs(E)), maximum 6000, per-process timeout 1800 seconds.
+
+Zero-g free bubble PASS: V=1.1728612573401895, area=5.3806290734571771;
+relative sphere-area error .00042492265005170132 (.0424923%, limit .2%);
+150 iterations, converged=1, 3072 facets, volume residual 1.893e-16.
+Bo5 containment/sign PASS: E=2.3972137500881088, 4160 iterations,
+containment minimum -9.926504063173525e-13;
+gas y=+.55293775229022035, liquid y=-.13823443807255509;
+volume residual 0, converged=1, 3072 facets.
+
+Paired runs: generated-Bo0, reference-Bo0, replay-Bo0 and reference-Bo0.3
+time out at 1800 seconds (exit=-1). The Bo0 streams each have only fill .8;
+reference-Bo0.3 has fills .8/.5, missing .3. Missing rows remain FAIL.
+Generated/replay-Bo0.3 finish exit 0 with all three rows but fail final bounds.
+
+Available reference comparisons (energy error is relative; centroid is gas):
+Bo0 fill .8: generated E5.3805690539266795, reference E5.3805602044404246;
+energy error 1.6447146614212105e-6; max centroid difference .0031544349 RD.
+Bo.3 fill .8: generated E5.3074419580756746, reference E5.3017743968948876;
+energy error .001068993275931617 (.106899%, within .5%);
+centroid differences x/y/z=.00318741/.02603085/.00367694 RD: y FAIL.
+Bo.3 fill .5: generated E9.981254134132266, reference E10.205735739609857;
+energy error .021995631790302665 (2.19956%, FAIL .5%);
+centroid differences x/y/z=.00422267/.06785857/.01397919 RD: y and z FAIL.
+
+Generated-Bo.3 containment minima at fills .5/.3:
+-9.861347960438138e-9 / -9.802276768056117e-9 (both FAIL -1e-9).
+Reference-Bo.3 fill .5: -9.082611329702672e-9 (FAIL).
+Every available final observation independently reports 0 deep crossings,
+obstacle minimum >=-1e-8 and relative volume residual <=1.894e-16.
+Both generated/reference use the hard 40000-facet cap; generated Bo.3 fill .3
+and reference Bo.3 fill .5 reach it. Zero crossings cannot waive other failures.
+Numbered WARNING1792 counts: generated/reference/replay Bo0=23/41/23;
+generated/reference/replay Bo.3=1155/1420/1155. They remain fatal because the
+required complete final residual audit fails. No warning whitelist PASS.
+Fresh plain-CLI replay energy differences are exactly 0 for every available
+generated/replay pair: Bo0 fill .8 and Bo.3 fills .8/.5/.3.
+The complete replay gate remains failed because Bo0 replay is incomplete.
+
+Initial failures retained: Bo5 exhausted its original 600-step cap;
+generated fill .5 also exhausted 600; duplicate per-copy seam fields produced
+WARNING2086. The unchanged convergence bound was retained when caps increased.
+First follow-up build failed on Windows' near macro masking Unit::near;
+the header now undefines that legacy annotation and final builds pass.
+
+Bounded diagnosis: five zero-load 3072-facet preparation probes finish normally.
+Reference default E5.3806429981799377, gas z=.12700548702385955;
+reference with symmetric_content E5.3806434183978951, z=.13013676135916577;
+generated E5.3806434182129879, z=.13013704300263398.
+Order-2 integration alone changes z by <1e-15; reference edge relabelling
+changes generated preparation energy by 4.4e-15. Symmetric versus default
+volume content explains this neutral drift; it does not establish gate agreement.
+V3 repeated outer u switches hundreds of edges and causes energy jumps ~.005.
+Four 120-second schedule probes time out unconverged; pure-g/CG tails descend
+without those jumps, but their unequal short preparations are trend evidence
+only. No solver change or physics PASS is justified by these diagnostic probes.
+
+Preserved real-window evidence for the unchanged final production GUI hash:
+fluid-results 163/163; design-interaction 110/110 at factors 1,1.5,2;
+total 493/493, exits 0, no retries. Native exposed off-desktop NVIDIA OpenGL;
+actual DPR 1.5/2.25/3. Compact checks/capture index under
+planning/gui/validation/pt2-task11/. No screenshot approval claimed.
+GUI SHA256 AA54D1199D09C6D91B8F54CDD076821177780AF03A1C15DB87D0C0C78B34F5A8.
+CLI SHA256 D3BF83C3DE7BBAE20B6CC3E5CE936C965C06C9A3543C000D49C84FB62A71D969.
+Engine SHA256 B605C8DAB33F754BB2DFA94357A8AC7E93377F477CA1845DBE46DDD1850A94F6.
+Raw attempts, receipts/settings, parser logs and diagnostic scripts remain
+untracked under .sdd/tank/task-11/; captures remain in the build tree.
+Next work and reproducible commands: PT2-task11-handoff.md. Full regression
+matrix and packaging deferred to Task 17. git diff --check PASS.
+No src/bridge/protocol changes.

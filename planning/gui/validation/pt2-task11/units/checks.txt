@@ -1,0 +1,22 @@
+Latest targeted suite results, 2026-10-13; each process exit 0.
+fluidCubeSeed 40/40 PASS
+fluidDisconnectedObstacleProfiles 16/16 PASS
+fluidGroupedObstacleFields 8/8 PASS
+fluidGeneratorFreeBody 41/41 PASS
+fluidFreeBodyLocalBudget 5/5 PASS
+fluidFreeBodyFields 45/45 PASS
+fluidDimensionless 50/50 PASS
+fluidSiEmissionCompatibility 85/85 PASS (EVOLVER_SI_BASELINE_DIR set)
+fluidSweepIntegration 20/20 PASS
+fluidSweepValidation 37/37 PASS
+fluidSweepMultipleBodies 10/10 PASS
+fluidSweepContactComposition 5/5 PASS
+fluidTankPhysicsGate 33/33 PASS
+TOTAL 13 suites, 395 checks PASS, 0 FAIL.
+Pinned unit/GUI build PASS; native CLI/engine build PASS.
+CLI smoke PASS, energy 6 -> 4.90465376266204.
+All 14 frozen SI full-byte/hash/size baselines preserved with scoped PT9 exclusions.
+Gate-only formatting rebuild PASS; final gate-validation suite rerun PASS.
+Real-CLI tank gate: 87 assertions PASS, 22 FAIL, process exit 1.
+Four numerical run timeouts and containment/centroid/energy mismatches remain FAIL.
+See planning/fluid/validation/PT2.txt and PT2-task11-handoff.md.

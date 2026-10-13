@@ -95,7 +95,8 @@ UNIT_SUITE(fluidGeneratorFreeBody)
     addVane(design);
     study = generate(design);
     u.check(study.errors.isEmpty(), "four-vane generation: " + study.errors.join("; "));
-    u.check(study.model.constraints.size() == 5 && study.obstacles.size() == 4 && study.containers.size() == 1, "four vane fields and one container");
+    u.check(study.model.constraints.size() == 3 && study.obstacles.size() == 4 && study.containers.size() == 1,
+        "four vane copies use two physical plane fields and one container");
     u.check(std::all_of(study.model.constraints.cbegin(), study.model.constraints.cend(), [](const auto &c) { return c.global; }), "all applicable declarations global");
     u.check(study.model.settings.constraintTolerance == "1e-8", "obstacle projection tolerance");
     bool hooks = true;

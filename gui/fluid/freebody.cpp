@@ -1,8 +1,8 @@
 #include "freebody.h"
 #include "convexpieces.h"
-#include "profiles.h"
+#include "obstacleprofiles.h"
+#include "obstacleunion.h"
 #include "revolvedprofile.h"
-#include "sketchsolver.h"
 #include "units.h"
 #include <QRegularExpression>
 #include <algorithm>
@@ -340,41 +340,15 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
             continue;
         }
         if (!feature.sketch.isEmpty()) {
-            const Sketch *source = nullptr;
-            for (const auto &sketch : d.sketches)
-                if (sketch.id == feature.sketch)
-                    source = &sketch;
-            if (!source) {
-                out.errors.append(feature.name + ": missing obstacle sketch");
+            const auto selected = sketchObstaclePlate(d, feature, scale, lengthUnit, &out.errors);
+            if (!selected)
                 continue;
-            }
-            auto sketch = *source;
-            Evaluator evaluator(d);
-            const auto status = solve(sketch, evaluator);
-            QStringList errors;
-            const auto loops = profiles(sketch, &errors);
-            QString why;
-            const auto basis = sketchPlaneFrame(d, sketch, &why);
-            const double index = value(feature.dims.value("profile_index", "0"));
-            if (status.status == SketchStatus::Conflicting || !errors.isEmpty() || !basis || !std::isfinite(index)
-                || index < 0 || std::floor(index) != index || index >= loops.size() || !loops[int(index)].holes.isEmpty()) {
-                out.errors.append(feature.name + ": obstacle needs a closed simple planar profile: " + errors.join("; ") + why);
-                continue;
-            }
-            plate.origin = basis->origin * lengthUnit;
-            plate.eu = basis->eu;
-            plate.ev = basis->ev;
-            plate.n = basis->n;
-            bool lines = true;
-            for (const auto &segment : loops[int(index)].outer) {
-                lines = lines && segment.kind == EntityKind::Line;
-                outline.append(segment.a * scale);
-            }
-            if (!lines) {
-                out.errors.append(feature.name + ": obstacle outline requires line segments");
-                continue;
-            }
+            plate = *selected;
         } else if (feature.kind == FeatureKind::Plate) {
+            if (feature.dims.contains("profile_indices")) {
+                out.errors.append(feature.name + ": obstacle profile_indices requires a sketch");
+                continue;
+            }
             const double width = value(feature.dims.value("width")) * scale;
             const double depth = value(feature.dims.value("depth")) * scale;
             if (!(width > 0 && depth > 0)) {
@@ -387,7 +361,8 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
             continue;
         }
         QString error;
-        plate.pieces = convexPieces(outline, &error);
+        if (feature.sketch.isEmpty())
+            plate.pieces = convexPieces(outline, &error);
         if (!error.isEmpty()) {
             out.errors.append(feature.name + ": " + error);
             continue;
@@ -449,9 +424,6 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
         }
         plate = rotatedCopy(plate, {}, direction(rotateAxis), degrees * (std::acos(-1.0) / 180));
         plate.origin = plate.origin + origin;
-        QSet<Id> membership;
-        for (const auto body : bodies)
-            membership.insert(body->feature);
         for (int copy = 0; copy < int(count); ++copy) {
             const auto placed = rotatedCopy(plate, point, direction(copyDirection), copy * 2 * std::acos(-1.0) / count);
             if (!std::isfinite(magnitude(placed.origin)) || !std::isfinite(magnitude(placed.eu))
@@ -459,10 +431,32 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
                 out.errors.append(feature.name + ": invalid transformed obstacle placement");
                 continue;
             }
-            append(feature.id, plateFormula(placed), membership);
             out.obstacles.append(placed);
             out.obstacleFeatures.append(feature.id);
         }
+    }
+    // D-193: opposing copies share one physical coplanar obstacle region.
+    // Separate fields activate duplicate normals at their common seam and
+    // exhaust the engine's independent-constraint dimension (WARNING 2086).
+    // Keep every copy for clearance/provenance, but emit each union field once.
+    const auto groups = obstacleCrossingGroups(out.obstacles, &out.errors);
+    if (groups.size() != out.obstacles.size() || out.obstacleFeatures.size() != out.obstacles.size()) {
+        out.errors.append("physical obstacle groups must preserve copy count and feature ownership");
+        out.errors.removeDuplicates();
+        return out;
+    }
+    QSet<QString> emitted;
+    QSet<Id> obstacleMembership;
+    // Every obstacle copy protects every volume body by design, so equal
+    // physical groups also have identical memberships and global/local scope.
+    for (const auto body : bodies)
+        obstacleMembership.insert(body->feature);
+    for (int i = 0; i < groups.size(); ++i) {
+        const QString formula = plateFormula(groups[i]);
+        if (emitted.contains(formula))
+            continue;
+        emitted.insert(formula);
+        append(out.obstacleFeatures[i], formula, obstacleMembership);
     }
     out.errors.removeDuplicates();
     return out;

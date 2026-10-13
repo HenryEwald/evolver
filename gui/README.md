@@ -1452,6 +1452,18 @@ name acceleration directions. Connected coplanar obstacles with unequal
 thickness, overlapping interiors, and runtime fixed-face gravity corrections
 are refused. The Sweep dialog and plots are planned in later propellant tasks.
 
+For coarse closed starts, an explicit Sphere `dims.seed_mesh` value of `cube`
+generates a cube with the body's target volume and feature rotation (D-193).
+The Sphere drawing is an initial-shape proxy; clearance checks use the emitted
+cube. This mode supports one exclusive linear volume body with film-separated
+walls. Other compositions are refused. An obstacle sketch can select multiple
+disconnected closed line profiles with `dims.profile_indices`, for example
+`0,1`; absence retains the single `profile_index` behavior. Connected coplanar
+copies of equal thickness share one physical distance constraint, avoiding
+duplicate active constraints at their seams while retaining copy metadata.
+Propellant-tank studies remain experimental: the reference physics gate fails
+the fixed containment, energy and centroid checks ([PT2 evidence](../planning/fluid/validation/PT2.txt)).
+
 Mark a wall's Variable wall offset in Properties, then Generate and Apply to
 enable Results > Virtual work. It moves the wall by +/-1e-4 model units,
 recalculates and restores; vertices are re-projected. Fixed-volume pressure

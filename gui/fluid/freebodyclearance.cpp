@@ -239,7 +239,7 @@ QStringList freeBodyFeasibility(const FreeBodyConstraints &fields, const Surface
 QStringList validateFreeBodyStart(const FreeBodyConstraints &fields, const SurfaceMesh &mesh, const Solid &solid,
                                  double h, double lengthUnit, const Feature &body, const FluidDesign &design)
 {
-    if (fields.obstacles.isEmpty())
+    if (fields.obstacles.isEmpty() || body.dims.value("seed_mesh") == "cube")
         return freeBodyFeasibility(fields, mesh, lengthUnit, body, design);
     // Membership by enclosed plate points needs a closed mesh even when
     // the emitted physical surface omits wetted or pinned faces.

@@ -2,6 +2,7 @@
 #include "sweep.h"
 #include "geometry.h"
 #include "mesher.h"
+#include "seedmesh.h"
 #include "evaluator.h"
 #include "vecmath.h"
 #include "report.h"
@@ -511,7 +512,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(!out.errors.isEmpty())return out;
     QVector<int> faces;for(int i=0;i<liquid->faces.size();++i)if(options.closeWettedFaces||std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.face==i;})){if(options.closeWettedFaces||std::none_of(pins.cbegin(),pins.cend(),[&](const Pin &p){return p.face==i;}))faces.append(i);}
     QString meshText=feature->meshLength.isEmpty()?d.mesh.targetLength:feature->meshLength;MeshDiagnostics md;
-    double h=length(meshText);auto mesh=cache?meshFacesCached(*liquid,faces,h,&md,*cache):meshFaces(*liquid,faces,h,&md);
+    const bool cubeSeed=feature->dims.value("seed_mesh")=="cube";
+    double h=length(meshText);
+    auto mesh=cubeSeed?cubeSeedMesh(*liquid,*feature,d,&md.errors):
+        cache?meshFacesCached(*liquid,faces,h,&md,*cache):meshFaces(*liquid,faces,h,&md);
     // The design-wide default length can be too coarse for a small face (a
     // narrow extrude on a face). A feature's own mesh length stays binding.
     if(feature->meshLength.isEmpty()&&!md.errors.isEmpty()&&md.largestLength>0&&md.largestLength<h&&
@@ -917,7 +921,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     return out;
 }
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
-    const auto unresolved = appliesToErrors(d);
+    const auto unresolved = appliesToErrors(d) + seedMeshErrors(d);
     if (!unresolved.isEmpty()) {
         GeneratedStudy refused;
         refused.errors = unresolved;
@@ -993,6 +997,10 @@ GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options
     design.units = effectiveUnits(stored.units);
     auto study = generateEffective(design, options);
     study.provenance = "// evolver-fluid-design " + stored.id + " sha256 " + stored.sha256Hex();
+    if (std::any_of(stored.features.cbegin(), stored.features.cend(), [](const Feature &feature) {
+        return !feature.suppressed && feature.dims.value("seed_mesh") == "cube";
+    }))
+        study.provenance += "\n// explicit volume-matched cube seed; Sphere is the initial-shape proxy";
     return study;
 }
 QByteArray emitDatafile(const GeneratedStudy &s) {

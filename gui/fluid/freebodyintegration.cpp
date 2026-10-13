@@ -2,6 +2,7 @@
 #include "generator.h"
 #include "paramwall.h"
 #include "constraintrole.h"
+#include "obstacleunion.h"
 #include "../authoring/programsource.h"
 #include <algorithm>
 #include <array>
@@ -252,8 +253,9 @@ void canonicalFreeBodyGeometry(GeneratedStudy &study, const FluidDesign &design)
     };
     for (int i = 0; i < study.containers.size(); ++i)
         remember(containmentFormula(study.containers[i]), study.containerFeatures[i]);
-    for (int i = 0; i < study.obstacles.size(); ++i)
-        remember(plateFormula(study.obstacles[i]), study.obstacleFeatures[i]);
+    const auto obstacleGroups = obstacleCrossingGroups(study.obstacles, &study.errors);
+    for (int i = 0; i < obstacleGroups.size(); ++i)
+        remember(plateFormula(obstacleGroups[i]), study.obstacleFeatures[i]);
     QVector<Authoring::Constraint> existing, free;
     int label = 0;
     for (const auto &constraint : study.model.constraints) {

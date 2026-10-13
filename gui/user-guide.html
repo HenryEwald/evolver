@@ -468,6 +468,15 @@ centroids. Push labels name acceleration directions, and each push restores
 the saved gravity controls. Overlapping coplanar interiors, touching plates
 with unequal thickness, and fixed-face gravity corrections during ramps are
 currently refused. Sweep controls and plots follow in later propellant tasks.</p>
+<p>An explicit Sphere dimension <code>seed_mesh=cube</code> generates a coarse
+cube of the body's target volume, with clearance checked on the actual cube.
+The Sphere drawing remains an initial-shape proxy. This mode requires one
+exclusive linear volume body with film-separated walls. An obstacle sketch can
+select disconnected closed line profiles with <code>profile_indices</code>,
+such as <code>0,1</code>. Connected coplanar copies with equal thickness share
+one physical distance constraint, avoiding duplicate constraints at seams.</p>
+<p>Propellant-tank studies remain experimental. Their reference physics gate
+has failed, so tank results have not been validated.</p>
 <p>To use Virtual work, enable Variable wall offset in Properties, Generate and
 Apply again. The action moves the wall by +/-1e-4 model units, recalculates and
 restores; vertices are re-projected. It subtracts pressure work for fixed body

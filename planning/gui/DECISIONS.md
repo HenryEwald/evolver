@@ -3772,3 +3772,68 @@ without fixed-face corrections remain eligible.
 Consequences: crossing checks operate on the physical coplanar region, each
 copy retains its actual thickness, and temporary loads cannot silently publish
 an obsolete fixed-face correction. No engine or protocol change is needed.
+
+## D-193 - Matched cube seed, exact vane profiles and union constraints (2026-10-12)
+
+The PT2 reference starts with an eight-vertex, twelve-triangle cube. Ordinary
+Sphere and Box meshing exceeds the 40000-facet budget after the required four
+global refinements. The optional Feature dimension `seed_mesh=cube` therefore
+selects a production volume-matched cube for one exclusive, closed, linear
+Sphere body. The Sphere remains an initial-shape proxy. Cube placement follows
+the feature rotation; orientation, target volume and centre are checked after
+storing coordinates. Feasibility checks the actual emitted cube, including
+container edges and triangle/obstacle clearance. Unsupported composition is
+refused. Absence preserves ordinary meshing and existing template emissions.
+
+The reference vane has a gap between axial .6 and .95 that the plan's outline
+omits. Optional `profile_indices` selects distinct disconnected, closed,
+hole-free line profiles in one obstacle sketch; each is decomposed separately.
+The exact six-corner lower strip and separate upper cap reproduce the reference
+inside the tank. Original `profile_index` behavior remains when the key is
+absent. The hand reference file remains unchanged.
+
+The first generated reference run activated duplicate coplanar per-copy
+constraints at their shared seam, producing repeated engine WARNING 2086
+(more active constraints than space dimensions) and projection warnings.
+Generation now emits one distance field per connected equal-thickness physical
+coplanar union, retaining per-copy geometry and refinement metadata. All
+obstacles currently apply to every physical body, so each merged field has
+identical membership. A future scoped obstacle implementation must group only
+identical memberships. Constraint provenance and canonical ordering use the
+union formulas. This changes the reference's four obstacle declarations to
+two independent physical planes and resolves the concrete incompatibility
+with the plan's per-copy declaration count.
+
+Physics comparisons use an explicit common preparation/relaxation driver,
+four guarded global refinements at zero load before adaptive refinement,
+identical ten-step continuation and a fixed relative convergence criterion.
+An independent analytic exposed-boundary checker audits both models; the
+reference wrapper corrects its internal-seam depth without editing the file.
+Acceptance tolerances remain those fixed before the first run. The Bo5 first
+attempt exhausted 600 relaxation steps; the same schedule and tolerance
+converged at 4160 in a diagnostic with a 6000-step cap. The Bo5 gate uses that
+larger cap. The paired fill-.5 run also exhausted 600 steps unconverged, so
+both paired models use the same 6000-step cap. Initial settings and failed
+observations remain in the evidence. These are iteration-limit changes, with
+no tolerance change or claim that the initial attempts passed.
+
+Projection WARNING 1792 during continuation is recorded separately and is
+conditionally acceptable only when every final observation independently
+satisfies containment >=-1e-9, physical obstacle clearance >=-1e-8 (the existing
+model constraint tolerance), and relative body-target volume residual <=1e-7.
+The new volume bound is fixed before the residual-audit run. All other numbered
+warnings and interpreter errors remain fatal, and convergence is checked
+separately. This permits transient projection difficulty without concealing an
+invalid final model.
+
+The completed V3 gate remains failed (2026-10-13): four runs time out, and
+available Bo0.3 rows violate containment, reference centroid and energy bounds.
+The subsequent gate-only correction retains partial-row comparisons and checks
+their identities, volumes and convergence; it does not change any executed
+model, command or acceptance tolerance. Short preparation probes isolate the
+neutral z drift to symmetric versus default volume content. Repeated outer
+equiangulation produces energy jumps during final relaxation, but bounded
+pure-gradient/CG diagnostics do not converge. These are leads for a matched
+settings experiment, with no physical acceptance or production solver change.
+See [PT2 evidence](../fluid/validation/PT2.txt) and the
+[P11 handoff](../fluid/validation/PT2-task11-handoff.md).
