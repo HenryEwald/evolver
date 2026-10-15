@@ -1,7 +1,7 @@
 # Propellant Tanks in the Design Workspace (PT1-PT4): Design and Implementation Plan
 
-> Status: Tasks 1-10 implemented; P11 INCOMPLETE and deferred; P12 controls implemented
-> by explicit user instruction on 2026-10-14 (D-200). Task numbers start at 1 and are
+> Status: Tasks 1-10 implemented; P11 INCOMPLETE and deferred; P12 and P13 controls
+> implemented by explicit user continuation (D-200/D-201). Task numbers start at 1 and are
 > independent of the R-series plans. Extract a task with
 > `scripts/sdd/task-brief.sh N planning/fluid/2026-10-11-propellant-tank-plan.md .sdd/tank`
 > (or `task-brief.ps1 -Task N -Plan ...`). The reference model for every
@@ -1186,6 +1186,11 @@ gravity rows) and the units rows; the contact-angle table code.
 **Tests:** `test_units` (identity unit); `test_fluiddesign` (the system
 round trip from Task 2 already exists); form logic, if any, in the existing
 design form tests.
+
+D-201 clarification: the direct `bond_<gas> = -0.3` declaration witness uses
+an unramped film-separated bubble. Existing D-192 obstacle/sweep models start
+their runtime Bond at zero and retain the requested value for Solve's load
+ramp. Task 13 does not change that initialization or accept P11 physics.
 
 **Commit:** `Dimensionless units, Bond number and film-separated angles in Fluid setup`
 

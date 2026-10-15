@@ -414,6 +414,8 @@ void Shell::renderDesign()
                 for(auto &a:d.angles)if(a.wall==selected&&a.fluid==fid){a.degrees=v;return;}
                 d.angles.append({fid,selected,v});
             });
+            if(auto angle=panel->findChild<QLineEdit *>("designProperty_theta_"+fid))
+                angle->setToolTip("0 = film-separated: no contact line; the wall holds the body by containment");
         }
     } else if(const auto f=design.fluid(selected)) {
         for(const auto &key:QStringList{"name","tension","density"}) text(key,key,key=="name"?f->name:key=="tension"?f->tension:f->density,

@@ -1,0 +1,91 @@
+P13 Fluid setup controls - 2026-10-15
+
+Scope: Task 13, continued without subagents by user instruction (D-201).
+P11 remains INCOMPLETE and deferred. No PT2 physics acceptance or changed bounds.
+
+Implemented:
+- SI/Dimensionless system selector and five display unit selectors.
+- Dimensionless selectors show disabled identity units, with Length scale,
+  direct signed Bond input, Settling direction and the acceleration sign hint.
+- Stored SI units and gravity magnitude survive switches; entered values are
+  kept. A previously empty Bond initializes to zero when selecting Dimensionless.
+  An explicitly empty Bond keeps the existing magnitude fallback.
+- Zero-angle tooltips in Fluid setup and wall Properties explain film separation.
+- Edits use applyDesignEdit and Design Undo; no numerical or protocol changes.
+- Fluid setup's role selector includes existing newer roles and uses the shared
+  obstacle assignment route, consistent with Properties.
+
+Validation:
+- Pinned Qt 6.8.3 / MinGW-w64 GCC 13.1 GUI and unit builds PASS.
+- TDM-GCC 10.3 CLI/engine build PASS.
+- CTest gui-unit PASS: 128 suites, 5199 checks, zero failures (84.62 seconds).
+  P11 real-CLI physics remains opt-in and was NOT RUN.
+- Native CLI smoke PASS: energy 6 -> 4.90465376266204.
+- Expanded --verify-fluid-results PASS 206/206: disabled identity units,
+  system/length/Bond/angle Undo entries, restored SI choices and magnitude,
+  zero-angle tooltip, local edit purity, full-window capture and generated
+  gas Bond -0.3. Independent engine and fresh CLI both give exactly
+  3.3279999999999985 energy (relative difference zero, bound 1e-12).
+- Affected batch: five routes PASS 899/899 checks, all exits zero;
+  fluid-templates FAIL 273/275, exit 1: sphere-drop Solve timeout and its
+  resulting stale-energy CLI mismatch. See routes.txt. No automatic retries.
+  Unchanged-binary template retry PASS 275/275, exit zero, 759 seconds with
+  the temporary awake request (templates-awake-retry.txt). Sphere-drop Solve
+  completes in 106.27 seconds; its engine/CLI energies agree exactly at
+  4.2088176800150627. Final attempts cover six routes and 1174/1174 checks.
+  Design commands also pass their child runs at DPI factors 1.5 and 2;
+  the P13 Fluid setup capture itself is from the base-scale Results route.
+- Coverage inventory audit PASS: 203/203 operational, 80/80 authoring,
+  disjoint inventories. Used the preserved fm7-regressions acceptance tally;
+  the newer r7-final-focus-post63c raw tally is absent in this checkout.
+  No new corpus measurement is claimed; published historical provenance kept.
+- Package built: build-package-p13-fluid-setup; 187/187 payload hashes match.
+  Staged real-window runtime PASS 22/22; its engine exits itself with zero.
+- Installer developer-machine selftests PASS: Unicode path 14/14 (GUI 22/22),
+  ASCII path 17/17 (GUI 22/22), both parent exits zero. Both install/uninstall
+  cycles check all 187 installed payload hashes and preserve pre-existing
+  Start menu files. Unicode CLI is skipped for the known ANSI-1252 filename
+  limit; the ASCII test runs the installed CLI and verifies GUI energy at
+  1e-12 relative and installed manual lookup. No clean-machine claim.
+- Edited coverage paths and guide anchors exist; git diff --check PASS.
+
+Corrected attempts (raw output retained):
+- Native cache referred to the old checkout location. Captured that diagnostic
+  and reconfigured at the current location with the same compiler/options;
+  no build-system source change. GUI rebuild was deliberately restarted with
+  eight jobs after the two-job full rebuild began; final build exits zero.
+- Initial feature route 204/206 FAIL: the witness reused an obstacle/sweep
+  fixture, whose D-192 runtime Bond correctly starts at zero. The corrected
+  direct-Bond witness removes the load program. No generator, ramp, solver
+  setting or acceptance bound changes. D-201 and the plan explain the scope.
+- windeployqt reports absent optional translation metadata/DirectX DLLs;
+  deployment succeeds for the configured desktop OpenGL runtime.
+- The template run logs a sphere-drop Solve failure after 5464.083 s against
+  its existing 900 s wait. Windows Kernel-Power records sleep/resume during
+  this run (11:43:16/11:43:22). A temporary system-awake request was started
+  for the remaining validation and released after it; no display/power policy
+  or timeout changes. The interrupted first run remains FAIL; the unchanged
+  binary retry is the passing witness.
+- The first portable-runtime shell poll preceded checks.txt creation because
+  PowerShell returned before the GUI; the completed runtime writes PASS 22/22.
+
+Limits: full regression matrix, WSL and P11 physics NOT RUN. Existing wall
+route catenoid and constraint-drop fixtures reach the 2000-step cap; their
+route PASS verifies finite output and exact CLI replay, not convergence or
+physics acceptance. P14-P16 sweep UI/template and combined tank gate remain
+outside this task. No release acceptance, merge, push or publishing claimed.
+
+Raw evidence (untracked): build-21-gui/p13-feature-initial/ (failed witness),
+p13-feature-initial-summary.txt, p13-routes-final/, p13-build.txt,
+p13-build-parallel8.txt, p13-final-build.txt, p13-ctest.txt, p13-coverage.txt;
+build-21-gui/p13-templates-awake-retry/, p13-package-runtime/,
+p13-installer-selftest/, p13-installer-ascii-selftest/;
+build-native/p13-configure.txt, p13-build.txt, p13-smoke.txt; and
+build-package-p13-fluid-setup/.
+
+Portable runtime: build-package-p13-fluid-setup/stage/evolver-gui.exe.
+Package SHA-256:
+  GUI 88ac860933c274136f9280eeb401290e57e7874569d2790829616aa4657267f9
+  engine 19eac7545e7812e421815ed04995e7673b44996f6624e5ef5d56d3df65b40bf5
+  CLI daf9ae5825002d7fee299303710dee1c1849282af00750097d171dce0376d03d
+  installer 3f3365ba554f7b9e606e074625bceec95b6af3182ebeed8374d04f67f0776357

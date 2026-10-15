@@ -1,6 +1,22 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-14 (P12 implementation; P11 explicitly incomplete and deferred)
+Updated: 2026-10-15 (P13 Fluid setup; P11 explicitly incomplete and deferred)
+
+**P13 Fluid setup controls are implemented (D-201).** The user instructed
+continuing from P13 without subagents. Fluid setup now exposes SI/Dimensionless,
+disabled identity units, Length scale, direct Bond and Settling direction with
+the acceleration sign hint. Zero-angle tooltips explain film separation.
+The unit suite passes 5199 checks, and the expanded real-window Results route
+passes 206/206, including local Undo, generated gas Bond -0.3 and exact energy
+agreement with an independent engine and fresh CLI. Final attempts for six
+affected routes pass 1174/1174 checks. The first template attempt failed during
+a host sleep/resume; the retained unchanged-binary retry passes 275/275.
+The portable runtime is `build-package-p13-fluid-setup/stage/evolver-gui.exe`
+(22/22 staged checks; 187/187 payload hashes). Installer developer-machine
+selftests pass Unicode 14/14 and ASCII 17/17, each with GUI 22/22; the ASCII
+test also verifies the installed CLI. No clean-machine result is claimed.
+See [P13 checks](validation/p13-fluid-setup/checks.txt). P11 remains INCOMPLETE
+and deferred; no PT2 acceptance or checkpoint approval is claimed. Task 14 is next.
 
 **P11 is INCOMPLETE and deferred; P12 controls are implemented (D-200).** The user
 explicitly instructed starting P12 and returning to P11 later, without
@@ -13,7 +29,7 @@ routes pass 1078/1078 checks with no retries and all exits 0. The rebuilt portab
 runtime is `build-package-p12-controls/stage/evolver-gui.exe` (22/22 runtime
 checks; 187 payload hashes). See [P12 checks](validation/p12-controls/checks.txt)
 for affected regression results and validation limits. This is UI implementation,
-not physics acceptance. P13 has not started.
+not physics acceptance. P13 continuation is recorded above.
 
 **P11 restart (D-198/D-199), read first.** The user confirmed continuous,
 straight axial strips (`ZST = ZVT`) with perpendicular cap joins and requires
@@ -192,7 +208,8 @@ exact disconnected vane profiles and physical union constraints. Gate parsing
 checks completed rows even when later rows are missing. [PT2 evidence](../fluid/validation/PT2.txt)
 and the [P11 handoff](../fluid/validation/PT2-task11-handoff.md) preserve the
 numbers and next diagnostic work. No PT2 physics acceptance or checkpoint
-approval is claimed. Task 12 controls are implemented under D-200. On 2026-10-13 the user approved
+approval is claimed. Tasks 12 and 13 controls are implemented under D-200/D-201;
+Task 14 (Sweep dialog and Results table/plot/CSV) is next. On 2026-10-13 the user approved
 continuing P11 without subagents after reviewing its state. The fixed PT2
 physics gates remain incomplete; the user's 2026-10-14 instruction defers them
 while P12 proceeds. The plan's PT2 checkpoint remains open.

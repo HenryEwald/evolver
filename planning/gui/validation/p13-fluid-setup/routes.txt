@@ -1,0 +1,9 @@
+﻿fluid-results PASS 206/206 85s exit=0
+design-workspace PASS 127/127 11s exit=0
+design-commands PASS 305/305 107s exit=0
+fluid-core PASS 102/102 284s exit=0
+fluid-walls PASS 159/159 695s exit=0
+fluid-templates FAIL 273/275 6474s exit=1 exit 1
+    FAIL 04-sphere-drop production Solve finishes
+    FAIL 04-sphere-drop fresh CLI replay energy equals the GUI engine
+TOTAL 6 routes, 1 FAIL, 7657s, parallel 4, evidence build-21-gui/p13-routes-final (not committed)

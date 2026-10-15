@@ -1175,6 +1175,19 @@ pre-check.
 
 ## Fluid modeler core (FM1)
 
+Fluid setup > Units / System offers SI and Dimensionless (P13).
+Dimensionless disables the five unit selectors at `1` and exposes Length scale,
+Bond number and Settling direction. Switching to it with no saved Bond starts
+at zero. Each edit uses Design Undo; switching back restores saved SI unit
+choices and gravity magnitude. Unit changes keep entered numbers, so review
+material values and dimensions. Empty Bond retains the document's legacy
+gravity-magnitude fallback. A settling hint explains acceleration toward +y
+as settling toward -y. Contact-angle fields accept zero and explain that it
+means film separation and containment without a contact line.
+With obstacles or a configured sweep, D-192 still starts the generated runtime
+Bond at zero; Solve ramps to the requested Bond. An unramped bubble instead
+declares its signed Bond directly (for example, `bond_Gas = -0.3`).
+
 Fluid design documents also support `units.system: "dimensionless"` (D-186).
 Stored SI unit choices are ignored in this system: tensions and densities are
 pure numbers, sigma0 is 1, and `units.length_scale` sets the positive length

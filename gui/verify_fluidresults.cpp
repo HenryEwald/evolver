@@ -11,6 +11,7 @@
 #include "fluid/sweep.h"
 #include "tests/fluidfixture.h"
 #include "verify_sync.h"
+#include "verifycapture.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QTabBar>
@@ -26,6 +27,8 @@
 #include <QProcess>
 #include <QWindow>
 #include <QPlainTextEdit>
+#include <QLineEdit>
+#include <QLabel>
 #include <QRegularExpression>
 #include <QtTest/QTest>
 
@@ -312,6 +315,126 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
             "production Results reports a positive crossing count as an error");
         check(read("tank-box-crossed.csv").contains("Error: obstacle crossings"),
             "production CSV retains the obstacle crossing error");
+    }
+    // P13: production Fluid setup edits, local Undo and generated source, then
+    // real-engine Apply and a fresh CLI replay. This is not P11 acceptance.
+    auto setup=tankBox;
+    // D-192 obstacle/sweep models deliberately start at zero load. P13's
+    // direct-Bond witness has no load ramp; those paths are checked above.
+    setup.features.removeLast();
+    setup.sweep={};
+    setup.fluids[0].density="1";
+    setup.fluids[1].name="Gas";
+    setup.fluids[1].density="0";
+    setup.fluids[1].tension="1";
+    setup.gravity.enabled=true;
+    setup.angles[0].degrees="90";
+    shell.design=setup;
+    shell.designUndo.clear();
+    shell.designSelection=setup.features[1].id;
+    tab("Fluid");
+    const auto setupRevision=engine->stateRevision;
+    const auto setupHistory=shell.historyRecords.size();
+    auto choose=[&](QString name,int index) {
+        auto combo=shell.findChild<QComboBox *>(name);
+        check(combo&&combo->isEnabled(),name+" editable");
+        if(combo&&combo->isEnabled()) {
+            combo->setCurrentIndex(index);
+            QMetaObject::invokeMethod(combo,"activated",Qt::DirectConnection,Q_ARG(int,index));
+        }
+        QTest::qWait(50);
+    };
+    choose("designUnitSystem",1);
+    check(shell.design.units.system=="dimensionless"&&shell.design.gravity.bond=="0"
+        &&shell.designUndo.index()==1,"dimensionless system is one Undo entry with zero initial Bond");
+    auto unitControls=[&](bool dimensionless) {
+        bool ok=true;
+        for(const auto &key:QStringList{"length","tension","density","pressure","force"}) {
+            auto combo=shell.findChild<QComboBox *>("designUnit_"+key);
+            ok&=combo&&combo->isEnabled()!=dimensionless
+                &&combo->currentText()==(dimensionless?QString("1"):setup.toJson()["units"].toObject()[key].toString());
+        }
+        return ok;
+    };
+    check(unitControls(true),"all five dimensionless units show disabled identity");
+    auto scale=shell.findChild<QLineEdit *>("designLengthScale");
+    auto hint=shell.findChild<QLabel *>("designSettlingHint");
+    check(scale&&scale->text()=="1"&&hint&&hint->text()=="Tank accelerating toward +y: choose settling direction -y",
+        "default length scale and settling sign hint");
+    shell.designUndo.undo();
+    QTest::qWait(50);
+    check(shell.design.sameDocument(setup)&&unitControls(false)
+        &&!shell.findChild<QLineEdit *>("designLengthScale"),"system Undo restores SI controls and document");
+    shell.designUndo.redo();
+    QTest::qWait(50);
+    auto edit=[&](QString name,QString value) {
+        auto input=shell.findChild<QLineEdit *>(name);
+        check(input!=nullptr,name+" production field exists");
+        const int before=shell.designUndo.index();
+        if(input) {
+            input->setText(value);
+            QMetaObject::invokeMethod(input,"editingFinished",Qt::DirectConnection);
+        }
+        QTest::qWait(50);
+        check(shell.designUndo.index()==before+1,name+" commits one Undo entry");
+    };
+    edit("designLengthScale","2");
+    check(shell.design.units.lengthScale=="2","length scale stored in document");
+    shell.designUndo.undo();
+    QTest::qWait(50);
+    check(shell.design.units.lengthScale=="1","length scale Undo restores default");
+    edit("designBondNumber","0.3");
+    choose("designGravityPreset",2);
+    const auto angleName="design_theta_"+setup.features[0].id+"_"+setup.fluids[1].id;
+    auto angleInput=shell.findChild<QLineEdit *>(angleName);
+    check(angleInput&&angleInput->toolTip()=="0 = film-separated: no contact line; the wall holds the body by containment",
+        "zero-angle tooltip explains film separation");
+    edit(angleName,"0");
+    check(Verify::captureWindow(&shell,out,"p13-fluid-setup"),"P13 full-window Fluid setup capture");
+    check(engine->stateRevision==setupRevision&&shell.historyRecords.size()==setupHistory,
+        "Fluid setup edits leave active numerical model and engine history unchanged");
+    choose("designUnitSystem",0);
+    check(unitControls(false)&&shell.design.gravity.bond=="0.3"
+        &&shell.findChild<QLineEdit *>("design_gravityMagnitude"),"SI switch restores saved units and magnitude, retains Bond");
+    choose("designUnitSystem",1);
+    setup=shell.design;
+    tab("Study");
+    click("designStudy_generate");
+    check(shell.generatedStudy&&shell.generatedStudy->errors.isEmpty(),"P13 controls generate a film-separated bubble");
+    const auto setupSource=shell.designFileBytes(nullptr);
+    const auto bondSource=QRegularExpression("parameter bond_Gas\\s*=\\s*([-+0-9.eE]+)",QRegularExpression::CaseInsensitiveOption)
+        .match(QString::fromUtf8(setupSource));
+    check(bondSource.hasMatch()&&std::fabs(bondSource.captured(1).toDouble()+.3)<1e-15,
+        "Datafile contains negative 0.3 gas Bond from positive input");
+    save("p13-setup.evfd",setup.serialize());
+    save("p13-setup.fe",setupSource);
+    if(load(setup,"dimensionless",false)) {
+        const auto physical=report("dimensionless");
+        Engine independent(nullptr);
+        independent.options={"-x"};
+        independent.launch(executable,out.filePath("dimensionless.generated.fe"),workingDirectory);
+        const bool ready=wait([&]{return independent.failed||independent.finished||(independent.ready&&!independent.busy());})
+            &&!independent.failed&&!independent.finished;
+        check(ready,"P13 independent real engine loads generated model");
+        relative(independent.stateValues["total_energy"].toString().toDouble(),physical.energy,1e-12,
+            "P13 independent engine dimensionless energy");
+        independent.stop();
+        check(wait([&]{return independent.finished;}),"P13 independent engine closes");
+        QProcess replay;
+        replay.setWorkingDirectory(workingDirectory);
+        replay.start(QFileInfo(executable).dir().filePath("evolver.exe"),{"-x",out.filePath("dimensionless.generated.fe")});
+        check(replay.waitForStarted(),"P13 fresh CLI starts");
+        replay.write("printf \"P13_ENERGY %.17g BOND %.17g\\n\",total_energy,bond_Gas\nq\nq\n");
+        replay.closeWriteChannel();
+        check(wait([&]{return replay.state()==QProcess::NotRunning;})&&replay.exitCode()==0,"P13 fresh CLI finishes");
+        const auto bytes=replay.readAllStandardOutput(),errors=replay.readAllStandardError();
+        save("p13-cli-stdout.txt",bytes);
+        save("p13-cli-stderr.txt",errors);
+        const auto marker=QRegularExpression("P13_ENERGY ([-+0-9.eE]+) BOND ([-+0-9.eE]+)").match(QString::fromUtf8(bytes));
+        check(marker.hasMatch()&&std::fabs(marker.captured(2).toDouble()+.3)<1e-15,"fresh CLI confirms signed Bond");
+        relative(marker.captured(1).toDouble(),physical.energy,1e-12,"P13 fresh CLI dimensionless energy replay");
+        check(!QRegularExpression("(?:ERROR\\s+[0-9]+|WARNING\\s+[0-9]+|syntax error|not defined)",QRegularExpression::CaseInsensitiveOption)
+            .match(QString::fromUtf8(bytes+errors)).hasMatch(),"P13 CLI has no numbered warnings or errors");
     }
     save("console.txt",shell.transcript->toPlainText().toUtf8());save("events.jsonl",engine->records.join("\n").toUtf8());save("engine-stdout.txt",engine->stdoutBytes);save("engine-stderr.txt",engine->stderrBytes);shell.viewport->grabFramebuffer().save(out.filePath("results.png"));log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

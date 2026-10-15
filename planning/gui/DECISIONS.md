@@ -4147,3 +4147,23 @@ subagents. This overrides only the Task 11-to-12 prerequisite and stop in
 the propellant-tank plan. P11 is INCOMPLETE and deferred, the PT2 checkpoint
 is open, and both corrected box/ring physics families retain their failures
 and fixed acceptance bounds. UI validation does not accept tank physics.
+
+## D-201 - Continue with P13 Fluid setup controls (2026-10-15)
+
+The user instructed continuing the plan from P13 without subagents. P11 stays
+INCOMPLETE and deferred under D-200; this continuation does not accept PT2.
+Fluid setup exposes the existing D-186 unit system, length scale and signed
+Bond fields. Switching to Dimensionless with no stored Bond initializes it to
+zero. Display unit selectors use effectiveUnits and show disabled identity
+units; stored SI choices and gravity magnitude survive the switch. Changing
+systems or unit choices keeps the entered numbers, with an explanatory form
+hint. Empty Bond preserves D-186's existing gravity-magnitude fallback.
+Contact-angle inputs explain zero as film separation with containment.
+Every edit goes through applyDesignEdit and local Undo. No generator, numerical
+method, document format or protocol change is required.
+
+The Task 13 direct declaration witness uses a film-separated bubble without a
+load program. D-192 obstacle/sweep models deliberately initialize runtime Bond
+parameters to zero and retain the requested load for Solve's ramp. The first
+P13 route attempt reused that ramped fixture and correctly saw zero; changing
+the witness preserves D-192 rather than removing the ramp to obtain -0.3.

@@ -1,0 +1,2 @@
+﻿fluid-templates PASS 275/275 759s exit=0
+TOTAL 1 routes, 0 FAIL, 759s, parallel 4, evidence build-21-gui/p13-templates-awake-retry (not committed)

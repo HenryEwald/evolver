@@ -1,9 +1,20 @@
 #include "unit.h"
 #include "fluid/units.h"
+#include "fluid/fluiddesign.h"
 #include "fluid/oracles.h"
 using namespace Fluid;
 UNIT_SUITE(fluidUnits)
 {
+    Units saved;
+    saved.system="dimensionless";
+    saved.length="cm";
+    const auto identity=effectiveUnits(saved);
+    u.check(identity.length=="1"&&identity.tension=="1"&&identity.density=="1"
+        &&identity.pressure=="1"&&identity.force=="1", "dimensionless display units are all identity");
+    saved.system="si";
+    const auto restored=effectiveUnits(saved);
+    u.check(restored.length=="cm"&&restored.tension=="mN/m"&&restored.density=="kg/m^3"
+        &&restored.pressure=="Pa"&&restored.force=="uN", "saved SI choices survive dimensionless display");
     for (const auto quantity : {Quantity::Length, Quantity::Tension, Quantity::Density, Quantity::Pressure,
              Quantity::Force, Quantity::Acceleration, Quantity::Energy, Quantity::Area, Quantity::Volume}) {
         u.near(toSI(quantity, "1", 2.5), 2.5, 0, "dimensionless toSI identity");

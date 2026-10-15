@@ -167,7 +167,46 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
             setter(after,input->text());
             applyDesignEdit(after,"Edit "+key,designFieldId(design.id,key));
         });
+        return input;
     };
+
+    const bool dimensionless=design.units.system=="dimensionless";
+    auto system=new QComboBox;
+    system->setObjectName("designUnitSystem");
+    system->addItem("SI","si");
+    system->addItem("Dimensionless","dimensionless");
+    system->setCurrentIndex(dimensionless?1:0);
+    form->addRow("Units / System",system);
+    connect(system,&QComboBox::activated,this,[this,system](int) {
+        auto after=design;
+        after.units.system=system->currentData().toString();
+        if(after.units.system=="dimensionless"&&after.gravity.bond.isEmpty())after.gravity.bond="0";
+        applyDesignEdit(after,"Set unit system");
+    });
+    auto unit=[&](QString label,QString key,Fluid::Quantity quantity,QString Fluid::Units::*member) {
+        auto combo=new QComboBox;
+        combo->setObjectName("designUnit_"+key);
+        combo->addItems(Fluid::unitsFor(quantity));
+        combo->setCurrentText(Fluid::effectiveUnits(design.units).*member);
+        combo->setEnabled(!dimensionless);
+        form->addRow(label,combo);
+        connect(combo,&QComboBox::activated,this,[this,combo,member](int) {
+            auto after=design;
+            after.units.*member=combo->currentText();
+            applyDesignEdit(after,"Set display unit");
+        });
+    };
+    unit("Length","length",Fluid::Quantity::Length,&Fluid::Units::length);
+    unit("Tension","tension",Fluid::Quantity::Tension,&Fluid::Units::tension);
+    unit("Density","density",Fluid::Quantity::Density,&Fluid::Units::density);
+    unit("Pressure","pressure",Fluid::Quantity::Pressure,&Fluid::Units::pressure);
+    unit("Force","force",Fluid::Quantity::Force,&Fluid::Units::force);
+    auto unitHint=new QLabel("Changing the system or display units keeps entered numbers; review material values and dimensions.");
+    unitHint->setWordWrap(true);
+    form->addRow(unitHint);
+    if(dimensionless)text("Length scale","lengthScale",design.units.lengthScale,[](auto &d,QString v) {
+        d.units.lengthScale=v;
+    })->setObjectName("designLengthScale");
 
     auto tanks=new QComboBox;
     tanks->setObjectName("designFillTank");
@@ -194,11 +233,15 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     if(const auto selected=design.feature(designSelection)) {
         auto role=new QComboBox;
         role->setObjectName("designFluid_role");
-        role->addItems({"Liquid", "Gas", "Wall", "Pinned edge", "Ghost"});
+        role->addItems({"Liquid", "Gas", "Wall", "Pinned edge", "Ghost", "Film", "Boundary curve", "Constraint", "Obstacle"});
         role->setCurrentIndex(int(selected->role));
         form->addRow("Selected role",role);
         const auto id=selected->id;
         connect(role,&QComboBox::activated,this,[this,id](int i) {
+            if(Fluid::Role(i)==Fluid::Role::Obstacle) {
+                runDesignAction("design.role_obstacle");
+                return;
+            }
             auto d=design;
             for(auto &f:d.features)if(f.id==id)f.role=Fluid::Role(i);
             applyDesignEdit(d,"Set role");
@@ -297,13 +340,14 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         const auto wid=wall.id,fid=liquid.id;
         QString theta="90";
         for(const auto &a:design.angles)if(a.wall==wid&&a.fluid==fid)theta=a.degrees;
-        text(liquid.name+" / "+wall.name+" (deg)","theta_"+wid+"_"+fid,theta,[wid,fid](auto &d,QString v) {
+        auto angle=text(liquid.name+" / "+wall.name+" (deg)","theta_"+wid+"_"+fid,theta,[wid,fid](auto &d,QString v) {
             for(auto &a:d.angles)if(a.wall==wid&&a.fluid==fid) {
                 a.degrees=v;
                 return;
             }
             d.angles.append({fid,wid,v});
         });
+        angle->setToolTip("0 = film-separated: no contact line; the wall holds the body by containment");
     }
     auto gravity=new QCheckBox("Gravity enabled");
     gravity->setObjectName("designGravity");
@@ -314,7 +358,18 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         d.gravity.enabled=on;
         applyDesignEdit(d,"Set gravity");
     });
-    text("Gravity (m/s^2)","gravityMagnitude",design.gravity.magnitude,[](auto &d,QString v) {
+    if(dimensionless) {
+        auto bond=text("Bond number","bondNumber",design.gravity.bond,[](auto &d,QString v) {
+            d.gravity.bond=v;
+        },true);
+        bond->setObjectName("designBondNumber");
+        bond->setPlaceholderText("Optional: use gravity magnitude");
+        bond->setToolTip("Signed Bond input; density contrast determines each body's Bond. Empty uses the saved gravity magnitude.");
+        auto hint=new QLabel("Tank accelerating toward +y: choose settling direction -y");
+        hint->setObjectName("designSettlingHint");
+        hint->setWordWrap(true);
+        form->addRow(hint);
+    } else text("Gravity (m/s^2)","gravityMagnitude",design.gravity.magnitude,[](auto &d,QString v) {
         d.gravity.magnitude=v;
     });
     auto direction=new QComboBox;
@@ -322,7 +377,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     direction->addItems({"-Z","+Z","-Y","Custom"});
     const auto g=design.gravity.direction;
     direction->setCurrentIndex(g.x=="0"&&g.y=="0"&&g.z=="-1"?0:g.x=="0"&&g.y=="0"&&g.z=="1"?1:g.x=="0"&&g.y=="-1"&&g.z=="0"?2:3);
-    form->addRow("Direction",direction);
+    form->addRow(dimensionless?"Settling direction":"Direction",direction);
     connect(direction,&QComboBox::activated,this,[this](int i) {
         auto d=design;
         if(i==3)return;
