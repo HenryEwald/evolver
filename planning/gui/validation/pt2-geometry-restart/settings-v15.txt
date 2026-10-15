@@ -1,0 +1,22 @@
+P11 corrected geometry V15, frozen 2026-10-14 (D-198).
+Continuous axial strip |r|<=.15, -0.6<=z<=.95; full bottom and top sectors.
+Straight strip and perpendicular cap joins. No vertex averaging.
+Separate box and ring evidence directories; no acceptance inferred across topologies.
+Box seed (.1,.1,-.5) to (.6,.6,.8), volume .325; ring matches vanetank-ring.fe.
+Each history prepares then ramps to fill .8 before observing .8 -> .5 -> .3.
+Bo0 and Bo.3 fresh histories, each generated/reference/fresh replay required.
+V15: four global refinements of the clear seed BEFORE any relaxation.
+V14 aborted on deep crossings after coarse pre-refinement motion; evidence retained.
+Then production obstacle maintenance every20 steps. Plain sphere/Bo5 unchanged.
+Loaded relaxation cap1200 (plain Bo5 override6000); convergence |dE|<1e-7*(1+|E|) over10 steps.
+Each fill transition10 g5/refine/g5/u substeps; load10 g10/refine/g10/u substeps.
+Facet budget40000. Per-process time budget900s. A cap/timeout fails the gate.
+constraint_tolerance=min(current,1e-10); target_tolerance=min(current,1e-7);
+volgrads_every on; conj_grad off. No numerical engine changes or warning waivers.
+Acceptance unchanged: sphere area relative.002; energy relative.005; centroid absolute.01;
+replay relative1e-12; containment>=-1e-9; obstacle>=-1e-8; relative volume<=1e-7;
+zero crossings deeper than.02, positive final facet areas, convergence mandatory.
+Numbered warnings other than1792 fatal;1792 requires all final audits valid.
+Independent analytic notch-boundary checker; reference retains its own energy and constraints.
+Reference uses production refinement and midpoint audit: reduced independence retained.
+No old wall-strip evidence counts for this tank. Task12 remains gated.

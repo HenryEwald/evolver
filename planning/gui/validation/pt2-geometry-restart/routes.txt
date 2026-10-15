@@ -1,0 +1,12 @@
+﻿tank-reference PASS 31/31 61s exit=0
+fluid-core PASS 102/102 150s exit=0
+fluid-physics PASS 170/170 251s exit=0
+fluid-multiphase PASS 71/71 115s exit=0
+fluid-results PASS 163/163 46s exit=0
+design-datafile PASS 70/70 7s exit=0
+﻿constraint-surfaces PASS 40/40 75s exit=0
+display PASS 74/74 12s exit=0
+section PASS 48/48 7s exit=0
+navigation PASS 142/142 28s exit=0
+All final-build native Windows hardware-OpenGL routes, no retries.
+Sources: routes-seeds-final and routes-official under build-native/p11-restart.

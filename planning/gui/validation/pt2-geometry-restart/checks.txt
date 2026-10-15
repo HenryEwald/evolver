@@ -1,0 +1,109 @@
+P11 corrected homework geometry restart -- 2026-10-14 (D-198/D-199)
+
+User confirmation: continuous ZST=ZVT=.95 axial strip, straight edges and
+perpendicular cap joins; BOTH off-axis bubble and centred ring are required.
+Reference files committed in 3d2cbedd. No pre-2026-10-14 wall-strip result is
+used for corrected-tank acceptance. Unrelated staged work was preserved.
+
+Implementation
+- Corrected homework outlines, analytic distance/depth witnesses and expected
+  values in convex-piece, obstacle, physical-union, seed and physics tests.
+- Explicit box and ring seeds retain existing cube support. Actual emitted
+  meshes determine clearance. Tests independently decode both hand files,
+  compare oriented triangles, volume and centroid, verify closed genus-one
+  ring topology and length-unit conversion.
+- Engine-only preview roots use bracketed actual-expression evaluation.
+  Bounded local subdivision resolves abs/min/max junctions; smooth walls
+  retain a conforming base tessellation. No numerical engine, physical vane
+  outline, film-clearance distance, protocol layout or final physics bound
+  changes. GUI remains a consumer of engine geometry.
+
+PASS TDM-GCC 10.3 native engine/CLI build (build-native).
+PASS Qt 6.8.3 / MinGW-w64 GCC 13.1.0 GUI build (build-21-gui).
+PASS final GUI units: 128 suites, 5181 checks, zero failures; CTest 1/1.
+  Opt-in numerical P11 audits below are separate and FAIL.
+PASS CLI smoke: energy 6 -> 4.90465376266204; CLI binary hash unchanged.
+PASS both committed references load -p1 -w -x without warnings/errors:
+  box volume .32500000000000007, 12 facets;
+  ring volume 1.1728612573401893, 64 facets.
+PASS 1216/1216 generated-obstacle expression probes in the native CLI,
+  tolerance 1e-12*max(1,abs(expected)), command-file input (-f).
+PASS protocol CTest 2/2 (native codec + 22 adversarial transport tests).
+PASS real-engine integration, including preview roots/junctions, inert reads,
+  cache/reload, truncation bounds, crowded snapshots and recoverable errors.
+PASS final real-window constraint-surfaces 40/40, hardware NVIDIA RTX 4080
+  SUPER OpenGL, off-desktop. Default box preview:23918 triangles, untruncated.
+  Maximum interior-vane vertex residual7.23728e-9; triangle-centre residual
+  .0019526233 against independently coded field (frozen display bound .004).
+  After gomesh:25623 display triangles, energy2.2875614667896724; preview
+  evolution agrees with the plain CLI within relative 1e-12.
+PASS ten affected final-build native GUI routes:911/911, no retries.
+  See routes.txt; both final run sets use the same binaries as the package.
+PASS staged package runtime:22/22 with Windows-only PATH, no EVOLVERPATH,
+  a separate writable working directory and real OpenGL.
+PASS all 187 package payload SHA-256 hashes. See binary-hashes.txt.
+PASS git diff --check and whitespace/path checks on the new evidence.
+
+Physics -- NOT ACCEPTED
+V14 first-run failures are retained: coarse motion before global refinement
+created deep crossings and aborted. V15 frontloads four global refinements of
+the clear seed, then uses the same production maintenance on generated and
+reference histories. No vertex averaging. Loaded relaxation cap 1200; per-run
+budget 900s; plain Bo5 retains its 6000-step override. Frozen settings-v14.txt
+and settings-v15.txt preserve the limits and unchanged final acceptance bounds.
+
+All 12 loaded generated/reference/replay histories were freshly executed for
+the corrected tank (two topologies x Bo0/Bo.3 x three histories). The shared
+plain sphere/Bo5 witnesses were freshly executed too. physics-runs.tsv binds
+models, commands, transcripts and CLI SHA-256; observations.csv retains all 22
+available observations, including shared plain witnesses. Summary parsing uses
+REUSE only for THESE fresh hash-bound logs, never historical wall-strip logs.
+
+PASS free sphere: relative area error .00042492313 < .002; converged150 steps.
+PASS Bo5: converged2680 steps; containment min-1.11022e-14; relative volume
+  residual2.29884e-9; correct gas+y/liquid-y signs; no numbered warnings.
+FAIL box audit:15 failed checks (147 passed including the summary-file check).
+  Bo0 generated/reference/replay all finish and have valid final residuals,
+  zero deep crossings and positive facets. Energy differences .133884%,
+  .0994623%, .410652% and all centroid differences <.001 meet the unchanged
+  comparison bounds; generated/replay energies agree exactly. WARNING1055
+  is fatal, and generated/replay fill.8 remains unconverged at 1200 steps.
+  Bo.3 generated times out after one valid fill.8 row; reference and replay
+  finish but emit fatal WARNING 1055. Replay fill.5 is unconverged at 1200 steps.
+FAIL ring audit:27 failed checks (38 passed including the summary-file check).
+  All six histories reach900s and time out. Generated/replay Bo0 emit identical
+  fill.8 rows (E7.2812523718942392,19376 facets), unconverged at 1200 steps,
+  before timing out later. Other ring histories have no final observation.
+  Partial rows have zero deep crossings and positive facets; missing rows
+  fail the complete-family and topology audits. No complete ring family.
+
+No adopted corrected-tank solver schedule, PT2 acceptance or Task12 start.
+Next: diagnose transition WARNING1055 and loaded convergence on the corrected
+geometry, revisit the ring preparation cost, and freeze a NEW version before
+rerunning changed histories. Keep both topologies and every final bound.
+
+Display limit: ring initial automatic bounds at resolution 32 hit the declared
+32768-triangle cap. Resolution28 yields31572 triangles without truncation;
+all 64 numerical model facets remain present. This is a display budget only.
+
+Validation limits / retained first attempts
+- Installer lifecycle BLOCKED: selftest.ps1 guard FAIL because a per-user
+  Surface Evolver install already exists. Stopped before installation.
+- Independent clean-machine gate, full GUI route matrix and a separate DPI
+  factor sweep were NOT RUN. Tests used current native Windows scaling.
+- Intermediate preview truncation/interior-error failures are retained; final
+  sampler passes the original strengthened bounds. Smooth-wall visual cracks
+  prompted retaining its base tessellation.
+- Initial invalid route names and protocol fixture invocations were corrected;
+  their raw output is not counted as product-gate evidence. Long expression
+  probes first hit the stdin line bound, then passed through -f. Windows link
+  locks from owned verifiers cleared before final builds; no build-system edit.
+
+Raw evidence (untracked): build-native/p11-restart/, including v14/, box/,
+ring/, protocol-ctest.txt, real-engine-final.txt, ctest-final-current.txt,
+obstacle-probes/, routes-official/, routes-seeds-final/, package-runtime/ and
+installer-selftest/. Intermediate failed attempts remain alongside them.
+Portable runtime: build-package-p11-geometry-restart-final/stage/evolver-gui.exe.
+Updated side-view capture: routes-official/constraint-surfaces/straight-joins.png.
+The executable/source changes remain in the working tree; compact evidence
+and the approved reference files are committed separately from unrelated work.

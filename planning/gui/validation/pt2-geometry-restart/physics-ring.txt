@@ -1,0 +1,25 @@
+free-bubble CLI PASS REUSED externally-run fresh CLI evidence; hashes verified
+PT11_TOPOLOGY,0.80000000000000004,0,0
+fill=0.80000000000000004 Bo=0 area=5.3806290760455635 E=5.3806290760455635 V=1.1728612573401891 gas=(1.9079778362574116e-16,1.0205462845097783e-16,0.10000000000000005) liquid=(-4.7699445906435278e-17,-2.5513657112744451e-17,-0.025000000000000005) cmin=0.57070147928765003 crossings=0 deepest=0 iterations=150 converged=1 mesh=1538/4608/3072 omin=0 relative-volume-residual=1.8931873103949508e-16
+worst final bounds: cmin=0.57070147928765003 omin=0 relative-volume-residual=1.8931873103949508e-16
+free sphere relative area error=0.00042492313131257671
+containment-Bo5 CLI PASS REUSED externally-run fresh CLI evidence; hashes verified
+PT11_TOPOLOGY,0.80000000000000004,5,0
+fill=0.80000000000000004 Bo=5 area=5.6000986669141719 E=2.4839319651073146 V=1.1728612546439634 gas=(0.013915322750754584,0.53137857346183859,0.078919882202695565) liquid=(-0.0034788306776920319,-0.13284464298372314,-0.019729970493978722) cmin=-1.1102230246251565e-14 crossings=0 deepest=0 iterations=2680 converged=1 mesh=1538/4608/3072 omin=0 relative-volume-residual=2.2988447204053597e-09
+worst final bounds: cmin=-1.1102230246251565e-14 omin=0 relative-volume-residual=2.2988447204053597e-09
+generated-Bo0 CLI FAIL exit=-1, observations=1, malformed rows=0, row semantics=0, convergence=0, oracle=1, final residuals=0, topology=0, diagnostic=, process= REUSED externally-run fresh CLI evidence; hashes verified
+PT11_TOPOLOGY,0.80000000000000004,0,0
+fill=0.80000000000000004 Bo=0 area=7.2812523718942392 E=7.2812523718942392 V=1.1728612573401889 gas=(-2.2863118793201734e-06,-2.7516927165926852e-06,-0.0040162832571335079) liquid=(5.7157796983004314e-07,6.8792317914817097e-07,0.0010040708142833765) cmin=0.42643356838642632 crossings=0 deepest=0 iterations=1200 converged=0 mesh=9688/29064/19376 omin=0.064249701061168313 relative-volume-residual=1.893187310394951e-16
+worst final bounds: cmin=0.42643356838642632 omin=0.064249701061168313 relative-volume-residual=1.893187310394951e-16
+reference-Bo0 CLI FAIL exit=-1, observations=0, malformed rows=0, row semantics=0, convergence=0, oracle=1, final residuals=0, topology=0, diagnostic=, process= REUSED externally-run fresh CLI evidence; hashes verified
+PT11_LEGACY_SEAM 0.099999999999999992 corrected 0.099999999999999992
+replay-Bo0 CLI FAIL exit=-1, observations=1, malformed rows=0, row semantics=0, convergence=0, oracle=1, final residuals=0, topology=0, diagnostic=, process= REUSED externally-run fresh CLI evidence; hashes verified
+PT11_TOPOLOGY,0.80000000000000004,0,0
+fill=0.80000000000000004 Bo=0 area=7.2812523718942392 E=7.2812523718942392 V=1.1728612573401889 gas=(-2.2863118793201734e-06,-2.7516927165926852e-06,-0.0040162832571335079) liquid=(5.7157796983004314e-07,6.8792317914817097e-07,0.0010040708142833765) cmin=0.42643356838642632 crossings=0 deepest=0 iterations=1200 converged=0 mesh=9688/29064/19376 omin=0.064249701061168313 relative-volume-residual=1.893187310394951e-16
+worst final bounds: cmin=0.42643356838642632 omin=0.064249701061168313 relative-volume-residual=1.893187310394951e-16
+Bo0 fill=0.80000000000000004 replay=0
+generated-Bo03 CLI FAIL exit=-1, observations=0, malformed rows=0, row semantics=0, convergence=0, oracle=1, final residuals=0, topology=0, diagnostic=, process= REUSED externally-run fresh CLI evidence; hashes verified
+reference-Bo03 CLI FAIL exit=-1, observations=0, malformed rows=0, row semantics=0, convergence=0, oracle=1, final residuals=0, topology=0, diagnostic=, process= REUSED externally-run fresh CLI evidence; hashes verified
+PT11_LEGACY_SEAM 0.099999999999999992 corrected 0.099999999999999992
+replay-Bo03 CLI FAIL exit=-1, observations=0, malformed rows=0, row semantics=0, convergence=0, oracle=1, final residuals=0, topology=0, diagnostic=, process= REUSED externally-run fresh CLI evidence; hashes verified
+Physics checks: 37 passed, 27 failed. PT2 approval remains a user decision before Task12.

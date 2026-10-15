@@ -1,0 +1,4 @@
+gui daff7f7b2b1beca7f9f1b4005a9e39a6b7a0cae9b11cbd897c8c919825a14d1e build-21-gui\gui\bin\evolver-gui.exe
+engine 6daf1a216e9d8614ae4c06fa18234ce68651b36d6e09dbbf4547ab37de541cc9 build-native\bin\evolver-engine.exe
+cli d3bf83c3de7bbae20b6cc3e5ce936c965c06c9a3543c000d49c84fb62a71d969 build-native\bin\evolver.exe
+installer 6e5fd751c3916902627805950f33a6770230e8a4d3ddad70b2e73a8d03455ffd build-package-p11-geometry-restart-final\SurfaceEvolver-2.30c-win64-setup.exe
