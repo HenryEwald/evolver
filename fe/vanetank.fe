@@ -1,0 +1,436 @@
+// vanetank.fe
+// Gas bubble in a propellant tank with four simplified vanes
+// (AAE518 Fall 2026, Homework 3 setup).
+//
+// Everything is non-dimensional: lengths in tank radii RD, energies in
+// sigma*RD^2.  The tank axis is z.  The cylinder spans -ZC <= z <= ZC
+// (length 1.2 RD) and is closed by two 2:1 elliptic domes (semi-axes RD
+// radially and RD/2 axially), so the apexes are at z = +-(ZC + RD/2).
+// The vent dome is on top (z > ZC), the outflow dome at the bottom.
+//
+// Contact angle is zero, so a liquid film always separates the gas from
+// every solid.  Only the gas bubble is meshed: one closed body with fixed
+// volume and unit tension.  There are no contact lines and no wall
+// integrands.  Solids are GLOBAL one-sided constraints on every vertex:
+//
+//   constraint 1  inside the tank (cylinder + both domes, C1 at the joins)
+//   constraint 2  the two vanes in the plane x = 0 (along +y and -y)
+//   constraint 3  the two vanes in the plane y = 0 (along +x and -x)
+//
+// Vane shape (the four vanes meet on the tank axis, an X seen from above):
+//   cylinder:     a strip of width WV from the axis outward, |r| <= WV;
+//                 its free edge at r = WV runs parallel to the axis, and
+//                 the vanes do not touch the cylinder wall
+//   outflow dome: the whole dome sector, from the axis to the wall
+//                 (splitting the dome into four quarter chambers)
+//   vent dome:    the whole sector in the topmost VTOP fraction of the
+//                 dome height (z >= ZVT), from the axis to the wall.
+//                 Below ZVT the axial strip continues up to ZST, joining
+//                 the cap to the cylinder vanes as in the handout's side
+//                 view; set ZST = ZC to stop the strip at the junction.
+// A vane is modelled as a thin plate with rounded free edges: the bubble
+// must keep a distance VEPS from the vane's mid-plane region.  The plate
+// volume (about 4 * 0.7 * 2*VEPS = 0.11, 1.9% of the tank) is ignored in the
+// fill fraction.  Constraints act on vertices only, so a facet could span a
+// plate; vanerefine keeps every edge near a vane shorter than the plate
+// thickness (VLEN < 2*VEPS), which makes spanning impossible, and
+// vanecheck verifies it.
+//
+// Acceleration: the tank accelerates along the unit vector (AX,AY,AZ)
+// with Bond number BO = rho_liquid * a * RD^2 / sigma.  The liquid settles
+// toward -(AX,AY,AZ) and the bubble moves toward +(AX,AY,AZ).  Energy is
+//   E = area - BO * integral over gas of (A . x) dV   (+ constant)
+// computed as a facet_vector_integral of F = -BO (A.x)^2/2 A (div F = -BO A.x).
+//
+// Fill fraction f = V_liquid / V_tank, so the bubble volume is
+// (1-f) V_tank.  The tank (with zero-thickness vanes) has its centroid at
+// the origin, so the liquid centre of mass is
+//   x_L = -(first moment of gas) / (V_tank - V_gas).
+//
+// The initial bubble is a box of volume (1-FILL)*VTANK in the quadrant
+// x > 0, y > 0, clear of every solid (a start that overlaps a vane can
+// never be untangled by refinement) and off both vane planes.
+// The axial vanes run from the outflow-dome vanes to the vent-dome cap,
+// so a bubble centred on the axis would be threaded by them: a torus, a
+// different topology that Evolver cannot reach from this seed.  A torus
+// seed (square annulus round the post) was tried: at fill 0.8 it stalls
+// near area 5.677 with its inner surface pinched round the X, above the
+// 5.608 of this off-axis bubble, and refining round the whole post
+// exhausts FMAX.  The box fits in a quadrant only at a small volume, so
+// FILL starts near 0.94 and sweep/setfill grow the bubble from there.
+//
+// Quick start (run from the repository root, EVOLVERPATH=fe:doc):
+//   evolver fe/vanetank.fe
+//   Enter command: gomesh                   // 3072 facets, relaxed
+//   Enter command: csvheader                // start vanetank-results.csv
+//   Enter command: sweep(0.80,0.20,0.05)    // part B (BO = 0)
+//   Enter command: setbond(0.3)             // part C, acceleration along +y
+//   Enter command: sweep(0.80,0.20,0.05)
+// One fill by hand:   setfill(0.5); relax(600); vanecheck(); report()
+// Range of positions: setfill(0.6); relax(600); explore
+//   (explore pushes the bubble toward the vent, the outflow end, +y, the
+//   x-y diagonal and -y with a temporary Bond number KICK, relaxes at the
+//   working BO, and reports each equilibrium it reaches)
+// Every report line goes to the terminal and is appended to csvfile.
+// Mesh: vanerefine adds facets near the vanes as the bubble reaches them;
+// FMAX caps the count.
+
+#define RD   1
+parameter RT = RD                // tank radius for the command section (macros stop at read)
+parameter LC = (1.2*RD)          // cylinder length
+parameter ZC = (LC/2)            // cylinder-dome junction height
+parameter DH = (RD/2)            // dome height (2:1 ellipse)
+parameter WV = (0.15*RD)         // vane width in the cylinder, measured from the axis
+parameter VTOP = 0.3               // vent-dome vanes occupy this top fraction
+parameter ZVT = (ZC+(1-VTOP)*DH)  // lower edge of the vent-dome vanes
+parameter ZST = ZVT                // top of the axial strip (ZC: strip stops at the junction)
+parameter VEPS = (0.02*RD)         // vane half-thickness (rounded free edges)
+parameter VLEN = (1.8*VEPS)        // max edge length near a vane: shorter than the plate thickness
+parameter VNEAR = (0.08*RD)        // "near a vane": edge midpoint within this of a plate surface
+parameter FMAX = 40000             // facet budget for vane refinement
+parameter VDEPTH = VEPS             // vanecheck: allowed depth of an edge-plate crossing
+parameter CTOL = 1e-5               // report: a vertex this close to a solid counts as touching
+
+parameter BO   = 0             // Bond number rho*a*RD^2/sigma
+parameter AX   = 0             // acceleration direction (unit vector)
+parameter AY   = 1
+parameter AZ   = 0
+parameter VTANK = pi*RD^2*LC + 4/3*pi*RD^2*DH   // 5.864306 for RD = 1
+
+// The vane distance is a minimum of smooth pieces; at a crease the
+// projection settles near 1e-9, so ask for 1e-8 instead of the 1e-12 default.
+constraint_tolerance 1e-8
+
+// Initial bubble: the box S0 <= x,y <= S1, SZ0 <= z <= SZ1.  It stays
+// off both vane planes (S0 > VEPS), between the dome vanes
+// (-ZC < SZ0, SZ1 < ZVT) and inside the wall (corner radius S1*sqrt(2)
+// is inside the vent dome at SZ1).
+parameter S0  = (0.1*RD)
+parameter S1  = (0.6*RD)
+parameter SZ0 = (-0.5*RD)
+parameter SZ1 = (0.8*RD)
+parameter FILL = 1 - (S1-S0)^2*(SZ1-SZ0)/VTANK   // liquid fill fraction V_L/V_T
+
+// Inside the tank: positive inside, zero on the wall.  Each branch is the
+// same normalized form, so the function and its gradient are continuous
+// at z = +-ZC.
+constraint 1 global nonnegative
+formula: ((z > ZC) ? (1 - (x^2+y^2)/RD^2 - 4*(z-ZC)^2/RD^2) : \
+          ((z < -ZC) ? (1 - (x^2+y^2)/RD^2 - 4*(z+ZC)^2/RD^2) : \
+                       (1 - (x^2+y^2)/RD^2))) = 0
+
+// Vanes in the plane x = 0: distance to the vane region minus VEPS.
+// Region pieces in the (y,z) plane: the axial strip |y| <= WV, z <= ZST,
+// the outflow dome z <= -ZC and the vent-dome cap z >= ZVT.
+// Inside the region the distance is abs(x), written out because sqrt has
+// a zero gradient at 0: a vertex placed exactly on the mid-plane (a
+// refined midpoint, or an average of neighbours on both faces) could not
+// be projected out.  abs takes its + branch at 0, so the vertex moves to
+// the +x face.  Both branches equal abs(x) on the region boundary.
+constraint 2 global nonnegative
+formula: ((minimum(maximum(0,abs(y)-WV)^2 + maximum(0,z-ZST)^2, \
+                   minimum(maximum(0,z+ZC)^2, maximum(0,ZVT-z)^2)) > 0) ? \
+          sqrt(x^2 + minimum(maximum(0,abs(y)-WV)^2 + maximum(0,z-ZST)^2, \
+                   minimum(maximum(0,z+ZC)^2, maximum(0,ZVT-z)^2))) : abs(x)) - VEPS = 0
+
+// Vanes in the plane y = 0: the same with x and y exchanged.
+constraint 3 global nonnegative
+formula: ((minimum(maximum(0,abs(x)-WV)^2 + maximum(0,z-ZST)^2, \
+                   minimum(maximum(0,z+ZC)^2, maximum(0,ZVT-z)^2)) > 0) ? \
+          sqrt(y^2 + minimum(maximum(0,abs(x)-WV)^2 + maximum(0,z-ZST)^2, \
+                   minimum(maximum(0,z+ZC)^2, maximum(0,ZVT-z)^2))) : abs(y)) - VEPS = 0
+
+// Acceleration (buoyancy of the gas in the liquid)
+quantity accel energy method facet_vector_integral global
+vector_integrand:
+q1: -BO*(AX*x+AY*y+AZ*z)^2/2*AX
+q2: -BO*(AX*x+AY*y+AZ*z)^2/2*AY
+q3: -BO*(AX*x+AY*y+AZ*z)^2/2*AZ
+
+// First moments of the gas volume: integral of x, y, z dV
+quantity momx info_only method facet_vector_integral global
+vector_integrand:
+q1: x^2/2
+q2: 0
+q3: 0
+quantity momy info_only method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: y^2/2
+q3: 0
+quantity momz info_only method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: 0
+q3: z^2/2
+
+vertices
+1   S0  S0  SZ0
+2   S1  S0  SZ0
+3   S1  S1  SZ0
+4   S0  S1  SZ0
+5   S0  S0  SZ1
+6   S1  S0  SZ1
+7   S1  S1  SZ1
+8   S0  S1  SZ1
+
+edges
+1   1 2
+2   2 3
+3   3 4
+4   4 1
+5   5 6
+6   6 7
+7   7 8
+8   8 5
+9   1 5
+10  2 6
+11  3 7
+12  4 8
+13  1 6
+14  2 7
+15  3 8
+16  4 5
+17  5 7
+18  1 3
+
+faces   // the box's six faces, each split into two triangles
+1    1 10 -13
+2   13 -5  -9
+3    2 11 -14
+4   14 -6 -10
+5    3 12 -15
+6   15 -7 -11
+7    4  9 -16
+8   16 -8 -12
+9    5  6 -17
+10  17  7   8
+11  -4 -3 -18
+12  18 -2  -1
+
+bodies
+1   1 2 3 4 5 6 7 8 9 10 11 12   volume (1-FILL)*VTANK
+
+read
+
+procedure relax(integer maxit);
+procedure vanecheck();
+procedure vanerefine();
+procedure report();
+procedure setbond(real bnew);
+procedure rampbond(real bnew);
+
+csvfile := "vanetank-results.csv";
+start_label := "seed";       // rows with no kick continue from the seed box
+
+// Tank level-set value (constraint 1): zero on the wall, positive inside.
+function real tankf(real xx, real yy, real zz)
+{
+  return (zz > ZC) ? (1 - (xx^2+yy^2)/RT^2 - 4*(zz-ZC)^2/RT^2) :
+         ((zz < -ZC) ? (1 - (xx^2+yy^2)/RT^2 - 4*(zz+ZC)^2/RT^2) :
+                       (1 - (xx^2+yy^2)/RT^2));
+}
+
+// Distance to the nearest vane mid-surface (constraints 2 and 3 + VEPS).
+function real vanef(real xx, real yy, real zz)
+{
+  return minimum(
+    sqrt(xx^2 + minimum(maximum(0,abs(yy)-WV)^2 + maximum(0,zz-ZST)^2,
+                minimum(maximum(0,zz+ZC)^2, maximum(0,ZVT-zz)^2))),
+    sqrt(yy^2 + minimum(maximum(0,abs(xx)-WV)^2 + maximum(0,zz-ZST)^2,
+                minimum(maximum(0,zz+ZC)^2, maximum(0,ZVT-zz)^2))));
+}
+
+// How far a point in the plane of the x = 0 vanes lies inside their
+// region (positive inside).  pp is the in-plane radial coordinate (y).
+function real vane_depth(real pp, real zz)
+{
+  return maximum(minimum(WV-abs(pp), ZST-zz), maximum(-ZC-zz, zz-ZVT));
+}
+
+// ---------------------------------------------------------------------
+// Solve procedures
+// ---------------------------------------------------------------------
+
+// Run g until the energy settles, with equiangulation and averaging.
+procedure relax(integer maxit)
+{
+  local it, olde, tol;
+  tol := 1e-7;
+  olde := total_energy;
+  it := 0;
+  do
+  { g 10; it := it + 10;
+    if it imod 20 == 0 then { vanerefine(); u; };
+    if abs(total_energy - olde) < tol*(1+abs(total_energy)) then break;
+    olde := total_energy;
+  } while it < maxit;
+  vanerefine(); g 10;
+  relax_iters := it;
+}
+
+// Refine every edge that is near a vane and longer than VLEN (at most 3
+// passes per call).  An edge that crosses a plate only shallowly (within
+// VEPS of a free edge) is refined too: its midpoint is projected onto the
+// rounded edge, so the surface wraps around it as the bubble pushes on.
+// An edge that cuts deeper is never refined: halving it cannot get it out
+// (each half still spans 2*VEPS), so it is left for vanecheck to report.
+// Edges far from the vanes keep their size.
+define edge attribute nearvane integer
+procedure vanerefine()
+{
+  local pass, nlong, ax1, ay1, az1, ax2, ay2, az2, tt, cuts;
+  for ( pass := 1 ; pass <= 3 ; pass += 1 )
+  { if facet_count > FMAX then
+    { printf "WARNING: facet budget FMAX reached; vane refinement stopped\n";
+      break;
+    };
+    foreach edge ee do
+    { ax1 := ee.vertex[1].x; ay1 := ee.vertex[1].y; az1 := ee.vertex[1].z;
+      ax2 := ee.vertex[2].x; ay2 := ee.vertex[2].y; az2 := ee.vertex[2].z;
+      cuts := 0;
+      if ax1*ax2 < 0 then
+      { tt := ax1/(ax1-ax2);
+        if vane_depth(ay1+tt*(ay2-ay1), az1+tt*(az2-az1)) > VEPS then cuts := 1;
+      };
+      if ay1*ay2 < 0 then
+      { tt := ay1/(ay1-ay2);
+        if vane_depth(ax1+tt*(ax2-ax1), az1+tt*(az2-az1)) > VEPS then cuts := 1;
+      };
+      ee.nearvane := (cuts == 0) and (ee.length > VLEN) and
+        (vanef((ax1+ax2)/2, (ay1+ay2)/2, (az1+az2)/2) - VEPS < VNEAR + ee.length/2);
+    };
+    nlong := sum(edge, nearvane);
+    if nlong == 0 then break;
+    refine edge where nearvane;
+    u;
+  };
+}
+
+// Move the Bond number to bnew in 10 steps (rampbond), refining near the
+// vanes between steps, so the bubble reaches a vane on a fine mesh.  Use
+// setbond after gomesh instead of setting BO before it; setbond also relaxes.
+procedure rampbond(real bnew)
+{
+  local kk, bstart;
+  bstart := BO;
+  if bstart == bnew then return;
+  for ( kk := 1 ; kk <= 10 ; kk += 1 )
+  { BO := bstart + (bnew-bstart)*kk/10; recalc; g 10; vanerefine(); g 10; u; };
+}
+procedure setbond(real bnew)
+{
+  rampbond(bnew);
+  relax(600);
+}
+
+// Set the fill fraction, moving the bubble volume there in small steps
+// so the volume constraint never makes one large jump.
+procedure setfill(real fnew)
+{
+  local kk, v0, v1;
+  v0 := body[1].target;
+  v1 := (1-fnew)*VTANK;
+  for ( kk := 1 ; kk <= 10 ; kk += 1 )
+  { body[1].target := v0 + (v1-v0)*kk/10; g 5; vanerefine(); g 5; u; };
+  FILL := fnew;
+}
+
+// One line of results: fill, Bo, direction, gas volume, gas centroid,
+// liquid centre of mass, area, energy, vertices on each solid.
+procedure report()
+{
+  local vg, vl;
+  vg := body[1].volume;
+  vl := VTANK - vg;
+  on_tank := sum(vertex, tankf(x,y,z) < CTOL);
+  on_vane := sum(vertex, vanef(x,y,z) - VEPS < CTOL);
+  printf "%6.3f,%6.3f,%5.2f,%5.2f,%5.2f,%9.6f,%10.6f,%10.6f,%10.6f,%10.6f,%10.6f,%10.6f,%10.6f,%12.8f,%5d,%5d,%s\n",
+    FILL, BO, AX, AY, AZ, vg,
+    momx.value/vg, momy.value/vg, momz.value/vg,
+    -momx.value/vl, -momy.value/vl, -momz.value/vl,
+    total_area, total_energy, on_tank, on_vane, start_label;
+}
+
+
+// Header line for the CSV file
+csvheader := { printf "fill,bond,ax,ay,az,v_gas,xg,yg,zg,xl,yl,zl,area,energy,v_on_tank,v_on_vane,start\n" >>> csvfile }
+
+// Sweep fill fraction from f0 to f1 (f0 > f1 grows the bubble, which is
+// the stable direction for continuation).  Appends one line per fill.
+procedure sweep(real f0, real f1, real df)
+{
+  local ff, nn, kk;
+  nn := floor(abs(f1-f0)/df + 0.5);
+  for ( kk := 0 ; kk <= nn ; kk += 1 )
+  { ff := f0 + (f1 > f0 ? 1 : -1)*kk*df;
+    setfill(ff);
+    relax(600);
+    vanecheck();
+    report() >> csvfile;
+    report();
+  }
+}
+
+// Push the bubble with a temporary Bond number KICK along (dx,dy,dz),
+// then relax at the working Bond number.  Starting positions found this
+// way show whether the equilibrium is unique or has a range.
+KICK := 1.0;
+procedure kickrelax(real dx, real dy, real dz)
+{
+  local bsave, axs, ays, azs, dn;
+  bsave := BO; axs := AX; ays := AY; azs := AZ;
+  dn := sqrt(dx^2+dy^2+dz^2);
+  rampbond(0);
+  AX := dx/dn; AY := dy/dn; AZ := dz/dn;
+  rampbond(KICK);
+  relax(300);
+  rampbond(0);
+  AX := axs; AY := ays; AZ := azs;
+  rampbond(bsave);
+  relax(600);
+}
+
+// At the current fill: equilibria reached from five starting pushes.
+explore := {
+  start_label := "vent";    kickrelax(0,0,1);  vanecheck(); report() >> csvfile; report();
+  start_label := "outflow"; kickrelax(0,0,-1); vanecheck(); report() >> csvfile; report();
+  start_label := "plus_y";  kickrelax(0,1,0);  vanecheck(); report() >> csvfile; report();
+  start_label := "diag_xy"; kickrelax(1,1,0);  vanecheck(); report() >> csvfile; report();
+  start_label := "minus_y"; kickrelax(0,-1,0); vanecheck(); report() >> csvfile; report();
+  start_label := "seed";
+}
+
+// Count edges that cut through a vane plate: the edge crosses a vane's
+// plane at a point more than VDEPTH inside the vane region.  Edges draped
+// over a free edge cross only near the edge and are not counted; a vertex
+// that jumped through the plate is.  Prints the deepest crossing.
+procedure vanecheck()
+{
+  local ax1, ay1, az1, ax2, ay2, az2, tt, dd;
+  crossings := 0; maxdepth := 0;
+  foreach edge ee do
+  { ax1 := ee.vertex[1].x; ay1 := ee.vertex[1].y; az1 := ee.vertex[1].z;
+    ax2 := ee.vertex[2].x; ay2 := ee.vertex[2].y; az2 := ee.vertex[2].z;
+    if ax1*ax2 < 0 then
+    { tt := ax1/(ax1-ax2);
+      dd := vane_depth(ay1+tt*(ay2-ay1), az1+tt*(az2-az1));
+      if dd > maxdepth then maxdepth := dd;
+      if dd > VDEPTH then crossings += 1;
+    };
+    if ay1*ay2 < 0 then
+    { tt := ay1/(ay1-ay2);
+      dd := vane_depth(ax1+tt*(ax2-ax1), az1+tt*(az2-az1));
+      if dd > maxdepth then maxdepth := dd;
+      if dd > VDEPTH then crossings += 1;
+    };
+  };
+  if crossings > 0 then
+    printf "WARNING: %d edges cut a vane plate deeper than %g (deepest %g)\n",
+      crossings, VDEPTH, maxdepth;
+}
+
+// Refine to 3072 facets (12 * 4^4) with relaxation between levels.  No
+// vertex averaging: it can put a vertex between the faces of a plate.
+gomesh := { g 20; r; g 20; u; r; g 20; u; r; g 30; u; r; g 30; u;
+            relax(400) }
