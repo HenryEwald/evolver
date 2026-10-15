@@ -56,9 +56,9 @@
 #include "../authoring/validation.h"
 
 namespace {
-const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost","Film","Boundary curve","Constraint"};
-const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve"};
-const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost","ev-film","ev-boundary-curve","ev-constraint"};
+const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost","Film","Boundary curve","Constraint","Obstacle"};
+const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve","Domed tank"};
+const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost","ev-film","ev-boundary-curve","ev-constraint","ev-obstacle"};
 }
 
 void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,int mergeId)
@@ -379,6 +379,8 @@ void Shell::renderDesign()
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key();
+            if(f->role==Fluid::Role::Obstacle && QStringList{"half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
+                continue;
             if(f->role==Fluid::Role::Film&&key=="tension")
                 continue;
             if(f->role==Fluid::Role::Constraint&&roleKeys.contains(key))
@@ -401,7 +403,7 @@ void Shell::renderDesign()
             }},true,key=="mesh");
         }
         auto role=new QComboBox; role->setObjectName("designProperty_role"); role->addItems(roles);role->setCurrentIndex(int(f->role));form->addRow("Role",role);
-        connect(role,&QComboBox::activated,this,[this,selected](int i){auto d=design;for(auto &x:d.features)if(x.id==selected)x.role=Fluid::Role(i);applyDesignEdit(d,"Set role");});
+        connect(role,&QComboBox::activated,this,[this,selected](int i){if(Fluid::Role(i)==Fluid::Role::Obstacle){runDesignAction("design.role_obstacle");return;}auto d=design;for(auto &x:d.features)if(x.id==selected)x.role=Fluid::Role(i);applyDesignEdit(d,"Set role");});
         auto fluid=new QComboBox;fluid->setObjectName("designProperty_fluid");for(const auto &x:design.fluids)if(!x.ambient)fluid->addItem(x.name,x.id);
         fluid->setCurrentIndex(fluid->findData(f->fluid));form->addRow("Fluid",fluid);
         connect(fluid,&QComboBox::activated,this,[this,selected,fluid](int i){auto d=design;for(auto &x:d.features)if(x.id==selected)x.fluid=fluid->itemData(i).toString();applyDesignEdit(d,"Set fluid");});
@@ -427,7 +429,7 @@ void Shell::renderDesign()
         text("Sketch name","sketch_name",s.name,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.name=v;},false);
         text("Plane offset","sketch_offset",s.offset,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.offset=v;});}
     viewport->update();
-    auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setWordWrap(true);form->addRow(diagnostic);
+    auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setObjectName("designPropertiesDiagnostics");diagnostic->setWordWrap(true);form->addRow(diagnostic);
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");
     if(designMode) {
         QStringList errors;
@@ -453,7 +455,7 @@ void Shell::renderDesign()
 // palette plus the datafile geometry of the current design.
 Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStringList *errors)
 {
-    auto scene=Fluid::tessellate(Fluid::evaluate(shown,errors),Theme::tokens(Theme::current()),designHidden,designSelection);
+    auto scene=Fluid::tessellateDesign(shown,Theme::tokens(Theme::current()),designHidden,designSelection,errors);
     Fluid::appendSketchScene(scene, shown, designHidden, sketchEditing, errors);
     viewport->designAxisHighlights.clear();
     if (commandDialog && commandDialog->session().kind() == Fluid::CommandKind::Revolve) {
@@ -542,7 +544,7 @@ bool Shell::runDesignAction(const QString &id)
             {"role_liquid", Fluid::Role::Liquid}, {"role_gas", Fluid::Role::Gas},
             {"role_wall", Fluid::Role::Wall}, {"role_pinned", Fluid::Role::PinnedEdge},
             {"role_film", Fluid::Role::Film}, {"role_boundary_curve", Fluid::Role::BoundaryCurve},
-            {"role_constraint", Fluid::Role::Constraint}};
+            {"role_constraint", Fluid::Role::Constraint}, {"role_obstacle", Fluid::Role::Obstacle}};
         if (!roles.contains(operation))
             return false;
         auto after = design;
@@ -552,6 +554,23 @@ bool Shell::runDesignAction(const QString &id)
                 feature.role = roles.value(operation);
                 changed = true;
             }
+        if (!changed && operation == "role_obstacle") {
+            for (const auto &sketch : design.sketches) {
+                if (sketch.id != designSelection)
+                    continue;
+                Fluid::Feature feature;
+                feature.id = Authoring::newAuthorId();
+                feature.name = sketch.name + " obstacle";
+                feature.kind = Fluid::FeatureKind::Plate;
+                feature.role = Fluid::Role::Obstacle;
+                feature.sketch = sketch.id;
+                feature.dims = {{"profile_index", QString::number(sketchProfileIndex)}};
+                after.features.append(feature);
+                designSelection = feature.id;
+                changed = true;
+                break;
+            }
+        }
         if (!changed) {
             statusBar()->showMessage("Select a feature first");
             return false;

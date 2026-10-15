@@ -130,6 +130,9 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
         auto control = new QToolButton;
         QString objectName = "ribbon_" + id;
         objectName.replace('.', '_');
+        if (id == "design.create_domed_tank") objectName = "designCreateDomedTank";
+        if (id == "design.role_obstacle") objectName = "designRoleObstacle";
+        action->setObjectName(objectName + "Action");
         control->setObjectName(objectName);
         control->setDefaultAction(action);
         control->setToolTip(spec->title);

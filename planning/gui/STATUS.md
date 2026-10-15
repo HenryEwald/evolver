@@ -1,6 +1,19 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-14 (P11 geometry correction; constraint display surfaces; reference import bridge repair)
+Updated: 2026-10-14 (P12 implementation; P11 explicitly incomplete and deferred)
+
+**P11 is INCOMPLETE and deferred; P12 controls are implemented (D-200).** The user
+explicitly instructed starting P12 and returning to P11 later, without
+subagents. This overrides the Task 11-to-12 sequencing gate only. PT2 physics
+acceptance and its checkpoint remain open; no failed gate or tolerance is
+changed. P12 adds Domed tank creation, Obstacle assignment for Plates/sketches,
+thickness/copy/axis properties and translucent copy drawing. Expanded desktop
+command checks pass at DPI 1/1.5/2; units pass 5197 checks; six affected desktop
+routes pass 1078/1078 checks with no retries and all exits 0. The rebuilt portable
+runtime is `build-package-p12-controls/stage/evolver-gui.exe` (22/22 runtime
+checks; 187 payload hashes). See [P12 checks](validation/p12-controls/checks.txt)
+for affected regression results and validation limits. This is UI implementation,
+not physics acceptance. P13 has not started.
 
 **P11 restart (D-198/D-199), read first.** The user confirmed continuous,
 straight axial strips (`ZST = ZVT`) with perpendicular cap joins and requires
@@ -20,8 +33,8 @@ and hits the1200-step convergence cap at fill.8. Bo.3 generated times out after
 one row; reference/replay emit WARNING 1055 and replay fill.5 is unconverged. All six
 ring histories time out at 900s; generated/replay Bo0 provide identical but
 unconverged fill.8 rows. Plain sphere and Bo5 gates pass. All 22 available
-observations and exact input/log/CLI hashes are retained. No PT2 acceptance or
-Task12 start. V14 coarse-preparation failures remain separate. Next diagnostic
+observations and exact input/log/CLI hashes are retained. No PT2 acceptance.
+P12 now proceeds by explicit user instruction (D-200). V14 coarse-preparation failures remain separate. Next diagnostic
 work must use this corrected geometry, both topologies and fixed final bounds;
 freeze a new version before changing the schedule. See the
 [restart brief](../fluid/validation/PT2-geometry-restart.md).
@@ -179,9 +192,10 @@ exact disconnected vane profiles and physical union constraints. Gate parsing
 checks completed rows even when later rows are missing. [PT2 evidence](../fluid/validation/PT2.txt)
 and the [P11 handoff](../fluid/validation/PT2-task11-handoff.md) preserve the
 numbers and next diagnostic work. No PT2 physics acceptance or checkpoint
-approval is claimed. Task 12 remains unstarted. On 2026-10-13 the user approved
+approval is claimed. Task 12 controls are implemented under D-200. On 2026-10-13 the user approved
 continuing P11 without subagents after reviewing its state. The fixed PT2
-physics gates still precede Task 12 and the plan's PT2 checkpoint remains open.
+physics gates remain incomplete; the user's 2026-10-14 instruction defers them
+while P12 proceeds. The plan's PT2 checkpoint remains open.
 On 2026-10-14 the reference geometry was found wrong (D-198). Restart P11
 from the [restart brief](../fluid/validation/PT2-geometry-restart.md); the
 Task 11 evidence above describes the old wall-strip tank.

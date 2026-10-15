@@ -1,0 +1,63 @@
+P12 Design tank/obstacle controls - 2026-10-14
+
+Scope: Task 12 only. D-200 explicitly defers INCOMPLETE P11 and authorizes
+P12 without subagents. No PT2 physics acceptance, checkpoint or changed bounds.
+
+Implemented:
+- Registry/ribbon Domed tank dialog with required dimensions and Wall role;
+  preview, one document Undo entry, and safe DomedTank History lookup.
+- Obstacle role for Plate or selected sketch; shared profile refusal diagnostics.
+- Properties Half thickness (positive expression), Copies 1-36 and Copy axis
+  (world axes or named construction axes, storing point/direction expressions).
+- Display uses shared generator obstacle placement/copies and convex pieces:
+  orange #ffb454 at alpha .4; hidden/selected copies retain source ownership.
+  These mid-surfaces do not enter the numerical mesh. Generator's 20-copy cap
+  remains enforced independently of the UI's specified 1-36 range.
+- Guide, README, coverage descriptions, plan and status updated.
+
+Validation:
+- Pinned Qt 6.8.3 / MinGW-w64 GCC 13.1 GUI and unit builds PASS.
+- TDM-GCC 10.3 native CLI/engine build PASS.
+- CTest gui-unit PASS: 128 suites, 5197 checks, 0 failures (43.84 seconds).
+  P11 real-CLI physics suite remains opt-in and NOT RUN in this unit invocation.
+- Native CLI smoke PASS: energy 6 -> 4.90465376266204.
+- Expanded --verify-design-commands PASS including P12 production controls,
+  preview purity, document Undo, sketch role, four drawn copies and diagnostics;
+  child runs at DPI factors 1.5 and 2 PASS.
+- Affected regression batch PASS: 6/6 routes, 1078/1078 checks, all exits 0,
+  no retries, 1329 seconds. See routes.txt for per-route counts.
+- Coverage PASS with the existing accepted current tally:
+  py -3 planning/gui/validation/V14-coverage.py --tally
+    build-21-gui/r7-final-focus-post63c/acceptance/source-only-tally.csv
+  203/203 operational, 80/80 authoring; inventories disjoint.
+- Package build PASS: build-package-p12-controls, 187/187 manifest hashes match.
+- Staged real-window --verify-package PASS 22/22; engine exits itself with 0.
+- Installer selftest NOT RUN past the existing per-user installation guard;
+  retained checks.txt records that guard as FAIL. No install/uninstall or
+  independent clean-machine result is claimed.
+- git diff --check PASS after evidence completion.
+- New SVG icon XML, documentation paths and guide anchors PASS.
+
+Corrected attempts, retained in raw evidence/tool transcript:
+- Initial compile used a string instead of SketchPlane::XZ and lacked the
+  evaluator include; both corrected, final builds and checks pass.
+- Initial coverage invocation used the historical V14 tally and failed 22
+  obsolete source-only rows; rerun uses the accepted tally named above.
+- Redirecting stage.ps1 with *> turns windeployqt's optional DirectX DLL
+  warning into a PowerShell terminating error; normal invocation succeeds.
+
+Limits: full regression matrix and P11 physics not rerun. Task 13-16 setup,
+sweep UI/template and combined tank physics route are outside this task.
+The affected fluid-walls route logs the existing constraint-drop 2000-step
+cap (not convergence); it passes exact engine/CLI replay equality. That
+route's PASS is not physics acceptance for this fixture or P11.
+
+Raw evidence (untracked): build-21-gui/p12-routes-initial/,
+p12-unit-build.txt, p12-final-build.txt, Testing/Temporary/LastTest.log,
+p12-package-runtime/, p12-installer-selftest/ and build-package-p12-controls/.
+Portable runtime: build-package-p12-controls/stage/evolver-gui.exe.
+Package SHA-256:
+  GUI e3579b4a6223cf3e209a421b9d4d30abf1c3e03378ae1eefd65f6c8435878287
+  engine 6daf1a216e9d8614ae4c06fa18234ce68651b36d6e09dbbf4547ab37de541cc9
+  CLI d3bf83c3de7bbae20b6cc3e5ce936c965c06c9a3543c000d49c84fb62a71d969
+  installer 3a4e6ee1513453b2a8232159512084b86520fe9ea9b9eb0c30f179c095aae27b

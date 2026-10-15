@@ -71,8 +71,8 @@ QVector<DimSpec> dimSpecs(CommandKind kind)
     case CommandKind::BoxTank: return { width, depth, height, wall };
     case CommandKind::DomedTank:
         return {{"radius", "Radius", "1"}, {"length", "Cylinder length", "1.2"},
-                {"low_aspect", "Low dome height / radius", "0.5"},
-                {"high_aspect", "High dome height / radius", "0.5"},
+                {"low_aspect", "Bottom aspect", "0.5"},
+                {"high_aspect", "Top aspect", "0.5"},
                 {"wall", "Wall thickness", "0.05"}};
     default: return {};
     }
@@ -143,6 +143,8 @@ QString fluidNameFor(const FluidDesign &d, const Id &id)
 }
 void appendCommon(QVector<Field> &out, CommandKind kind, const FluidDesign &d, const Feature *e)
 {
+    if (kind == CommandKind::DomedTank)
+        out.append(field("role", "Role", "Wall", Field::Choice, {"Wall"}));
     if (hasRoleChoice(kind)) {
         const Role role = e ? e->role : Role::Liquid;
         out.append(field("role", "Role", roleName(role), Field::Choice, roleNames));
@@ -330,7 +332,7 @@ std::optional<FluidDesign> applyFeature(const FluidDesign &d, CommandKind kind, 
         }
         f.dims[spec.key] = text;
     }
-    f.role = fixedRole(kind);
+    f.role = old && old->role == Role::Obstacle ? Role::Obstacle : fixedRole(kind);
     if (hasRoleChoice(kind) && !findRole(v.get("role"), &f.role)) {
         return refuse(why, "Unknown role " + v.get("role"));
     }

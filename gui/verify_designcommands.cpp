@@ -34,6 +34,7 @@
 #include <QPainter>
 #include <QProcess>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTabBar>
 #include <QTextStream>
 #include <QTimer>
@@ -587,6 +588,61 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
         capture("measure");
         windowKey(Qt::Key_Return);
         check(!shell.commandDialog && unchanged(b), "Measure OK closes without a Design Undo entry");
+    }
+    // P12: production tank dialog and obstacle properties, with document Undo.
+    {
+        shell.applyDesignEdit(FluidDesign::empty(), "P12 controls fixture");
+        shell.designSelection.clear();
+        tab("DESIGN");
+        const auto b = baseline();
+        open("design.create_domed_tank", "Domed tank");
+        previewPure(b, "Domed tank");
+        auto role = shell.commandDialog ? shell.commandDialog->findChild<QComboBox *>("commandField_role") : nullptr;
+        check(role && role->currentText() == "Wall", "Domed tank shows Wall role");
+        dialogButton("commandDialogOk");
+        check(shell.design.features.size() == 1 && shell.design.features[0].kind == FeatureKind::DomedTank
+              && shell.designUndo.index() == b.index + 1, "Domed tank commits one Undo entry");
+        shell.designUndo.undo();
+        check(shell.design.serialize() == b.bytes, "Domed tank Undo restores document");
+        shell.designUndo.redo();
+        auto fixture = shell.design;
+        auto sketch = commandFixture().sketches[0];
+        sketch.plane = SketchPlane::XZ;
+        fixture.sketches = {sketch};
+        shell.applyDesignEdit(fixture, "P12 sketch fixture");
+        browserClick(sketch.id);
+        const int before = shell.designUndo.index();
+        ribbonClick("design.role_obstacle");
+        check(shell.design.features.size() == 2 && shell.design.features.last().role == Role::Obstacle
+              && shell.design.features.last().sketch == sketch.id && shell.designUndo.index() == before + 1,
+              "closed sketch becomes an obstacle with one Undo entry");
+        auto copies = shell.findChild<QSpinBox *>("designObstacleCopies");
+        auto thickness = shell.findChild<QLineEdit *>("designObstacleHalfThickness");
+        auto axis = shell.findChild<QComboBox *>("designObstacleAxis");
+        check(copies && thickness && axis && copies->minimum() == 1 && copies->maximum() == 36,
+              "obstacle thickness copies and axis properties exist");
+        if (copies) {
+            const int index = shell.designUndo.index();
+            windowClick(copies, copies->rect().center());
+            QTest::keyClick(copies, Qt::Key_A, Qt::ControlModifier);
+            QTest::keyClicks(copies, "4");
+            QTest::keyClick(copies, Qt::Key_Return);
+            QTest::qWait(100);
+            check(shell.design.features.last().dims.value("copies") == "4" && shell.designUndo.index() == index + 1,
+                  "Copies four commits one Undo entry");
+            int triangles = 0;
+            for (const auto &t : v.designScene().triangles)
+                if (t.feature == shell.design.features.last().id) ++triangles;
+            check(triangles == 8, "viewport draws four sketch plate copies");
+            shell.designUndo.undo();
+            check(shell.design.features.last().dims.value("copies", "1") == "1", "Copies Undo restores one");
+        }
+        auto broken = shell.design;
+        broken.sketches[0].entities.removeAt(3);
+        shell.applyDesignEdit(broken, "P12 open profile diagnostic");
+        auto diagnostics = shell.findChild<QLabel *>("designPropertiesDiagnostics");
+        check(diagnostics && diagnostics->text().contains("closed simple planar profile"),
+              "open obstacle refusal appears in Properties diagnostics");
     }
     check(shell.historyRecords.size() == engineHistory, "no engine command from the Design commands");
 

@@ -19,6 +19,7 @@ QString commandIconName(CommandKind kind)
     case CommandKind::Ring: return "ev-pinned";
     case CommandKind::CylinderTank: return "ev-tank";
     case CommandKind::BoxTank: return "ev-tank";
+    case CommandKind::DomedTank: return "ev-tank-domed";
     case CommandKind::Move: return "ev-move";
     case CommandKind::Rotate: return "ev-rotate";
     case CommandKind::PlaceOnFace: return "ev-place";

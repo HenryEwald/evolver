@@ -1571,3 +1571,17 @@ units and `seed_inner_ratio` in (0,1); height follows target volume. Origin
 and rotation set placement. Clearance checks the emitted mesh. The existing
 `seed_mesh=cube` policy remains available. These are explicit document
 parameters; ordinary Sphere meshing is unchanged.
+
+### P12: tank and obstacle Design controls
+
+DESIGN > CREATE > Create Domed tank opens the shared preview dialog with
+radius 1, cylinder length 1.2, bottom/top aspects 0.5 and wall thickness 0.05.
+It creates a Wall with one Design Undo entry. History reopens its dimensions.
+Select a Plate or a finished closed sketch, then DESIGN > ASSIGN > Obstacle.
+Properties provides Half thickness, Copies (1-36) and Copy axis; construction
+axes are listed by name. Axis choices store the selected point/direction.
+Copies draw as translucent orange mid-surfaces; they are display geometry.
+Invalid/open/self-crossing profiles retain the generator's Properties diagnostics.
+Every committed property edit uses Design Undo. The engine generation limit
+of 20 obstacle copies still applies, so larger designs receive its refusal.
+P11 tank physics is incomplete and deferred by user instruction (D-200).

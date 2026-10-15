@@ -17,4 +17,7 @@ struct DesignScene {
     double low[3]={0,0,0}, high[3]={0,0,0};
 };
 DesignScene tessellate(const QVector<Solid> &,const Theme::Tokens &,const QSet<Id> &hidden,const Id &selected);
+// Design-only obstacle mid-surfaces use the same placed copies as generation.
+DesignScene tessellateDesign(const FluidDesign &, const Theme::Tokens &, const QSet<Id> &hidden,
+                            const Id &selected, QStringList *diagnostics = nullptr);
 }

@@ -1,6 +1,7 @@
 # Propellant Tanks in the Design Workspace (PT1-PT4): Design and Implementation Plan
 
-> Status: proposed 2026-10-11, not started. Task numbers start at 1 and are
+> Status: Tasks 1-10 implemented; P11 INCOMPLETE and deferred; P12 controls implemented
+> by explicit user instruction on 2026-10-14 (D-200). Task numbers start at 1 and are
 > independent of the R-series plans. Extract a task with
 > `scripts/sdd/task-brief.sh N planning/fluid/2026-10-11-propellant-tank-plan.md .sdd/tank`
 > (or `task-brief.ps1 -Task N -Plan ...`). The reference model for every
@@ -1128,6 +1129,10 @@ transcripts. Gates, with tolerances fixed at first run:
 
 Then STOP: report the PT2 numbers to the user and wait for approval before
 Task 12.
+
+**Sequencing override (2026-10-14, D-200):** the user explicitly instructed
+starting P12 while P11 remains incomplete, to return to P11 later. Proceed
+without subagents. This does not accept PT2 physics or its checkpoint.
 
 **Commit:** `PT2 physics gates for film-separated tanks and obstacles`
 

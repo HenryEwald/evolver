@@ -2476,6 +2476,12 @@ QList<ActionSpec> build()
                    "fluid design local document","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.workspace";
     }
+    list<<make("design.create_domed_tank","Create Domed tank","Design","Create a domed tank wall in the local Design document.",
+               "fluid design domed tank create","datafile.htm","vertices section","","","",{},false);
+    list.last().coverageRow="design.workspace";
+    list<<make("design.role_obstacle","Obstacle","Design","Use a Plate or closed planar sketch as a containment obstacle.",
+               "fluid design obstacle vane role","constrnt.htm","general constraints","","","",{},false);
+    list.last().coverageRow="design.roles";
     const QStringList primitiveNames={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve"};
     for (const auto &id : QStringList{"undo", "redo"}) {
         list << make("design." + id, id == "undo" ? "Design undo" : "Design redo", "Design",
@@ -2592,6 +2598,7 @@ QList<ActionSpec> build()
         {"design.create_2", "DESIGN", "CREATE", 5, "ev-sphere", false},
         {"design.create_4", "DESIGN", "CREATE", 6, "ev-plate", false},
         {"design.create_7", "DESIGN", "CREATE", 7, "ev-tank", false},
+        {"design.create_domed_tank", "DESIGN", "CREATE", 8, "ev-tank-domed", false},
         {"design.move", "DESIGN", "MODIFY", 0, "ev-move", false},
         {"design.rotate", "DESIGN", "MODIFY", 1, "ev-rotate", false},
         {"design.place", "DESIGN", "MODIFY", 2, "ev-place", false},
@@ -2605,6 +2612,7 @@ QList<ActionSpec> build()
         {"design.role_constraint", "DESIGN", "ASSIGN", 4, "ev-constraint", false},
         {"design.role_film", "DESIGN", "ASSIGN", 5, "ev-film", false},
         {"design.role_boundary_curve", "DESIGN", "ASSIGN", 6, "ev-boundary-curve", false},
+        {"design.role_obstacle", "DESIGN", "ASSIGN", 7, "ev-obstacle", false},
         {"design.offset_plane", "DESIGN", "CONSTRUCT", 0, "ev-plane", false},
         {"design.axis", "DESIGN", "CONSTRUCT", 1, "ev-axis", false},
         {"design.measure", "DESIGN", "INSPECT", 0, "ev-measure", false},

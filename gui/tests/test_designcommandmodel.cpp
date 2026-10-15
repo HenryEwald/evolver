@@ -84,12 +84,20 @@ UNIT_SUITE(designCommandModel) {
         u.check(defaults["radius"] == "1" && defaults["length"] == "1.2"
                 && defaults["low_aspect"] == "0.5" && defaults["high_aspect"] == "0.5"
                 && defaults["wall"] == "0.05", "domed tank has required Create defaults");
-        u.check(!defaults.contains("fluid") && !defaults.contains("role"), "domed tank command fixes the wall role");
+        u.check(!defaults.contains("fluid") && defaults["role"] == "Wall", "domed tank command shows the fixed wall role");
         QString why;
         u.check(applyCommand(base, CommandKind::DomedTank, {{"length", "0"}, {"low_aspect", "0"}, {"high_aspect", "2"}}, {}, &why).has_value(),
                 "domed command allows zero cylinder length, flat end and prolate dome: " + why);
         u.check(!applyCommand(base, CommandKind::DomedTank, {{"low_aspect", "-0.5"}}, {}, &why) && why.contains("aspect"),
                 "negative dome aspect is refused");
+        auto plate = applyCommand(base, CommandKind::Plate, {}, {}, &why);
+        if (plate) {
+            plate->features[0].role = Role::Obstacle;
+            CommandContext edit;
+            edit.edited = plate->features[0].id;
+            const auto changed = applyCommand(*plate, CommandKind::Plate, {{"width", "3"}}, edit, &why);
+            u.check(changed && changed->features[0].role == Role::Obstacle, "editing a Plate preserves its Obstacle role");
+        }
     }
     {
         const auto after = applyCommand(base, CommandKind::Box, { { "width", "4" }, { "depth", "5" }, { "height", "6" }, { "origin_z", "1" }, { "name", "Slab" } }, {}, nullptr);

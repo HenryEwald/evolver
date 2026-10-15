@@ -1,5 +1,7 @@
 #include "designscene.h"
 #include "vecmath.h"
+#include "freebody.h"
+#include "evaluator.h"
 #include "vendor/earcut.hpp"
 namespace Fluid {
 namespace {
@@ -10,9 +12,9 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
     DesignScene result;bool bounds=false;
     for(const auto &s:solids) {
         if(hidden.contains(s.feature)) continue;
-        QColor color=s.role==Role::Wall?tokens.raised:s.role==Role::Ghost?tokens.mutedText:QColor("#4b9cdb");
+        QColor color=s.role==Role::Obstacle?QColor("#ffb454"):s.role==Role::Wall?tokens.raised:s.role==Role::Ghost?tokens.mutedText:QColor("#4b9cdb");
         if(s.feature==selected) color=tokens.selection;
-        const float alpha=s.role==Role::Liquid||s.role==Role::Gas?0.55f:s.role==Role::Ghost?0.2f:1.f;
+        const float alpha=s.role==Role::Obstacle?0.4f:s.role==Role::Liquid||s.role==Role::Gas?0.55f:s.role==Role::Ghost?0.2f:1.f;
         auto bound=[&](Vec3 p) {const double v[]={p.x,p.y,p.z};for(int k=0;k<3;++k){if(!bounds)result.low[k]=result.high[k]=v[k];else {result.low[k]=qMin(result.low[k],v[k]);result.high[k]=qMax(result.high[k],v[k]);}}bounds=true;};
         auto line=[&](Vec3 a,Vec3 b,int face) {bound(a);bound(b);std::array<float,6> l={float(a.x),float(a.y),float(a.z),float(b.x),float(b.y),float(b.z)};
             result.pickEdges.append({l,s.feature,face});
@@ -62,5 +64,51 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
         }
     }
     return result;
+}
+DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, const QSet<Id> &hidden,
+                            const Id &selected, QStringList *diagnostics)
+{
+    auto ordinary = d;
+    auto obstacles = d;
+    ordinary.features.clear();
+    obstacles.features.clear();
+    for (const auto &f : d.features)
+        (f.role == Role::Obstacle ? obstacles.features : ordinary.features).append(f);
+    QStringList errors;
+    auto solids = evaluate(ordinary, &errors);
+    if (!obstacles.features.isEmpty()) {
+        Evaluator evaluator(d);
+        // lengthUnit=1 keeps the shared obstacle placement in SI, like evaluate().
+        const auto fields = freeBodyConstraints(obstacles, {}, 1, [&](const QString &text) {
+            QString why;
+            const auto value = evaluator.value(text, &why);
+            if (!value) errors.append(why);
+            return value.value_or(NAN);
+        });
+        errors += fields.errors;
+        for (int i = 0; i < fields.obstacles.size(); ++i) {
+            const auto &plate = fields.obstacles[i];
+            Solid solid;
+            solid.feature = fields.obstacleFeatures[i];
+            solid.role = Role::Obstacle;
+            for (const auto &piece : plate.pieces) {
+                Face face;
+                face.feature = solid.feature;
+                face.index = int(solid.faces.size());
+                face.outward = plate.n;
+                face.surface.type = SurfaceType::Plane;
+                face.surface.point = plate.origin;
+                face.surface.axis = plate.n;
+                Loop loop;
+                for (const auto &p : piece)
+                    loop.points.append(plate.origin + plate.eu * p.x() + plate.ev * p.y());
+                face.loops.append(loop);
+                solid.faces.append(face);
+            }
+            solids.append(solid);
+        }
+    }
+    if (diagnostics) *diagnostics = errors;
+    return tessellate(solids, tokens, hidden, selected);
 }
 }

@@ -1,0 +1,7 @@
+﻿design-commands PASS 305/305 79s exit=0
+design-workspace PASS 127/127 7s exit=0
+design-interaction PASS 110/110 12s exit=0
+fluid-walls PASS 159/159 368s exit=0
+fluid-core PASS 102/102 127s exit=0
+fluid-templates PASS 275/275 735s exit=0
+TOTAL 6 routes, 0 FAIL, 1329s, parallel 4, evidence build-21-gui/p12-routes-initial (not committed)

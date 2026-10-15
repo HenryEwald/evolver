@@ -4135,4 +4135,15 @@ steps, revisiting the reference's 600, with a 900s process budget; exhaustion
 fails. Plain Bo5 retains its 6000-step override. All final physical, convergence,
 comparison and replay bounds remain unchanged. Box and ring histories have
 separate frozen settings, models, command hashes and observations. Passing one
-family cannot accept the other. PT2/Task12 remains gated by the results.
+family cannot accept the other. PT2/Task12 remained gated by the results
+until the explicit sequencing override in D-200.
+
+## D-200 - Start P12 while P11 remains incomplete (2026-10-14)
+
+The user instructed: "Start implementing P12. P11 is not complete, and mark
+it as such, but we will come back to it later. Don't use subagents".
+Proceed with Task 12's Design controls and drawing in this session without
+subagents. This overrides only the Task 11-to-12 prerequisite and stop in
+the propellant-tank plan. P11 is INCOMPLETE and deferred, the PT2 checkpoint
+is open, and both corrected box/ring physics families retain their failures
+and fixed acceptance bounds. UI validation does not accept tank physics.

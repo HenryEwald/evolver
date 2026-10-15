@@ -41,6 +41,10 @@ UNIT_SUITE(commandWiring) {
             const auto kind = commandForAction(m.id);
             u.check(kind && *kind == m.kind, QString("%1 opens its command").arg(m.id));
         }
+        u.check(commandForAction("design.create_domed_tank") == CommandKind::DomedTank,
+                "domed tank action opens its command");
+        u.check(commandForFeature(FeatureKind::DomedTank) == CommandKind::DomedTank,
+                "domed tank History edit opens its command");
         for (const char *id : { "design.duplicate", "design.delete", "design.suppress", "design.sketch_new", "design.preview_mesh", "design.create_11" })
             u.check(!commandForAction(id), QString("%1 is not a command dialog").arg(id));
     }

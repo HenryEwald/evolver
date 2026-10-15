@@ -59,6 +59,7 @@ std::optional<CommandKind> commandForAction(const QString &id)
         { "design.create_6", CommandKind::Ring }, { "design.create_7", CommandKind::CylinderTank },
         { "design.create_8", CommandKind::BoxTank }, { "design.create_9", CommandKind::Extrude },
         { "design.create_10", CommandKind::Revolve }, { "design.move", CommandKind::Move },
+        { "design.create_domed_tank", CommandKind::DomedTank },
         { "design.rotate", CommandKind::Rotate }, { "design.place", CommandKind::PlaceOnFace },
         { "design.fill_tank", CommandKind::FillTank }, { "design.offset_plane", CommandKind::OffsetPlane },
         { "design.axis", CommandKind::Axis }, { "design.measure", CommandKind::Measure } };
@@ -69,6 +70,8 @@ std::optional<CommandKind> commandForAction(const QString &id)
 
 CommandKind commandForFeature(FeatureKind kind)
 {
+    if (kind == FeatureKind::DomedTank)
+        return CommandKind::DomedTank;
     static const CommandKind map[] = { CommandKind::Box, CommandKind::Cylinder, CommandKind::Sphere, CommandKind::SphericalCap,
         CommandKind::Plate, CommandKind::Rod, CommandKind::Ring, CommandKind::CylinderTank, CommandKind::BoxTank,
         CommandKind::Extrude, CommandKind::Revolve };
