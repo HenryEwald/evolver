@@ -10,6 +10,7 @@
 #include "include.h"
 #include "../gui/protocol/protocol.h"
 #include "geomsnap.h"
+#include "constraintvis.h"
 #include <float.h>
 #ifndef WIN32
 #include <sys/socket.h>
@@ -169,6 +170,32 @@ static int bridge_spend(struct bridge_budget *b,long tokens,long bytes)
   if(b->tokens<tokens || b->bytes<bytes) { b->truncated=1; return 0; }
   b->tokens-=tokens; b->bytes-=bytes; return 1;
 }
+/* Count the same values and object keys as protocol.c's strict preflight.
+   The fixed snapshot fields have grown since the original list allowance;
+   they and a requested first element must fit before optional lists do. */
+static long bridge_json_tokens(const cJSON *j)
+{
+  const cJSON *child;
+  long count=1;
+  for(child=j->child;child;child=child->next)
+    count+=bridge_json_tokens(child)+(cJSON_IsObject(j)?1:0);
+  return count;
+}
+static long bridge_json_bytes(const cJSON *j)
+{
+  char *text=cJSON_PrintUnformatted(j);
+  long count=text?(long)strlen(text):(long)EVG_CONTROL_MAX;
+  cJSON_free(text);
+  return count;
+}
+static void bridge_snapshot_budget(const cJSON *j,
+                                  struct bridge_budget *budget,long reserve)
+{
+  long tokens=2048-bridge_json_tokens(j)-reserve;
+  long bytes=(long)EVG_CONTROL_MAX-bridge_json_bytes(j)-512;
+  budget->tokens=tokens>0?tokens:0;
+  budget->bytes=bytes>0?bytes:0;
+}
 static void bridge_real_text(REAL v,char *out,size_t n)
 {
   /* v!=v isolates NaN; v+v==v with v!=0 isolates the infinities. */
@@ -305,6 +332,8 @@ static void add_capabilities(cJSON *values,int loaded)
   cJSON *caps=cJSON_AddObjectToObject(values,"capabilities");
   int simplex=loaded && web.representation==SIMPLEX;
   cJSON_AddBoolToObject(caps,"model_loaded",loaded?1:0);
+  cJSON_AddBoolToObject(caps,"constraint_surfaces",loaded && convis_supported());
+  cJSON_AddStringToObject(caps,"constraint_surfaces_reason",convis_reason());
   cJSON_AddBoolToObject(caps,"vertex_mean_curvature",loaded && !simplex);
   cJSON_AddBoolToObject(caps,"vertex_force_dump",loaded && (SDIM==2 || SDIM==3));
   cJSON_AddStringToObject(caps,"vertex_force_dump_reason",
@@ -1063,15 +1092,17 @@ static void add_element_entry(cJSON *list,int type,element_id id)
    however many entries fit, saying so through `more` and `next_offset`.  The
    first entry is always emitted: a client that asked for one element must get
    an answer rather than an empty page it would ask for again. */
-static long bridge_entry_tokens(int type)
+static int bridge_keep_entry(cJSON *list,struct bridge_budget *budget)
 {
-  switch(type) {
-    case FACET: return 150;   /* 21an: + flags and orientation */
-    case EDGE: return 102;
-    case FACETEDGE: return 90;
-    case BODY: return 45;
+  cJSON *entry=list->child;
+  while(entry && entry->next) entry=entry->next;
+  if(entry && bridge_spend(budget,bridge_json_tokens(entry),
+                                  bridge_json_bytes(entry)+1)) return 1;
+  if(entry) {
+    cJSON_DetachItemViaPointer(list,entry);
+    cJSON_Delete(entry);
   }
-  return 64;   /* vertex */
+  return 0;
 }
 static void add_element_page(cJSON *values,int loaded,
                              struct bridge_budget *budget)
@@ -1079,10 +1110,12 @@ static void add_element_page(cJSON *values,int loaded,
   cJSON *page,*list;
   int type=bridge.query_element_type;
   unsigned listed=0,limit=bridge.query_limit;
-  long cost;
   int ord;
   if(type<0) return;
-  cost=bridge_entry_tokens(type);
+  /* Reserve the page object, keys, counters and type string. Every entry,
+     including the first, then pays its actual cost (constraints and space
+     dimension can make a vertex larger than the old 64-token estimate). */
+  if(!bridge_spend(budget,32,512)) return;
   page=cJSON_AddObjectToObject(values,"element_page");
   cJSON_AddStringToObject(page,"type",bridge_type_word(type));
   list=cJSON_AddArrayToObject(page,"elements");
@@ -1107,7 +1140,6 @@ static void add_element_page(cJSON *values,int loaded,
     cJSON_AddBoolToObject(page,"more",0);
     for(k=0;k<bridge.query_id_count;k++) {
       element_id id=bridge.query_ids[k];
-      if(k && !bridge_spend(budget,cost,400)) break;
       if(!valid_id(id) || id_type(id)!=type ||
           (unsigned)(id & OFFSETMASK)>(unsigned)web.skel[type].max_ord) {
         cJSON *e=cJSON_CreateObject();
@@ -1116,9 +1148,11 @@ static void add_element_page(cJSON *values,int loaded,
         cJSON_AddBoolToObject(e,"valid",0);
         cJSON_AddBoolToObject(e,"out_of_range",1);
         cJSON_AddItemToArray(list,e);
+        if(!bridge_keep_entry(list,budget)) break;
         continue;
       }
       add_element_entry(list,type,id);
+      if(!bridge_keep_entry(list,budget)) break;
     }
     return;
   }
@@ -1128,8 +1162,8 @@ static void add_element_page(cJSON *values,int loaded,
       ord<=web.skel[type].max_ord && listed<limit;ord++) {
     element_id id=get_ordinal_id(type,ord);
     if(!valid_id(id)) continue;   /* a freed slot is skipped, never renumbered */
-    if(listed && !bridge_spend(budget,cost,400)) break;
     add_element_entry(list,type,id);
+    if(!bridge_keep_entry(list,budget)) break;
     listed++;
   }
   add_count(page,"listed",(long)listed);
@@ -1696,15 +1730,23 @@ static void snapshot_locked(const char *state,uint64_t query)
        datafile keyword (the read-only internal variable of that name). */
     cJSON_AddBoolToObject(values,"everything_quantities",
         everything_quantities_flag?1:0);
+    /* Reserve a nonempty inspection reply before optional display/detail
+       lists. Explicit ID queries reserve every requested identity. */
+    if(query && bridge.query_element_type>=0) {
+      struct bridge_budget required;
+      unsigned limit=bridge.query_limit;
+      cJSON *page;
+      required.tokens=2048; required.bytes=EVG_CONTROL_MAX;
+      required.truncated=0;
+      bridge.query_limit=1;
+      add_element_page(values,loaded,&required);
+      bridge.query_limit=limit;
+      page=cJSON_GetObjectItemCaseSensitive(values,"element_page");
+      if(page) bridge_spend(&budget,bridge_json_tokens(page)+33,
+                                       bridge_json_bytes(page)+513);
+    }
     add_display(values,loaded,&budget);
-    add_bodies(values,&budget);
-    add_parameters(values,&budget);
-    add_symbols(values,&budget);
-    add_quantities(values,&budget);
-    add_constraints(values,&budget);
-    add_boundaries(values,&budget);
   }
-  cJSON_AddBoolToObject(values,"detail_truncated",budget.truncated);
   add_capabilities(values,loaded);
   if(system_result_known)
     cJSON_AddNumberToObject(values,"last_system_status",system_result);
@@ -1733,9 +1775,26 @@ static void snapshot_locked(const char *state,uint64_t query)
   add_platform_settings(values,loaded);
   add_second_order(values,loaded);
   add_mesh_counts(values,loaded);
+  /* Measure the complete fixed snapshot, not a stale estimate of its
+     overhead. Reserve the six list containers/counters, truncation flag
+     and slack for the page metadata before spending on detail entries. */
+  bridge_snapshot_budget(j,&budget,64);
+  if(loaded) {
+    add_bodies(values,&budget);
+    add_parameters(values,&budget);
+    add_symbols(values,&budget);
+    add_quantities(values,&budget);
+    add_constraints(values,&budget);
+    add_boundaries(values,&budget);
+  }
   /* An element page is published only in answer to the query that asked for
      one, never on an ordinary boundary snapshot. */
-  if(query) add_element_page(values,loaded,&budget);
+  if(query) {
+    cJSON_DeleteItemFromObjectCaseSensitive(values,"element_page");
+    bridge_snapshot_budget(j,&budget,2);
+    add_element_page(values,loaded,&budget);
+  }
+  cJSON_AddBoolToObject(values,"detail_truncated",budget.truncated);
   emit_locked(j);
 }
 /* ---- Geometry snapshots (phase 08) ---------------------------------------
@@ -1809,11 +1868,41 @@ static void geometry_manifest(cJSON *p)
   cJSON_AddBoolToObject(m,"transforms_shown",geom_snap.transforms_shown?1:0);
   add_count(m,"header_bytes",(long)GEOM_HEADER_BYTES);
   add_count(m,"edge_record_bytes",(long)GEOM_EDGE_BYTES);
-  add_count(m,"facet_record_bytes",(long)GEOM_FACET_BYTES);
+  add_count(m,"facet_record_bytes",(long)geom_snap.facet_record_bytes);
   add_count(m,"edge_count",(long)geom_snap.edges);
   add_count(m,"facet_count",(long)geom_snap.facets);
   add_count(m,"dropped_nonfinite",(long)geom_snap.dropped);
   cJSON_AddBoolToObject(m,"truncated",(geom_snap.flags&GEOM_F_TRUNCATED)?1:0);
+  {
+    cJSON *preview=cJSON_AddObjectToObject(m,"constraint_preview");
+    cJSON *catalog=cJSON_AddArrayToObject(preview,"catalog");
+    int i,listed=0;
+    cJSON_AddBoolToObject(preview,"supported",convis_supported());
+    cJSON_AddBoolToObject(preview,"enabled",geom_snap.constraint_preview);
+    cJSON_AddStringToObject(preview,"reason",convis_supported()?"":convis_reason());
+    for(i=0;i<web.maxcon && listed<32;i++) {
+      struct constraint *con=get_constraint(i);cJSON *entry;
+      if(!(con->attr&IN_USE))continue;
+      entry=cJSON_CreateObject();add_count(entry,"number",i);
+      if(con->attr&NAMED_THING)cJSON_AddStringToObject(entry,"name",con->name);
+      cJSON_AddStringToObject(entry,"sense",con->attr&NONPOSITIVE?"nonpositive":con->attr&NONNEGATIVE?"nonnegative":"equality");
+      cJSON_AddItemToArray(catalog,entry);listed++;
+    }
+    for(;i<web.maxcon;i++)if(get_constraint(i)->attr&IN_USE)break;
+    cJSON_AddBoolToObject(preview,"catalog_truncated",i<web.maxcon);
+    if(geom_snap.constraint_preview) {
+      cJSON *bounds=cJSON_AddArrayToObject(preview,"bounds");
+      add_count(preview,"resolution",convis.resolution);
+      add_count(preview,"builds",convis.builds);
+      add_count(preview,"triangle_count",geom_snap.constraint_facets);
+      add_count(preview,"dropped_nonfinite",convis.dropped);
+      cJSON_AddBoolToObject(preview,"truncated",convis.truncated || (geom_snap.flags&GEOM_F_TRUNCATED));
+      for(i=0;i<3;i++) {
+        char low[64],high[64];bridge_real_text((REAL)convis.low[i],low,sizeof(low));bridge_real_text((REAL)convis.high[i],high,sizeof(high));
+        cJSON_AddItemToArray(bounds,cJSON_CreateString(low));cJSON_AddItemToArray(bounds,cJSON_CreateString(high));
+      }
+    }
+  }
   /* The interactive camera graphgen did *not* apply (phase 09, D-029).  The
      GUI is the device backend here, so it needs the same view_matrix[][] the
      screen backend would multiply by; publishing it beside the primitives is
@@ -1857,7 +1946,7 @@ static void publish_geometry_locked(void)
   p=body(j);
   add_count(p,"chunk_count",(long)count);
   add_count(p,"byte_count",(long)geom_snap.size);
-  cJSON_AddStringToObject(p,"encoding",GEOM_ENCODING);
+  cJSON_AddStringToObject(p,"encoding",geom_snap.constraint_preview?GEOM_CONSTRAINT_ENCODING:GEOM_ENCODING);
   geometry_manifest(p);
   emit_locked(j);
   for(index=0,offset=0;index<count;index++,offset+=EVG_CHUNK_MAX) {
@@ -2198,6 +2287,7 @@ void bridge_boundary(const char *boundary)
 }
 void bridge_model_reset(void)
 {
+  convis_reset();
   cJSON *j; LOCK();
   /* main's empty initialization is not a model replacement. Generation stays
      zero until startup first resets storage for a datafile. */
@@ -2213,6 +2303,7 @@ void bridge_model_reset(void)
 }
 void bridge_error(int code,const char *text,int mode)
 {
+  if(mode!=WARNING)convis_error_cleanup();
   cJSON *j; char number_text[32]; const char *source=0,*kind="input";
   LOCK(); if(mode!=WARNING) bridge.error=1;
   j=event_locked("diagnostic",1); snprintf(number_text,sizeof(number_text),"%d",code);

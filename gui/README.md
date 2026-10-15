@@ -316,6 +316,15 @@ An empty answer continues to main input; `q` leaves a surface, then a second `q`
 at the filename prompt exits. File > Open sends an ordinary `load "path"` at
 READY_MAIN. Commands during execution are rejected visibly instead of queued.
 Use `--directory <path>` for an explicit working directory and search roots.
+To try the hand-written tank reference, use File > Open model on
+`fe/vanetank.fe`, then enter `gomesh`, `vanecheck()` and `report()` in the
+console. Its initial cube is the gas bubble; the solid tank and vanes are
+constraints rather than meshed display objects. `gomesh` refines and relaxes
+that bubble. These commands demonstrate evolution; they do not establish
+the pending PT2 loaded-tank physics acceptance. D-196 fixes crowded state
+snapshots so automatic element inspection after loading this file keeps the
+engine session alive. `--verify-tank-reference DIR` checks loading, inspection,
+Run/Refine, console preparation and matching plain CLI energies in a real window.
 Default engine location is `evolver-engine.exe` beside the GUI. Qt and the C
 engine have different kits; use deployed GUI DLLs and a clean Windows PATH at
 runtime to avoid mixing toolchain runtime DLLs.
@@ -1481,6 +1490,32 @@ constrained Hessian gives a spurious negative bridge mode even with `-p1`
 request stability explicitly. The control explains this refusal in a threaded
 session; it never restarts or solves automatically.
 
+## Constraint surfaces
+
+For `fe/vanetank.fe`, use **View > Constraint surfaces...** or the **Constraint
+surfaces** layers button in the bottom 3D viewport tray, enable
+**Show constraint surfaces**, then **Fit surface and constraints**. The
+engine samples the tank wall and both vanes; the default clipping constraint
+is the tank's one-sided constraint 1. The initial cube is the bubble seed.
+Run the model's `gomesh` preparation in the console to evolve that seed.
+
+Each constraint has independent visibility. Opacity, translucent fill,
+wireframe, the sampling box and constraint-contact highlighting help inspect
+the bubble inside the tank. These appearance controls are local. Use the
+existing Section controls to cut the picture. Refresh after changing formulas
+or selecting different surfaces/clipping. Scalar parameter edits invalidate
+the cache; evolution reuses samples. Use manual bounds if automatic bounds
+miss a wall, and reduce resolution if the preview reports truncation.
+
+These are approximate display surfaces with no selectable model identities.
+They do not alter the model or establish convergence/contact correctness.
+Preview supports 3D models without periodic/symmetry copies, nonidentity
+view transforms or slice view. At most sixteen constraints are sampled.
+Expand the tray with its chevron if its controls are collapsed. Both entry
+points open and scroll to the same Constraint surfaces section of Display.
+`--verify-constraint-surfaces DIR` tests both entry points, production controls, real pixels,
+cache/refresh/reload and an independent CLI energy replay.
+
 ## Fluid templates (FM7)
 
 File > New design from template... opens a chooser with the fourteen templates
@@ -1518,3 +1553,21 @@ percent, excluding the generator's constants. Generated parameter names stay
 within the engine's 31-character symbol limit and circular wall loops are
 tested as exact circles (D-171). The unit suite `fluidTemplates` checks that
 every template loads, generates, validates and draws a thumbnail.
+
+### Corrected homework tank starts (D-198, D-199)
+
+The homework vanes meet on the axis: a straight radial strip of width 0.15
+joins the bottom sector and top cap at right angles, continuing to z=0.95.
+Use both `fe/vanetank.fe` (off-axis box start) and `fe/vanetank-ring.fe`
+(centred ring start); each is a separate topology and physics history.
+The ring's existing facet-budget/degeneracy failures remain unaccepted.
+Constraint previews bracket engine-expression roots and locally subdivide
+nonlinear junctions to avoid coarse connecting shoulders. They remain
+approximate display surfaces with the existing triangle budget.
+
+For explicit Sphere seeds, `seed_mesh=box` uses positive `seed_aspect`
+(axial/transverse length). `seed_mesh=ring` uses `seed_outer` in design length
+units and `seed_inner_ratio` in (0,1); height follows target volume. Origin
+and rotation set placement. Clearance checks the emitted mesh. The existing
+`seed_mesh=cube` policy remains available. These are explicit document
+parameters; ordinary Sphere meshing is unchanged.

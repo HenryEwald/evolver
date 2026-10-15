@@ -498,6 +498,14 @@ byte budget and `detail_truncated` is set when a list stops early. The GUI also
 distinguishes an unapplied edit from an applied engine value; the engine
 publishes applied values only.
 
+D-196 measures the complete fixed snapshot before allocating the detail
+budget. A requested element page reserves its first available entry before
+other lists (all identities for an explicit ID query). Entry costs include
+their actual constraint memberships and coordinates; the first entry does
+not bypass the budget. Additional entries use the remaining space and retain
+the existing `more`/`next_offset` pagination. The v1 limits and fields are
+unchanged; inspection remains read-only.
+
 ### Input chunks and geometry transactions
 
 One logical submission is at most **1 MiB**, at most **64 chunks**, each text
@@ -631,6 +639,41 @@ A capture unwound by a recoverable error is never completed and therefore never
 begun on the wire; an execution that ends in error or cancellation drops its
 capture rather than publishing it against a boundary it may not match. A model
 replacement discards any staged capture and restarts `geometry_revision`.
+
+### Optional constraint surfaces (D-197)
+
+`evolver-primitives-v3` is accepted alongside v2. Its header magic is
+`EVGEOMS3`, header size remains 64 and edge records remain 88 bytes. Facet
+records are 256 bytes: the v2 240-byte record followed by a big-endian u64
+constraint-number-plus-one at offset 240 and reserved u64 zero at 248.
+Tag zero retains ordinary model identity; a nonzero tag identifies a
+display-only constraint triangle with all facet, edge and vertex IDs zero.
+The manifest `facet_count` includes both classes. Clients must separate
+tagged triangles from editable model primitives before picking. Disabled
+preview emits the original v2 layout.
+
+The optional geometry manifest `constraint_preview` contains boolean
+`supported`, `enabled`, `catalog_truncated`, a `reason` string and `catalog`
+of at most 32 declared constraints (`number` decimal string, `name`, `sense`
+of equality/nonnegative/nonpositive). When enabled it additionally contains
+six alternating low/high `bounds` decimal strings, decimal strings
+`resolution`, `builds`, `triangle_count`, `dropped_nonfinite` and boolean
+`truncated`. Triangle counts describe emitted preview facets after view-plane
+clipping; the overall geometry truncation flag still reports the 16 MiB wire limit.
+The optional state capability `constraint_surfaces` and its reason describe
+the supported 3D transform/slicing configuration.
+
+Explicit display capture evaluates formulas in the engine. State queries
+remain inert. Configuration is ordinary `gui_constraint_view real[10]`
+(enabled, resolution, xmin/xmax/ymin/ymax/zmin/zmax, clipping constraint
+number plus one or zero, refresh serial) and `gui_constraint_numbers
+integer[16]` (selected numbers plus one, zero unused), followed by `showq`.
+All six bounds zero selects automatic cached bounds. Samples are approximate,
+bounded and cached across mesh motion; configuration/scalar parameter edits
+or explicit Refresh rebuild them. Reload clears the cache. D-199 brackets
+actual expression roots and locally subdivides mixed tetrahedra at nonlinear
+junctions (maximum depth nine), within the same triangle budget. No field,
+record layout or numerical mesh changes.
 
 ### Camera contract, frozen in phase 09
 

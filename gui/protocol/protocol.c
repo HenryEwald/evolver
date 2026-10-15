@@ -278,7 +278,8 @@ static int schema(const cJSON *j)
        ones. */
     const char *encoding=evg_string(p,"encoding");
     if(encoding && (!strcmp(encoding,"evolver-primitives-v1") ||
-                    !strcmp(encoding,"evolver-primitives-v2")) &&
+                    !strcmp(encoding,"evolver-primitives-v2") ||
+                    !strcmp(encoding,"evolver-primitives-v3")) &&
        !required(cJSON_GetObjectItemCaseSensitive(p,"manifest"),
            "coordinate_space:s axis_order:s coordinate_type:s approximate:b "
            "representation:s model_type:s torus_display_mode:s "

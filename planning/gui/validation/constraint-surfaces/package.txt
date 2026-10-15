@@ -1,0 +1,13 @@
+Surface Evolver Windows package
+built 2026-10-14 15:44:40 -04:00 on DESKTOP
+commit feca66ff40fb2dfc07f0b166959f59f2a632defc, working tree modified: yes (uncommitted changes)
+installer C:\Users\Henry\Documents\evolver\build-package-constraint-surfaces-ready\SurfaceEvolver-2.30c-win64-setup.exe
+installer bytes 23639958
+installer sha256 a69d065927b6dec0964d55bc5be53802a0e87ea38808e99ca8d4c575c29ad9e5
+staged files 186, staged bytes 70044548
+toolchain: Qt 6.8.3 (C:\Qt\6.8.3\mingw_64), MinGW-w64 gcc.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0
+engine/CLI compiler: C:/Users/Henry/TDM-GCC-64/bin/gcc.exe
+Inno Setup 6.7.3 (C:/Users/Henry/AppData/Local/Programs/Inno Setup 6/ISCC.exe)
+gui sha256 359d0d343b3d58db0ce7bef071d7237d1fe532fd6791e030284e5de32b0b4929
+engine sha256 5decdae8dad2594344e29db8b0f2b6a5bfc09be9a78a7ecb96704f326cca9bf4
+cli sha256 d3bf83c3de7bbae20b6cc3e5ce936c965c06c9a3543c000d49c84fb62a71d969

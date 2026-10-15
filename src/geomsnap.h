@@ -10,6 +10,8 @@
 #define GEOM_HEADER_BYTES 64
 #define GEOM_EDGE_BYTES 88
 #define GEOM_FACET_BYTES 240
+#define GEOM_CONSTRAINT_ENCODING "evolver-primitives-v3"
+#define GEOM_CONSTRAINT_FACET_BYTES 256
 /* One snapshot is at most 256 chunks of 65,536 bytes (protocol v1). */
 #define GEOM_MAX_BYTES (16*1024*1024)
 
@@ -26,6 +28,8 @@ struct geom_snapshot {
   size_t size,capacity;
   unsigned long edges,facets,dropped;
   int flags;
+  int constraint_preview,facet_record_bytes;
+  unsigned long constraint_facets;
   int space_dimension;    /* SDIM at capture */
   int coordinates_emitted;/* model components copied; a point always holds 3 */
   int transform_count;    /* view_transforms[] entries graphgen could expand */

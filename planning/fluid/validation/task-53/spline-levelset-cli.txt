@@ -1,0 +1,198 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: fluid_solve := {  // @author 82491656-e7ec-45b1-bc4d-a8f69e8a9158
+more>   refine edge where on_constraint 1;  // @author 0b35a228-dbda-44ea-8a07-c95e03f469f6
+more>   go 20;  // @author 78119623-cd18-457a-b711-cf1c64f465f9
+more>   'u';  // @author 26cbfcec-f7c6-4674-8be8-efcb8395f8c1
+more>   'V';  // @author 03e68e6f-1664-4fde-aa68-f8393ca27132
+more>   go 20;  // @author 2b0ceb99-3d94-4091-94f4-38b9751ee11c
+more>   'r';  // @author 76874ff3-4439-4ae1-b619-1f464aeb9581
+more>   go 20;  // @author 13155b67-b4db-4851-ae40-b5521e9de86a
+more>   'u';  // @author 4151e95a-dddb-45c4-b1d8-dc9371142495
+more>   'V';  // @author 943d961d-2e3a-4def-8828-c328dc059e15
+more>   go 20;  // @author 5f7c6c86-cb54-4a8e-b31d-b8906a3ec3aa
+more>   'r';  // @author 659ff70c-f2ae-4bcf-8577-9f171e2a021d
+more>   go 20;  // @author 6a84bd30-42cd-4a20-992c-992fde748a5f
+more>   'u';  // @author 94f9a1b5-97f4-448d-8c58-1cec797a85b0
+more>   'V';  // @author 572b4095-5156-4cd4-a477-d14e0654614f
+more>   go 20;  // @author 037a5c42-d61c-4ea1-aa44-42c55fd8d2cc
+more>   'r';  // @author 9e53c5cc-620f-4563-bf5b-192e762e5c55
+more>   go 40;  // @author f294b60c-7c53-421b-9cdc-d58002aa4787
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author 08f0f8ab-b419-4170-9c32-2f347d2e4be6
+more> }  // @author 82491656-e7ec-45b1-bc4d-a8f69e8a9158
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author 0885db97-c014-4b26-bf53-440a83690f57
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 9be030b6-bde2-45e1-92f3-d7ebd9f23460
+more>   contacttotal := 0;  // @author 1d46d372-0c36-44c6-b035-8f8edf3002dd
+more>   weighted := 0;  // @author 5f9e4e0c-3f68-4963-8903-38e29fcb165d
+more>   sinsum := 0;  // @author 77002d15-3ddc-42ee-b675-5c32a292f9f0
+more>   amin := 180;  // @author 4a1ca37c-7488-49fa-8f54-7efc3ed7e395
+more>   amax := 0;  // @author 0df558e9-7b38-440d-bce6-521c0fd3e24f
+more>   foreach edge ee where on_constraint 1 do {  // @author 34d703ab-5e10-4204-8b78-ae644c2ad161
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 1082032b-d1cd-4186-859e-762b1fe90054
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author 8d6ee6aa-d10b-4855-a22b-73d01789d0c1
+more>       if nn > 0 then {  // @author 00168f21-b0f7-4794-8ab1-b8b400d9b003
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0)/sqrt(((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0))^2+((((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0))^2+((((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*1))^2)) + ff.y*(-(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0)/sqrt(((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0))^2+((((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0))^2+((((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*1))^2)) + ff.z*(-(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*1)/sqrt(((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0))^2+((((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*0))^2+((((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2)<0)?0:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))^2+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))^2+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))^2-((0*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))+0*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))+1*(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))))^2))-(0.14999999999999991+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(-4.6259292692714859e-16+((2*((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)<0)?0:((366.60022309391547<((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))?366.60022309391547:((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1)))-366.60022309391547)/(366.60022309391547))*(0.15000000000000016)))*1))^2)))/nn;  // @author 6ab13636-3075-4044-ba35-7b59d2c6056e
+more>         if cosine > 1 then {  // @author 993352c4-0fd8-44ab-aa29-b145234f6f21
+more>           cosine := 1;  // @author d4b8d324-9b8a-452f-8f0c-a5b7a2aa958a
+more>         };  // @author 993352c4-0fd8-44ab-aa29-b145234f6f21
+more>         if cosine < -1 then {  // @author 2db1da4d-6496-4d4c-8f3b-c6bb18d5c6a7
+more>           cosine := -1;  // @author 23047fe4-a69a-4984-a89a-6cfcc223496a
+more>         };  // @author 2db1da4d-6496-4d4c-8f3b-c6bb18d5c6a7
+more>         ang := acos(cosine)*180/pi;  // @author a2982d94-d8ba-4a7e-8f62-bc6ac7fe6d39
+more>         weighted += ang*ee.length;  // @author 786a854f-380c-4885-9d53-6479407c8457
+more>         contacttotal += ee.length;  // @author 1b19f1ae-31bf-4923-a599-d0cb23cff754
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author a7fc6934-0316-4e67-a0da-f66b0db42597
+more>         if ang < amin then {  // @author 2433737a-2222-4583-8692-849aa28064d5
+more>           amin := ang;  // @author 04c9164f-f9f2-4519-806b-29bd0e3e3ee6
+more>         };  // @author 2433737a-2222-4583-8692-849aa28064d5
+more>         if ang > amax then {  // @author 3eb8ee28-1541-4f91-bcaa-737246e81dce
+more>           amax := ang;  // @author 6e37f748-f0b7-4e55-9035-a2b82a1fc291
+more>         };  // @author 3eb8ee28-1541-4f91-bcaa-737246e81dce
+more>       };  // @author 00168f21-b0f7-4794-8ab1-b8b400d9b003
+more>     };  // @author 1082032b-d1cd-4186-859e-762b1fe90054
+more>   };  // @author 34d703ab-5e10-4204-8b78-ae644c2ad161
+more>   if contacttotal > 0 then {  // @author 7a2bdd4c-1054-4e0f-8e4c-739cf0a2bcd5
+more>     printf "fluid_report wall 1 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author bfa50512-4e3d-4459-b0c8-d7f3f9bacd6e
+more>   };  // @author 7a2bdd4c-1054-4e0f-8e4c-739cf0a2bcd5
+more>   foreach vertex vv where on_constraint 1 do {  // @author efca87a2-cf6f-488e-b348-ef34c4610ec1
+more>     printf "fluid_report vertex 1 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author d33fb300-e8e1-4ce4-a248-8c9e8d71b5dd
+more>   };  // @author efca87a2-cf6f-488e-b348-ef34c4610ec1
+more>   printf "fluid_report guard 1 count %d\n", count(vertex where hit_constraint 2,1);  // @author 682d1cba-ae33-4fbe-a256-84b25b67604e
+more>   printf "fluid_report quantity wetted_area_Water_Spline_wall_0 %.17g\n", wetted_area_Water_Spline_wall_0.value;  // @author 5e120018-4c0e-4e2f-b895-2c4b96918db4
+more>   printf "fluid_report quantity contact_length_Water_Spline_wall_0 %.17g\n", contact_length_Water_Spline_wall_0.value;  // @author e88a8ea5-dffb-4c26-9ce9-01490822cf9c
+more>   hmax := -1e300;  // @author 5797a258-db27-4967-af32-616c47752a11
+more>   hmin := 1e300;  // @author 5a1a753c-44aa-4688-9e0d-97dbbb489e4d
+more>   foreach body[1].facet ff do {  // @author 78339212-189e-448b-9eb5-1844bcfc4441
+more>     foreach ff.vertex vv do {  // @author 601cdd05-3a27-437e-b732-f4c8f03ece01
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author bb8076f8-c6db-432b-b25e-1dc3c5aff100
+more>       if ht > hmax then {  // @author dd374001-5083-4a66-961c-c31054949ac1
+more>         hmax := ht;  // @author 269b82e3-82ea-4696-a07f-8a01678845ee
+more>       };  // @author dd374001-5083-4a66-961c-c31054949ac1
+more>       if ht < hmin then {  // @author 32f3c524-7b99-47eb-8a7f-424cbbbf48ab
+more>         hmin := ht;  // @author 892361b2-b982-487d-bcb9-baa38632829d
+more>       };  // @author 32f3c524-7b99-47eb-8a7f-424cbbbf48ab
+more>     };  // @author 601cdd05-3a27-437e-b732-f4c8f03ece01
+more>   };  // @author 78339212-189e-448b-9eb5-1844bcfc4441
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author da75d677-d632-42be-978c-19c32146aa16
+more> }  // @author 0885db97-c014-4b26-bf53-440a83690f57
+Enter command: 
+Enter command: Enter command: printf "T53_INITIAL %.17g %.17g\n",total_energy,body[1].volume
+T53_INITIAL 31352947710.113186 187541977.44675967
+Enter command: printf "T53_RESIDUAL0 %.17g\n",max(vertex where on_constraint 1,abs((sqrt(((x-(0)))^2+((y-(0)))^2+((z-(0)))^2-((0*(x-(0))+0*(y-(0))+1*(z-(0))))^2))-(((1+(0.0027277670252366997*(0*(x-(0))+0*(y-(0))+1*(z-(0))))*(0.3+(0.0027277670252366997*(0*(x-(0))+0*(y-(0))+1*(z-(0))))*(-0.3+(0.0027277670252366997*(0*(x-(0))+0*(y-(0))+1*(z-(0))))*0.2)))/0.0027277670252366997))))
+T53_RESIDUAL0 1.7053025658242404e-13
+Enter command: fluid_report()
+fluid_report wall 1 body 1 mean 88.48188688781876 min 73.300755766006404 max 106.69924423399367 length 5064.6595626803028 sinlength 4851.0640548318534
+fluid_report vertex 1 body 1 366.60022309391547 0 0
+fluid_report vertex 1 body 1 364.12140353363054 42.55968821793217 0
+fluid_report vertex 1 body 1 356.71846663495353 84.543829663176126 0
+fluid_report vertex 1 body 1 344.49152441982017 125.3846608458031 0
+fluid_report vertex 1 body 1 327.60592530656766 164.52987958585578 0
+fluid_report vertex 1 body 1 306.29001805622971 201.45011395286699 0
+fluid_report vertex 1 body 1 280.8320637472716 235.64608111308996 0
+fluid_report vertex 1 body 1 251.57633753901169 266.65533927331336 0
+fluid_report vertex 1 body 1 218.91847294068984 294.05854141280281 0
+fluid_report vertex 1 body 1 183.30011154695777 317.48510623237343 0
+fluid_report vertex 1 body 1 145.20293059294076 336.61822963073496 0
+fluid_report vertex 1 body 1 105.14212909594187 351.19916893648951 0
+fluid_report vertex 1 body 1 63.659460672548562 361.03074195889309 0
+fluid_report vertex 1 body 1 21.315907250338011 365.97999353872279 0
+fluid_report vertex 1 body 1 -21.315907250337965 365.97999353872279 0
+fluid_report vertex 1 body 1 -63.659460672548519 361.03074195889309 0
+fluid_report vertex 1 body 1 -105.14212909594174 351.19916893648951 0
+fluid_report vertex 1 body 1 -145.20293059294073 336.61822963073496 0
+fluid_report vertex 1 body 1 -183.30011154695765 317.48510623237348 0
+fluid_report vertex 1 body 1 -218.91847294068972 294.05854141280287 0
+fluid_report vertex 1 body 1 -251.57633753901166 266.65533927331342 0
+fluid_report vertex 1 body 1 -280.83206374727155 235.64608111309005 0
+fluid_report vertex 1 body 1 -306.2900180562296 201.45011395286707 0
+fluid_report vertex 1 body 1 -327.6059253065676 164.52987958585587 0
+fluid_report vertex 1 body 1 -344.49152441982011 125.38466084580315 0
+fluid_report vertex 1 body 1 -356.71846663495353 84.543829663176197 0
+fluid_report vertex 1 body 1 -364.12140353363054 42.559688217932219 0
+fluid_report vertex 1 body 1 -366.60022309391547 4.4894096251350988e-14 0
+fluid_report vertex 1 body 1 -364.12140353363054 -42.559688217932134 0
+fluid_report vertex 1 body 1 -356.71846663495353 -84.543829663176268 0
+fluid_report vertex 1 body 1 -344.49152441982017 -125.38466084580307 0
+fluid_report vertex 1 body 1 -327.60592530656766 -164.52987958585578 0
+fluid_report vertex 1 body 1 -306.29001805622977 -201.45011395286681 0
+fluid_report vertex 1 body 1 -280.8320637472716 -235.64608111308996 0
+fluid_report vertex 1 body 1 -251.57633753901169 -266.65533927331336 0
+fluid_report vertex 1 body 1 -218.91847294068978 -294.05854141280281 0
+fluid_report vertex 1 body 1 -183.30011154695791 -317.48510623237331 0
+fluid_report vertex 1 body 1 -145.20293059294073 -336.61822963073496 0
+fluid_report vertex 1 body 1 -105.14212909594198 -351.19916893648946 0
+fluid_report vertex 1 body 1 -63.659460672548533 -361.03074195889309 0
+fluid_report vertex 1 body 1 -21.315907250338135 -365.97999353872279 0
+fluid_report vertex 1 body 1 21.315907250338 -365.97999353872279 0
+fluid_report vertex 1 body 1 63.659460672548398 -361.03074195889309 0
+fluid_report vertex 1 body 1 105.14212909594187 -351.19916893648951 0
+fluid_report vertex 1 body 1 145.20293059294062 -336.61822963073502 0
+fluid_report vertex 1 body 1 183.30011154695777 -317.48510623237343 0
+fluid_report vertex 1 body 1 218.91847294068967 -294.05854141280287 0
+fluid_report vertex 1 body 1 251.57633753901149 -266.65533927331353 0
+fluid_report vertex 1 body 1 280.83206374727149 -235.64608111309008 0
+fluid_report vertex 1 body 1 306.29001805622971 -201.45011395286696 0
+fluid_report vertex 1 body 1 327.6059253065676 -164.52987958585589 0
+fluid_report vertex 1 body 1 344.49152441982 -125.38466084580337 0
+fluid_report vertex 1 body 1 356.71846663495353 -84.54382966317624 0
+fluid_report vertex 1 body 1 364.12140353363054 -42.559688217932106 0
+fluid_report vertex 1 body 1 439.92026771269855 0 366.60022309391547
+fluid_report vertex 1 body 1 436.94568424035663 51.071625861518598 366.60022309391547
+fluid_report vertex 1 body 1 428.06215996194419 101.45259559581135 366.60022309391547
+fluid_report vertex 1 body 1 413.38982930378415 150.46159301496371 366.60022309391547
+fluid_report vertex 1 body 1 393.12711036788119 197.43585550302691 366.60022309391547
+fluid_report vertex 1 body 1 367.54802166747561 241.74013674344036 366.60022309391547
+fluid_report vertex 1 body 1 336.99847649672586 282.77529733570793 366.60022309391547
+fluid_report vertex 1 body 1 301.89160504681405 319.98640712797601 366.60022309391547
+fluid_report vertex 1 body 1 262.70216752882777 352.87024969536338 366.60022309391547
+fluid_report vertex 1 body 1 219.96013385634933 380.9821274788481 366.60022309391547
+fluid_report vertex 1 body 1 174.24351671152891 403.94187555688194 366.60022309391547
+fluid_report vertex 1 body 1 126.17055491513024 421.43900272378744 366.60022309391547
+fluid_report vertex 1 body 1 76.391352807058269 433.23689035067162 366.60022309391547
+fluid_report vertex 1 body 1 25.57908870040561 439.17599224646733 366.60022309391547
+fluid_report vertex 1 body 1 -25.57908870040556 439.17599224646733 366.60022309391547
+fluid_report vertex 1 body 1 -76.391352807058226 433.23689035067162 366.60022309391547
+fluid_report vertex 1 body 1 -126.1705549151301 421.43900272378744 366.60022309391547
+fluid_report vertex 1 body 1 -174.24351671152886 403.94187555688194 366.60022309391547
+fluid_report vertex 1 body 1 -219.96013385634919 380.98212747884816 366.60022309391547
+fluid_report vertex 1 body 1 -262.70216752882766 352.87024969536344 366.60022309391547
+fluid_report vertex 1 body 1 -301.89160504681399 319.98640712797607 366.60022309391547
+fluid_report vertex 1 body 1 -336.99847649672586 282.77529733570805 366.60022309391547
+fluid_report vertex 1 body 1 -367.5480216674755 241.74013674344047 366.60022309391547
+fluid_report vertex 1 body 1 -393.12711036788119 197.43585550302703 366.60022309391547
+fluid_report vertex 1 body 1 -413.38982930378415 150.4615930149638 366.60022309391547
+fluid_report vertex 1 body 1 -428.06215996194419 101.45259559581143 366.60022309391547
+fluid_report vertex 1 body 1 -436.94568424035663 51.071625861518662 366.60022309391547
+fluid_report vertex 1 body 1 -439.92026771269855 5.3872915501621182e-14 366.60022309391547
+fluid_report vertex 1 body 1 -436.94568424035663 -51.071625861518562 366.60022309391547
+fluid_report vertex 1 body 1 -428.06215996194419 -101.45259559581152 366.60022309391547
+fluid_report vertex 1 body 1 -413.38982930378415 -150.46159301496368 366.60022309391547
+fluid_report vertex 1 body 1 -393.12711036788119 -197.43585550302691 366.60022309391547
+fluid_report vertex 1 body 1 -367.54802166747567 -241.74013674344019 366.60022309391547
+fluid_report vertex 1 body 1 -336.99847649672586 -282.77529733570793 366.60022309391547
+fluid_report vertex 1 body 1 -301.89160504681405 -319.98640712797601 366.60022309391547
+fluid_report vertex 1 body 1 -262.70216752882777 -352.87024969536338 366.60022309391547
+fluid_report vertex 1 body 1 -219.96013385634947 -380.98212747884799 366.60022309391547
+fluid_report vertex 1 body 1 -174.24351671152888 -403.94187555688194 366.60022309391547
+fluid_report vertex 1 body 1 -126.17055491513038 -421.43900272378738 366.60022309391547
+fluid_report vertex 1 body 1 -76.39135280705824 -433.23689035067162 366.60022309391547
+fluid_report vertex 1 body 1 -25.579088700405762 -439.17599224646733 366.60022309391547
+fluid_report vertex 1 body 1 25.579088700405599 -439.17599224646733 366.60022309391547
+fluid_report vertex 1 body 1 76.39135280705807 -433.23689035067173 366.60022309391547
+fluid_report vertex 1 body 1 126.17055491513024 -421.43900272378744 366.60022309391547
+fluid_report vertex 1 body 1 174.24351671152874 -403.94187555688205 366.60022309391547
+fluid_report vertex 1 body 1 219.96013385634933 -380.9821274788481 366.60022309391547
+fluid_report vertex 1 body 1 262.7021675288276 -352.87024969536344 366.60022309391547
+fluid_report vertex 1 body 1 301.89160504681377 -319.98640712797624 366.60022309391547
+fluid_report vertex 1 body 1 336.9984764967258 -282.77529733570805 366.60022309391547
+fluid_report vertex 1 body 1 367.54802166747561 -241.74013674344033 366.60022309391547
+fluid_report vertex 1 body 1 393.12711036788119 -197.43585550302708 366.60022309391547
+fluid_report vertex 1 body 1 413.38982930378398 -150.46159301496402 366.60022309391547
+fluid_report vertex 1 body 1 428.06215996194419 -101.45259559581149 366.60022309391547
+fluid_report vertex 1 body 1 436.94568424035663 -51.07162586151852 366.60022309391547
+fluid_report guard 1 count 0
+fluid_report quantity wetted_area_Water_Spline_wall_0 948141.26839024364
+fluid_report quantity contact_length_Water_Spline_wall_0 5064.6595626803046
+fluid_report body 1 height 720.7428148164953
+Enter command: Enter new datafile name (none to continue, q to quit): 

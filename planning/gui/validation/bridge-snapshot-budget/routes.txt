@@ -1,0 +1,10 @@
+﻿bridge PASS 48/48 3s exit=0
+state PASS 36/36 3s exit=0
+geometry PASS 28/28 3s exit=0
+selection PASS 84/84 9s exit=0
+binding PASS 25/25 3s exit=0
+model PASS 100/100 13s exit=0
+evolution PASS 97/97 11s exit=0
+model-tree PASS 61/61 9s exit=0
+fluid-results PASS 163/163 43s exit=0
+TOTAL 9 routes, 0 FAIL, 77s, parallel 2, evidence .sdd/tank/bridge-budget-regressions-v1 (not committed)

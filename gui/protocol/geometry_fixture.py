@@ -1,4 +1,4 @@
-"""Reader for the `evolver-primitives-v2` geometry snapshot encoding.
+"""Reader for the v2/v3 geometry snapshot encodings.
 
 Development fixture only; it is never an Evolver renderer and never a second
 numerical geometry implementation. It decodes exactly what the engine's
@@ -37,6 +37,10 @@ it, which is what the screen backend picks a wireframe edge by. Every record
 size is declared in the manifest and repeated in the header, so a reader
 validates the sizes it was told and rejects a layout it cannot decode instead
 of misreading one.
+
+V3 uses EVGEOMS3 and 256-byte facets: v2 followed by two u64 fields, the
+constraint number plus one and reserved zero. Tagged facets carry no model
+identities and are separated into constraint_facets before selection checks.
 """
 import math
 import struct
@@ -69,7 +73,7 @@ class Edge:
 class Facet:
     __slots__ = ('points', 'normals', 'vertex_ids', 'ecolors', 'etypes',
                  'edge_ids', 'facet_id', 'color', 'backcolor', 'flags',
-                 'transform_index')
+                 'transform_index','constraint_number')
 
 
 class Snapshot:
@@ -80,17 +84,18 @@ class Snapshot:
          self.flags, edge_bytes, facet_bytes, edge_count, facet_count,
          edge_offset, facet_offset, self.dropped, _pad, _reserved) = \
             _HEADER.unpack(data[:HEADER_BYTES])
-        if magic != MAGIC:
+        constraints=magic==b'EVGEOMS3'
+        if magic != MAGIC and not constraints:
             raise GeometryError('bad snapshot magic')
         if header_bytes != HEADER_BYTES:
             raise GeometryError('unexpected header size')
-        if edge_bytes != EDGE_BYTES or facet_bytes != FACET_BYTES:
+        if edge_bytes != EDGE_BYTES or facet_bytes != (256 if constraints else FACET_BYTES):
             raise GeometryError('unexpected record size')
         if edge_offset != HEADER_BYTES:
             raise GeometryError('edge section must follow the header')
         if facet_offset != HEADER_BYTES + edge_count * EDGE_BYTES:
             raise GeometryError('facet section offset does not follow the edges')
-        if len(data) != facet_offset + facet_count * FACET_BYTES:
+        if len(data) != facet_offset + facet_count * facet_bytes:
             raise GeometryError('snapshot size does not match its counts')
         if not 1 <= self.space_dimension <= 8:
             raise GeometryError('implausible space dimension')
@@ -98,8 +103,18 @@ class Snapshot:
             raise GeometryError('coordinates_emitted disagrees with the dimension')
         self.edges = [self._edge(data, edge_offset + i * EDGE_BYTES)
                       for i in range(edge_count)]
-        self.facets = [self._facet(data, facet_offset + i * FACET_BYTES)
+        self.facets = [self._facet(data, facet_offset + i * facet_bytes)
                        for i in range(facet_count)]
+        self.constraint_facets=[]
+        if constraints:
+            for i,f in enumerate(self.facets):
+                number,reserved=struct.unpack('!QQ',data[facet_offset+i*facet_bytes+240:facet_offset+(i+1)*facet_bytes])
+                if reserved:raise GeometryError('invalid constraint tag padding')
+                f.constraint_number=number-1
+                if number:
+                    if f.facet_id or any(f.vertex_ids) or any(f.edge_ids):raise GeometryError('constraint has model identity')
+                    self.constraint_facets.append(f)
+            self.facets=[f for f in self.facets if f.constraint_number<0]
 
     def _edge(self, data, at):
         f = _EDGE.unpack(data[at:at + EDGE_BYTES])
@@ -113,6 +128,7 @@ class Snapshot:
     def _facet(self, data, at):
         f = _FACET.unpack(data[at:at + FACET_BYTES])
         t = Facet()
+        t.constraint_number=-1
         t.points = tuple(tuple(f[i * 10:i * 10 + 3]) for i in range(3))
         t.normals = tuple(tuple(f[i * 10 + 3:i * 10 + 6]) for i in range(3))
         t.vertex_ids = tuple(f[i * 10 + 6] for i in range(3))
@@ -127,7 +143,7 @@ class Snapshot:
         for e in self.edges:
             for point in e.points:
                 yield point
-        for t in self.facets:
+        for t in self.facets + self.constraint_facets:
             for point in t.points:
                 yield point
 

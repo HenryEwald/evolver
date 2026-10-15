@@ -8,6 +8,7 @@
 #include "theme.h"
 #include "engine.h"
 #include "shell.h"
+#include "constraintview.h"
 #include "viewport.h"
 #include <QAction>
 #include <QJsonArray>
@@ -402,6 +403,7 @@ bool Shell::runAction(const QString &id,const QMap<QString,QString> &values,
 
 ActionForm *Shell::openActionForm(const QString &id)
 {
+    if(id=="display.constraints"){showConstraintView(*this);return nullptr;}
     if(id.startsWith("design.")) {runDesignAction(id);return nullptr;}
     if(id.startsWith("viewport.")) {runAction(id,{},"Navigation");return nullptr;}
     // 21ae: these two have their own dialogs, which show the engine's help

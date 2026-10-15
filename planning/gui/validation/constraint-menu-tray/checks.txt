@@ -1,0 +1,45 @@
+Constraint surface menu and 3D viewport tray repair -- 2026-10-14
+
+Cause: Shell::attachEngine built the registry menus, then cleared View to
+replace it with navigation controls. The display.constraints QAction survived
+but was never reinserted. The prior feature gate bypassed the menu by calling
+openActionForm directly, so its 33 passing checks did not cover discoverability.
+
+Fix: reinsert the existing registry action after View is cleared and share
+that QAction with a layers button in the bottom 3D viewport tray. Both reveal
+and scroll to the existing Display panel section. D-197 remains unchanged.
+The real-window gate now asserts final menu membership and availability,
+opens the hidden dock through the menu action, checks the tray action/icon,
+and clicks the production tray button to reopen the hidden dock.
+
+PASS native engine/CLI build, TDM-GCC 10.3, build-native, parallel 2.
+PASS GUI build, Qt 6.8.3 / MinGW-w64 GCC 13.1, build-21-gui, parallel 2.
+PASS GUI unit: 127 suites, 5167 checks, zero failures.
+PASS CLI smoke: energy 6 -> 4.90465376266204.
+PASS real-window constraint-surfaces: 37/37, hardware NVIDIA OpenGL.
+PASS affected display, visual-styles, section, navigation and layout routes:
+392/392; all six valid routes including the feature total 429/429, exit 0.
+PASS preview enable leaves evolution energy unchanged; independent CLI replay.
+PASS git diff --check.
+
+PASS fresh package: build-package-constraint-menu-tray; all 186 payload
+SHA-256 hashes match MANIFEST.sha256.
+PASS staged --verify-package: 22/22, exit 0, Windows-only PATH, no
+EVOLVERPATH, separate writable working directory, real OpenGL.
+Installer SHA-256:
+150ad68a098b79e8fef6e8099799bf35972d0e09322cef4470eb76e61a05a6c6
+GUI SHA-256:
+443f789151ad5664de250b2daf0afccb98b7346f40af78584e9d32e3328eabb8
+
+NOT RUN installer lifecycle: selftest guard reports FAIL because an existing
+per-user Surface Evolver installation is present; stopped before installation.
+NOT RUN independent clean-machine gate or full regression matrix.
+Initial validation invocation mistakenly included nonexistent --verify-theme;
+it exited 2 with no checks.txt. Theme unit suites pass in the full unit target;
+this is an invalid route invocation, not a passing or failing product gate.
+Its raw runner summary is retained alongside all six successful valid routes.
+
+Raw evidence (untracked): .sdd/constraint-menu-tray/ (routes, routes.txt,
+package-runtime, package-work, installer-selftest), build-21-gui/Testing/.
+Portable runtime: build-package-constraint-menu-tray/stage/evolver-gui.exe.
+No engine/protocol/physics change in this repair; P11 remains open.

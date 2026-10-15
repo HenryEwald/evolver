@@ -1,0 +1,18 @@
+﻿bridge PASS 48/48 3s exit=0
+state PASS 36/36 3s exit=0
+geometry PASS 28/28 3s exit=0
+selection PASS 84/84 9s exit=0
+binding PASS 25/25 3s exit=0
+model PASS 100/100 13s exit=0
+evolution PASS 97/97 11s exit=0
+model-tree PASS 61/61 9s exit=0
+display PASS 74/74 12s exit=0
+visual-styles PASS 115/115 23s exit=0
+section PASS 48/48 7s exit=0
+fluid-results PASS 163/163 44s exit=0
+tank-reference PASS 31/31 48s exit=0
+design-interaction PASS 110/110 12s exit=0
+TOTAL 14 routes, 0 FAIL, 170s, parallel 2, evidence .sdd/tank/constraint-regressions-v1 (not committed)
+constraint-surfaces PASS 33/33 57s exit=0
+display PASS 74/74 12s exit=0
+TOTAL 2 routes, 0 FAIL, 68s, parallel 1, evidence .sdd/tank/constraint-window-compact (not committed)

@@ -38,6 +38,7 @@
 
 #include "include.h"
 #include "geomsnap.h"
+#include "constraintvis.h"
 
 #ifdef EVOLVER_BRIDGE
 
@@ -227,7 +228,7 @@ facet_id f_id;
     if ( !geom_point(g+i,x[i]) )
     { geom_snap.dropped++; return; }
   for ( i = 0 ; i < FACET_VERTS ; i++ ) geom_normal(g+i,n[i]);
-  if ( !geom_room(&geom_facets,GEOM_FACET_BYTES) )
+  if ( !geom_room(&geom_facets,geom_snap.facet_record_bytes) )
   { geom_snap.flags |= GEOM_F_TRUNCATED; return; }
   for ( i = 0 ; i < FACET_VERTS ; i++ )
   { for ( k = 0 ; k < 3 ; k++ ) geom_f64(&geom_facets,x[i][k]);
@@ -250,7 +251,58 @@ facet_id f_id;
   geom_u32(&geom_facets,(unsigned long)(unsigned int)g[0].backcolor);
   geom_u32(&geom_facets,(unsigned long)(unsigned int)g[0].flags);
   geom_u32(&geom_facets,(unsigned long)(unsigned int)graph_transform_index);
+  if(geom_snap.constraint_preview) {
+    geom_u64(&geom_facets,0);geom_u64(&geom_facets,0);
+  }
   geom_snap.facets++;
+}
+
+/* Sampled constraints have no model-element identity. V3 identifies them
+   separately; its reader never offers these triangles for model selection. */
+static void geom_constraint_triangle(double point[3][3],double normal[3],int number)
+{
+  int i,k;
+  if(!geom_room(&geom_facets,GEOM_CONSTRAINT_FACET_BYTES)) {
+    geom_snap.flags|=GEOM_F_TRUNCATED;return;
+  }
+  for(i=0;i<3;i++) {
+    for(k=0;k<3;k++)geom_f64(&geom_facets,point[i][k]);
+    for(k=0;k<3;k++)geom_f64(&geom_facets,normal[k]);
+    geom_u64(&geom_facets,0);geom_u32(&geom_facets,0);
+    geom_u32(&geom_facets,0);geom_u64(&geom_facets,0);
+  }
+  geom_u64(&geom_facets,0);geom_u32(&geom_facets,9);geom_u32(&geom_facets,9);
+  geom_u32(&geom_facets,0);geom_u32(&geom_facets,(unsigned int)-1);
+  geom_u64(&geom_facets,(unsigned long long)number+1);geom_u64(&geom_facets,0);
+  geom_snap.facets++;geom_snap.constraint_facets++;
+}
+static void geom_constraint_surfaces(void)
+{
+  unsigned long t;
+  for(t=0;t<convis.count;t++) {
+    struct convis_triangle *triangle=&convis.triangles[t];
+    double polygon[MAXCLIPS+6][3],next[MAXCLIPS+6][3],point[3][3];
+    int count=3,plane,i,j,k,out;
+    for(i=0;i<3;i++)for(k=0;k<3;k++)polygon[i][k]=triangle->point[i][k];
+    /* Same inside test as graphgen.c clip_facet: offset - normal.p >= 0.
+       Constraint previews are sampled before clipping and cache that mesh. */
+    if(clip_view_flag)for(plane=0;plane<MAXCLIPS && count;plane++) {
+      out=0;
+      for(i=0;i<count;i++) {
+        double a=(double)clip_coeff[plane][SDIM],b=a;
+        j=(i+1)%count;
+        for(k=0;k<3;k++){a-=(double)clip_coeff[plane][k]*polygon[i][k];b-=(double)clip_coeff[plane][k]*polygon[j][k];}
+        if(a>=0){for(k=0;k<3;k++)next[out][k]=polygon[i][k];out++;}
+        if((a<0)!=(b<0)){double ratio=a/(a-b);for(k=0;k<3;k++)next[out][k]=polygon[i][k]+ratio*(polygon[j][k]-polygon[i][k]);out++;}
+      }
+      count=out;for(i=0;i<count;i++)for(k=0;k<3;k++)polygon[i][k]=next[i][k];
+    }
+    for(i=1;i+1<count;i++) {
+      for(k=0;k<3;k++){point[0][k]=polygon[0][k];point[1][k]=polygon[i][k];point[2][k]=polygon[i+1][k];}
+      geom_constraint_triangle(point,triangle->normal,triangle->number);
+    }
+    if(geom_snap.flags&GEOM_F_TRUNCATED)break;
+  }
 }
 
 static void geom_null_start ARGS((void)) {}
@@ -292,13 +344,13 @@ static int geom_assemble()
   head.bytes = (unsigned char *)calloc(total,1);
   if ( !head.bytes ) return 0;
   head.size = 0; head.capacity = total;
-  memcpy((char *)head.bytes,GEOM_MAGIC,8); head.size = 8;
+  memcpy((char *)head.bytes,geom_snap.constraint_preview?"EVGEOMS3":GEOM_MAGIC,8); head.size = 8;
   geom_u32(&head,(unsigned long)GEOM_HEADER_BYTES);
   geom_u32(&head,(unsigned long)geom_snap.space_dimension);
   geom_u32(&head,(unsigned long)geom_snap.coordinates_emitted);
   geom_u32(&head,(unsigned long)geom_snap.flags);
   geom_u32(&head,(unsigned long)GEOM_EDGE_BYTES);
-  geom_u32(&head,(unsigned long)GEOM_FACET_BYTES);
+  geom_u32(&head,(unsigned long)geom_snap.facet_record_bytes);
   geom_u32(&head,geom_snap.edges);
   geom_u32(&head,geom_snap.facets);
   geom_u32(&head,(unsigned long)GEOM_HEADER_BYTES);
@@ -331,6 +383,8 @@ static int geom_assemble()
 int geom_snapshot_capture()
 {
   geom_snapshot_discard();
+  geom_snap.constraint_preview=convis_prepare();
+  geom_snap.facet_record_bytes=geom_snap.constraint_preview?GEOM_CONSTRAINT_FACET_BYTES:GEOM_FACET_BYTES;
   geom_snap.space_dimension = SDIM;
   geom_snap.coordinates_emitted = SDIM < 3 ? SDIM : 3;
   geom_snap.representation =
@@ -364,6 +418,7 @@ int geom_snapshot_capture()
   graphgen();
   geom_capturing = 0;
   graph_callbacks_pop();
+  if(geom_snap.constraint_preview)geom_constraint_surfaces();
 
   /* The camera the device backend would apply, copied after graphgen so the
      snapshot carries the same view the surface was generated against.  view

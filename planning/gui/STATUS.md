@@ -1,6 +1,83 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-13 (P11 physics gate resumed)
+Updated: 2026-10-14 (P11 geometry correction; constraint display surfaces; reference import bridge repair)
+
+**P11 restart (D-198/D-199), read first.** The user confirmed continuous,
+straight axial strips (`ZST = ZVT`) with perpendicular cap joins and requires
+both the off-axis bubble and centred ring for Part B/C. The references are
+committed in `3d2cbedd`. Matching generator seeds and geometry tests are
+implemented; engine-only preview sampling removes the connecting shoulders.
+Pinned builds, 5181 unit checks, ten real-window routes (911/911), protocol,
+CLI smoke, the 22/22 staged runtime and all 187 payload hashes pass.
+Use `build-package-p11-geometry-restart-final/stage/evolver-gui.exe`.
+See [restart checks](validation/pt2-geometry-restart/checks.txt) for evidence
+and validation limits. Ring preview resolution 28 avoids its initial automatic
+sampling box's triangle cap; this does not change the numerical mesh.
+
+All pre-2026-10-14 wall-strip P11 evidence is history only. Fresh corrected-tank
+V15 gates FAIL: box Bo0 meets energy/centroid/replay bounds but emits fatal WARNING 1055
+and hits the1200-step convergence cap at fill.8. Bo.3 generated times out after
+one row; reference/replay emit WARNING 1055 and replay fill.5 is unconverged. All six
+ring histories time out at 900s; generated/replay Bo0 provide identical but
+unconverged fill.8 rows. Plain sphere and Bo5 gates pass. All 22 available
+observations and exact input/log/CLI hashes are retained. No PT2 acceptance or
+Task12 start. V14 coarse-preparation failures remain separate. Next diagnostic
+work must use this corrected geometry, both topologies and fixed final bounds;
+freeze a new version before changing the schedule. See the
+[restart brief](../fluid/validation/PT2-geometry-restart.md).
+
+Constraint menu/tray repair: startup rebuilt View after the registry menus and
+dropped the constraint action. It now restores that shared action and adds a
+layers button in the bottom 3D viewport tray. The feature gate tests both entry
+points (37/37); five affected routes pass 392/392, units pass 5167 checks,
+CLI smoke and staged runtime pass, and all 186 package hashes match.
+Evidence and validation limits: [menu/tray checks](validation/constraint-menu-tray/checks.txt).
+Use `build-package-constraint-menu-tray/stage/evolver-gui.exe` for this fix.
+
+Constraint display (D-197): View > Constraint surfaces now samples implicit
+constraints in the real engine and renders separate, nonselectable preview
+triangles. Tank/vane clipping, opacity, wireframe, sampling box, contact
+highlighting and Fit are available. Preview does not alter numerical mesh or
+energy; P11 physics acceptance remains open. The new real-window route passes
+33/33, fourteen affected routes pass 1020/1020, and the decoder/numerical unit
+suite passes 5167 checks. Compact evidence and package/runtime details are in
+[constraint surface checks](validation/constraint-surfaces/checks.txt).
+The running original GUI was preserved; the updated portable runtime is
+`build-package-constraint-surfaces-ready/stage/evolver-gui.exe`.
+
+Reference import repair (D-196): automatic inspection of `vanetank.fe`
+previously exceeded the frozen protocol's 2048-token limit and disconnected
+the GUI after drawing its initial cube. The bridge now measures complete
+snapshot overhead and reserves requested entries before optional lists.
+This fixes GUI transport; P11 physics acceptance remains open. Compact
+validation is in [bridge snapshot checks](validation/bridge-snapshot-budget/checks.txt).
+
+Historical wall-strip P11: replay residual status now rejects deep obstacle crossings;
+five affected C++ suites209 checks and14 diagnostic-auditor tests pass.
+Previously recorded builds and unchanged CLI smoke pass. Preserved V13 reparse83PASS/19FAIL;
+loaded family remains incomplete. Valid adaptive continuations remain
+unconverged; fixed-mesh energy convergence fails335deep crossings.
+The equi-once continuation remains unconverged at3400steps. A later fixed
+tail also needs substantial refinement (energy+3.9percent); it is not adopted.
+The adaptive continuation completes6000steps with valid final bounds but
+fails convergence. One-time/periodic averaging also remains unconverged.
+The load-homotopy probe timed out during its Bo0 volume stage. Controlled
+local/global equiangulation and normal-motion averaging probes also remain
+unconverged, including the normal-motion continuation at2100 steps. A cold
+Bo0-first path now gives a generated fill.5/Bo.3 diagnostic pass:860 final
+steps, E9.979137018977772,19558 facets, crossings0 and valid final bounds.
+A restart/maintenance/10-step stability witness also passes. The reference also converges but centroid y differs.02536 >.01: comparison
+FAIL. Both CG polish and local tails finish unconverged; the local-tail
+energy/centroid comparisons pass. Paired batched tails reach40000 facets,
+still unconverged; fill.3 times out with no row. Short-edge deletion fails
+internal1311 (reference also1903); area normalization fails, and the Dirichlet
+Hessian emits1825. Bounded mobility also finishes600 steps without convergence,
+despite valid final physical bounds and no numbered warnings. All probes have
+finished. The runner now optionally binds a required new final dump's hash;
+native success/missing-dump/overwrite witnesses and14 Python tests pass.
+No adopted schedule or PT2 acceptance.
+See the [current handoff](../fluid/validation/PT2-task11-handoff.md) and
+[compact checks](validation/pt2-task11/residual-audit/checks.txt).
 
 ## Current state
 
@@ -102,8 +179,43 @@ exact disconnected vane profiles and physical union constraints. Gate parsing
 checks completed rows even when later rows are missing. [PT2 evidence](../fluid/validation/PT2.txt)
 and the [P11 handoff](../fluid/validation/PT2-task11-handoff.md) preserve the
 numbers and next diagnostic work. No PT2 physics acceptance or checkpoint
-approval is claimed. Task 12 remains unstarted; the plan requires the user's
-PT2 approval before that task.
+approval is claimed. Task 12 remains unstarted. On 2026-10-13 the user approved
+continuing P11 without subagents after reviewing its state. The fixed PT2
+physics gates still precede Task 12 and the plan's PT2 checkpoint remains open.
+On 2026-10-14 the reference geometry was found wrong (D-198). Restart P11
+from the [restart brief](../fluid/validation/PT2-geometry-restart.md); the
+Task 11 evidence above describes the old wall-strip tank.
+The [P11 follow-up](../fluid/validation/PT2-task11-followup.txt) records exact
+obstacle-field optimization, a reproduced singular midpoint projection defect
+and the new positive-facet-area audit. D-194 applies. V10's completed Bo0
+generated/reference/replay rows pass their final fixed numerical bounds, but
+fatal WARNING1055 still fails their CLI gates. Bo0.3 was interrupted
+after a native probe found equiangulation on fold-only passes without mesh
+growth. V11 corrects that schedule but reproduces WARNING1055. A bounded
+native probe removes it with documented volgrads_every on at unchanged
+projection/acceptance tolerances. V12 adopts the toggle and skips crossing
+calculations on edges below every existing refinement threshold.
+V12's larger fill transition still emits WARNING1055. D-195 calibrates only
+the gate's internal target_tolerance to1e-7 with volgrads_every on, while
+every final acceptance bound remains fixed. The combined bounded Bo5 probe
+is warning-free with volume residual2.30e-9. V13's complete Bo0 comparison
+passes, but its loaded fill transition still emits1055. The run is stopped;
+same-checkpoint probes show smaller target increments remove transition
+warnings at unchanged tolerances. Full relaxation of that probe timed out.
+Additional preserved area-normalized and normal-motion variants fail:
+the first claims convergence with three obstacle crossings, while the second
+exhausts6000 iterations without convergence. Hessian variants abort on
+crossings. The new reproducible checkpoint-probe runner retains hash-bound
+timeout/error receipts and independently audits final bounds; seven runner
+tests and five affected GUI unit suites pass. No changed solver schedule is
+accepted. A bounded delayed-CG follow-up completes in220s with zero crossings,
+positive facets and volume residual4.83e-11, but is unconverged after600steps.
+Its final checkpoint is preserved for bounded continuation; the current
+handoff records receipt hashes and reproducible diagnostic commands.
+Matching unchanged production GUI routes pass819/819 checks
+at factors1/1.5/2, and focused15unit suites pass768 checks. Fresh V13 Bo5
+completes warning-free with volume residual2.30e-9 and containment-1.11e-14;
+the complete paired/replay physics checkpoint remains open.
 D-190 records exact containment families, scoped constraints and clear starts;
 D-191 records closed signed moments, current report volumes and explicit
 container membership. Shared and open body centroids remain unavailable.

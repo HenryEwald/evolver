@@ -11,8 +11,8 @@ namespace {
 double referenceVanes(Vec3 p)
 {
     auto radial = [&](double coordinate) {
-        const double side = std::max(0.0, 0.85 - std::fabs(coordinate));
-        const double end = std::max(0.0, std::fabs(p.z) - 0.6);
+        const double side = std::max(0.0, std::fabs(coordinate) - 0.15);
+        const double end = std::max(0.0, p.z - 0.95);
         const double low = std::max(0.0, p.z + 0.6);
         const double high = std::max(0.0, 0.95 - p.z);
         return std::min(side * side + end * end, std::min(low * low, high * high));
@@ -35,28 +35,28 @@ UNIT_SUITE(fluidObstacle)
     vane.eu = {0, 1, 0};
     vane.ev = {0, 0, 1};
     vane.n = {1, 0, 0};
-    vane.pieces = convexPieces({{0, -1.2}, {1.2, -1.2}, {1.2, 1.2}, {0, 1.2},
-                               {0, 0.95}, {0.85, 0.95}, {0.85, -0.6}, {0, -0.6}}, &error);
+    vane.pieces = convexPieces({{0, -1.2}, {1.2, -1.2}, {1.2, -0.6}, {0.15, -0.6},
+                               {0.15, 0.95}, {1.2, 0.95}, {1.2, 1.2}, {0, 1.2}}, &error);
     u.check(error.isEmpty() && !vane.pieces.isEmpty(), "reference vane convex partition");
-    u.near(plateDistance(vane, {0.5, 0.9, 0}), 0.5, 1e-12, "normal distance");
+    u.near(plateDistance(vane, {0.5, 0.1, 0}), 0.5, 1e-12, "normal distance");
     u.near(plateDistance(vane, {0, 0.5, 0}), 0.35, 1e-12, "radial free edge");
     u.near(plateDistance(vane, {0, 0.5, -0.7}), 0, 1e-12, "outflow sector");
     u.near(plateDistance(vane, {0.1, 0.5, 0.8}), std::hypot(0.1, 0.15), 1e-12, "rounded vent corner");
-    u.near(crossingDepth(vane, {-0.05, 0.95, 0}, {0.05, 0.95, 0}), 0.1, 1e-12, "deep vane crossing");
+    u.near(crossingDepth(vane, {-0.05, 0.05, 0}, {0.05, 0.05, 0}), 0.05, 1e-12, "deep vane crossing");
     u.near(crossingDepth(vane, {-0.05, 0.5, 0}, {0.05, 0.5, 0}), -0.35, 1e-12, "crossing outside vane");
-    u.near(crossingDepth(vane, {-0.05, 0.95, -0.6}, {0.05, 0.95, -0.6}), 0.1, 1e-12,
+    u.near(crossingDepth(vane, {-0.05, 0.05, -0.6}, {0.05, 0.05, -0.6}), 0.05, 1e-12,
            "outflow-strip seam depth uses exposed notch corner");
-    u.check(crossingDepth(vane, {0.05, 0.95, 0}, {0.1, 0.95, 0}) == -INFINITY, "same-side has no crossing");
-    u.check(crossingDepth(vane, {0, 0.95, 0}, {0.05, 0.95, 0}) == -INFINITY, "endpoint on plane is not strict crossing");
-    u.check(crossingDepth(vane, {0, 0.95, 0}, {0, 1, 0}) == -INFINITY, "coplanar has no crossing");
+    u.check(crossingDepth(vane, {0.05, 0.05, 0}, {0.1, 0.05, 0}) == -INFINITY, "same-side has no crossing");
+    u.check(crossingDepth(vane, {0, 0.05, 0}, {0.05, 0.05, 0}) == -INFINITY, "endpoint on plane is not strict crossing");
+    u.check(crossingDepth(vane, {0, 0.05, 0}, {0, 1, 0}) == -INFINITY, "coplanar has no crossing");
     const double pi = std::acos(-1.0);
     QVector<PlateObstacle> copies;
     for (int i = 0; i < 4; ++i)
         copies.append(rotatedCopy(vane, {}, {0, 0, 1}, i * pi / 2));
-    u.near(plateDistance(copies[1], {-0.9, 0.3, 0}), 0.3, 1e-12, "quarter-turn vane");
-    u.near(crossingDepth(copies[1], {-0.95, -0.05, 0}, {-0.95, 0.05, 0}), 0.1, 1e-12, "rotated deep crossing");
+    u.near(plateDistance(copies[1], {-0.1, 0.3, 0}), 0.3, 1e-12, "quarter-turn vane");
+    u.near(crossingDepth(copies[1], {-0.05, -0.05, 0}, {-0.05, 0.05, 0}), 0.05, 1e-12, "rotated deep crossing");
     const PlateObstacle placed = rotatedCopy(vane, {2, 3, 4}, {0, 0, 2}, pi / 2);
-    u.near(plateDistance(placed, {4.1, 1.3, 0}), 0.3, 1e-12, "rotation about offset axis");
+    u.near(plateDistance(placed, {4.9, 1.3, 0}), 0.3, 1e-12, "rotation about offset axis");
     u.near(dot(placed.eu, placed.ev), 0, 1e-12, "rotation preserves frame orthogonality");
     u.near(norm(placed.n), 1, 1e-12, "rotation preserves unit normal");
     PlateObstacle square;
@@ -110,11 +110,10 @@ UNIT_SUITE(fluidObstacle)
         wrapped.replace(",", ",\n");
         commands += "function real " + name + "(" + parameters + ") { return " + wrapped + "; }\n";
     };
-    // The prescribed eight-corner outline extends the strip to z=.95.
-    // vanef instead ends it at z=.6, leaving a gap before the upper cap.
+    // D-198: continuous axial strip with perpendicular cap joins.
     PlateObstacle referencePlate = vane;
     referencePlate.pieces = {{{0, -1.2}, {1.2, -1.2}, {1.2, -0.6}, {0, -0.6}},
-                             {{0.85, -0.6}, {1.2, -0.6}, {1.2, 0.6}, {0.85, 0.6}},
+                             {{0, -0.6}, {0.15, -0.6}, {0.15, 0.95}, {0, 0.95}},
                              {{0, 0.95}, {1.2, 0.95}, {1.2, 1.2}, {0, 1.2}}};
     QVector<PlateObstacle> referenceCopies;
     for (int i = 0; i < 4; ++i) {
@@ -122,12 +121,12 @@ UNIT_SUITE(fluidObstacle)
         function("obs_dist_" + QString::number(i), "real xx, real yy, real zz",
                  plateDistanceText(referenceCopies[i], {"xx", "yy", "zz"}));
     }
-    u.near(plateDistance(vane, {0, 0.95, 0.8}), 0, 1e-12, "planned outline includes upper strip gap");
-    u.near(plateDistance(referencePlate, {0, 0.95, 0.8}), 0.15, 1e-12, "hand reference upper strip gap is physically distinct");
+    u.near(plateDistance(vane, {0, 0.1, 0.8}), 0, 1e-12, "axial strip joins vent cap");
+    u.near(plateDistance(referencePlate, {0, 0.95, 0.8}), 0.15, 1e-12, "vent notch outside narrow strip");
     function("obs_vaneref", "real xx, real yy, real zz",
-        "minimum(sqrt(xx^2+minimum(maximum(0,0.85-abs(yy))^2+maximum(0,abs(zz)-0.6)^2,"
+        "minimum(sqrt(xx^2+minimum(maximum(0,abs(yy)-0.15)^2+maximum(0,zz-0.95)^2,"
         "minimum(maximum(0,zz+0.6)^2,maximum(0,0.95-zz)^2))),"
-        "sqrt(yy^2+minimum(maximum(0,0.85-abs(xx))^2+maximum(0,abs(zz)-0.6)^2,"
+        "sqrt(yy^2+minimum(maximum(0,abs(xx)-0.15)^2+maximum(0,zz-0.95)^2,"
         "minimum(maximum(0,zz+0.6)^2,maximum(0,0.95-zz)^2))))");
     auto emitProbe = [&](const QString &expression, double value) {
         commands += "printf \"OBS_CLI " + QString::number(probe) + " %.17g\\n\", " + expression + "\n";
@@ -158,7 +157,7 @@ UNIT_SUITE(fluidObstacle)
     function("obs_square", "real xx, real yy, real zz", plateDistanceText(square, {"xx", "yy", "zz"}));
     function("obs_placed", "real xx, real yy, real zz", plateDistanceText(placed, {"xx", "yy", "zz"}));
     emitProbe("obs_square(1.3,1.4,0)", 0.5);
-    emitProbe("obs_placed(4.1,1.3,0)", 0.3);
+    emitProbe("obs_placed(4.9,1.3,0)", 0.3);
     // x1..z2 are reserved coordinate tokens, so function probes alpha-rename
     // the public expression's edge-end names to legal formal parameters.
     const QString parameters = "real ax1, real ay1, real az1, real ax2, real ay2, real az2";
@@ -171,12 +170,12 @@ UNIT_SUITE(fluidObstacle)
     depthFunction("obs_diag_depth", diagonal);
     depthFunction("obs_t_depth", junction);
     depthFunction("obs_slant_depth", slanted);
-    emitProbe("obs_vane_depth(-0.05,0.95,0,0.05,0.95,0)", 0.1);
+    emitProbe("obs_vane_depth(-0.05,0.05,0,0.05,0.05,0)", 0.05);
     emitProbe("obs_vane_depth(-0.05,0.5,0,0.05,0.5,0)", -0.35);
-    emitProbe("obs_vane_depth(-0.05,0.95,-0.6,0.05,0.95,-0.6)", 0.1);
-    emitProbe("obs_vane_depth(0.05,0.95,0,0.1,0.95,0)", -1e30);
-    emitProbe("obs_vane_depth(0,0.95,0,0,1,0)", -1e30);
-    emitProbe("obs_vane_depth(0,0.95,0,0.05,0.95,0)", -1e30);
+    emitProbe("obs_vane_depth(-0.05,0.05,-0.6,0.05,0.05,-0.6)", 0.05);
+    emitProbe("obs_vane_depth(0.05,0.05,0,0.1,0.05,0)", -1e30);
+    emitProbe("obs_vane_depth(0,0.05,0,0,1,0)", -1e30);
+    emitProbe("obs_vane_depth(0,0.05,0,0.05,0.05,0)", -1e30);
     emitProbe("obs_diag_depth(0.5,0.5,-1,0.5,0.5,1)", 0.5);
     emitProbe("obs_t_depth(1,0.5,-1,1,0.5,1)", 0.5);
     emitProbe("obs_t_depth(1,1,-1,1,1,1)", 1);

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "constraintview.h"
 #include "fluid/browseroverlay.h"
 #include "actions.h"
 #include "viewport.h"
@@ -443,7 +444,7 @@ void Shell::renderGeometry()
         geometryShown=0; geometryGenerationShown=0;
         return;
     }
-    if(engine->geometryEncoding!="evolver-primitives-v2") {
+    if(engine->geometryEncoding!="evolver-primitives-v2" && engine->geometryEncoding!="evolver-primitives-v3") {
         viewport->clearSnapshot("Unsupported geometry encoding "+engine->geometryEncoding);
         return;
     }
@@ -626,7 +627,7 @@ void Shell::attachEngine(Engine *controller)
         if(programPanel) programPanel->commandFinished(outcome,at);
         // A boundary snapshot arrives before the engine is ready again, so a
         // query queued while it was busy gets its turn here.
-        QTimer::singleShot(0,this,[this] { pumpElementQueries(); });
+        QTimer::singleShot(0,this,[this] { pumpElementQueries();refreshConstraintView(*this); });
     };
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
         addSourceDiagnostic(item.severity,item.code,item.text,item.sourceFile,
@@ -669,7 +670,7 @@ void Shell::attachEngine(Engine *controller)
         updateWorkflow();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };
-    engine->geometryChanged=[this] { renderGeometry(); };
+    engine->geometryChanged=[this] { renderGeometry();refreshConstraintView(*this); };
     renderState();
     renderGeometry();
     // A missing or failed GL context must be visible, not a blank panel.
@@ -714,6 +715,10 @@ void Shell::attachEngine(Engine *controller)
             if(action->menu() && QString(action->text()).remove('&')=="View") view=action->menu();
         if(view) {
             view->clear();
+            // The navigation menu replaces the generated View menu. Keep the
+            // constraint panel's registry action shared with the viewport HUD.
+            if(auto constraints=registryActions.value("display.constraints"))
+                view->addAction(constraints);
             view->addAction(findChild<QAction *>("actionSectionPlane"));
             view->addMenu(findChild<QToolButton *>("sectionHudButton")->menu());
             auto fit=view->addAction("&Fit model",QKeySequence("Ctrl+F"),this,[this] {

@@ -16,6 +16,7 @@
 // facet_colors and shading flags, back-face culling, interpolated normals,
 // the UNSHOWN and CLEAR colour words, the INVISIBLE_EDGE rule, and labels.
 #include "shell.h"
+#include "constraintview.h"
 #include "actions.h"
 #include "engine.h"
 #include <QCheckBox>
@@ -100,6 +101,7 @@ void Shell::buildDisplayPanel()
 {
     auto page=new QWidget;
     auto outer=new QVBoxLayout(page);
+    outer->addWidget(buildConstraintView(*this));
     auto note=new QLabel(
         "Engine controls send one Evolver display command through the "
         "shared dispatcher; the values shown are the engine's own published "
@@ -413,6 +415,7 @@ bool Shell::runDisplayAction(const QString &id,const QMap<QString,QString> &valu
 
 void Shell::renderDisplay()
 {
+    refreshConstraintView(*this);
     if(!displayDock) return;
     displayRefreshing=true;
     for(auto child : children())

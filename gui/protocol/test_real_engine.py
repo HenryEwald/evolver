@@ -127,6 +127,86 @@ class Peer:
 
 p=None
 try:
+    # D-197: display-only constraint sampling, with exact plane references.
+    def constraint_config(numbers=(1,),clip=0,resolution=16):
+        values=[1,resolution,-2,2,-2,2,-2,2,clip,0]
+        command='define gui_constraint_view real[10]; define gui_constraint_numbers integer[16]; '
+        command+=' '.join('gui_constraint_view[%d]:=%s;'%(i+1,v) for i,v in enumerate(values))
+        command+=' '.join('gui_constraint_numbers[%d]:=%d;'%(i+1,numbers[i]+1 if i<len(numbers) else 0) for i in range(16))
+        return command+' showq'
+    with tempfile.TemporaryDirectory() as td:
+        path=Path(td)/'planes.fe'
+        source=(root/'fe/cube.fe').read_text().replace('vertices\n',
+            'constraint 1\nformula: x = 0\nconstraint 2 nonnegative\nformula: z = 0\n\nvertices\n',1)
+        path.write_text(source)
+        p=Peer(source=str(path));initial=p.values();baseline=p.display()
+        sampled=p.display(constraint_config(clip=3))
+        assert p.began()[-1]['payload']['encoding']=='evolver-primitives-v3'
+        assert sampled.constraint_facets and len(sampled.facets)==len(baseline.facets)
+        assert p.values()['total_energy']==initial['total_energy']
+        assert p.values()['counts']==initial['counts']
+        sampled.check_finite()
+        for f in sampled.constraint_facets:
+            assert f.constraint_number==1 and not f.facet_id and not any(f.edge_ids) and not any(f.vertex_ids)
+            assert all(abs(pt[0])<1e-14 and pt[2]>=-1e-14 for pt in f.points)
+            assert all(abs(normal[0]-1)<1e-14 for normal in f.normals)
+        preview=p.began()[-1]['payload']['manifest']['constraint_preview'];builds=preview['builds']
+        state=p.snapshot();query=p.query()
+        assert query['state_revision']==state['state_revision'] and not p.began()
+        p.display('g 10; showq')
+        assert p.began()[-1]['payload']['manifest']['constraint_preview']['builds']==builds
+        for invalid in ('gui_constraint_view[2]:=17', 'gui_constraint_view[4]:=-3', 'gui_constraint_numbers[1]:=-2147483648'):
+            assert p.submit(invalid+'; showq')['payload']['outcome']=='error'
+            assert not p.began(), 'failed sample published partial geometry'
+            assert p.submit('print 111')['payload']['outcome']=='ok'
+            p.display(constraint_config(clip=3))
+        p.display('clip_coeff[1][1]:=0; clip_coeff[1][2]:=1; clip_coeff[1][3]:=0; clip_coeff[1][4]:=0; clip_view on; showq')
+        assert all(pt[1]<=1e-14 for f in p.geometry().constraint_facets for pt in f.points)
+        p.display('clip_view off; gui_constraint_view[1]:=0; showq')
+        assert p.began()[-1]['payload']['encoding']=='evolver-primitives-v2' and not p.geometry().constraint_facets
+        p.display('load "fe/cube.fe"; showq')
+        assert not p.geometry().constraint_facets
+        p.shutdown()
+    print('PASS constraint planes, one-sided/view clipping, finite nonselectable identities, inert queries, cache, invalid-config recovery and v2/reload compatibility')
+    p=Peer(source='fe/vanetank.fe');baseline=p.values()
+    p.display(constraint_config((1,2,3),clip=2,resolution=32))
+    assert {f.constraint_number for f in p.geometry().constraint_facets}=={1,2,3}
+    assert p.values()['total_energy']==baseline['total_energy'] and p.values()['counts']==baseline['counts']
+    p.display(' '.join('gui_constraint_view[%d]:=0;'%i for i in range(3,9))+' showq')
+    print('default tank preview triangles',len(p.geometry().constraint_facets))
+    assert not p.began()[-1]['payload']['manifest']['constraint_preview']['truncated']
+    # D-199: test the actual preview against the independent axial-strip
+    # distance, including triangle interiors at the perpendicular joins.
+    import math
+    def vane_residual(point,number):
+        xx,yy,zz=point
+        normal,radial=(xx,yy) if number==2 else (yy,xx)
+        distance=min(max(0,abs(radial)-.15)**2+max(0,zz-.95)**2,
+                     max(0,zz+.6)**2,max(0,.95-zz)**2)
+        return abs(math.sqrt(normal*normal+distance)-.02)
+    def tank_value(point):
+        xx,yy,zz=point
+        return 1-xx*xx-yy*yy-4*max(0,abs(zz)-.6)**2
+    vertices=[];interiors=[]
+    for facet in p.geometry().constraint_facets:
+        if facet.constraint_number not in (2,3):continue
+        # Tank clipping creates interpolated boundary points; assess the
+        # junctions away from that independent clipping approximation.
+        if min(tank_value(point) for point in facet.points)<.05:continue
+        vertices.extend(vane_residual(point,facet.constraint_number) for point in facet.points)
+        centre=tuple(sum(point[k] for point in facet.points)/3 for k in range(3))
+        interiors.append(vane_residual(centre,facet.constraint_number))
+    print('constraint junction residuals vertices=',max(vertices),'interiors=',max(interiors))
+    assert max(vertices)<1e-7, 'preview roots must lie on the engine constraint'
+    assert max(interiors)<.004, 'preview triangles must not bridge the right-angle notch with large shoulders'
+    first=p.began()[-1]['payload']['manifest']['constraint_preview']['builds']
+    p.display('WV:=0.16; showq')
+    assert int(p.began()[-1]['payload']['manifest']['constraint_preview']['builds'])>int(first)
+    p.display(constraint_config((1,2,3),clip=2,resolution=64))
+    assert p.began()[-1]['payload']['manifest']['constraint_preview']['truncated']
+    assert len(p.geometry().constraint_facets)<=32768 and len(p.geometry().facets)==12
+    p.shutdown()
+    print('PASS tank catalog, unchanged energy/counts, parameter cache invalidation and bounded truncation with model geometry retained')
     # VP3 prerequisite: the bridge publishes constraint classes from the
     # engine's edge membership and active endpoint constraint maps.
     p=Peer(source='fe/mound.fe')
@@ -748,6 +828,57 @@ try:
     assert [e['ordinal'] for e in rest['elements']]==\
         [str(k) for k in range(5,total+1)],rest
     assert rest['more'] is False,rest
+    # D-196: a crowded snapshot must reserve its requested first element,
+    # not emit it past v1's token ceiling after spending on metadata lists.
+    # The GUI automatically requests this page after displaying vanetank.
+    crowded=Peer(source='fe/vanetank.fe')
+    try:
+        crowded.display()
+        energy=crowded.values()['total_energy']
+        seen=[];offset='0'
+        while True:
+            batch=crowded.page(type='vertex',offset=offset,limit='200')
+            assert batch['elements'],batch
+            assert crowded.values()['total_energy']==energy,'inspection changed energy'
+            seen.extend(e['id'] for e in batch['elements'])
+            next_offset=batch['next_offset']
+            if not batch['more']:break
+            assert int(next_offset)>int(offset),'page made no progress'
+            offset=next_offset
+        assert len(seen)==8 and len(set(seen))==8,seen
+        selected=crowded.page(type='vertex',ids=seen[:4])
+        assert [e['id'] for e in selected['elements']]==seen[:4],selected
+        for kind in ('edge','facet','body','facetedge'):
+            assert crowded.page(type=kind,limit='1')['elements'],kind
+        assert crowded.submit('g 10')['payload']['outcome']=='ok'
+        assert crowded.submit('r')['payload']['outcome']=='ok'
+        assert crowded.submit('g 10')['payload']['outcome']=='ok'
+        assert crowded.page(type='vertex',limit='200')['elements']
+        assert crowded.values()['counts']['facets']=='48'
+        print('PASS crowded vanetank snapshots, progressing pages, four IDs, all element types and evolution')
+    finally:
+        crowded.shutdown()
+
+    # Named constraint memberships make each inspected vertex substantially
+    # larger than the historical estimate. Fill the metadata allowance too.
+    with tempfile.TemporaryDirectory() as directory:
+        fixture=Path(directory)/'crowded-constraints.fe'
+        header=''.join('parameter inspection_param_%d = %d\n'%(i,i) for i in range(100))
+        header+=''.join('constraint inspection_guard_%d global nonnegative\nformula: x+10 = 0\n'%i for i in range(20))
+        fixture.write_text(header+(root/'fe/cube.fe').read_text())
+        constrained=Peer(source=fixture)
+        try:
+            first=constrained.page(type='vertex',limit='1')['elements'][0]
+            assert len(first['constraints'])==20,first
+            assert all('name' in c for c in first['constraints'])
+            selected=constrained.page(type='vertex',ids=[first['id']]*4)
+            assert len(selected['elements'])==4,selected
+            assert all(len(e['constraints'])==20 for e in selected['elements'])
+            assert constrained.submit('g 1')['payload']['outcome']=='ok'
+            print('PASS saturated metadata with large named-constraint entries and four explicit IDs')
+        finally:
+            constrained.shutdown()
+
     # The user-facing index is the ordinal, and it is exactly what vertex[k]
     # and the .id attribute mean, so a page entry addresses the same element
     # the command language does.

@@ -4,8 +4,8 @@
 #include <QString>
 #include <QVector>
 
-// One decoded `evolver-primitives-v2` snapshot (protocol v1, D-026/D-029,
-// D-056).
+// One decoded v2/v3 primitive snapshot (protocol v1, D-026/D-029,
+// D-056/D-197). V3 separates display-only constraint surfaces from model IDs.
 //
 // This is a reader, never a second geometry implementation. The coordinates
 // are already in model display space: graphgen applied torus wrapping or
@@ -26,6 +26,7 @@ struct Snapshot
         qint32 transformIndex;
     };
     struct Facet {
+        int constraintNumber = -1; // v3 display-only surface; never a model selection
         double point[3][3];
         double normal[3][3];
         quint64 vertexId[3];
@@ -40,6 +41,7 @@ struct Snapshot
 
     QVector<Edge> edges;
     QVector<Facet> facets;
+    QVector<Facet> constraintFacets;
     quint32 spaceDimension = 0, coordinatesEmitted = 0, flags = 0, dropped = 0;
     bool truncated = false;
 

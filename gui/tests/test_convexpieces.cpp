@@ -44,8 +44,8 @@ UNIT_SUITE(fluidConvexPieces)
 {
     const QVector<QPointF> square{{0, 0}, {1, 0}, {1, 1}, {0, 1}};
     const QVector<QPointF> ell{{0, 0}, {2, 0}, {2, 1}, {1, 1}, {1, 2}, {0, 2}};
-    const QVector<QPointF> vane{{0, -1.2}, {1.2, -1.2}, {1.2, 1.2}, {0, 1.2},
-                               {0, 0.95}, {0.85, 0.95}, {0.85, -0.6}, {0, -0.6}};
+    const QVector<QPointF> vane{{0, -1.2}, {1.2, -1.2}, {1.2, -0.6}, {0.15, -0.6},
+                               {0.15, 0.95}, {1.2, 0.95}, {1.2, 1.2}, {0, 1.2}};
     auto checkPolygon = [&](const QVector<QPointF> &polygon, const QString &name, double tolerance = 1e-12) {
         QString error = "stale error";
         const auto pieces = convexPieces(polygon, &error);

@@ -1685,7 +1685,8 @@
               "enum": [
                 "opaque-v1",
                 "evolver-primitives-v1",
-                "evolver-primitives-v2"
+                "evolver-primitives-v2",
+                "evolver-primitives-v3"
               ]
             },
             "$comment": "manifest is frozen in phase 08 for encoding evolver-primitives-v1 (D-026): it names the coordinate space and every transformation graphgen already applied, so the client repeats none of them. protocol.c requires it for that encoding. evolver-primitives-v2 (phase 17, D-056) is the same manifest and the same edge record with a 240-byte facet record that additionally carries each corner's packed source edge ID; the manifest declares every record size, so a reader validates the sizes it was told and rejects, rather than misreads, a layout it cannot decode.",
@@ -1715,6 +1716,35 @@
                 "view_matrix"
               ],
               "properties": {
+                "constraint_preview": {
+                  "type": "object",
+                  "$comment": "Optional D-197 engine-sampled display surfaces. V3 has magic EVGEOMS3, facet records of 256 bytes, a constraint-number-plus-one u64 at offset 240 and reserved zero at 248. Tagged facets carry no model identities. Disabled preview retains v2.",
+                  "properties": {
+                    "supported": { "type": "boolean" },
+                    "enabled": { "type": "boolean" },
+                    "reason": { "type": "string" },
+                    "catalog_truncated": { "type": "boolean" },
+                    "catalog": {
+                      "type": "array", "maxItems": 32,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": { "type": "string" },
+                          "name": { "type": "string" },
+                          "sense": { "enum": ["equality", "nonnegative", "nonpositive"] }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "bounds": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "string" } },
+                    "resolution": { "type": "string" },
+                    "builds": { "type": "string" },
+                    "triangle_count": { "type": "string" },
+                    "dropped_nonfinite": { "type": "string" },
+                    "truncated": { "type": "boolean" }
+                  },
+                  "additionalProperties": true
+                },
                 "coordinate_space": {
                   "type": "string",
                   "enum": [

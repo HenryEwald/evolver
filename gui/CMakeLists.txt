@@ -6,14 +6,14 @@ if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
 endif ()
 add_executable(evolver-gui WIN32 main.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
-  workflow.cpp actions.cpp actionform.cpp actionshell.cpp
+  workflow.cpp actions.cpp actionform.cpp actionshell.cpp constraintview.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
   display.cpp sourceeditor.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
   authoring/modeldocument.cpp authoring/sourceimport.cpp authoring/validation.cpp
   authoring/editordocument.cpp authoring/expression.cpp author.cpp authorbinding.cpp expressions.cpp declarations.cpp
   authoring/methodcatalog.cpp quantities.cpp modelsettings.cpp authoring/symmetrycatalog.cpp
   authoring/programdocument.cpp authoring/programsource.cpp programs.cpp
-  verify.cpp engine.cpp verify_bridge.cpp verify_viewport.cpp verify_presentation.cpp
+  verify.cpp engine.cpp verify_bridge.cpp verify_tankreference.cpp verify_constraintsurfaces.cpp verify_viewport.cpp verify_presentation.cpp
   verify_workflow.cpp verify_actions.cpp verify_selection.cpp verify_evolution.cpp
   verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_source.cpp verify_files.cpp verify_checkpoints.cpp verify_authoring.cpp verify_expressions.cpp verify_constraints.cpp verify_quantities.cpp
   verify_modelsettings.cpp verify_periodic.cpp verify_simplex.cpp verify_programs.cpp verify_control.cpp verify_procedures.cpp verify_roundtrip.cpp verify_integration.cpp verify_acceptance.cpp
@@ -29,6 +29,7 @@ target_compile_options(evolver-gui PRIVATE
 
 # Pure-logic unit tests (viewport plan VP1). No Shell, no engine, no window.
 set(EVOLVER_GUI_UNIT_SOURCES tests/unit_main.cpp tests/test_camera.cpp camera.cpp)
+list(APPEND EVOLVER_GUI_UNIT_SOURCES tests/test_constraintgeometry.cpp snapshot.cpp)
 add_executable(evolver-gui-unit ${EVOLVER_GUI_UNIT_SOURCES})
 target_compile_features(evolver-gui-unit PRIVATE cxx_std_17)
 target_include_directories(evolver-gui-unit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -235,13 +236,13 @@ target_sources(evolver-gui-unit PRIVATE fluid/tankvolume.cpp tests/test_tankvolu
 target_sources(evolver-gui PRIVATE fluid/convexpieces.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/convexpieces.cpp tests/test_convexpieces.cpp)
 target_sources(evolver-gui PRIVATE fluid/obstacle.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/obstacle.cpp tests/test_obstacle.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/obstacle.cpp tests/test_obstacle.cpp tests/test_obstacletext.cpp)
 target_sources(evolver-gui PRIVATE fluid/freebody.cpp fluid/freebodyclearance.cpp fluid/freebodyintegration.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/freebody.cpp fluid/freebodyclearance.cpp fluid/freebodyintegration.cpp tests/test_freebody.cpp tests/test_freebody_budget.cpp)
 target_sources(evolver-gui PRIVATE fluid/bodymoments.cpp fluid/centroidresults.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/bodymoments.cpp fluid/centroidresults.cpp tests/test_bodymoments.cpp tests/test_containmentmoments.cpp)
-target_sources(evolver-gui PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp tests/test_sweep.cpp tests/test_obstacleunion.cpp)
+target_sources(evolver-gui PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp fluid/obstacleprojection.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/sweep.cpp fluid/sweepload.cpp fluid/sweepprocedure.cpp fluid/sweepintegration.cpp fluid/obstacleunion.cpp fluid/obstacleprojection.cpp tests/test_sweep.cpp tests/test_obstacleunion.cpp tests/test_obstacleprojection.cpp)
 target_sources(evolver-gui PRIVATE fluid/seedmesh.cpp fluid/obstacleprofiles.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/seedmesh.cpp fluid/obstacleprofiles.cpp tests/test_seedmesh.cpp tests/test_tankphysics.cpp tests/test_tankphysicsgate.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_wallrepresentation.cpp)

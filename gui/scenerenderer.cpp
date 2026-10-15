@@ -576,7 +576,7 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     end();
 }
 
-void SceneRenderer::paintGuides(const QVector<float> &vertices,unsigned mode,float opacity,const Camera &camera,const QMatrix4x4 &projection)
+void SceneRenderer::paintGuides(const QVector<float> &vertices,unsigned mode,float opacity,const Camera &camera,const QMatrix4x4 &projection,const SectionPlane *clip)
 {
     if(vertices.isEmpty())
         return;
@@ -589,6 +589,7 @@ void SceneRenderer::paintGuides(const QVector<float> &vertices,unsigned mode,flo
     drawing->setUniformValue("modelview",camera.modelView());
     drawing->setUniformValue("normals",QMatrix4x4());
     drawing->setUniformValue("opacity",opacity);
+    if(clip){drawing->setUniformValue("clipping",1.f);drawing->setUniformValue("clipPlane",QVector4D(clip->normal[0],clip->normal[1],clip->normal[2],clip->offset));}
     glDisable(GL_CULL_FACE);
     if(translucent) {
         glEnable(GL_BLEND);

@@ -1,0 +1,167 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: fluid_solve := {  // @author 36ea5923-e33a-4288-bde1-b85f03c4cdde
+more>   conj_grad off;  // @author fae9d5b9-0938-4d5e-8fc2-b18316463d04
+more>   refine edge where on_constraint 1;  // @author feac0268-fcc8-4d2d-bc43-9daa7f898d38
+more>   refine edge where on_constraint 3;  // @author 09e7095d-ec3d-4e34-a708-cdf477f90ea2
+more>   go 20;  // @author f2f139f4-326c-4618-9a8a-327308ecf046
+more>   'u';  // @author ee8abb64-bafb-40f0-ba42-83c9019448c6
+more>   'V';  // @author 43ccb143-79d5-47bd-bdb7-324c263f9264
+more>   go 20;  // @author fdf87d6e-8cc5-420f-a5fa-c385c144bb43
+more>   'r';  // @author fc7c4a4f-5d59-4674-800c-b086faee49fa
+more>   go 20;  // @author 44284321-69e0-4466-ac41-a288a8d6d6b5
+more>   'u';  // @author 6abb7bb6-9ef1-4b45-9803-fd7cb32a00ff
+more>   'V';  // @author d657d73c-af83-415d-9d31-e1a68041123f
+more>   go 20;  // @author 0c3456fa-cd1d-43df-827b-7e3332913c60
+more>   'r';  // @author 02e07019-ccd0-4457-94a9-1c59cf058295
+more>   go 20;  // @author 3034fd33-63cc-42ed-a663-fa1003744f0a
+more>   'u';  // @author 047efbac-5cf2-4064-b601-913cd7f298d1
+more>   'V';  // @author 5511d26a-dd45-48d8-8497-f78f544db09e
+more>   go 20;  // @author b435d152-9033-498d-ae4d-d4ea67b44a9a
+more>   'r';  // @author a346c26c-3ce5-48f0-8114-4a2ae72eb548
+more>   go 40;  // @author 58fdc414-6d4f-4003-8ad8-fe6fc904d6a9
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author c6402d30-1188-4117-9579-b961e4754cf2
+more> }  // @author 36ea5923-e33a-4288-bde1-b85f03c4cdde
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author 6009391e-25f4-4889-8687-205435834039
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 18e4dec3-a0b3-470c-a822-8eb1e821392b
+more>   contacttotal := 0;  // @author fe8355e2-c4f9-4435-9889-793f5326bb81
+more>   weighted := 0;  // @author ace22188-151f-4ddb-99c9-e6c6fb6fca62
+more>   sinsum := 0;  // @author e609c9d4-407f-45b3-acdf-198af9691103
+more>   amin := 180;  // @author 7e83d11c-6290-483d-b6fc-ca9762ba6925
+more>   amax := 0;  // @author 85133bf0-7040-459f-8511-e2b53bb6d834
+more>   foreach edge ee where on_constraint 1 do {  // @author 3aada632-9444-41c2-afec-e6849ea87d89
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 6493995a-8a04-4c39-9db3-739b51c0c3a7
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author e717b412-99ab-485d-93b7-dd934d1d8253
+more>       if nn > 0 then {  // @author 81dc06b1-e408-4064-a57f-637e825f3ff2
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(0) + ff.y*(0) + ff.z*(1))/nn;  // @author a498a3b1-5041-48c9-b0d1-47b172154881
+more>         if cosine > 1 then {  // @author 6bb77915-68d4-492b-adea-9ab9690b5c7c
+more>           cosine := 1;  // @author b5d26d03-dc00-4a04-a91e-98ffb9db461b
+more>         };  // @author 6bb77915-68d4-492b-adea-9ab9690b5c7c
+more>         if cosine < -1 then {  // @author ea60df3c-11ec-4732-9058-a32d69bc88cd
+more>           cosine := -1;  // @author ecb91fa0-9700-4468-b0b6-2d4ad1f6c6e9
+more>         };  // @author ea60df3c-11ec-4732-9058-a32d69bc88cd
+more>         ang := acos(cosine)*180/pi;  // @author 74305f6f-9635-4f37-862f-957c5c16757a
+more>         weighted += ang*ee.length;  // @author d747f5a4-c360-4ed1-b0c4-073fc800c60c
+more>         contacttotal += ee.length;  // @author 74484187-5830-4eb5-945d-da85f1349d07
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author 6423d600-a0bd-45a2-821e-1325dbbb5e1c
+more>         if ang < amin then {  // @author 0caf76c3-60f7-4aa1-8220-6185c497203d
+more>           amin := ang;  // @author dd4a8347-91a0-4346-9571-ea4e26f4c32a
+more>         };  // @author 0caf76c3-60f7-4aa1-8220-6185c497203d
+more>         if ang > amax then {  // @author 6c5a982a-acee-4c87-a33b-d3f5658fae5f
+more>           amax := ang;  // @author 3bac2c6b-0159-4559-823d-90c0d47c0eb1
+more>         };  // @author 6c5a982a-acee-4c87-a33b-d3f5658fae5f
+more>       };  // @author 81dc06b1-e408-4064-a57f-637e825f3ff2
+more>     };  // @author 6493995a-8a04-4c39-9db3-739b51c0c3a7
+more>   };  // @author 3aada632-9444-41c2-afec-e6849ea87d89
+more>   if contacttotal > 0 then {  // @author c08cab39-bab0-4802-a02e-b74de4686409
+more>     printf "fluid_report wall 1 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author b3d0d3ef-a307-4791-b77d-62e189112693
+more>   };  // @author c08cab39-bab0-4802-a02e-b74de4686409
+more>   foreach vertex vv where on_constraint 1 do {  // @author 2813d7b9-9dd3-4d2b-b182-8eed42c4f114
+more>     printf "fluid_report vertex 1 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author 18499521-0fdf-4443-b5ed-c24df0792579
+more>   };  // @author 2813d7b9-9dd3-4d2b-b182-8eed42c4f114
+more>   printf "fluid_report guard 1 count %d\n", count(vertex where hit_constraint 2,1);  // @author 7143bb89-b5f7-4b27-b691-6999ff4a0ba9
+more>   printf "fluid_report quantity wetted_area_Water_Tank_0 %.17g\n", wetted_area_Water_Tank_0.value;  // @author a77e9d01-82c0-4e8d-b67d-a372d05ce268
+more>   printf "fluid_report quantity contact_length_Water_Tank_0 %.17g\n", contact_length_Water_Tank_0.value;  // @author 4b2e00d8-e357-4b79-8291-44c861921169
+more>   printf "fluid_report quantity pressure_height_Water_Tank_0 %.17g\n", pressure_height_Water_Tank_0.value;  // @author 3eeb2965-9442-4ffe-b171-120cba3b43c0
+more>   contacttotal := 0;  // @author 5d108cc7-9fd6-46ce-a3a5-6dc9341850aa
+more>   weighted := 0;  // @author 773fc2e5-4b5a-4cbe-8ce0-000613448a2b
+more>   sinsum := 0;  // @author 02394ad2-480b-4ee4-b79f-071e65758c83
+more>   amin := 180;  // @author 007335e1-916f-454f-8a3c-16b72ff8f42d
+more>   amax := 0;  // @author a86e42e4-0bed-408b-9bd6-d7727e01ea0e
+more>   foreach edge ee where on_constraint 3 do {  // @author fe21fa87-b94f-4d16-a735-045efec647e3
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author a67c6e6a-dbea-4bdd-89c1-3eaaccb4d30a
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author b163c2ca-ff0a-4d12-8a7e-98a87ff2b0cd
+more>       if nn > 0 then {  // @author 2e57dbbc-b99a-4c07-bec9-9bbc03ab16c9
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(-((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1))^2)) + ff.y*(-((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1))^2)) + ff.z*(-((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*0))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))*0+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))*0+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*1))*1))^2)))/nn;  // @author d376b0ad-edbc-4511-af79-7926576cddcb
+more>         if cosine > 1 then {  // @author fc0d49f8-e35a-4f1d-910d-af3ba43c904e
+more>           cosine := 1;  // @author 2d257986-56ba-4804-87b4-155152675592
+more>         };  // @author fc0d49f8-e35a-4f1d-910d-af3ba43c904e
+more>         if cosine < -1 then {  // @author 848a4770-b90f-432b-88b3-ec39d9d4ae16
+more>           cosine := -1;  // @author 87ef8973-d5f5-4e59-9e14-c56a15551b71
+more>         };  // @author 848a4770-b90f-432b-88b3-ec39d9d4ae16
+more>         ang := acos(cosine)*180/pi;  // @author 5875a9fd-b4b8-4b43-a4e9-8b4f5346b466
+more>         weighted += ang*ee.length;  // @author 557b7c3c-f99c-44c3-8f4b-c3e81844bdf5
+more>         contacttotal += ee.length;  // @author 71804241-3c30-4a83-9cc4-29bbff44047d
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author 5f901f8b-2274-4c00-b11e-b716b58dbce8
+more>         if ang < amin then {  // @author 1cdf9bdb-2a2c-437b-a65b-1c767c29a7f4
+more>           amin := ang;  // @author 01362885-04e7-4512-a3bc-8ae21aa5774d
+more>         };  // @author 1cdf9bdb-2a2c-437b-a65b-1c767c29a7f4
+more>         if ang > amax then {  // @author 0a89408f-f16f-465f-9414-16b219c75a61
+more>           amax := ang;  // @author 5a5432c1-1be8-4005-bca7-c5ef50883737
+more>         };  // @author 0a89408f-f16f-465f-9414-16b219c75a61
+more>       };  // @author 2e57dbbc-b99a-4c07-bec9-9bbc03ab16c9
+more>     };  // @author a67c6e6a-dbea-4bdd-89c1-3eaaccb4d30a
+more>   };  // @author fe21fa87-b94f-4d16-a735-045efec647e3
+more>   if contacttotal > 0 then {  // @author 3edda8de-7d67-4592-9307-0f5f370fa3ba
+more>     printf "fluid_report wall 3 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author 58f2486a-185e-4ea2-9eda-0c1de3961766
+more>   };  // @author 3edda8de-7d67-4592-9307-0f5f370fa3ba
+more>   foreach vertex vv where on_constraint 3 do {  // @author 8bcd8efd-1cad-43eb-a6d7-2291be09edf9
+more>     printf "fluid_report vertex 3 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author c841b4ad-b6e2-476b-9931-c3a0e9597c8d
+more>   };  // @author 8bcd8efd-1cad-43eb-a6d7-2291be09edf9
+more>   printf "fluid_report guard 3 count %d\n", count(vertex where hit_constraint 4,1);  // @author 8570251f-2503-42f7-b12d-8c57414d11f6
+more>   printf "fluid_report quantity wetted_area_Water_Tank_1 %.17g\n", wetted_area_Water_Tank_1.value;  // @author c2e6f9d8-5cfc-4b7e-84a7-48f7c3983f13
+more>   printf "fluid_report quantity contact_length_Water_Tank_1 %.17g\n", contact_length_Water_Tank_1.value;  // @author 0657fc57-8bf3-4fd8-8062-d984975de3fa
+more>   hmax := -1e300;  // @author 6673aead-ab53-439c-a584-3a39b1b3bdea
+more>   hmin := 1e300;  // @author 772a4001-5b44-4ab4-9cc2-dbaed8142d51
+more>   foreach body[1].facet ff do {  // @author cfbbeeae-7ae2-43ac-9b48-97ba52475e1d
+more>     foreach ff.vertex vv do {  // @author 729504af-5bab-4d8d-8fbf-067eb19400c1
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author 0df5df91-05c0-43ee-ac1f-159cc59df7c6
+more>       if ht > hmax then {  // @author f14ef4c9-ed1f-4ccb-914a-dcbdba8f6463
+more>         hmax := ht;  // @author a834af5d-499d-49a9-ae5c-42752b777f88
+more>       };  // @author f14ef4c9-ed1f-4ccb-914a-dcbdba8f6463
+more>       if ht < hmin then {  // @author 12fe68af-4687-4280-bd1f-da832e8b84ae
+more>         hmin := ht;  // @author c539253d-22a1-44f4-8ea5-9a7cc850deec
+more>       };  // @author 12fe68af-4687-4280-bd1f-da832e8b84ae
+more>     };  // @author 729504af-5bab-4d8d-8fbf-067eb19400c1
+more>   };  // @author cfbbeeae-7ae2-43ac-9b48-97ba52475e1d
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author d0b3b142-d299-4d5a-9d4a-f4f544637ffe
+more> }  // @author 6009391e-25f4-4889-8687-205435834039
+Enter command: 
+Enter command: Enter command: printf "T53_INITIAL %.17g %.17g\n",total_energy,body[1].volume
+T53_INITIAL -0.0093804963316006518 0.99785675341129976
+Enter command: printf "T53_RESIDUAL0 %.17g\n",max(vertex where on_constraint 3,abs((sqrt(((x-(0)))^2+((y-(0)))^2+((z-(0)))^2-((0*(x-(0))+0*(y-(0))+1*(z-(0))))^2))-(0.68278406325529561)))
+T53_RESIDUAL0 1.1102230246251565e-16
+Enter command: fluid_report()
+fluid_report guard 1 count 0
+fluid_report quantity wetted_area_Water_Tank_0 0
+fluid_report quantity contact_length_Water_Tank_0 0
+fluid_report quantity pressure_height_Water_Tank_0 0
+fluid_report wall 3 body 1 mean 89.999999999999943 min 90 max 90 length 4.2831706459444421 sinlength 4.2831706459444421
+fluid_report vertex 3 body 1 0.68278406325529561 0 0.68278406325529561
+fluid_report vertex 3 body 1 0.66966455893470211 0.13320456276795611 0.68278406325529561
+fluid_report vertex 3 body 1 0.63081022116645935 0.26129014889071911 0.68278406325529561
+fluid_report vertex 3 body 1 0.56771420036123721 0.37933450112481532 0.68278406325529561
+fluid_report vertex 3 body 1 0.48280124121392415 0.48280124121392404 0.68278406325529561
+fluid_report vertex 3 body 1 0.37933450112481543 0.5677142003612371 0.68278406325529561
+fluid_report vertex 3 body 1 0.26129014889071905 0.63081022116645924 0.68278406325529561
+fluid_report vertex 3 body 1 0.13320456276795611 0.669664558934702 0.68278406325529561
+fluid_report vertex 3 body 1 -2.1412482279522285e-17 0.6827840632552955 0.68278406325529561
+fluid_report vertex 3 body 1 -0.13320456276795611 0.669664558934702 0.68278406325529561
+fluid_report vertex 3 body 1 -0.26129014889071916 0.63081022116645924 0.68278406325529561
+fluid_report vertex 3 body 1 -0.3793345011248152 0.56771420036123721 0.68278406325529561
+fluid_report vertex 3 body 1 -0.48280124121392409 0.48280124121392409 0.68278406325529561
+fluid_report vertex 3 body 1 -0.56771420036123721 0.37933450112481532 0.68278406325529561
+fluid_report vertex 3 body 1 -0.63081022116645935 0.26129014889071911 0.68278406325529561
+fluid_report vertex 3 body 1 -0.66966455893470211 0.13320456276795628 0.68278406325529561
+fluid_report vertex 3 body 1 -0.68278406325529561 6.9215802701307991e-18 0.68278406325529561
+fluid_report vertex 3 body 1 -0.66966455893470211 -0.13320456276795625 0.68278406325529561
+fluid_report vertex 3 body 1 -0.63081022116645946 -0.26129014889071911 0.68278406325529561
+fluid_report vertex 3 body 1 -0.56771420036123732 -0.37933450112481532 0.68278406325529561
+fluid_report vertex 3 body 1 -0.48280124121392426 -0.48280124121392415 0.68278406325529561
+fluid_report vertex 3 body 1 -0.37933450112481537 -0.56771420036123721 0.68278406325529561
+fluid_report vertex 3 body 1 -0.2612901488907195 -0.63081022116645924 0.68278406325529561
+fluid_report vertex 3 body 1 -0.13320456276795636 -0.66966455893470211 0.68278406325529561
+fluid_report vertex 3 body 1 -1.1194823276476257e-16 -0.68278406325529561 0.68278406325529561
+fluid_report vertex 3 body 1 0.13320456276795617 -0.66966455893470223 0.68278406325529561
+fluid_report vertex 3 body 1 0.26129014889071928 -0.63081022116645935 0.68278406325529561
+fluid_report vertex 3 body 1 0.37933450112481515 -0.56771420036123743 0.68278406325529561
+fluid_report vertex 3 body 1 0.48280124121392404 -0.48280124121392431 0.68278406325529561
+fluid_report vertex 3 body 1 0.56771420036123721 -0.37933450112481543 0.68278406325529561
+fluid_report vertex 3 body 1 0.63081022116645924 -0.2612901488907195 0.68278406325529561
+fluid_report vertex 3 body 1 0.669664558934702 -0.13320456276795642 0.68278406325529561
+fluid_report guard 3 count 0
+fluid_report quantity wetted_area_Water_Tank_1 2.9291594762104052
+fluid_report quantity contact_length_Water_Tank_1 4.2831706459444412
+fluid_report body 1 height 0
+Enter command: Enter new datafile name (none to continue, q to quit): 

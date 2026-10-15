@@ -14,6 +14,10 @@ struct PlateObstacle {
     QVector<QVector<QPointF>> pieces;
     double halfThickness = 0.02;
 };
+// Exposed CCW segments in local (eu,ev) coordinates, with partition seams
+// split and cancelled. Projection/refinement helpers share this boundary.
+struct PlateBoundaryEdge { QPointF a, b; };
+QVector<PlateBoundaryEdge> plateBoundary(const PlateObstacle &);
 double plateDistance(const PlateObstacle &, Vec3 x); // to the mid-surface; zero on it
 QString plateDistanceText(const PlateObstacle &, const QStringList &names = {"x", "y", "z"});
 QString plateFormula(const PlateObstacle &); // distance - halfThickness = 0

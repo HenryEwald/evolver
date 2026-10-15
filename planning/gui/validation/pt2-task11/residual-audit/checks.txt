@@ -1,0 +1,66 @@
+P11 residual audit, 2026-10-13; no subagents.
+PASS pinned Qt6.8.3/GCC13.1 unit and production GUI build.
+PASS native TDM-GCC10.3 CLI and engine build.
+PASS unchanged native CLI smoke: energy6 -> 4.90465376266204.
+PASS fluidTankPhysicsGate:52 checks, including invalid replay crossings.
+PASS fluidObstacleProjection:37; fluidObstacleText:17.
+PASS fluidSweepParser:93; fluidSweepProcedures:10.
+PASS 5 affected C++ suites:209 checks,0 failures.
+PASS diagnostic auditor:13 Python tests.
+PASS fresh native complete-row/source-snapshot witness, hash verified.
+PASS fresh native timeout/source-snapshot witness, acceptance false.
+FAIL receipt-verified V13 reparse:83 PASS,19 FAIL; incomplete loaded family.
+Reparse uses fresh copied evidence: .sdd/tank/task-11/v13-residual-audit/.
+Original V13 artifacts and summary were not overwritten.
+Unit SHA256 362DFFBC711B3593383F8DB961842FC787A3FD5B53742169E9413FDAC107D699.
+No production model, solver schedule, acceptance tolerance or warning policy change.
+No new GUI runtime change; existing V12 desktop evidence remains separate.
+No PT2 acceptance or Task12 implementation.
+
+2026-10-14 continuation audit (no production schedule change):
+PASS checkpoint/commands/auditor/log hashes for homotopy-fill05,
+local-equi500, global-equi500 and local-normal-average500.
+FAIL homotopy-fill05:1800.023s timeout; no final fill.5 row.
+FAIL local/global equiangulation500: unconverged,27196/31336 facets.
+FAIL local normal-motion averaging500: unconverged,22858 facets;
+final containment, obstacle, volume and topology bounds pass.
+Active diagnostic continuations are recorded in the current handoff.
+FAIL local-normal-tail1000: cumulative2100 steps, E9.96397637557454,
+22956 facets; valid final physical bounds, no numbered warnings.
+FAIL local-normal-release100: cumulative2200 steps, E9.961520263971677,
+22988 facets; valid final physical bounds, no numbered warnings.
+PASS both receipts' checkpoint/commands/auditor/log hash integrity.
+PASS fresh cold-Bo0 fill.5 native reload: converged1900,18198 facets,
+all final physical bounds, no numbered warnings. Original V13 comparison:
+relative E1.77591e-16, maximum gas centroid delta2.77556e-17.
+Generated cold Bo.3 ramp and matching reference diagnostic remain running.
+PASS cold loaded generated/reference final residual and convergence audits,
+but FAIL matched centroid: y delta.0253640193613 >.01, E error.00196818 <.005.
+PASS generated cold loaded restart/maintenance/10-step stability witness:
+maintenance leaves19558 facets and E/V unchanged; cumulative870 converges.
+PASS top-level LOAD witness and both dump dependencies' hash integrity.
+FAIL generated conditioned CG500: unconverged at1361 cumulative steps,
+26326 facets, final physical bounds valid. Reference CG500 times out400s.
+Active rerun/local tail/fill.3 probes are in the current handoff.
+
+2026-10-14 resume without subagents (diagnostics/tooling only):
+PASS receipt-bound checkpoint/command/auditor/transcript hashes for completed
+reference CG rerun, paired local1000 and batch-local2000 continuations.
+FAIL convergence in every continuation. Local/batch pairs pass fixed energy
+and centroid comparisons; batch-local reaches40000 facets in both models.
+FAIL cold fill.3 path:1800.018s timeout, no final row/dump.
+FAIL short-edge cleanup:1311 in both histories; reference also1903 and exits.
+FAIL cleanup+area normalization: generated invalid geometry/1055, reference1311/1903.
+FAIL conservative deletion witness: nonpositive facets despite no numbered warnings.
+FAIL Dirichlet Hessian20:1825x20, unconverged.
+FAIL bounded mobility600 pair: generated E9.956262254564864/26710facets,
+reference E9.955990851640367/26644facets, both unconverged with zero deep
+crossings, valid final residuals/positive facets and no numbered warnings.
+PASS new --final-checkpoint receipt option: requires new nonempty dump and
+binds SHA256; refuses existing dumps before running. Fourteen Python tests,
+fresh native success, missing-dump and overwrite-refusal witnesses PASS.
+PASS hash verification of completed mobility receipts and their final dumps.
+PASS working-tree git diff --check. Existing staged task-53 fixture/transcript
+whitespace fails git diff --cached --check; unchanged in this resume.
+No C/C++/production schedule changes this resume; builds/GUI gates not rerun.
+All probes finished; no PT2 acceptance or Task12 work. Current handoff has paths.

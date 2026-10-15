@@ -1,4 +1,41 @@
+GEOMETRY CORRECTION, 2026-10-14 (D-198): the homework vanes meet on the
+tank axis. Every P11 result in this file used wall-attached vanes and is
+history, not evidence for the corrected tank. The zero-g sphere and Bo5
+containment gates use no vanes and stand. Restart: PT2-geometry-restart.md.
+
+Latest P11 result, 2026-10-14: generated and reference cold-Bo0-first
+fill.5/Bo.3 cases both converge with valid final physical bounds. Energy
+comparison passes (.001968 relative); centroid y difference.025364 exceeds
+the fixed.01 bound, so comparison FAILS. Paired conditioning/CG and generated
+fill.3 diagnostics are running. No revised schedule or PT2 acceptance.
+See PT2-task11-handoff.md for artifacts and exact checks.
+
+P11 current update, 2026-10-14: residual/replay audit corrected; focused
+checks and builds pass, but physics acceptance remains FAIL/incomplete.
+The full6000-step adaptive loaded continuation remains unconverged;
+normal-motion continuations also fail convergence. Generated/reference
+Bo0-first load-ramp diagnostics are running at fixed tolerances. No revised
+production schedule is adopted. See the current task11 handoff.
+
 PT2 / Task 11 physics gates, resumed 2026-10-13
+
+Current follow-up: V13 stopped on a loaded volume transition; no PT2 acceptance.
+Receipt-verified V13 sphere/Bo5/generated-Bo0/reference-Bo0 CLI cases PASS;
+all Bo0 comparisons PASS (max relative E8.87294e-5, centroid .00314093RD).
+Zero-g replay incomplete; loaded fill transition emits1055. Same-checkpoint
+smaller target increments remove its warnings, but full relaxation is still
+under investigation and no revised schedule is accepted yet. D-194
+records rounded-divider fixes, fold-only scheduling, short-edge scan cost,
+and the documented volgrads_every option that removes WARNING1055 in a
+bounded Bo5 probe at unchanged tolerances. V10's completed final Bo0
+comparisons pass, but its CLI gates fail on fatal WARNING1055 and Bo0.3
+was interrupted. V11 was stopped on the reproduced warning. V12 removes
+Bo5's warning but it recurs in both larger fill transitions. D-195 calibrates
+internal target_tolerance1e-7 (original default1e-4), retaining the fixed
+final relative volume bound1e-7 and all other acceptance bounds. No warning
+is waived; prior failed/partial attempts remain preserved. See
+PT2-task11-followup.txt and PT2-task11-handoff.md for current artifacts.
+The V3 FAIL, settings and numbers below are preserved historical evidence.
 
 Result: FAIL. Gate harness implemented and independently reviewed;
 Task 11 remains open. No PT2 acceptance, checkpoint approval or Task 12 work.
@@ -100,3 +137,55 @@ untracked under .sdd/tank/task-11/; captures remain in the build tree.
 Next work and reproducible commands: PT2-task11-handoff.md. Full regression
 matrix and packaging deferred to Task 17. git diff --check PASS.
 No src/bridge/protocol changes.
+
+2026-10-13 resume: P11 remains open; current follow-up supersedes stale
+"running" statements. Micro5 full relaxation timed out. Area-normalized
+variant FAIL crossings3 despite converged1; normal-motion FAIL converged0
+after6000steps. Hessian variants abort on crossings with WARNING1825.
+New checkpoint-probe runner:7Python testsPASS; native timeout/complete-row/
+overwrite-refusal witnessesPASS; pinned unitbuildPASS;5affected suitesPASS.
+Fresh bounded delayed-CG:exit0,220.427s,600steps,E9.9588301054742576,
+converged0,crossings0,invalid facets0,22610facets,cmin-4.2124e-11,
+volume residual4.830656741203756e-11,WARNING1792x2: FAIL convergence.
+Original receipt plus corrected hash-bound assessment and final checkpoint
+preserved under loaded-ramp-v13/bounded-cg600/. No PT2 acceptance, Task12,
+production schedule adoption or subagents. See current P11 handoff.
+
+2026-10-13 residual audit: invalid replay crossings now fail CLI status;
+PT-6 permits shallow rim depths<=.02, every deep crossing remains fatal.
+Pinned unit/GUI/native buildsPASS; unchanged CLI smokePASS. Five C++ suites
+209checksPASS,13Python testsPASS; fresh copied V13 reparse83PASS19FAIL.
+Loaded continuations1100/2100steps: crossing0, valid final residuals/topology,
+unconverged. Fixed-mesh convergenceFAIL:335deep crossings. No loaded schedule
+adoption or Task12. Current paths/numbers in PT2-task11-handoff.md.
+Equi-once branch total3400steps remains unconverged with valid bounds.
+Late fixed500 also remains unconverged despite0deep crossings; subsequent
+maintenance changes E3.9percent and volume3.33e-4relative, so not adopted.
+Late approximate-Hessian fails1825x10 and volume residual1.82e-6.
+Full adaptive continuation reaches6000totalsteps,exit0,2311.248s;
+E9.9536777478080261,37936facets,converged0,crossings0,invalidfacets0,
+volume residual1.48e-12,containment-9.21e-11,obstacle-9.85e-11:FAIL convergence.
+One-time/periodic averaging also fails convergence. New load-homotopy probe
+is running; no full loaded-family acceptance or adopted schedule.
+
+2026-10-14 resume without subagents (diagnostics/tooling only):
+PASS receipt-bound checkpoint/command/auditor/transcript hashes for completed
+reference CG rerun, paired local1000 and batch-local2000 continuations.
+FAIL convergence in every continuation. Local/batch pairs pass fixed energy
+and centroid comparisons; batch-local reaches40000 facets in both models.
+FAIL cold fill.3 path:1800.018s timeout, no final row/dump.
+FAIL short-edge cleanup:1311 in both histories; reference also1903 and exits.
+FAIL cleanup+area normalization: generated invalid geometry/1055, reference1311/1903.
+FAIL conservative deletion witness: nonpositive facets despite no numbered warnings.
+FAIL Dirichlet Hessian20:1825x20, unconverged.
+FAIL bounded mobility600 pair: generated E9.956262254564864/26710facets,
+reference E9.955990851640367/26644facets, both unconverged with zero deep
+crossings, valid final residuals/positive facets and no numbered warnings.
+PASS new --final-checkpoint receipt option: requires new nonempty dump and
+binds SHA256; refuses existing dumps before running. Fourteen Python tests,
+fresh native success, missing-dump and overwrite-refusal witnesses PASS.
+PASS hash verification of completed mobility receipts and their final dumps.
+PASS working-tree git diff --check. Existing staged task-53 fixture/transcript
+whitespace fails git diff --cached --check; unchanged in this resume.
+No C/C++/production schedule changes this resume; builds/GUI gates not rerun.
+All probes finished; no PT2 acceptance or Task12 work. Current handoff has paths.

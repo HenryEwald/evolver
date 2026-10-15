@@ -4,7 +4,8 @@
 #include <limits>
 namespace Fluid {
 namespace {
-struct Segment { QPointF a, b; };
+using Segment = PlateBoundaryEdge;
+struct Rectangle { double lowU, highU, lowV, highV; };
 double dot2(QPointF a, QPointF b)
 {
     return a.x() * b.x() + a.y() * b.y();
@@ -67,7 +68,14 @@ QVector<Segment> boundary(const PlateObstacle &o)
             for (const auto &interval : covered)
                 shared = shared || (middle >= interval.x() && middle <= interval.y());
             if (!shared) {
-                const Segment exposed{edge.a + d * cuts[i - 1], edge.a + d * cuts[i]};
+                auto at = [&](double parameter) {
+                    if (parameter == 0)
+                        return edge.a;
+                    if (parameter == 1)
+                        return edge.b;
+                    return edge.a + d * parameter;
+                };
+                const Segment exposed{at(cuts[i - 1]), at(cuts[i])};
                 if (dot2(exposed.b - exposed.a, exposed.b - exposed.a) > 0)
                     result.append(exposed);
             }
@@ -110,7 +118,12 @@ QString linear(Vec3 e, Vec3 origin, const QStringList &names)
         if (std::fabs(coefficients[k]) < 1e-15)
             continue;
         const QString coordinate = offsets[k] == 0 ? names[k] : "(" + names[k] + "-(" + num(offsets[k]) + "))";
-        terms.append("(" + num(coefficients[k]) + ")*" + coordinate);
+        if (coefficients[k] == 1)
+            terms.append(coordinate);
+        else if (coefficients[k] == -1)
+            terms.append("-(" + coordinate + ")");
+        else
+            terms.append("(" + num(coefficients[k]) + ")*" + coordinate);
     }
     return terms.isEmpty() ? QString("0") : "(" + terms.join("+") + ")";
 }
@@ -134,12 +147,80 @@ QString insideText(const PlateObstacle &o, const QString &u, const QString &v)
         for (int i = 0; i < piece.size(); ++i) {
             const QPointF a = piece[i];
             const QPointF d = piece[(i + 1) % piece.size()] - a;
-            edges.append("((" + num(d.x()) + ")*(" + v + "-(" + num(a.y())
-                + "))-(" + num(d.y()) + ")*(" + u + "-(" + num(a.x()) + "))) >= 0");
+            if (d.x() == 0 && d.y() != 0)
+                edges.append(u + (d.y() > 0 ? " <= (" : " >= (") + num(a.x()) + ")");
+            else if (d.y() == 0 && d.x() != 0)
+                edges.append(v + (d.x() > 0 ? " >= (" : " <= (") + num(a.y()) + ")");
+            else
+                edges.append("((" + num(d.x()) + ")*(" + v + "-(" + num(a.y())
+                    + "))-(" + num(d.y()) + ")*(" + u + "-(" + num(a.x()) + "))) >= 0");
         }
         pieces.append("(" + edges.join(" and ") + ")");
     }
     return pieces.isEmpty() ? QString("0") : "(" + pieces.join(" or ") + ")";
+}
+QString intervalSquaredText(const QString &coordinate, double low, double high)
+{
+    return "maximum(0,maximum((" + num(low) + ")-" + coordinate + ","
+        + coordinate + "-(" + num(high) + ")))^2";
+}
+QVector<Rectangle> rectangularUnion(const PlateObstacle &o)
+{
+    // The partition may contain diagonals even when its union is orthogonal.
+    // Slice the exposed boundary at its exact ordinates, then merge adjacent
+    // equal intervals. No coordinates are moved and slanted boundaries retain
+    // the general expression. Shared partition edges never enter this field.
+    const auto edges = boundary(o);
+    QVector<double> ordinates;
+    for (const auto &edge : edges) {
+        if (edge.a.x() != edge.b.x() && edge.a.y() != edge.b.y())
+            return {};
+        ordinates.append(edge.a.y());
+        ordinates.append(edge.b.y());
+    }
+    std::sort(ordinates.begin(), ordinates.end());
+    ordinates.erase(std::unique(ordinates.begin(), ordinates.end()), ordinates.end());
+    QVector<Rectangle> rectangles;
+    for (int k = 1; k < ordinates.size(); ++k) {
+        const double low = ordinates[k - 1];
+        const double high = ordinates[k];
+        QVector<double> intersections;
+        for (const auto &edge : edges) {
+            if (edge.a.x() == edge.b.x()
+                && std::min(edge.a.y(), edge.b.y()) <= low
+                && std::max(edge.a.y(), edge.b.y()) >= high)
+                intersections.append(edge.a.x());
+        }
+        std::sort(intersections.begin(), intersections.end());
+        if (intersections.size() % 2 != 0)
+            return {};
+        // Parity alone does not prove alternation. Check every interval
+        // between consecutive crossings against the actual partition; any
+        // disagreement keeps the generic exact expression instead.
+        for (int i = 1; i < intersections.size(); ++i) {
+            if (intersections[i - 1] == intersections[i])
+                continue;
+            const QPointF centre((intersections[i - 1] + intersections[i]) / 2, (low + high) / 2);
+            if (inside(o, centre) != (i % 2 == 1))
+                return {};
+        }
+        for (int i = 1; i < intersections.size(); i += 2) {
+            if (intersections[i - 1] == intersections[i])
+                continue;
+            bool merged = false;
+            for (auto &rectangle : rectangles) {
+                if (rectangle.lowU == intersections[i - 1] && rectangle.highU == intersections[i]
+                    && rectangle.highV == low) {
+                    rectangle.highV = high;
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged)
+                rectangles.append({intersections[i - 1], intersections[i], low, high});
+        }
+    }
+    return rectangles;
 }
 QString boundarySquaredText(const PlateObstacle &o, const QString &u, const QString &v)
 {
@@ -148,6 +229,16 @@ QString boundarySquaredText(const PlateObstacle &o, const QString &u, const QStr
         const QPointF d = edge.b - edge.a;
         const QString du = "(" + u + "-(" + num(edge.a.x()) + "))";
         const QString dv = "(" + v + "-(" + num(edge.a.y()) + "))";
+        if (d.x() == 0) {
+            distances.append(du + "^2+" + intervalSquaredText(v,
+                std::min(edge.a.y(), edge.b.y()), std::max(edge.a.y(), edge.b.y())));
+            continue;
+        }
+        if (d.y() == 0) {
+            distances.append(intervalSquaredText(u,
+                std::min(edge.a.x(), edge.b.x()), std::max(edge.a.x(), edge.b.x())) + "+" + dv + "^2");
+            continue;
+        }
         const QString projection = "((" + num(d.x()) + ")*" + du + "+(" + num(d.y()) + ")*" + dv + ")";
         const QString t = "minimum(1,maximum(0," + projection + "/(" + num(dot2(d, d)) + ")))";
         distances.append("(" + du + "-(" + num(d.x()) + ")*" + t + ")^2+("
@@ -160,6 +251,10 @@ Vec3 rotate(Vec3 v, Vec3 k, double radians)
     return v * std::cos(radians) + cross(k, v) * std::sin(radians)
         + k * (dot(k, v) * (1 - std::cos(radians)));
 }
+}
+QVector<PlateBoundaryEdge> plateBoundary(const PlateObstacle &o)
+{
+    return boundary(o);
 }
 double plateDistance(const PlateObstacle &o, Vec3 x)
 {
@@ -174,7 +269,23 @@ QString plateDistanceText(const PlateObstacle &o, const QStringList &names)
     const QString u = linear(o.eu, o.origin, names);
     const QString v = linear(o.ev, o.origin, names);
     const QString h = linear(o.n, o.origin, names);
-    return "sqrt(" + h + "^2+(" + insideText(o, u, v) + " ? 0 : " + boundarySquaredText(o, u, v) + "))";
+    // At a plate-interior point h=0, sqrt(h^2) has a zero autodiff
+    // gradient, so Evolver cannot project a newly divided edge midpoint.
+    // The maximum is identically the same Euclidean distance. Evolver's
+    // left equality branch gives abs(h)'s deterministic normal at zero;
+    // all differentiable points retain the original distance gradient.
+    const QString normal = "abs(" + h + ")";
+    const auto rectangles = rectangularUnion(o);
+    if (!rectangles.isEmpty()) {
+        QStringList distances;
+        for (const auto &rectangle : rectangles)
+            distances.append(intervalSquaredText(u, rectangle.lowU, rectangle.highU)
+                + "+" + intervalSquaredText(v, rectangle.lowV, rectangle.highV));
+        return "maximum(" + normal + ",sqrt(" + h + "^2+("
+            + reduce(distances, "minimum", "1e60") + ")))";
+    }
+    return "maximum(" + normal + ",sqrt(" + h + "^2+(" + insideText(o, u, v)
+        + " ? 0 : " + boundarySquaredText(o, u, v) + ")))";
 }
 QString plateFormula(const PlateObstacle &o)
 {

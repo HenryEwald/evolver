@@ -1,0 +1,7 @@
+﻿constraint-surfaces PASS 37/37 57s exit=0
+display PASS 74/74 12s exit=0
+visual-styles PASS 115/115 23s exit=0
+section PASS 48/48 7s exit=0
+navigation PASS 142/142 28s exit=0
+layout PASS 13/13 3s exit=0
+TOTAL 6 valid routes, 429/429 checks, 0 FAIL. Invalid theme invocation retained in raw summary; see checks.txt.

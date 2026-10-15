@@ -1,0 +1,167 @@
+// D-197: real controls, real constraint sampler and real OpenGL pixels.
+#include "constraintview.h"
+#include "engine.h"
+#include "shell.h"
+#include "viewport.h"
+#include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDir>
+#include <QDockWidget>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QJsonArray>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPlainTextEdit>
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QSet>
+#include <QSpinBox>
+#include <QTextStream>
+#include <QToolButton>
+#include <QWindow>
+#include <QtTest/QTest>
+#include <cmath>
+
+int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &directory)
+{
+    QDir out(directory);out.mkpath(".");QFile checks(out.filePath("checks.txt"));
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text))return 2;
+    QTextStream log(&checks);bool passed=true;
+    auto check=[&](bool ok,const QString &name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';log.flush();passed&=ok;};
+    auto save=[&](const QString &name,const QByteArray &bytes){QFile f(out.filePath(name));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
+    auto settle=[&]{QElapsedTimer t;t.start();do{QTest::qWait(20);if(engine.failed||engine.finished)return false;}while((!engine.ready||engine.busy()||shell.elementQueryInFlight||!shell.elementQueue.isEmpty())&&t.elapsed()<90000);return engine.ready&&!engine.busy();};
+    auto preview=[&]{return engine.geometryManifest.value("constraint_preview").toObject();};
+    auto energy=[&]{return engine.stateValues.value("total_energy").toString();};
+    check(QGuiApplication::platformName()=="windows"&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real native window exposed off desktop");
+    check(shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software")&&!shell.viewport->renderer.toLower().contains("llvmpipe"),"hardware OpenGL viewport");
+    log<<"renderer "<<shell.viewport->renderer<<'\n';
+    shell.viewport->setPresentation(ViewPresentation::legacy());
+    if(auto box=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))box->setChecked(false);
+    check(settle(),"initial engine ready");
+    const auto model=QFileInfo("fe/vanetank.fe").absoluteFilePath();
+    check(shell.runAction("startup.load",{{"path",model}},"Constraint view gate")&&settle(),"reference loads unchanged");
+    QMenu *view=nullptr;
+    for(auto entry:shell.menuBar()->actions())
+        if(entry->menu()&&entry->text().remove('&')=="View")view=entry->menu();
+    auto action=shell.findChild<QAction *>("action_display.constraints");
+    check(view&&action&&view->actions().contains(action)&&action->isVisible()&&action->isEnabled(),
+          "Constraint surfaces remains in the final View menu after navigation setup");
+    auto dock=shell.findChild<QDockWidget *>("displayPanel");
+    if(!view||!action||!view->actions().contains(action)||!dock)return 1;
+    dock->hide();action->trigger();QTest::qWait(100);
+    auto panel=shell.findChild<QWidget *>("constraintView");
+    check(dock->isVisible()&&panel&&panel->visibleRegion().contains(panel->rect().center()),
+          "View menu action reveals and scrolls to the production constraint panel");
+    auto tray=shell.viewport->findChild<QToolButton *>("hud_action_display.constraints");
+    check(tray&&tray->defaultAction()==action&&tray->isVisible()&&tray->isEnabled()&&!tray->icon().isNull(),
+          "3D viewport tray has an enabled constraint button sharing the View action");
+    if(!tray)return 1;
+    dock->hide();QTest::mouseClick(tray,Qt::LeftButton);QTest::qWait(100);
+    check(dock->isVisible()&&panel&&panel->visibleRegion().contains(panel->rect().center()),
+          "clicking the 3D tray button reveals the production constraint panel");
+    auto show=shell.findChild<QCheckBox *>("constraintShow");auto list=shell.findChild<QListWidget *>("constraintList");
+    auto refresh=shell.findChild<QPushButton *>("constraintRefresh");auto clip=shell.findChild<QComboBox *>("constraintClip");
+    auto opacity=shell.findChild<QSpinBox *>("constraintOpacity");auto wire=shell.findChild<QCheckBox *>("constraintWire");
+    auto box=shell.findChild<QCheckBox *>("constraintBox");auto fit=shell.findChild<QPushButton *>("constraintFit");
+    check(show&&show->isEnabled()&&list&&list->count()==3&&refresh&&opacity&&wire&&box&&fit&&clip,"production constraint controls and all three constraints available");
+    if(!show||!list||!refresh||!opacity||!wire||!box||!fit||!clip)return 1;
+    check(clip->currentData().toInt()==2,"other surfaces default to clipping inside tank constraint1");
+    const auto before=energy();show->setChecked(true);check(settle(),"Show samples constraints through shared dispatcher");
+    check(energy()==before,"enabling preview leaves energy unchanged");
+    check(engine.geometryEncoding=="evolver-primitives-v3","optional v3 display encoding received");
+    const auto &scene=shell.viewport->snapshot();QSet<int> numbers;
+    bool identities=true,finite=true;
+    for(const auto &f:scene.constraintFacets){numbers.insert(f.constraintNumber);identities&=!f.facetId&&!f.vertexId[0]&&!f.vertexId[1]&&!f.vertexId[2]&&!f.edgeId[0]&&!f.edgeId[1]&&!f.edgeId[2];for(auto &p:f.point)for(double v:p)finite&=std::isfinite(v);}
+    check(scene.facets.size()==12&&numbers==QSet<int>{1,2,3},"model mesh remains separate from tank and vane previews");
+    check(identities&&finite,"preview triangles are finite and carry no selectable model identities");
+    check(!preview().value("truncated").toBool(),"default reference preview fits without truncation");
+    double vertexError=0,interiorError=0;int junctionFacets=0;
+    auto tankValue=[](const double *p) {
+        const double end=std::max(0.0,std::abs(p[2])-.6);
+        return 1-p[0]*p[0]-p[1]*p[1]-4*end*end;
+    };
+    auto vaneError=[](const double *p,int number) {
+        const double normal=p[number==2?0:1],radial=p[number==2?1:0];
+        const double side=std::max(0.0,std::abs(radial)-.15);
+        const double end=std::max(0.0,p[2]-.95);
+        const double low=std::max(0.0,p[2]+.6),high=std::max(0.0,.95-p[2]);
+        return std::abs(std::sqrt(normal*normal+std::min(side*side+end*end,std::min(low*low,high*high)))-.02);
+    };
+    for(const auto &f:scene.constraintFacets) {
+        if(f.constraintNumber!=2&&f.constraintNumber!=3)continue;
+        if(tankValue(f.point[0])<.05||tankValue(f.point[1])<.05||tankValue(f.point[2])<.05)continue;
+        double centre[3]={0,0,0};
+        for(int i=0;i<3;++i) {
+            vertexError=std::max(vertexError,vaneError(f.point[i],f.constraintNumber));
+            for(int k=0;k<3;++k)centre[k]+=f.point[i][k]/3;
+        }
+        interiorError=std::max(interiorError,vaneError(centre,f.constraintNumber));++junctionFacets;
+    }
+    check(junctionFacets>0&&vertexError<1e-7,"vane preview vertices follow actual straight-strip constraint, without sampling shoulders");
+    check(junctionFacets>0&&interiorError<.004,"triangle interiors preserve perpendicular cap joins within display tolerance .004");
+    log<<"vane display residuals vertices "<<vertexError<<" interiors "<<interiorError<<'\n';
+    fit->click();check(settle(),"Fit includes constraint surfaces and commits engine camera");
+    bool unpickable=false,meshPick=false;
+    for(const auto &f:shell.viewport->snapshot().constraintFacets) {
+        double center[3];for(int k=0;k<3;++k)center[k]=(f.point[0][k]+f.point[1][k]+f.point[2][k])/3;
+        QPointF at;if(!shell.viewport->projectPoint(center,&at)||!shell.viewport->rect().contains(at.toPoint()))continue;
+        if(!shell.viewport->pickAt(at.toPoint()).hit){unpickable=true;break;}
+    }
+    for(const auto &f:shell.viewport->snapshot().facets) {
+        double center[3];for(int k=0;k<3;++k)center[k]=(f.point[0][k]+f.point[1][k]+f.point[2][k])/3;
+        QPointF at;if(!shell.viewport->projectPoint(center,&at))continue;
+        const auto pick=shell.viewport->pickAt(at.toPoint());if(pick.hit&&pick.id){meshPick=true;break;}
+    }
+    check(unpickable&&meshPick,"visible constraint surfaces are excluded from picking while model elements remain pickable");
+    opacity->setValue(0);QTest::qWait(100);const auto clear=shell.viewport->grabFramebuffer();
+    const auto localEnergy=energy();const auto records=engine.records.size();
+    opacity->setValue(35);QTest::qWait(150);const auto colored=shell.viewport->grabFramebuffer();
+    int changed=0;for(int y=2;y<clear.height()-2;++y)for(int x=2;x<clear.width()-2;++x)if(clear.pixel(x,y)!=colored.pixel(x,y))++changed;
+    check(changed>1000,"translucent tank and vane colors change real interior pixels");
+    check(energy()==localEnergy&&engine.records.size()==records,"opacity changes are local and send no commands");
+    const auto builds=preview().value("builds").toString();
+    check(shell.runAction("evolve.go",{{"count","10"}},"Constraint view gate")&&settle(),"bubble evolves with constraints visible");
+    check(preview().value("builds").toString()==builds,"mesh motion uses cached constraint samples");
+    wire->setChecked(true);box->setChecked(true);QTest::qWait(100);
+    check(shell.viewport->property("constraintWire").toBool()&&shell.viewport->property("constraintBox").toBool(),"wireframe and sampling box are available");
+    wire->setChecked(false);box->setChecked(false);
+    list->item(2)->setCheckState(Qt::Unchecked);QTest::qWait(50);
+    check(!shell.viewport->property("constraintVisible").toList().contains(3),"individual constraint visibility is local");
+    list->item(2)->setCheckState(Qt::Checked);
+    const auto oldBuilds=preview().value("builds").toString().toULongLong();refresh->click();check(settle(),"explicit Refresh remains usable");
+    check(preview().value("builds").toString().toULongLong()>oldBuilds,"Refresh rebuilds even unchanged formulas");
+    check(shell.dispatch("WV:=0.16; showq","Constraint view gate")&&settle(),"parameter edit refreshes display");
+    check(preview().value("builds").toString().toULongLong()>oldBuilds+1,"scalar parameter edit invalidates sampler cache");
+    show->setChecked(false);check(settle(),"Hide returns to ordinary display");
+    check(engine.geometryEncoding=="evolver-primitives-v2"&&shell.viewport->snapshot().constraintFacets.isEmpty(),"v2 compatibility retained when preview is disabled");
+    check(shell.runAction("startup.load",{{"path",model}},"Constraint view gate")&&settle(),"reload clears preview configuration and cached geometry");
+    show->setChecked(true);check(settle(),"reference preview can be enabled after reload");
+    check(shell.dispatch("gomesh","Constraint view gate")&&settle(),"documented preparation evolves with tank visible");
+    const double result=energy().toDouble();
+    const double direction[3]={1,-1,1};shell.viewport->standardView(direction);QTest::qWait(500);check(settle(),"isometric view remains usable with preview");
+    fit->click();check(settle(),"Fit restores full tank framing after model preparation");
+    opacity->setValue(18);QTest::qWait(100);
+    shell.viewport->grabFramebuffer().save(out.filePath("tank-and-bubble.png"));
+    const double sideDirection[3]={1,-1,0};shell.viewport->standardView(sideDirection);
+    QTest::qWait(650);
+    check(settle(),"side view exposes straight strip and perpendicular joins");
+    QTest::qWait(200);shell.viewport->grabFramebuffer().save(out.filePath("straight-joins.png"));
+    shell.grab().save(out.filePath("window.png"));
+    QProcess cli;auto env=QProcessEnvironment::systemEnvironment();env.insert("EVOLVERPATH",engine.searchPath());cli.setProcessEnvironment(env);cli.setWorkingDirectory(QDir::currentPath());
+    cli.start(QFileInfo(engine.executablePath()).dir().filePath("evolver.exe"),{"-p1","-x",model});
+    bool done=cli.waitForStarted(5000);if(done){cli.write("gomesh\nprintf \"CONSTRAINT_GATE %.17g\\n\",total_energy\nq\nq\n");cli.closeWriteChannel();done=cli.waitForFinished(90000);}
+    if(!done){cli.kill();cli.waitForFinished(5000);}const auto output=cli.readAllStandardOutput();save("cli.txt",output);
+    const auto match=QRegularExpression("CONSTRAINT_GATE ([0-9.eE+-]+)").match(QString::fromUtf8(output));
+    check(done&&cli.exitCode()==0&&match.hasMatch()&&std::abs(result-match.captured(1).toDouble())<=1e-12*std::abs(result),"preview does not change evolution energy versus plain CLI at1e-12");
+    log<<"constraint triangles "<<preview().value("triangle_count").toString()<<" final energy "<<QString::number(result,'g',17)<<'\n';
+    save("events.jsonl",engine.records.join('\n').toUtf8());save("stdout.txt",engine.stdoutBytes);save("stderr.txt",engine.stderrBytes);
+    engine.stop();QElapsedTimer t;t.start();while(!engine.finished&&t.elapsed()<10000)QTest::qWait(20);check(engine.finished&&!engine.failed,"clean acknowledged shutdown");
+    shell.hide();log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
+}

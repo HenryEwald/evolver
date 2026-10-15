@@ -3837,3 +3837,302 @@ pure-gradient/CG diagnostics do not converge. These are leads for a matched
 settings experiment, with no physical acceptance or production solver change.
 See [PT2 evidence](../fluid/validation/PT2.txt) and the
 [P11 handoff](../fluid/validation/PT2-task11-handoff.md).
+
+## D-194 - Exact obstacle fields with a defined mid-plane projection direction (2026-10-13)
+
+P11 diagnosis reproduced a shallow crossing edge whose divider is exactly on
+the obstacle mid-plane inside its planar region. The legacy engine projects a
+new divider immediately. At zero distance its `sqrt` derivative is zero, so
+the old field leaves the divider inside the plate and emits WARNING 1792 with
+residual .02. A bounded native CLI probe retains that failed case and confirms
+the corrected field projects the divider to clearance zero with positive facet
+areas and no warning. No engine change is needed.
+
+The emitted plate distance is `maximum(abs(h), sqrt(h^2 + d^2))`, where h is
+the normal coordinate and d is the exact planar distance. Its value equals the
+previous distance everywhere because the square root is at least abs(h).
+The legacy evaluator selects the first maximum operand on a tie and retains
+the positive abs derivative at zero. This supplies a deterministic normal
+projection direction where the distance gradient was undefined. The generic
+polygon and optimized orthogonal-union paths both use this representation.
+The crossing-depth field retains the exposed-boundary distance and sign.
+
+A second probe with both parent endpoints already at the plate half-thickness
+projects the divider onto an existing endpoint, creating a zero-area child
+facet. The normal direction alone therefore does not ensure safe refinement.
+P11 also requires a refinement remedy and a final strictly positive facet-area
+audit; a small energy change on a degenerate mesh cannot establish convergence.
+
+For an exactly orthogonal exposed boundary, the generator partitions the
+planar union into rectangular slabs at its existing boundary ordinates and
+emits minimum squared interval distances. Shared partition seams cancel before
+slab construction; disconnected regions, holes and concave outlines remain
+distinct. Axis-aligned boundary segments use exact interval distances instead
+of repeated projection expressions. Any slanted exposed segment retains the
+generic path. The slab decomposition moves no coordinate; each slab interval's
+centre is checked against the partition, and any disagreement keeps the
+generic expression.
+
+Midpoint initializer. Before `refine edge`, the generated refiner computes the
+divider of every selected, non-crossing edge and moves it only when it lies
+inside an obstacle. With normal coordinate n, rim distance d and half-thickness
+h, an inside midpoint with n != 0 and d > h-|n| moves straight along the
+normal to sign(n)*h, its true nearest feasible point. When d <= h-|n|, or
+n == 0, it deliberately moves to the rounded exposed rim keeping n: near the
+rim a normal move can fold the divider onto an endpoint already on the face.
+An n == 0 midpoint deeper than h is refused, as is a deep crossing parent,
+which the refiner never selects. Up to three passes run over the distinct
+physical groups; the C++ reference `obstacleMidpoint` mirrors those passes
+and is compared with native CLI results to 1e-14. A moved divider is then
+audited: obstacle clearance at least h-min(1e-10,1e-8h); each free
+constraint value at the candidate at least -1e-10 (global constraints always,
+local ones when the parent edge is on them, the constraints the divider
+inherits); fixed, boundary and non-free constraint edges refused; child facet
+areas strictly positive and orientations preserved. A moved divider is refused
+with its own message in quadratic/Lagrange models and in periodic or quotient
+models; fluid designs generate neither. A non-finite divider or an already
+degenerate parent facet is a hard refusal. Hard refusals abort the command
+rather than silently moving a contact line.
+
+Fold skip. A real P11 history (V7) aborted on the orientation audit: a
+non-crossing chord wrapping a vane's rounded rim had a rim divider that landed
+on the opposite facet vertex, already on that rim. Splitting such an edge is
+unnecessary (its mid-plane crossing lies outside the region, so it is no
+crossing). A divider that only fails the child area/orientation audit now
+leaves its edge undivided, counted in one unnumbered `WARNING: obstacle
+refinement skipped N edges ...` line per pass; later equiangulation may
+replace the edge. Every other refusal still aborts, and every gate row still
+audits crossings, containment, obstacle clearance, volume and positive facet
+areas.
+
+Selection cost. The refiner selects by the coordinate chord length instead of
+the `length` attribute: in the engine that attribute calls `calc_edge()`,
+re-integrating every constraint energy and content on the edge. With wetted
+walls that cost about 0.9 ms per read and 30 s per refiner call (V6 timed out
+with only one fill row). The chord is the linear edge length; selection rules
+and thresholds are unchanged.
+
+Known limitations. Budget reservation counts an edge's valence before its
+midpoint is audited, so a skipped fold edge can produce a conservative "budget
+limits this refinement pass" notice. A skipped rim edge could later be split
+at its raw midpoint by a global `r`; the per-row clearance audit would catch
+that, and the P11 gate history runs no global `r` after adaptive refinement
+starts.
+
+Fold-only scheduling correction (V11). A native CLI probe found that V10
+still ran `u` three times when its selected edge was skipped on every pass:
+the selected count was positive even though the facet count never changed.
+The refiner now records the facet count before division and stops a pass
+without mesh growth before `u`. The same probe counts zero equiangulations
+for the skipped case and one after actual refinement, with positive final
+facet areas in both. This implements the existing final-relaxation schedule;
+it changes emitted text and requires fresh paired physics gates. Completed
+V10 Bo0 results and interrupted Bo0.3 logs remain separate evidence.
+
+Projection gradients (V12). The V10 receipt-verified parser also found fatal
+WARNING1055 in Bo5 and every completed Bo0 history, despite valid final
+residuals. V11 reproduces it. `project_all()` has a hard ten-projection limit;
+no engine change or warning waiver is introduced. The documented
+`volgrads_every on` toggle recalculates volume gradients at every projection.
+A bounded Bo5 probe at unchanged target_tolerance1e-9 has no numbered warnings,
+converges in3580 iterations, volume residual0, containment minimum-1.47e-14,
+and positive final facet areas. V12 enables that toggle in both matched gate
+histories before preparation. A target_tolerance1e-7 probe also passes its
+final bounds but is not adopted; the existing stricter1e-9 setting remains.
+See [VOLGRADS_EVERY](../../doc/toggle.htm#volgrads_every).
+
+Short-edge scan (V12). The refiner computes the coordinate chord before
+crossing depth. An edge below every existing1.8h threshold cannot be selected,
+so its crossing calculation is skipped. A native counter probe reduces calls
+from3 to0 on an already-refined triangle with unchanged vertices, facets and
+selection. Long-edge and rounded-divider probes retain their results. This
+changes evaluation cost only; geometry, thresholds and final acceptance bounds
+are unchanged. V12 fixtures are fresh and frozen before numerical execution.
+
+## D-195 - Calibrate the tank gate's volume projection without changing final acceptance (2026-10-13)
+
+Context: P11 V12 at target_tolerance1e-9 and volgrads_every on removes Bo5's
+WARNING1055, but both matched Bo0 histories still emit it during the fill.5
+to.3 transition. The generated warning reports14.5561 times that internal
+tolerance. `project_all()` has a hard ten-projection limit. The completed
+fill.5 rows have zero crossings, valid final residuals and positive facet
+areas; the paired final energy/centroid comparisons pass their fixed bounds.
+This is a concrete incompatibility between the unnecessarily strict internal
+projection setting in D-194 and the legacy projection limit, not a reason to
+waive warnings or change the accepted physics bounds.
+
+Decision: V13 keeps volgrads_every on and sets the internal target_tolerance
+to minimum(current,1e-7),1000 times stricter than the original1e-4 default.
+Every final row still independently requires relative physical volume error
+<=1e-7, containment>=-1e-9, obstacle clearance>=-1e-8, zero deep crossings,
+strictly positive facet areas and the unchanged convergence criterion.
+Reference energy.005, centroid coordinate.01RD and replay1e-12 remain fixed.
+No numbered warning except the existing conditionally-audited1792 is waived.
+
+Evidence: a bounded native Bo5 probe with the combined setting has no numbered
+warnings, converges2680, volume residual2.2988447204053597e-9, containment
+minimum-1.1102230246251565e-14 and zero invalid final facets. E is
+2.4839319651073146. This probe calibrates a solver setting; it does not accept
+the tank family. Prior1e-9 and alternative probes/settings remain retained.
+
+Consequences: the internal setting in D-194 is superseded for V13 gate
+commands only. The generated production model, original fe/vanetank.fe,
+engine, bridge and protocol are unchanged. All eight matched/replay fixtures
+are freshly executed with settings frozen before execution; V12 failed/partial
+logs remain separate evidence and cannot establish V13 acceptance.
+
+Gate harness tolerances. The P11 gate commands, not the generated model, set
+constraint_tolerance:=minimum(constraint_tolerance,1e-10) and, after
+convert_to_quantities, target_tolerance:=minimum(target_tolerance,1e-9)
+(V5 onward; V4 left a 1.2e-6 relative volume residual under the default 1e-4).
+Both strengthen the solver's projections; no acceptance bound changes. From V9
+the per-process run budget is 7200 s instead of 1800 s, after V8 reached fill
+.5 with matching rows and timed out in fill .3 relaxation; the run budget is
+not an acceptance bound. The
+reference history reuses the production refiner and midpoint audit, built from
+the generated vane study. That is label-independent only because every vane
+constraint is global and free with no boundaries, which the harness asserts;
+the pt11 containment, obstacle and crossing checks remain the independent
+witnesses, and the reference energy, constraints and volumes stay its own.
+
+Consequences: the emitted obstacle text and its derivative at the singular
+mid-plane change, so P11 requires fresh generated/reference/replay execution.
+The previous V3 failures remain preserved. These local probes and source review
+do not establish tank physics acceptance; the original gate bounds still apply.
+
+## D-196 - Budget the complete snapshot and reserve requested inspection entries (2026-10-14)
+
+Context: opening the unchanged `fe/vanetank.fe` in the real GUI completed
+loading and rendered its initial twelve-facet bubble, then failed with
+"Invalid engine protocol" and engine exit 3. The automatic first vertex-page
+reply had 2105 JSON tokens against v1's fixed 2048 limit. The original
+1500-token list allowance no longer reserved enough fixed snapshot overhead,
+and the first page entry bypassed the allowance. Plain CLI loading/evolution
+and bridge clients without the automatic page still worked.
+
+Decision: build the fixed snapshot, reserve a requested first available
+element (all identities for an explicit ID query), then measure the actual
+JSON token/byte overhead before allocating optional detail lists. Element
+entries pay their actual serialized cost, including constraint memberships
+and coordinates, and the first entry has no exception. Additional page
+entries use the measured remaining space and retain `more`/`next_offset`.
+Set `detail_truncated` after all lists, including the requested page.
+
+Evidence: the preserved failing native-window frame is in
+`.sdd/tank/manual-engine-diagnostic/rejected-frame.json`. The same native
+reproduction with the rebuilt engine stays ready and emits a valid 2000-token
+vertex page. Real-engine tests cover progressing vanetank pages, all element
+types, four explicit IDs, subsequent evolution, and saturated metadata with
+twenty named constraints per vertex. The `--verify-tank-reference` real-window
+route exercises Open model, inspection, Run/Refine and console `gomesh`,
+comparing energies against an independent plain CLI at 1e-12. Compact final
+checks are recorded in `validation/bridge-snapshot-budget/`.
+
+Consequences: no protocol limit, encoding, field or numerical command changes.
+Inspection stays read-only and the CLI remains unchanged. This bridge repair
+does not accept the pending P11 loaded-tank physics family or start Task12.
+
+## D-197 - Engine-sampled constraint display surfaces (2026-10-14)
+
+Context: implicit constraints describe the tank and vanes in `vanetank.fe`,
+but ordinary mesh display shows only the bubble. The GUI must not evaluate
+their formulas or create numerical wall facets to make them visible.
+
+Decision: an explicit View > Constraint surfaces action configures ordinary
+interpreter arrays and requests `showq` through the shared dispatcher. The
+engine samples selected zero-level sets using marching tetrahedra inside a
+finite box. This is display capture, never a state-query side effect. No
+model elements, energies, volumes or memberships are altered. Preview is off
+by default. One-sided constraint clipping defaults to the first available
+guard; the clipping guard's own surface remains visible.
+
+The display cache depends on configuration and scalar header parameters,
+not mesh motion. Refresh explicitly rebuilds it after formula or other
+dependency edits; reload clears it. Automatic bounds are an origin-centered
+box at twice the largest absolute mesh coordinate, cached until refresh.
+Manual bounds handle walls outside that box. Resolution is even, 16 to 64
+cells per axis; at most sixteen surfaces and 32768 preview triangles are
+sampled. Truncation is reported, and model triangles have snapshot priority.
+The native sampler is limited to 3D without periodic/symmetry copies,
+nonidentity view transforms or slice view. Engine clip planes and local
+section clipping apply to the preview.
+
+Use optional `evolver-primitives-v3` (`EVGEOMS3`) only while preview is enabled.
+It retains the v2 header/edge records and adds two u64 fields to each facet:
+constraint number plus one and reserved zero. A zero tag means a model facet;
+every tagged facet has zero model identities. The GUI separates them before
+picking. Opacity, individual visibility, fill, wireframe and sampling-box
+appearance are local presentation settings; Fit includes sampled surfaces.
+The existing contact-edge classification supplies contact highlighting.
+
+Consequences: v1 protocol limits and disabled-preview v2 bytes are unchanged;
+the CLI does not compile the sampler. Approximate display surfaces are not
+evidence of numerical contact correctness or acceptance of the pending P11
+physics gate. Evidence: `validation/constraint-surfaces/` and the real-window
+`--verify-constraint-surfaces` route.
+
+## D-198 - Axis-attached homework vanes; P11 restarts on the corrected tank (2026-10-14)
+
+Context: the user compared the AAE518 Homework 3 handout with the GUI's
+constraint display and found that the vanes in `fe/vanetank.fe` were
+attached to the cylinder wall. The handout's vanes meet on the tank axis,
+forming an X seen from above.
+
+Decision: in the cylinder each vane is a strip from the axis out to
+r = WV = 0.15 RD that does not touch the wall. The outflow-dome vanes fill
+the whole dome sector, and the vent-dome vanes fill the whole sector in the
+top 30% of the dome (z >= 0.95). The axial strip continues from the
+cylinder up to that cap (`ZST = ZVT`), following the handout's side view.
+The user confirmed the continuous strip on 2026-10-14: straight edges and
+perpendicular joins, without connecting nubs.
+`fe/vanetank.fe` is corrected. Its vane constraints use `abs` inside the
+plate region, because `sqrt` has a zero derivative at 0 and traps a vertex
+on a mid-plane (the hand-file counterpart of D-194). Its seed is an off-axis
+box clear of both vane planes, and its `gomesh` omits vertex averaging. A
+centred bubble would be a torus threaded by the vanes;
+`fe/vanetank-ring.fe` retains that seed. The user requires BOTH starting
+states for Part B/C; the ring remains numerically unaccepted while it stalls
+and exhausts the facet budget.
+
+Consequences: every P11 result before 2026-10-14 (V3 to V13 and all loaded
+diagnostics) used the wrong geometry. It stays as history and is not
+evidence. The zero-g sphere and Bo5 containment gates do not use vanes and
+still stand. D-193's disconnected vane gap and `H0`/`Z0` cube seed no longer
+describe the reference. The plan's outline, Task 6 values, Task 11 seed note
+and Task 15 template are corrected. At this decision's recording the GUI tests, generator seed and frozen
+settings still needed updating; D-199 records the implemented restart. Restart
+brief and reference numbers:
+[PT2-geometry-restart](../fluid/validation/PT2-geometry-restart.md).
+
+## D-199 - Corrected-tank seeds and constraint preview junctions (2026-10-14)
+
+The user confirmed D-198's continuous strip and requires both the off-axis
+bubble and the centred ring for Part B/C. The eight-corner vane outline has
+straight strip edges meeting the caps perpendicularly. Preview shoulders in
+coarse marching tetrahedra are not additional vane geometry.
+
+Explicit Sphere seed_mesh accepts cube (existing), box and ring. Box uses a
+positive seed_aspect (axial/transverse length), with volume and placement from
+the body. Ring uses seed_outer in design length units and seed_inner_ratio
+strictly between zero and one, computing height from target volume. Feature
+placement and rotation apply once. Both new seeds use the actual emitted mesh
+for clearance, not their Sphere proxy. The ring retains the hand reference's
+sixteen oriented quadrilateral centre fans and genus-one topology.
+
+The engine display sampler brackets roots of the actual constraint expression
+and subdivides mixed tetrahedra at abs/min/max junctions (longest edge, depth
+at most nine). Smooth constraint surfaces keep their conforming base
+tessellation; refinement ignores small geometric curvature errors to preserve
+the existing triangle budget. The existing resolution and triangle budgets, cache and v3 encoding
+remain unchanged. This changes display only; the film-clearance distance .02
+and its rounded free-edge allowance remain numerical constraints. No solver,
+energy, physical outline or acceptance tolerance is changed by the preview fix.
+
+P11 V14 first-run settings and failures are retained. V15 frontloads four global
+refinements of the clear seed before relaxation: coarse motion in V14 creates
+deep vane crossings before refinement. Loaded relaxation is capped at 1200
+steps, revisiting the reference's 600, with a 900s process budget; exhaustion
+fails. Plain Bo5 retains its 6000-step override. All final physical, convergence,
+comparison and replay bounds remain unchanged. Box and ring histories have
+separate frozen settings, models, command hashes and observations. Passing one
+family cannot accept the other. PT2/Task12 remains gated by the results.

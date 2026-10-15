@@ -68,6 +68,8 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
         connect(lights,&QMenu::aboutToShow,this,[this,a,i]{a->setChecked(int(viewport->presentation.lighting)==i);});
     }
     button(lights->menuAction(),"sun");
+    for(auto a:view->actions())if(a->objectName()=="action_display.constraints")
+        button(a,"layers");
     // Reuse the VP4 action and options, including the route's stable object name.
     section->setParent(this);layout()->addWidget(section);controls<<section;
     section->setToolButtonStyle(Qt::ToolButtonIconOnly);

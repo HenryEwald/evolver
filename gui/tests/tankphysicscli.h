@@ -46,7 +46,7 @@ inline QMap<QString,Fixture> fixtures(const QByteArray &plain,const QByteArray &
     result["free-bubble"]={plain,plainDriver+"pt11_prepare()\npt11_row(0.8)\n"};
     result["containment-Bo5"]={plain,plainDriver+"pt11_max_iterations:=6000;\npt11_prepare()\npt11_set_bond(5)\npt11_row(0.8)\n"};
     for(const auto &suffix:QStringList{"Bo0","Bo03"}) {
-        QString tail="pt11_prepare()\n";
+        QString tail="pt11_prepare()\npt11_fill(0.8)\n";
         if(suffix=="Bo03")
             tail+="pt11_set_bond("+QString::number(.3,'g',17)+")\n";
         tail+="pt11_row(0.8)\npt11_fill(0.5)\npt11_row(0.5)\npt11_fill(0.3)\npt11_row(0.3)\n";
@@ -134,11 +134,13 @@ inline Evidence fresh(const QString &cli,const QString &root,const QString &dire
         result.reason=process.errorString();
         return result;
     }
-    const bool finished=process.waitForFinished(1800000);
+    // Corrected-tank V14/V15: 900 s per process; historical wall-strip
+    // V9-V13 used 7200 s. Exhaustion fails, without changing acceptance bounds.
+    const bool finished=process.waitForFinished(900000);
     if(!finished) {
         process.kill();
         process.waitForFinished(10000);
-        result.reason="gate exceeded its fixed 30-minute process limit";
+        result.reason="gate exceeded its frozen corrected-tank 900-second process limit";
     }
     QFile transcript(log);
     if(!transcript.open(QIODevice::ReadOnly)) {

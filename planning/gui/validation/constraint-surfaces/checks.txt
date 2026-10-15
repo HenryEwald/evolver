@@ -1,0 +1,47 @@
+D-197 constraint display surfaces -- 2026-10-14
+
+PASS native engine/CLI build: TDM-GCC 10.3, build-native, parallel 2.
+PASS GUI compilation: Qt 6.8.3 / MinGW-w64 GCC 13.1, parallel 2.
+FAIL original GUI output link: Windows permission denied while the user's
+build-21-gui window remains open. Session preserved, no process termination.
+PASS separate GUI link: same CMake-produced objects.a and linkLibs.rsp,
+same release flags/kit, output build-constraint-view/gui/bin/evolver-gui.exe.
+PASS CLI hash unchanged, smoke unchanged: energy 6 -> 4.90465376266204.
+PASS real-engine integration harness:54 PASS groups including plane reference,
+one-sided/view clipping, nonselectable finite identities, unchanged counts and
+energy, inert query, cache, invalid-config recovery, reload and v2 compatibility.
+PASS protocol codec/adversarial ctest:2/2, explicit adversarial suite22/22.
+PASS GUI unit:127 suites,5167 checks; new decoder suite10/10.
+PASS native-window constraint-surfaces route:33/33, hardware OpenGL.
+PASS fourteen affected routes:1020/1020; compact routes.txt lists them.
+PASS final compact-panel display regression:74/74.
+PASS unchanged original vanetank.fe; enabling preview preserves energy exactly.
+PASS independent plain CLI gomesh replay: relative energy tolerance1e-12,
+final energy5.3805753904631324; preview22165 triangles after preparation.
+PASS wire/box/visibility, local opacity pixel changes, picking exclusion,
+parameter/explicit refresh, hide/reload and full-tank Fit through real controls.
+PASS coverage generation with current r7-final-focus-post63c acceptance tally:
+203/203 operational rows,80/80 visual authoring rows; inventories disjoint.
+PASS git diff --check.
+
+PASS package build: build-package-constraint-surfaces-ready,
+pinned Inno Setup6.7.3, all186 staged payload SHA256 hashes checked.
+PASS staged runtime:22/22, Windows-only PATH, EVOLVERPATH absent, cwd matches
+explicit --directory. Portable runtime is ready without replacing user install.
+NOT RUN installer install/uninstall: existing per-user installation guard
+refuses the selftest before any install/uninstall modification.
+NOT RUN independent clean-machine release gate; no release acceptance claimed.
+P11 numerical acceptance remains open; constraint previews are display approximations.
+
+Preserved raw evidence (untracked): .sdd/tank/manual-engine-diagnostic/,
+.sdd/tank/constraint-window-v1/, constraint-window-final/,
+constraint-window-compact/, constraint-regressions-v1/,
+constraint-package-runtime/, constraint-installer-selftest/.
+Initial checks retained: Python alias unavailable; wrong mock executable path;
+smoke path argument lost its .exe suffix until quoted; unsupported schema
+description keyword changed to supported $comment; complete real-engine retest
+passes. The initial maxcon inclusive-bound crash was fixed before the recorded
+baseline/protocol passes. Early package PowerShell redirection treated an
+optional DirectX warning as fatal; isolated child invocation succeeds with
+the same pinned tools. Old V14 tally reports historical closed rows as source
+only; the current acceptance tally passes. No protocol limits were increased.

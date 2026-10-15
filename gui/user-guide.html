@@ -157,6 +157,14 @@ can be exported without losing it; block edits and execution wait for a valid
 document. <strong>Format</strong> intentionally replaces kept text with its
 canonical form. Ordinary edits retain the file's newline convention.</p>
 
+<p>To try the tank reference, use <strong>File &gt; Open model</strong> on
+<code>vanetank.fe</code>, then enter <code>gomesh</code>,
+<code>vanecheck()</code> and <code>report()</code> in the console. The box
+beside the vanes is the initial gas bubble; the tank and the four vanes,
+which meet on the tank axis, act as constraints and are not meshed solids in
+this file. <code>gomesh</code> refines and evolves the bubble.
+Loaded-tank reference agreement remains under validation.</p>
+
 <h2 id="recover">Checkpoints, recovery and portable files</h2>
 <ol>
 <li>Before a risky operation, open Checkpoints and choose <strong>Create
@@ -735,4 +743,33 @@ curved walls; refinement on contact lines and CONVEX gap energy (cylinders)
 reduce this. The stability check runs only on request and can be slow on large
 meshes. Fluid library values are cited reference values; verify them for your
 material.</p>
+<p>The homework tank has a continuous, straight axial vane strip with
+perpendicular cap joins. Use both <code>vanetank.fe</code> (off-axis box) and
+<code>vanetank-ring.fe</code> (centred ring) as separate starting states.
+The centred ring is still numerically unaccepted. Explicit Sphere seeds also
+support <code>seed_mesh=box</code> with positive <code>seed_aspect</code>, or
+<code>seed_mesh=ring</code> with <code>seed_outer</code> in design length units
+and <code>seed_inner_ratio</code> between zero and one. Target volume sets
+seed volume; feature origin and rotation set placement.</p>
+<h2 id="constraint-surfaces">Constraint surfaces</h2>
+<p>Open <strong>View &gt; Constraint surfaces...</strong> or click the
+<strong>Constraint surfaces</strong> layers button in the bottom 3D viewport
+tray (expand its chevron if collapsed). Both open the Constraint surfaces
+section of Display. Enable
+<strong>Show constraint surfaces</strong> and click
+<strong>Fit surface and constraints</strong>. For <code>vanetank.fe</code>,
+this displays the tank wall and both vanes, clipping the vanes inside tank
+constraint 1. Its initial box is the bubble seed; run <code>gomesh</code>
+in the console for the model's preparation.</p>
+<p>Use individual visibility, opacity, translucent fill, surface wireframe,
+sampling box and contact highlighting to inspect the model. Section controls
+can cut the display. After selecting new constraints or changing formulas,
+click <strong>Refresh surfaces</strong>. Scalar parameter changes refresh
+samples automatically; mesh motion uses cached samples. Manual bounds can
+include walls beyond the automatic sampling box. Lower resolution if the
+preview reports truncation.</p>
+<p>Constraint surfaces are approximate, cannot be selected as mesh elements,
+and do not change numerical evolution. Preview supports 3D without periodic
+or symmetry copies, nonidentity view transforms or slice view, with at most
+sixteen selected constraints.</p>
 </html>

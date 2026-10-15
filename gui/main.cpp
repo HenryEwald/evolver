@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "constraintview.h"
 #include "engine.h"
 #include "install.h"
 #include "theme.h"
@@ -126,6 +127,8 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir;
+        QString verifyTankReferenceDir;
+        QString verifyConstraintSurfacesDir;
         QStringList verifying;
         QString verifyDesignStartDir;
         QString verifyDesignLayoutDir;
@@ -171,6 +174,8 @@ int main(int argc, char **argv)
             else if(option=="--model") model=QFileInfo(value).absoluteFilePath();
             else if(option=="--directory") { directory=QFileInfo(value).absoluteFilePath(); directoryGiven=true; }
             else if(option=="--verify-bridge") verification=value;
+            else if(option=="--verify-tank-reference") verifyTankReferenceDir=value;
+            else if(option=="--verify-constraint-surfaces") verifyConstraintSurfacesDir=value;
             else if(option=="--verify-design-start") verifyDesignStartDir=value;
             else if(option=="--verify-state") verifyStateDir=value;
             // The phase-08 acceptance run asserts that the engine publishes no
@@ -348,6 +353,12 @@ int main(int argc, char **argv)
             QTimer::singleShot(0, &shell, [&shell] { shell.startUntitledDesign(); });
         if(!verification.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verification] {
             app.exit(verifyBridge(shell,*engine,verification));
+        });
+        if(!verifyTankReferenceDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyTankReferenceDir] {
+            app.exit(verifyTankReference(shell,*engine,verifyTankReferenceDir));
+        });
+        if(!verifyConstraintSurfacesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyConstraintSurfacesDir] {
+            app.exit(verifyConstraintSurfaces(shell,*engine,verifyConstraintSurfacesDir));
         });
         if(!verifyStateDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyStateDir] {
             app.exit(verifyState(shell,*engine,verifyStateDir));

@@ -1,0 +1,27 @@
+D-196 bridge snapshot repair, 2026-10-14; no subagents.
+PASS native TDM-GCC10.3 CLI/engine and pinned Qt6.8.3/GCC13.1 GUI builds.
+PASS unchanged CLI binary SHA256 and smoke: 6 -> 4.90465376266204.
+PASS gui-unit: 126 suites, 5157 checks, 0 failures.
+PASS protocol codec/adversarial CTest: 2/2.
+PASS full real-engine protocol suite, including crowded vanetank pagination,
+all element types, four IDs and 20 named constraints per vertex.
+PASS earlier native GUI reproducer now stays READY; vertex reply 2000 tokens.
+PASS tank-reference real-window route: 31/31, exit0, no retry, NVIDIA hardware GL.
+PASS Open model, automatic inspection, all five element types, Run/Refine,
+reference reload, gomesh, vanecheck/report, rendered 3368-facet bubble and clean shutdown.
+PASS step/refine and gomesh energies match plain CLI within1e-12 relative.
+PASS 9 affected routes:642/642 checks, all exit0, no retry (routes.txt).
+PASS total10 routes:673/673 checks, including tank-reference.
+PASS new installer/package build;186/186 staged payload hashes verified.
+PASS staged runtime:22/22 real-window checks, with EVOLVERPATH absent and
+Windows-only PATH; working directory matches the launch directory.
+NOT RUN installer install/uninstall: selftest.ps1 exits1 at the existing
+per-user installation guard before modifying the installation.
+NOT RUN independent clean-machine gate; no release acceptance claimed.
+Preserved initial staged runtime FAIL:21/22; launch cwd differed from the
+explicit --directory. Corrected launch (cwd=working directory) passes22/22.
+FAIL frame preserved at .sdd/tank/manual-engine-diagnostic/rejected-frame.json:
+2105 tokens vs2048. Fixed route raw events/capture are in
+.sdd/tank/bridge-budget-reference-v1/tank-reference/.
+Existing CLI/reference datafile unchanged; P11 physics acceptance remains open.
+PASS fixed route snapshots: 15 frames; maximum 2033 tokens <=2048.

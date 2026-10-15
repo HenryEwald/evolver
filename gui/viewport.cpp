@@ -1,4 +1,5 @@
 #include "viewport.h"
+#include "constraintview.h"
 #include "viewporthud.h"
 #include "selection.h"
 #include <QMatrix4x4>
@@ -164,6 +165,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
         if (camera.isEmpty()) camera.setIdentity(qMax(2, int(scene.spaceDimension) + 1));
     }
     notice = QString("%1 facets, %2 edges").arg(scene.facets.size()).arg(scene.edges.size());
+    if(!scene.constraintFacets.isEmpty())notice+=QString(" · %1 constraint triangles").arg(scene.constraintFacets.size());
     notice += camerastate;
     if (scene.facets.isEmpty() && scene.edges.isEmpty() && !emptyModelNote.isEmpty()) notice += "\n" + emptyModelNote;
     if (scene.truncated) notice += " (snapshot truncated at the protocol ceiling)";
@@ -274,6 +276,7 @@ void Viewport::paintGL()
         else if (live) {
             sceneRenderer.setSectionPreview(sectionClipping,sectionCurrent);
             sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
+            paintConstraintView(*this,sceneRenderer,scene,camera,projectionMatrix(),sectionClipping?&sectionCurrent:nullptr);
             if(!ghostGeometry.triangles.isEmpty())sceneRenderer.paintDesign(ghostGeometry,camera,projectionMatrix());
             if(sectionEnabled)sceneRenderer.paintSection(sectionCurrent,sectionLow,sectionHigh,camera,projectionMatrix());
         }

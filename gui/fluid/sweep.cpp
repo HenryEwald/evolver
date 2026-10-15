@@ -1,6 +1,8 @@
 #include "sweepinternal.h"
 #include "obstacleunion.h"
+#include "obstacleprojection.h"
 #include <QRegularExpression>
+#include <algorithm>
 #include <cmath>
 namespace Fluid {
 namespace SweepDetail {
@@ -70,20 +72,76 @@ QString obstacleProcedureText(const GeneratedStudy &study,double,int facetBudget
         cuts.append("fluid_obstacle_depth_"+index+"(ax1,ay1,az1,ax2,ay2,az2)>"+number(study.obstacles[k].halfThickness));
     }
     text+="function real fluid_obstacle_cuts(real ax1,real ay1,real az1,real ax2,real ay2,real az2) {\n return "+wrapExpression(cuts.join(" or "))+";\n};\n";
-    text+="define edge attribute fluid_obstacle_near integer\nprocedure fluid_obstacle_refine() {\n local pass,nlong,cuts,available,used,limited;\n";
+    const auto projection = obstacleProjectionText(study);
+    if (projection.isEmpty())
+        return {};
+    text += projection;
+    text+="define edge attribute fluid_obstacle_near integer\nprocedure fluid_obstacle_refine() {\n local pass,nlong,cuts,chord,skipped,available,used,limited,oldfacets,midvertex,parenttail,parenthead;\n";
     text+=" for(pass:=1;pass<=3;pass+=1) {\n  if breakflag != 0 then return;\n  if facet_count >= "+QString::number(facetBudget)+" then { printf \"WARNING: obstacle facet budget reached; refinement stopped\\n\"; break; };\n";
-    text+="  available:="+QString::number(facetBudget)+"-facet_count; used:=0; limited:=0;\n";
-    text+="  foreach edge ee do {\n   cuts:=fluid_obstacle_cuts("+crossingArguments("ee")+");\n   ee.fluid_obstacle_near:=0;\n";
+    text+="  available:="+QString::number(facetBudget)+"-facet_count; used:=0; limited:=0; skipped:=0;\n";
+    double shortestEdge = INFINITY;
+    for (const auto &obstacle : study.obstacles)
+        shortestEdge = std::min(shortestEdge, 1.8 * obstacle.halfThickness);
+    // Straight chord length from the endpoint coordinates. The engine's edge
+    // length attribute calls calc_edge(), which re-integrates every constraint
+    // energy/content on the edge; in wetted tanks that made this scan dominate
+    // a gate (about 0.9 ms per read). The chord is the linear edge length and
+    // only feeds this refinement heuristic.
+    // An edge below every length threshold cannot be selected. Avoid the
+    // physical-union crossing calculation for those already-refined edges.
+    text+="  foreach edge ee do {\n   cuts:=1;\n   ee.fluid_obstacle_near:=0;\n"
+        "   chord:=sqrt((ee.vertex[2].x-ee.vertex[1].x)^2+(ee.vertex[2].y-ee.vertex[1].y)^2+(ee.vertex[2].z-ee.vertex[1].z)^2);\n";
+    text += "   if chord > " + number(shortestEdge) + " then cuts:=fluid_obstacle_cuts(" + crossingArguments("ee") + ");\n";
     for(int k=0;k<study.obstacles.size();++k) {
         const auto h=study.obstacles[k].halfThickness;
-        text+="   if cuts == 0 and ee.length > "+number(1.8*h)+" and\n    fluid_obstacle_dist_"+QString::number(k+1)+
+        text+="   if cuts == 0 and chord > "+number(1.8*h)+" and\n    fluid_obstacle_dist_"+QString::number(k+1)+
             "((ee.vertex[1].x+ee.vertex[2].x)/2,(ee.vertex[1].y+ee.vertex[2].y)/2,(ee.vertex[1].z+ee.vertex[2].z)/2)-("+
-            number(h)+") < "+number(4*h)+"+ee.length/2 then ee.fluid_obstacle_near:=1;\n";
+            number(h)+") < "+number(4*h)+"+chord/2 then ee.fluid_obstacle_near:=1;\n";
     }
     // Each selected edge adds at most its incident facet count. Reserve that
     // growth before marking, including nonmanifold interfaces with valence >2.
     text+="   if ee.fluid_obstacle_near then {\n    if used+ee.valence <= available then used+=ee.valence\n    else { ee.fluid_obstacle_near:=0; limited:=1; };\n   };\n";
-    text+="  };\n  if limited then printf \"WARNING: obstacle facet budget limits this refinement pass\\n\";\n  nlong:=sum(edge,fluid_obstacle_near);\n  if nlong == 0 then break;\n  refine edge fluid_obstacle_edge where fluid_obstacle_edge.fluid_obstacle_near and fluid_obstacle_cuts("+crossingArguments("fluid_obstacle_edge")+")==0;\n  u;\n };\n};\n";
+    text+="  };\n  if limited then printf \"WARNING: obstacle facet budget limits this refinement pass\\n\";\n  nlong:=sum(edge,fluid_obstacle_near);\n  if nlong == 0 then break;\n";
+    // The midpoint is computed and audited before changing topology. Clear the
+    // selection before dividing: children inherit attributes and must not be
+    // revisited by this dynamic foreach pass or consume an unreserved budget.
+    text += "  oldfacets:=facet_count;\n"
+        "  foreach edge fluid_obstacle_edge where fluid_obstacle_edge.fluid_obstacle_near do {\n"
+        "   fluid_obstacle_edge.fluid_obstacle_near:=0;\n"
+        "   if fluid_obstacle_cuts(" + crossingArguments("fluid_obstacle_edge") + ")==0 then {\n"
+        "    fluid_obstacle_midpoint(fluid_obstacle_edge.id,\n"
+        "     (fluid_obstacle_edge.vertex[1].x+fluid_obstacle_edge.vertex[2].x)/2,\n"
+        "     (fluid_obstacle_edge.vertex[1].y+fluid_obstacle_edge.vertex[2].y)/2,\n"
+        "     (fluid_obstacle_edge.vertex[1].z+fluid_obstacle_edge.vertex[2].z)/2);\n"
+        "    if fluid_obstacle_mid_valid == 0 and fluid_obstacle_mid_fold == 0 then { printf \"ERROR: obstacle rounded midpoint is incompatible with active constraints; refinement refused\\n\"; abort; };\n"
+        // A divider that would fold or flatten an incident facet leaves this
+        // non-crossing edge undivided: its chord is a valid discretization of
+        // the rounded rim, and later equiangulation may replace it.
+        "    if fluid_obstacle_mid_fold then skipped+=1;\n"
+        "    if fluid_obstacle_mid_valid then {\n"
+        "    if facet_count+fluid_obstacle_edge.valence > " + QString::number(facetBudget)
+        + " then { printf \"WARNING: obstacle facet budget reached; refinement stopped\\n\"; set edge fluid_obstacle_near 0; return; };\n"
+        "    parenttail:=fluid_obstacle_edge.vertex[1].id; parenthead:=fluid_obstacle_edge.vertex[2].id;\n"
+        "    refine edge[fluid_obstacle_edge.id];\n"
+        "    midvertex:=fluid_obstacle_edge.vertex[2].id;\n"
+        "    if midvertex == parenttail or midvertex == parenthead then { printf \"ERROR: obstacle refinement did not preserve divider identity\\n\"; abort; };\n"
+        "    if fluid_obstacle_mid_changed then {\n"
+        "     vertex[midvertex].x:=fluid_obstacle_mid_x;\n"
+        "     vertex[midvertex].y:=fluid_obstacle_mid_y;\n"
+        "     vertex[midvertex].z:=fluid_obstacle_mid_z;\n"
+        "     fluid_obstacle_mid_x:=vertex[midvertex].x; fluid_obstacle_mid_y:=vertex[midvertex].y; fluid_obstacle_mid_z:=vertex[midvertex].z;\n"
+        "     fluid_obstacle_mid_audit(fluid_obstacle_edge.id);\n"
+        "     if fluid_obstacle_mid_valid == 0 then { printf \"ERROR: obstacle midpoint failed its active constraint audit\\n\"; abort; };\n"
+        "     foreach vertex[midvertex].facet fluid_obstacle_facet do {\n"
+        "      if not (fluid_obstacle_tri_area(fluid_obstacle_facet.id) > 0) then { printf \"ERROR: obstacle rounded midpoint produces a degenerate facet\\n\"; abort; };\n"
+        "     };\n"
+        "    };\n"
+        "    };\n"
+        "   };\n"
+        "  };\n  if skipped > 0 then printf \"WARNING: obstacle refinement skipped %d edges whose divider would fold a facet\\n\",skipped;\n"
+        // Fold skips do not change the mesh. Repeated equiangulation in that
+        // case perturbs relaxation even though no refinement took place.
+        "  if facet_count == oldfacets then break;\n  u;\n };\n};\n";
     text+="procedure fluid_obstacle_check() {\n local cuts,depth;\n fluid_obstacle_crossings:=0; fluid_obstacle_deepest:=0;\n foreach edge ee do {\n  cuts:=0;\n";
     for(int k=0;k<study.obstacles.size();++k)
         text+="  depth:=fluid_obstacle_depth_"+QString::number(k+1)+"("+crossingArguments("ee")+");\n  if depth > "+number(study.obstacles[k].halfThickness)+

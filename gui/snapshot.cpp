@@ -3,6 +3,7 @@
 #include <QtEndian>
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 namespace {
 
@@ -60,6 +61,8 @@ bool Snapshot::bounds(double low[3], double high[3]) const
     for (const auto &e : edges) { include(e.point[0]); include(e.point[1]); }
     for (const auto &f : facets)
         for (int i = 0; i < 3; ++i) include(f.point[i]);
+    for (const auto &f : constraintFacets)
+        for (int i = 0; i < 3; ++i) include(f.point[i]);
     return any;
 }
 
@@ -71,7 +74,8 @@ Snapshot Snapshot::decode(const QByteArray &bytes, const QJsonObject &manifest)
     };
     if (bytes.size() < kHeaderBytes) return fail("snapshot shorter than its header");
     const uchar *p = reinterpret_cast<const uchar *>(bytes.constData());
-    if (memcmp(p, "EVGEOMS2", 8) != 0) return fail("wrong snapshot magic");
+    const bool constraints=memcmp(p,"EVGEOMS3",8)==0;
+    if (!constraints && memcmp(p, "EVGEOMS2", 8) != 0) return fail("wrong snapshot magic");
 
     const quint32 headerBytes = u32(p + 8);
     result.spaceDimension = u32(p + 12);
@@ -94,7 +98,7 @@ Snapshot Snapshot::decode(const QByteArray &bytes, const QJsonObject &manifest)
     if (mHeader != headerBytes || mEdgeBytes != edgeBytes ||
         mFacetBytes != facetBytes || mEdges != edgeCount || mFacets != facetCount)
         return fail("snapshot header disagrees with its manifest");
-    if (headerBytes != kHeaderBytes || edgeBytes != kEdgeBytes || facetBytes != kFacetBytes)
+    if (headerBytes != kHeaderBytes || edgeBytes != kEdgeBytes || facetBytes != (constraints?256:kFacetBytes))
         return fail("record sizes this client cannot decode");
     if (edgeOffset != headerBytes)
         return fail("edge section must follow the header");
@@ -138,6 +142,19 @@ Snapshot Snapshot::decode(const QByteArray &bytes, const QJsonObject &manifest)
         f.backColor = qint32(u32(r + 228));
         f.flags = qint32(u32(r + 232));
         f.transformIndex = qint32(u32(r + 236));
+        if(constraints) {
+            const auto number=u64(r+240);
+            if(number>quint64(std::numeric_limits<int>::max()) || u64(r+248)!=0)
+                return fail("invalid constraint surface tag");
+            if(number) {
+                if(f.facetId || f.vertexId[0] || f.vertexId[1] || f.vertexId[2] || f.edgeId[0] || f.edgeId[1] || f.edgeId[2])
+                    return fail("constraint surface must not carry model identities");
+                for(int c=0;c<3;++c)for(int k=0;k<3;++k)
+                    if(!std::isfinite(f.point[c][k]) || !std::isfinite(f.normal[c][k]))
+                        return fail("nonfinite constraint surface coordinate");
+                f.constraintNumber=int(number)-1;result.constraintFacets.append(f);continue;
+            }
+        }
         result.facets.append(f);
     }
 

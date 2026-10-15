@@ -1078,7 +1078,22 @@ QList<ActionSpec> build()
         "publishes the snapshot and returns to the main prompt.",
         "showq show display graphics snapshot","commands.htm","showq","model_loaded","","showq");
     list.last().coverageRow="analysis.quantities";
-
+    {
+        QList<ParamSpec> parameters={countParam("enabled","Show","Show or hide the sampled constraint surfaces.","1",0,1),countParam("resolution","Resolution","Even number of grid cells per axis.","32",16,64),countParam("clip","Clip constraint","Zero for none; otherwise the constraint number plus one.","0",0,1000000),countParam("refresh","Refresh","Explicit preview refresh serial.","0",0,1000000000)};
+        QString command="{\ndefine gui_constraint_view real[10];\ndefine gui_constraint_numbers integer[16];\ngui_constraint_view[1]:={enabled};\ngui_constraint_view[2]:={resolution};\n";
+        for(int i=0;i<6;++i) {
+            parameters<<numberParam("b"+QString::number(i),"Bound "+QString::number(i+1),"Sampling bounds; all zero selects the automatic box.","0");
+            command+="gui_constraint_view["+QString::number(i+3)+"]:={b"+QString::number(i)+"};\n";
+        }
+        command+="gui_constraint_view[9]:={clip};\ngui_constraint_view[10]:={refresh};\n";
+        for(int i=0;i<16;++i) {
+            parameters<<countParam("n"+QString::number(i),"Constraint "+QString::number(i+1),"Zero for none; otherwise the constraint number plus one.","0",0,1000000);
+            command+="gui_constraint_numbers["+QString::number(i+1)+"]:={n"+QString::number(i)+"};\n";
+        }
+        command+="showq;\n}";
+        list<<make("display.constraints","Constraint surfaces…","View","Show the engine-sampled tank, vanes and other constraint surfaces.","constraints tank vanes walls obstacles surfaces transparency wireframe","commands.htm","showq","constraint_surfaces","",command,parameters);
+        list.last().coverageRow="display.constraints";
+    }
     list << make("analysis.hessian","Hessian step","Analysis",
         "Take one Newton step using the engine's energy Hessian.",
         "hessian newton second order", "commands.htm","hessian command",

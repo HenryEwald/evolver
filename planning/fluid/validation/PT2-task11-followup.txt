@@ -1,0 +1,205 @@
+GEOMETRY CORRECTION, 2026-10-14 (D-198): everything below used
+wall-attached vanes; the homework vanes meet on the tank axis. History only.
+Restart: PT2-geometry-restart.md.
+
+Latest P11 result, 2026-10-14: generated and reference cold-Bo0-first
+fill.5/Bo.3 cases both converge with valid final physical bounds. Energy
+comparison passes (.001968 relative); centroid y difference.025364 exceeds
+the fixed.01 bound, so comparison FAILS. Paired conditioning/CG and generated
+fill.3 diagnostics are running. No revised schedule or PT2 acceptance.
+See PT2-task11-handoff.md for artifacts and exact checks.
+
+Latest diagnostic update, 2026-10-14: load homotopy timed out1800s before
+a final fill.5 row. Same-checkpoint local/global equiangulation500 probes
+remain unconverged at27196/31336 facets. Local normal-motion averaging500
+remains unconverged at22858 facets, valid final physical bounds and no
+numbered warnings. Normal-motion continuation running; no production
+schedule adopted. See the current handoff for immutable artifact paths.
+
+P11 follow-up, 2026-10-14 -- IN PROGRESS; no tank physics acceptance.
+
+Original V3 FAIL and unchanged acceptance bounds remain in PT2.txt.
+User directed continuous solo implementation without subagents;
+numerical prerequisites still apply before Task12. D-194 records the fixes.
+
+Baseline: native CLI/engine build PASS; CLI smoke energy6->4.90465376266204.
+Initial focused checks: gate parser33PASS, SI compatibility57PASS.
+Exact orthogonal-union source review PASS; pinned unit/GUI builds PASS.
+Affected formula suites9,491PASS0FAIL before the subsequent singular fix.
+Final-mesh topology parser:42PASS0FAIL after the new audit.
+Fresh gates require one exact positive-facet-area audit per fill/Bond identity;
+missing, malformed, duplicate and nonpositive-area audits fail.
+
+Bounded singular refinement, native CLI, identical shallow parent edge:
+square plate, h=.02, endpoints(.99,.5,+/-.04), crossing depth.01.
+Original sqrt: divider(.99,.5,0), clearance-.02, WARNING1792 x3.
+Exact maximum(abs(normal),sqrt(normal^2+planar_distance^2)):
+divider(.99,.5,.02), clearance0, minfacetarea.0027586228448267438,
+exit0, no warnings. The scalar field value is unchanged everywhere.
+Touching endpoint follow-up(+/-.02): normal-only divider creates area0.
+Explicit rounded-rim divider(1.02,.5,0): clearance0,
+minfacetarea.00367287, exit0, no warnings. General initializer pending.
+
+Formula witnesses before final exposed-endpoint integration:
+1016 existing probes plus702 focused probes PASS in native CLI,
+maximum scalar/difference error4.44e-16 at fixed1e-12, no diagnostics.
+1000000-call distance benchmark: original.969s, optimized maximum.268s;
+identical sum180277.56377506739. This is an expression microbenchmark,
+not a complete tank solve or physics gate.
+
+Matched solver diagnostics retain the original preparation/fill settings.
+Removing symmetric_content from a generated diagnostic does not align the
+reference preparation; no production volume-content change is justified.
+CG-from-first-relaxation reaches small energy changes on saturated meshes
+with zero-area warnings; it is not accepted as physical convergence.
+Pure gradient without repeated outer u descends without zero-area warnings,
+but both bounded300s probes time out unconverged. Delayed CG is exploratory.
+
+Raw attempts/settings/receipts/probes remain untracked under
+.sdd/tank/task-11/diagnostics/. Final production rebuild, new real-window
+routes and fresh complete generated/reference/replay gates remain pending.
+No src, bridge, protocol or original fe/vanetank.fe changes.
+
+V11 resume, 2026-10-13 -- user approved continuing WITHOUT SUBAGENTS.
+The earlier subagent directive above is historical and superseded.
+V10 final GUI routes: fluid-results163 and design-interaction110 at each
+factor1/1.5/2, all PASS; binary8932228A, compact final-v10/.
+V10 completed free bubble, Bo5 and generated/reference/replay Bo0 receipts.
+Archived receipt-verified parser:92PASS17FAIL; all Bo0 comparisons/replays
+PASS; Bo5 and completed Bo0 CLI gates still FAIL on fatal WARNING1055
+(volume/quantity projection limit); Bo0.3 incomplete (intentionally
+stopped), no PT2 acceptance. The warnings must be resolved, not waived.
+Bo0 maximum relative energy difference .001770941474 (<.005); maximum
+gas centroid coordinate difference .00166321774 (<.01); replay exactly0;
+all final containment, obstacle, volume and positive-area audits PASS.
+
+Resume build pinned unit+GUI PASS, native unchanged CLI smoke PASS,
+energy6->4.90465376266204. Fifteen focused suites766PASS0FAIL before fix.
+New concrete scheduling defect: V10 fold-only pass runs u three times
+without changing facets. V11 snapshots facet count and stops before u when
+no growth occurred. Native counter probe:fold-only u3->0, actual refine
+u1->1, meshes3vertices/1facet and4vertices/2facets, invalidareas0.
+All10 updated native rim probes PASS; C++/CLI coordinates match<=1e-14.
+V11 fixtures exported14PASS with frozen unchanged acceptance bounds;
+unit binaryF9EFD96AA97915C30B31F359341C23D6062977154CA6C863353BF0C66A2A1BEC.
+Fresh8CLI gates running under .sdd/tank/task-11/v11/ with7200s limits.
+New matching real-window routes819/819PASS, exits0 no retries,
+factor1/1.5/2 actualDPR1.5/2.25/3 nativeNVIDIA; compact v11/.
+Post-correction15focused suites767PASS0FAIL; native CLI+enginebuildPASS.
+Current durable instructions
+are PT2-task11-handoff.md; do not reuse V10 as corrected-code evidence.
+
+V12 frozen after bounded projection diagnosis; V11 incomplete attempt retained.
+Bo5 documented volgrads_every on, unchanged target_tolerance1e-9:
+no numbered warnings, converged3580, E2.4833183553986329, volume residual0,
+containment-1.4655e-14, topology invalid0. Target1e-7 also warning-free and
+converged2650 with volume residual2.3222e-9, but was NOT adopted.
+Refiner skips crossing evaluations for edges below every existing length
+threshold. Native short-scan witness:3->0 calls, same3vertices/1facet/
+0selected; ten updated native rim probesPASS. Selection/geometry unchanged.
+V12 pinned unit+GUIbuildPASS; fixtureexport14PASS, all eight fresh CLI gates
+running with frozen unchanged acceptance bounds and7200s process budgets.
+Unit6F6E5FC6C6FD657E62FEC6802021D0BC34E9549393FA08C5FECAE6B939185D1E;
+GUI5792A361E6EA4059A9975E1987F591C410DF99D41647040736F5DCCEDBC181B0.
+V12 focused15suites768PASS0FAIL; matching real-window routes819/819PASS,
+exits0 no retries, factor1/1.5/2 actualDPR1.5/2.25/3 nativeNVIDIA.
+Compact checks under planning/gui/validation/pt2-task11/v12/.
+Fresh V12 Bo5 completes warning-free, converged3580, E2.4833183553986329,
+volume residual0, containment-1.4655e-14, topology invalid0.
+Sphere completes150iterations, area5.3806290780493802, volume1.1728612573401895.
+Remaining matched/replay physics gates are in progress; no PT2 acceptance.
+
+V13 freezes D-195 internal target_tolerance=min(current,1e-7) with
+volgrads_every on. V12 still emits1055 during both fill.5->.3 transitions;
+V12 partial/failed artifacts and STOPPED.txt retained. Completed fill.5
+generated E10.00369432796238 gasz.17104556754701053, reference
+E10.002307088302622 gasz.17051933911472053; final bounds/topology pass.
+Combined bounded Bo5 probe: warnings0, converged2680, E2.4839319651073146,
+volume residual2.2988447204053597e-9, containment-1.11e-14, invalidareas0.
+The final volume bound1e-7 and all other acceptance bounds stay fixed.
+New internal setting remains1000x stricter than original1e-4 default;
+documented reason D-195, no warning waiver, no production GUI/model change.
+V13 unitbuildPASS, parser44PASS, export14PASS; all8fresh gates running.
+UnitB2C63ACD930C568DC99C63EB7910DD2D977F31B1311F21A8C6FD6A229FAE3372;
+same productionGUI5792A361, existing matched V12 routes819/819 remain valid.
+
+V13 stopped on loaded fill.8->.5 WARNING1055 at internal1e-7; partials kept.
+Receipt-verified sphere/Bo5/generatedBo0/referenceBo0 CLI PASS. All Bo0
+comparisons PASS: max relative E8.872942061393623e-5, max centroid difference
+.003140925639RD. Partial zero-g replay fills.8/.5 exactly repeat energies.
+Interim parser75PASS19FAIL (incomplete remaining cases), no PT2 acceptance.
+Same-state loaded checkpoint captured142s and hash-bound; initial V/E/XYZ
+round-trip<=1e-12. Original volume transition has1055x3; micro5 target
+updates with same outer10 and100 total evolution steps have1055x0.
+Both transition meshes crossing0/invalidarea0 and cmin>=-1e-9, but volume
+residuals2.4614e-6/1.2907e-6 remain above final1e-7: unconverged diagnostics.
+Micro5 plus full relaxation probe timed out; no new schedule accepted.
+
+Resume audit,2026-10-13: newer preserved variants found beyond stale handoff.
+Area-normalized: exit0,40iterations,converged1,E10.511679040571948,
+crossings3,deepest.046844946256829778,volume residual0: FAIL crossings.
+Normal-motion: exit0,6000iterations,converged0,E10.028485448091127,
+crossings0,relative volume residual5.3706846351192948e-11: FAIL convergence.
+Both source/checkpoint hashes verified; final nonpositive facet counts0.
+Hessian variants abort with crossings and WARNING1825; not adopted.
+New tank-loaded-probe.py preserves exact commands, immutable output folders,
+hash-bound error/timeout receipts, independent final bounds and explicit
+pt2_acceptance=false. Seven Python testsPASS; native1s timeout receipt hashes
+and overwrite-refusalPASS; pinned unitbuildPASS; five affected suitesPASS.
+Fresh bounded delayed-CG probe in loaded-ramp-v13/bounded-cg600/:
+same checkpoint,100warmup+500relax steps,240s budget,completed220.427s exit0.
+Fill.5 Bo.3:E9.9588301054742576,converged0 after600steps,crossings0,
+invalid facets0,22610facets,cmin-4.2124e-11,volume residual4.830656741203756e-11,
+WARNING1792x2: FAIL convergence. Final dump preserved and hash-bound;
+corrected prompt parsing is in separate assessment.json, original receipt kept.
+Corrected runner fresh native complete-row witness PASS without PT2 acceptance.
+No production schedule change, subagents, Task12 or PT2 approval.
+
+2026-10-13 replay residual correction: Run::ok now audits zero deep obstacle
+crossings for replay as well as generated/reference. Shallow rim depth<=.02
+remains permitted by PT-6. Python audit matches physical volume/fill, area,
+iterations, identities, topology order, malformed markers and diagnostics.
+Pinned unit/GUI/native buildsPASS; unchanged smoke6->4.90465376266204.
+Five C++ suites209checksPASS;13Python testsPASS. Fresh copied V13 reparse
+83PASS19FAIL, original artifacts/summary intact; loaded family incomplete.
+Compact checks: planning/gui/validation/pt2-task11/residual-audit/checks.txt.
+Same-state continuations: adaptive1100stepsE9.9538782146674496 and
+adaptive2100stepsE9.9530550955913402, crossing0/unconverged. Fixed mesh
+converges390additionalsteps but crossing335/deepest.025264793638095639:FAIL.
+Single-step/CG-reset/equi-once branches remain unconverged, crossing0.
+Equi-once additional1000steps finishes582.123s at total3400,converged0,
+crossings0,E9.9529364674479499,31068facets, valid residuals/topology.
+Late fixed500:total3900,E9.9307708011840639,crossings0,unconverged.
+Disposable maintenance witness adds3698facets and raises E3.9percent,
+relative volume change3.3342639423571358e-4: fixed tail cannot be adopted.
+Late approximate-Hessian FAIL:1825x10,volume residual1.81685e-6,converged0.
+Adaptive remaining3900steps completes2311.248s at total6000,converged0,
+E9.9536777478080261,37936facets,crossings0,positiveareas,volume residual
+1.478957926880537e-12,cmin-9.21e-11,omin-9.85e-11,1792x10:FAIL convergence.
+One-time/periodic vertex averaging also remains unconverged with valid bounds.
+New homotopy-fill05 is running (1800s):unload toBo0,grow atBo0,restoreBo.3.
+Unloading converges170iterations; volume stage pending. No schedule adopted.
+Auditor source snapshots and fresh native complete/timeout witnessesPASS.
+Durable handoff contains paths/numbers. Production GUI hash remains5792A361.
+
+2026-10-14 resume without subagents (diagnostics/tooling only):
+PASS receipt-bound checkpoint/command/auditor/transcript hashes for completed
+reference CG rerun, paired local1000 and batch-local2000 continuations.
+FAIL convergence in every continuation. Local/batch pairs pass fixed energy
+and centroid comparisons; batch-local reaches40000 facets in both models.
+FAIL cold fill.3 path:1800.018s timeout, no final row/dump.
+FAIL short-edge cleanup:1311 in both histories; reference also1903 and exits.
+FAIL cleanup+area normalization: generated invalid geometry/1055, reference1311/1903.
+FAIL conservative deletion witness: nonpositive facets despite no numbered warnings.
+FAIL Dirichlet Hessian20:1825x20, unconverged.
+FAIL bounded mobility600 pair: generated E9.956262254564864/26710facets,
+reference E9.955990851640367/26644facets, both unconverged with zero deep
+crossings, valid final residuals/positive facets and no numbered warnings.
+PASS new --final-checkpoint receipt option: requires new nonempty dump and
+binds SHA256; refuses existing dumps before running. Fourteen Python tests,
+fresh native success, missing-dump and overwrite-refusal witnesses PASS.
+PASS hash verification of completed mobility receipts and their final dumps.
+PASS working-tree git diff --check. Existing staged task-53 fixture/transcript
+whitespace fails git diff --cached --check; unchanged in this resume.
+No C/C++/production schedule changes this resume; builds/GUI gates not rerun.
+All probes finished; no PT2 acceptance or Task12 work. Current handoff has paths.

@@ -50,8 +50,12 @@ QPair<FluidDesign, Feature> vaneProfiles()
     Sketch sketch;
     sketch.id = Authoring::newAuthorId();
     sketch.plane = SketchPlane::YZ;
-    loop(sketch, {{0, -1.2}, {1.2, -1.2}, {1.2, 0.6}, {0.85, 0.6}, {0.85, -0.6}, {0, -0.6}});
-    loop(sketch, {{0, 0.95}, {1.2, 0.95}, {1.2, 1.2}, {0, 1.2}});
+    loop(sketch, {{0, -1.2}, {1.2, -1.2}, {1.2, -0.6}, {0.15, -0.6}, {0.15, 0.95}, {1.2, 0.95}, {1.2, 1.2}, {0, 1.2}});
+    loop(sketch, {{2, 2}, {3, 2}, {3, 3}, {2, 3}});
+    design.features[0].origin = {"0.35", "0.35", "0.15"};
+    design.features[0].dims["target_volume"] = "0.325";
+    design.features[0].dims["seed_mesh"] = "box";
+    design.features[0].dims["seed_aspect"] = "2.6";
     design.sketches = {sketch};
     Feature vane;
     vane.id = Authoring::newAuthorId();
@@ -63,15 +67,24 @@ QPair<FluidDesign, Feature> vaneProfiles()
     design.features.append(vane);
     return {design, vane};
 }
-void compareHandSeed(Unit &unit, const SurfaceMesh &mesh)
+void compareHandSeed(Unit &unit, const SurfaceMesh &mesh, bool ring = false)
 {
     QDir root = QDir::current();
     while (!root.exists("fe/vanetank.fe") && root.cdUp()) { }
-    QFile reference(root.filePath("fe/vanetank.fe"));
+    QFile reference(root.filePath(ring ? "fe/vanetank-ring.fe" : "fe/vanetank.fe"));
     unit.check(reference.open(QIODevice::ReadOnly), "read actual hand reference seed");
     if (!reference.isOpen())
         return;
-    const double half = std::cbrt(0.2 * (std::acos(-1.0) * 1.2 + 4 * std::acos(-1.0) * 0.5 / 3)) / 2;
+    QMap<QString,double> parameters{{"S0",.1},{"S1",.6},{"SZ0",-.5},{"SZ1",.8}};
+    const double volume=.2*(std::acos(-1.0)*1.2+4*std::acos(-1.0)*.5/3);
+    parameters["SH"]=volume/(8*(.6*.6-.27*.27));
+    parameters["-SH"]=-parameters["SH"];
+    for (auto radius : {qMakePair(QString("SA"),.6),qMakePair(QString("SB"),.27)})
+        for (auto factor : {qMakePair(QString("SP"),std::cos(.1)+std::sin(.1)),
+                            qMakePair(QString("SM"),std::cos(.1)-std::sin(.1))}) {
+            parameters[radius.first+"*"+factor.first]=radius.second*factor.second;
+            parameters["-"+radius.first+"*"+factor.first]=-radius.second*factor.second;
+        }
     QMap<int, Vec3> vertices;
     QMap<int, QPair<int, int>> edges;
     QVector<QVector<int>> faces;
@@ -95,16 +108,15 @@ void compareHandSeed(Unit &unit, const SurfaceMesh &mesh)
             Vec3 point;
             double *components[] = {&point.x, &point.y, &point.z};
             for (int i = 0; i < 3; ++i) {
-                const QString expected = i == 2 ? "H0+Z0" : "H0";
-                valid = valid && (fields[i + 1] == expected || fields[i + 1] == "-" + expected);
-                *components[i] = (fields[i + 1].startsWith('-') ? -half : half) + (i == 2 ? 0.1 : 0);
+                valid = valid && parameters.contains(fields[i + 1]);
+                *components[i] = parameters.value(fields[i + 1], NAN);
             }
             vertices[id] = point;
         } else if (section == "edges" && fields.size() == 3) {
             edges[id] = {fields[1].toInt(), fields[2].toInt()};
-        } else if (section == "faces" && fields.size() == 4) {
+        } else if (section == "faces" && fields.size() == (ring ? 5 : 4)) {
             QVector<int> triangle;
-            for (int i = 1; i < 4; ++i) {
+            for (int i = 1; i < fields.size(); ++i) {
                 const int edge = fields[i].toInt();
                 triangle.append(edge > 0 ? edges[edge].first : edges[-edge].second);
             }
@@ -113,10 +125,21 @@ void compareHandSeed(Unit &unit, const SurfaceMesh &mesh)
             valid = false;
         }
     }
-    unit.check(valid && vertices.size() == 8 && edges.size() == 18 && faces.size() == 12,
+    unit.check(valid && vertices.size() == (ring ? 16 : 8)
+        && edges.size() == (ring ? 32 : 18) && faces.size() == (ring ? 16 : 12),
         "independently decode hand vertices, oriented edges and faces");
-    if (!valid || vertices.size() != 8 || faces.size() != 12)
-        return;
+    if (!valid || vertices.size() != (ring ? 16 : 8)) return;
+    if (ring) {
+        QVector<QVector<int>> triangles;
+        for (const auto &quad : faces) {
+            Vec3 centre{};
+            for (int v : quad) centre = centre + vertices[v] * .25;
+            const int middle=vertices.size()+1;
+            vertices[middle]=centre;
+            for (int k=0;k<4;++k) triangles.append({quad[k],quad[(k+1)%4],middle});
+        }
+        faces=triangles;
+    }
     bool coordinates = true;
     for (auto vertex = vertices.cbegin(); vertex != vertices.cend(); ++vertex)
         coordinates = coordinates && std::any_of(mesh.vertices.cbegin(), mesh.vertices.cend(), [&](const auto &candidate) {
@@ -152,7 +175,15 @@ UNIT_SUITE(fluidCubeSeed)
         "exact eight-corner twelve-triangle production seed");
     if (!errors.isEmpty())
         return;
-    compareHandSeed(u, mesh);
+    auto handDesign = seedDesign();
+    handDesign.features[0].origin = {"0.35", "0.35", "0.15"};
+    handDesign.features[0].dims["target_volume"] = "0.325";
+    handDesign.features[0].dims["seed_mesh"] = "box";
+    handDesign.features[0].dims["seed_aspect"] = "2.6";
+    const auto handSolids = bodySolids(handDesign, &errors);
+    const auto handMesh = cubeSeedMesh(handSolids[0], handDesign.features[0], handDesign, &errors);
+    u.check(errors.isEmpty(), "corrected off-axis box seed evaluates");
+    compareHandSeed(u, handMesh);
     QMap<QPair<int, int>, QPair<int, int>> edges;
     const Vec3 centre = solids[0].faces[0].surface.point;
     double volume = 0;
@@ -232,7 +263,7 @@ UNIT_SUITE(fluidCubeSeed)
     u.check(generated.errors.isEmpty() && generated.model.vertices.size() == 8
         && generated.model.edges.size() == 18 && generated.model.facets.size() == 12,
         "production generator uses explicit cube: " + generated.errors.join("; "));
-    u.check(emitDatafile(generated).contains("explicit volume-matched cube seed"), "source identifies explicit seed");
+    u.check(emitDatafile(generated).contains("explicit volume-matched cube/box/ring seed"), "source identifies explicit seed");
     // The sphere proxy lies inside R=.7, but cube corner radial radius is >.7.
     // The emitted seed must be checked instead of remeshing the smaller proxy.
     design.features[0].dims["radius"] = "0.4";
@@ -260,6 +291,54 @@ UNIT_SUITE(fluidCubeSeed)
     design.features.append(plate);
     u.check(generate(design).errors.join(" ").contains("crosses Corner plate"), "actual cube obstacle distance refuses proxy-clear corner");
 }
+UNIT_SUITE(fluidRingSeed)
+{
+    auto d=seedDesign();
+    d.features[0].origin={"0","0","0"};
+    d.features[0].dims["seed_mesh"]="ring";
+    d.features[0].dims["seed_outer"]="0.6";
+    d.features[0].rotationDegrees=QString::number(.1*180/std::acos(-1.0),'g',17);
+    QStringList errors;
+    const auto solids=bodySolids(d,&errors);
+    const auto mesh=cubeSeedMesh(solids[0],d.features[0],d,&errors);
+    u.check(errors.isEmpty() && mesh.vertices.size()==32 && mesh.triangles.size()==64,
+        "centred ring retains quad-centre fans from hand reference");
+    compareHandSeed(u,mesh,true);
+    QMap<QPair<int,int>,QPair<int,int>> edges;
+    double volume=0;
+    Vec3 moment{};
+    for (const auto &t:mesh.triangles) {
+        const auto a=mesh.vertices[t.v[0]].p,b=mesh.vertices[t.v[1]].p,c=mesh.vertices[t.v[2]].p;
+        const double v=dot(a,cross(b,c))/6;
+        volume+=v; moment=moment+(a+b+c)*(v/4);
+        for(int k=0;k<3;++k) {
+            const int a=t.v[k],b=t.v[(k+1)%3];
+            auto &edge=edges[qMakePair(std::min(a,b),std::max(a,b))];
+            ++edge.first;edge.second+=a<b?1:-1;
+        }
+    }
+    u.check(mesh.vertices.size()-edges.size()+mesh.triangles.size()==0
+        && std::all_of(edges.cbegin(),edges.cend(),[](const auto &e){return e.first==2 && e.second==0;}),
+        "ring is a closed oriented genus-one manifold");
+    u.near(volume,solids[0].volume,1e-14,"ring target volume");
+    u.near(norm(moment),0,1e-14,"ring centroid on tank axis");
+    const auto generated=generate(d);
+    u.check(generated.errors.isEmpty() && generated.model.facets.size()==64,
+        "production generator emits centred ring: "+generated.errors.join("; "));
+    auto millimetres=d;
+    millimetres.units.system="si";millimetres.units.length="mm";
+    const auto smallSolids=bodySolids(millimetres,&errors);
+    const auto small=cubeSeedMesh(smallSolids[0],millimetres.features[0],millimetres,&errors);
+    u.check(errors.isEmpty() && small.vertices.size()==mesh.vertices.size()
+        && norm(small.vertices[0].p-mesh.vertices[0].p*.001)<1e-16,
+        "ring dimensions use design length units exactly once");
+    for (const auto &ratio : {"0","1","-0.2"}) {
+        d.features[0].dims["seed_inner_ratio"]=ratio;
+        errors.clear();
+        u.check(cubeSeedMesh(solids[0],d.features[0],d,&errors).vertices.isEmpty() && !errors.isEmpty(),
+            "invalid ring ratio refused: "+QString(ratio));
+    }
+}
 UNIT_SUITE(fluidDisconnectedObstacleProfiles)
 {
     auto fixture = vaneProfiles();
@@ -268,10 +347,10 @@ UNIT_SUITE(fluidDisconnectedObstacleProfiles)
     u.check(plate && errors.isEmpty(), "disconnected closed line profiles accepted: " + errors.join("; "));
     if (!plate)
         return;
-    u.near(plateDistance(*plate, {0, 1, 0}), 0, 1e-14, "cylinder vane strip exists");
+    u.near(plateDistance(*plate, {0, 0.1, 0}), 0, 1e-14, "cylinder vane strip exists");
     u.near(plateDistance(*plate, {0, 0.2, -1}), 0, 1e-14, "lower vane exists");
-    u.near(plateDistance(*plate, {0, 0.2, 1}), 0, 1e-14, "disconnected upper cap exists");
-    u.near(plateDistance(*plate, {0, 1, 0.8}), 0.15, 1e-14, "reference strip gap retained");
+    u.near(plateDistance(*plate, {0, 0.2, 1}), 0, 1e-14, "connected upper cap exists");
+    u.near(plateDistance(*plate, {0, 1, 0.8}), 0.15, 1e-14, "vent notch outside axial strip");
     const auto study = generate(fixture.first);
     u.check(study.errors.isEmpty() && study.obstacles.size() == 4 && study.model.constraints.size() == 2,
         "production four copies retain metadata with two physical plane fields: " + study.errors.join("; "));

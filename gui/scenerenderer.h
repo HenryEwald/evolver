@@ -45,7 +45,7 @@ public:
     // Display-only Design guides (grid, axes, origin planes): unlit vertices of
     // kVertexFloats each, drawn as GL_LINES or GL_TRIANGLES. Translucent fills
     // (opacity below 1) blend without writing depth.
-    void paintGuides(const QVector<float> &vertices,unsigned mode,float opacity,const Camera &,const QMatrix4x4 &);
+    void paintGuides(const QVector<float> &vertices,unsigned mode,float opacity,const Camera &,const QMatrix4x4 &,const SectionPlane *clip=nullptr);
     void setSectionPreview(bool enabled,const SectionPlane &p) { clipping=enabled;clipPlane=p; }
     // VP6 hover: segment end points (pairs, model display space) of the hovered
     // element, taken from the published primitives. Empty clears the hover.
