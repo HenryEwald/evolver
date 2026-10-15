@@ -134,6 +134,7 @@ int main(int argc, char **argv)
         QString verifyDesignLayoutDir;
         QString verifyDesignDatafileDir;
         QString verifySketchToolsDir;
+        QString verifyFluidSweepDir;
         QString verifyDesignCommandsDir;
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
@@ -194,6 +195,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-chrome") verifyChromeDir=value;
             else if(option=="--verify-model-tree") verifyModelTreeDir=value;
             else if(option=="--verify-fluid-results") verifyFluidResultsDir=value;
+            else if(option=="--verify-fluid-sweep") verifyFluidSweepDir=value;
             else if(option=="--verify-fluid-templates") verifyFluidTemplatesDir=value;
             else if(option=="--author-fluid-templates") authorFluidTemplatesDir=value;
             else if(option=="--verify-section") verifySectionDir=value;
@@ -405,6 +407,9 @@ int main(int argc, char **argv)
         });
         if(!verifyFluidResultsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidResultsDir] {
             app.exit(verifyFluidResults(shell,*engine,verifyFluidResultsDir));
+        });
+        if(!verifyFluidSweepDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidSweepDir] {
+            app.exit(verifyFluidSweep(shell,*engine,verifyFluidSweepDir));
         });
         if(!verifySectionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifySectionDir] {
             app.exit(verifySection(shell,*engine,verifySectionDir));

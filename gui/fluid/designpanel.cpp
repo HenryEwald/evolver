@@ -533,6 +533,8 @@ bool Shell::runDesignAction(const QString &id)
         if(operation=="preview"){previewDesignStudy();return true;}
         if(operation=="apply"){previewDesignStudy(true);return true;}
         if(operation=="solve")return solveDesignStudy();
+        if(operation=="sweep"){showSweepDialog();return true;}
+        if(operation=="run_sweep")return runFluidSweep();
         if(operation=="stop"){requestStop();return true;}
         if(operation=="detach")return detachDesignStudy();
         return false;

@@ -773,6 +773,24 @@ support <code>seed_mesh=box</code> with positive <code>seed_aspect</code>, or
 <code>seed_mesh=ring</code> with <code>seed_outer</code> in design length units
 and <code>seed_inner_ratio</code> between zero and one. Target volume sets
 seed volume; feature origin and rotation set placement.</p>
+<h2 id="fluid-sweep">Fluid sweeps</h2>
+<p>Choose <strong>STUDY &gt; Sweep</strong> to configure a Liquid/Gas body,
+Fill fraction or a declared runtime parameter, From/To, a positive Step,
+starting pushes, Push Bond, iteration limit and tolerance. OK stores one
+Design Undo entry; Cancel keeps the document. Fill sets the selected body's
+target to <code>(1-fill)*containerVolume</code>, ignoring obstacle volume.
+The unpushed continuation (none) always runs before checked pushes. Pushes name
+acceleration directions; axis means the selected container's placed axis.</p>
+<p>Generate and Apply, then choose <strong>Run sweep</strong>. It requires
+matching applied provenance and records <code>fluid_sweep()</code> in History.
+Use Stop for safe cancellation. <strong>Results &gt; Sweep</strong> streams a
+table, lets you plot liquid/gas centroid x/y/z or energy, and exports all rows
+to CSV. Values use engine model length, volume and energy units, without SI
+display conversion. Each start has a marker series; the shaded min-max band is
+the observed range across starts. Crossing rows are red and show
+&ldquo;obstacle crossings: refine or reduce step&rdquo;. A stopped run keeps partial
+rows; a new run clears the old run. Iteration counts and completion do not
+certify convergence. P11 tank physics acceptance remains incomplete.</p>
 <h2 id="constraint-surfaces">Constraint surfaces</h2>
 <p>Open <strong>View &gt; Constraint surfaces...</strong> or click the
 <strong>Constraint surfaces</strong> layers button in the bottom 3D viewport

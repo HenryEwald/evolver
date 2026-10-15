@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QComboBox>
 #include <QRegularExpression>
+#include <QTabWidget>
 
 QWidget *Shell::buildFluidResults() {
     auto widget=new QWidget;auto layout=new QVBoxLayout(widget);
@@ -30,7 +31,11 @@ QWidget *Shell::buildFluidResults() {
     vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
     connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
     auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled()&&!threaded);stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":threaded?threadReason:"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
-    return widget;
+    auto tabs=new QTabWidget;tabs->setObjectName("fluidResultsTabs");
+    tabs->addTab(widget,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
+    tabs->setCurrentIndex(fluidResultsTab);
+    connect(tabs,&QTabWidget::currentChanged,this,[this](int index){fluidResultsTab=index;});
+    return tabs;
 }
 bool Shell::updateFluidReport() {
     return submitFluidResults(Actions::find("fluid.report")->commandTemplate,"report");
@@ -85,5 +90,6 @@ void Shell::finishFluidResults(const QString &outcome) {
     fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();renderDesignPanels();
 }
 void Shell::retireFluidResults() {
+    if(fluidSweepActive&&(!engine||engine->session!=fluidSweepSession||engine->stateGeneration!=fluidSweepGeneration||design.sha256Hex()!=fluidSweepHash))finishFluidSweep("model changed");
     if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignPanels();}
 }

@@ -1,0 +1,97 @@
+P14 Sweep dialog and Results - 2026-10-15
+
+Scope: Task 14, continued without subagents by user instruction (D-202).
+P11 remains INCOMPLETE and deferred; no PT2 acceptance or changed bounds.
+
+Implemented:
+- Study Sweep configuration: body, fill/runtime variable, range, baseline none,
+  acceleration pushes (including placed container axis), Bond and solve limits.
+  Full generator validation before one applyDesignEdit/Undo entry; Cancel is inert.
+- Run sweep requires matching applied provenance and a ready engine. Its visible
+  fluid_sweep() request goes through dispatch/History. Stop uses shared cancellation.
+- Complete stdout lines stream into Results > Sweep, with unique begin/end
+  markers so protocol completion cannot discard trailing pipe output.
+- Seven plot columns, marker series by start and observed min/max bands;
+  model-unit CSV of every field and crossing count. Crossing rows are red with
+  a refine/reduce-step banner. Stopped runs keep partial rows. Historical rows
+  are labelled when the design or engine model differs.
+- Engine replacement clears applied-design provenance/ghost candidates and the
+  old stdout callback, preventing equal per-process generations from matching.
+- User guide, registry, coverage inventory, regression route and D-202 updated.
+  No generator, numerical method, engine, bridge, protocol or format change.
+
+Validation:
+- Pinned Qt 6.8.3 / MinGW-w64 GCC 13.1 GUI and unit builds PASS; final
+  application build is p14-build-session-guard.txt.
+- TDM-GCC 10.3 native CLI/engine build PASS, unchanged engine/CLI hashes.
+- CTest gui-unit PASS: 129 suites, 5294 checks, zero failures (43.32 seconds).
+  P11 real-CLI physics remains opt-in and was NOT RUN.
+- Native CLI smoke PASS: energy 6 -> 4.90465376266204.
+- Final --verify-fluid-sweep base route PASS 49/49: production dialog defaults,
+  invalid-input refusal, Cancel, one Undo entry, Undo/Redo, engine purity,
+  applied/stale/replacement provenance, real streamed rows, table/plot, CSV,
+  crossing display, Stop and split/trailing stdout handling.
+- Three swept values with none/+y produce six rows. Every printed field agrees
+  exactly with an independent typed engine and fresh CLI using identical -p1
+  options. All three final energies are 0.26686624870879144 (relative
+  difference zero, bound 1e-12). Full-window Results and dialog captures saved.
+- Final feature route also PASS 49/49 at QT_SCALE_FACTOR 1.5 and 2, including
+  table/plot captures, exact typed-engine/CLI agreement and restart refusals.
+- Final affected batch PASS 7/7 routes, 869/869 checks, all exits zero,
+  no failures or retries (233 seconds). Includes fluid-sweep, fluid-results,
+  design-workspace, design-commands, design-datafile, actions and programs.
+  Design commands also pass their own factor-1.5/2 child runs. With the two
+  separate sweep DPI runs, the final route attempts pass 967/967 checks.
+  See routes.txt and dpi.txt for compact per-route results.
+- Coverage inventory audit PASS: 203/203 operational, 80/80 authoring,
+  disjoint inventories. Used preserved fm7-regressions acceptance tally;
+  no new corpus measurement is claimed, historical published provenance kept.
+- Final portable package: build-package-p14-sweep/stage/evolver-gui.exe.
+  All 187/187 payload hashes match. Staged runtime PASS 22/22, exit zero,
+  with Windows-only PATH and no EVOLVERPATH; engine exits itself with zero.
+- Final installer developer-machine ASCII-path selftest PASS 17/17 (GUI 22/22),
+  exit zero. Includes installed CLI replay at 1e-12 relative, manual lookup,
+  all 187 installed payload hashes and install/uninstall lifecycle preserving
+  user snapshots and pre-existing Start menu files. No clean-machine claim.
+- Changed coverage source paths, the sweep guide anchor and plan evidence link
+  exist; git diff --check and staged diff checks PASS.
+
+Final package SHA-256:
+  GUI c61a515f699a1027adc61e888bda8728830dc172fe2b51dc8dd5c33c3049d594
+  engine 19eac7545e7812e421815ed04995e7673b44996f6624e5ef5d56d3df65b40bf5
+  CLI daf9ae5825002d7fee299303710dee1c1849282af00750097d171dce0376d03d
+  installer 4603766a790bbdfc73cc359d59085d2d62671baac10bd5ba8aef1dcf6b3404dc
+
+Retained corrected attempts:
+- First build failed on a missing Evaluator argument and incomplete validation
+  type in the new files. Corrected without changing existing interfaces.
+- First desktop route FAIL 37/40: the command was evicted from the bounded
+  console and single-thread independent runs differed in tiny centroid digits
+  from the GUI's -p1 run. The gate now checks persistent History and matches
+  process options. Identical typed-engine/CLI rows and final 17-digit energies
+  then pass. No parser, numerical tolerance or generator change.
+- Initial package invocation treated windeployqt's optional translation warning
+  as a terminating PowerShell native error under redirection. A separate
+  PowerShell invocation completes successfully. Optional translation metadata
+  and DirectX DLL warnings do not prevent desktop OpenGL deployment.
+- Pre-final layout/restart checks remain under p14-feature-final (42/42),
+  p14-routes-final (7 routes, 865/865), p14-dpi15 and p14-dpi2 (45/45 each).
+  The final binary adds compact layout and session-replacement verification.
+
+Limits: this is UI/transport validation, not acceptance of tank equilibria.
+The fixture deliberately uses one relaxation batch and small fills near .998;
+its iteration counts do not certify convergence. Synthetic crossing display
+and split-chunk fixtures are labelled as such in the route. P11 physics,
+the full regression matrix, WSL and clean-machine validation are NOT RUN.
+No release acceptance, merge, push or publishing is claimed.
+
+Raw evidence (untracked):
+  build-21-gui/p14-build*.txt, p14-ctest*.txt, p14-coverage.txt;
+  build-21-gui/p14-feature-first/, p14-feature-first.txt (retained FAIL);
+  build-21-gui/p14-validated-routes/, p14-validated-routes.txt;
+  build-21-gui/p14-validated-dpi15/, p14-validated-dpi15.txt;
+  build-21-gui/p14-validated-dpi2/, p14-validated-dpi2.txt;
+  build-21-gui/p14-validated-package-runtime/;
+  build-21-gui/p14-validated-installer-selftest/, p14-selftest-validated.txt;
+  build-21-gui/p14-stage-validated.txt; build-native/p14-build.txt,
+  p14-smoke.txt; build-package-p14-sweep/.

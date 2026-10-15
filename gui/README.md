@@ -1472,7 +1472,23 @@ Program. It changes fill or a declared runtime parameter gradually, reports
 phase centroids, and restores saved gravity loads after each push. Push labels
 name acceleration directions. Connected coplanar obstacles with unequal
 thickness, overlapping interiors, and runtime fixed-face gravity corrections
-are refused. The Sweep dialog and plots are planned in later propellant tasks.
+are refused. Study > Sweep configures a body, fill fraction or declared runtime
+parameter, range, acceleration pushes and relaxation limits in one Design Undo
+entry. Generate and Apply that design, then Run sweep. Run requires matching
+applied provenance and sends the visible `fluid_sweep()` command through History;
+Stop requests safe cancellation. Fill sets the selected body's target to
+`(1-fill)*containerVolume`; obstacle volume is ignored. The unpushed continuation
+is always included, followed by checked pushes. Axis pushes follow the selected
+container's placed axis.
+
+Results > Sweep collects complete engine output lines as they arrive, with a
+table, seven plot columns and CSV export. Numbers retain engine model length,
+volume and energy units (not SI display conversions). Each start has a marker
+series; a shaded band shows the observed min-max range at each swept value.
+Crossing rows are red with a refine/reduce-step banner. Export retains all rows,
+including crossing counts; stopped runs retain partial rows. A new run clears
+the preceding run. The iteration count and a finished sweep do not certify
+convergence or accept the still-incomplete P11 tank physics gates.
 
 For coarse closed starts, an explicit Sphere `dims.seed_mesh` value of `cube`
 generates a cube with the body's target volume and feature rotation (D-193).

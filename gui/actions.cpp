@@ -2537,8 +2537,10 @@ QList<ActionSpec> build()
                      "fluid sketch tool", "datafile.htm", "vertices section", "", "", "", {}, false);
         list.last().coverageRow = "design.sketch";
     }
-    for(const auto &id:QStringList{"generate","preview","apply","solve","stop","detach"}) {
+    for(const auto &id:QStringList{"generate","preview","apply","solve","stop","detach","sweep","run_sweep"}) {
         list<<make("design.study_"+id,"Study "+id,"Design","Generate, validate or run the fluid study.","fluid study workflow","constrnt.htm","general constraints","","","",{},false);
+        if(id=="sweep")list.last().title="Sweep...";
+        if(id=="run_sweep")list.last().title="Run sweep";
         list.last().coverageRow="design.study";
     }
     const QStringList extraIds = {"show_fluid_setup", "show_mesh", "show_study", "show_results", "show_datafile",
@@ -2555,6 +2557,8 @@ QList<ActionSpec> build()
         list.last().coverageRow = surfaceRole ? "design.roles" : "design.workspace";
     }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
+    list.last().coverageRow="fluid.study_solve";
+    list<<make("fluid.sweep","Run fluid sweep","Scripts","Run the configured generated sweep on an applied design.","fluid sweep fill continuation","commands.htm","procedure definition","model_loaded","","fluid_sweep()");
     list.last().coverageRow="fluid.study_solve";
     list<<make("fluid.report","Update fluid report","Analysis","Explicit generated contact angle and height report.","fluid results angles","commands.htm","procedure definition","model_loaded","","fluid_report()");
     list.last().coverageRow="fluid.results";
@@ -2631,6 +2635,8 @@ QList<ActionSpec> build()
         {"design.study_solve", "STUDY", "RUN", 1, "ev-solve", true},
         {"evolve.go", "STUDY", "RUN", 2, "ev-run", false},
         {"design.study_stop", "STUDY", "RUN", 3, "ev-stop", false},
+        {"design.study_sweep", "STUDY", "SWEEP", 0, "ev-settings", false},
+        {"design.study_run_sweep", "STUDY", "SWEEP", 1, "ev-run", false},
         {"design.study_detach", "STUDY", "EXPORT", 0, "ev-detach", false},
         {"design.show_results", "RESULTS", "REPORT", 0, "ev-results", false},
         {"design.sketch_tool_select", "SKETCH", "CREATE", 0, "ev-select", false},

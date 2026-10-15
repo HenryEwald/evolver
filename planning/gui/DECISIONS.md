@@ -4167,3 +4167,29 @@ load program. D-192 obstacle/sweep models deliberately initialize runtime Bond
 parameters to zero and retain the requested load for Solve's ramp. The first
 P13 route attempt reused that ramped fixture and correctly saw zero; changing
 the witness preserves D-192 rather than removing the ramp to obtain -0.3.
+
+## D-202 - P14 sweep controls and engine-output views (2026-10-15)
+
+The user instructed continuing from P14 without subagents. P11 remains
+INCOMPLETE and deferred under D-200; no PT2 checkpoint acceptance is implied.
+Study > Sweep edits the existing SweepSettings in one Design Undo entry and
+validates with the existing generator before committing. Axis pushes use the
+selected container's placed model axis. D-192 always emits the unpushed
+continuation row before optional acceleration-labelled pushes; none is shown
+as a fixed baseline in the list. Custom stored directions are retained.
+
+Run requires a ready engine, the generated fluid_sweep procedure and matching
+design/session generation provenance. It dispatches a visible fluid_sweep()
+request through History. Unique stdout begin/end markers frame that request:
+protocol completion can precede its final pipe output. Only complete stdout
+lines within that run are parsed. Model/session changes and failed/cancelled
+requests retire collection; completed/partial rows remain until the next run.
+Results' Sweep tab shows model-unit engine values without physical-unit
+conversion. Seven plot columns share a pure grouping/range model; marker
+series identify starts and shaded bands show observed min/max, not uncertainty.
+CSV retains all fields, units and crossing counts. Crossings mark rows red.
+An iteration count or completed request does not certify convergence. There
+is no generator, solver, bridge, protocol or document format change.
+Attaching a replacement engine clears the applied-design match and pending
+ghost candidate, since equal generation numbers in two processes are unrelated;
+it also detaches the previous engine's stdout callback.

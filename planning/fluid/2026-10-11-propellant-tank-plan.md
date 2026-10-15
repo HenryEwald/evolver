@@ -1,6 +1,6 @@
 # Propellant Tanks in the Design Workspace (PT1-PT4): Design and Implementation Plan
 
-> Status: Tasks 1-10 implemented; P11 INCOMPLETE and deferred; P12 and P13 controls
+> Status: Tasks 1-10 implemented; P11 INCOMPLETE and deferred; P12-P14 controls
 > implemented by explicit user continuation (D-200/D-201). Task numbers start at 1 and are
 > independent of the R-series plans. Extract a task with
 > `scripts/sdd/task-brief.sh N planning/fluid/2026-10-11-propellant-tank-plan.md .sdd/tank`
@@ -1195,6 +1195,10 @@ ramp. Task 13 does not change that initialization or accept P11 physics.
 **Commit:** `Dimensionless units, Bond number and film-separated angles in Fluid setup`
 
 ### Task 14: [PT3] Study › Sweep dialog, Results sweep table, plot, CSV
+
+Implemented by user continuation without subagents (D-202). P11 remains
+INCOMPLETE and deferred; no PT2 acceptance is claimed. Evidence:
+[`p14-sweep/checks.txt`](../gui/validation/p14-sweep/checks.txt).
 
 Tier C.
 

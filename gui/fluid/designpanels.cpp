@@ -1,6 +1,7 @@
 #include "../shell.h"
 #include "../docktitle.h"
 #include "../theme.h"
+#include "../ribbon.h"
 #include "evaluator.h"
 #include "designscene.h"
 #include "vecmath.h"
@@ -60,6 +61,7 @@ bool Shell::showDesignPanel(const QString &name)
 
 void Shell::renderDesignPanels()
 {
+    if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock}) {
         if (!dock || !dock->isVisible())
         continue;
@@ -532,6 +534,11 @@ void Shell::buildStudyForm(QFormLayout *form)
         });
     }
     auto status=new QLabel(studyStatus);
+    auto sweep=new QPushButton("Sweep...");sweep->setObjectName("designStudySweep");form->addRow(sweep);
+    connect(sweep,&QPushButton::clicked,this,[this]{showSweepDialog();});
+    auto runSweep=new QPushButton("Run sweep");runSweep->setObjectName("designStudyRunSweep");form->addRow(runSweep);
+    runSweep->setEnabled(canRunSweep());runSweep->setToolTip("Apply the configured design before running fluid_sweep() through History. Stop requests safe cancellation.");
+    connect(runSweep,&QPushButton::clicked,this,[this]{runFluidSweep();});
     status->setWordWrap(true);
     status->setObjectName("designStudyStatus");
     form->addRow(status);

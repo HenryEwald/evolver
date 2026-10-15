@@ -1,0 +1,8 @@
+﻿fluid-sweep PASS 49/49 90s exit=0
+fluid-results PASS 206/206 53s exit=0
+design-workspace PASS 127/127 8s exit=0
+design-commands PASS 305/305 82s exit=0
+design-datafile PASS 70/70 8s exit=0
+actions PASS 70/70 4s exit=0
+programs PASS 42/42 7s exit=0
+TOTAL 7 routes, 0 FAIL, 233s, parallel 4, evidence build-21-gui/p14-validated-routes (not committed)

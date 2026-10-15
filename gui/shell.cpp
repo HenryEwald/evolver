@@ -503,8 +503,14 @@ void Shell::resetLayout()
 
 void Shell::attachEngine(Engine *controller)
 {
+    finishFluidSweep("engine replaced");
+    // Generation numbers are local to a process. An equal number in the new
+    // session cannot establish that the configured sweep's model is loaded.
+    loadedDesignHash.clear();loadedDesignGeneration=0;
+    ghostCandidatePath.clear();ghostCandidateGeneration=0;
     if(engine) {
         engine->output=nullptr;
+        engine->printed=nullptr;
         engine->status=nullptr;
         engine->exited=nullptr;
         // A replaced engine is deleted later; its callbacks capture this shell,
@@ -606,7 +612,7 @@ void Shell::attachEngine(Engine *controller)
         transcript->setUpdatesEnabled(true);
     };
     // 21ae: Command help shows the text its own request printed.
-    engine->printed=[this](const QString &text) { if(outputTap) outputTap(text); };
+    engine->printed=[this](const QString &text) { receiveSweepOutput(text);if(outputTap) outputTap(text); };
     engine->status=[this](const QString &text) {
         refreshEngineChip();
         const auto note=viewport->property("navigationNote").toString();
@@ -616,13 +622,15 @@ void Shell::attachEngine(Engine *controller)
             findChild<QLabel *>("engineLabel")->setText(text);
         if(engine->failed || engine->finished) finishVertexInspection("error");
         if(engine->failed || engine->finished) finishFluidResults("error");
+        if(engine->failed || engine->finished) finishFluidSweep("error");
         updateWorkflow();
-        if(findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
+        if(ribbon||findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         finishHistory(outcome,at);
         finishVertexInspection(outcome);
         finishFluidResults(outcome);
+        finishFluidSweep(outcome);
         // V13: a program Run learns its outcome from the same record.
         if(programPanel) programPanel->commandFinished(outcome,at);
         // A boundary snapshot arrives before the engine is ready again, so a

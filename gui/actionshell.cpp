@@ -273,6 +273,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
 {
     if(action.id.startsWith("design."))return runDesignAction(action.id);
     if(action.id=="fluid.report")return updateFluidReport();
+    if(action.id=="fluid.sweep")return runFluidSweep();
     if(action.id=="fluid.virtual_work"||action.id=="fluid.stability")return runFluidResultsAction(action.id,values.value("offset"));
     const auto status=Actions::availability(action,publishedValues(),haveEngineState());
     if(!status.usable()&&!(designMode&&action.id.startsWith("viewport."))) {

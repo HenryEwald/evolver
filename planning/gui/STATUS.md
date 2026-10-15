@@ -1,6 +1,24 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-15 (P13 Fluid setup; P11 explicitly incomplete and deferred)
+Updated: 2026-10-15 (P14 Sweep controls; P11 explicitly incomplete and deferred)
+
+**P14 Sweep controls are implemented (D-202).** Continued by user instruction
+without subagents. Study now configures Sweep with one Design Undo entry;
+Run requires matching applied provenance and uses the shared dispatcher.
+Results streams a sweep table, seven plot columns with per-start marker series
+and min-max bands, and model-unit CSV. Crossing rows are red with an actionable
+banner. Stop retains partial results, and engine replacement invalidates the
+applied-design match. Units pass 5294 checks; the final real-window sweep route
+passes 49/49 at factors 1/1.5/2, with exact independent-engine and fresh-CLI
+row and final energy agreement. Seven affected routes pass 869/869 checks;
+the additional sweep DPI runs bring final attempts to 967/967, without retries.
+The portable runtime is
+`build-package-p14-sweep/stage/evolver-gui.exe` (22/22 staged checks,
+187/187 payload hashes); the developer-machine ASCII installer test passes
+17/17 including GUI 22/22 and the installed CLI. No clean-machine claim.
+Final validation is recorded in
+[P14 checks](validation/p14-sweep/checks.txt). P11 remains INCOMPLETE and deferred;
+no PT2 acceptance or checkpoint approval is claimed. Task 15 is next.
 
 **P13 Fluid setup controls are implemented (D-201).** The user instructed
 continuing from P13 without subagents. Fluid setup now exposes SI/Dimensionless,
@@ -16,7 +34,8 @@ The portable runtime is `build-package-p13-fluid-setup/stage/evolver-gui.exe`
 selftests pass Unicode 14/14 and ASCII 17/17, each with GUI 22/22; the ASCII
 test also verifies the installed CLI. No clean-machine result is claimed.
 See [P13 checks](validation/p13-fluid-setup/checks.txt). P11 remains INCOMPLETE
-and deferred; no PT2 acceptance or checkpoint approval is claimed. Task 14 is next.
+and deferred; no PT2 acceptance or checkpoint approval is claimed. P14 continuation
+is recorded above.
 
 **P11 is INCOMPLETE and deferred; P12 controls are implemented (D-200).** The user
 explicitly instructed starting P12 and returning to P11 later, without
@@ -209,7 +228,8 @@ checks completed rows even when later rows are missing. [PT2 evidence](../fluid/
 and the [P11 handoff](../fluid/validation/PT2-task11-handoff.md) preserve the
 numbers and next diagnostic work. No PT2 physics acceptance or checkpoint
 approval is claimed. Tasks 12 and 13 controls are implemented under D-200/D-201;
-Task 14 (Sweep dialog and Results table/plot/CSV) is next. On 2026-10-13 the user approved
+Task 14 (Sweep dialog and Results table/plot/CSV) is implemented under D-202;
+Task 15 (Propellant tank template and guide) is next. On 2026-10-13 the user approved
 continuing P11 without subagents after reviewing its state. The fixed PT2
 physics gates remain incomplete; the user's 2026-10-14 instruction defers them
 while P12 proceeds. The plan's PT2 checkpoint remains open.

@@ -7,6 +7,7 @@
 #include "fluid/datafilescene.h"
 #include "fluid/generator.h"
 #include "fluid/results.h"
+#include "fluid/sweep.h"
 #include <QUndoStack>
 #include <QDateTime>
 #include <QHash>
@@ -225,6 +226,18 @@ public:
     bool detachDesignStudy();
     void refreshDesignGhosts();
     QWidget *buildFluidResults();
+    void showSweepDialog();
+    bool canRunSweep() const;
+    bool runFluidSweep();
+    QWidget *buildSweepPanel();
+    void receiveSweepOutput(const QString &);
+    void finishFluidSweep(const QString &);
+    bool exportFluidSweep(const QString &);
+    QVector<Fluid::SweepRow> fluidSweepRows;
+    QString fluidSweepBuffer,fluidSweepToken,fluidSweepStatus,fluidSweepSession,fluidSweepHash;
+    quint64 fluidSweepGeneration=0;
+    bool fluidSweepActive=false,fluidSweepStarted=false;
+    int fluidSweepColumn=0,fluidResultsTab=0;
     bool updateFluidReport();
     bool runFluidResultsAction(const QString &,const QString &offset={});
     bool submitFluidResults(const QString &command,const QString &operation);
@@ -967,4 +980,5 @@ int verifyDesignLayout(Shell &,Engine &,const QString &);
 int verifyDesignStart(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
+int verifyFluidSweep(Shell &,Engine &,const QString &);
 int verifyDesignDatafile(Shell &, Engine &, const QString &);
