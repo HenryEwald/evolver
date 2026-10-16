@@ -1,0 +1,88 @@
+D-203 constraint display repair -- 2026-10-15
+
+Scope
+  Explicit display-only boxes in fe/vanetank-zero-thickness.fe describe both
+  finite vane planes as axial-strip, bottom-cap and top-cap patches. Solver
+  equations, memberships, seed, physics schedules and tolerances are unchanged.
+  Use tank guard 1 as the displayed tank, not its duplicate tankout 0 clipped
+  by guard 1. Honor authored selection/clipping before preview is enabled.
+  Reload synchronizes Show from complete geometry, including while finishing
+  a command. Constraint fills omit model polygon offset; Design keeps it.
+  Retry oversized previews at lower even resolution; retain no partial walls
+  if either the triangle budget or the transport ceiling cannot fit them.
+
+PASS native CLI/engine build: build-native, TDM-GCC 10.3, parallel 2.
+PASS GUI build: build-constraint-gui, Qt 6.8.3 / MinGW-w64 GCC 13.1, Release.
+PASS units: 129 suites, 5294 passed, 0 failed; CTest gui-unit passes (89.00s).
+PASS protocol CTest: build-constraint-protocol, 2/2 (codec and adversarial).
+PASS explicit test_protocol.py: 22 tests.
+PASS real-engine test_real_engine.py: 55 PASS groups, including both finite
+  vane planes, all three regions, patch cache invalidation/error recovery,
+  complete resolution fallback and transport rollback retaining 33792 model
+  facets while omitting the entire incomplete wall layer.
+PASS CLI smoke: energy 6 -> 4.90465376266204, unchanged output/CLI target.
+PASS independent before/after native CLI g 10 replay, exact energy, body
+  volume/target, counts and every vertex coordinate:
+  energy 6.659748945069853; volume 1.1728613687500804;
+  target 1.1728612573401891; V/E/F 342/416/64.
+  Baseline source is preserved under build-gui/constraint-repair/.
+PASS independent tank area: sampled 16.177510645893133 versus analytic
+  16.211705071960555, within fixed 0.5% DISPLAY tolerance at resolution 32.
+  The self-clipped duplicate produced only 7.6995045988046025.
+  Vane areas (bottom / strip / top):
+    x-plane: 0.7750429100698165 / 0.4650000000000001 / 0.1425327909686082
+    y-plane: 0.7750004208118858 / 0.4650000000000001 / 0.14253096848246702
+PASS final real-window constraint-surfaces: 53/53, exit 0, native Windows / GPU,
+  off-desktop. All 24 dome probes filled, both vanes independently visible,
+  no truncation (8372 default triangles), finite patch interiors, unchanged
+  energy/topology, reload controls, picking exclusion and fresh CLI comparison
+  at the existing 1e-12 relative energy tolerance. Captures inspected visually.
+PASS four final affected routes: geometry 28, selection 84, display 74,
+  section 48; total 234/234, no retries. See final-regressions.txt.
+PASS earlier engine-change regression batch: six routes, 294/294, no retries,
+  including tank-reference 31 and geometry-calls 29. See regressions.txt.
+PASS JSON schema parse and git diff --check.
+
+PASS final package build: build-package-constraint-final, 188 payload files.
+PASS developer-machine ASCII/spaces installer self-test: 17/17 including the
+  installed CLI; installed GUI package checks 22/22; 188/188 payload hashes
+  match. No clean-machine claim. Intermediate builds are superseded.
+  installer SHA-256:
+    8a401f779e203745d78d45aa456f3491add9d77fc1ecb25c8536d0a70865fb41
+  GUI SHA-256:
+    65e5351b03ff98a900bee8b6aca9cc62a70a4f664783f2c3c6f6940a3ecac9df
+  engine SHA-256:
+    40df229f45637ee01ddb5d3021bfa38993aa1cd88e51447bbf852e76d015939a
+  CLI SHA-256:
+    daf9ae5825002d7fee299303710dee1c1849282af00750097d171dce0376d03d
+  Ready portable runtime: build-package-constraint-final/stage/evolver-gui.exe
+  Package build/manifest/selftest logs remain under that untracked directory.
+
+Raw evidence (untracked):
+  build-gui/constraint-repair/ (protocol, units, numerical replay, build logs)
+  build-constraint-gui/repair-final/constraint-surfaces/ (final real-window gate)
+  build-constraint-gui/repair-final-regressions/ (four final affected routes)
+  build-constraint-gui/repair-regressions/ (earlier six-route engine batch)
+
+Retained failed attempts
+  Old build-gui and build-protocol caches name the former checkout directory
+  C:/Users/Henry/Documents/evolver and failed before compilation/testing.
+  Fresh caches were configured; no build-system change was made for them.
+  Two initial overlapping real windows each failed 47/51: a stale checked
+  Show state prevented sampling after reload. Both summaries are retained.
+  The next attempt failed 50/52: the verifier observed the control before
+  queued ready refreshes and Fit turned a vane edge-on. The gate now requires
+  three quiet event-loop turns and fits before requesting the oblique view.
+  Inspected captures also revealed duplicate-equation self-clipping; analytic
+  tank area and 24 interior pixel probes now guard it independently.
+  One subsequent route was deliberately interrupted after 34 passing checks
+  to switch to the corrected source selection and reordered focused checks;
+  its exit -1 is retained in interrupted-window.txt, not counted as passing.
+  Initial oversized transport-test fixtures had incorrect mesh-size assumptions;
+  the final fixture compares against its independent actual model snapshot.
+  The first packaging invocation stopped on a redirected native warning;
+  subsequent standalone PowerShell staging succeeds with those nonfatal Qt
+  deployment warnings retained. Intermediate packages are not the final build.
+
+No physics/convergence acceptance, generator implementation, clean-machine
+claim, commit or publication is made by this display repair.

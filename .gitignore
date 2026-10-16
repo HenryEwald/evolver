@@ -6,3 +6,6 @@ bin/*
 /build-*/
 /compile_commands.json
 /cmake_install.cmake
+
+# Source scans for reference/ notes are never committed
+/reference/**/*.pdf

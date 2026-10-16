@@ -279,6 +279,9 @@ static void geom_constraint_triangle(double point[3][3],double normal[3],int num
 static void geom_constraint_surfaces(void)
 {
   unsigned long t;
+  size_t model_bytes=geom_facets.size;
+  unsigned long model_facets=geom_snap.facets;
+  if(geom_snap.flags&GEOM_F_TRUNCATED)return;
   for(t=0;t<convis.count;t++) {
     struct convis_triangle *triangle=&convis.triangles[t];
     double polygon[MAXCLIPS+6][3],next[MAXCLIPS+6][3],point[3][3];
@@ -302,6 +305,13 @@ static void geom_constraint_surfaces(void)
       geom_constraint_triangle(point,triangle->normal,triangle->number);
     }
     if(geom_snap.flags&GEOM_F_TRUNCATED)break;
+  }
+  /* The transport ceiling includes model geometry. Keep that model, but
+     discard the whole wall layer if it cannot fit; never publish half a
+     tank or silently lose the vanes at the end of the capture. */
+  if(geom_snap.flags&GEOM_F_TRUNCATED) {
+    geom_facets.size=model_bytes;geom_snap.facets=model_facets;
+    geom_snap.constraint_facets=0;
   }
 }
 

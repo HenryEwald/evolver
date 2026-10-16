@@ -675,6 +675,27 @@ actual expression roots and locally subdivides mixed tetrahedra at nonlinear
 junctions (maximum depth nine), within the same triangle budget. No field,
 record layout or numerical mesh changes.
 
+D-203 adds optional `selection` (up to sixteen decimal-string constraint
+numbers) and `clip` (decimal-string number plus one, or zero) to
+`constraint_preview` when the interpreter configuration arrays exist.
+`resolution` is then also available with preview disabled. This lets the
+panel honor a datafile's authored initial selection and clipping. With
+preview enabled it reports the effective resolution: oversized captures
+retry at successively smaller even grids down to 16, within the same 32768
+triangle budget. If 16 cannot fit, `truncated` is true and no partial preview
+triangles are published; numerical model geometry remains available.
+
+Optional ordinary interpreter array `gui_constraint_patches real[16][7]`
+defines finite display domains. Each nonzero row holds a declared constraint
+number plus one and xmin/xmax/ymin/ymax/zmin/zmax. Bounds are finite and
+nondecreasing; equal bounds permit a zero-thickness plane. Matching rows
+form a union of boxes (author disjoint interiors to avoid overdraw), applied
+before the one-sided guard and engine clip planes. A constraint with no
+matching row retains its whole sampled zero set. Patch values participate
+in cache invalidation. They are explicit authored display geometry, never
+inferred from numerical memberships or evaluated in the GUI. State queries
+do not sample or evaluate these domains. No new encoding or record layout.
+
 ### Camera contract, frozen in phase 09
 
 `graphgen()` deliberately stops before the interactive camera: every device

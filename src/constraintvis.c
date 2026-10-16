@@ -7,6 +7,7 @@ struct convis_snapshot convis;
 static REAL *sample_grid;
 static unsigned long long sampled_hash;
 static int sampled;
+static REAL *patches;
 
 static struct array *convis_array(char *name,int type,int count)
 {
@@ -18,6 +19,17 @@ static struct array *convis_array(char *name,int type,int count)
   if(g->attr.arrayptr->datatype!=type || g->attr.arrayptr->datacount!=count)
     return NULL;
   return g->attr.arrayptr;
+}
+int convis_config(int *selected,int *clip,int *resolution)
+{
+  struct array *config=convis_array("gui_constraint_view",REAL_TYPE,10);
+  struct array *numbers=convis_array("gui_constraint_numbers",INTEGER_TYPE,CONVIS_MAX_SURFACES);
+  REAL *settings;
+  if(!config || !numbers)return 0;
+  settings=(REAL *)((char *)config+config->datastart);
+  if(!(settings[1]>=16 && settings[1]<=64 && settings[8]>=0 && settings[8]<=web.maxcon))return 0;
+  memcpy(selected,(char *)numbers+numbers->datastart,CONVIS_MAX_SURFACES*sizeof(int));
+  *clip=(int)settings[8];*resolution=(int)settings[1];return 1;
 }
 int convis_supported(void)
 {
@@ -37,6 +49,7 @@ void convis_reset(void)
 {
   free(sample_grid);sample_grid=NULL;
   free(convis.triangles);memset(&convis,0,sizeof(convis));sampled=0;
+  patches=NULL;
 }
 void convis_error_cleanup(void)
 { if(sample_grid || !convis.complete)convis_reset(); }
@@ -62,15 +75,15 @@ static void convis_emit(double p[3][3],int number)
   double a[3],b[3],normal[3],length;
   struct convis_triangle *t;
   int i,k;
-  if(convis.count>=CONVIS_MAX_TRIANGLES) {convis.truncated=1;return;}
   for(k=0;k<3;k++) {a[k]=p[1][k]-p[0][k];b[k]=p[2][k]-p[0][k];}
   normal[0]=a[1]*b[2]-a[2]*b[1];normal[1]=a[2]*b[0]-a[0]*b[2];normal[2]=a[0]*b[1]-a[1]*b[0];
   length=sqrt(normal[0]*normal[0]+normal[1]*normal[1]+normal[2]*normal[2]);
   if(!(length>0) || !convis_finite(length)) return;
+  if(convis.count>=CONVIS_MAX_TRIANGLES) {convis.truncated=1;return;}
   t=&convis.triangles[convis.count++];t->number=number;
   for(k=0;k<3;k++) {t->normal[k]=normal[k]/length;for(i=0;i<3;i++)t->point[i][k]=p[i][k];}
 }
-static void convis_clip_emit(double p[3][3],int number)
+static void convis_guard_emit(double p[3][3],int number)
 {
   double polygon[6][3],triangle[3][3],value[3];
   int i,j,k,count=0;
@@ -97,6 +110,40 @@ static void convis_clip_emit(double p[3][3],int number)
     for(k=0;k<3;k++){triangle[0][k]=polygon[0][k];triangle[1][k]=polygon[i][k];triangle[2][k]=polygon[i+1][k];}
     convis_emit(triangle,number);
   }
+}
+static void convis_clip_emit(double p[3][3],int number)
+{
+  int row,matched=0;
+  /* Explicit datafile patches describe finite walls, not solver constraint
+     memberships (which can describe the complementary fluid openings). */
+  if(patches)for(row=0;row<CONVIS_MAX_SURFACES;row++) {
+    REAL *box=patches+7*row;
+    double polygon[32][3],next[32][3],triangle[3][3];
+    int count=3,axis,end,i,j,k,out;
+    if(box[0]!=(REAL)(number+1))continue;
+    matched=1;
+    for(i=0;i<3;i++)for(k=0;k<3;k++)polygon[i][k]=p[i][k];
+    for(axis=0;axis<3 && count;axis++)for(end=0;end<2 && count;end++) {
+      double bound=(double)box[1+2*axis+end];out=0;
+      for(i=0;i<count;i++) {
+        double a,b;j=(i+1)%count;
+        a=end?bound-polygon[i][axis]:polygon[i][axis]-bound;
+        b=end?bound-polygon[j][axis]:polygon[j][axis]-bound;
+        if(a>=0){for(k=0;k<3;k++)next[out][k]=polygon[i][k];out++;}
+        if((a<0)!=(b<0)) {
+          double t=a/(a-b);
+          for(k=0;k<3;k++)next[out][k]=polygon[i][k]+t*(polygon[j][k]-polygon[i][k]);
+          out++;
+        }
+      }
+      count=out;memcpy(polygon,next,count*sizeof(polygon[0]));
+    }
+    for(i=1;i+1<count;i++) {
+      for(k=0;k<3;k++){triangle[0][k]=polygon[0][k];triangle[1][k]=polygon[i][k];triangle[2][k]=polygon[i+1][k];}
+      convis_guard_emit(triangle,number);
+    }
+  }
+  if(!matched)convis_guard_emit(p,number);
 }
 static void convis_interpolate(double out[3],double a[3],double b[3],double fa,double fb,int number)
 {
@@ -212,6 +259,7 @@ int convis_prepare(void)
 {
   struct array *config=convis_array("gui_constraint_view",REAL_TYPE,10);
   struct array *numbers=convis_array("gui_constraint_numbers",INTEGER_TYPE,CONVIS_MAX_SURFACES);
+  struct array *patch_array=convis_array("gui_constraint_patches",REAL_TYPE,7*CONVIS_MAX_SURFACES);
   REAL *settings;
   int *selected;
   int n,size,i,j,k,s,c,cell,t,v,axis;
@@ -234,6 +282,7 @@ int convis_prepare(void)
   }
   hash=convis_hash_bytes(hash,settings,10*sizeof(REAL));
   hash=convis_hash_bytes(hash,selected,CONVIS_MAX_SURFACES*sizeof(int));
+  if(patch_array)hash=convis_hash_bytes(hash,(char *)patch_array+patch_array->datastart,7*CONVIS_MAX_SURFACES*sizeof(REAL));
   /* Scalar header parameters affect formulas; mesh motion does not. Cache
      the sampling box as well so evolution never triggers repeated sampling. */
   for(i=0;i<web.global_count;i++) {
@@ -243,6 +292,23 @@ int convis_prepare(void)
   }
   if(sampled && sampled_hash==hash && convis.complete) {convis.enabled=1;return 1;}
   convis_reset();convis.builds=builds+1;convis.resolution=n;
+  if(patch_array) {
+    if(patch_array->dim!=2 || patch_array->sizes[0]!=CONVIS_MAX_SURFACES || patch_array->sizes[1]!=7) {
+      kb_error(3505,"Constraint preview patches must be real[16][7].\n",RECOVERABLE);return 0;
+    }
+    patches=(REAL *)((char *)patch_array+patch_array->datastart);
+    for(i=0;i<CONVIS_MAX_SURFACES;i++)if(patches[7*i]!=0) {
+      REAL tag=patches[7*i];
+      if(!convis_finite((double)tag) || tag<1 || tag>web.maxcon || tag!=(int)tag ||
+          !(get_constraint((int)tag-1)->attr&IN_USE)) {
+        kb_error(3505,"Constraint preview patches need declared constraint numbers plus one.\n",RECOVERABLE);return 0;
+      }
+      for(k=0;k<3;k++)if(!convis_finite((double)patches[7*i+1+2*k]) ||
+          !convis_finite((double)patches[7*i+2+2*k]) || patches[7*i+1+2*k]>patches[7*i+2+2*k]) {
+        kb_error(3505,"Constraint preview patch bounds must be finite and nondecreasing.\n",RECOVERABLE);return 0;
+      }
+    }
+  }
   if(!convis_finite((double)settings[8]) || settings[8]<0 || settings[8]>web.maxcon) {
     kb_error(3501,"Constraint preview clipping needs an existing one-sided constraint or zero for none.\n",RECOVERABLE);return 0;
   }
@@ -266,6 +332,9 @@ int convis_prepare(void)
   sample_grid=(REAL *)malloc(points*sizeof(REAL));
   convis.triangles=(struct convis_triangle *)malloc(CONVIS_MAX_TRIANGLES*sizeof(struct convis_triangle));
   if(!sample_grid || !convis.triangles){convis_reset();kb_error(3503,"Cannot allocate constraint preview buffers.\n",RECOVERABLE);return 0;}
+resample:
+  size=n+1;convis.resolution=n;
+  convis.count=convis.dropped=0;convis.truncated=0;
   for(s=0;s<CONVIS_MAX_SURFACES;s++) {
     struct constraint *constraint;
     int junctions;
@@ -307,6 +376,10 @@ int convis_prepare(void)
     }
     if(convis.truncated)break;
   }
+  /* Retry the entire preview instead of presenting a spatially chopped
+     surface and starving every constraint later in the selection. */
+  if(convis.truncated && n>16){n=(n/4)*2;if(n<16)n=16;goto resample;}
+  if(convis.truncated)convis.count=0;
   free(sample_grid);sample_grid=NULL;
   convis.complete=convis.enabled=sampled=1;sampled_hash=hash;return 1;
 }

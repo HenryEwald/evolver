@@ -1,5 +1,19 @@
 # Integrated GUI implementation status
 
+Constraint display repair (2026-10-15, D-203): the zero-thickness hand
+reference now supplies explicit finite vane patches and selects the tank
+guard itself, avoiding noisy clipping against its duplicate tankout surface.
+The GUI honors file selection/clipping, synchronizes Show on reload, and
+draws complete previews within the existing budgets. The native window gate
+passes 53/53, including 24 dome-fill probes and each vane independently;
+four final affected routes pass 234/234. Units pass 5294 checks, real-engine
+integration 55 groups, protocol CTest 2/2 and CLI smoke. Before/after CLI
+energy, volume/target, topology and all coordinates after g 10 are identical.
+The portable build is `build-package-constraint-final/stage/evolver-gui.exe`;
+compact evidence is in [repair checks](validation/constraint-display-repair/checks.txt).
+This display repair does not advance the pending zero-thickness ring physics
+work or Task 15.
+
 Updated: 2026-10-15 (P14 Sweep controls; P11 explicitly incomplete and deferred)
 
 **P14 Sweep controls are implemented (D-202).** Continued by user instruction

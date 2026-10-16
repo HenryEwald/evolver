@@ -26,7 +26,7 @@ namespace {
 QColor color(int number)
 {
     const QColor colors[]={QColor("#54b7ed"),QColor("#f5a65b"),QColor("#c9a2ff"),QColor("#74d7b0"),QColor("#f38aab")};
-    return colors[(number>0?number-1:0)%5];
+    return number==0?QColor("#c9a2ff"):colors[(number-1)%5];
 }
 class ConstraintView : public QGroupBox {
 public:
@@ -101,13 +101,18 @@ public:
         for(const auto &v:catalog){const auto c=v.toObject();key+="/"+c.value("number").toString()+"/"+c.value("name").toString();}
         if(catalogKey!=key) {
             QSignalBlocker blocked(list),blockedClip(clip);list->clear();clip->clear();clip->addItem("None",0);
+            const bool configured=preview.contains("selection");
+            const auto selection=preview.value("selection").toArray();
             for(const auto &v:catalog) {
                 const auto c=v.toObject();const int number=c.value("number").toString().toInt();
                 const QString text=QString("Constraint %1%2 (%3)").arg(number).arg(c.value("name").toString().isEmpty()?"":" — "+c.value("name").toString()).arg(c.value("sense").toString());
-                auto item=new QListWidgetItem(text,list);item->setData(Qt::UserRole,number);item->setForeground(color(number));item->setCheckState(list->count()<=16?Qt::Checked:Qt::Unchecked);
+                auto item=new QListWidgetItem(text,list);item->setData(Qt::UserRole,number);item->setForeground(color(number));
+                item->setCheckState((configured?selection.contains(QString::number(number)):list->count()<=16)?Qt::Checked:Qt::Unchecked);
                 if(c.value("sense").toString()!="equality")clip->addItem("Constraint "+QString::number(number),number+1);
             }
-            if(clip->count()>1)clip->setCurrentIndex(1);
+            if(configured)clip->setCurrentIndex(qMax(0,clip->findData(preview.value("clip").toString().toInt())));
+            else if(clip->count()>1)clip->setCurrentIndex(1);
+            if(configured)resolution->setValue(preview.value("resolution").toString().toInt());
             list->setMaximumHeight(qBound(60,24*list->count()+8,150));
             catalogKey=key;
             QVariantList visible;for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked)visible<<list->item(i)->data(Qt::UserRole);
@@ -116,7 +121,10 @@ public:
         const bool supported=shell.engine->stateValues.value("capabilities").toObject().value("constraint_surfaces").toBool();
         const bool ready=supported&&shell.engine->ready&&!shell.engine->failed&&!catalog.isEmpty();
         enabled->setEnabled(ready);
-        if(shell.engine->haveGeometry&&shell.engine->ready){QSignalBlocker block(enabled);enabled->setChecked(preview.value("enabled").toBool());}
+        // A complete geometry transaction is authoritative even while the
+        // load command is finishing. Do not retain the previous model's
+        // checked state until a later queued ready refresh.
+        if(shell.engine->haveGeometry){QSignalBlocker block(enabled);enabled->setChecked(preview.value("enabled").toBool());}
         refresh->setEnabled(ready&&enabled->isChecked());
         shell.viewport->setProperty("constraintBounds",preview.value("bounds").toArray().toVariantList());
         if(!supported)note->setText(shell.engine->stateValues.value("capabilities").toObject().value("constraint_surfaces_reason").toString());
@@ -124,7 +132,8 @@ public:
         else if(preview.value("enabled").toBool()) {
             note->setText(QString("%1 display triangles · %2 cells per axis. %3Refresh after editing constraint formulas. These are approximate display surfaces.")
                 .arg(preview.value("triangle_count").toString()).arg(preview.value("resolution").toString())
-                .arg(preview.value("truncated").toBool()?"Preview truncated; reduce resolution. ":""));
+                .arg(preview.value("truncated").toBool()?"Preview exceeds display limits; lower resolution or select fewer constraints. ":
+                     preview.value("resolution").toString().toInt()<resolution->value()?"Resolution reduced to fit complete surfaces. ":""));
         }else note->setText("Select constraints and turn on Show. Scalar parameter changes refresh the preview; mesh motion uses the cached surfaces.");
     }
 };
@@ -155,7 +164,7 @@ void paintConstraintView(Viewport &viewport,SceneRenderer &renderer,const Snapsh
         }
         if(wire)for(int c=0;c<3;++c)for(int v:{c,(c+1)%3})lines<<float(f.point[v][0])<<float(f.point[v][1])<<float(f.point[v][2])<<0.f<<0.f<<0.f<<float(rgb.redF())<<float(rgb.greenF())<<float(rgb.blueF())<<0.f;
     }
-    if(!scene.triangles.isEmpty())renderer.paintDesign(scene,camera,projection,clip);
+    if(!scene.triangles.isEmpty())renderer.paintDesign(scene,camera,projection,clip,false);
     if(viewport.property("constraintBox").toBool()) {
         double low[3],high[3];const auto bounds=viewport.property("constraintBounds").toList();
         if(bounds.size()==6)for(int k=0;k<3;++k){low[k]=bounds[k*2].toDouble();high[k]=bounds[k*2+1].toDouble();}

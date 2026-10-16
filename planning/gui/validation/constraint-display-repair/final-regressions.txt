@@ -1,0 +1,5 @@
+﻿geometry PASS 28/28 5s exit=0
+selection PASS 84/84 11s exit=0
+display PASS 74/74 13s exit=0
+section PASS 48/48 17s exit=0
+TOTAL 4 routes, 0 FAIL, 28s, parallel 2, evidence build-constraint-gui/repair-final-regressions (not committed)

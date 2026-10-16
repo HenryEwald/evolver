@@ -1890,6 +1890,18 @@ static void geometry_manifest(cJSON *p)
     }
     for(;i<web.maxcon;i++)if(get_constraint(i)->attr&IN_USE)break;
     cJSON_AddBoolToObject(preview,"catalog_truncated",i<web.maxcon);
+    {
+      int selected[CONVIS_MAX_SURFACES],clip,resolution;
+      if(convis_config(selected,&clip,&resolution)) {
+        cJSON *selection=cJSON_AddArrayToObject(preview,"selection");
+        for(i=0;i<CONVIS_MAX_SURFACES;i++)if(selected[i]>0) {
+          char text[32];snprintf(text,sizeof(text),"%d",selected[i]-1);
+          cJSON_AddItemToArray(selection,cJSON_CreateString(text));
+        }
+        add_count(preview,"clip",clip);
+        if(!geom_snap.constraint_preview)add_count(preview,"resolution",resolution);
+      }
+    }
     if(geom_snap.constraint_preview) {
       cJSON *bounds=cJSON_AddArrayToObject(preview,"bounds");
       add_count(preview,"resolution",convis.resolution);

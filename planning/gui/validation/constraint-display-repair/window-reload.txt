@@ -1,0 +1,4 @@
+﻿constraint-surfaces FAIL 50/52 163s exit=1 exit 1
+    FAIL reload clears the old Show state before the next user gesture
+    FAIL zero-thickness vane plane 7 independently changes real framebuffer pixels
+TOTAL 1 routes, 1 FAIL, 163s, parallel 1, evidence build-constraint-gui/repair-reload (not committed)

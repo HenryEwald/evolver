@@ -806,8 +806,18 @@ sampling box and contact highlighting to inspect the model. Section controls
 can cut the display. After selecting new constraints or changing formulas,
 click <strong>Refresh surfaces</strong>. Scalar parameter changes refresh
 samples automatically; mesh motion uses cached samples. Manual bounds can
-include walls beyond the automatic sampling box. Lower resolution if the
-preview reports truncation.</p>
+include walls beyond the automatic sampling box. Oversized previews reduce
+resolution automatically to retain complete surfaces. If even the minimum
+resolution exceeds the limit, select fewer constraints and Refresh; partial
+walls are not drawn.</p>
+<p>For <code>vanetank-zero-thickness.fe</code>, Show starts with one tank
+surface and both finite vane planes, including their axial strips and dome
+caps. The auxiliary quadrant and opening constraints start unchecked.
+Their full zero sets are not the physical vanes. The file supplies explicit
+display patches; the purple tank outline remains visible with preview off.
+These patches add no numerical mesh elements. The tank guard itself is
+drawn, avoiding holes caused by clipping its duplicate against the same
+equation. Show resets to the new model's preview state on reload.</p>
 <p>Constraint surfaces are approximate, cannot be selected as mesh elements,
 and do not change numerical evolution. Preview supports 3D without periodic
 or symmetry copies, nonidentity view transforms or slice view, with at most

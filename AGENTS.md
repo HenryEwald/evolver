@@ -21,6 +21,14 @@ web application.
   per-card evidence, session cards, `STATUS-history.md` and the completed
   `*_PROMPTS.md` files were pruned in the repository cleanup; recover them from
   git history (for example `git show 257c2a93:<path>`).
+- For capillary-fluid modeling, the fluid modeler, physics gates, or debugging
+  a fluids `.fe` file, consult `reference/collicott-guide/` (start with its
+  `README.md`). It condenses Collicott's *A Practical Guide to Surface Evolver
+  for Problems in Fluid Mechanics and Space Flight* (2026) into topic notes:
+  wetting and gap integrals, volume and gravity methods, stability, critical
+  wetting, tanks and PMDs, and a list of candidate gates. The book's own `.fe`
+  files are not in `fe/`, so rebuild and run any listing before you rely on
+  it. Never commit the source PDF.
 - Keep changes focused and follow the surrounding legacy style. Avoid sweeping
   formatting, compiler modernization, or parser regeneration in unrelated tasks.
 - Search specific source files and HTML manual pages with `rg`. Generated parser

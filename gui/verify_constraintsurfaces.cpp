@@ -36,7 +36,9 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     QTextStream log(&checks);bool passed=true;
     auto check=[&](bool ok,const QString &name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';log.flush();passed&=ok;};
     auto save=[&](const QString &name,const QByteArray &bytes){QFile f(out.filePath(name));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
-    auto settle=[&]{QElapsedTimer t;t.start();do{QTest::qWait(20);if(engine.failed||engine.finished)return false;}while((!engine.ready||engine.busy()||shell.elementQueryInFlight||!shell.elementQueue.isEmpty())&&t.elapsed()<90000);return engine.ready&&!engine.busy();};
+    auto settle=[&]{QElapsedTimer t;t.start();int quiet=0;do{QTest::qWait(20);if(engine.failed||engine.finished)return false;
+        quiet=engine.ready&&!engine.busy()&&!shell.elementQueryInFlight&&shell.elementQueue.isEmpty()?quiet+1:0;
+    }while(quiet<3&&t.elapsed()<90000);return quiet>=3;};
     auto preview=[&]{return engine.geometryManifest.value("constraint_preview").toObject();};
     auto energy=[&]{return engine.stateValues.value("total_energy").toString();};
     check(QGuiApplication::platformName()=="windows"&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real native window exposed off desktop");
@@ -141,6 +143,59 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     check(preview().value("builds").toString().toULongLong()>oldBuilds+1,"scalar parameter edit invalidates sampler cache");
     show->setChecked(false);check(settle(),"Hide returns to ordinary display");
     check(engine.geometryEncoding=="evolver-primitives-v2"&&shell.viewport->snapshot().constraintFacets.isEmpty(),"v2 compatibility retained when preview is disabled");
+    const auto zeroModel=QFileInfo("fe/vanetank-zero-thickness.fe").absoluteFilePath();
+    check(shell.runAction("startup.load",{{"path",zeroModel}},"Constraint view gate")&&settle(),"zero-thickness reference loads");
+    check(!show->isChecked()&&show->isEnabled(),"reload clears the old Show state before the next user gesture");
+    QSet<int> selected;
+    for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked)selected.insert(list->item(i)->data(Qt::UserRole).toInt());
+    check(selected==QSet<int>{1,6,7}&&clip->currentData().toInt()==2,"file defaults select the tank guard itself and both bounded vane planes, with tank clipping");
+    const auto zeroEnergy=energy();const auto zeroCounts=engine.stateValues.value("counts");
+    show->setChecked(true);check(settle(),"Show samples zero-thickness wall patches through production controls");
+    numbers.clear();double areas[2][3]={{0,0,0},{0,0,0}};bool bounded=true;
+    for(const auto &f:shell.viewport->snapshot().constraintFacets) {
+        numbers.insert(f.constraintNumber);if(f.constraintNumber!=6&&f.constraintNumber!=7)continue;
+        const int axis=f.constraintNumber==6?0:1;double centre[3]={0,0,0};
+        for(int i=0;i<3;++i)for(int k=0;k<3;++k)centre[k]+=f.point[i][k]/3;
+        auto within=[&](const double *p){return std::abs(p[axis])<1e-12&&tankValue(p)>-1e-7&&
+            (std::abs(p[1-axis])<=.15+1e-12||p[2]<=-.6+1e-12||p[2]>=.95-1e-12);};
+        bounded&=within(centre);for(auto &p:f.point)bounded&=within(p);
+        double cross[3];for(int k=0;k<3;++k){const int a=(k+1)%3,b=(k+2)%3;cross[k]=(f.point[1][a]-f.point[0][a])*(f.point[2][b]-f.point[0][b])-(f.point[1][b]-f.point[0][b])*(f.point[2][a]-f.point[0][a]);}
+        const int region=centre[2]<-.6?0:centre[2]>.95?2:1;
+        areas[axis][region]+=.5*std::sqrt(cross[0]*cross[0]+cross[1]*cross[1]+cross[2]*cross[2]);
+    }
+    bool complete=true;for(auto &regions:areas)for(double area:regions)complete&=area>.01;
+    check(numbers==QSet<int>{1,6,7}&&!preview().value("truncated").toBool()&&complete,"both zero-thickness vane planes include axial strips and both dome caps without truncation");
+    check(bounded,"vane triangle vertices and interiors remain inside the physical patches and tank");
+    check(energy()==zeroEnergy&&engine.stateValues.value("counts")==zeroCounts,"finite wall display leaves energy and numerical topology exactly unchanged");
+    fit->click();check(settle(),"zero-thickness tank and vane Fit settles");
+    opacity->setValue(0);QTest::qWait(100);const auto frontClear=shell.viewport->grabFramebuffer();
+    opacity->setValue(22);QTest::qWait(100);const auto frontWalls=shell.viewport->grabFramebuffer();
+    int covered=0,probes=0;
+    for(double z:{.72,.78,.84})for(double y:{-.6,-.5,-.4,-.3,.3,.4,.5,.6}) {
+        const double point[3]={0,y,z};QPointF at;
+        if(!shell.viewport->projectPoint(point,&at))continue;
+        const auto pixel=(at*shell.viewport->devicePixelRatioF()).toPoint();
+        if(!frontWalls.rect().contains(pixel))continue;
+        ++probes;covered+=frontWalls.pixel(pixel)!=frontClear.pixel(pixel);
+    }
+    check(probes==24&&covered==probes,"tank fill covers every interior dome probe without polygon-offset holes");
+    frontWalls.save(out.filePath("zero-thickness-front.png"));
+    const double zeroDirection[3]={1,-1,.35};shell.viewport->standardView(zeroDirection);QTest::qWait(650);
+    check(settle(),"zero-thickness isometric view settles");
+    opacity->setValue(0);QTest::qWait(100);const auto withoutWalls=shell.viewport->grabFramebuffer();
+    opacity->setValue(22);QTest::qWait(150);const auto withWalls=shell.viewport->grabFramebuffer();
+    changed=0;for(int y=2;y<withWalls.height()-2;++y)for(int x=2;x<withWalls.width()-2;++x)if(withWalls.pixel(x,y)!=withoutWalls.pixel(x,y))++changed;
+    check(changed>1000,"finite tank and vanes change real framebuffer pixels");
+    withWalls.save(out.filePath("zero-thickness-tank-and-vanes.png"));shell.grab().save(out.filePath("zero-thickness-window.png"));
+    for(int number:{6,7}) {
+        for(int i=0;i<list->count();++i)list->item(i)->setCheckState(list->item(i)->data(Qt::UserRole).toInt()==number?Qt::Checked:Qt::Unchecked);
+        QTest::qWait(100);const auto vanes=shell.viewport->grabFramebuffer();
+        changed=0;for(int y=2;y<vanes.height()-2;++y)for(int x=2;x<vanes.width()-2;++x)if(vanes.pixel(x,y)!=withoutWalls.pixel(x,y))++changed;
+        check(changed>200,QString("zero-thickness vane plane %1 independently changes real framebuffer pixels").arg(number));
+        vanes.save(out.filePath(QString("zero-thickness-vane-%1.png").arg(number)));
+    }
+    for(int i=0;i<list->count();++i)list->item(i)->setCheckState(QSet<int>{1,6,7}.contains(list->item(i)->data(Qt::UserRole).toInt())?Qt::Checked:Qt::Unchecked);
+    log<<"zero-thickness triangles "<<preview().value("triangle_count").toString()<<'\n';
     check(shell.runAction("startup.load",{{"path",model}},"Constraint view gate")&&settle(),"reload clears preview configuration and cached geometry");
     show->setChecked(true);check(settle(),"reference preview can be enabled after reload");
     check(shell.dispatch("gomesh","Constraint view gate")&&settle(),"documented preparation evolves with tank visible");

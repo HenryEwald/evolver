@@ -162,6 +162,14 @@ try:
             p.display(constraint_config(clip=3))
         p.display('clip_coeff[1][1]:=0; clip_coeff[1][2]:=1; clip_coeff[1][3]:=0; clip_coeff[1][4]:=0; clip_view on; showq')
         assert all(pt[1]<=1e-14 for f in p.geometry().constraint_facets for pt in f.points)
+        large=p.display('clip_view off; gui_constraint_view[1]:=0; r 5; refine edge where id imod 8 == 0; showq')
+        model_count=len(large.facets)
+        assert 32768<model_count<65536
+        p.display(constraint_config(numbers=(1,2,1,2),resolution=64))
+        preview=p.began()[-1]['payload']['manifest']['constraint_preview']
+        print('transport budget: retained',model_count,'model facets; omitted partial wall layer')
+        assert preview['truncated'] and not p.geometry().constraint_facets
+        assert len(p.geometry().facets)==model_count, 'transport exhaustion must retain the entire model and no partial walls'
         p.display('clip_view off; gui_constraint_view[1]:=0; showq')
         assert p.began()[-1]['payload']['encoding']=='evolver-primitives-v2' and not p.geometry().constraint_facets
         p.display('load "fe/cube.fe"; showq')
@@ -203,10 +211,50 @@ try:
     p.display('WV:=0.16; showq')
     assert int(p.began()[-1]['payload']['manifest']['constraint_preview']['builds'])>int(first)
     p.display(constraint_config((1,2,3),clip=2,resolution=64))
-    assert p.began()[-1]['payload']['manifest']['constraint_preview']['truncated']
+    assert not p.began()[-1]['payload']['manifest']['constraint_preview']['truncated']
+    assert int(p.began()[-1]['payload']['manifest']['constraint_preview']['resolution'])<64
     assert len(p.geometry().constraint_facets)<=32768 and len(p.geometry().facets)==12
     p.shutdown()
-    print('PASS tank catalog, unchanged energy/counts, parameter cache invalidation and bounded truncation with model geometry retained')
+    print('PASS tank catalog, unchanged energy/counts, parameter cache invalidation and complete lower-resolution fallback')
+    p=Peer(source='fe/vanetank-zero-thickness.fe');baseline=p.values()
+    p.display('showq')
+    preview=p.began()[-1]['payload']['manifest']['constraint_preview']
+    assert preview['selection']==['1','6','7'] and preview['clip']=='2'
+    assert not preview['enabled']
+    p.display('gui_constraint_view[1]:=1; showq')
+    scene=p.geometry();preview=p.began()[-1]['payload']['manifest']['constraint_preview']
+    assert not preview['truncated'] and {f.constraint_number for f in scene.constraint_facets}=={1,6,7}
+    assert p.values()['total_energy']==baseline['total_energy'] and p.values()['counts']==baseline['counts']
+    # Independent finite vane geometry: axial strip, bottom cap, top cap.
+    # Triangle interiors must stay in that union, not bridge its openings.
+    areas={6:[0,0,0],7:[0,0,0]};tank_area=0
+    for f in scene.constraint_facets:
+        a=[f.points[1][k]-f.points[0][k] for k in range(3)]
+        b=[f.points[2][k]-f.points[0][k] for k in range(3)]
+        area=sum((a[(k+1)%3]*b[(k+2)%3]-a[(k+2)%3]*b[(k+1)%3])**2 for k in range(3))**.5/2
+        if f.constraint_number==1:
+            tank_area+=area
+            continue
+        centre=tuple(sum(pt[k] for pt in f.points)/3 for k in range(3))
+        for pt in list(f.points)+[centre]:
+            normal,radial=(pt[0],pt[1]) if f.constraint_number==6 else (pt[1],pt[0])
+            assert abs(normal)<1e-12 and tank_value(pt)>-1e-7
+            assert abs(radial)<=.15+1e-12 or pt[2]<=-.6+1e-12 or pt[2]>=.95-1e-12
+        region=0 if centre[2]<-.6 else 2 if centre[2]>.95 else 1
+        areas[f.constraint_number][region]+=area
+    assert all(all(area>.01 for area in regions) for regions in areas.values()),areas
+    eccentricity=math.sqrt(.75)
+    exact_area=2*math.pi*1.2+2*math.pi*(1+.25/eccentricity*math.atanh(eccentricity))
+    assert abs(tank_area/exact_area-1)<.005, 'tank shell must not self-clip against its duplicate equation'
+    print('zero-thickness tank display area',tank_area,'analytic',exact_area,'vane region areas',areas)
+    builds=int(preview['builds'])
+    p.display('gui_constraint_patches[2][4]:=-0.1; showq')
+    assert int(p.began()[-1]['payload']['manifest']['constraint_preview']['builds'])>builds
+    assert p.submit('gui_constraint_patches[2][4]:=1; showq')['payload']['outcome']=='error'
+    assert not p.began()
+    p.display('gui_constraint_patches[2][4]:=-0.15; showq')
+    p.shutdown()
+    print('PASS zero-thickness tank defaults, both finite vane planes and all three regions, unchanged solver state, patch cache invalidation and error recovery')
     # VP3 prerequisite: the bridge publishes constraint classes from the
     # engine's edge membership and active endpoint constraint maps.
     p=Peer(source='fe/mound.fe')

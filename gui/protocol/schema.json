@@ -1724,6 +1724,8 @@
                     "enabled": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "catalog_truncated": { "type": "boolean" },
+                      "selection": { "type": "array", "maxItems": 16, "items": { "type": "string" } },
+                      "clip": { "type": "string" },
                     "catalog": {
                       "type": "array", "maxItems": 32,
                       "items": {

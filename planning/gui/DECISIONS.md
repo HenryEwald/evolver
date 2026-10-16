@@ -4193,3 +4193,44 @@ is no generator, solver, bridge, protocol or document format change.
 Attaching a replacement engine clears the applied-design match and pending
 ghost candidate, since equal generation numbers in two processes are unrelated;
 it also detaches the previous engine's stdout callback.
+
+## D-203 - Finite zero-thickness constraint display patches (2026-10-15)
+
+The zero-thickness hand reference represents the fluid openings with plane
+equalities plus separate radial/axial inequalities and quadrant locks.
+Sampling every declaration independently draws overlapping tank surfaces,
+unbounded auxiliary planes and no finite physical vane shape. Exhausting
+the shared triangle budget also chopped surfaces spatially and omitted later
+selected constraints. The user requested repairing this display, including
+the missing inner vanes. This is separate from the handoff's pending physics
+acceptance and does not continue its generator work.
+
+Use explicit optional datafile-owned `gui_constraint_patches real[16][7]`
+boxes to delimit sampled level sets. The hand reference supplies both vane
+planes as disjoint axial-strip, bottom-cap and top-cap patches, and selects
+only those planes plus one tank surface. Respect authored interpreter
+selection/clipping via optional manifest fields even before preview is on.
+The engine remains the expression authority; memberships do not imply wall
+regions, and no numerical facets, constraints or solver changes are added.
+Authored box values are cached inputs, not reactive dimension expressions.
+
+Keep D-197's triangle ceiling. Retry a whole oversized capture on a smaller
+even grid down to 16; if that cannot fit, publish no partial display walls and
+explain that fewer constraints are needed. Resolution reports the actual
+grid. Disabled-preview v2 geometry and the CLI remain unchanged. Validate
+finite vane interiors and all three regions in the real engine/window,
+compare exact before/after numerical replay and retain the original thick
+vane gate. This makes no P11 convergence or physics acceptance claim.
+
+Real-window captures exposed a second tank-surface issue: tankout and the
+one-sided tank guard have the same equation. Clipping the former's approximate
+roots against the latter treats root-rounding noise as crossings, reducing
+the displayed area to 7.6995 versus analytic 16.2117. Select the tank guard
+itself, whose own surface is exempt from that clip (area 16.1775 at resolution
+32, within the fixed 0.5% display-area bound). Constraint overlays write no
+depth, so they also omit the model fill's slope-dependent polygon offset;
+Design retains its existing default. Check interior dome pixels as well as
+geometry, and check both vane
+planes from an oblique view (Fit resets the legacy camera). Synchronize Show
+from each complete geometry transaction during reload, rather than retaining
+the preceding model's checked state until a queued ready refresh.

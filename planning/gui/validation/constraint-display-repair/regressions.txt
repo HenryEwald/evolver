@@ -1,0 +1,7 @@
+﻿geometry PASS 28/28 5s exit=0
+selection PASS 84/84 11s exit=0
+display PASS 74/74 13s exit=0
+section PASS 48/48 18s exit=0
+tank-reference PASS 31/31 110s exit=0
+geometry-calls PASS 29/29 9s exit=0
+TOTAL 6 routes, 0 FAIL, 139s, parallel 2, evidence build-constraint-gui/repair-regressions (not committed)

@@ -1,0 +1,21 @@
+GUI opening repair, 2026-10-15; no subagents or commit.
+Cause: default sibling engine in build-21-gui/gui/bin was dated2026-10-07,
+while the current native engine is dated2026-10-15. The stale engine predates
+D-196's bounded inspection snapshots; it emits a reply rejected as
+ProtocolError JSON resource limit. GUI terminates that invalid session.
+PASS current native engine: new model load, display, vertex page, state query.
+PASS same probe with stale engine reproduces JSON resource limit on vertex page.
+FIX local build artifact only: copied build-native/bin/evolver-engine.exe to
+build-21-gui/gui/bin/evolver-engine.exe. Backup remains untracked at
+.sdd/tank/zero-thickness-open/evolver-engine-oct07.exe.
+Old engine SHA256 58bd415c665ec17b8c23b08371f8d37495390329e7717dba111ee5ed4c0b291e
+Current/copied engine SHA256 19eac7545e7812e421815ed04995e7673b44996f6624e5ef5d56d3df65b40bf5
+PASS real native GUI default sibling engine, --model fe/vanetank-zero-thickness.fe:
+bridge route48/48, RESULT PASS; NVIDIA RTX5070 hardware OpenGL.
+Initial new-model64-facet state snapshots: 3.
+PASS git diff --check.
+No model, GUI source, src/, bridge or protocol changes. No rebuild or installer
+update. This repairs only the developer build's stale sibling executable;
+no packaged release hashes or package validation claim.
+Phase A numerical failures and the Phase B/C approval stop remain unchanged.
+Raw evidence: .sdd/tank/zero-thickness-open/ (untracked).

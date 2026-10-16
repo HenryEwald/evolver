@@ -1,0 +1,402 @@
+// vanetank-zero-thickness.fe -- Phase A CLI hand reference, V17.
+// RD=1, cylinder |z|<=HC, 2:1 elliptic domes of height BB.
+// Source: AAE518 Homework 3, scan p.1: vent vanes occupy topmost 30%.
+// Hence UVH=0.7*BB=0.35, window top HC+UVH=0.95.
+// Zero-thickness vanes; diamond annulus seams lie on the vane planes.
+// Closed convex quadrants prevent fluid facets crossing a vane.
+// Outline is fixed/bare/no_refine, separate from the body and all audits.
+// Unit tension, gas volume (1-FILL)*VTANK; liquid moments are -gas moments.
+// Acceleration +A gives energy area-BO*integral_gas(A.x)dV.
+// Containment is also carried by fluid edges/facets so V can move vertices.
+// Default constraint_tolerance (1e-12) retained; no thick-plate machinery.
+// Named memberships are verified by the native CLI (old datafile.htm
+// describes numeric lists; elements.htm also documents named constraints).
+parameter RD = 1
+parameter HC = 0.6
+parameter BB = 0.5
+parameter VW = 0.15
+parameter UVH = (0.7*BB)
+parameter VTANK = (2*pi*RD^2*HC+4/3*pi*RD^2*BB)
+parameter FILL = 0.8
+parameter SA = 0.9
+parameter SB = 0.3
+parameter SH = ((1-FILL)*VTANK/(4*(SA^2-SB^2)))
+parameter BO = 0
+parameter AX = 0
+parameter AY = 1
+parameter AZ = 0
+parameter CTOL = 1e-5
+
+constraint 1 global nonnegative
+formula: ((z > HC) ? (1-(x^2+y^2)/RD^2-(z-HC)^2/BB^2) : ((z < -HC) ? (1-(x^2+y^2)/RD^2-(z+HC)^2/BB^2) : (1-(x^2+y^2)/RD^2))) = 0
+
+constraint tankout
+formula: ((z > HC) ? (1-(x^2+y^2)/RD^2-(z-HC)^2/BB^2) : ((z < -HC) ? (1-(x^2+y^2)/RD^2-(z+HC)^2/BB^2) : (1-(x^2+y^2)/RD^2))) = 0
+
+constraint xpos nonnegative
+formula: x = 0
+
+constraint xneg nonnegative
+formula: -x = 0
+
+constraint ypos nonnegative
+formula: y = 0
+
+constraint yneg nonnegative
+formula: -y = 0
+
+constraint xzero
+formula: x = 0
+
+constraint yzero
+formula: y = 0
+
+constraint xpv nonnegative
+formula: (x-VW)*(RD-x) = 0
+
+constraint ypv nonnegative
+formula: (y-VW)*(RD-y) = 0
+
+constraint xnv nonnegative
+formula: (-VW-x)*(RD+x) = 0
+
+constraint ynv nonnegative
+formula: (-VW-y)*(RD+y) = 0
+
+constraint vz nonnegative
+formula: ((HC+UVH)-z)*(z+HC) = 0
+
+// Acceleration (buoyancy of the gas in the liquid)
+quantity accel energy method facet_vector_integral global
+vector_integrand:
+q1: -BO*(AX*x+AY*y+AZ*z)^2/2*AX
+q2: -BO*(AX*x+AY*y+AZ*z)^2/2*AY
+q3: -BO*(AX*x+AY*y+AZ*z)^2/2*AZ
+
+// First moments of the gas volume: integral of x, y, z dV
+quantity momx info_only method facet_vector_integral global
+vector_integrand:
+q1: x^2/2
+q2: 0
+q3: 0
+quantity momy info_only method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: y^2/2
+q3: 0
+quantity momz info_only method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: 0
+q3: z^2/2
+
+// Tank outline: poles, upper and lower junctions.
+vertices
+1  0 0 HC+BB fixed constraints tankout
+2  RD 0 HC fixed constraints tankout
+3  0 RD HC fixed constraints tankout
+4  -RD 0 HC fixed constraints tankout
+5  0 -RD HC fixed constraints tankout
+6  RD 0 -HC fixed constraints tankout
+7  0 RD -HC fixed constraints tankout
+8  -RD 0 -HC fixed constraints tankout
+9  0 -RD -HC fixed constraints tankout
+10  0 0 -HC-BB fixed constraints tankout
+11  SA 0 -SH constraints yzero xpv vz
+12  0 SA -SH constraints xzero ypv vz
+13  -SA 0 -SH constraints yzero xnv vz
+14  0 -SA -SH constraints xzero ynv vz
+15  SA 0 SH constraints yzero xpv vz
+16  0 SA SH constraints xzero ypv vz
+17  -SA 0 SH constraints yzero xnv vz
+18  0 -SA SH constraints xzero ynv vz
+19  SB 0 -SH constraints yzero xpv vz
+20  0 SB -SH constraints xzero ypv vz
+21  -SB 0 -SH constraints yzero xnv vz
+22  0 -SB -SH constraints xzero ynv vz
+23  SB 0 SH constraints yzero xpv vz
+24  0 SB SH constraints xzero ypv vz
+25  -SB 0 SH constraints yzero xnv vz
+26  0 -SB SH constraints xzero ynv vz
+
+edges
+1 1 2 fixed bare no_refine color blue constraints tankout
+2 1 3 fixed bare no_refine color blue constraints tankout
+3 1 4 fixed bare no_refine color blue constraints tankout
+4 1 5 fixed bare no_refine color blue constraints tankout
+5 10 6 fixed bare no_refine color blue constraints tankout
+6 10 7 fixed bare no_refine color blue constraints tankout
+7 10 8 fixed bare no_refine color blue constraints tankout
+8 10 9 fixed bare no_refine color blue constraints tankout
+9 2 6 fixed bare no_refine color blue constraints tankout
+10 3 7 fixed bare no_refine color blue constraints tankout
+11 4 8 fixed bare no_refine color blue constraints tankout
+12 5 9 fixed bare no_refine color blue constraints tankout
+13 2 3 fixed bare no_refine color blue constraints tankout
+14 3 4 fixed bare no_refine color blue constraints tankout
+15 4 5 fixed bare no_refine color blue constraints tankout
+16 5 2 fixed bare no_refine color blue constraints tankout
+17 6 7 fixed bare no_refine color blue constraints tankout
+18 7 8 fixed bare no_refine color blue constraints tankout
+19 8 9 fixed bare no_refine color blue constraints tankout
+20 9 6 fixed bare no_refine color blue constraints tankout
+21 11 12 constraints 1 xpos ypos
+22 12 13 constraints 1 xneg ypos
+23 13 14 constraints 1 xneg yneg
+24 14 11 constraints 1 xpos yneg
+25 15 16 constraints 1 xpos ypos
+26 16 17 constraints 1 xneg ypos
+27 17 18 constraints 1 xneg yneg
+28 18 15 constraints 1 xpos yneg
+29 11 15 constraints 1 yzero xpv vz
+30 12 16 constraints 1 xzero ypv vz
+31 13 17 constraints 1 yzero xnv vz
+32 14 18 constraints 1 xzero ynv vz
+33 19 20 constraints 1 xpos ypos
+34 20 21 constraints 1 xneg ypos
+35 21 22 constraints 1 xneg yneg
+36 22 19 constraints 1 xpos yneg
+37 23 24 constraints 1 xpos ypos
+38 24 25 constraints 1 xneg ypos
+39 25 26 constraints 1 xneg yneg
+40 26 23 constraints 1 xpos yneg
+41 19 23 constraints 1 yzero xpv vz
+42 20 24 constraints 1 xzero ypv vz
+43 21 25 constraints 1 yzero xnv vz
+44 22 26 constraints 1 xzero ynv vz
+45 19 11 constraints 1 yzero xpv vz
+46 20 12 constraints 1 xzero ypv vz
+47 21 13 constraints 1 yzero xnv vz
+48 22 14 constraints 1 xzero ynv vz
+49 23 15 constraints 1 yzero xpv vz
+50 24 16 constraints 1 xzero ypv vz
+51 25 17 constraints 1 yzero xnv vz
+52 26 18 constraints 1 xzero ynv vz
+
+faces // All outward: outer, inner, bottom, top; centre-fanned at load.
+1 21 30 -25 -29 constraints 1 xpos ypos
+2 22 31 -26 -30 constraints 1 xneg ypos
+3 23 32 -27 -31 constraints 1 xneg yneg
+4 24 29 -28 -32 constraints 1 xpos yneg
+5 -33 41 37 -42 constraints 1 xpos ypos
+6 -34 42 38 -43 constraints 1 xneg ypos
+7 -35 43 39 -44 constraints 1 xneg yneg
+8 -36 44 40 -41 constraints 1 xpos yneg
+9 33 46 -21 -45 constraints 1 xpos ypos
+10 34 47 -22 -46 constraints 1 xneg ypos
+11 35 48 -23 -47 constraints 1 xneg yneg
+12 36 45 -24 -48 constraints 1 xpos yneg
+13 -37 49 25 -50 constraints 1 xpos ypos
+14 -38 50 26 -51 constraints 1 xneg ypos
+15 -39 51 27 -52 constraints 1 xneg yneg
+16 -40 52 28 -49 constraints 1 xpos yneg
+
+bodies
+1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 volume (1-FILL)*VTANK
+
+read
+
+// Display-only wall patches: tank and four zero-thickness vanes.
+// Solver constraints above describe the fluid openings and quadrant locks;
+// their independent zero sets are not the finite solid wall geometry.
+// Rows: constraint number + 1, xmin, xmax, ymin, ymax, zmin, zmax.
+// The engine clips these patches to constraint 1; no model facets are added.
+define gui_constraint_view real[10];
+define gui_constraint_numbers integer[16];
+define gui_constraint_patches real[16][7];
+gui_constraint_view[2] := 32;
+gui_constraint_view[9] := 2;
+gui_constraint_numbers[1] := 2; // tank guard itself; do not self-clip its duplicate tankout
+gui_constraint_numbers[2] := xzero+1;
+gui_constraint_numbers[3] := yzero+1;
+gui_constraint_patches[1][1] := 2;
+gui_constraint_patches[1][2] := -RD;
+gui_constraint_patches[1][3] := RD;
+gui_constraint_patches[1][4] := -RD;
+gui_constraint_patches[1][5] := RD;
+gui_constraint_patches[1][6] := -HC-BB;
+gui_constraint_patches[1][7] := HC+BB;
+gui_constraint_patches[2][1] := xzero+1;
+gui_constraint_patches[2][2] := 0;
+gui_constraint_patches[2][3] := 0;
+gui_constraint_patches[2][4] := -VW;
+gui_constraint_patches[2][5] := VW;
+gui_constraint_patches[2][6] := -HC;
+gui_constraint_patches[2][7] := HC+UVH;
+gui_constraint_patches[3][1] := xzero+1;
+gui_constraint_patches[3][2] := 0;
+gui_constraint_patches[3][3] := 0;
+gui_constraint_patches[3][4] := -RD;
+gui_constraint_patches[3][5] := RD;
+gui_constraint_patches[3][6] := -HC-BB;
+gui_constraint_patches[3][7] := -HC;
+gui_constraint_patches[4][1] := xzero+1;
+gui_constraint_patches[4][2] := 0;
+gui_constraint_patches[4][3] := 0;
+gui_constraint_patches[4][4] := -RD;
+gui_constraint_patches[4][5] := RD;
+gui_constraint_patches[4][6] := HC+UVH;
+gui_constraint_patches[4][7] := HC+BB;
+gui_constraint_patches[5][1] := yzero+1;
+gui_constraint_patches[5][2] := -VW;
+gui_constraint_patches[5][3] := VW;
+gui_constraint_patches[5][4] := 0;
+gui_constraint_patches[5][5] := 0;
+gui_constraint_patches[5][6] := -HC;
+gui_constraint_patches[5][7] := HC+UVH;
+gui_constraint_patches[6][1] := yzero+1;
+gui_constraint_patches[6][2] := -RD;
+gui_constraint_patches[6][3] := RD;
+gui_constraint_patches[6][4] := 0;
+gui_constraint_patches[6][5] := 0;
+gui_constraint_patches[6][6] := -HC-BB;
+gui_constraint_patches[6][7] := -HC;
+gui_constraint_patches[7][1] := yzero+1;
+gui_constraint_patches[7][2] := -RD;
+gui_constraint_patches[7][3] := RD;
+gui_constraint_patches[7][4] := 0;
+gui_constraint_patches[7][5] := 0;
+gui_constraint_patches[7][6] := HC+UVH;
+gui_constraint_patches[7][7] := HC+BB;
+
+procedure relax(integer maxit);
+procedure sectorcheck();
+procedure report();
+procedure setbond(real bnew);
+procedure rampbond(real bnew);
+csvfile := "vanetank-zero-thickness-results.csv";
+start_label := "seed";
+relax_iters := 0;
+relax_converged := 0;
+relax_change := 0;
+
+function real tankf(real xx, real yy, real zz)
+{
+  return (zz > HC) ? (1-(xx^2+yy^2)/RD^2-(zz-HC)^2/BB^2) :
+         ((zz < -HC) ? (1-(xx^2+yy^2)/RD^2-(zz+HC)^2/BB^2) :
+                       (1-(xx^2+yy^2)/RD^2));
+}
+
+// Energy change over ten gradient steps, checked after any equiangulation.
+// No uncounted steps after convergence. Cap exhaustion is reported as failure.
+procedure relax(integer maxit)
+{
+  local it, olde;
+  it := 0; relax_converged := 0;
+  do
+  { olde := total_energy;
+    g 10; it += 10;
+    if it imod 20 == 0 then { u; };
+    relax_change := abs(total_energy-olde)/(1+abs(total_energy));
+    if relax_change < 1e-7 then { relax_converged := 1; break; };
+  } while it < maxit;
+  relax_iters := it;
+}
+
+procedure rampbond(real bnew)
+{
+  local kk, bstart;
+  bstart := BO;
+  if bstart == bnew then return;
+  for (kk := 1; kk <= 10; kk += 1)
+  { BO := bstart+(bnew-bstart)*kk/10; recalc; g 20; u; V; };
+}
+procedure setbond(real bnew)
+{ rampbond(bnew); V 3; u 3; relax(600); }
+
+procedure setfill(real fnew)
+{
+  local kk, v0, v1;
+  v0 := body[1].target; v1 := (1-fnew)*VTANK;
+  for (kk := 1; kk <= 10; kk += 1)
+  { body[1].target := v0+(v1-v0)*kk/10; g 10; u; V; };
+  FILL := fnew; V 3; u 3;
+}
+
+// Count violating vertices once each; test every carried constraint.
+// Quality ranges exclude the fixed tank outline.
+procedure sectorcheck()
+{
+  local bad, has_space;
+  audit_bad := 0; audit_missing := 0;
+  foreach vertex vv where not fixed do
+  { bad := tankf(vv.x,vv.y,vv.z) < -1e-8;
+    if vv.on_constraint xpos and vv.x < -1e-8 then bad := 1;
+    if vv.on_constraint xneg and vv.x > 1e-8 then bad := 1;
+    if vv.on_constraint ypos and vv.y < -1e-8 then bad := 1;
+    if vv.on_constraint yneg and vv.y > 1e-8 then bad := 1;
+    if vv.on_constraint xzero and abs(vv.x) > 1e-8 then bad := 1;
+    if vv.on_constraint yzero and abs(vv.y) > 1e-8 then bad := 1;
+    if vv.on_constraint xpv and (vv.x-VW)*(RD-vv.x) < -1e-8 then bad := 1;
+    if vv.on_constraint xnv and (-VW-vv.x)*(RD+vv.x) < -1e-8 then bad := 1;
+    if vv.on_constraint ypv and (vv.y-VW)*(RD-vv.y) < -1e-8 then bad := 1;
+    if vv.on_constraint ynv and (-VW-vv.y)*(RD+vv.y) < -1e-8 then bad := 1;
+    if vv.on_constraint vz and ((HC+UVH)-vv.z)*(vv.z+HC) < -1e-8 then bad := 1;
+    audit_bad += bad;
+    has_space := vv.on_constraint xpos or vv.on_constraint xneg or
+      vv.on_constraint ypos or vv.on_constraint yneg or
+      vv.on_constraint xzero or vv.on_constraint yzero;
+    if not has_space then audit_missing += 1;
+  };
+  audit_degenerate := sum(facet,area <= 1e-12);
+  audit_edge_ratio := (min(edge where not fixed,length) > 0) ?
+    max(edge where not fixed,length)/min(edge where not fixed,length) : 1e300;
+  audit_area_ratio := (min(facet,area) > 0) ?
+    max(facet,area)/min(facet,area) : 1e300;
+  printf "AUDIT,%.3f,%.3f,%s,%d,%d,%d,%.12g,%.12g,%.12g,%d,%d,%.12g,%.12g\n",
+    FILL,BO,start_label,audit_bad,audit_missing,audit_degenerate,
+    audit_edge_ratio,audit_area_ratio,
+    abs(body[1].volume-body[1].target)/body[1].target,
+    relax_iters,relax_converged,relax_change,min(facet,area);
+  printf "COUNTS,%d,%d,%d\n",sum(vertex,not fixed),sum(edge,not fixed),facet_count;
+}
+
+procedure report()
+{
+  local vg, vl;
+  vg := body[1].volume; vl := VTANK-vg;
+  on_tank := sum(vertex where not fixed,tankf(x,y,z) < CTOL);
+  on_vane := sum(vertex where not fixed,hit_constraint xpos or hit_constraint xneg or
+    hit_constraint ypos or hit_constraint yneg or hit_constraint xpv or
+    hit_constraint xnv or hit_constraint ypv or hit_constraint ynv or hit_constraint vz);
+  printf "%.3f,%.3f,%.2f,%.2f,%.2f,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g,%d,%d,%s\n",
+    FILL,BO,AX,AY,AZ,vg,momx.value/vg,momy.value/vg,momz.value/vg,
+    -momx.value/vl,-momy.value/vl,-momz.value/vl,total_area,total_energy,on_tank,on_vane,start_label;
+}
+csvheader := { printf "fill,bond,ax,ay,az,v_gas,xg,yg,zg,xl,yl,zl,area,energy,v_on_tank,v_on_vane,start\n" >>> csvfile }
+procedure sweep(real f0, real f1, real df)
+{
+  local ff, nn, kk;
+  nn := floor(abs(f1-f0)/df+0.5);
+  for (kk := 0; kk <= nn; kk += 1)
+  { ff := f0+(f1 > f0 ? 1 : -1)*kk*df;
+    setfill(ff); relax(600); sectorcheck(); report() >> csvfile; report();
+  };
+}
+KICK := 1.0;
+procedure kickrelax(real dx, real dy, real dz)
+{
+  local bsave, axs, ays, azs, dn;
+  bsave := BO; axs := AX; ays := AY; azs := AZ;
+  dn := sqrt(dx^2+dy^2+dz^2);
+  rampbond(0); AX := dx/dn; AY := dy/dn; AZ := dz/dn;
+  rampbond(KICK); relax(300); rampbond(0);
+  AX := axs; AY := ays; AZ := azs;
+  rampbond(bsave); relax(600);
+}
+// Independent pushed starts are obtained by reloading the same saved seed
+// in the Phase A command files, then selecting one kickrelax direction.
+explore := {
+  start_label := "seed"; sectorcheck(); report() >> csvfile; report();
+  start_label := "vent"; kickrelax(0,0,1); sectorcheck(); report() >> csvfile; report();
+  start_label := "outflow"; kickrelax(0,0,-1); sectorcheck(); report() >> csvfile; report();
+  start_label := "seed";
+}
+// 64 initial triangles, three global refinements give 4096 facets.
+// V passed its separate geometry/orientation audit; volume is restored by g.
+// Conjugate gradients address V16 slow gradient descent; bounds unchanged.
+gomesh := { conj_grad on; g 20; r; g 20; u; V 3; r; g 20; u; V 3;
+            r; g 30; u; V 3; relax(600) }
+set facet backcolor red;
+// Explicit outline-only refinement is permitted despite no_refine.
+{ refine edge where on_constraint tankout; }4;

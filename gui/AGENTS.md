@@ -92,7 +92,9 @@ decision entry.
   faces are never meshed; their energy, volume and gravity are contact-line
   integrals. A physics change is accepted only by a known-solution or
   reference-datafile gate in the real engine with its tolerance fixed at the
-  first run, plus a fresh CLI replay at 1e-12 relative energy. Templates in
+  first run, plus a fresh CLI replay at 1e-12 relative energy. Candidate
+  known-solution cases, wall-integral derivations and modeling pitfalls are in
+  `../reference/collicott-guide/` (start with `gates-and-gaps.md`). Templates in
   `fluid/templates/` are authored with `--author-fluid-templates DIR` through
   the Design controls, not by editing JSON.
   Every Design document change goes through `Shell::applyDesignEdit(after,

@@ -535,7 +535,7 @@ void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projec
     end();
 }
 
-void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection,const SectionPlane *sectionClip)
+void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection,const SectionPlane *sectionClip,bool offsetFill)
 {
     drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;
     if(!drawing->isLinked()) return;
@@ -561,7 +561,12 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     }
     if(designBuffer.bind()) {
         designBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));
-        glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        // Thin sampled triangles can have enormous depth slopes near a
+        // silhouette. Constraint overlays write no depth and need no bias;
+        // applying the model's slope bias clips them into broken patches.
+        if(offsetFill){glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);}
+        else glDisable(GL_POLYGON_OFFSET_FILL);
+        glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         for(int i=0;i<ordered.size();) {
             int end=i+1;const float alpha=ordered[i]->rgba[3];while(end<ordered.size()&&ordered[end]->rgba[3]==alpha)++end;
             glDepthMask(alpha==1?GL_TRUE:GL_FALSE);drawing->setUniformValue("opacity",alpha);draw(i*30,(end-i)*30,GL_TRIANGLES);i=end;

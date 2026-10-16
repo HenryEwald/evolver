@@ -16,6 +16,7 @@ extern struct convis_snapshot convis;
 int convis_supported ARGS((void));
 const char *convis_reason ARGS((void));
 int convis_prepare ARGS((void));
+int convis_config ARGS((int *,int *,int *));
 void convis_reset ARGS((void));
 void convis_error_cleanup ARGS((void));
 #endif

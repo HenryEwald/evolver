@@ -1534,7 +1534,24 @@ the bubble inside the tank. These appearance controls are local. Use the
 existing Section controls to cut the picture. Refresh after changing formulas
 or selecting different surfaces/clipping. Scalar parameter edits invalidate
 the cache; evolution reuses samples. Use manual bounds if automatic bounds
-miss a wall, and reduce resolution if the preview reports truncation.
+miss a wall. Oversized previews retry at a lower resolution to keep every
+surface complete. If the minimum resolution still exceeds the limit, no
+partial walls are drawn; select fewer constraints and Refresh.
+
+`fe/vanetank-zero-thickness.fe` supplies explicit display patches and initial
+selection: one tank wall and both zero-thickness vane planes. The axial
+strips and dome caps are clipped to the tank. Quadrant locks and opening
+limits remain available individually but start unchecked. Their independent
+zero sets describe auxiliary planes, not the finite vanes. The purple tank
+outline is ordinary model geometry and remains visible with preview off.
+The selected tank surface is the guard itself: clipping its duplicate
+`tankout` against that same guard would amplify root-rounding noise into
+holes. Constraint fills also omit the model fill's depth bias. Reload
+synchronizes Show with the new model.
+The optional `gui_constraint_patches real[16][7]` array gives each patch's
+constraint number plus one and six bounds; multiple disjoint boxes describe
+a surface's union. These authored bounds must be updated when its dimensions
+change. No numerical facets or memberships are added.
 
 These are approximate display surfaces with no selectable model identities.
 They do not alter the model or establish convergence/contact correctness.
