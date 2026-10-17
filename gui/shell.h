@@ -195,6 +195,7 @@ public:
                                                std::function<void(Fluid::FluidDesign &, const QString &)>, bool, bool)>;
     static QStringList constraintDimKeys();
     void addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, const DesignTextField &text);
+    void addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas);
     int designFieldId(const QString &id, const QString &field);
     void setPropertiesCollapsed(bool collapsed);
     Fluid::Id sketchEditing;

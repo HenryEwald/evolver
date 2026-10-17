@@ -381,6 +381,8 @@ void Shell::renderDesign()
             const auto key=it.key();
             if(f->role==Fluid::Role::Obstacle && QStringList{"thickness","half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
                 continue;
+            if(f->role==Fluid::Role::Gas && (key=="seed_state"||key=="seed_variants"))
+                continue;
             if(f->role==Fluid::Role::Film&&key=="tension")
                 continue;
             if(f->role==Fluid::Role::Constraint&&roleKeys.contains(key))

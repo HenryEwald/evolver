@@ -4,18 +4,24 @@
 #include "evaluator.h"
 #include "vaneset.h"
 #include "zerovanegen.h"
+#include "seedmap.h"
+#include "seedvariants.h"
 #include "../theme.h"
 #include <QRegularExpression>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QStatusBar>
+#include <QSignalBlocker>
 #include <QSpinBox>
+#include <QTableWidget>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -282,6 +288,8 @@ void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, 
             applyDesignEdit(after, "Set wall representation");
         });
     }
+    if (role == Fluid::Role::Gas && feature.kind == Fluid::FeatureKind::Extrude && Fluid::zeroVaneDesign(design))
+        addGasStartingShape(form, feature);
     if (role == Fluid::Role::Film) {
         text("Film tension (relative to the ambient tension unit)", "film_tension", feature.dims.value("tension", "1"),
              [selected](auto &d, const auto &v) {
@@ -371,4 +379,241 @@ void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, 
         }
         applyDesignEdit(after, "Edit applies_to", designFieldId(selected, "applies_to"));
     });
+}
+
+// D-207: the Gas Extrude's Starting shape: the seed map, its presets and the
+// saved sweep variants. Every change is one applyDesignEdit; an invalid map
+// candidate stays in the widget until Revert or a valid choice, and is never
+// written to the document or generated.
+void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
+{
+    const auto tokens = Theme::tokens(Theme::current());
+    const auto layout = Fluid::zeroVaneLayout(design);
+    const int count = layout.set.count;
+    const Fluid::Id id = gas.id;
+    auto group = new QGroupBox("Starting shape");
+    group->setObjectName("designGasStartingShape");
+    auto column = new QVBoxLayout(group);
+    column->setContentsMargins(4, 4, 4, 4);
+    column->setSpacing(8);
+    form->addRow(group);
+    auto summary = new QLabel;
+    summary->setObjectName("designSeedSummary");
+    summary->setWordWrap(true);
+    summary->setMinimumHeight(40);
+    const QColor error = tokens.error;
+    auto show = [summary, error](bool valid, const QString &text) {
+        QPalette palette = summary->palette();
+        palette.setColor(QPalette::WindowText, valid ? QColor("#3ecf8e") : error);
+        summary->setPalette(palette);
+        summary->setText((valid ? "Valid: " : "Invalid: ") + text);
+    };
+    auto describe = [count](const Fluid::SeedSummary &s) {
+        return QString("%1, kept %2 of %3 sectors, %4 %5 crossed").arg(s.name).arg(s.kept).arg(count).arg(s.crossings)
+            .arg(s.crossings == 1 ? "window" : "windows");
+    };
+    const auto saved = count >= 2 ? Fluid::savedSeed(gas, count) : Fluid::SavedSeed{};
+    const auto variants = count >= 2 ? Fluid::savedVariants(gas, count) : Fluid::SavedVariants{};
+    auto reset = new QPushButton("Reset presets");
+    reset->setObjectName("designSeedResetPresets");
+    reset->setFixedHeight(28);
+    reset->setToolTip("Remove the saved starting shape and sweep variants; the presets for the current copy count apply.");
+    connect(reset, &QPushButton::clicked, this, [this, id] {
+        applyDesignEdit(Fluid::withResetPresets(design, id), "Reset starting shape presets");
+    });
+    if (count < 2) {
+        column->addWidget(summary);
+        show(false, layout.errors.join('\n'));
+        reset->hide();
+        column->addWidget(reset);
+        return;
+    }
+    const auto savedState = saved.state.value_or(Fluid::ringState(count));
+    const auto set = layout.set;
+    auto map = new Fluid::SeedMap;
+    map->setSeed(set, savedState);
+    column->addWidget(map);
+    const auto presets = Fluid::standardSeeds(count);
+    auto preset = new QComboBox;
+    preset->setObjectName("designSeedPreset");
+    preset->setMinimumWidth(160);
+    preset->setFixedHeight(28);
+    for (const auto &p : presets)
+        preset->addItem(p.name);
+    preset->addItem("Custom");
+    preset->setCurrentText(saved.state ? Fluid::seedPresetName(*saved.state, count) : QString("Custom"));
+    column->addWidget(preset);
+    column->addWidget(summary);
+    auto revert = new QPushButton("Revert");
+    revert->setObjectName("designSeedRevert");
+    revert->setFixedHeight(28);
+    revert->hide();
+    column->addWidget(revert);
+    if (!saved.error.isEmpty())
+        show(false, saved.error);
+    else if (!layout.errors.isEmpty())
+        show(false, layout.errors.join('\n'));
+    else
+        show(true, describe(Fluid::summarizeSeed(savedState, count)));
+    connect(preset, &QComboBox::activated, this, [this, id, presets, count](int index) {
+        if (index >= 0 && index < presets.size())
+            applyDesignEdit(Fluid::withSeedState(design, id, presets[index].state, count), "Set starting shape " + presets[index].name);
+    });
+    map->edited = [this, id, count, show, revert, preset](const Fluid::SeedState &candidate) {
+        const auto s = Fluid::summarizeSeed(candidate, count);
+        if (s.valid) {
+            applyDesignEdit(Fluid::withSeedState(design, id, candidate, count), "Edit starting shape");
+            return;
+        }
+        // Kept in the widget only; the document and any generation keep the saved shape.
+        show(false, s.why);
+        preset->setCurrentText("Custom");
+        revert->show();
+    };
+    connect(revert, &QPushButton::clicked, this, [map, set, savedState, show, describe, count, revert, preset] {
+        map->setSeed(set, savedState);
+        preset->setCurrentText(Fluid::seedPresetName(savedState, count));
+        show(true, describe(Fluid::summarizeSeed(savedState, count)));
+        revert->hide();
+    });
+
+    // Saved sweep variants: Use / Name / Starting shape.
+    auto table = new QTableWidget(0, 3);
+    table->setObjectName("designSeedVariants");
+    table->setHorizontalHeaderLabels({"Use", "Name", "Starting shape"});
+    table->verticalHeader()->hide();
+    table->verticalHeader()->setDefaultSectionSize(26);
+    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
+    table->horizontalHeader()->resizeSection(0, 40);
+    table->horizontalHeader()->resizeSection(1, 96);
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setMinimumHeight(112);
+    table->setMaximumHeight(180);
+    const auto list = variants.variants;
+    for (int row = 0; row < list.size(); ++row) {
+        table->insertRow(row);
+        auto use = new QTableWidgetItem;
+        use->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+        use->setCheckState(list[row].sweep ? Qt::Checked : Qt::Unchecked);
+        table->setItem(row, 0, use);
+        auto name = new QTableWidgetItem(list[row].name);
+        name->setToolTip(list[row].name);
+        table->setItem(row, 1, name);
+        auto state = new QTableWidgetItem(Fluid::seedStateText(list[row].state));
+        state->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+        table->setItem(row, 2, state);
+    }
+    column->addWidget(table);
+    connect(table, &QTableWidget::itemChanged, this, [this, id, count, list, table](QTableWidgetItem *item) {
+        auto after = list;
+        const int row = item->row();
+        if (row < 0 || row >= after.size())
+            return;
+        if (item->column() == 0) {
+            after[row].sweep = item->checkState() == Qt::Checked;
+            if (after[row].sweep != list[row].sweep)
+                applyDesignEdit(Fluid::withSeedVariants(design, id, after, count), "Use sweep variant " + after[row].name);
+        } else if (item->column() == 1) {
+            const QString problem = Fluid::variantNameProblem(item->text(), list, row);
+            if (!problem.isEmpty()) {
+                statusBar()->showMessage("Rename refused: " + problem);
+                const QSignalBlocker block(table);
+                item->setText(list[row].name);
+                return;
+            }
+            after[row].name = item->text();
+            if (after[row].name != list[row].name)
+                applyDesignEdit(Fluid::withSeedVariants(design, id, after, count), "Rename sweep variant");
+        }
+    });
+    auto buttons = new QHBoxLayout;
+    auto add = new QPushButton("Save current");
+    add->setObjectName("designSeedAddVariant");
+    add->setFixedSize(104, 28);
+    auto remove = new QPushButton("Remove");
+    remove->setObjectName("designSeedRemoveVariant");
+    remove->setFixedSize(104, 28);
+    buttons->addWidget(add);
+    buttons->addWidget(remove);
+    buttons->addStretch(1);
+    column->addLayout(buttons);
+    auto naming = new QWidget;
+    auto nameRow = new QHBoxLayout(naming);
+    nameRow->setContentsMargins(0, 0, 0, 0);
+    nameRow->setSpacing(8);
+    auto nameInput = new QLineEdit(Fluid::nextVariantName(list));
+    nameInput->setObjectName("designSeedVariantName");
+    nameInput->setMinimumSize(160, 28);
+    auto saveName = new QPushButton("Save");
+    saveName->setObjectName("designSeedVariantSave");
+    saveName->setFixedHeight(28);
+    auto cancelName = new QPushButton("Cancel");
+    cancelName->setObjectName("designSeedVariantCancel");
+    cancelName->setFixedHeight(28);
+    nameRow->addWidget(nameInput, 1);
+    nameRow->addWidget(saveName);
+    nameRow->addWidget(cancelName);
+    naming->hide();
+    column->addWidget(naming);
+    auto nameError = new QLabel;
+    nameError->setObjectName("designSeedVariantError");
+    nameError->setWordWrap(true);
+    QPalette invalid = nameError->palette();
+    invalid.setColor(QPalette::WindowText, error);
+    nameError->setPalette(invalid);
+    nameError->hide();
+    column->addWidget(nameError);
+    connect(add, &QPushButton::clicked, this, [naming, nameInput, list] {
+        nameInput->setText(Fluid::nextVariantName(list));
+        naming->show();
+        nameInput->setFocus();
+        nameInput->selectAll();
+    });
+    connect(cancelName, &QPushButton::clicked, this, [naming, nameError] {
+        naming->hide();
+        nameError->hide();
+    });
+    const auto savedOk = saved.state;
+    auto save = [this, id, count, list, nameInput, nameError, savedOk] {
+        QString problem = Fluid::variantNameProblem(nameInput->text(), list);
+        if (problem.isEmpty() && !savedOk)
+            problem = "The saved starting shape is invalid; choose a preset first";
+        for (const auto &v : list)
+            if (problem.isEmpty() && savedOk && v.state.keep == savedOk->keep && v.state.open == savedOk->open)
+                problem = "This starting shape is already saved as " + v.name;
+        if (!problem.isEmpty()) {
+            nameError->setText(problem);
+            nameError->show();
+            return;
+        }
+        auto after = list;
+        after.append({nameInput->text(), *savedOk, true});
+        applyDesignEdit(Fluid::withSeedVariants(design, id, after, count), "Save sweep variant " + nameInput->text());
+    };
+    connect(saveName, &QPushButton::clicked, this, save);
+    connect(nameInput, &QLineEdit::returnPressed, this, save);
+    connect(remove, &QPushButton::clicked, this, [this, id, count, list, table] {
+        const int row = table->selectionModel()->hasSelection() ? table->currentRow() : -1;
+        if (row < 0 || row >= list.size()) {
+            statusBar()->showMessage("Select a saved variant to remove");
+            return;
+        }
+        auto after = list;
+        after.removeAt(row);
+        applyDesignEdit(Fluid::withSeedVariants(design, id, after, count), "Remove sweep variant");
+    });
+    if (!variants.error.isEmpty()) {
+        auto problem = new QLabel(variants.error);
+        problem->setObjectName("designSeedVariantsError");
+        problem->setWordWrap(true);
+        problem->setPalette(invalid);
+        column->addWidget(problem);
+        table->setEnabled(false);
+        add->setEnabled(false);
+        remove->setEnabled(false);
+    }
+    reset->setVisible(!saved.error.isEmpty() || !variants.error.isEmpty());
+    column->addWidget(reset);
 }
