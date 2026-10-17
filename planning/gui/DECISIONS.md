@@ -4234,3 +4234,204 @@ geometry, and check both vane
 planes from an oblique view (Fit resets the legacy camera). Synchronize Show
 from each complete geometry transaction during reload, rather than retaining
 the preceding model's checked state until a queued ready refresh.
+
+## D-204 - Live geometry frames while a command runs (2026-10-16)
+
+The legacy screen display redraws after every iteration, but the GUI drew
+only the frame a command left at its boundary: a long `gomesh` in
+`fe/vanetank-zero-thickness.fe` showed nothing until it ended. The engine
+already ran `display()` (one complete `graphgen()` capture) after every
+iteration. The bridge kept each capture and published only the last one at
+`READY_MAIN`. The user asked for real-time viewport updates.
+
+Narrow the boundary rule for geometry only. While an execution runs, the
+bridge may publish the newest complete capture as a provisional frame. The
+frame is an ordinary `geometry_begin`/chunks/`geometry_end` transaction whose
+payload carries the optional boolean `provisional: true`. State, the element
+pages and `command_finished` still come only at the owner boundary.
+
+- A capture is complete only after `graphgen()` returned at a `display()`
+  call, where the surface is between operations. It is therefore as
+  coherent as the capture the boundary publishes. A capture unwound by
+  `kb_error` still never reaches the wire.
+- Frames go out from `bridge_geometry()` (right after the capture) and from
+  `bridge_cancel_point()` between iterations, when a capture was held back.
+  No new hook call site was added.
+- Rate: at most one frame per 200 ms, and the first frame waits 200 ms
+  after the execution starts. A quick command therefore sends only its final
+  frame. A frame is sent only when the writer queue is empty, so frames
+  coalesce instead of queueing behind a slow reader. After a frame the owner
+  waits until at most 32 frames remain queued, so the command's own events
+  keep room in the bounded queue.
+- A provisional frame keeps the current `state_revision`, which does not move
+  until the boundary, and takes a new `geometry_revision`. The capture is not
+  consumed. A successful boundary publishes it again without the mark, as the
+  final frame.
+- An execution that fails or is cancelled still discards its capture at the
+  boundary (D-026). The client keeps the last provisional frame and its label
+  until the next final frame.
+- Selections are not affected: a pick on any frame is still reconfirmed by an
+  element page against the engine (D-042), so the GUI draws a provisional
+  frame like any other and only labels it ("Live frame").
+- Capability `live_geometry: true` announces the behavior. A client that
+  ignores the payload field draws provisional frames as ordinary frames,
+  which is harmless because their revisions are valid. No message, required
+  field, limit or encoding changed, so protocol v1 remains the version.
+
+Validation: real-engine group "live geometry", the `--verify-live-geometry`
+route (live frames in the real viewport, event-loop gap under 100 ms, Stop
+mid-stream, energy equal to a fresh CLI at 1e-12), the protocol CTest, the
+CLI smoke check and the full regression matrix.
+
+## D-205 - Phase A zero-thickness hand reference accepted (2026-10-16)
+
+Context: V16 to V24 tried to hold the centred ring alone and failed: at Bo 0
+the ring is an unstable equilibrium, and at Bo 0.3 its −y half collapses to
+a thread on the vane tips. V25 (user decisions of 2026-10-15, recorded in the
+[V25 settings](../fluid/validation/PT2-ring-phaseA-V25-settings.md)) added the
+open seeds W1–W3 beside the ring W4, the wall-contact and collapsed-crossing
+checks, Euler characteristic 2 for open seeds, and "report a range where
+several valid states exist"; it dropped the Bo 0 transverse symmetry gate.
+V25c added the normal-motion polish.
+
+Decision: the user wrote on 2026-10-16, "I'm now happy with the performance
+of vanetank-zero-thickness.fe in respect to the homework problem and the
+propellant tank plan." `fe/vanetank-zero-thickness.fe` (V25c, SHA256
+`eb4019cf…043d350f`) with the W1–W4 seeds from `PT2-ring-seeds.cjs` is the
+accepted Phase A hand reference. These handoff decisions of 2026-10-15 stand:
+vertical is the cylinder axis, model z, and the reported result is the liquid
+centroid z or its range (decision 2); Task 15 waits for this reference
+(decision 4). V25 decision 1 replaces handoff decision 1 ("ring only"): the
+ring stays the class start, and W1–W3 compute the states the ring falls into.
+
+Consequences: Phase A is closed by this acceptance, not by a completed V25
+schedule. Both production launches stopped before their budgets; the vertical
+pushes and the mesh study did not run; Bo 0 fills 0.20 and 0.45–0.60 and
+Bo 0.3 fills 0.20, 0.25 and 0.40–0.70 have no valid post-push state. Twelve
+valid states (Bo 0: ring 0.25–0.40, two-window 0.65–0.80; Bo 0.3: ring
+0.30–0.35, two-window 0.75–0.80) pass the frozen row
+checks and the independent audit; they are the numerical reference for the
+regenerated Task 11 check 3. Results and receipts:
+[V25 results](../fluid/validation/PT2-ring-phaseA-V25-results.md). No
+tolerance was changed. The V16–V24 records stay as failed history.
+`fe/vanetank.fe` and `fe/vanetank-ring.fe` stay unchanged until Phase C,
+because GUI tests and `--verify-tankreference` read them.
+
+## D-206 - Zero-thickness axial vanes supersede thick plates for those vanes (2026-10-16)
+
+Context: handoff decision 3 (2026-10-15): "the plates are modeled without a
+thickness", as in the homework and Collicott §19.2. D-205 accepts a hand
+reference built that way.
+
+Decision: for an obstacle whose plane contains the copy axis (a radial vane),
+the Design tool generates the zero-thickness method of D-205 in place of
+PT-4's plate distance and PT-6's refine/check machinery:
+
+- one-sided **sector locks** between neighbouring vanes, assigned per element
+  to each sector's vertices, edges and facets;
+- for each vane half-plane, a plane equality and the **window** inequalities
+  (the container section minus the vane outline, one convex region) on the
+  seam elements that cross that window;
+- the global containment constraint (PT-2) unchanged;
+- a **seam seed** whose crossing vertices lie on the vane planes, with a
+  choice of crossed windows (ring and open seeds), an exact per-triangle
+  orientation check, and the `relax`/`polish`/`meshmaint`/`topocheck`/
+  `sectorcheck` procedures in the generated program;
+- no `fluid_obstacle_refine`, `fluid_obstacle_check` or
+  `fluid_obstacle_guard` for those vanes.
+
+The thick-plate mode stays for every other obstacle (a baffle across the
+axis, a plate not through the axis), and old designs round-trip unchanged.
+The user-facing workflow for building this (sketch the starting liquid or
+gas, sketch the constraints) is proposed separately and is not decided here.
+
+Consequences: the following become history, not evidence for the vanes: the
+off-axis box seed's gates and template (Task 11 check 3 as written, Task 15's
+bubble), the V3–V15 thick-plate evidence, the 2026-10-14 reference numbers in
+`PT2-geometry-restart.md`, and the D-199 ring turned off the vane planes. The
+plan's PT-4/PT-6 rows, Task 11 check 3 and Tasks 15–16 carry notes pointing
+here. Implementation is the handoff's Phase C; validation is Phase D (Task 11,
+ring and open seeds) and then Tasks 15–17. No change under `src/`, to the
+bridge or to protocol v1.
+
+## D-207 - Sketch radial vanes and edit gas connectivity with a seed map (2026-10-16)
+
+Context: D-205 accepts the V25c hand reference and D-206 replaces finite
+thickness for axial vanes. The user selected the recommended workflow recorded
+in [the complete planning handoff](../fluid/zero-vanes-draft/HANDOFF.md):
+Option A's vane-plane outline and Option C's seed map as the seed control.
+
+Decision: sketch the vane outline in its plane, assign Obstacle and choose
+Thickness **Zero (vane)**. The generator derives sector locks, seam planes and
+the rectangular window from that outline, copy axis and container section.
+Sketch an annulus and Extrude it as Gas, with Distance, Gas volume or Liquid
+fill fraction as extent. Gas Properties owns the seed map, W1-W4 presets and
+saved sweep variants. There is no separate Split command or Browser Seeds group.
+The map controls kept sectors and open crossings; capped crossings are visible
+in the preview. Derived constraints are read-only, not another source of truth.
+
+Consequences: missing thickness remains Finite and old designs retain their
+saved half-thickness. New dims keys are written only when non-default:
+`thickness=zero`, `extent`, `extent_value`, `seed_state` (for example
+`keep=1101;open=1100`) and `seed_variants` (lines `name|state|0/1`). The first
+implementation is dimensionless, one fixed-volume Gas Extrude annulus, one
+DomedTank and one radial zero obstacle with at least two copies and one
+rectangular opening; unsupported combinations fail explicitly. Finite plates
+retain their existing path. Document edits use `applyDesignEdit`, dialog
+previews use `previewDesign`, and the engine remains numerical authority.
+Implementation and exact UI acceptance:
+[Tasks 1-22](../fluid/2026-10-16-zero-thickness-vanes-plan.md).
+This records the selected design; it does not claim implementation or a pass
+of the generator's physics gates.
+
+## D-208 - Isolate seed sweeps and attach a separate seam audit (2026-10-16)
+
+Context: different connectivity seeds require different generated datafiles.
+Reloading those into the applied engine would replace the user's model and
+break the distinction between Design documents and the simulation.
+
+Decision: run each selected seed sequentially in a fresh disposable engine,
+using the temporary-file/owned-process pattern of `DisposableValidation`.
+Its load-only, 60-second lifecycle is not reused as a long-running sweep.
+The runner snapshots the design, records commands through its own logged
+dispatcher, and submits only to its owned engine. Applied-model commands keep
+using `Shell::dispatch`; a seed sweep never reloads or submits to that model.
+Stop cancels the private run and prevents further seeds, retaining partial rows.
+Child completion, late stdout, timeout and owner destruction have bounded
+cleanup and run identities. Each generated seed retains its own provenance
+alongside the original design snapshot hash.
+
+Keep `FLUID_SWEEP` exactly 14 fields including its marker. Immediately after
+each row emit a separate 19-field `FLUID_SEAM_AUDIT`; the sweep crossings field
+contains `fluid_audit_failures` for zero vanes. Associate audits by run and row,
+not merely seed label. A missing, malformed or mismatched audit cannot produce
+a valid row. Results shows all rows and reasons; ranges use only valid
+post-push states at the same fill and Bond. Zero members means unresolved.
+Add `SweepSettings::pushSteps=30`, JSON `push_steps` only when non-default.
+There is no new protocol message or required field. Acceptance includes proof
+that the applied process/session/generation/revision/state/energy stay intact.
+See [Tasks 16-21](../fluid/2026-10-16-zero-thickness-vanes-plan.md#task-16-associate-seam-audits-with-rows-and-filter-valid-result-bands).
+
+## D-209 - Keep seam procedures typed and use existing finite display arrays (2026-10-16)
+
+Context: the existing Program importer accepts the V25c constructs except
+counted `u 3`, `V 3` and variable-count `g` forms, which become opaque blocks.
+The constraint display already supports optional finite patch arrays (D-203).
+
+Decision: generate seam procedures as typed Program blocks and refuse any
+opaque import. Spell repeated operations `u; u; u;` and `V; V; V;`; variable
+push iterations use an explicit loop containing `g 1`. Bind header parameters,
+globals, quantities and procedure calls to their existing identities with
+collision checks. Do not bypass the importer with raw generated source blocks.
+
+Use legal identifier constraint labels `zv_lock_*`, `zv_plane_*`, `zv_win_*`
+and `zv_height`; tank label remains `1`. Vertex, edge and facet tags preserve
+sector/window inheritance. Display uses existing `gui_constraint_view`
+`real[10]`, `gui_constraint_numbers` `integer[16]` and
+`gui_constraint_patches` `real[16][7]`, selecting labels through label+1.
+Clip vane patches to the tank section and reject array-budget overflow.
+The local Design scene uses the same layout, teal window/seam lines and amber
+seed caps. These display arrays and the separate audit are datafile/program
+conventions; no `src/`, bridge or protocol-v1 change is part of this plan.
+The [verified drafts](../fluid/zero-vanes-draft/HANDOFF.md) supply Tier A code;
+unit transcription success is separate from full-generator numerical validity.

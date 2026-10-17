@@ -1,0 +1,38 @@
+D-204 live geometry frames - evidence (2026-10-16)
+
+Real-window route --verify-live-geometry (3 consecutive runs, all PASS); last run:
+PASS real native window exposed off desktop
+PASS real hardware OpenGL viewport
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS initial engine ready
+PASS Open model loads cube.fe
+PASS engine publishes the live_geometry capability
+PASS loaded model shows a final frame
+PASS console command started an execution
+PASS long command completes
+run 2538 ms, live frames received 11, drawn while busy 11, longest event-loop gap 41 ms
+PASS engine published at least two live frames during the run
+PASS viewport redrew live frames while the engine was busy
+PASS viewport showed the refined surface before the command finished
+PASS viewport labels a live frame
+PASS live frames do not move the state revision
+PASS live frame captured from the real framebuffer
+PASS GUI event loop stays responsive during live frames (gap under 100 ms)
+PASS final boundary frame replaces the live frame
+PASS final state and frame show the refined surface
+PASS live frames arrive during an open-ended run
+PASS Stop ends the run at a safe point
+PASS stopped run keeps its last live frame labelled
+PASS next completed command restores a final frame
+PASS independent plain CLI run completes
+PASS GUI energy with live frames matches plain CLI at 1e-12
+gui energy 4.8848903340604242 cli 4.8848903340604242
+PASS clean acknowledged engine shutdown
+RESULT PASS
+
+Other checks:
+PASS real-engine harness gui/protocol/test_real_engine.py: all groups, including the new live geometry group (10 provisional frames before the boundary, one final frame after it, none for g 1, no final frame after an error)
+PASS protocol CTest 2/2 (protocol-c-codec, protocol-v1-adversarial)
+PASS CLI smoke check (build-native/bin/evolver.exe); bridge.c is not in the CLI build
+INFO fe/vanetank-zero-thickness.fe gomesh through the engine: ok in 50.7 s, 215 live frames, final 3824 facets
+NOT RUN full regression matrix: skipped by user instruction. A partial first attempt stalled because <repo>/bin/evolver.exe was missing (routes' CLI comparisons timed out); that environment gap is unrelated to D-204.

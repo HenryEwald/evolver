@@ -26,6 +26,10 @@
    message type, required field or limit changed. */
 #define BRIDGE_QUERY_IDS 64
 #define BRIDGE_PAGE_MAX 200
+/* Live geometry (D-204): the shortest gap between two provisional frames of
+   one execution.  The first frame also waits this long after the execution
+   starts, so a quick command still publishes only its final boundary frame. */
+#define BRIDGE_LIVE_MS 200
 
 #ifdef WIN32
 typedef SOCKET bridge_socket;
@@ -57,6 +61,8 @@ static struct {
   char session[33];
   uint64_t in_seq,out_seq,request,execution,generation,revision,prompt;
   uint64_t geometry,snapshot;
+  uint64_t live_ms;   /* execution start or last provisional frame (D-204) */
+  int live_sent;      /* the current capture already went out provisionally */
   int negotiated,failed,shutdown,closing,active,error,ready,pending,assembling,model_initialized;
   int cancel_pending,cancelled;
   int query_pending;
@@ -126,6 +132,7 @@ static void start_locked(void)
   cJSON *j;
   bridge.active=1; bridge.ready=0; bridge.error=0;
   bridge.cancel_pending=bridge.cancelled=0; bridge.execution++;
+  bridge.live_ms=now_ms();
   j=event_locked("command_started",1);
   cJSON_AddStringToObject(body(j),"state","RUNNING"); emit_locked(j);
 }
@@ -343,6 +350,7 @@ static void add_capabilities(cJSON *values,int loaded)
     "mean_curvature is defined for string and soapfilm vertices; the legacy "
     "routine has no simplex curvature implementation (elements.htm#mean_curvature).");
   cJSON_AddBoolToObject(caps,"close_native_display",0);
+  cJSON_AddBoolToObject(caps,"live_geometry",1);
   cJSON_AddBoolToObject(caps,"transform_parity_array",0);
   cJSON_AddStringToObject(caps,"transform_parity_array_reason",
     "view_transform_parity is unavailable in this engine: its lexer keyword "
@@ -1945,13 +1953,22 @@ static void geometry_manifest(cJSON *p)
   if(geom_snap.flags&GEOM_F_SLICE)
     cJSON_AddItemToArray(applied,cJSON_CreateString("slice_view"));
 }
-static void publish_geometry_locked(void)
+/* Send the current complete capture as one geometry transaction.  The final
+   frame at a boundary consumes the capture.  A provisional frame (D-204)
+   leaves it in place, so the boundary still publishes the same surface as the
+   final frame of the execution. */
+static void send_geometry_locked(int provisional)
 {
   cJSON *j,*p; size_t offset; unsigned index,count; uint64_t snapshot;
-  if(!geom_snap.complete || !geom_snap.size) { geom_snapshot_discard(); return; }
-  if(geom_snap.size>EVG_GEOMETRY_MAX) { geom_snapshot_discard(); return; }
+  if(!geom_snap.complete || !geom_snap.size || geom_snap.size>EVG_GEOMETRY_MAX) {
+    if(!provisional) geom_snapshot_discard();
+    return;
+  }
   count=(unsigned)((geom_snap.size+EVG_CHUNK_MAX-1)/EVG_CHUNK_MAX);
-  if(!count || count>EVG_CHUNKS_MAX) { geom_snapshot_discard(); return; }
+  if(!count || count>EVG_CHUNKS_MAX) {
+    if(!provisional) geom_snapshot_discard();
+    return;
+  }
   bridge.geometry++; snapshot=++bridge.snapshot;
   j=event_locked("geometry_begin",0);
   geometry_envelope(j,snapshot);
@@ -1959,6 +1976,7 @@ static void publish_geometry_locked(void)
   add_count(p,"chunk_count",(long)count);
   add_count(p,"byte_count",(long)geom_snap.size);
   cJSON_AddStringToObject(p,"encoding",geom_snap.constraint_preview?GEOM_CONSTRAINT_ENCODING:GEOM_ENCODING);
+  if(provisional) cJSON_AddBoolToObject(p,"provisional",1);
   geometry_manifest(p);
   emit_locked(j);
   for(index=0,offset=0;index<count;index++,offset+=EVG_CHUNK_MAX) {
@@ -1971,14 +1989,40 @@ static void publish_geometry_locked(void)
   j=event_locked("geometry_end",0);
   geometry_envelope(j,snapshot);
   emit_locked(j);
-  geom_snapshot_discard();
+  if(!provisional) geom_snapshot_discard();
+}
+static void publish_geometry_locked(void)
+{
+  send_geometry_locked(0);
+}
+/* Live geometry (D-204).  While an execution runs, the newest complete
+   capture goes out as a provisional frame at most every BRIDGE_LIVE_MS.  A
+   capture is complete only after graphgen() returned at a display() call,
+   where the surface is between operations, so it is as coherent as the
+   capture the boundary itself publishes.  The frame keeps the current
+   state_revision, which does not move until the execution finishes, and
+   carries "provisional":true; the authoritative state and the final frame
+   still come only at the owner boundary.  A frame is sent only when the
+   writer queue is empty, so frames coalesce instead of queueing behind a slow
+   reader, and the owner then waits for most chunks to drain so the
+   execution's own output always has room in the bounded queue. */
+static void publish_live_locked(void)
+{
+  if(!bridge.active || bridge.failed || bridge.closing || bridge.cancel_pending ||
+      bridge.error || !geom_snap.complete || bridge.live_sent || bridge.count) return;
+  if(now_ms()-bridge.live_ms<BRIDGE_LIVE_MS) return;
+  send_geometry_locked(1);
+  bridge.live_sent=1; bridge.live_ms=now_ms();
+  while(bridge.count>32 && !bridge.failed && !bridge.closing) WAIT();
 }
 /* Called by the headless display() hook, on the interpreter owner, inside the
-   ordinary graphgen() pipeline.  Capture only; publication waits for the
-   boundary so the GUI never sees geometry from a half-executed command. */
+   ordinary graphgen() pipeline.  The final frame waits for the boundary; a
+   running execution may also send the capture as a provisional live frame
+   (D-204), which never replaces the boundary's final frame. */
 void bridge_geometry(void)
 {
   geom_snapshot_capture();
+  LOCK(); bridge.live_sent=0; publish_live_locked(); UNLOCK();
 }
 static int number(const cJSON *j,const char *key,uint64_t *n)
 { return evg_uint(cJSON_GetObjectItemCaseSensitive(j,key),n); }
@@ -2357,6 +2401,8 @@ int bridge_cancel_point(void)
     j=event_locked("cancel_ack",1);
     cJSON_AddStringToObject(body(j),"status","observed"); emit_locked(j);
   }
+  /* A capture the rate limit held back goes out here, between iterations. */
+  if(!observed) publish_live_locked();
   UNLOCK();
   return observed;
 }

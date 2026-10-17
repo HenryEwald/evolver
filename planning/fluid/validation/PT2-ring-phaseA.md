@@ -1,5 +1,12 @@
 # PT2 ring -- Phase A CLI results (2026-10-15)
 
+**Outcome, 2026-10-16:** Phase A was accepted by user decision on the V25c
+model with several seeds (D-205): see [the V25 results](PT2-ring-phaseA-V25-results.md).
+The V16/V17 ring-only results below remain failed history.
+
+Later CLI investigation: [V18–V24 mesh/stability follow-up](PT2-ring-phaseA-V18-followup.md).
+It preserves the failed histories below and does not accept Phase A.
+
 **FAIL / NOT ACCEPTED.** Experimental hand reference only. No Phase B/C,
 GUI/src/bridge changes or commit. All centroid spans below include failed
 meshes and are observations, **not accepted equilibrium ranges**.
@@ -186,7 +193,8 @@ zero geometric audit failures, and transient relative volume error2.21766e-5.
 This is why V17 carries constraint1 on those elements and restores volume by g.
 The separate V17 trim probe t 0.015/u3/V3/g10 reduced facets4096->4020 and
 spreads268.347/200.137->12.3085/28.5451; it still fails the edge-spread bound,
-so trimming was not added to the production schedule. No V18 schedule run.
+so trimming was not added to the production schedule. No V18 schedule had
+run at this checkpoint; the later follow-up is linked above.
 
 ## Checks, limitations and open decisions
 

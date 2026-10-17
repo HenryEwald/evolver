@@ -733,6 +733,44 @@ try:
     assert b'70707' in bytes(p.output[0]) and b'80808' in bytes(p.output[0])
     print('PASS induced mid-capture failure publishes nothing, restores the '
           'export callbacks and the next capture succeeds')
+    # ---- D-204: live geometry while a command runs ----------------------
+    p=Peer()
+    p.display()
+    assert p.values()['capabilities']['live_geometry'] is True
+    before=int(p.snapshot()['state_revision'])
+    finished=p.submit('r; r; r; r; g 300')
+    assert finished['payload']['outcome']=='ok',finished
+    kinds=[e['message_type'] for e in p.seen]
+    boundary=kinds.index('state_invalidated')
+    begins=p.began()
+    live=[e for e in begins if e['payload'].get('provisional')]
+    assert live,'a long execution published no live frame'
+    # Live frames come before the boundary, keep the pre-command state
+    # revision, and the boundary still publishes one final unmarked frame.
+    assert all(p.seen.index(e)<boundary for e in live)
+    assert all(int(e['state_revision'])==before for e in live)
+    assert all(e['payload']['provisional'] is True for e in live)
+    final=begins[-1]
+    assert 'provisional' not in final['payload'] and p.seen.index(final)>boundary
+    assert int(final['state_revision'])>before
+    revisions=[int(e['geometry_revision']) for e in begins]
+    assert revisions==sorted(set(revisions)),revisions
+    assert len(p.geometry().facets)==24*4**4
+    live_count=len(live)
+    # A quick command sends only its boundary frame.
+    assert p.submit('g 1')['payload']['outcome']=='ok'
+    assert not any(e['payload'].get('provisional') for e in p.began())
+    assert len(p.began())==1
+    # A failing execution may have shown live frames, but its boundary
+    # publishes no final frame (the D-026 discard rule is unchanged).
+    assert p.submit('livezero := 0')['payload']['outcome']=='ok'
+    failed=p.submit('g 300; print 1/livezero')
+    assert failed['payload']['outcome']=='error',failed
+    assert all(e['payload'].get('provisional') for e in p.began())
+    assert p.d.pending is None
+    p.shutdown()
+    print('PASS live geometry: %d provisional frame(s) before the boundary, '
+          'one final frame after it, none for a quick command'%live_count)
     p=Peer()
     p.display()
     first=p.began()[-1]

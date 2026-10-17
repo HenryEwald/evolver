@@ -1313,6 +1313,18 @@ Hover `pickAt` median on the 98304-facet fixture is 5.305 ms (budget 8 ms,
 VP6). Multisampling requests 4 samples; this Qt/NVIDIA configuration granted
 0, and Display shows the fallback notice (VP1).
 
+### Live geometry while a command runs (D-204)
+
+The viewport redraws while a long command runs, as the legacy screen display
+does after each iteration. The engine publishes its newest complete capture
+as a provisional frame at most every 200 ms (never in a command's first
+200 ms), and the viewport labels it "Live frame". The command's final frame
+replaces it at the ready boundary. State, the inspector and History still
+update only at the boundary. A stopped or failed command keeps its last live
+frame labelled until the next command completes. Selections made on a live
+frame are reconfirmed by the engine as usual. The gate is
+`--verify-live-geometry`.
+
 ## VP3 visual styles and mesh display
 
 Display > Local presentation controls affect this window only. Studio uses

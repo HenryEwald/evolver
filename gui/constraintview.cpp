@@ -12,6 +12,7 @@
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QHash>
 #include <QJsonArray>
 #include <QLabel>
 #include <QListWidget>
@@ -20,6 +21,7 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -28,10 +30,87 @@ QColor color(int number)
     const QColor colors[]={QColor("#54b7ed"),QColor("#f5a65b"),QColor("#c9a2ff"),QColor("#74d7b0"),QColor("#f38aab")};
     return number==0?QColor("#c9a2ff"):colors[(number-1)%5];
 }
+// The outline of a sampled surface is the set of triangle edges used once
+// within that constraint: the rim where a patch box or the clip constraint
+// cut it. Closed surfaces such as a tank shell have none.
+struct OutlineEdge { int number; qint64 a[3],b[3]; };
+bool operator==(const OutlineEdge &x,const OutlineEdge &y)
+{ return x.number==y.number&&std::equal(x.a,x.a+3,y.a)&&std::equal(x.b,x.b+3,y.b); }
+size_t qHash(const OutlineEdge &e,size_t seed=0)
+{ return qHashMulti(seed,e.number,e.a[0],e.a[1],e.a[2],e.b[0],e.b[1],e.b[2]); }
+struct Outline { const void *data=nullptr; qsizetype size=0; double sum=0; QVector<int> numbers; QVector<double> points; };
+const Outline &outline(const QVector<Snapshot::Facet> &facets)
+{
+    static Outline cache;
+    // A later snapshot can reuse the same allocation; the coordinate sum
+    // tells a resampled surface from a repaint of the cached one.
+    double sum=0,extent=0;
+    for(const auto &f:facets)for(int c=0;c<3;++c) {
+        sum+=f.point[c][0]+2*f.point[c][1]+3*f.point[c][2]+f.constraintNumber;
+        for(int k=0;k<3;++k)extent=std::max(extent,std::abs(f.point[c][k]));
+    }
+    if(cache.data==facets.constData()&&cache.size==facets.size()&&cache.sum==sum)return cache;
+    cache=Outline();cache.data=facets.constData();cache.size=facets.size();cache.sum=sum;
+    if(!(extent>0))return cache;
+    // Neighbouring triangles share vertices from the same engine
+    // interpolation; quantising absorbs rounding from reversed clip order
+    // and collapses the slivers left where a grid node lies on the surface.
+    const double tolerance=1e-6*extent;
+    auto key=[tolerance](const double *p,qint64 *k){for(int i=0;i<3;++i)k[i]=qint64(std::llround(p[i]/tolerance));};
+    QHash<OutlineEdge,int> uses;QHash<OutlineEdge,std::pair<const double *,const double *>> ends;
+    for(const auto &f:facets) {
+        qint64 corner[3][3];
+        for(int c=0;c<3;++c)key(f.point[c],corner[c]);
+        if(std::equal(corner[0],corner[0]+3,corner[1])||std::equal(corner[1],corner[1]+3,corner[2])||std::equal(corner[2],corner[2]+3,corner[0]))continue;
+        for(int c=0;c<3;++c) {
+            const double *p=f.point[c],*q=f.point[(c+1)%3];
+            OutlineEdge e;e.number=f.constraintNumber;
+            std::copy(corner[c],corner[c]+3,e.a);std::copy(corner[(c+1)%3],corner[(c+1)%3]+3,e.b);
+            if(std::lexicographical_compare(e.b,e.b+3,e.a,e.a+3)){std::swap(e.a,e.b);std::swap(p,q);}
+            if(++uses[e]==1)ends.insert(e,{p,q});
+        }
+    }
+    struct Segment { int number; const double *p,*q; };
+    QVector<Segment> open;
+    for(auto it=uses.cbegin();it!=uses.cend();++it)
+        if(it.value()==1)open<<Segment{it.key().number,ends.value(it.key()).first,ends.value(it.key()).second};
+    // A patch-box cut can end inside a neighbour's edge (a T-junction), so
+    // collinear unmatched edges cancel where they overlap; the outline is
+    // where an odd number of them cover the line.
+    QVector<bool> done(open.size(),false);
+    for(int i=0;i<open.size();++i) {
+        if(done[i])continue;
+        const double *origin=open[i].p;double direction[3],length=0;
+        for(int k=0;k<3;++k){direction[k]=open[i].q[k]-origin[k];length+=direction[k]*direction[k];}
+        length=std::sqrt(length);for(double &d:direction)d/=length;
+        auto along=[&](const double *r,double &t){
+            double v[3],off=0;t=0;
+            for(int k=0;k<3;++k){v[k]=r[k]-origin[k];t+=v[k]*direction[k];}
+            for(int k=0;k<3;++k)off+=(v[k]-t*direction[k])*(v[k]-t*direction[k]);
+            return std::sqrt(off)<=tolerance;
+        };
+        QVector<std::pair<double,int>> events;
+        for(int j=i;j<open.size();++j) {
+            double ta,tb;
+            if(done[j]||open[j].number!=open[i].number||!along(open[j].p,ta)||!along(open[j].q,tb))continue;
+            done[j]=true;events<<std::pair{std::min(ta,tb),1}<<std::pair{std::max(ta,tb),-1};
+        }
+        std::sort(events.begin(),events.end());
+        int cover=0;double from=0;
+        for(const auto &event:events) {
+            if(cover%2&&event.first-from>tolerance) {
+                cache.numbers<<open[i].number;
+                for(double t:{from,event.first})for(int k=0;k<3;++k)cache.points<<origin[k]+t*direction[k];
+            }
+            cover+=event.second;from=event.first;
+        }
+    }
+    return cache;
+}
 class ConstraintView : public QGroupBox {
 public:
     Shell &shell;
-    QCheckBox *enabled,*fill,*wire,*box,*automatic,*contacts;
+    QCheckBox *enabled,*fill,*outlines,*wire,*box,*automatic,*contacts;
     QSpinBox *resolution,*opacity;
     QComboBox *clip;
     QListWidget *list;
@@ -57,6 +136,7 @@ public:
         refresh=new QPushButton("Refresh surfaces");refresh->setObjectName("constraintRefresh");layout->addWidget(refresh);
         auto appearance=new QFormLayout;layout->addLayout(appearance);
         fill=new QCheckBox("Translucent surfaces");fill->setObjectName("constraintFill");fill->setChecked(true);appearance->addRow(fill);
+        outlines=new QCheckBox("Surface outlines");outlines->setObjectName("constraintOutline");outlines->setChecked(true);appearance->addRow(outlines);
         wire=new QCheckBox("Surface wireframe");wire->setObjectName("constraintWire");appearance->addRow(wire);
         box=new QCheckBox("Sampling box");box->setObjectName("constraintBox");appearance->addRow(box);
         opacity=new QSpinBox;opacity->setObjectName("constraintOpacity");opacity->setRange(0,100);opacity->setSuffix(" %");opacity->setValue(18);appearance->addRow("Opacity",opacity);
@@ -67,11 +147,12 @@ public:
         connect(refresh,&QPushButton::clicked,this,[this]{sample(true);});
         auto local=[this]{
             shell.viewport->setProperty("constraintFill",fill->isChecked());shell.viewport->setProperty("constraintWire",wire->isChecked());
+            shell.viewport->setProperty("constraintOutline",outlines->isChecked());
             shell.viewport->setProperty("constraintBox",box->isChecked());shell.viewport->setProperty("constraintOpacity",opacity->value());
             QVariantList visible;for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked)visible<<list->item(i)->data(Qt::UserRole);
             shell.viewport->setProperty("constraintVisible",visible);shell.viewport->update();
         };
-        connect(fill,&QCheckBox::toggled,this,local);connect(wire,&QCheckBox::toggled,this,local);connect(box,&QCheckBox::toggled,this,local);
+        connect(fill,&QCheckBox::toggled,this,local);connect(outlines,&QCheckBox::toggled,this,local);connect(wire,&QCheckBox::toggled,this,local);connect(box,&QCheckBox::toggled,this,local);
         connect(opacity,&QSpinBox::valueChanged,this,local);connect(list,&QListWidget::itemChanged,this,local);
         connect(contacts,&QCheckBox::toggled,this,[this](bool on){auto p=shell.viewport->presentation;p.edgeClasses=on;shell.viewport->setPresentation(p);});
         connect(fit,&QPushButton::clicked,this,[this]{shell.viewport->fit();});local();
@@ -165,6 +246,16 @@ void paintConstraintView(Viewport &viewport,SceneRenderer &renderer,const Snapsh
         if(wire)for(int c=0;c<3;++c)for(int v:{c,(c+1)%3})lines<<float(f.point[v][0])<<float(f.point[v][1])<<float(f.point[v][2])<<0.f<<0.f<<0.f<<float(rgb.redF())<<float(rgb.greenF())<<float(rgb.blueF())<<0.f;
     }
     if(!scene.triangles.isEmpty())renderer.paintDesign(scene,camera,projection,clip,false);
+    if(viewport.property("constraintOutline").toBool()) {
+        const auto &edges=outline(snapshot.constraintFacets);QVector<float> rims;
+        for(int i=0;i<edges.numbers.size();++i) {
+            if(!visible.contains(edges.numbers[i]))continue;
+            const auto rgb=color(edges.numbers[i]);
+            for(int end=0;end<2;++end)rims<<float(edges.points[6*i+3*end])<<float(edges.points[6*i+3*end+1])<<float(edges.points[6*i+3*end+2])
+                <<0.f<<0.f<<0.f<<float(rgb.redF())<<float(rgb.greenF())<<float(rgb.blueF())<<0.f;
+        }
+        if(!rims.isEmpty())renderer.paintGuides(rims,GL_LINES,1.f,camera,projection,clip);
+    }
     if(viewport.property("constraintBox").toBool()) {
         double low[3],high[3];const auto bounds=viewport.property("constraintBounds").toList();
         if(bounds.size()==6)for(int k=0;k<3;++k){low[k]=bounds[k*2].toDouble();high[k]=bounds[k*2+1].toDouble();}

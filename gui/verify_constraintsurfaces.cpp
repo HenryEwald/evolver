@@ -195,6 +195,25 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
         vanes.save(out.filePath(QString("zero-thickness-vane-%1.png").arg(number)));
     }
     for(int i=0;i<list->count();++i)list->item(i)->setCheckState(QSet<int>{1,6,7}.contains(list->item(i)->data(Qt::UserRole).toInt())?Qt::Checked:Qt::Unchecked);
+    // The vanes have no model edges; their outline comes from the open rims
+    // of the sampled patches. Probe both strip sides of each vane above the
+    // bubble, where only the outline can change a pixel.
+    auto outline=shell.findChild<QCheckBox *>("constraintOutline");
+    if(outline) {
+        outline->setChecked(false);QTest::qWait(150);const auto bare=shell.viewport->grabFramebuffer();
+        outline->setChecked(true);QTest::qWait(150);const auto rimmed=shell.viewport->grabFramebuffer();
+        int sides=0,outlined=0;
+        for(double side:{-.15,.15})for(int axis:{0,1})for(double z:{.7,.8,.9}) {
+            double point[3]={0,0,z};point[axis]=side;QPointF at;
+            if(!shell.viewport->projectPoint(point,&at))continue;
+            const auto pixel=(at*shell.viewport->devicePixelRatioF()).toPoint();++sides;bool hit=false;
+            for(int dy=-2;dy<=2;++dy)for(int dx=-2;dx<=2;++dx)
+                if(rimmed.rect().contains(pixel+QPoint(dx,dy))&&rimmed.pixel(pixel+QPoint(dx,dy))!=bare.pixel(pixel+QPoint(dx,dy)))hit=true;
+            outlined+=hit;
+        }
+        check(sides==12&&outlined==sides,QString("vane outlines draw both strip sides of both vanes (%1/%2 probes)").arg(outlined).arg(sides));
+        rimmed.save(out.filePath("zero-thickness-outlines.png"));
+    }else check(false,"outline control exists");
     log<<"zero-thickness triangles "<<preview().value("triangle_count").toString()<<'\n';
     check(shell.runAction("startup.load",{{"path",model}},"Constraint view gate")&&settle(),"reload clears preview configuration and cached geometry");
     show->setChecked(true);check(settle(),"reference preview can be enabled after reload");

@@ -50,6 +50,9 @@ for other models.</li>
 <code>cube-relaxed.dmp</code>. Open that file with <kbd>Ctrl+O</kbd> to reload
 the saved surface. Save snapshots and author documents under different names.</li>
 </ol>
+<p>The 3D view updates while a long command runs, a few times per second.
+These intermediate pictures are labelled <em>Live frame</em>; the final
+picture, the numbers and the inspector arrive when the command finishes.</p>
 <p>During a long run, choose <strong>Stop</strong> (<kbd>Shift+F5</kbd>) and
 wait for the engine's ready boundary. Stop is cooperative: cancellation may
 take longer than the GUI's acknowledgment. If a command needs a reply, use its
@@ -801,7 +804,8 @@ section of Display. Enable
 this displays the tank wall and both vanes, clipping the vanes inside tank
 constraint 1. Its initial box is the bubble seed; run <code>gomesh</code>
 in the console for the model's preparation.</p>
-<p>Use individual visibility, opacity, translucent fill, surface wireframe,
+<p>Use individual visibility, opacity, translucent fill, surface outlines (the open rims of
+bounded walls such as vanes, on by default), surface wireframe,
 sampling box and contact highlighting to inspect the model. Section controls
 can cut the display. After selecting new constraints or changing formulas,
 click <strong>Refresh surfaces</strong>. Scalar parameter changes refresh

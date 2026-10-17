@@ -1,4 +1,4 @@
-// vanetank-zero-thickness.fe -- Phase A CLI hand reference, V17.
+// vanetank-zero-thickness.fe -- Phase A CLI hand reference, V25 (ring seed W4).
 // RD=1, cylinder |z|<=HC, 2:1 elliptic domes of height BB.
 // Source: AAE518 Homework 3, scan p.1: vent vanes occupy topmost 30%.
 // Hence UVH=0.7*BB=0.35, window top HC+UVH=0.95.
@@ -11,6 +11,11 @@
 // Default constraint_tolerance (1e-12) retained; no thick-plate machinery.
 // Named memberships are verified by the native CLI (old datafile.htm
 // describes numeric lists; elements.htm also documents named constraints).
+// V25: the seed fixes which vane windows the bubble crosses. This file is the
+// ring (all four windows). planning/fluid/validation/PT2-ring-seeds.cjs
+// derives the one-, two- and three-window seeds W1-W3 from it. sectorcheck
+// reports artificial-wall contacts and collapsed crossings: either one means
+// the state needs a different seed.
 parameter RD = 1
 parameter HC = 0.6
 parameter BB = 0.5
@@ -264,11 +269,25 @@ procedure sectorcheck();
 procedure report();
 procedure setbond(real bnew);
 procedure rampbond(real bnew);
+procedure meshmaint();
+procedure topocheck();
+procedure polish(integer maxit);
 csvfile := "vanetank-zero-thickness-results.csv";
 start_label := "seed";
 relax_iters := 0;
 relax_converged := 0;
 relax_change := 0;
+target_tolerance := 1e-7;
+volgrads_every on;
+// Seed identity. PT2-ring-seeds.cjs rewrites these three lines for the
+// one-, two- and three-window seeds (W1-W3); this file is the ring, W4.
+seed_name := "W4";
+seed_fraction := 1;
+seed_chi := 0;
+mesh_passes := 0;
+mesh_target := 4096;
+topo_chi := 0;
+topo_failed := 0;
 
 function real tankf(real xx, real yy, real zz)
 {
@@ -277,20 +296,74 @@ function real tankf(real xx, real yy, real zz)
                        (1-(xx^2+yy^2)/RD^2));
 }
 
+// Euler characteristic of the fluid surface (fixed outline excluded). Each
+// seed fixes it: 0 for the ring, 2 for the open seeds. A change is a failure.
+procedure topocheck()
+{
+  topo_chi := sum(vertex where not fixed,valence > 0)-sum(edge,not fixed)+facet_count;
+  if topo_chi != seed_chi then topo_failed := 1;
+}
+
+// Mesh upkeep: delete short edges only where the two end vertices share
+// exactly two neighbours (the link condition, so no handle or neck is cut),
+// refine long edges, equiangulate and average. Reference length h is the
+// equilateral edge of mesh_target facets (4096; a mesh study raises it).
+procedure meshmaint()
+{
+  local hh, uu, vv, ww, common;
+  hh := sqrt(4*total_area/(sqrt(3)*mesh_target));
+  foreach edge ee where not fixed and length < 0.35*hh do
+  { uu := ee.vertex[1].id; vv := ee.vertex[2].id; common := 0;
+    foreach vertex[uu].edge ue do
+    { ww := (ue.vertex[1].id == uu) ? ue.vertex[2].id : ue.vertex[1].id;
+      if ww != vv then common += sum(vertex[vv].edge ve,sum(ve.vertex,id == ww));
+    };
+    if common == 2 and ee.valence == 2 then delete edge[ee.id];
+  };
+  u 3;
+  if facet_count < 40000 then
+  { refine edge where not fixed and length > 1.8*hh; };
+  u 3; V;
+  mesh_passes += 1;
+  topocheck();
+}
+
 // Energy change over ten gradient steps, checked after any equiangulation.
-// No uncounted steps after convergence. Cap exhaustion is reported as failure.
+// Upkeep runs only when the mesh is outside the audit bounds, at most every
+// 100 steps; convergence needs 30 steps without upkeep and a mesh inside the
+// bounds. Cap exhaustion or a topology change is reported as failure.
 procedure relax(integer maxit)
 {
-  local it, olde;
-  it := 0; relax_converged := 0;
+  local it, olde, lastmaint;
+  it := 0; lastmaint := -1000; relax_converged := 0;
   do
-  { olde := total_energy;
+  { if it-lastmaint >= 100 and (min(facet,area) <= 1e-12 or
+       max(edge where not fixed,length) > 10*min(edge where not fixed,length) or
+       max(facet,area) > 100*min(facet,area)) then
+    { meshmaint(); lastmaint := it;
+      if topo_failed then break;
+    };
+    olde := total_energy;
     g 10; it += 10;
     if it imod 20 == 0 then { u; };
     relax_change := abs(total_energy-olde)/(1+abs(total_energy));
-    if relax_change < 1e-7 then { relax_converged := 1; break; };
+    if relax_change < 1e-7 and it-lastmaint >= 30 and min(facet,area) > 1e-12 and
+       max(edge where not fixed,length) <= 10*min(edge where not fixed,length) and
+       max(facet,area) <= 100*min(facet,area) then
+    { relax_converged := 1; break; };
   } while it < maxit;
   relax_iters := it;
+}
+
+// V25c: if relax stops at its cap, continue with motion along the vertex
+// normal only. Tangential drift crowds seam vertices at the vane-window
+// corners; normal motion lets those rows converge. It is used only after an
+// ordinary relax, because from coarse or freshly ramped meshes it leaves
+// zero-area slivers (V25b). Stationary states are unchanged.
+procedure polish(integer maxit)
+{
+  if not relax_converged then
+  { normal_motion on; relax(maxit); normal_motion off; };
 }
 
 procedure rampbond(real bnew)
@@ -317,7 +390,7 @@ procedure setfill(real fnew)
 // Quality ranges exclude the fixed tank outline.
 procedure sectorcheck()
 {
-  local bad, has_space;
+  local bad, has_space, ww;
   audit_bad := 0; audit_missing := 0;
   foreach vertex vv where not fixed do
   { bad := tankf(vv.x,vv.y,vv.z) < -1e-8;
@@ -343,11 +416,46 @@ procedure sectorcheck()
     max(edge where not fixed,length)/min(edge where not fixed,length) : 1e300;
   audit_area_ratio := (min(facet,area) > 0) ?
     max(facet,area)/min(facet,area) : 1e300;
-  printf "AUDIT,%.3f,%.3f,%s,%d,%d,%d,%.12g,%.12g,%.12g,%d,%d,%.12g,%.12g\n",
+  // Artificial wall: a non-seam vertex held on a sector-lock plane inside a
+  // vane window, where the real vane is open. The bubble wants to cross that
+  // window, so this seed is the wrong one for this state.
+  audit_wall := 0;
+  foreach vertex vv where not fixed and not on_constraint xzero and
+      not on_constraint yzero and z >= -HC and z <= HC+UVH do
+  { if abs(vv.x) <= 1e-8 and abs(vv.y) >= VW then audit_wall += 1
+    else if abs(vv.y) <= 1e-8 and abs(vv.x) >= VW then audit_wall += 1;
+  };
+  // Crossing width: the smaller of the radial and axial extents of each
+  // crossed window's seam vertices. Below 0.01 RD the crossing has collapsed:
+  // the bubble wants to leave that window.
+  audit_windows := 0; audit_width := 1e300; audit_collapsed := 0;
+  if sum(vertex where on_constraint xpv,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint xpv,x)-min(vertex where on_constraint xpv,x),
+                  max(vertex where on_constraint xpv,z)-min(vertex where on_constraint xpv,z));
+    audit_windows += 1; audit_width := minimum(audit_width,ww);
+    if ww < 0.01*RD then audit_collapsed += 1; };
+  if sum(vertex where on_constraint ypv,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint ypv,y)-min(vertex where on_constraint ypv,y),
+                  max(vertex where on_constraint ypv,z)-min(vertex where on_constraint ypv,z));
+    audit_windows += 1; audit_width := minimum(audit_width,ww);
+    if ww < 0.01*RD then audit_collapsed += 1; };
+  if sum(vertex where on_constraint xnv,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint xnv,x)-min(vertex where on_constraint xnv,x),
+                  max(vertex where on_constraint xnv,z)-min(vertex where on_constraint xnv,z));
+    audit_windows += 1; audit_width := minimum(audit_width,ww);
+    if ww < 0.01*RD then audit_collapsed += 1; };
+  if sum(vertex where on_constraint ynv,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint ynv,y)-min(vertex where on_constraint ynv,y),
+                  max(vertex where on_constraint ynv,z)-min(vertex where on_constraint ynv,z));
+    audit_windows += 1; audit_width := minimum(audit_width,ww);
+    if ww < 0.01*RD then audit_collapsed += 1; };
+  topocheck();
+  printf "AUDIT,%.3f,%.3f,%s,%d,%d,%d,%.12g,%.12g,%.12g,%d,%d,%.12g,%.12g,%s,%d,%d,%d,%d,%.6g,%d\n",
     FILL,BO,start_label,audit_bad,audit_missing,audit_degenerate,
     audit_edge_ratio,audit_area_ratio,
     abs(body[1].volume-body[1].target)/body[1].target,
-    relax_iters,relax_converged,relax_change,min(facet,area);
+    relax_iters,relax_converged,relax_change,min(facet,area),
+    seed_name,topo_chi,topo_failed,audit_wall,audit_windows,audit_width,audit_collapsed;
   printf "COUNTS,%d,%d,%d\n",sum(vertex,not fixed),sum(edge,not fixed),facet_count;
 }
 
@@ -384,12 +492,26 @@ procedure kickrelax(real dx, real dy, real dz)
   AX := axs; AY := ays; AZ := azs;
   rampbond(bsave); relax(600);
 }
+// Push added on top of the current acceleration for a fixed number of
+// gradient steps, then released and relaxed. Unlike kickrelax, the base Bond
+// load stays on, so a Bo 0.3 state is not detoured through Bo 0.
+procedure pushrelax(real dx, real dy, real dz, real mag, integer steps, integer maxit)
+{
+  local bsave, axs, ays, azs, dn, gx, gy, gz;
+  bsave := BO; axs := AX; ays := AY; azs := AZ;
+  dn := sqrt(dx^2+dy^2+dz^2);
+  gx := bsave*axs+mag*dx/dn; gy := bsave*ays+mag*dy/dn; gz := bsave*azs+mag*dz/dn;
+  BO := sqrt(gx^2+gy^2+gz^2); AX := gx/BO; AY := gy/BO; AZ := gz/BO;
+  recalc; g steps;
+  BO := bsave; AX := axs; AY := ays; AZ := azs; recalc;
+  relax(maxit);
+}
 // Independent pushed starts are obtained by reloading the same saved seed
-// in the Phase A command files, then selecting one kickrelax direction.
+// in the Phase A command files, then selecting one push direction.
 explore := {
   start_label := "seed"; sectorcheck(); report() >> csvfile; report();
-  start_label := "vent"; kickrelax(0,0,1); sectorcheck(); report() >> csvfile; report();
-  start_label := "outflow"; kickrelax(0,0,-1); sectorcheck(); report() >> csvfile; report();
+  start_label := "vent"; pushrelax(0,0,1,KICK,300,2000); sectorcheck(); report() >> csvfile; report();
+  start_label := "outflow"; pushrelax(0,0,-1,KICK,300,2000); sectorcheck(); report() >> csvfile; report();
   start_label := "seed";
 }
 // 64 initial triangles, three global refinements give 4096 facets.

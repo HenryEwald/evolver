@@ -44,8 +44,10 @@ unfamiliar subsystem. The main routes are:
   is listed in `../CLAUDE.md`.
 - Input reaches the interpreter only through the legacy prompt, `getstring`,
   MOREIN and file-stack route. Do not add a second parser or input path.
-- Publish state and geometry only at the `READY_MAIN`/`NO_MODEL` owner boundary.
-  A capture or snapshot unwound by `kb_error` is discarded, never published.
+- Publish state and final geometry only at the `READY_MAIN`/`NO_MODEL` owner
+  boundary. The one exception is D-204's rate-limited provisional geometry
+  frames from complete `display()` captures while a command runs. A capture or
+  snapshot unwound by `kb_error` is discarded, never published.
 - New state fields are optional additive v1 fields computed read-only from
   `web`. Do not evaluate user expressions or call anything that changes solver
   state (such as `recalc`) to fill them. Document each field in

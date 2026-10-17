@@ -1174,3 +1174,27 @@ little_endian, debug, itdebug, memdebug, assume_oriented, autorecalc and
 mpi_debug. Optional capabilities: `mpi` with `mpi_reason` (whether this is
 the MPI build), and `metis_partitioning_reason` beside the existing
 `metis_partitioning`. No required field, message or limit changes.
+
+### Live geometry frames (D-204, additive v1)
+
+While an execution is running, the engine may publish provisional geometry
+transactions between `command_started` and the boundary's
+`state_invalidated`. Each is a complete, ordinary `geometry_begin` / binary
+chunks / `geometry_end` transaction with every existing rule (one pending
+transaction, ordered chunks, exact byte count, increasing
+`geometry_revision`). Its `geometry_begin` payload carries the optional
+boolean `provisional: true`. The final frame never carries the field.
+
+- `state_revision` on a provisional frame is the revision current when the
+  execution started. It does not move until the boundary, so a client's
+  "not behind the applied state" check accepts it.
+- A provisional frame is a capture from a completed `display()` call. It is
+  never a partial capture. Authoritative numbers still come only from the
+  state route.
+- The engine sends at most one frame per 200 ms, never during the first
+  200 ms of an execution, and only when its writer queue is empty.
+- A successful boundary always publishes a final, unmarked frame after its
+  state snapshot. A failed or cancelled execution publishes no final frame,
+  so the last frame the client holds may be provisional.
+- Capability `live_geometry` (boolean) is `true` in engines that send these
+  frames. No message type, required field, limit or encoding changed.

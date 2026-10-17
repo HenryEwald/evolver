@@ -1,0 +1,564 @@
+// zero-vane planning probe
+parameter fluid_bond = 0
+parameter fluid_ax = 0
+parameter fluid_ay = 1
+parameter fluid_az = 0
+parameter fluid_fill = 0.8
+parameter fluid_tank_volume = 5.864306286700947
+
+constraint 1 global nonnegative
+formula: (((0*(x-(0))+0*(y-(0))+1*(z-(0))) > (0.59999999999999998)) ? (((((-4)*((0*(x-(0))+0*(y-(0))+1*(z-(0)))-(0.59999999999999998))+(0))*((0*(x-(0))+0*(y-(0))+1*(z-(0)))-(0.59999999999999998))+(1))-(((x-(0))-(0)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2+((y-(0))-(0)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2+((z-(0))-(1)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2))/(1)) : (((0*(x-(0))+0*(y-(0))+1*(z-(0))) > (-0.59999999999999998)) ? (((1)-(((x-(0))-(0)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2+((y-(0))-(0)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2+((z-(0))-(1)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2))/(1)) : (((((-4)*((0*(x-(0))+0*(y-(0))+1*(z-(0)))-(-0.59999999999999998))+(0))*((0*(x-(0))+0*(y-(0))+1*(z-(0)))-(-0.59999999999999998))+(1))-(((x-(0))-(0)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2+((y-(0))-(0)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2+((z-(0))-(1)*(0*(x-(0))+0*(y-(0))+1*(z-(0))))^2))/(1)))) = 0
+
+constraint zv_lock_1 nonnegative
+formula: y = 0
+
+constraint zv_lock_2 nonnegative
+formula: x = 0
+
+constraint zv_lock_3 nonnegative
+formula: -x = 0
+
+constraint zv_lock_4 nonnegative
+formula: -y = 0
+
+constraint zv_plane_1
+formula: y = 0
+
+constraint zv_plane_2
+formula: x = 0
+
+constraint zv_win_1 nonnegative
+formula: (x-0.15)*(1-x) = 0
+
+constraint zv_win_2 nonnegative
+formula: (y-0.15)*(1-y) = 0
+
+constraint zv_win_3 nonnegative
+formula: (-x-0.15)*(1+x) = 0
+
+constraint zv_win_4 nonnegative
+formula: (-y-0.15)*(1+y) = 0
+
+constraint zv_height nonnegative
+formula: (0.95-z)*(z+0.6) = 0
+
+quantity fluid_accel energy method facet_vector_integral global
+vector_integrand:
+q1: -fluid_bond*(fluid_ax*x+fluid_ay*y+fluid_az*z)^2/2*fluid_ax
+q2: -fluid_bond*(fluid_ax*x+fluid_ay*y+fluid_az*z)^2/2*fluid_ay
+q3: -fluid_bond*(fluid_ax*x+fluid_ay*y+fluid_az*z)^2/2*fluid_az
+quantity moment_Gas_x info_only method facet_vector_integral global
+vector_integrand:
+q1: x^2/2
+q2: 0
+q3: 0
+quantity moment_Gas_y info_only method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: y^2/2
+q3: 0
+quantity moment_Gas_z info_only method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: 0
+q3: z^2/2
+
+vertices
+1 0.9 0 0.40724349213201005 constraints zv_plane_1 zv_win_1 zv_height
+2 0 0.9 0.40724349213201005 constraints zv_plane_2 zv_win_2 zv_height
+3 0 0.3 0.40724349213201005 constraints zv_plane_2 zv_win_2 zv_height
+4 0.3 0 0.40724349213201005 constraints zv_plane_1 zv_win_1 zv_height
+5 0.3 0.3 0.40724349213201005 constraints zv_lock_1 zv_lock_2
+6 0.9 0 -0.40724349213201005 constraints zv_plane_1 zv_win_1 zv_height
+7 0 0.9 -0.40724349213201005 constraints zv_plane_2 zv_win_2 zv_height
+8 0 0.3 -0.40724349213201005 constraints zv_plane_2 zv_win_2 zv_height
+9 0.3 0 -0.40724349213201005 constraints zv_plane_1 zv_win_1 zv_height
+10 0.3 0.3 -0.40724349213201005 constraints zv_lock_1 zv_lock_2
+11 0.45 0.45 0 constraints zv_lock_1 zv_lock_2
+12 0.15 0.15 0 constraints zv_lock_1 zv_lock_2
+13 -0.8999999999999999 0 0.40724349213201005 constraints zv_lock_3 zv_lock_1
+14 -0.29999999999999993 0 0.40724349213201005 constraints zv_lock_3 zv_lock_1
+15 -0.29999999999999993 0.3 0.40724349213201005 constraints zv_lock_3 zv_lock_1
+16 -0.8999999999999999 0 -0.40724349213201005 constraints zv_lock_3 zv_lock_1
+17 -0.29999999999999993 0 -0.40724349213201005 constraints zv_lock_3 zv_lock_1
+18 -0.29999999999999993 0.3 -0.40724349213201005 constraints zv_lock_3 zv_lock_1
+19 -0.44999999999999996 0.45 0 constraints zv_lock_3 zv_lock_1
+20 -0.14999999999999997 0.15 0 constraints zv_lock_3 zv_lock_1
+21 -0.5999999999999999 0 0 constraints zv_lock_3 zv_lock_1
+22 0 -0.8999999999999999 0.40724349213201005 constraints zv_lock_2 zv_lock_4
+23 0 -0.29999999999999993 0.40724349213201005 constraints zv_lock_2 zv_lock_4
+24 0.3 -0.29999999999999993 0.40724349213201005 constraints zv_lock_2 zv_lock_4
+25 0 -0.8999999999999999 -0.40724349213201005 constraints zv_lock_2 zv_lock_4
+26 0 -0.29999999999999993 -0.40724349213201005 constraints zv_lock_2 zv_lock_4
+27 0.3 -0.29999999999999993 -0.40724349213201005 constraints zv_lock_2 zv_lock_4
+28 0.45 -0.44999999999999996 0 constraints zv_lock_2 zv_lock_4
+29 0.15 -0.14999999999999997 0 constraints zv_lock_2 zv_lock_4
+30 0 -0.5999999999999999 0 constraints zv_lock_2 zv_lock_4
+
+edges
+1 1 2 constraints zv_lock_1 zv_lock_2
+2 1 4 constraints zv_plane_1 zv_win_1 zv_height
+3 1 5 constraints zv_lock_1 zv_lock_2
+4 1 6 constraints zv_plane_1 zv_win_1 zv_height
+5 1 11 constraints zv_lock_1 zv_lock_2
+6 1 22 constraints zv_lock_2 zv_lock_4
+7 1 24 constraints zv_lock_2 zv_lock_4
+8 1 28 constraints zv_lock_2 zv_lock_4
+9 2 3 constraints zv_plane_2 zv_win_2 zv_height
+10 2 5 constraints zv_lock_1 zv_lock_2
+11 2 7 constraints zv_plane_2 zv_win_2 zv_height
+12 2 11 constraints zv_lock_1 zv_lock_2
+13 2 13 constraints zv_lock_3 zv_lock_1
+14 2 15 constraints zv_lock_3 zv_lock_1
+15 2 19 constraints zv_lock_3 zv_lock_1
+16 3 4 constraints zv_lock_1 zv_lock_2
+17 3 5 constraints zv_lock_1 zv_lock_2
+18 3 8 constraints zv_plane_2 zv_win_2 zv_height
+19 3 12 constraints zv_lock_1 zv_lock_2
+20 3 14 constraints zv_lock_3 zv_lock_1
+21 3 15 constraints zv_lock_3 zv_lock_1
+22 3 20 constraints zv_lock_3 zv_lock_1
+23 4 5 constraints zv_lock_1 zv_lock_2
+24 4 9 constraints zv_plane_1 zv_win_1 zv_height
+25 4 12 constraints zv_lock_1 zv_lock_2
+26 4 23 constraints zv_lock_2 zv_lock_4
+27 4 24 constraints zv_lock_2 zv_lock_4
+28 4 29 constraints zv_lock_2 zv_lock_4
+29 6 7 constraints zv_lock_1 zv_lock_2
+30 6 9 constraints zv_plane_1 zv_win_1 zv_height
+31 6 10 constraints zv_lock_1 zv_lock_2
+32 6 11 constraints zv_lock_1 zv_lock_2
+33 6 25 constraints zv_lock_2 zv_lock_4
+34 6 27 constraints zv_lock_2 zv_lock_4
+35 6 28 constraints zv_lock_2 zv_lock_4
+36 7 8 constraints zv_plane_2 zv_win_2 zv_height
+37 7 10 constraints zv_lock_1 zv_lock_2
+38 7 11 constraints zv_lock_1 zv_lock_2
+39 7 16 constraints zv_lock_3 zv_lock_1
+40 7 18 constraints zv_lock_3 zv_lock_1
+41 7 19 constraints zv_lock_3 zv_lock_1
+42 8 9 constraints zv_lock_1 zv_lock_2
+43 8 10 constraints zv_lock_1 zv_lock_2
+44 8 12 constraints zv_lock_1 zv_lock_2
+45 8 17 constraints zv_lock_3 zv_lock_1
+46 8 18 constraints zv_lock_3 zv_lock_1
+47 8 20 constraints zv_lock_3 zv_lock_1
+48 9 10 constraints zv_lock_1 zv_lock_2
+49 9 12 constraints zv_lock_1 zv_lock_2
+50 9 26 constraints zv_lock_2 zv_lock_4
+51 9 27 constraints zv_lock_2 zv_lock_4
+52 9 29 constraints zv_lock_2 zv_lock_4
+53 13 14 constraints zv_lock_3 zv_lock_1
+54 13 15 constraints zv_lock_3 zv_lock_1
+55 13 16 constraints zv_lock_3 zv_lock_1
+56 13 19 constraints zv_lock_3 zv_lock_1
+57 13 21 constraints zv_lock_3 zv_lock_1
+58 14 15 constraints zv_lock_3 zv_lock_1
+59 14 17 constraints zv_lock_3 zv_lock_1
+60 14 20 constraints zv_lock_3 zv_lock_1
+61 14 21 constraints zv_lock_3 zv_lock_1
+62 16 17 constraints zv_lock_3 zv_lock_1
+63 16 18 constraints zv_lock_3 zv_lock_1
+64 16 19 constraints zv_lock_3 zv_lock_1
+65 16 21 constraints zv_lock_3 zv_lock_1
+66 17 18 constraints zv_lock_3 zv_lock_1
+67 17 20 constraints zv_lock_3 zv_lock_1
+68 17 21 constraints zv_lock_3 zv_lock_1
+69 22 23 constraints zv_lock_2 zv_lock_4
+70 22 24 constraints zv_lock_2 zv_lock_4
+71 22 25 constraints zv_lock_2 zv_lock_4
+72 22 28 constraints zv_lock_2 zv_lock_4
+73 22 30 constraints zv_lock_2 zv_lock_4
+74 23 24 constraints zv_lock_2 zv_lock_4
+75 23 26 constraints zv_lock_2 zv_lock_4
+76 23 29 constraints zv_lock_2 zv_lock_4
+77 23 30 constraints zv_lock_2 zv_lock_4
+78 25 26 constraints zv_lock_2 zv_lock_4
+79 25 27 constraints zv_lock_2 zv_lock_4
+80 25 28 constraints zv_lock_2 zv_lock_4
+81 25 30 constraints zv_lock_2 zv_lock_4
+82 26 27 constraints zv_lock_2 zv_lock_4
+83 26 29 constraints zv_lock_2 zv_lock_4
+84 26 30 constraints zv_lock_2 zv_lock_4
+
+faces
+1 -3 1 10 constraints zv_lock_1 zv_lock_2
+2 -10 9 17 constraints zv_lock_1 zv_lock_2
+3 -17 16 23 constraints zv_lock_1 zv_lock_2
+4 -23 -2 3 constraints zv_lock_1 zv_lock_2
+5 -48 -42 43 constraints zv_lock_1 zv_lock_2
+6 -43 -36 37 constraints zv_lock_1 zv_lock_2
+7 -37 -29 31 constraints zv_lock_1 zv_lock_2
+8 -31 30 48 constraints zv_lock_1 zv_lock_2
+9 -32 29 38 constraints zv_lock_1 zv_lock_2
+10 -38 -11 12 constraints zv_lock_1 zv_lock_2
+11 -12 -1 5 constraints zv_lock_1 zv_lock_2
+12 -5 4 32 constraints zv_lock_1 zv_lock_2
+13 -44 42 49 constraints zv_lock_1 zv_lock_2
+14 -49 -24 25 constraints zv_lock_1 zv_lock_2
+15 -25 -16 19 constraints zv_lock_1 zv_lock_2
+16 -19 18 44 constraints zv_lock_1 zv_lock_2
+17 -14 13 54 constraints zv_lock_3 zv_lock_1
+18 -54 53 58 constraints zv_lock_3 zv_lock_1
+19 -58 -20 21 constraints zv_lock_3 zv_lock_1
+20 -21 -9 14 constraints zv_lock_3 zv_lock_1
+21 -46 45 66 constraints zv_lock_3 zv_lock_1
+22 -66 -62 63 constraints zv_lock_3 zv_lock_1
+23 -63 -39 40 constraints zv_lock_3 zv_lock_1
+24 -40 36 46 constraints zv_lock_3 zv_lock_1
+25 -41 39 64 constraints zv_lock_3 zv_lock_1
+26 -64 -55 56 constraints zv_lock_3 zv_lock_1
+27 -56 -13 15 constraints zv_lock_3 zv_lock_1
+28 -15 11 41 constraints zv_lock_3 zv_lock_1
+29 -67 -45 47 constraints zv_lock_3 zv_lock_1
+30 -47 -18 22 constraints zv_lock_3 zv_lock_1
+31 -22 20 60 constraints zv_lock_3 zv_lock_1
+32 -60 59 67 constraints zv_lock_3 zv_lock_1
+33 -68 -59 61 constraints zv_lock_3 zv_lock_1
+34 -61 -53 57 constraints zv_lock_3 zv_lock_1
+35 -57 55 65 constraints zv_lock_3 zv_lock_1
+36 -65 62 68 constraints zv_lock_3 zv_lock_1
+37 -70 -6 7 constraints zv_lock_2 zv_lock_4
+38 -7 2 27 constraints zv_lock_2 zv_lock_4
+39 -27 26 74 constraints zv_lock_2 zv_lock_4
+40 -74 -69 70 constraints zv_lock_2 zv_lock_4
+41 -82 -50 51 constraints zv_lock_2 zv_lock_4
+42 -51 -30 34 constraints zv_lock_2 zv_lock_4
+43 -34 33 79 constraints zv_lock_2 zv_lock_4
+44 -79 78 82 constraints zv_lock_2 zv_lock_4
+45 -80 -33 35 constraints zv_lock_2 zv_lock_4
+46 -35 -4 8 constraints zv_lock_2 zv_lock_4
+47 -8 6 72 constraints zv_lock_2 zv_lock_4
+48 -72 71 80 constraints zv_lock_2 zv_lock_4
+49 -52 50 83 constraints zv_lock_2 zv_lock_4
+50 -83 -75 76 constraints zv_lock_2 zv_lock_4
+51 -76 -26 28 constraints zv_lock_2 zv_lock_4
+52 -28 24 52 constraints zv_lock_2 zv_lock_4
+53 -81 -71 73 constraints zv_lock_2 zv_lock_4
+54 -73 69 77 constraints zv_lock_2 zv_lock_4
+55 -77 75 84 constraints zv_lock_2 zv_lock_4
+56 -84 -78 81 constraints zv_lock_2 zv_lock_4
+
+bodies
+1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 volume 0.8796459430051422
+
+read
+// Zero-thickness vane study (D-206, D-207). Generated from the design.
+fluid_seed_name := "W2";
+fluid_seed_chi := 2;
+fluid_mesh_target := 4096;
+fluid_mesh_passes := 0;
+fluid_topo_chi := 0;
+fluid_topo_failed := 0;
+fluid_relax_iterations := 0;
+fluid_relax_converged := 0;
+fluid_relax_change := 0;
+fluid_audit_failures := 0;
+fluid_prepared := 0;
+target_tolerance := 1e-7;
+volgrads_every on;
+set facet backcolor red;
+define gui_constraint_view real[10];
+define gui_constraint_numbers integer[16];
+define gui_constraint_patches real[16][7];
+gui_constraint_view[2] := 32;
+gui_constraint_view[9] := 1+1;
+gui_constraint_numbers[1] := 1+1;
+gui_constraint_numbers[2] := zv_plane_1+1;
+gui_constraint_numbers[3] := zv_plane_2+1;
+gui_constraint_patches[1][1] := 1+1;
+gui_constraint_patches[1][2] := -1;
+gui_constraint_patches[1][3] := 1;
+gui_constraint_patches[1][4] := -1;
+gui_constraint_patches[1][5] := 1;
+gui_constraint_patches[1][6] := -1.1;
+gui_constraint_patches[1][7] := 1.1;
+gui_constraint_patches[2][1] := zv_plane_1+1;
+gui_constraint_patches[2][2] := 0;
+gui_constraint_patches[2][3] := 0.15;
+gui_constraint_patches[2][4] := 0;
+gui_constraint_patches[2][5] := 0;
+gui_constraint_patches[2][6] := -0.6;
+gui_constraint_patches[2][7] := 0.95;
+gui_constraint_patches[3][1] := zv_plane_1+1;
+gui_constraint_patches[3][2] := 0;
+gui_constraint_patches[3][3] := 1;
+gui_constraint_patches[3][4] := 0;
+gui_constraint_patches[3][5] := 0;
+gui_constraint_patches[3][6] := -1.1;
+gui_constraint_patches[3][7] := -0.6;
+gui_constraint_patches[4][1] := zv_plane_1+1;
+gui_constraint_patches[4][2] := 0;
+gui_constraint_patches[4][3] := 0.7140898881319159;
+gui_constraint_patches[4][4] := 0;
+gui_constraint_patches[4][5] := 0;
+gui_constraint_patches[4][6] := 0.95;
+gui_constraint_patches[4][7] := 1.1;
+gui_constraint_patches[5][1] := zv_plane_2+1;
+gui_constraint_patches[5][2] := 0;
+gui_constraint_patches[5][3] := 0;
+gui_constraint_patches[5][4] := 0;
+gui_constraint_patches[5][5] := 0.15;
+gui_constraint_patches[5][6] := -0.6;
+gui_constraint_patches[5][7] := 0.95;
+gui_constraint_patches[6][1] := zv_plane_2+1;
+gui_constraint_patches[6][2] := 0;
+gui_constraint_patches[6][3] := 0;
+gui_constraint_patches[6][4] := 0;
+gui_constraint_patches[6][5] := 1;
+gui_constraint_patches[6][6] := -1.1;
+gui_constraint_patches[6][7] := -0.6;
+gui_constraint_patches[7][1] := zv_plane_2+1;
+gui_constraint_patches[7][2] := 0;
+gui_constraint_patches[7][3] := 0;
+gui_constraint_patches[7][4] := 0;
+gui_constraint_patches[7][5] := 0.7140898881319159;
+gui_constraint_patches[7][6] := 0.95;
+gui_constraint_patches[7][7] := 1.1;
+gui_constraint_patches[8][1] := zv_plane_1+1;
+gui_constraint_patches[8][2] := -0.15;
+gui_constraint_patches[8][3] := 0;
+gui_constraint_patches[8][4] := 0;
+gui_constraint_patches[8][5] := 0;
+gui_constraint_patches[8][6] := -0.6;
+gui_constraint_patches[8][7] := 0.95;
+gui_constraint_patches[9][1] := zv_plane_1+1;
+gui_constraint_patches[9][2] := -1;
+gui_constraint_patches[9][3] := 0;
+gui_constraint_patches[9][4] := 0;
+gui_constraint_patches[9][5] := 0;
+gui_constraint_patches[9][6] := -1.1;
+gui_constraint_patches[9][7] := -0.6;
+gui_constraint_patches[10][1] := zv_plane_1+1;
+gui_constraint_patches[10][2] := -0.7140898881319159;
+gui_constraint_patches[10][3] := 0;
+gui_constraint_patches[10][4] := 0;
+gui_constraint_patches[10][5] := 0;
+gui_constraint_patches[10][6] := 0.95;
+gui_constraint_patches[10][7] := 1.1;
+gui_constraint_patches[11][1] := zv_plane_2+1;
+gui_constraint_patches[11][2] := 0;
+gui_constraint_patches[11][3] := 0;
+gui_constraint_patches[11][4] := -0.15;
+gui_constraint_patches[11][5] := 0;
+gui_constraint_patches[11][6] := -0.6;
+gui_constraint_patches[11][7] := 0.95;
+gui_constraint_patches[12][1] := zv_plane_2+1;
+gui_constraint_patches[12][2] := 0;
+gui_constraint_patches[12][3] := 0;
+gui_constraint_patches[12][4] := -1;
+gui_constraint_patches[12][5] := 0;
+gui_constraint_patches[12][6] := -1.1;
+gui_constraint_patches[12][7] := -0.6;
+gui_constraint_patches[13][1] := zv_plane_2+1;
+gui_constraint_patches[13][2] := 0;
+gui_constraint_patches[13][3] := 0;
+gui_constraint_patches[13][4] := -0.7140898881319159;
+gui_constraint_patches[13][5] := 0;
+gui_constraint_patches[13][6] := 0.95;
+gui_constraint_patches[13][7] := 1.1;
+function real fluid_tankf(real xx, real yy, real zz)
+{
+  return (((0*(xx-(0))+0*(yy-(0))+1*(zz-(0))) > (0.59999999999999998)) ? (((((-4)*((0*(xx-(0))+0*(yy-(0))+1*(zz-(0)))-(0.59999999999999998))+(0))*((0*(xx-(0))+0*(yy-(0))+1*(zz-(0)))-(0.59999999999999998))+(1))-(((xx-(0))-(0)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2+((yy-(0))-(0)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2+((zz-(0))-(1)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2))/(1)) : (((0*(xx-(0))+0*(yy-(0))+1*(zz-(0))) > (-0.59999999999999998)) ? (((1)-(((xx-(0))-(0)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2+((yy-(0))-(0)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2+((zz-(0))-(1)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2))/(1)) : (((((-4)*((0*(xx-(0))+0*(yy-(0))+1*(zz-(0)))-(-0.59999999999999998))+(0))*((0*(xx-(0))+0*(yy-(0))+1*(zz-(0)))-(-0.59999999999999998))+(1))-(((xx-(0))-(0)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2+((yy-(0))-(0)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2+((zz-(0))-(1)*(0*(xx-(0))+0*(yy-(0))+1*(zz-(0))))^2))/(1))));
+}
+procedure fluid_topocheck()
+{
+  fluid_topo_chi := sum(vertex where not fixed,valence > 0)-sum(edge,not fixed)+facet_count;
+  if fluid_topo_chi != fluid_seed_chi then fluid_topo_failed := 1;
+}
+procedure fluid_meshmaint()
+{
+  local hh, uu, vv, ww, common;
+  hh := sqrt(4*total_area/(sqrt(3)*fluid_mesh_target));
+  foreach edge ee where not fixed and length < 0.35*hh do
+  { uu := ee.vertex[1].id; vv := ee.vertex[2].id; common := 0;
+    foreach vertex[uu].edge ue do
+    { ww := (ue.vertex[1].id == uu) ? ue.vertex[2].id : ue.vertex[1].id;
+      if ww != vv then common += sum(vertex[vv].edge ve,sum(ve.vertex,id == ww));
+    };
+    if common == 2 and ee.valence == 2 then delete edge[ee.id];
+  };
+  u; u; u;
+  if facet_count < 40000 then
+  { refine edge where not fixed and length > 1.8*hh; };
+  u; u; u; V;
+  fluid_mesh_passes += 1;
+  fluid_topocheck();
+}
+procedure fluid_relax(integer maxit)
+{
+  local it, olde, lastmaint;
+  it := 0; lastmaint := -1000; fluid_relax_converged := 0;
+  do
+  { if it-lastmaint >= 100 and (min(facet,area) <= 1e-12 or
+       max(edge where not fixed,length) > 10*min(edge where not fixed,length) or
+       max(facet,area) > 100*min(facet,area)) then
+    { fluid_meshmaint(); lastmaint := it;
+      if fluid_topo_failed then break;
+    };
+    olde := total_energy;
+    g 10; it += 10;
+    if breakflag != 0 then break;
+    if it imod 20 == 0 then { u; };
+    fluid_relax_change := abs(total_energy-olde)/(1+abs(total_energy));
+    if fluid_relax_change < 1e-7 and it-lastmaint >= 30 and min(facet,area) > 1e-12 and
+       max(edge where not fixed,length) <= 10*min(edge where not fixed,length) and
+       max(facet,area) <= 100*min(facet,area) then
+    { fluid_relax_converged := 1; break; };
+  } while it < maxit;
+  fluid_relax_iterations := it;
+}
+procedure fluid_polish(integer maxit)
+{
+  if not fluid_relax_converged then
+  { normal_motion on; fluid_relax(maxit); normal_motion off; };
+}
+procedure fluid_rampbond(real bnew)
+{
+  local kk, bstart;
+  bstart := fluid_bond;
+  if bstart == bnew then return;
+  for (kk := 1; kk <= 10; kk += 1)
+  { fluid_bond := bstart+(bnew-bstart)*kk/10; recalc; g 20; u; V; };
+}
+procedure fluid_setfill(real fnew)
+{
+  local kk, v0, v1;
+  v0 := body[1].target; v1 := (1-fnew)*fluid_tank_volume;
+  for (kk := 1; kk <= 10; kk += 1)
+  { body[1].target := v0+(v1-v0)*kk/10; g 10; u; V; };
+  fluid_fill := fnew; V; V; V; u; u; u;
+}
+procedure fluid_pushrelax(real dx, real dy, real dz, real mag, integer steps, integer maxit)
+{
+  local bsave, axs, ays, azs, dn, gx, gy, gz, gg;
+  bsave := fluid_bond; axs := fluid_ax; ays := fluid_ay; azs := fluid_az;
+  dn := sqrt(dx^2+dy^2+dz^2);
+  gx := bsave*axs+mag*dx/dn; gy := bsave*ays+mag*dy/dn; gz := bsave*azs+mag*dz/dn;
+  fluid_bond := sqrt(gx^2+gy^2+gz^2); fluid_ax := gx/fluid_bond; fluid_ay := gy/fluid_bond; fluid_az := gz/fluid_bond;
+  recalc; for (gg := 1; gg <= steps; gg += 1) { g 1; };
+  fluid_bond := bsave; fluid_ax := axs; fluid_ay := ays; fluid_az := azs; recalc;
+  fluid_relax(maxit);
+}
+procedure fluid_sectorcheck()
+{
+  local bad, has_space, ww;
+  fluid_audit_bad := 0; fluid_audit_missing := 0;
+  foreach vertex vv where not fixed do
+  { bad := fluid_tankf(vv.x,vv.y,vv.z) < -1e-8;
+    if vv.on_constraint zv_lock_1 and vv.y < -1e-8 then bad := 1;
+    if vv.on_constraint zv_lock_2 and vv.x < -1e-8 then bad := 1;
+    if vv.on_constraint zv_lock_3 and -vv.x < -1e-8 then bad := 1;
+    if vv.on_constraint zv_lock_4 and -vv.y < -1e-8 then bad := 1;
+    if vv.on_constraint zv_plane_1 and abs(vv.y) > 1e-8 then bad := 1;
+    if vv.on_constraint zv_plane_2 and abs(vv.x) > 1e-8 then bad := 1;
+    if vv.on_constraint zv_win_1 and (vv.x-0.15)*(1-vv.x) < -1e-8 then bad := 1;
+    if vv.on_constraint zv_win_2 and (vv.y-0.15)*(1-vv.y) < -1e-8 then bad := 1;
+    if vv.on_constraint zv_win_3 and (-vv.x-0.15)*(1+vv.x) < -1e-8 then bad := 1;
+    if vv.on_constraint zv_win_4 and (-vv.y-0.15)*(1+vv.y) < -1e-8 then bad := 1;
+    if vv.on_constraint zv_height and (0.95-vv.z)*(vv.z+0.6) < -1e-8 then bad := 1;
+    fluid_audit_bad += bad;
+    has_space := vv.on_constraint zv_lock_1 or vv.on_constraint zv_lock_2 or vv.on_constraint zv_lock_3 or vv.on_constraint zv_lock_4 or vv.on_constraint zv_plane_1 or vv.on_constraint zv_plane_2;
+    if not has_space then fluid_audit_missing += 1;
+  };
+  fluid_audit_degenerate := sum(facet,area <= 1e-12);
+  fluid_audit_edge_ratio := (min(edge where not fixed,length) > 0) ?
+    max(edge where not fixed,length)/min(edge where not fixed,length) : 1e300;
+  fluid_audit_area_ratio := (min(facet,area) > 0) ?
+    max(facet,area)/min(facet,area) : 1e300;
+  fluid_audit_wall := 0;
+  foreach vertex vv where not fixed and not on_constraint zv_plane_1 and not on_constraint zv_plane_2 and z >= -0.6 and z <= 0.95 do
+  { if (abs(vv.y) <= 1e-8 and vv.x >= 0.15) or (abs(-vv.x) <= 1e-8 and vv.y >= 0.15) or (abs(-vv.y) <= 1e-8 and -vv.x >= 0.15) or (abs(vv.x) <= 1e-8 and -vv.y >= 0.15) then fluid_audit_wall += 1; };
+  fluid_audit_windows := 0; fluid_audit_width := 1e300; fluid_audit_collapsed := 0;
+  if sum(vertex where on_constraint zv_win_1,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint zv_win_1,x)-min(vertex where on_constraint zv_win_1,x),
+                  max(vertex where on_constraint zv_win_1,z)-min(vertex where on_constraint zv_win_1,z));
+    fluid_audit_windows += 1; fluid_audit_width := minimum(fluid_audit_width,ww);
+    if ww < 0.01 then fluid_audit_collapsed += 1; };
+  if sum(vertex where on_constraint zv_win_2,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint zv_win_2,y)-min(vertex where on_constraint zv_win_2,y),
+                  max(vertex where on_constraint zv_win_2,z)-min(vertex where on_constraint zv_win_2,z));
+    fluid_audit_windows += 1; fluid_audit_width := minimum(fluid_audit_width,ww);
+    if ww < 0.01 then fluid_audit_collapsed += 1; };
+  if sum(vertex where on_constraint zv_win_3,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint zv_win_3,-x)-min(vertex where on_constraint zv_win_3,-x),
+                  max(vertex where on_constraint zv_win_3,z)-min(vertex where on_constraint zv_win_3,z));
+    fluid_audit_windows += 1; fluid_audit_width := minimum(fluid_audit_width,ww);
+    if ww < 0.01 then fluid_audit_collapsed += 1; };
+  if sum(vertex where on_constraint zv_win_4,1) > 0 then
+  { ww := minimum(max(vertex where on_constraint zv_win_4,-y)-min(vertex where on_constraint zv_win_4,-y),
+                  max(vertex where on_constraint zv_win_4,z)-min(vertex where on_constraint zv_win_4,z));
+    fluid_audit_windows += 1; fluid_audit_width := minimum(fluid_audit_width,ww);
+    if ww < 0.01 then fluid_audit_collapsed += 1; };
+  fluid_topocheck();
+  fluid_audit_failures := (fluid_audit_bad > 0)+(fluid_audit_missing > 0)+(fluid_audit_degenerate > 0)+
+    (fluid_audit_edge_ratio > 10)+(fluid_audit_area_ratio > 100)+
+    (abs(body[1].volume-body[1].target)/body[1].target > 1e-7)+(fluid_relax_converged == 0)+
+    (fluid_topo_failed != 0)+(fluid_audit_wall > 0)+(fluid_audit_collapsed > 0)+
+    (facet_count < 0.75*fluid_mesh_target);
+}
+procedure fluid_audit_print()
+{
+  printf "FLUID_SEAM_AUDIT,%s,%d,%d,%d,%.12g,%.12g,%.12g,%d,%d,%.12g,%d,%d,%d,%d,%.6g,%d,%d,%.12g\n",
+    fluid_seed_name,fluid_audit_bad,fluid_audit_missing,fluid_audit_degenerate,
+    fluid_audit_edge_ratio,fluid_audit_area_ratio,abs(body[1].volume-body[1].target)/body[1].target,
+    fluid_relax_iterations,fluid_relax_converged,fluid_relax_change,fluid_topo_chi,fluid_topo_failed,
+    fluid_audit_wall,fluid_audit_windows,fluid_audit_width,fluid_audit_collapsed,facet_count,total_area;
+}
+procedure fluid_gomesh()
+{
+  conj_grad on;
+  g 20;
+  r; g 20; u; V; V; V;
+  r; g 20; u; V; V; V;
+  r; g 30; u; V; V; V;
+  fluid_relax(600);
+}
+procedure fluid_prepare(real fstart)
+{
+  fluid_gomesh();
+  fluid_setfill(fstart);
+  fluid_rampbond(0);
+  fluid_prepared := 1;
+}
+fluid_solve := {
+  fluid_prepare(0.8);
+  fluid_relax(2000);
+  fluid_polish(1500);
+  fluid_sectorcheck();
+  fluid_audit_print();
+}
+procedure fluid_sweep()
+{
+  local index, sweepvalue, vgas, vliquid, xgas, ygas, zgas, xliquid, yliquid, zliquid;
+  fluid_prepare(0.8);
+  for (index := 0; index <= 1; index += 1)
+  {
+    if breakflag != 0 then return;
+    sweepvalue := (index == 1 ? 0.75 : 0.8+(-0.05)*index);
+    if index > 0 then fluid_setfill(sweepvalue);
+    fluid_relax(2000); fluid_polish(1500);
+    fluid_sectorcheck();
+    vgas := body[1].volume; vliquid := fluid_tank_volume-vgas;
+    xgas := moment_Gas_x.value/vgas; ygas := moment_Gas_y.value/vgas; zgas := moment_Gas_z.value/vgas;
+    xliquid := (0-moment_Gas_x.value)/vliquid;
+    yliquid := (0-moment_Gas_y.value)/vliquid;
+    zliquid := (0-moment_Gas_z.value)/vliquid;
+    printf "FLUID_SWEEP,%.10g,%.10g,%s,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%d,%d\n",
+      sweepvalue,fluid_bond,"W2",vgas,xgas,ygas,zgas,xliquid,yliquid,zliquid,total_energy,
+      fluid_audit_failures,fluid_relax_iterations;
+    fluid_audit_print();
+    if breakflag != 0 then return;
+    fluid_pushrelax(1,0,0,0.1,30,1500); fluid_polish(1500);
+    fluid_sectorcheck();
+    vgas := body[1].volume; vliquid := fluid_tank_volume-vgas;
+    xgas := moment_Gas_x.value/vgas; ygas := moment_Gas_y.value/vgas; zgas := moment_Gas_z.value/vgas;
+    xliquid := (0-moment_Gas_x.value)/vliquid;
+    yliquid := (0-moment_Gas_y.value)/vliquid;
+    zliquid := (0-moment_Gas_z.value)/vliquid;
+    printf "FLUID_SWEEP,%.10g,%.10g,%s,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%.10g,%d,%d\n",
+      sweepvalue,fluid_bond,"W2 +x",vgas,xgas,ygas,zgas,xliquid,yliquid,zliquid,total_energy,
+      fluid_audit_failures,fluid_relax_iterations;
+    fluid_audit_print();
+  };
+}

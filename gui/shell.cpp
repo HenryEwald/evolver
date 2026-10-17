@@ -459,6 +459,9 @@ void Shell::renderGeometry()
     }
     geometryShown=engine->geometrySnapshot;
     geometryGenerationShown=engine->geometryGeneration;
+    // D-204: a live frame is drawn like any snapshot; selections still
+    // reconfirm against the engine, so it only changes the label.
+    viewport->liveFrame=engine->geometryProvisional;
     viewport->setSnapshot(snapshot,engine->geometryGeneration);
 }
 

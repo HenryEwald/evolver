@@ -36,6 +36,7 @@ public:
 
     QString renderer, version, failure;
     QString notice = "No engine connected";
+    bool liveFrame = false;   // D-204: the snapshot is a provisional frame of a running command
     QString emptyModelNote;   // why the loaded model has no geometry, shown with an empty snapshot
     int frames = 0;
     int grantedSamples = -1;

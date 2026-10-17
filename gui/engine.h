@@ -73,6 +73,11 @@ public:
     quint64 geometryGeneration=0,geometryRevision=0,geometrySnapshot=0;
     quint64 geometrySnapshots=0,staleGeometry=0;
     bool haveGeometry=false;
+    // D-204: the engine marked the visible snapshot "provisional", a live
+    // frame published while an execution was still running. The final frame
+    // of a successful execution arrives at its boundary without the mark.
+    bool geometryProvisional=false;
+    quint64 provisionalSnapshots=0,geometryStateRevision=0;
     std::function<void()> geometryChanged;
     bool ready=false, finished=false, failed=false;
     // Busy and input-needed are the engine's own condition, not a guess made
@@ -123,7 +128,7 @@ private:
     QString pendingEncoding;
     quint64 pendingSnapshot=0,pendingChunks=0,pendingBytes=0,pendingIndex=0;
     quint64 pendingGeneration=0,pendingState=0,pendingRevision=0;
-    bool pending=false;
+    bool pending=false,pendingProvisional=false;
     void failure(const QString &);
     void drain(bool error);
     void finalize();

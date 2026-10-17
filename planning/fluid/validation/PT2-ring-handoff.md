@@ -1,18 +1,49 @@
 # P11 ring restart: zero-thickness vanes, sector locks, seam seed (handoff)
 
+**Implementation continuation, 2026-10-16:** the user selected the vane-plane
+Obstacle / Zero (vane) workflow plus the Gas seed map. D-207-D-209 record the
+workflow, disposable-engine seed sweeps, separate audit and typed Program/display
+contracts. Continue with [the Tasks 1-22 zero-vane plan](../2026-10-16-zero-thickness-vanes-plan.md)
+and [its execution prompts](../zero-vanes-prompts.md). The new plan supersedes
+the older Phase C/D task descriptions below, including their ring-only scope;
+Phase A acceptance and its unresolved fills remain as recorded. Full Tier A
+code is in the plan; generator/UI work has not started. The planning rerun is
+recorded in [the probe receipt](ZV-plan-probe.md). Existing dirty work stays
+untouched and uncommitted; prepare that baseline with the user before coding.
+
+**Continuation status, 2026-10-16:** Phase A is **accepted by user decision**
+(D-205): `fe/vanetank-zero-thickness.fe` (V25c) with the ring W4 and the open
+seeds W1–W3 is the hand reference. Read
+[the V25 results](PT2-ring-phaseA-V25-results.md) for the valid states,
+the unresolved fills and the stages that did not run. Phase B (records) is
+done: D-205 records the acceptance and the 2026-10-15 decisions as amended by
+V25, D-206 records zero-thickness axial vanes, and the plan, `STATUS.md` and
+`PT2-geometry-restart.md` carry notes. Two Phase B items wait for Phase C:
+renaming the reference files and updating
+`reference/collicott-guide/ch19-tanks-pmds.md` and `gates-and-gaps.md`.
+The workflow is now selected; the new zero-vane plan above is the Phase C
+implementation and Phase D validation sequence, including open seeds and
+multi-seed sweeps. Sections Phase C/D below are retained as historical context.
+
+*Superseded status, 2026-10-15:* Phase A had been attempted and remained
+unaccepted after [the V18–V24 follow-up](PT2-ring-phaseA-V18-followup.md) and
+[the original V16/V17 results](PT2-ring-phaseA.md).
+
 Written 2026-10-15. This supersedes the "next work" in
 [`PT2-geometry-restart.md`](PT2-geometry-restart.md) and the
 [`PT2-task11-handoff.md`](PT2-task11-handoff.md). Both stay as history.
 
 ## Start prompt (paste into a new session)
 
-> Continue the propellant-tank plan from
-> `planning/fluid/validation/PT2-ring-handoff.md`. Read that file whole
-> first, then the files it lists under "Read first". Do Phase A only
-> (CLI hand reference, no GUI or `src/` changes). Then stop and report the
-> Phase A numbers to the user. Do not start Phase B or C until the user has
-> approved Phase A. Do not use subagents unless the user asks. Do not
-> commit unless the user asks.
+> Continue the zero-thickness vane implementation from
+> `planning/fluid/2026-10-16-zero-thickness-vanes-plan.md` and
+> `planning/fluid/zero-vanes-prompts.md`. Phase A is accepted (D-205), and
+> the workflow is selected (D-207-D-209). Read the plan header and current
+> ledger, then extract the first incomplete task. Preserve the user's dirty
+> baseline; implementation waits until the user has committed or stashed it.
+> Read `planning/fluid/validation/ZV-plan-probe.md` for the planning rerun's
+> numerical agreement and failed audit; do not treat the drafts as a completed
+> generator physics gate. No subagents unless asked. No merge, push or install.
 
 ## What changed on 2026-10-15
 
@@ -319,10 +350,10 @@ and bounds.
 
 ## Phase B: records (after the Phase A stop)
 
-- **D-203:** ring only (decision 1, superseding D-199's both-topology
+- **New decision (allocate the next unused ID):** ring only (decision 1, superseding D-199's both-topology
   requirement); vertical = z (decision 2); P15 waits for the hand reference
   (decision 4). Quote the user's answers.
-- **D-204:** zero-thickness vanes (decision 3: the homework models the
+- **New decision (allocate the following unused ID):** zero-thickness vanes (decision 3: the homework models the
   plates without thickness) with sector locks and a seam seed, for vanes
   whose plane contains the copy axis. This supersedes PT-4 and PT-6 for
   those vanes. The existing thick-plate mode stays for other obstacles.
@@ -333,7 +364,10 @@ and bounds.
   and `reference/collicott-guide/ch19-tanks-pmds.md` and `gates-and-gaps.md`
   once the files are renamed.
 
-## Phase C: generator and GUI (after Phase A approval and D-204)
+The original proposed D-203/D-204 identifiers were provisional. D-203 is now
+allocated to the separate constraint-display repair; do not overwrite it.
+
+## Phase C: generator and GUI (after Phase A approval and the zero-thickness decision)
 
 Design this before you code it, and show the user the design if it changes
 a public structure.

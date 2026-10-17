@@ -1,5 +1,12 @@
 # P11 restart: corrected homework vane geometry (D-198)
 
+**Superseded, 2026-10-16 (D-205/D-206):** the vanes are modelled with zero
+thickness and the reference is `fe/vanetank-zero-thickness.fe` with the seeds
+W1–W4. The geometry below (D-198) still holds; the off-axis box seed, the
+0.02-thick plates and the reference numbers in this file are history. Start
+from [the ring handoff](PT2-ring-handoff.md) and
+[the V25 results](PT2-ring-phaseA-V25-results.md).
+
 Written 2026-10-14. Read this before any further PT2/Task 11 work. It
 supersedes the "next steps" in `PT2-task11-handoff.md`; that file and
 `PT2.txt` stay as history.

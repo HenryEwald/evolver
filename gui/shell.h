@@ -888,6 +888,7 @@ int verifyShell(Shell &shell, const QString &directory);
 
 int verifyBridge(Shell &,Engine &,const QString &);
 int verifyTankReference(Shell &,Engine &,const QString &);
+int verifyLiveGeometry(Shell &,Engine &,const QString &);
 int verifyState(Shell &,Engine &,const QString &);
 int verifyGeometry(Shell &,Engine &,const QString &);
 int verifyViewport(Shell &,Engine &,const QString &);

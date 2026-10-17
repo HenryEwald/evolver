@@ -405,6 +405,7 @@ bool Engine::event(const cJSON *j)
         pendingBytes=size; pendingIndex=0; pendingGeneration=g;
         pendingState=revision; pendingRevision=view;
         pendingEncoding=str(p,"encoding");
+        pendingProvisional=cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(p,"provisional"));
         pendingManifest=QJsonDocument::fromJson(record.toUtf8())
             .object().value("payload").toObject().value("manifest").toObject();
         pendingGeometry.clear(); pendingGeometry.reserve(static_cast<qsizetype>(size));
@@ -423,6 +424,8 @@ bool Engine::event(const cJSON *j)
         geometryEncoding=pendingEncoding; geometryGeneration=pendingGeneration;
         geometryRevision=pendingRevision; geometrySnapshot=pendingSnapshot;
         haveGeometry=true; ++geometrySnapshots;
+        geometryProvisional=pendingProvisional; geometryStateRevision=pendingState;
+        if(geometryProvisional) ++provisionalSnapshots;
         discardGeometry();
         if(geometryChanged) geometryChanged();
         return true;
@@ -431,7 +434,8 @@ bool Engine::event(const cJSON *j)
 }
 void Engine::discardGeometry()
 {
-    pending=false; pendingGeometry.clear(); pendingGeometry.squeeze();
+    pending=false; pendingProvisional=false;
+    pendingGeometry.clear(); pendingGeometry.squeeze();
     pendingManifest={}; pendingEncoding.clear();
     pendingSnapshot=pendingChunks=pendingBytes=pendingIndex=0;
     pendingGeneration=pendingState=pendingRevision=0;

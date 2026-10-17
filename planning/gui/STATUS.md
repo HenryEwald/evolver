@@ -1,5 +1,52 @@
 # Integrated GUI implementation status
 
+Zero-thickness vane implementation plan prepared (2026-10-16, D-207-D-209):
+the selected workflow is vane-plane sketch > Obstacle / Zero (vane), with a
+Gas seed map, presets and saved variants. The
+[new Tasks 1-22 plan](../fluid/2026-10-16-zero-thickness-vanes-plan.md) and
+[execution prompts](../fluid/zero-vanes-prompts.md) define ZV1 generator/CLI,
+ZV2 Design controls, ZV3 isolated seed sweeps and ZV4 release validation.
+Tier A code is transcribed in full; generator and UI implementation have not
+started. The [probe receipt](../fluid/validation/ZV-plan-probe.md) records
+W2/Bo0/fill 0.80: E 5.5805880189 and liquid z -0.0020125008 meet the
+0.5% / 0.01 RD comparison, but mesh ratios and convergence fail the row audit.
+This remains a ZV1 physics blocker. Next: prepare the existing dirty
+baseline with the user, then execute the new plan from its first incomplete
+task; do not resume the older ring-only Phase C instructions. No product
+source, executable or package changed in this planning pass; no commits made.
+
+Live geometry (2026-10-16, D-204): the viewport now redraws while a long
+command runs. The engine publishes its newest complete `display()` capture as
+a provisional geometry frame (`provisional: true`, capability
+`live_geometry`) at most every 200 ms. The final frame, state and inspector
+still arrive only at the boundary. The new `--verify-live-geometry` route
+passes 24/24 three times (event-loop gap 41 ms, Stop mid-stream, energy equal
+to a fresh CLI). The real-engine harness, protocol CTest 2/2 and CLI smoke
+pass. The full regression matrix was not run, by user instruction, and no
+package was rebuilt. Evidence: [checks](validation/D-204-live-geometry/checks.txt).
+
+Vane-tank Phase A accepted (2026-10-16, D-205/D-206): the user accepted
+`fe/vanetank-zero-thickness.fe` (V25c) with the ring W4 and open seeds W1–W3
+as the hand reference. Twelve valid states (Bo 0: ring at fills 0.25–0.40,
+two-window W2 at 0.65–0.80; Bo 0.3: ring 0.30–0.35, W2 0.75–0.80) pass the
+frozen row checks and the independent audit. The V25/V25c launches stopped early, so mid fills remain unresolved and
+the vertical pushes and mesh study did not run. Zero-thickness axial vanes
+replace thick plates for vanes through the axis (D-206). Records only; no
+source, executable or package changed. The workflow is now selected (D-207);
+continue with the [zero-vane plan](../fluid/2026-10-16-zero-thickness-vanes-plan.md)
+through the [ring handoff](../fluid/validation/PT2-ring-handoff.md).
+Evidence: [V25 results](../fluid/validation/PT2-ring-phaseA-V25-results.md).
+
+Vane-tank physics continuation (2026-10-15, superseded by D-205): CLI-only V18–V24 diagnostics
+remain **FAIL / NOT ACCEPTED**. A separately settled Bo0/fill0.8 mesh meets
+the local quality bounds; Bo0.3 still collapses. Unfiltered trimming loses
+the torus handle, so further work must independently audit topology and
+constraint inheritance. Link-filtered deletion preserves genus but does not
+resolve the collapse. Hessian/saddle checks have not established a feasible
+downhill mode. See [follow-up and next task](../fluid/validation/PT2-ring-phaseA-V18-followup.md).
+Phase A, PT2 acceptance and Task15 remain gated. No GUI or engine source
+changed in this continuation; the display repair below remains separate.
+
 Constraint display repair (2026-10-15, D-203): the zero-thickness hand
 reference now supplies explicit finite vane patches and selects the tank
 guard itself, avoiding noisy clipping against its duplicate tankout surface.

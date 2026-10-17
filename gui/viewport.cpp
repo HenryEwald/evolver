@@ -178,6 +178,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 
 void Viewport::clearSnapshot(const QString &why)
 {
+    liveFrame=false;
     if(cameraMode==CameraMode::Local) {scene=Snapshot();engineCamera=Camera();notice=why;return;}
     cancelSection();
     clearHover();
@@ -440,7 +441,8 @@ void Viewport::paintGL()
     else if (cameraMode == CameraMode::Local)
         text.clear();
     else if (live)
-        text = notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
+        text = notice + (liveFrame ? "\nLive frame — published while the command runs" : "") +
+               (previewing ? "\nCamera preview — release to commit to the engine" : "");
     else
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
     // Wrap clear of the view cube in the top-right corner.

@@ -1,5 +1,18 @@
 # Propellant Tanks in the Design Workspace (PT1-PT4): Design and Implementation Plan
 
+> **Current next work, 2026-10-16:** Phase A is **accepted by user decision**
+> ([D-205](../gui/DECISIONS.md)): `fe/vanetank-zero-thickness.fe` (V25c) with
+> the ring W4 and open seeds W1–W3 is the hand reference. Results, unresolved
+> fills and receipts: [V25 results](validation/PT2-ring-phaseA-V25-results.md).
+> Zero-thickness axial vanes with sector locks and seam seeds supersede PT-4/PT-6
+> for vanes through the axis ([D-206](../gui/DECISIONS.md)). Next: choose the
+> Design-tool workflow for building this model (sketched starting body,
+> sketched constraints), then the handoff's Phase C (generator and GUI), Phase D
+> (Task 11, regenerated) and Tasks 15–17. Vertical is model z. The V16–V24
+> histories ([V16/V17](validation/PT2-ring-phaseA.md),
+> [V18–V24](validation/PT2-ring-phaseA-V18-followup.md)) stay FAIL as history.
+> `fe/vanetank.fe` is not the reference for the vanes until Phase C replaces it.
+
 > Status: Tasks 1-10 implemented; P11 INCOMPLETE and deferred; P12-P14 controls
 > implemented by explicit user continuation (D-200/D-201). Task numbers start at 1 and are
 > independent of the R-series plans. Extract a task with
@@ -81,6 +94,7 @@ restart brief).
 | PT-6 | **Leak-proof thin plates.** The default `half_thickness` is 0.02 of the design's length scale. Before every solve step the generated program refines edges near an obstacle that are longer than 1.8 x half-thickness (`fluid_obstacle_refine`). An edge that crosses a plate within half-thickness of a free edge is refined, so its midpoint is projected onto the rounded edge and the surface wraps around it. An edge that crosses deeper is never refined, because halving it cannot remove the crossing. Gravity or Bond number is ramped in 10 steps after meshing (`fluid_set_bond`), never applied to the coarse starting mesh: in `fe/vanetank.fe` a bubble pushed at Bo 0.3 during the first refinements straddled a vane at once. `fluid_obstacle_check` counts edges that cross any plate deeper than half_thickness and prints them, and Results shows the count as an error. A facet budget (default 40000) stops refinement with a warning. |
 | PT-7 | **Dimensionless designs.** `Units.system` is `si` (default, unchanged) or `dimensionless`. Dimensionless designs take lengths, tensions and densities as pure numbers, with σ0 = 1 and L0 = `Units.lengthScale` (default "1"). Gravity is given as a Bond number: `bond_<fluid> = Bo * (rho_f - rho_ambient)/rho_ref`, where rho_ref is the largest fluid density. A gas bubble in a liquid ambient gets `bond = -Bo`. Gravity direction keeps its meaning (the direction the liquid settles), so a tank accelerating toward +y has gravity direction -y. |
 | PT-8 | **Centroids and complements.** Each body with unshared facets gets three info_only quantities `moment_<body>_x/y/z` (`facet_vector_integral`, `x^2/2` etc.). Results shows each body's centroid. For a body inside a closed container, Results also shows "Liquid in <container>": volume `V_c - sum V_bodies` and centroid `(M_c - sum M_bodies)/V_liquid`. The GUI computes `V_c` and `M_c` exactly from the container geometry. Obstacle volume is ignored and said so. |
+| PT-4/PT-6 note (2026-10-16) | For an obstacle whose plane contains the copy axis (a radial vane), D-206 replaces PT-4's plate distance and PT-6's refine/check with zero-thickness vanes: per-sector locks, window constraints on seam elements and a seam seed (D-205 reference). PT-4 and PT-6 above stay in force for every other obstacle. |
 | PT-9 | **Sweeps.** Study › Sweep generates procedures into the Program (no engine change). It steps a body's target volume by liquid fill fraction, or any runtime parameter, from a start to an end value. Each step moves in 10 sub-steps with continuation from the previous equilibrium. For each optional starting push (a temporary Bond number along a direction) it relaxes to a tolerance, runs the obstacle check and prints one `FLUID_SWEEP` line. The GUI parses those lines into a table, a plot (one series per push, plus a min-max band per value) and CSV. |
 
 ## Architecture
@@ -1124,6 +1138,14 @@ transcripts. Gates, with tolerances fixed at first run:
    retaining its target volume, rotated square-annulus geometry and
    quadrilateral centre fans. Record each topology separately; passing one
    does not accept the other.
+   **Superseded for the vanes (2026-10-16, D-205/D-206):** the reference
+   is `fe/vanetank-zero-thickness.fe` with its W1–W4 seeds, not the box or
+   the turned ring. Compare at the fills and Bond numbers with a valid
+   state in [the V25 results](validation/PT2-ring-phaseA-V25-results.md)
+   (energy within 0.5%, liquid centroid within 0.01 RD), with the same
+   seed and the same row checks; the obstacle-crossing count is replaced by
+   the wall-contact and collapsed-crossing counts. Phase D of the
+   [ring handoff](validation/PT2-ring-handoff.md) freezes the exact rows.
 4. **Replay.** The generated `.fe` replays in the plain CLI to 1e-12
    relative energy (as `--verify-fluid-core`).
 
@@ -1253,6 +1275,13 @@ fluid section).
   dimensionless designs with Bond, sweeps and the "range of positions"
   pushes, and a pointer to `fe/vanetank.fe`.
 
+**Superseded details (2026-10-16, D-206):** the vanes are zero-thickness
+(no half thickness) and the starting gas is the seam seed of the accepted
+reference, not the off-axis box; sweeps report the liquid centroid z range
+across seeds. The workflow that builds them in Design is chosen before
+Phase C. The user guide points to `fe/vanetank-zero-thickness.fe` (or its
+Phase C replacement).
+
 **Commit:** `Propellant tank template and user guide section`
 
 ### Task 16: [PT3] Route `--verify-fluid-tank`, captures (checkpoint PT3)
@@ -1280,6 +1309,12 @@ Register the route in `main.cpp` and `regression-routes.txt`, and run only
 this route plus `--verify-fluid-core` and `--verify-fluid-templates`.
 Write `planning/fluid/validation/PT3.txt` (compact). Then STOP for the
 user's screenshot approval.
+
+**Note (2026-10-16, D-206):** "5 global constraints" and "crossings 0"
+assume thick plates. For zero-thickness vanes the route instead checks the
+generated sector-lock and window constraints, wall contacts 0 and collapsed
+crossings 0, and the seeds the sweep runs. Rewrite these checks when the
+Phase C workflow is chosen.
 
 **Commit:** `Real-window route for propellant tanks with captures`
 
