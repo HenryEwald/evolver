@@ -260,3 +260,6 @@ target_sources(evolver-gui-unit PRIVATE fluid/constraintrole.cpp)
 # Zero-thickness vane logic (D-206/D-207).
 target_sources(evolver-gui PRIVATE fluid/vaneset.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/vaneset.cpp tests/test_zerovanes.cpp)
+
+target_sources(evolver-gui PRIVATE fluid/seamseed.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/seamseed.cpp)

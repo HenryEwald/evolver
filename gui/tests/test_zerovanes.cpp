@@ -2,6 +2,7 @@
 #include "fluid/convexpieces.h"
 #include "fluid/containment.h"
 #include "fluid/vaneset.h"
+#include "fluid/seamseed.h"
 #include "fluid/vecmath.h"
 #include <QMap>
 #include <QSet>
@@ -103,4 +104,143 @@ UNIT_SUITE(fluidVaneSet)
     notch.pieces.append({{0.5, 0.1}, {0.6, 0.1}, {0.6, 0.2}, {0.5, 0.2}});
     auto notched = radialVanes(notch, {0, 0, 0}, {0, 0, 1}, 4, &error);
     u.check(notched && !vaneWindow(*notched, homeworkTank(), &error) && error.contains("one rectangle"), "opening that is not a rectangle refused");
+}
+
+UNIT_SUITE(fluidSeamSeed)
+{
+    const auto set = homeworkSet();
+    const auto vc = vaneConstraints(set);
+    const auto ring = seamSeed(set, vc, diamond(0.9, 0), diamond(0.3, 0), -SH, SH, ringState(4));
+    u.check(ring.errors.isEmpty(), "ring seed builds: " + ring.errors.join("; "));
+    u.check(ring.mesh.vertices.size() == 32 && ring.mesh.triangles.size() == 64 && ring.edges == 96 && ring.euler == 0, "ring: 32/96/64, Euler 0");
+    u.near(ring.volume, 0.2 * VTank, 1e-12, "ring volume is the gas volume at fill 0.8");
+    // Hand file seed: vertices 11-26, edges 21-52, faces 1-16 (constraint 1 is global and omitted).
+    const QMap<QString, QString> rename{{"ypos", "zv_lock_1"}, {"xpos", "zv_lock_2"}, {"xneg", "zv_lock_3"}, {"yneg", "zv_lock_4"},
+        {"yzero", "zv_plane_1"}, {"xzero", "zv_plane_2"}, {"xpv", "zv_win_1"}, {"ypv", "zv_win_2"}, {"xnv", "zv_win_3"},
+        {"ynv", "zv_win_4"}, {"vz", "zv_height"}};
+    QMap<int, Vec3> hv;
+    QMap<int, QStringList> hvTags;
+    const double r[] = {0.9, 0.3};
+    for (int ring2 = 0; ring2 < 2; ++ring2) {
+        for (int level = 0; level < 2; ++level) {
+            for (int k = 0; k < 4; ++k) {
+                const int id = 11 + ring2 * 8 + level * 4 + k;
+                const double z = level ? SH : -SH;
+                const Vec3 p[] = {{r[ring2], 0, z}, {0, r[ring2], z}, {-r[ring2], 0, z}, {0, -r[ring2], z}};
+                hv[id] = p[k];
+                const QStringList tags[] = {{"yzero", "xpv", "vz"}, {"xzero", "ypv", "vz"}, {"yzero", "xnv", "vz"}, {"xzero", "ynv", "vz"}};
+                hvTags[id] = tags[k];
+            }
+        }
+    }
+    struct HandEdge { int tail, head; QStringList tags; };
+    const QStringList q1{"xpos", "ypos"};
+    const QStringList q2{"xneg", "ypos"};
+    const QStringList q3{"xneg", "yneg"};
+    const QStringList q4{"xpos", "yneg"};
+    const QStringList quads[] = {q1, q2, q3, q4};
+    QMap<int, HandEdge> he;
+    for (int k = 0; k < 4; ++k) {
+        he[21 + k] = {11 + k, 11 + (k + 1) % 4, quads[k]};
+        he[25 + k] = {15 + k, 15 + (k + 1) % 4, quads[k]};
+        he[29 + k] = {11 + k, 15 + k, hvTags[11 + k]};
+        he[33 + k] = {19 + k, 19 + (k + 1) % 4, quads[k]};
+        he[37 + k] = {23 + k, 23 + (k + 1) % 4, quads[k]};
+        he[41 + k] = {19 + k, 23 + k, hvTags[11 + k]};
+        he[45 + k] = {19 + k, 11 + k, hvTags[11 + k]};
+        he[49 + k] = {23 + k, 15 + k, hvTags[11 + k]};
+    }
+    QVector<QPair<QVector<int>, QStringList>> hf;
+    for (int k = 0; k < 4; ++k) {
+        const int n = (k + 1) % 4;
+        hf.append({{21 + k, 29 + n, -(25 + k), -(29 + k)}, quads[k]});
+        hf.append({{-(33 + k), 41 + k, 37 + k, -(41 + n)}, quads[k]});
+        hf.append({{33 + k, 45 + n, -(21 + k), -(45 + k)}, quads[k]});
+        hf.append({{-(37 + k), 49 + k, 25 + k, -(49 + n)}, quads[k]});
+    }
+    auto mapped = [&](QStringList tags) {
+        for (auto &t : tags)
+            t = rename.value(t, t);
+        tags.sort();
+        return tags;
+    };
+    QMap<QString, QStringList> expectedVertex;
+    for (auto it = hv.cbegin(); it != hv.cend(); ++it)
+        expectedVertex[key(it.value())] = mapped(hvTags[it.key()]);
+    QSet<QString> expectedTriangles;
+    QMap<QString, QStringList> expectedEdges;
+    for (const auto &face : hf) {
+        QVector<Vec3> corners;
+        for (int signedEdge : face.first) {
+            const auto &e = he[std::abs(signedEdge)];
+            corners.append(hv[signedEdge > 0 ? e.tail : e.head]);
+        }
+        Vec3 centre;
+        for (const auto &c : corners)
+            centre = centre + c;
+        centre = centre * 0.25;
+        expectedVertex[key(centre)] = mapped(face.second);
+        for (int i = 0; i < 4; ++i) {
+            const QString a = key(centre);
+            const QString b = key(corners[i]);
+            const QString c = key(corners[(i + 1) % 4]);
+            expectedTriangles.insert(a + "|" + b + "|" + c);
+            expectedEdges[a < b ? a + "|" + b : b + "|" + a] = mapped(face.second);
+        }
+    }
+    for (const auto &e : he)
+        expectedEdges[key(hv[e.tail]) < key(hv[e.head]) ? key(hv[e.tail]) + "|" + key(hv[e.head]) : key(hv[e.head]) + "|" + key(hv[e.tail])] = mapped(e.tags);
+    QMap<QString, QStringList> actualVertex;
+    for (int i = 0; i < ring.mesh.vertices.size(); ++i) {
+        auto tags = ring.vertexConstraints[i];
+        tags.sort();
+        actualVertex[key(ring.mesh.vertices[i].p)] = tags;
+    }
+    u.check(actualVertex == expectedVertex, "vertex positions and constraints equal the hand seed");
+    QSet<QString> actualTriangles;
+    for (const auto &t : ring.mesh.triangles) {
+        const QString a = key(ring.mesh.vertices[t.v[0]].p);
+        const QString b = key(ring.mesh.vertices[t.v[1]].p);
+        const QString c = key(ring.mesh.vertices[t.v[2]].p);
+        actualTriangles.insert(a + "|" + b + "|" + c);
+    }
+    u.check(actualTriangles == expectedTriangles, "64 oriented triangles equal the hand seed fanned at face centres");
+    QMap<QString, QStringList> actualEdges;
+    for (auto it = ring.edgeConstraints.cbegin(); it != ring.edgeConstraints.cend(); ++it) {
+        const QString a = key(ring.mesh.vertices[it.key().first].p);
+        const QString b = key(ring.mesh.vertices[it.key().second].p);
+        auto tags = it.value();
+        tags.sort();
+        actualEdges[a < b ? a + "|" + b : b + "|" + a] = tags;
+    }
+    u.check(actualEdges == expectedEdges, "96 edges and their constraints equal the hand seed");
+    const auto seeds = standardSeeds(4);
+    QStringList names;
+    for (const auto &s : seeds)
+        names.append(s.name + "=" + seedStateText(s.state));
+    u.check(names == QStringList{"W4 ring=keep=1111;open=1111", "W3=keep=1111;open=1110", "W2=keep=1101;open=1100", "W1=keep=1100;open=0100"},
+        "standard seeds match PT2-ring-seeds.cjs: " + names.join(" "));
+    const int expectedCounts[][4] = {{32, 64, 96, 0}, {38, 72, 108, 2}, {30, 56, 84, 2}, {22, 40, 60, 2}};
+    const double fractions[] = {1, 1, 0.75, 0.5};
+    for (int i = 0; i < seeds.size(); ++i) {
+        const auto seed = seamSeed(set, vc, diamond(0.9, 0), diamond(0.3, 0), -SH, SH, seeds[i].state);
+        const auto summary = summarizeSeed(seeds[i].state, 4);
+        u.check(seed.errors.isEmpty() && summary.valid && summary.name == seeds[i].name, seeds[i].name + " valid and named");
+        u.check(seed.mesh.vertices.size() == expectedCounts[i][0] && seed.mesh.triangles.size() == expectedCounts[i][1]
+            && seed.edges == expectedCounts[i][2] && seed.euler == expectedCounts[i][3] && summary.euler == expectedCounts[i][3],
+            seeds[i].name + " counts " + QString::number(seed.mesh.vertices.size()) + "/" + QString::number(seed.edges) + "/" + QString::number(seed.mesh.triangles.size()));
+        u.near(seed.volume, fractions[i] * 0.2 * VTank, 1e-12, seeds[i].name + " volume");
+    }
+    const auto parsed = parseSeedState("keep=1101;open=1100", 4);
+    u.check(parsed && parsed->keep == seeds[2].state.keep && parsed->open == seeds[2].state.open, "seed state text round trip");
+    u.check(!parseSeedState("keep=11;open=11", 4) && !parseSeedState("keep=1121;open=1100", 4), "malformed seed state refused");
+    const auto variants = parseSeedVariants(seedVariantsText(seeds), 4);
+    u.check(variants.size() == 4 && variants[2].name == "W2" && variants[2].sweep, "variant list round trip");
+    SeedState split{{true, false, true, false}, {false, false, false, false}};
+    const auto splitSummary = summarizeSeed(split, 4);
+    u.check(!splitSummary.valid && splitSummary.why.contains("2 separate pieces"), "two separate pieces refused");
+    const auto off = seamSeed(set, vc, diamond(0.9, 0), {{0.5, 0.1, 0}, {0.6, 0.1, 0}, {0.6, 0.2, 0}}, -SH, SH, ringState(4));
+    u.check(!off.errors.isEmpty() && off.errors.join(" ").contains("once around"), "inner loop not around the axis refused");
+    const auto inverted = seamSeed(set, vc, diamond(0.3, 0), diamond(0.9, 0), -SH, SH, ringState(4));
+    u.check(inverted.errors.join(" ").contains("inside the outer loop"), "inner loop outside the outer loop refused");
 }
