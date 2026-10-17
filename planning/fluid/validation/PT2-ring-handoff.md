@@ -467,3 +467,16 @@ evidence under `planning/gui/validation/pt2-ring/`.
 - The open decisions.
 
 Say plainly when a gate fails, and keep the failed numbers.
+# Zero-vane continuation (2026-10-17)
+
+Template15 is authored through production Design controls; see
+[the workflow](../../../gui/user-guide.html#fluid-zero-vanes). The accepted
+reference remains PT2-ring-phaseA-V25-results.md and ZV1.txt; unresolved fills,
+vertical pushes and the full mesh study remain explicit limits.
+
+Phase B rename of fe/vanetank.fe and fe/vanetank-ring.fe is deferred to Task22's
+consumer inventory/follow-up. No rename or deletion is authorized by Task20.
+Consumers include gui/verify_constraintsurfaces.cpp, verify_tankreference.cpp,
+tests/test_seedmesh.cpp, tests/test_tankphysics.cpp and comments in
+tests/test_containment.cpp and fluid/seedmesh.cpp. Keep both historical files
+until consumers have an explicit migration and equivalent validation.

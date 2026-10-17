@@ -941,7 +941,11 @@ bool Shell::solveDesignStudy()
     refreshDesignGhosts();
     if(!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration){studyStatus="Apply this design before Solve.";renderDesignPanels();return false;}
     if(programPanel->keepUnsavedProgram("the generated solve program"))return false;
-    auto program=generatedStudy->program;
+    // Apply already loaded the typed seam procedures. Re-emitting their large
+    // definition tree here also rebuilds Program controls after dispatch, which
+    // can starve delivery of live geometry. The hash/generation guard above
+    // binds this action to exactly those applied procedures.
+    auto program=generatedStudy->seam.enabled?Authoring::ProgramDocument::empty():generatedStudy->program;
     Authoring::Statement run;run.authorId=Authoring::newAuthorId();run.kind=Authoring::Statement::Kind::Action;run.actionId="fluid.solve";program.statements.append(run);
     QString why;bool ok=programPanel->editor.load(program.serialize(),&why);
     if(ok){programPanel->checkModel->setCurrentIndex(0);programPanel->refresh();ok=programPanel->runProgram(&why);}

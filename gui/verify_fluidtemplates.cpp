@@ -6,11 +6,14 @@
 #include "fluid/sketchcontroller.h"
 #include "fluid/sketchgeom.h"
 #include "fluid/templates.h"
+#include "fluid/zerovanegen.h"
 #include "programs.h"
 #include "authoring/validation.h"
 #include <QAction>
 #include <QApplication>
 #include <QDialog>
+#include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QListWidget>
@@ -24,6 +27,7 @@
 #include <QLineEdit>
 #include <QLineF>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTabBar>
 #include <QTableWidget>
 #include <QToolButton>
@@ -237,6 +241,74 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
         }};
     auto save=[&](QString name){study(shell.design.study.refinements);QString why;check(shell.saveDesign(out.filePath(name),&why),"saved "+name+" "+why);
         const auto s=generate(shell.design);check(s.errors.isEmpty(),name+" generates: "+(s.errors+s.warnings).join("; "));};
+    auto authorZeroVanes=[&] {
+        shell.setMinimumSize(1600,960);shell.resize(1600,960);
+        if(shell.propertiesDock){shell.propertiesDock->show();shell.propertiesDock->raise();}
+        fresh("Zero-thickness vane tank");
+        for(const auto &p:QVector<QPair<QString,QString>>{{"RD","1"},{"L","1.2"},{"dome_aspect","0.5"},
+            {"vane_extent","1.3"},{"tip_radius","0.15"},{"window_top","0.95"},
+            {"gas_outer","0.9"},{"gas_inner","0.3"},{"fill_fraction","0.8"},{"Bo_input","0.3"}})parameter(p.first,p.second);
+        tab("Fluid");activate("designUnitSystem",1);edit("designLengthScale","RD");
+        fluidCell("Air",2,"1");fluidCell("Air",3,"Dimensionless liquid normalization");fluidCell("Air",0,"Liquid");
+        fluidCell("Water",1,"1");fluidCell("Water",2,"0");fluidCell("Water",3,"Dimensionless gas normalization");fluidCell("Water",0,"Gas");
+        gravity(true);edit("designBondNumber","Bo_input");activate("designGravityPreset",3);
+        edit("design_gx","0");edit("design_gy","1");edit("design_gz","0");
+        command(CommandKind::DomedTank,{{"name","Tank"},{"radius","RD"},{"length","L"},
+            {"low_aspect","dome_aspect"},{"high_aspect","dome_aspect"},{"wall","0.05*RD"}},{},"Tank");
+        auto selectId=[&](const Id &id) {
+            auto tree=shell.findChild<QTreeWidget *>("designTree");
+            for(QTreeWidgetItemIterator it(tree);tree&&*it;++it)if((*it)->data(0,Qt::UserRole).toString()==id){tree->setCurrentItem(*it);QTest::qWait(80);return true;}
+            return check(false,"Browser identity "+id);
+        };
+        const QVector<QPointF> outline{{0,-1.3},{1.3,-1.3},{1.3,-.6},{.15,-.6},{.15,.95},{1.3,.95},{1.3,1.3},{0,1.3}};
+        newSketch(SketchPlane::XZ,1.4);tool(SketchTool::Line);
+        for(auto p:outline)click(p);click(outline[0]);escape();
+        for(auto p:outline) {
+            const auto x=p.x()==0?QString("0"):p.x()<.2?QString("tip_radius*RD"):QString("vane_extent*RD");
+            const auto y=std::fabs(p.y())>1?QString("vane_extent*RD"):p.y()<0?QString("L/2"):QString("window_top*RD");
+            pin(p,x,y,.12);
+        }
+        tool(SketchTool::Select);sketchState("zero vane outline");const auto vaneSketch=sc->sketch().id;shell.finishSketch();
+        tab("Modify");selectId(vaneSketch);ribbonButton("design.role_obstacle","Obstacle from vane sketch");
+        Id obstacle;for(const auto &f:shell.design.features)if(f.role==Role::Obstacle)obstacle=f.id;
+        if(obstacle.isEmpty()){check(false,"Obstacle created");return;}
+        selectId(obstacle);prop("name","Vanes");select("Vanes");activate("designObstacleThickness",1);
+        auto copies=shell.findChild<QSpinBox *>("designObstacleCopies");
+        if(!check(copies!=nullptr,"Copies control"))return;
+        copies->setValue(4);QMetaObject::invokeMethod(copies,"editingFinished",Qt::DirectConnection);QTest::qWait(80);
+        newSketch(SketchPlane::XY,1.2);
+        for(double radius:{.9,.3}) {
+            const QVector<QPointF> loop{{radius,0},{0,radius},{-radius,0},{0,-radius}};
+            tool(SketchTool::Line);for(auto p:loop)click(p);click(loop[0]);escape();
+            for(auto p:loop)pin(p,p.x()==0?QString("0"):radius>.5?QString("gas_outer*RD"):QString("gas_inner*RD"),
+                p.y()==0?QString("0"):radius>.5?QString("gas_outer*RD"):QString("gas_inner*RD"),.1);
+        }
+        tool(SketchTool::Select);sketchState("Gas annulus");CommandContext context;context.sketch=sc->sketch().id;shell.finishSketch();
+        command(CommandKind::Extrude,{{"name","Gas"},{"role","Gas"},{"fluid","Gas"},
+            {"extent","Liquid fill fraction"},{"distance","fill_fraction"},{"symmetric","true"}},context,"Gas");
+        angle("Tank","Gas","0");mesh("0.25");study(3);
+        shell.showSweepDialog();QTest::qWait(100);auto dialog=shell.findChild<QDialog *>("designSweepDialog");
+        if(!check(dialog!=nullptr,"Configure Sweep opens"))return;
+        for(const auto &p:QVector<QPair<QString,QString>>{{"designSweepFrom","0.8"},{"designSweepTo","0.2"},
+            {"designSweepStep","0.05"},{"designSweepPushBond","0.1"}})dialog->findChild<QLineEdit *>(p.first)->setText(p.second);
+        dialog->findChild<QSpinBox *>("designSweepIterations")->setValue(2000);
+        dialog->findChild<QSpinBox *>("designSweepPushSteps")->setValue(30);
+        auto pushes=dialog->findChild<QListWidget *>("designSweepPushes");
+        for(int i=1;i<pushes->count();++i)pushes->item(i)->setCheckState(pushes->item(i)->text()=="+x"?Qt::Checked:Qt::Unchecked);
+        auto shapes=dialog->findChild<QListWidget *>("designSweepStartingShapes");
+        check(shapes&&shapes->count()==4,"W1-W4 offered by default");
+        if(shapes)for(int i=0;i<shapes->count();++i)shapes->item(i)->setCheckState(Qt::Checked);
+        dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();QTest::qWait(100);
+        if(!check(!shell.findChild<QDialog *>("designSweepDialog"),"Configure Sweep accepted"))return;
+        const auto layout=zeroVaneLayout(shell.design);
+        if(!check(layout.errors.isEmpty(),"template15 layout: "+layout.errors.join("; ")))return;
+        check(layout.set.count==4&&layout.summary.euler==0&&layout.summary.crossings==4,"template15 ring class start");
+        check(std::fabs(layout.set.window.s0-.15)<1e-9&&std::fabs(layout.set.window.t0+.6)<1e-9&&std::fabs(layout.set.window.t1-.95)<1e-9,"template15 homework window");
+        save("15-zero-vane-tank.fe");
+    };
+    if(qEnvironmentVariable("EVOLVER_AUTHOR_TEMPLATE")=="15") {
+        authorZeroVanes();log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
+    }
     const QString capRadius="(3*drop_volume/(pi*(2-3*cos(theta*pi/180)+cos(theta*pi/180)^3)))^(1/3)";
 
     // 1. Sessile drop on a plate.
@@ -459,6 +531,7 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     mesh("0.25");
     study(2);
     save("14-catenoid-film.fe");
+    authorZeroVanes();
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }
 
@@ -551,7 +624,24 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
         tab("Study");button("designStudy_preview");check(wait([&]{return !shell.studyValidation;},120000)&&shell.studyStatus.startsWith("Preview accepted"),name+" passes DisposableValidation: "+shell.studyStatus);
         tab("Study");button("designStudy_apply");check(wait([&]{return !shell.studyValidation;},120000)&&settle(120000)&&shell.loadedDesignHash==shell.design.sha256Hex(),name+" Apply loads the generated model: "+shell.studyStatus);
         QElapsedTimer clock;clock.start();
+        const auto previousStatus=engine->status;
+        QString failureStatus;
+        engine->status=[&](const QString &text){if(text.startsWith("FAILED:"))failureStatus=text;if(previousStatus)previousStatus(text);};
         tab("Study");button("designStudy_solve");check(wait([&]{return engine->busy()||shell.studyStatus.startsWith("Solve submitted");},30000)&&settle(),name+" production Solve finishes");
+        engine->status=previousStatus;
+        save(name+"-solve-program.cmd",shell.programPanel->runEmission.source);
+        if(engine->failed) {
+            wait([&]{return engine->hasExited();},5000);
+            log<<name<<" failed child exited "<<engine->hasExited()<<" code "<<engine->exitCode()<<'\n';
+        }
+        log<<name<<" Solve status: "<<shell.studyStatus<<"; input: "<<engine->inputContext()
+           <<"; failed: "<<engine->failed<<"; finished: "<<engine->finished
+           <<"; retained events: "<<engine->records.size()<<"; protocol error: "<<engine->lastProtocolError<<'\n';
+        if(!failureStatus.isEmpty())log<<name<<" "<<failureStatus<<'\n';
+        save(name+"-engine-stdout.txt",engine->stdoutBytes);
+        save(name+"-engine-stderr.txt",engine->stderrBytes);
+        if(engine->failed)save(name+"-engine-events.jsonl",engine->records.join('\n').toUtf8());
+        for(const auto &d:engine->diagnostics)log<<name<<" diagnostic "<<d.text<<'\n';
         const double energy=number(engine->stateValues["total_energy"]);log<<name<<" solve "<<clock.elapsed()/1000.0<<" s, energy "<<QString::number(energy,'g',17)<<'\n';
         check(std::isfinite(energy),name+" published energy");
         save(name+"-state.json",QJsonDocument(engine->stateValues).toJson());

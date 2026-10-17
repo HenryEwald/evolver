@@ -26,6 +26,7 @@ and its numerical results.</p>
 <a href="#fluid-sketching">Sketching</a> &middot;
 <a href="#fluid-roles">Roles and walls</a> &middot;
 <a href="#fluid-templates">Fluid templates</a> &middot;
+<a href="#fluid-zero-vanes">Zero-thickness vanes</a> &middot;
 <a href="#fluid-reference">Fluid reference and limits</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
 <a href="#limits">Limits</a></nav>
@@ -285,7 +286,7 @@ metadata. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
 Design actions send no engine commands. Study, Results and Sketch are
 described below. File &gt; New design from template... starts from one of the
-fourteen templates (see <a href="#fluid-templates">Fluid templates</a>).
+fifteen templates (see <a href="#fluid-templates">Fluid templates</a>).
 Modify &gt; Add parameter adds a named design parameter; edit its name and
 expression in Properties and use it in any dimension, angle or sketch value.</p>
 <h3 id="design-datafiles">Datafiles in Design</h3>
@@ -683,7 +684,7 @@ Exact or Level-set on analytic walls for validated results; Level-set on an
 analytic cylinder agreed with Exact to 2.2e-10.
 The Film (catenoid) and Constraint (sessile drop) gates passed.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
-<p>File &gt; New design from template... lists fourteen ready designs with a
+<p>File &gt; New design from template... lists fifteen ready designs with a
 picture and a description. The chosen template opens as a new, unsaved design
 with its own ID: edit its parameters in Browser &gt; Parameters, then Save
 design As before Apply. Each template's dimensions are design parameters, so
@@ -705,6 +706,7 @@ Convergence tolerance set the generated solve schedule.</p>
 <tr><td>12 Double bubble</td><td>large_volume, small_volume, film_radius</td><td>No gravity. Two gas bodies share one film.</td></tr>
 <tr><td>13 Spline tank</td><td>base_radius, fill_height</td><td>A revolved spline wall (Level-set representation) on a floor, filled with water that meets the wall at 60 degrees. Experimental: spline walls have not passed a reference gate, so its results are not validated.</td></tr>
 <tr><td>14 Catenoid film</td><td>ring_radius, half_gap</td><td>No gravity. A Film between two fixed Boundary-curve rings. The generated Solve ends on its energy-change test, which is not a proof of a minimum. Its energy is not checked against the analytic catenoid area.</td></tr>
+<tr><td>15 Zero-thickness vane tank</td><td>RD, L, dome_aspect, tip_radius, window_top, fill_fraction, Bo_input</td><td>Four radial zero-thickness vanes and a Gas annulus. W4 ring class start; W2 is a useful high-fill start. Unresolved fills remain unresolved.</td></tr>
 </table>
 <p>Container studies (templates 9 and 10) turn conjugate gradients off before
 they refine. For template 9 this plain-gradient schedule can stop at a
@@ -713,6 +715,43 @@ on Evolve &gt; Conjugate gradient and iterate to convergence to reach the
 energy of fe/tankex.fe. Template 10 keeps its layers off the walls because a
 free surface spanning a box tank would meet the wall corners (see the limits
 below).</p>
+<h2 id="fluid-zero-vanes">Zero-thickness vanes</h2>
+<p>Start with File &gt; New design from template... &gt; Zero-thickness vane
+tank, or build the following dimensionless study. Template 15 uses RD=1,
+L=1.2, dome aspect 0.5, four vanes, tip radius 0.15 and an opening from
+z=-0.6 to 0.95. Gravity is +Y at Bo=0.3; edit Bo_input to change it.</p>
+<ol>
+<li>Create a Domed tank. Sketch the radial vane outline in a plane through
+the tank axis, including its rectangular opening. Finish the sketch, assign
+Obstacle, then select Thickness &gt; Zero in Properties.</li>
+<li>Set Copies to 4 and the copy axis coaxial with the tank. Read Derived
+constraints: vane planes, radial bounds, opening height and sector locks.
+The open window lets the free surface pass; a cap closes a crossing. Sector
+locks are generated automatically. Zero vanes use these constraints rather
+than the finite plate crossings/refinement routine.</li>
+<li>Sketch two closed loops in the transverse plane for an annulus. Extrude
+as Gas, choose Liquid fill fraction and enter fill_fraction=0.8. The liquid
+is the tank volume outside the gas. Keep the extrusion coaxial and symmetric.</li>
+<li>In Gas Properties &gt; Starting shape, use the seed map or W1–W4 presets.
+Save named variants for a sweep. The W4 ring class start can fail at high
+fill; W2 has a validated high-fill state. A failed branch does not establish
+that the solver or every other starting shape failed.</li>
+<li>Save, Generate, Preview and Apply. Configure Sweep: fill 0.8 to 0.2,
+step 0.05, select Starting shapes and pushes (template: +X, 30 push steps).
+If configuring changes the design after Apply, Apply that configuration
+before Run. Each starting shape runs in its own disposable engine; the
+applied model stays available. Stop cancels the owned run and starts no
+further shapes. Editing the design cancels the run and marks its rows historical.</li>
+<li>Read Results &gt; State, liquid centroid z, and the range for the same
+fill and Bond number. Validity requires the audit, topology, volume, mesh,
+wall/collapse and convergence checks; exhausting iterations is not success.
+Only valid post-push states form the range. A fill without valid members is
+unresolved; baseline-only results are labelled. Select a row for its audit
+and expected minimum-energy member, then export CSV, including partial rows.</li>
+</ol>
+<p>The accepted reference covers specific states. It does not establish all
+fills, vertical pushes or mesh independence; retain those limits when reporting
+a sweep. Engine numbers are authoritative; the local preview is geometry.</p>
 <h2 id="fluid-reference">Fluid reference and limits</h2>
 <p><strong>Workflow.</strong> Build or open a design, Save it, then Study &gt;
 Generate, Preview, Apply and Solve; read Results &gt; Update report. The engine

@@ -2,6 +2,8 @@
 #include "fluid/evaluator.h"
 #include "fluid/freebody.h"
 #include "fluid/vaneset.h"
+#include "fluid/templates.h"
+#include "fluid/seedvariants.h"
 #include <limits>
 using namespace Fluid;
 namespace {
@@ -578,6 +580,8 @@ UNIT_SUITE(fluidZeroVaneEquivalence)
     };
     QMap<QString,QByteArray> emitted;
     const auto variants=standardSeeds(4);
+    const auto authored=loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);
+    u.check(authored.has_value(),"production-authored template15 loads for equivalence: "+why);
     for(const QString name:{"W1","W2","W3","W4"}) {
         auto d=base;
         for(const auto &v:variants)if(v.name.startsWith(name))d.features[1].dims["seed_state"]=seedStateText(v.state);
@@ -588,6 +592,15 @@ UNIT_SUITE(fluidZeroVaneEquivalence)
         const auto handModel=name=="W4"?ring:importHand(seeds.path()+"/seed-"+name+".fe",&why);
         u.check(why.isEmpty(),name+" hand seed imports: "+why);
         const auto hand=meshOf(handModel,true),gen=meshOf(s.model,false);
+        if(authored) {
+            const auto layout=zeroVaneLayout(*authored);
+            for(const auto &v:variants)if(v.name.startsWith(name)) {
+                const auto study=generate(withSeedState(*authored,layout.bodyFeature,v.state,4));
+                const auto actual=meshOf(study.model,false);
+                const auto equal=compare(hand,actual,[](Vec3 p){return p;},1e-12);
+                u.check(study.errors.isEmpty()&&equal.problems.isEmpty(),"template15 "+name+" matches independent hand seed with inherited constraints: "+(study.errors+equal.problems).mid(0,3).join("; "));
+            }
+        }
         u.check(hand.errors.isEmpty()&&gen.errors.isEmpty(),name+" meshes read: "+(hand.errors+gen.errors).join("; "));
         const auto c=compare(hand,gen,[](Vec3 p){return p;},1e-12);
         u.check(c.problems.isEmpty(),name+" equals hand at 1e-12: "+c.problems.mid(0,3).join("; "));

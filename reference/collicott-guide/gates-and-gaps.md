@@ -36,9 +36,11 @@ before acting on it.
 - **Gravity-gradient energy** (Ch. 18). Not present.
 - **Mass-center and banded fill diagnostics** (`tophalf` sign trick, gas
   moment `mzg`). Check whether `fluid_report` already publishes these.
-- **Vane PMDs** (Ch. 19). Vanes are zero-thickness constraint planes, and the
-  bubble is annular. There is one `vane` mention in `gui/fluid`, plus
-  `fe/vanetank*.fe`.
+- **Vane PMDs** (Ch. 19). Template15 now generates zero-thickness radial
+  constraint vanes with annular and connected starting shapes. ZV1 validates
+  specified homework states; unresolved fills, vertical pushes and a complete
+  mesh study remain gaps. Keep the historical `fe/vanetank*.fe` consumers until
+  their explicit migration.
 - **Two-interface stability** (Slobozhanin, Ch. 14 §14.2). The book poses
   the two-hole cube but does not work it.
 - **Critical Bond number for horizontal rectangular cylinders** (Ch. 14
@@ -50,6 +52,12 @@ before acting on it.
   warn about this.
 
 ## Pitfalls to encode as checks or warnings
+
+Zero-vane implementation evidence: [accepted Phase A reference](../../planning/fluid/validation/PT2-ring-phaseA-V25-results.md),
+[ZV1 numerical gate](../../planning/fluid/validation/ZV1.txt), and
+[template 15 workflow](../../gui/user-guide.html#fluid-zero-vanes).
+These do not close unresolved fills, vertical-push coverage or mesh independence.
+The source PDF must never be committed.
 
 - Default volume and gravity are measured down to z = 0. They are wrong for
   liquid on folded or curved walls (Ch. 5, Ch. 7).

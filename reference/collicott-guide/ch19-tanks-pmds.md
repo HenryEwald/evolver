@@ -91,6 +91,13 @@ formula: z > zc ? rt^2-(x^2+y^2+(z-zc)^2) = 0 : \
 
 ## Exercises (candidate template tests)
 
+The repository's accepted zero-vane reference is
+[PT2-ring-phaseA-V25-results.md](../../planning/fluid/validation/PT2-ring-phaseA-V25-results.md).
+The implementation gate is [ZV1.txt](../../planning/fluid/validation/ZV1.txt);
+the production workflow is [template 15](../../gui/user-guide.html#fluid-zero-vanes).
+These cover specified states, not every fill. Unresolved fills, vertical pushes
+and a complete mesh study remain separate work. Do not commit the source PDF.
+
 - 2:1 elliptic domes (`#define rb` = rt/2): tank volume; cylinder length for
   equal volume to the hemispherical tank.
 - Bubble volume `2*rt^3`: find a non-symmetric minimum (Fig. 19.6).

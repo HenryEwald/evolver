@@ -77,7 +77,8 @@ int main(int argc, char **argv)
     QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
     bool verifying = false;
     for (int i = 1; i < argc; ++i)
-        if (QString::fromLocal8Bit(argv[i]).startsWith("--verify")) verifying = true;
+        if (QString::fromLocal8Bit(argv[i]).startsWith("--verify") ||
+            QString::fromLocal8Bit(argv[i])=="--author-fluid-templates") verifying = true;
     // Set before QApplication so the verification pickers use Qt widgets and
     // their existing QTimer automation, rather than a native modal loop.
     if (verifying) QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);

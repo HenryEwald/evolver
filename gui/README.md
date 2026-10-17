@@ -1576,8 +1576,8 @@ cache/refresh/reload and an independent CLI energy replay.
 
 ## Fluid templates (FM7)
 
-File > New design from template... opens a chooser with the fourteen templates
-(the twelve of the fluid design, section 12, a spline tank and a catenoid film), each with a thumbnail drawn from the
+File > New design from template... opens a chooser with fifteen templates
+(the twelve of the fluid design, section 12, a spline tank, catenoid film and zero-thickness vane tank), each with a thumbnail drawn from the
 evaluated features and a description. The templates are `.fe` design documents (empty user text, the generated
 blocks and the embedded design block) in `gui/fluid/templates/`
 (`fluid/templates.cpp` lists them; `loadTemplate` reads them through
@@ -1611,6 +1611,26 @@ percent, excluding the generator's constants. Generated parameter names stay
 within the engine's 31-character symbol limit and circular wall loops are
 tested as exact circles (D-171). The unit suite `fluidTemplates` checks that
 every template loads, generates, validates and draws a thumbnail.
+
+Template 15, **Zero-thickness vane tank**, is the dimensionless homework tank:
+RD=1, L=1.2, dome aspect0.5, four zero vanes, window r=0.15 and z=[-0.6,0.95],
+Gas annulus at liquid fill0.8, +Y Bo=0.3. W4 ring is the class start; W1–W4
+are selected for fill0.8→0.2 step0.05, +X push with30 steps. Ring at high fill
+can fail; W2 is a validated high-fill starting shape. Unresolved fills are
+not advertised as solved. See [the click sequence](user-guide.html#fluid-zero-vanes).
+`EVOLVER_AUTHOR_TEMPLATE=15` restricts `--author-fluid-templates DIR` to this
+template, leaving the earlier fourteen files intact. Authoring uses production
+Design controls and the sketch controller, never hand-written design JSON.
+The `fluidTemplates` and `fluidZeroVaneEquivalence` units and real-window
+`fluid-templates`, `tank-reference`, `fluid-vanes` routes cover its integration;
+the frozen numerical acceptance is recorded separately under
+`planning/gui/validation/zero-vanes-ZV3/`.
+Seed sweeps own disposable engines and non-replayable History. Stop starts no
+next seed; document edits cancel and mark results historical. Re-Apply after
+changing sweep configuration before Run. Only audited valid post-push members
+at one fill/Bond form the liquid centroid range; partial/failed rows remain
+visible and exportable. This does not establish every fill, vertical-push
+coverage or mesh independence.
 
 ### Corrected homework tank starts (D-198, D-199)
 

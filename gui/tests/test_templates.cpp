@@ -1,6 +1,9 @@
 #include "unit.h"
 #include "fluid/generator.h"
 #include "fluid/templates.h"
+#include "fluid/zerovanegen.h"
+#include "fluid/seedvariants.h"
+#include <QDir>
 #include <QFile>
 #include <algorithm>
 #include <QJsonArray>
@@ -71,7 +74,7 @@ QStringList geometry(const Sketch &s)
 }
 UNIT_SUITE(fluidTemplates){
     const auto library=templateLibrary();
-    u.check(library.size()==14,"fourteen templates (twelve of design section 12, spline tank, catenoid film)");
+    u.check(library.size()==15,"fifteen templates including zero-thickness vane tank");
     QSet<Id> ids;const auto tokens=Theme::tokens(Theme::Scheme::Light);
     for(const auto &t:library) {
         QString why;const auto d=loadTemplate(t.resource,&why);
@@ -89,6 +92,32 @@ UNIT_SUITE(fluidTemplates){
         u.check(drawn>96*96/20,t.title+QString(" thumbnail draws the features (%1 pixels)").arg(drawn));
     }
     u.check(ids.size()==library.size(),"each loaded template has its own ID");
+    {
+        QString why;const auto d=loadTemplate(library.value(14).resource,&why);
+        u.check(d.has_value(),"zero-vane template loads: "+why);
+        if(d) {
+            const auto layout=zeroVaneLayout(*d);const auto s=generate(*d);
+            u.check(layout.errors.isEmpty()&&s.seam.enabled,"template15 generates a typed seam study");
+            u.check(layout.set.count==4&&layout.summary.euler==0&&layout.summary.crossings==4,"template15 W4 ring class start");
+            u.near(layout.set.window.s0,.15,1e-9,"homework radial tip");
+            u.near(layout.set.window.t0,-.6,1e-9,"homework window bottom");
+            u.near(layout.set.window.t1,.95,1e-9,"homework window top");
+            u.near(s.requestedBaseBond,.3,1e-12,"template15 Bond number");
+            u.check(d->sweep.from=="0.8"&&d->sweep.to=="0.2"&&d->sweep.step=="0.05"&&d->sweep.pushSteps==30,"template15 fill sweep and push schedule");
+            const Feature *gas=nullptr;for(const auto &f:d->features)if(f.id==layout.bodyFeature)gas=&f;
+            const auto variants=gas?savedVariants(*gas,4):SavedVariants{};
+            u.check(gas&&variants.error.isEmpty()&&variants.variants.size()==4&&seedSweepProblem(variants.variants,4).isEmpty(),"template15 selected standard W1-W4 variants");
+            const auto directory=qEnvironmentVariable("ZV_TEMPLATE_EMIT_DIR");
+            if(!directory.isEmpty()) {
+                QDir().mkpath(directory);
+                for(const auto &v:variants.variants)if(v.name=="W2") {
+                    const auto w2=generate(withSeedState(*d,layout.bodyFeature,v.state,4));
+                    QFile file(QDir(directory).filePath("generated-W2-Bo03.fe"));const auto bytes=emitDatafile(w2);
+                    u.check(w2.errors.isEmpty()&&file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"export template15 W2 for frozen numerical acceptance");
+                }
+            }
+        }
+    }
     // R7: the twelve templates are .fe documents now; each yields the design the .evfd it replaced did.
     // Templates 7 and 9 were authored with Fixed constraints on every point; the sketch UI pins them with
     // dimensions instead, so their sketches compare by geometry and the rest of the design byte for byte.
