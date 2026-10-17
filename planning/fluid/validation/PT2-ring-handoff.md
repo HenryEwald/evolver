@@ -8,8 +8,8 @@ and [its execution prompts](../zero-vanes-prompts.md). The new plan supersedes
 the older Phase C/D task descriptions below, including their ring-only scope;
 Phase A acceptance and its unresolved fills remain as recorded. Full Tier A
 code is in the plan; generator/UI work has not started. The planning rerun is
-recorded in [the probe receipt](ZV-plan-probe.md). Existing dirty work stays
-untouched and uncommitted; prepare that baseline with the user before coding.
+recorded in [the probe receipt](ZV-plan-probe.md). The user committed the
+planning baseline as `082632cf`; implementation continues on `zero-vanes`.
 
 **Continuation status, 2026-10-16:** Phase A is **accepted by user decision**
 (D-205): `fe/vanetank-zero-thickness.fe` (V25c) with the ring W4 and the open

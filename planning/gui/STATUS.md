@@ -10,10 +10,11 @@ Tier A code is transcribed in full; generator and UI implementation have not
 started. The [probe receipt](../fluid/validation/ZV-plan-probe.md) records
 W2/Bo0/fill 0.80: E 5.5805880189 and liquid z -0.0020125008 meet the
 0.5% / 0.01 RD comparison, but mesh ratios and convergence fail the row audit.
-This remains a ZV1 physics blocker. Next: prepare the existing dirty
-baseline with the user, then execute the new plan from its first incomplete
-task; do not resume the older ring-only Phase C instructions. No product
-source, executable or package changed in this planning pass; no commits made.
+This remains a ZV1 physics blocker. The user committed the planning baseline
+as `082632cf`; implementation continues on branch `zero-vanes`. Task 1 retains
+the existing decisions and continuation links without duplication. Next: Task 2
+(VaneSet); do not resume the older ring-only Phase C instructions. No product
+source, executable or package has changed for zero vanes yet.
 
 Live geometry (2026-10-16, D-204): the viewport now redraws while a long
 command runs. The engine publishes its newest complete `display()` capture as
