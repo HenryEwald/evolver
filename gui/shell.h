@@ -20,6 +20,7 @@
 #include <functional>
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
+namespace Fluid { class SeedSweepRunner; }
 class ExpressionPanel;
 class DeclarationPanel;
 class QuantityPanel;
@@ -230,6 +231,9 @@ public:
     void showSweepDialog();
     bool canRunSweep() const;
     bool runFluidSweep();
+    bool seedSweepRunning() const;
+    void cancelSeedSweep();
+    QPointer<Fluid::SeedSweepRunner> seedSweepRunner;
     QWidget *buildSweepPanel();
     void receiveSweepOutput(const QString &);
     void finishFluidSweep(const QString &);
@@ -684,7 +688,7 @@ public:
     // recorded camera is committed as ordinary view_matrix assignments.
     QJsonObject pendingWorkspace;
     void pumpWorkspace();
-    struct HistoryRecord { QString command,origin,outcome; };
+    struct HistoryRecord { QString command,origin,outcome; bool disposable=false; };
     // The History list's rows carry their record index in this role; a
     // [Stop] row is not a record and has none.
     static constexpr int historyRecordRole=Qt::UserRole+1;

@@ -1,6 +1,7 @@
 #include "shell.h"
 #include "constraintview.h"
 #include "fluid/browseroverlay.h"
+#include "fluid/seedsweeprunner.h"
 #include "actions.h"
 #include "viewport.h"
 #include "snapshot.h"
@@ -238,6 +239,10 @@ void Shell::refreshEngineChip()
 
 Shell::~Shell()
 {
+    if(seedSweepRunner) {
+        seedSweepRunner->rowAdded=nullptr;seedSweepRunner->historyCommand=nullptr;seedSweepRunner->finished=nullptr;
+        delete seedSweepRunner.data();
+    }
     // Sketch forms may still own focus at exit. Child-widget teardown must
     // not emit an editing callback after the Design members are destroyed.
     for(auto child:findChildren<QObject *>())QObject::disconnect(child,nullptr,this,nullptr);

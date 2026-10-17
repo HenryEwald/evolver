@@ -215,6 +215,10 @@ bool Engine::forceTerminate()
     failure("Engine force terminated after Stop did not complete");
     return true;
 }
+void Engine::terminateOwnedProcess(const QString &reason)
+{
+    failure(reason);
+}
 void Engine::stop()
 {
     if(finished || stopping) return;

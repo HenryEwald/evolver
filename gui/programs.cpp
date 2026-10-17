@@ -3188,7 +3188,8 @@ bool ProgramPanel::importHistory(const QList<int> &records,QString *why,QStringL
     for(int index: records) {
         if(index<0 || index>=shell->historyRecords.size()) continue;
         const auto &record=shell->historyRecords[index];
-        const auto reason=historySkipReason(record.command,record.origin,record.outcome);
+        const auto reason=record.disposable?QString("private seed engine; not an applied-model command"):
+            historySkipReason(record.command,record.origin,record.outcome);
         if(!reason.isEmpty()) { skips<<record.command.trimmed()+" ("+reason+")"; continue; }
         commands<<record.command;
     }
@@ -3273,6 +3274,9 @@ bool ProgramPanel::saveForCli(const QString &directory,const QString &base,bool 
     for(int i=qMax(0,shell->modelLoadRecord+1);i<shell->historyRecords.size();++i) {
         const auto &record=shell->historyRecords[i];
         if(record.command.trimmed().isEmpty()) continue;
+        if(record.disposable) {
+            body<<"// [private seed engine; not replayed] "+record.command; ++commented; continue;
+        }
         if(record.origin=="Checkpoint" || record.origin=="Autosave") {
             body<<"// [checkpoint dump, not replayed] "+record.command; ++commented; continue;
         }

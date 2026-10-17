@@ -208,6 +208,7 @@ void Shell::buildWorkflow()
 
 void Shell::requestStop()
 {
+    if(seedSweepRunning()){cancelSeedSweep();return;}
     if(!engine) return;
     // An input line that is submitted but whose execution the engine has
     // not started yet is already the user's "running command". Hold the
@@ -482,7 +483,7 @@ void Shell::updateWorkflow()
         // model action waits for a main-command boundary and a loaded model.
         action->setEnabled(isOpen?(ready || context=="file_name"):model);
     }
-    if(stopAction) stopAction->setEnabled(working && !stopping && !stopRequest);
+    if(stopAction) stopAction->setEnabled(seedSweepRunning() || (working && !stopping && !stopRequest));
     if(forceAction) forceAction->setEnabled(stopping);
     if(runCount) runCount->setEnabled(model);
     renderFiles();
@@ -528,7 +529,8 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     const auto at=text.lastIndexOf("  - running");
     if(at>=0) text.truncate(at);
     item->setText(text+"  - "+outcome+" at "+boundary);
-    if(!historyRecords.isEmpty()) historyRecords.last().outcome=outcome;
+    const int record=item->data(historyRecordRole).toInt();
+    if(record>=0&&record<historyRecords.size())historyRecords[record].outcome=outcome;
     historyPending=-1;
     historyList->scrollToBottom();
 }

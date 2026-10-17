@@ -1,0 +1,27 @@
+Task18: disposable zero-vane seed runner; BASE580a587cebb5001c97fede8e568ac9f662466818.
+Pinned GUI Qt6.8.3/GCC13.1, both targets --parallel8: exit0.
+Native TDM-GCC10.3 --parallel2 + explicit native CLI smoke: exit0, EVOLVER_SMOKE_OK.
+Named units: fluidSeedSweepState57, fluidSeamRows372, fluidSweepIntegration20;
+additional affected: fluidSeedVariants60, fluidZeroVaneGenerator51; all PASS, 560/0.
+Final required routes after fix2 (off desktop, real hardware OpenGL), exit0:
+fluid-sweep49/49, fluid-results206/206, fluid-vanes119/119, plus children1.5/2 PASS.
+Vane capture measured DPR1/1.5/2 for requested factors1/1.5/2; no new visual approval.
+Additional regressions before last private-only fixes: workflow63, programs42,
+integration52, authoring99 PASS. Required fluid matrix rerun after corrections.
+Focused real runner final run4:35/35, event-loop max20ms <=100ms. Two native engine
+seeds sequential, distinct PIDs/UUIDs/hashes; normal END+boundary; real rows/audits;
+normalized +x post-push membership; Stop and row-callback Stop prevent next; timeout
+and bad generation advance after teardown; owner destruction kills child; temp
+candidates removed; fresh applied engine PID/session/generation/revision/state intact.
+Reduced fixture refs0, fill.8 only, maxIterations1, pushSteps1: lifecycle evidence
+only, NOT reference numerics or loaded-model UI acceptance. Task21 retains those gates.
+Negative startup cases: where.exe client exit and non-executable cube.fe fail with
+actual diagnostics and bounded cleanup; neither supplies numerical evidence.
+Fix1: unsupported runtime-parameter zero sweep explicitly refused instead of silently
+sweeping fill; behavior test PASS. Fix2: capture client diagnostics, settle never-started
+child, wait client drain, detach callbacks before Next. First run3 race FAIL retained;
+corrected run4 PASS. Both fix reviews SELF-REVIEW; independent review pending.
+No src/bridge/protocol or valid/default procedure/tolerance change. CLI unchanged.
+Raw evidence build-zero-vanes/task-18-*, t18-manual/run-{1,2,3,4}; run3 remains FAIL.
+Full production loaded-model isolation, five-second forced deadline and UI lifecycle/
+capture acceptance remain Task21, not waived. git diff --check PASS.

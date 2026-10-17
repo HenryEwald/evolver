@@ -529,6 +529,7 @@ void Shell::buildStudyForm(QFormLayout *form)
         button->setObjectName("designStudy_"+ids[i]);
         form->addRow(button);
         const auto id=ids[i];
+        if(id=="apply")button->setEnabled(!seedSweepRunning());
         connect(button,&QPushButton::clicked,this,[this,id] {
             runDesignAction("design.study_"+id);
         });

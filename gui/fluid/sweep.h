@@ -33,6 +33,7 @@ public:
     void finish();
     QVector<SweepRow> rows() const { return collected; }
     QStringList diagnostics() const { return messages; }
+    bool hasEndMarker() const { return receivedEnd; }
 private:
     void line(const QString &);
     void missing();
@@ -42,6 +43,7 @@ private:
     QString buffer;
     int pending = -1;
     bool started = false, ended = false, discarding = false;
+    bool receivedEnd = false;
 };
 QVector<SweepRow> parseSweep(const QString &transcript);
 void integrateSweepProcedures(GeneratedStudy &, const FluidDesign &);

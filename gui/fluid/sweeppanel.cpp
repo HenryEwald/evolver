@@ -2,10 +2,13 @@
 #include "../engine.h"
 #include "../actions.h"
 #include "sweepplot.h"
+#include "seedsweeprunner.h"
+#include "seedvariants.h"
 #include <QComboBox>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QLabel>
+#include <QListWidget>
 #include <QPushButton>
 #include <QSaveFile>
 #include <QTableWidget>
@@ -16,7 +19,7 @@
 QWidget *Shell::buildSweepPanel()
 {
     auto panel=new QWidget;auto layout=new QVBoxLayout(panel);
-    const bool historical=!fluidSweepHash.isEmpty()&&(fluidSweepHash!=design.sha256Hex()||!engine||fluidSweepSession!=engine->session||fluidSweepGeneration!=engine->stateGeneration);
+    const bool historical=property("fluidSeedSweepHistorical").toBool()||(!fluidSweepHash.isEmpty()&&(fluidSweepHash!=design.sha256Hex()||!engine||fluidSweepSession!=engine->session||fluidSweepGeneration!=engine->stateGeneration));
     auto status=new QLabel(fluidSweepStatus+(historical?"\nRecorded results from an earlier design or engine model.":QString()));status->setObjectName("fluidSweepStatus");status->setWordWrap(true);status->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);layout->addWidget(status);
     auto warning=new QLabel;warning->setObjectName("fluidSweepWarning");warning->setWordWrap(true);warning->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     for(const auto &row:fluidSweepRows)if(row.crossings>0){warning->setText("obstacle crossings: refine or reduce step");break;}
@@ -44,18 +47,93 @@ QWidget *Shell::buildSweepPanel()
 }
 bool Shell::canRunSweep() const
 {
-    return engine&&engine->ready&&!engine->busy()&&engine->inputContext().isEmpty()&&!fluidSweepActive&&studyValidation.isNull()&&fluidResultsPending.isEmpty()&&
+    const bool ready=engine&&engine->ready&&!engine->busy()&&engine->inputContext().isEmpty()&&!fluidSweepActive&&!seedSweepRunning()&&studyValidation.isNull()&&fluidResultsPending.isEmpty()&&
         Actions::availability(*Actions::find("fluid.sweep"),publishedValues(),haveEngineState()).usable()&&
         generatedStudy&&!design.sweep.body.isEmpty()&&generatedDesignHash==design.sha256Hex()&&
         loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration&&
         generatedStudy->program.variableNamed("fluid_sweep");
+    if(!ready || !generatedStudy->seam.enabled)return ready;
+    const auto body=design.feature(generatedStudy->seam.bodyFeature);
+    if(!body)return false;
+    const auto variants=Fluid::savedVariants(*body,generatedStudy->seam.set.count);
+    return variants.error.isEmpty()&&Fluid::seedSweepProblem(variants.variants,generatedStudy->seam.set.count).isEmpty();
+}
+bool Shell::seedSweepRunning() const { return seedSweepRunner&&seedSweepRunner->active(); }
+void Shell::cancelSeedSweep()
+{
+    if(!seedSweepRunning())return;
+    fluidSweepStatus="Stopping private seed engine; retaining partial rows.";
+    seedSweepRunner->cancel();updateWorkflow();
 }
 bool Shell::runFluidSweep()
 {
     if(!canRunSweep())return false;
+    setProperty("fluidSeedSweepHistorical",false);
     fluidSweepRows.clear();fluidSweepBuffer.clear();fluidSweepStarted=false;fluidSweepActive=true;
     fluidSweepSession=engine->session;fluidSweepGeneration=engine->stateGeneration;fluidSweepHash=design.sha256Hex();
     fluidSweepToken=QUuid::createUuid().toString(QUuid::Id128);
+    if(generatedStudy->seam.enabled) {
+        if(seedSweepRunner)delete seedSweepRunner.data();
+        auto runner=new Fluid::SeedSweepRunner(this);seedSweepRunner=runner;
+        Fluid::SeedSweepRequest request;request.design=design;request.designHash=fluidSweepHash;
+        request.seeds=Fluid::savedVariants(*design.feature(generatedStudy->seam.bodyFeature),generatedStudy->seam.set.count).variants;
+        request.executable=engine->executablePath();request.directory=engine->workingDirectory();
+        QPointer<Engine> applied=engine;
+        const auto pid=engine->childProcessId();const auto session=engine->session;
+        const auto generation=engine->stateGeneration,revision=engine->stateRevision;
+        const auto state=engine->stateValues;const auto modelBytes=modelLoadBytes;
+        const auto loadedHash=loadedDesignHash;
+        auto refresh=new QTimer(runner);refresh->setSingleShot(true);refresh->setInterval(100);
+        connect(refresh,&QTimer::timeout,this,[this]{renderDesignPanels();});
+        runner->rowAdded=[this,refresh](const Fluid::SweepRow &row) {
+            fluidSweepRows.append(row);if(!refresh->isActive())refresh->start();
+        };
+        runner->historyCommand=[this](const QString &command,const QString &origin) {
+            // Keep the exact private command in History, with no applied replay
+            // role and no applied-engine pending execution index.
+            historyRecords.append({command,origin,"private child",true});
+            if(historyList) {
+                auto item=new QListWidgetItem("["+origin+"] "+command+" — private engine",historyList);
+                item->setData(historyRecordRole,int(historyRecords.size())-1);
+                item->setToolTip("Recorded private seed command; replay on the applied model is disabled.");
+                historyList->scrollToBottom();
+            }
+        };
+        auto watch=new QTimer(runner);watch->setInterval(20);
+        connect(&designUndo,&QUndoStack::indexChanged,watch,[this,runner,snapshot=design] {
+            if(runner->active()&&!design.sameDocument(snapshot)) {
+                setProperty("fluidSeedSweepHistorical",true);cancelSeedSweep();
+            }
+        });
+        connect(watch,&QTimer::timeout,this,[this,runner,snapshot=design] {
+            if(runner->active()&&!design.sameDocument(snapshot)) {
+                setProperty("fluidSeedSweepHistorical",true);
+                fluidSweepStatus="Design changed; historical seed results; stopping private run.";runner->cancel();
+            }
+        });
+        runner->finished=[this,applied,pid,session,generation,revision,state,modelBytes,loadedHash,refresh,watch,snapshot=design](const QString &summary) {
+            refresh->stop();watch->stop();fluidSweepActive=false;
+            for(const auto &seed:seedSweepRunner->records())for(int i=0;i<historyRecords.size();++i) {
+                auto &h=historyRecords[i];
+                if(!h.disposable||!h.origin.endsWith(seed.runId))continue;
+                h.outcome=seed.outcome;
+                if(historyList)for(int k=0;k<historyList->count();++k) {
+                    auto item=historyList->item(k);
+                    if(item->data(historyRecordRole).isValid()&&item->data(historyRecordRole).toInt()==i)
+                        item->setText("["+h.origin+"] "+h.command+" — private engine: "+h.outcome);
+                }
+            }
+            const bool unchanged=applied&&engine==applied.data()&&applied->childProcessId()==pid&&applied->session==session&&
+                applied->stateGeneration==generation&&applied->stateRevision==revision&&applied->stateValues==state&&
+                modelLoadBytes==modelBytes&&loadedDesignHash==loadedHash;
+            fluidSweepStatus=summary+(unchanged?"; applied PID/session/generation/revision/state/model unchanged.":
+                "; applied model changed during run; seed results remain historical.");
+            if(property("fluidSeedSweepHistorical").toBool()||!design.sameDocument(snapshot))fluidSweepStatus+=" Historical design snapshot.";
+            renderDesignPanels();updateWorkflow();
+        };
+        fluidResultsTab=1;fluidSweepStatus="Private seed sweep running; Stop cancels only its owned child.";
+        watch->start();runner->start(request);renderDesignPanels();updateWorkflow();return true;
+    }
     // The socket completion can precede pipe output. Delimit the visible
     // request on stdout, rather than dropping the last rows at READY.
     const QString command="{ printf \"SWEEP_BEGIN_"+fluidSweepToken+"\\n\"; "+Actions::find("fluid.sweep")->commandTemplate+"; printf \"SWEEP_END_"+fluidSweepToken+"\\n\"; }";
@@ -65,6 +143,7 @@ bool Shell::runFluidSweep()
 }
 void Shell::receiveSweepOutput(const QString &text)
 {
+    if(seedSweepRunning())return;
     if(!fluidSweepActive)return;
     if(!engine||engine->session!=fluidSweepSession||engine->stateGeneration!=fluidSweepGeneration||design.sha256Hex()!=fluidSweepHash) {
         finishFluidSweep("model changed");return;
@@ -83,6 +162,10 @@ void Shell::receiveSweepOutput(const QString &text)
 }
 void Shell::finishFluidSweep(const QString &outcome)
 {
+    if(seedSweepRunning()) {
+        if(design.sha256Hex()!=fluidSweepHash)cancelSeedSweep();
+        return; // applied-engine completion/replacement cannot retarget the child
+    }
     if(!fluidSweepActive||outcome=="ok")return;
     fluidSweepActive=false;fluidSweepBuffer.clear();
     fluidSweepStatus="Sweep stopped ("+outcome+"); retained rows are partial results.";

@@ -1527,6 +1527,7 @@ bool Shell::formatAuthorText(QString *why)
 
 bool Shell::applyValidatedSource(const QString &path,const QByteArray &source)
 {
+    if(seedSweepRunning())return false;
     QFile file(path);
     if(!file.open(QIODevice::ReadOnly)||file.readAll()!=source)return false;
     return openModel(path);

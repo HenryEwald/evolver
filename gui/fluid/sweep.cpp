@@ -206,7 +206,7 @@ void SeamRowCollector::line(const QString &raw)
     }
     if (!started) return;
     if (text == "SWEEP_END_" + context.runId) {
-        missing(); ended = true; return;
+        missing(); ended = receivedEnd = true; return;
     }
     if (text.startsWith("SWEEP_BEGIN_") || text.startsWith("SWEEP_END_")) {
         missing(); messages.append("foreign run marker"); ended = true; return;

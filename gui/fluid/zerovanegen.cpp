@@ -273,6 +273,7 @@ ZeroVaneLayout zeroVaneLayout(const FluidDesign &stored)
     if(d.units.system!="dimensionless" || !(scale>0) || !std::isfinite(scale))
         fail("use dimensionless units with a positive finite length scale");
     if(d.mesh.order!="linear")fail("the seam mesh and Euler audit require linear mesh order");
+    if(d.sweep.variable!="fill")fail("seed sweeps support Fill fraction only; select Fill fraction in Configure Sweep");
     const Feature *body=nullptr,*obstacle=nullptr,*tank=nullptr;
     for(const auto &f:d.features) {
         if(f.suppressed || f.role==Role::Ghost)continue;

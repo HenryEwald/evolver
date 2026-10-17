@@ -35,6 +35,9 @@ public:
     bool submit(const QString &text);
     bool cancel();
     bool forceTerminate();
+    // An owned disposable process has its own five-second lifecycle deadline;
+    // this never changes the interactive Stop/force guard above.
+    void terminateOwnedProcess(const QString &reason);
     qint64 childProcessId() const { return process.processId(); }
     // 21ad: the child's exit code once it has exited (the error number when
     // -x or -w ended it).

@@ -118,6 +118,10 @@ UNIT_SUITE(fluidSeedVariants)
     }
     auto badSteps=selected;badSteps.sweep.pushSteps=0;
     u.check(!generate(badSteps).errors.isEmpty(),"programmatic invalid Push steps refused before emission");
+    auto parameterSweep=selected;parameterSweep.sweep.variable="runtime_parameter";
+    parameterSweep.parameters.append({ZeroVaneFixture::stableId("runtime_parameter"),"runtime_parameter","0.8",true});
+    u.check(generate(parameterSweep).errors.join("; ").contains("Fill fraction only"),
+            "unsupported parameter sweep cannot silently run a fill sweep");
     for(const auto &name:QStringList{" lead","bad,name","bad\"name",QString(49,'x')}) {
         auto namedBad=standard.variants;namedBad[0].name=name;
         auto badNames=withSeedVariants(d,gas,namedBad,4);

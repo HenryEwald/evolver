@@ -64,6 +64,10 @@ const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost
 void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,int mergeId)
 {
     if(after.sameDocument(design)) return;
+    if(seedSweepRunning()) {
+        setProperty("fluidSeedSweepHistorical",true);
+        cancelSeedSweep();fluidSweepStatus="Design changed; seed results are historical; stopping private run.";
+    }
     fluidResults.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
 }
@@ -854,6 +858,9 @@ bool Shell::generateDesignStudy()
 
 void Shell::previewDesignStudy(bool apply)
 {
+    if(apply&&seedSweepRunning()) {
+        studyStatus="Stop the seed sweep before Apply.";renderDesignPanels();return;
+    }
     if(studyValidation||!engine)
         return;
     if(apply&&designPath.isEmpty()) {
