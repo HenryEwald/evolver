@@ -490,7 +490,8 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
             continue;
         if(f->role!=Fluid::Role::Liquid&&f->role!=Fluid::Role::Gas)
             continue;
-        if(t.feature==designSelection)
+        // Zero-vane closed-crossing caps (face -2) keep their amber tint (D-207).
+        if(t.feature==designSelection||t.face==-2)
             continue;
         const auto color=QColor::fromHsv(int(qHash(f->fluid)%360),145,210);
         t.rgba[0]=float(color.redF());

@@ -270,7 +270,7 @@ void Viewport::paintGL()
         if(cameraMode==CameraMode::Local) {
             paintDesignGuideLines();
             const auto clip=Fluid::sectionPlane(designSection);
-            sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix(),designSection.on?&clip:nullptr);
+            sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix(),designSection.on?&clip:nullptr,true,devicePixelRatioF());
             if(designSection.on)sceneRenderer.paintSection(clip,designGeometry.low,designGeometry.high,camera,projectionMatrix());
             paintDesignPlanes();
         }

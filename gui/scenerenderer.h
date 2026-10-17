@@ -41,7 +41,7 @@ public:
     void markDirty();
     void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &, bool dragging = false, double dpr = 1);
     // `clip`, when given, discards fragments with n.p > offset (the Design section plane).
-    void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &,const SectionPlane *clip=nullptr,bool offsetFill=true);
+    void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &,const SectionPlane *clip=nullptr,bool offsetFill=true,double dpr=1);
     // Display-only Design guides (grid, axes, origin planes): unlit vertices of
     // kVertexFloats each, drawn as GL_LINES or GL_TRIANGLES. Translucent fills
     // (opacity below 1) blend without writing depth.

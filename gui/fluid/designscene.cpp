@@ -2,10 +2,84 @@
 #include "vecmath.h"
 #include "freebody.h"
 #include "evaluator.h"
+#include "units.h"
+#include "vaneset.h"
+#include "zerovanegen.h"
 #include "vendor/earcut.hpp"
+#include <algorithm>
+#include <optional>
 namespace Fluid {
 namespace {
 Vec3 centre(const Loop &l) {Vec3 c;for(auto p:l.points)c=c+p;return c*(1.0/l.points.size());}
+// The zero-vane preview (D-207) from one zeroVaneLayout: each copy's vane pieces
+// and window, clipped by the tank section in the copy's own half-plane, and the
+// seam seed mesh. Model units times the length scale give scene coordinates.
+void addZeroVanes(DesignScene &scene, const ZeroVaneLayout &l, double scale, const Theme::Tokens &tokens,
+                  const QSet<Id> &hidden, const Id &selected, bool fresh)
+{
+    auto bound = [&](Vec3 p) {
+        const double v[] = {p.x, p.y, p.z};
+        for (int k = 0; k < 3; ++k) {
+            if (fresh) scene.low[k] = scene.high[k] = v[k];
+            else { scene.low[k] = qMin(scene.low[k], v[k]); scene.high[k] = qMax(scene.high[k], v[k]); }
+        }
+        fresh = false;
+    };
+    auto segment = [&](Vec3 a, Vec3 b) {
+        bound(a); bound(b);
+        return std::array<float,6>{float(a.x), float(a.y), float(a.z), float(b.x), float(b.y), float(b.z)};
+    };
+    auto triangle = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 n, const QColor &color, float alpha, const Id &feature, int face) {
+        if (dot(cross(b - a, c - a), n) < 0) std::swap(b, c);
+        DesignTriangle t{};
+        t.feature = feature;
+        t.face = face;
+        int i = 0;
+        for (auto p : {a, b, c}) { bound(p); t.p[i][0] = float(p.x); t.p[i][1] = float(p.y); t.p[i++][2] = float(p.z); }
+        t.n[0] = float(n.x); t.n[1] = float(n.y); t.n[2] = float(n.z);
+        t.rgba[0] = float(color.redF()); t.rgba[1] = float(color.greenF()); t.rgba[2] = float(color.blueF()); t.rgba[3] = alpha;
+        scene.triangles << t;
+    };
+    const auto &set = l.set;
+    if (!hidden.contains(l.obstacleFeature)) {
+        QString why;
+        const auto section = sectionPolygon(set, l.container, 64, &why);
+        const auto pieces = section ? vaneRegion(set, *section) : QVector<QVector<QPointF>>();
+        const auto window = section ? windowRegion(set, *section) : QVector<QPointF>();
+        const QColor color = l.obstacleFeature == selected ? tokens.selection : QColor("#ffb454");
+        for (int k = 0; k < set.count; ++k) {
+            const Vec3 radial = vaneDirection(set, k);
+            const Vec3 normal = vaneNormal(set, k);
+            auto world = [&](QPointF p) { return (set.point + radial * p.x() + set.axis * p.y()) * scale; };
+            // Convex pieces fan from their first corner; no piece outlines, so no internal radial lines.
+            for (const auto &piece : pieces)
+                for (int i = 1; i + 1 < piece.size(); ++i)
+                    triangle(world(piece[0]), world(piece[i]), world(piece[i + 1]), normal, color, 0.4f, l.obstacleFeature, k);
+            for (int i = 0; i < window.size(); ++i)
+                scene.windowLines << segment(world(window[i]), world(window[(i + 1) % window.size()]));
+        }
+    }
+    if (hidden.contains(l.bodyFeature))
+        return;
+    const auto &seed = l.seed;
+    const QColor fluid = l.bodyFeature == selected ? tokens.selection : QColor("#4b9cdb");
+    const QColor cap = l.bodyFeature == selected ? tokens.selection : QColor("#f5a524");
+    QVector<Vec3> points;
+    for (const auto &v : seed.mesh.vertices) points << v.p * scale;
+    for (int i = 0; i < seed.mesh.triangles.size(); ++i) {
+        const auto &t = seed.mesh.triangles[i];
+        const Vec3 a = points[t.v[0]], b = points[t.v[1]], c = points[t.v[2]];
+        // Seed triangles are counter-clockwise about the outward normal.
+        const bool closed = seed.triangleCap.value(i);
+        triangle(a, b, c, unit(cross(b - a, c - a)), closed ? cap : fluid, 0.55f, l.bodyFeature, closed ? -2 : -1);
+    }
+    // Seam edges carry an open crossing's seam constraints (D-207).
+    QSet<QStringList> seams;
+    for (const auto &s : l.constraints.seam) seams.insert(s);
+    for (auto it = seed.edgeConstraints.cbegin(); it != seed.edgeConstraints.cend(); ++it)
+        if (seams.contains(it.value()))
+            scene.contactLines << segment(points[it.key().first], points[it.key().second]);
+}
 }
 DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,const QSet<Id> &hidden,const Id &selected)
 {
@@ -76,6 +150,18 @@ DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, 
         (f.role == Role::Obstacle ? obstacles.features : ordinary.features).append(f);
     QStringList errors;
     auto solids = evaluate(ordinary, &errors);
+    // D-207: a valid zero-vane layout draws its clipped vanes, windows and seam
+    // seed in place of the Gas extrusion; an invalid one only reports why.
+    std::optional<ZeroVaneLayout> zero;
+    if (zeroVaneDesign(d)) {
+        zero = zeroVaneLayout(d);
+        if (!zero->errors.isEmpty()) {
+            errors += zero->errors;
+            zero.reset();
+        } else {
+            solids.erase(std::remove_if(solids.begin(), solids.end(), [&](const Solid &s) { return s.feature == zero->bodyFeature; }), solids.end());
+        }
+    }
     if (!obstacles.features.isEmpty()) {
         Evaluator evaluator(d);
         // lengthUnit=1 keeps the shared obstacle placement in SI, like evaluate().
@@ -108,7 +194,11 @@ DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, 
             solids.append(solid);
         }
     }
+    auto scene = tessellate(solids, tokens, hidden, selected);
+    if (zero)
+        addZeroVanes(scene, *zero, Evaluator(d).value(effectiveUnits(d.units).lengthScale, nullptr).value_or(1), tokens, hidden, selected,
+                     scene.triangles.isEmpty() && scene.lines.isEmpty() && scene.pinnedLines.isEmpty());
     if (diagnostics) *diagnostics = errors;
-    return tessellate(solids, tokens, hidden, selected);
+    return scene;
 }
 }

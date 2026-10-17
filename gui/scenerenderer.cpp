@@ -535,7 +535,7 @@ void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projec
     end();
 }
 
-void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection,const SectionPlane *sectionClip,bool offsetFill)
+void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection,const SectionPlane *sectionClip,bool offsetFill,double dpr)
 {
     drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;
     if(!drawing->isLinked()) return;
@@ -552,7 +552,7 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     for(auto t:ordered)for(auto &p:t->p){for(float v:p)vertices<<v;for(float v:t->n)vertices<<v;for(int k=0;k<3;++k)vertices<<t->rgba[k];vertices<<1.f;}
     const auto &tokens=Theme::tokens(Theme::current());
     auto lines=[&](const auto &list,QColor color){for(auto &l:list)for(int i=0;i<2;++i){for(int k=0;k<3;++k)vertices<<l[i*3+k];vertices<<0.f<<0.f<<0.f<<float(color.redF())<<float(color.greenF())<<float(color.blueF())<<0.f;}};
-    lines(scene.lines,tokens.border);lines(scene.pinnedLines,tokens.accent);lines(scene.meshLines,tokens.mutedText);lines(scene.contactLines,tokens.edgeConstraint);
+    lines(scene.lines,tokens.border);lines(scene.pinnedLines,tokens.accent);lines(scene.meshLines,tokens.mutedText);lines(scene.contactLines,tokens.edgeConstraint);lines(scene.windowLines,tokens.edgeConstraint);
     begin();drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());
     drawing->setUniformValue("normals",camera.axisRotation()*camera.modelView());glDisable(GL_CULL_FACE);
     if(sectionClip) {
@@ -573,8 +573,8 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
         }
         glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_POLYGON_OFFSET_FILL);drawing->setUniformValue("opacity",1.f);
         int offset=int(ordered.size())*30;
-        for(auto list:{&scene.lines,&scene.pinnedLines,&scene.meshLines,&scene.contactLines}) {
-            glLineWidth(list==&scene.pinnedLines?3.f:1.f);draw(offset,int(list->size())*20,GL_LINES);offset+=int(list->size())*20;
+        for(auto list:{&scene.lines,&scene.pinnedLines,&scene.meshLines,&scene.contactLines,&scene.windowLines}) {
+            glLineWidth(list==&scene.pinnedLines?3.f:list==&scene.windowLines?float(2*dpr):1.f);draw(offset,int(list->size())*20,GL_LINES);offset+=int(list->size())*20;
         }
         glLineWidth(1);designBuffer.release();
     }

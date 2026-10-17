@@ -11,6 +11,8 @@ struct DesignScene {
     QVector<DesignTriangle> meshTriangles;
     QVector<std::array<float,6>> lines;
     QVector<std::array<float,6>> pinnedLines, meshLines, contactLines;
+    // Zero-vane window perimeters (D-207), drawn 2 logical px in the seam colour.
+    QVector<std::array<float,6>> windowLines;
     QVector<DesignEdge> pickEdges;
     // GUI-owned sketch curves, retained after Finish Sketch (D-179).
     QVector<DesignEdge> sketchEdges;
