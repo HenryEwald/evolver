@@ -3,6 +3,8 @@
 #include "fluid/containment.h"
 #include "fluid/vaneset.h"
 #include "fluid/seamseed.h"
+#include "fluid/seamprogram.h"
+#include "authoring/programsource.h"
 #include "fluid/vecmath.h"
 #include <QMap>
 #include <QSet>
@@ -243,4 +245,51 @@ UNIT_SUITE(fluidSeamSeed)
     u.check(!off.errors.isEmpty() && off.errors.join(" ").contains("once around"), "inner loop not around the axis refused");
     const auto inverted = seamSeed(set, vc, diamond(0.3, 0), diamond(0.9, 0), -SH, SH, ringState(4));
     u.check(inverted.errors.join(" ").contains("inside the outer loop"), "inner loop outside the outer loop refused");
+}
+
+UNIT_SUITE(fluidSeamProgram)
+{
+    SeamProgramInputs in;
+    in.set = homeworkSet();
+    in.constraints = vaneConstraints(in.set);
+    in.tankExpression = "1-(x^2+y^2)";
+    in.tankVolume = VTank;
+    in.bond = 0.3;
+    in.acceleration = {0, 1, 0};
+    in.seedName = "W2";
+    in.seedEuler = 2;
+    in.pushes = {{1, 0, 0}};
+    in.moments = {"moment_Gas_x", "moment_Gas_y", "moment_Gas_z"};
+    in.patches = {{"zv_plane_1", {0, 0.15, 0, 0, -0.6, 0.95}}};
+    in.displayConstraints = {"zv_plane_1", "zv_plane_2"};
+    const QString text = seamProgramText(in);
+    u.check(seamMeshTarget(in) == 4096, "mesh target 64*4^3");
+    u.check(text.contains("fluid_seed_name := \"W2\";") && text.contains("fluid_seed_chi := 2;"), "seed identity");
+    u.check(text.contains("if vv.on_constraint zv_win_1 and (vv.x-0.15)*(1-vv.x) < -1e-8 then bad := 1;"), "window check text");
+    u.check(text.contains("if vv.on_constraint zv_plane_2 and abs(vv.x) > 1e-8 then bad := 1;"), "plane check text");
+    u.check(text.contains("return 1-(xx^2+yy^2);"), "tank function");
+    u.check(text.contains("fluid_pushrelax(1,0,0,0.1,30,1500); fluid_polish(1500);"), "V25c push row");
+    u.check(text.contains("\"W2 +x\""), "push row label");
+    u.check(text.contains("  r; g 20; u; V; V; V;\n  r; g 20; u; V; V; V;\n  r; g 30; u; V; V; V;\n"), "hand gomesh schedule");
+    u.check(!text.contains("u 3") && !text.contains("V 3") && !text.contains("g steps"), "no opaque forms");
+    const auto imported = Authoring::importProgramText(text.toUtf8());
+    QStringList opaque;
+    for (const auto &o : imported.opaque)
+        opaque.append(o.label);
+    u.check(imported.valid && imported.opaque.isEmpty(), "imports as typed Program blocks: " + opaque.join("; "));
+    const auto audit = parseSeamAudit("FLUID_SEAM_AUDIT,W2,0,0,0,4.64,9.8,5e-10,350,1,1.2e-8,2,0,0,2,0.812876,0,4726,5.58051");
+    u.check(audit && audit->seed == "W2" && audit->facets == 4726 && audit->windows == 2, "audit line parsed");
+    u.check(!parseSeamAudit("FLUID_SEAM_AUDIT,W2,0") && !parseSeamAudit("FLUID_SWEEP,1,2"), "short or foreign lines refused");
+    if (audit) {
+        const Vec3 zero;
+        u.check(seamRowState(*audit, 4096, 0, zero, zero, {0.37, 0.37, 0.01}, {-0.09, -0.09, 0}, 1.17286) == "valid", "valid row");
+        auto wall = *audit;
+        wall.wall = 15;
+        u.check(seamRowState(wall, 4096, 0, zero, zero, zero, zero, 1.17286) == "wall contact", "wall contact row");
+        auto collapsed = *audit;
+        collapsed.collapsed = 1;
+        collapsed.wall = 3;
+        u.check(seamRowState(collapsed, 4096, 0, zero, zero, zero, zero, 1.17286) == "collapsed crossing", "collapse outranks wall contact");
+        u.check(seamRowState(*audit, 4096, 0.3, {0, 1, 0}, zero, {0, -0.1, 0}, {0, 0.1, 0}, 1.17286) == "buoyancy", "buoyancy sign checked");
+    }
 }

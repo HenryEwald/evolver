@@ -263,3 +263,6 @@ target_sources(evolver-gui-unit PRIVATE fluid/vaneset.cpp tests/test_zerovanes.c
 
 target_sources(evolver-gui PRIVATE fluid/seamseed.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/seamseed.cpp)
+
+target_sources(evolver-gui PRIVATE fluid/seamprogram.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/seamprogram.cpp)
