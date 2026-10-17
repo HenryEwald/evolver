@@ -4,6 +4,7 @@
 #include "obstacleunion.h"
 #include "revolvedprofile.h"
 #include "units.h"
+#include "vaneset.h"
 #include <QRegularExpression>
 #include <algorithm>
 #include <limits>
@@ -378,21 +379,6 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
             out.errors.append(feature.name + ": obstacle exceeds finite model coordinates");
             continue;
         }
-        const bool lengthContext = !feature.dims.contains("half_thickness")
-            || feature.dims.value("half_thickness").contains(QRegularExpression("\\bL\\b", QRegularExpression::CaseInsensitiveOption));
-        if (d.units.system == "dimensionless" && lengthContext)
-            for (const auto &parameter : d.parameters)
-                if (parameter.name.compare("L", Qt::CaseInsensitive) == 0)
-                    out.errors.append("L is reserved for the dimensionless obstacle length scale");
-        if (!feature.dims.contains("half_thickness"))
-            plate.halfThickness = d.units.system == "dimensionless" ? 0.02 * value(d.units.lengthScale) * lengthUnit : 0.0005 * lengthUnit;
-        else {
-            QString expression = feature.dims.value("half_thickness");
-            if (d.units.system == "dimensionless") {
-                expression.replace(QRegularExpression("\\bL\\b", QRegularExpression::CaseInsensitiveOption), "(" + d.units.lengthScale + ")");
-            }
-            plate.halfThickness = value(expression) * scale;
-        }
         const double count = value(feature.dims.value("copies", "1"));
         auto csv = [&](const QString &expression, double factor) {
             QStringList components;
@@ -416,14 +402,57 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
         };
         const Vec3 point = csv(feature.dims.value("copy_axis_point", "0,0,0"), scale);
         const Vec3 copyDirection = csv(feature.dims.value("copy_axis_dir", "0,0,1"), 1);
+        plate = rotatedCopy(plate, {}, direction(rotateAxis), degrees * (std::acos(-1.0) / 180));
+        plate.origin = plate.origin + origin;
+        const QString thickness = feature.dims.value("thickness");
+        if (thickness == "zero") {
+            if (!std::isfinite(magnitude(plate.origin)) || !std::isfinite(magnitude(plate.eu))
+                || !std::isfinite(magnitude(plate.ev)) || !std::isfinite(magnitude(plate.n))) {
+                out.errors.append(feature.name + ": invalid transformed zero-thickness obstacle placement");
+                continue;
+            }
+            if (!std::isfinite(count) || count < 2 || count > 1000 || std::floor(count) != count
+                || !std::isfinite(magnitude(point)) || !(magnitude(copyDirection) > 0)
+                || !std::isfinite(magnitude(copyDirection))) {
+                out.errors.append(feature.name + ": zero-thickness copy count must be an integer 2..1000 and the copy axis must be finite and nonzero");
+                continue;
+            }
+            if (!radialVanes(plate, point, copyDirection, int(count), &error)) {
+                out.errors.append(feature.name + ": " + error);
+                continue;
+            }
+            out.zeroPlates.append(plate);
+            out.zeroFeatures.append(feature.id);
+            out.zeroAxisPoints.append(point);
+            out.zeroAxisDirections.append(copyDirection);
+            out.zeroCounts.append(int(count));
+            continue;
+        }
+        if (!thickness.isEmpty() && thickness != "finite") {
+            out.errors.append(feature.name + ": unknown obstacle thickness mode " + thickness);
+            continue;
+        }
+        const bool lengthContext = !feature.dims.contains("half_thickness")
+            || feature.dims.value("half_thickness").contains(QRegularExpression("\\bL\\b", QRegularExpression::CaseInsensitiveOption));
+        if (d.units.system == "dimensionless" && lengthContext)
+            for (const auto &parameter : d.parameters)
+                if (parameter.name.compare("L", Qt::CaseInsensitive) == 0)
+                    out.errors.append("L is reserved for the dimensionless obstacle length scale");
+        if (!feature.dims.contains("half_thickness"))
+            plate.halfThickness = d.units.system == "dimensionless" ? 0.02 * value(d.units.lengthScale) * lengthUnit : 0.0005 * lengthUnit;
+        else {
+            QString expression = feature.dims.value("half_thickness");
+            if (d.units.system == "dimensionless") {
+                expression.replace(QRegularExpression("\\bL\\b", QRegularExpression::CaseInsensitiveOption), "(" + d.units.lengthScale + ")");
+            }
+            plate.halfThickness = value(expression) * scale;
+        }
         if (!std::isfinite(count) || count < 1 || count > 1000 || std::floor(count) != count
             || !(plate.halfThickness > 0) || !std::isfinite(plate.halfThickness) || !std::isfinite(magnitude(point))
             || !(magnitude(copyDirection) > 0) || !std::isfinite(magnitude(copyDirection))) {
             out.errors.append(feature.name + ": obstacle thickness, copy count and axis must be finite and valid");
             continue;
         }
-        plate = rotatedCopy(plate, {}, direction(rotateAxis), degrees * (std::acos(-1.0) / 180));
-        plate.origin = plate.origin + origin;
         for (int copy = 0; copy < int(count); ++copy) {
             const auto placed = rotatedCopy(plate, point, direction(copyDirection), copy * 2 * std::acos(-1.0) / count);
             if (!std::isfinite(magnitude(placed.origin)) || !std::isfinite(magnitude(placed.eu))

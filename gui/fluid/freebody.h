@@ -11,6 +11,10 @@ struct FreeBodyConstraints {
     QVector<QSet<Id>> appliesTo; // physical body feature ids, aligned with constraints
     QVector<Id> features;       // owning wall/obstacle, aligned with constraints
     QVector<PlateObstacle> obstacles;
+    QVector<PlateObstacle> zeroPlates; // base geometry before radial copy expansion, in model units
+    QVector<Id> zeroFeatures;
+    QVector<Vec3> zeroAxisPoints, zeroAxisDirections;
+    QVector<int> zeroCounts;
     QVector<Containment> containers;
     QVector<Id> obstacleFeatures, containerFeatures;
     QMap<Id, QString> unsupportedContainers; // caller defers these until contact discovery
