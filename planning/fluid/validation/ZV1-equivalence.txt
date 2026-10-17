@@ -1,0 +1,76 @@
+ZV1 generator equivalence with the accepted hand seed (Task 8)
+Date 2026-10-16. Branch zero-vanes, task BASE 997d8fe6fa7284d54ec1fa085f6c3bb576eb3695.
+Suite: evolver-gui-unit fluidZeroVaneEquivalence (gui/tests/test_zerovanegen.cpp),
+fixture gui/tests/zerovanefixture.h. GUI kit Qt 6.8.3 / MinGW GCC 13.1.0, cache build-21-gui.
+Result: 127 PASS, 0 FAIL, exit 0. fluidZeroVaneGenerator 51 PASS, 0 FAIL, exit 0.
+Scope: structural equivalence of the initial generated model only. This is not an
+equilibrium, CLI numerical or V25c validity result; those are Task 9 (ZV1.txt).
+
+Fixture
+- Dimensionless Design built with applyCommand (DomedTank, Extrude) and Sketch records;
+  stable version-5 ids; obstacle record identical to Shell's role_obstacle on a sketch.
+- Tank R1, cylinder length 1.2, aspects .5, axis z at origin. Vane outline in XZ
+  (0,-1.3),(1.3,-1.3),(1.3,-.6),(.15,-.6),(.15,.95),(1.3,.95),(1.3,1.3),(0,1.3); copies 4.
+- Gas annulus: outer diamond .9, hole diamond .3, XY; symmetric distance 2*SH,
+  SH=(1-.8)*VTANK/(4*(.9^2-.3^2)), VTANK=2*pi*.6+4/3*pi*.5. Role Gas, fixed volume, angle 0.
+- Gravity enabled, +y, Bond 0 (and .3 for one case). Sweep pushes (1,0,0), push Bond .1,
+  max iterations 2000; Program defaults push steps 30, polish 1500, 3 refinements.
+
+Hand references
+- W4: fe/vanetank-zero-thickness.fe (unchanged), read by Authoring SourceDocument::importRoot.
+- W1-W3: planning/fluid/validation/PT2-ring-seeds.cjs (unchanged) run by the suite with node
+  v24.14.1 into a temporary directory, then read by the same importer.
+- Hand quadrilateral faces and caps are fanned as Evolver does at load (checked against an
+  Evolver dump of the W4 hand file): centre = mean of corners, centre and spokes carry the
+  facet's constraints, triangles (tail, head, centre).
+- Name map (Task 2): ypos/xpos/xneg/yneg -> zv_lock_1..4, yzero/xzero -> zv_plane_1/2,
+  xpv/ypv/xnv/ynv -> zv_win_1..4, vz -> zv_height, 1 -> 1. Hand outline (fixed, tankout) excluded.
+
+Fields compared per seed
+- Vertex coordinates: each hand vertex matches exactly one generated vertex within 1e-12
+  (max-norm); coincident duplicated-loop copies (W3 caps) are separated by their tags.
+- Undirected edges and their tag sets; oriented triangles (cyclic order) and their tag sets;
+  vertex tag sets. Explicit membership in global constraint 1 is not compared per element
+  (Evolver's own dump omits it); every edge and facet carries 1 in both models (checked).
+- Generated mesh: every edge on exactly two triangles in opposite directions, Euler number,
+  outward signed volume = body target within 1e-12 relative; hand body volume = target.
+- Constraint formulas and inequality flags for all 12 names, evaluated at every hand vertex
+  plus 4 interior points, |difference| <= 1e-12; generated declares exactly 12 constraints.
+- Gas moments: generated x/y/z moment integrands equal hand momx/momy/momz at the same points.
+- Typed Program read section reimports valid with zero opaque blocks; gui_constraint_patches
+  rows 5..16 with finite numeric bounds.
+
+Seed  V/E/F       Euler  target volume         meshTarget  matched V/E/F  tags V/E/F   constraints
+W1    22/60/40    2      0.58643062867009477   4096        22/60/40       22/60/40     12/12 at 26 points
+W2    30/84/56    2      0.87964594300514221   4096        30/84/56       30/84/56     12/12 at 34 points
+W3    38/108/72   2      1.1728612573401886    4096        38/108/72      38/108/72    12/12 at 42 points
+W4    32/96/64    0      1.1728612573401886    4096        32/96/64       32/96/64     12/12 at 36 points
+W4 equals the hand ring exactly at 32/96/64; problems 0 in every row.
+
+Rigid placement: all features rotated 37 deg about (1,2,2) and translated (.3,-.2,.5), copy axis
+set to the same placed axis. W4 matched 32/96/64 vertices/edges/triangles and all tags against
+R*hand+t within 1e-12. The placed model declares 18 constraints: each equals exactly one hand
+constraint once transformed (12 hand constraints covered; 2 equality planes differ only in
+sign). Opposite copies' planes and adjacent sector locks are emitted separately because their
+rounded texts differ; tags were compared after mapping each declaration to its hand equivalent.
+Volume unchanged within 1e-12.
+
+Finite compatibility: the same fixture with half_thickness .02 instead of Zero stays on the
+finite path; emitted 3752130 bytes. SHA-256 with random version-4 AuthorId comments removed:
+8cbea660b4a20b8a39918b8cc8b15848ac80fd815a2d659bb79a9a8dee1904ef, identical to the emission of
+the same fixture built at implementation baseline 082632cf (temporary worktree, same pinned kit,
+two runs). Fixture JSON bytes unchanged by generation.
+
+Task 9 emission (ZV_EMIT_DIR=build-zero-vanes/emitted; untracked; manifest.json maps cases):
+case             model                    sha256 (exact emitted bytes)
+generated-W1     generated-W1.fe          ee504103c07987803c18fef707cf4d87bde3a22ff947f63a3e5303b6a1ef4983
+generated-W2     generated-W2.fe          da2c9817b50ef974aca75a3b8c2c0d3eba0d96af5446efff9d7eb7bf2fe44929
+generated-W3     generated-W3.fe          bafbe0618e1f7d98564cd4f86267d5bc83f65a49c3d5baf422fa8e96676200ca
+generated-W4     generated-W4.fe          080f8b7101d870767f538b2f1d6dc269ffecd0ae128ff1427a866dfde777ce9f
+W2-Bo0           W2-Bo0.fe                da2c9817b50ef974aca75a3b8c2c0d3eba0d96af5446efff9d7eb7bf2fe44929 (same bytes as generated-W2)
+W2-Bo03          generated-W2-Bo03.fe     8527238c2446c747f9266f59b6a3ad70aff888ead000dc7092fc9c3bad7ece67 (+y Bond .3 baked)
+W4-Bo0-fill020   W4-Bo0-fill020.fe        4a7ddb94dc845123b073de7e2440845ab82a26629f7f888445c7ba9f140816a3 (sweep from .20; geometry/fluid_fill .8)
+Hand seeds W1-W3 are copied beside them as hand-seed-W*.fe. Program statement AuthorIds are
+random, so re-emission differs only in version-4 @author comments (verified on a second run);
+Task 9 must use these recorded files, not a fresh emission, for its input hashes.
+Each generated W1-W4 and W2-Bo03 file loads in native evolver.exe -x (exit 0, no error).
