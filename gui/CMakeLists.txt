@@ -273,3 +273,5 @@ target_sources(evolver-gui-unit PRIVATE tests/test_zerovanegen.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_zeroextent.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_zerovanescene.cpp)
+target_sources(evolver-gui PRIVATE fluid/seedmap.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/seedmap.cpp tests/test_seedmap.cpp)
