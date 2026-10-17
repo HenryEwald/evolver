@@ -345,7 +345,11 @@ Snap findSnap(const Sketch &s, const SnapQuery &query, const SnapSettings &setti
     if (settings.grid) {
         const double step = adaptiveGridStep(query.pixelsPerUnit);
         result.kind = SnapKind::Grid;
-        result.point = QPointF(std::round(query.cursor.x() / step) * step, std::round(query.cursor.y() / step) * step);
+        // A sub-unit step is 1/n with n an integer, so dividing by n gives the
+        // nearest double to the decimal grid value (3/20 is 0.15, 3*0.05 is not).
+        const double inverse = std::round(1 / step);
+        auto onGrid = [&](double c) { return step < 1 ? std::round(c * inverse) / inverse : std::round(c / step) * step; };
+        result.point = QPointF(onGrid(query.cursor.x()), onGrid(query.cursor.y()));
     }
     return result;
 }

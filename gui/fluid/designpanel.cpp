@@ -349,7 +349,11 @@ void Shell::renderDesign()
     if(const auto f=design.feature(selected)) {
         text("Name","name",f->name,[selected](auto &d,const auto &v){for(auto &x:d.features) if(x.id==selected)x.name=v;},false);
         form->addRow("Kind",new QLabel(kinds[int(f->kind)]));
-        if(f->kind==Fluid::FeatureKind::Extrude){text("Distance","distance",f->distance,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.distance=v;});auto symmetric=new QCheckBox("Symmetric extrusion");symmetric->setObjectName("designExtrudeSymmetric");symmetric->setChecked(f->symmetric);form->addRow(symmetric);connect(symmetric,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.symmetric=on;applyDesignEdit(after,"Symmetric extrusion");});}
+        if(f->kind==Fluid::FeatureKind::Extrude){const QString extentMode=f->dims.value("extent","distance");
+            // D-207: a volume or fill extent is edited in the Extrude dialog; its unused distance is not shown as an error.
+            if(extentMode=="distance")text("Distance","distance",f->distance,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.distance=v;});
+            else{auto extentLabel=new QLabel((extentMode=="fill"?QString("Liquid fill fraction "):QString("Gas volume "))+f->dims.value("extent_value")+" (edit with the Extrude command)");extentLabel->setObjectName("designExtrudeExtent");extentLabel->setWordWrap(true);form->addRow("Extent",extentLabel);}
+            auto symmetric=new QCheckBox("Symmetric extrusion");symmetric->setObjectName("designExtrudeSymmetric");symmetric->setChecked(f->symmetric);form->addRow(symmetric);connect(symmetric,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.symmetric=on;applyDesignEdit(after,"Symmetric extrusion");});}
         if (f->kind == Fluid::FeatureKind::Revolve) {
             text("Angle (degrees)", "revolve_degrees", f->revolveDegrees, [selected](auto &d, const auto &v) {
                 for (auto &x : d.features)
@@ -382,6 +386,8 @@ void Shell::renderDesign()
             if(f->role==Fluid::Role::Obstacle && QStringList{"thickness","half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
                 continue;
             if(f->role==Fluid::Role::Gas && (key=="seed_state"||key=="seed_variants"))
+                continue;
+            if(f->kind==Fluid::FeatureKind::Extrude && (key=="extent"||key=="extent_value"))
                 continue;
             if(f->role==Fluid::Role::Film&&key=="tension")
                 continue;

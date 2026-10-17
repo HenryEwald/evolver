@@ -983,4 +983,5 @@ int verifyDesignStart(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
 int verifyFluidSweep(Shell &,Engine &,const QString &);
+int verifyFluidVanes(Shell &,Engine &,const QString &);
 int verifyDesignDatafile(Shell &, Engine &, const QString &);

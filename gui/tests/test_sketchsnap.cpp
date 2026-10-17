@@ -43,6 +43,12 @@ UNIT_SUITE(sketchSnap)
     u.check(s.kind == SnapKind::Midpoint, "nearest point snap wins at a 10-unit radius");
     s = at({0.3, 0.2}, 1000);
     u.check(s.kind == SnapKind::Grid, "the radius shrinks as zoom grows");
+    // Decimal grid values are the nearest doubles (zero-vane fixture corners on the 0.05 grid).
+    for (const double value : {0.15, 0.95, -0.6, 1.3, 0.3, 0.9}) {
+        s = at({value + 0.004, -value - 0.004}, 200);
+        u.check(s.kind == SnapKind::Grid && s.point.x() == value && s.point.y() == -value,
+                QString("0.05 grid lands exactly on %1").arg(value, 0, 'g', 17));
+    }
 
     SnapSettings off;
     off.enabled = false;

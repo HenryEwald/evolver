@@ -1,0 +1,203 @@
+# fluid-vanes route, Task 15 final source; raw evidence untracked under build-zero-vanes/task-15-affected/fluid-vanes
+PASS real engine ready
+platform windows renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 610.88
+PASS real window exposed off desktop
+PASS real hardware OpenGL
+requested QT_SCALE_FACTOR 1 display scale 1 actual DPR 1
+PASS actual DPR equals requested factor times display scale
+PASS workspace switch exists
+PASS ribbon tab DESIGN
+PASS new sketch Vane outline
+sketch Vane outline pixels per unit 200.00001621246338 grid 0.050000000000000003
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_tool_line
+PASS visible enabled ribbon action design.sketch_tool_select
+PASS Vane outline drawn with 8/8 corners exactly (8 used points, 8 lines)
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_finish
+PASS Vane outline finished
+PASS new sketch Gas annulus
+sketch Gas annulus pixels per unit 199.99995708465576 grid 0.050000000000000003
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_tool_line
+PASS visible enabled ribbon action design.sketch_tool_select
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_tool_line
+PASS visible enabled ribbon action design.sketch_tool_select
+PASS Gas annulus drawn with 8/8 corners exactly (8 used points, 8 lines)
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_finish
+PASS Gas annulus finished
+PASS ribbon tab DESIGN
+PASS Browser lists 03e998ed-c34e-4f3c-967f-deda37196dea
+PASS Browser click selects 03e998ed-c34e-4f3c-967f-deda37196dea
+PASS visible enabled ribbon action design.role_obstacle
+PASS closed vane sketch becomes an obstacle with one Undo
+PASS Browser lists f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+PASS Browser click selects f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+PASS Thickness starts Finite, 160x28
+PASS Zero (vane) is one Undo
+PASS Zero hides Half thickness
+PASS Copies 4 is one Undo
+PASS Browser lists 7fa1f85b-d90d-43eb-a440-6680eb525b14
+PASS Browser click selects 7fa1f85b-d90d-43eb-a440-6680eb525b14
+PASS ribbon tab DESIGN
+PASS visible enabled ribbon action design.create_9
+PASS Extrude dialog opens
+PASS dialog role is Gas
+PASS dialog extent is Liquid fill fraction
+PASS typed 0.8 into distance
+PASS Extent row at least 28 high and 160 wide
+PASS fill readout Computed distance: 0.8144869843 L | Liquid fraction; gas volume = (1-fill) x tank volume
+PASS Extrude preview leaves the document unchanged
+capture extrude-fill logical 1600x960 physical 1600x960 DPR 1
+PASS whole-window capture extrude-fill at scale 1
+crop extrude-fill-dialog logical 280x478 physical 280x478 DPR 1
+PASS Gas Extrude saved with fill 0.8, symmetric, one Undo
+PASS Browser lists f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+PASS Browser click selects f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+PASS derived window and four sectors: r = 0.15 .. 1; z = -0.6 .. 0.95 (model units)
+PASS derived constraints grouped +x/+y/-x/-y, read only
+PASS complete zero-vane layout: 
+derived planes zv_plane_1: y | zv_plane_2: x
+PASS two seam planes y = 0 and x = 0
+capture derived logical 1600x960 physical 1600x960 DPR 1
+PASS whole-window capture derived at scale 1
+crop derived-properties logical 330x806 physical 330x806 DPR 1
+PASS Properties width 330 within 320..420
+scene vane triangles 356 seed 64 caps 0 window lines 196 seam lines 16 seed volume 1.1728611702717471 target 1.1728612573401886
+PASS every seed triangle is counter-clockwise about its outward normal and encloses the seed volume
+PASS W4: clipped orange vanes, teal windows and seams, no amber caps
+PASS Browser lists fe18ccde-e232-41ee-a150-54d2ccdb8b49
+PASS Browser click selects fe18ccde-e232-41ee-a150-54d2ccdb8b49
+PASS Gas Properties show the fill extent read-only, with no unused Distance or raw extent rows
+PASS seed map at least 240x240
+PASS preset W4 ring, 28 high
+PASS Starting shape: 6 controls inside the group without overlap
+capture ring logical 1600x960 physical 1600x960 DPR 1
+PASS whole-window capture ring at scale 1
+crop ring-map logical 339x260 physical 339x260 DPR 1
+crop ring-properties logical 330x806 physical 330x806 DPR 1
+PASS preset W2 saved through the Properties combo
+PASS W2 shows amber caps (8 triangles)
+capture w2 logical 1600x960 physical 1600x960 DPR 1
+PASS whole-window capture w2 at scale 1
+crop w2-map logical 339x260 physical 339x260 DPR 1
+probe kept sector 0 logical 214.03358507912878,73.466414920871244 physical 214.03358507912878,73.466414920871244 actual #38678d expected #39678d
+PASS pixel kept sector 0 within 12/channel
+probe empty sector 2 logical 124.96641492087122,162.53358507912876 physical 124.96641492087122,162.53358507912876 actual #2b3039 expected #2b3039
+PASS pixel empty sector 2 within 12/channel
+probe cap glyph at -x logical 101.82000000000001,120.99999999999999 physical 101.82000000000001,120.99999999999999 actual #f5a524 expected #f5a524
+PASS pixel cap glyph at -x within 12/channel
+PASS invalid map candidate shown with Revert, document unchanged: Invalid: The kept sectors form 2 separate pieces. Open a crossing between them or drop one.
+capture invalid-map logical 1600x960 physical 1600x960 DPR 1
+PASS whole-window capture invalid-map at scale 1
+crop invalid-map logical 339x260 physical 339x260 DPR 1
+crop invalid-properties logical 330x806 physical 330x806 DPR 1
+PASS Revert restores W2
+PASS a preset state is not saved twice: This starting shape is already saved as W2
+PASS variant table lists the four presets
+PASS Use clears W1 from the sweep with one Undo
+PASS Undo restores the variant list bytes
+crop focus-map logical 339x260 physical 339x260 DPR 1
+focus active 1 hasFocus 1
+probe accent focus ring (best of 3x3 physical) logical 178.5,50.320000000000007 physical 178.5,50.320000000000007 actual #4c9aff expected #4c9aff
+PASS pixel accent focus ring (best of 3x3 physical) within 12/channel
+PASS Browser visibility hides 10821c2b-285c-4412-a0c8-913f3e7594ce
+PASS Browser visibility hides fe18ccde-e232-41ee-a150-54d2ccdb8b49
+PASS Browser visibility hides 03e998ed-c34e-4f3c-967f-deda37196dea
+PASS Browser visibility hides 7fa1f85b-d90d-43eb-a440-6680eb525b14
+PASS Browser lists 10821c2b-285c-4412-a0c8-913f3e7594ce
+PASS Browser click selects 10821c2b-285c-4412-a0c8-913f3e7594ce
+standard view facing copy 0: right
+PASS a standard view looks along y
+PASS probe point projects into the viewport
+PASS probe point projects into the viewport
+PASS Browser visibility hides f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+PASS Browser visibility shows f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+PASS Browser lists f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+PASS Browser click selects f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
+framebuffer 553,625 stored #ff141924
+framebuffer 553,625 stored #c2967248
+probe orange vane interior logical 553.49351644515991,625.43507242202759 physical 553.49351644515991,625.43507242202759 actual #725737 expected #725737
+PASS pixel orange vane interior within 12/channel
+framebuffer 519,154 stored #ff39c5bb
+probe teal window line logical 519.47403144836426,154.39611107110977 physical 519.47403144836426,154.39611107110977 actual #39c5bb expected #39c5bb
+PASS pixel teal window line within 12/channel
+framebuffer 553,625 stored #c296822a
+probe yellow selected vane logical 553.49351644515991,625.43507242202759 physical 553.49351644515991,625.43507242202759 actual #726320 expected #726320
+PASS pixel yellow selected vane within 12/channel
+capture front-probes logical 1600x960 physical 1600x960 DPR 1
+PASS whole-window capture front-probes at scale 1
+PASS Browser visibility shows 10821c2b-285c-4412-a0c8-913f3e7594ce
+PASS Browser visibility shows fe18ccde-e232-41ee-a150-54d2ccdb8b49
+PASS Browser visibility shows 03e998ed-c34e-4f3c-967f-deda37196dea
+PASS Browser visibility shows 7fa1f85b-d90d-43eb-a440-6680eb525b14
+PASS command previews and map edits leave the applied engine generation, revision and energy unchanged
+PASS no engine command before Apply
+PASS designStudy_generate enabled
+PASS zero-vane design generates
+PASS save design: 
+PASS save generated datafile
+PASS designStudy_apply enabled
+PASS Apply finishes
+PASS applied provenance matches the design
+PASS applied engine runs g 2
+PASS independent typed engine loads
+PASS independent typed engine runs g 2
+PASS fresh CLI starts
+PASS fresh CLI completes
+energy after g 2 applied 5.5681476603148745 typed 5.5681476603148745 CLI 5.5681476603148745
+PASS independent typed engine agrees at 1e-12 relative
+PASS fresh CLI agrees at 1e-12 relative
+PASS fluid vanes at QT_SCALE_FACTOR 1.5
+PASS fluid vanes at QT_SCALE_FACTOR 2
+RESULT PASS
+# child QT_SCALE_FACTOR 1.5 (build-zero-vanes/task-15-affected/fluid-vanes/scale-1.5/checks.txt)
+requested QT_SCALE_FACTOR 1.5 display scale 1 actual DPR 1.5
+capture extrude-fill logical 1600x960 physical 2400x1440 DPR 1.5
+crop extrude-fill-dialog logical 280x478 physical 420x717 DPR 1.5
+capture derived logical 1600x960 physical 2400x1440 DPR 1.5
+crop derived-properties logical 330x806 physical 495x1209 DPR 1.5
+capture ring logical 1600x960 physical 2400x1440 DPR 1.5
+crop ring-map logical 337x260 physical 506x390 DPR 1.5
+crop ring-properties logical 330x806 physical 495x1209 DPR 1.5
+capture w2 logical 1600x960 physical 2400x1440 DPR 1.5
+crop w2-map logical 337x260 physical 506x390 DPR 1.5
+probe kept sector 0 logical 213.03358507912878,73.466414920871244 physical 319.55037761869318,110.19962238130687 actual #38678d expected #39678d
+probe empty sector 2 logical 123.96641492087122,162.53358507912876 physical 185.94962238130682,243.80037761869312 actual #2b3039 expected #2b3039
+probe cap glyph at -x logical 100.82000000000001,120.99999999999999 physical 151.23000000000002,181.49999999999997 actual #f5a524 expected #f5a524
+capture invalid-map logical 1600x960 physical 2400x1440 DPR 1.5
+crop invalid-map logical 337x260 physical 506x390 DPR 1.5
+crop invalid-properties logical 330x806 physical 495x1209 DPR 1.5
+crop focus-map logical 337x260 physical 506x390 DPR 1.5
+probe accent focus ring (best of 3x3 physical) logical 177.5,50.320000000000007 physical 266.25,75.480000000000018 actual #4c9aff expected #4c9aff
+probe orange vane interior logical 553.49351644515991,625.43507242202759 physical 830.24027466773987,938.15260863304138 actual #725737 expected #725737
+probe teal window line logical 519.47403144836426,154.39611107110977 physical 779.21104717254639,231.59416660666466 actual #39c5bb expected #39c5bb
+probe yellow selected vane logical 553.49351644515991,625.43507242202759 physical 830.24027466773987,938.15260863304138 actual #726320 expected #726320
+capture front-probes logical 1600x960 physical 2400x1440 DPR 1.5
+RESULT PASS
+# child QT_SCALE_FACTOR 2 (build-zero-vanes/task-15-affected/fluid-vanes/scale-2/checks.txt)
+requested QT_SCALE_FACTOR 2 display scale 1 actual DPR 2
+capture extrude-fill logical 1600x960 physical 3200x1920 DPR 2
+crop extrude-fill-dialog logical 280x478 physical 560x956 DPR 2
+capture derived logical 1600x960 physical 3200x1920 DPR 2
+crop derived-properties logical 330x806 physical 660x1612 DPR 2
+capture ring logical 1600x960 physical 3200x1920 DPR 2
+crop ring-map logical 337x260 physical 674x520 DPR 2
+crop ring-properties logical 330x806 physical 660x1612 DPR 2
+capture w2 logical 1600x960 physical 3200x1920 DPR 2
+crop w2-map logical 337x260 physical 674x520 DPR 2
+probe kept sector 0 logical 213.03358507912878,73.466414920871244 physical 426.06717015825757,146.93282984174249 actual #38678d expected #39678d
+probe empty sector 2 logical 123.96641492087122,162.53358507912876 physical 247.93282984174243,325.06717015825751 actual #2b3039 expected #2b3039
+probe cap glyph at -x logical 100.82000000000001,120.99999999999999 physical 201.64000000000001,241.99999999999997 actual #f5a524 expected #f5a524
+capture invalid-map logical 1600x960 physical 3200x1920 DPR 2
+crop invalid-map logical 337x260 physical 674x520 DPR 2
+crop invalid-properties logical 330x806 physical 660x1612 DPR 2
+crop focus-map logical 337x260 physical 674x520 DPR 2
+probe accent focus ring (best of 3x3 physical) logical 177.5,50.320000000000007 physical 355,100.64000000000001 actual #4c9aff expected #4c9aff
+probe orange vane interior logical 553.49351644515991,625.43507242202759 physical 1106.9870328903198,1250.8701448440552 actual #725737 expected #725737
+probe teal window line logical 519.47403144836426,154.39611107110977 physical 1038.9480628967285,308.79222214221954 actual #39c5bb expected #39c5bb
+probe yellow selected vane logical 553.49351644515991,625.43507242202759 physical 1106.9870328903198,1250.8701448440552 actual #726320 expected #726320
+capture front-probes logical 1600x960 physical 3200x1920 DPR 2
+RESULT PASS

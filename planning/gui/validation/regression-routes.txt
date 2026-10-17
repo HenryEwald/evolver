@@ -120,3 +120,4 @@ tank-reference
 constraint-surfaces
 fluid-sweep
 live-geometry
+fluid-vanes

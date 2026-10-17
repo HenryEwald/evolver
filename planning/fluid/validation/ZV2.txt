@@ -1,0 +1,75 @@
+ZV2 checkpoint receipt (Tasks 10-15): zero-thickness vane Design controls
+Prepared 2026-10-17 on branch zero-vanes. Platform: Windows 11, NVIDIA GeForce RTX 4080 SUPER
+hardware OpenGL, Qt 6.8.3 / MinGW GCC 13.1 (build-21-gui), engine TDM-GCC 10.3 (build-native).
+
+Commits
+  ebc43a69 Task 10  Obstacle Thickness and Derived constraints Properties
+  594c84cc Task 11  Extrude Extent (Distance / Volume / Liquid fill fraction) and computed distance
+  1c51db5b Task 12  clipped vanes, window outlines, seam seed preview and caps
+  e909deb1 Task 13  seed map widget
+  3affd6c6 Task 14  Gas Starting shape presets and saved sweep variants
+  (Task 15)         --verify-fluid-vanes route, grid-snap exactness, Properties extent row
+
+Real-window route fluid-vanes (gui/verify_fluidvanes.cpp), final source: PASS 119/119 parent,
+children PASS at QT_SCALE_FACTOR 1.5 and 2. Compact checks:
+planning/gui/validation/zero-vanes-ZV2/checks.txt.
+
+  requested factor   Windows display scale   actual DPR   result
+  1                  1                       1            PASS
+  1.5                1                       1.5          PASS
+  2                  1                       2            PASS
+  Windows reported display scale 1 for these runs (earlier Task 10 runs saw 1.5); DPR is as measured.
+
+What the route drives (production controls, exposed off-desktop 1600x960, Dark + Legacy pinned):
+  base document holds units, fluids, gravity, the DomedTank and its contact angle only;
+  vane outline and Gas annulus drawn with the line tool on the 0.05 grid (corners exact), Finish;
+  Obstacle from the sketch; Thickness Zero (vane); Copies 4; Extrude with Role Gas, Extent Liquid fill
+  fraction 0.8, Symmetric (readout and dialog captured before OK); derived window
+  "r = 0.15 .. 1; z = -0.6 .. 0.95 (model units)", 4 sectors, planes y and x;
+  seed triangles counter-clockwise about their normals enclosing the seed volume; W4 has no caps,
+  W2 (preset via Properties) shows caps; invalid map candidate shown with Revert and no document change;
+  duplicate-state Save refused; Use toggle one Undo and Undo restores bytes.
+  Command previews and map edits leave the applied engine generation, revision and energy unchanged.
+
+Apply and numerical comparison (parent only; Task 9 owns reference numerics):
+  production Generate + Apply, then schedule "g 2" in the applied engine, an independent typed engine
+  and a fresh CLI on the saved datafile:
+  applied 5.5681476603148745   typed 5.5681476603148745   CLI 5.5681476603148745   (1e-12 relative: PASS)
+
+Pixel probes (identical at all three factors; tolerance 12 per channel; framebuffer values premultiplied):
+  seed map kept sector      #38678d expected #39678d (0.55 #4b9cdb over panel)
+  seed map empty sector     #2b3039 expected #2b3039
+  seed map cap glyph (-x)   #f5a524 expected #f5a524
+  seed map focus ring       #4c9aff expected #4c9aff (best of 3x3 physical pixels)
+  orange vane interior      #725737 expected #725737 (0.40 #ffb454 over sampled background)
+  teal window line          #39c5bb expected #39c5bb
+  yellow selected vane      #726320 expected #726320 (0.40 selection over sampled background)
+  The 3D probes use the standard view looking along y ("right"), with tank, Gas and both sketches hidden.
+
+Captures (raw, untracked): ring, w2, invalid-map, derived, extrude-fill, front-probes; whole window
+(plain and viewport-composited) plus Properties, seed map and dialog crops, for each factor.
+Index with SHA-256 prefixes: build-zero-vanes/zv2-capture-index.txt (57 PNG files) under
+build-zero-vanes/task-15-affected/fluid-vanes/{.,scale-1.5,scale-2}/.
+
+Other gates on the final source
+  all units: 139 suites, 5714 passed, 0 failed
+  routes: fluid-vanes 119/119, design-commands 305/305, design-layout 163/163, fluid-walls 159/159,
+          sketch 459/459, sketch-tools 179/179
+  native build and CLI smoke: PASS; git diff --check: PASS
+
+States (separate)
+  numerical acceptance for ZV2 scope: PASS (route schedule above; reference physics remains ZV1/Task 9)
+  visual approval: PENDING user checkpoint review of the captures
+  independent review: PENDING for Tasks 10-15 (all self-review)
+  package availability: NOT BUILT (Task 22)
+
+Known limitations and findings for review
+  - Properties scroll horizontally at the default 330 px dock for Gas and Zero obstacles (long existing
+    labels; the derived block fields 112 + 160). Content scrolls; nothing is cut off.
+  - With the tank shown, its opaque wall hides vanes and seed (existing Wall behaviour); use Browser
+    visibility or the section plane.
+  - Design fluids are drawn in the per-fluid palette, not #4b9cdb (existing); caps keep amber.
+  - Translucent Design triangles lower the framebuffer alpha (the GL blend also blends alpha), so the
+    composited window shows a little of the window background through them. Existing renderer
+    behaviour; probes compare the premultiplied GL result.
+  - The frozen volume/fill extent handle label reads "... - drag" (viewporthandles.cpp suffix).

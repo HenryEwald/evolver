@@ -308,7 +308,7 @@ void SeedMap::paintEvent(QPaintEvent *)
     if (s.valid) {
         p.setPen(tokens.text);
         p.drawText(footer, Qt::AlignLeft | Qt::AlignVCenter,
-                   QString("Kept %1 of %2 sectors; %3 windows crossed").arg(s.kept).arg(n).arg(s.crossings));
+                   QString("Kept %1 of %2 sectors; %3 %4 crossed").arg(s.kept).arg(n).arg(s.crossings).arg(s.crossings == 1 ? "window" : "windows"));
     } else {
         p.setPen(tokens.error);
         // The full reason is the accessible description; the footer elides it.

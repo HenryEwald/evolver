@@ -136,6 +136,7 @@ int main(int argc, char **argv)
         QString verifyDesignDatafileDir;
         QString verifySketchToolsDir;
         QString verifyFluidSweepDir;
+        QString verifyFluidVanesDir;
         QString verifyDesignCommandsDir;
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
@@ -198,6 +199,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-model-tree") verifyModelTreeDir=value;
             else if(option=="--verify-fluid-results") verifyFluidResultsDir=value;
             else if(option=="--verify-fluid-sweep") verifyFluidSweepDir=value;
+            else if(option=="--verify-fluid-vanes") verifyFluidVanesDir=value;
             else if(option=="--verify-fluid-templates") verifyFluidTemplatesDir=value;
             else if(option=="--author-fluid-templates") authorFluidTemplatesDir=value;
             else if(option=="--verify-section") verifySectionDir=value;
@@ -415,6 +417,9 @@ int main(int argc, char **argv)
         });
         if(!verifyFluidSweepDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidSweepDir] {
             app.exit(verifyFluidSweep(shell,*engine,verifyFluidSweepDir));
+        });
+        if(!verifyFluidVanesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidVanesDir] {
+            app.exit(verifyFluidVanes(shell,*engine,verifyFluidVanesDir));
         });
         if(!verifySectionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifySectionDir] {
             app.exit(verifySection(shell,*engine,verifySectionDir));
