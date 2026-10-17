@@ -12,6 +12,7 @@
 #include "constraintrole.h"
 #include "freebody.h"
 #include "bodymoments.h"
+#include "zerovanegen.h"
 #include "../authoring/programsource.h"
 #include "../actions.h"
 #include <QRegularExpression>
@@ -921,6 +922,11 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     return out;
 }
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
+    if (zeroVaneDesign(d)) {
+        auto study = generateZeroVanes(d, options);
+        study.warnings += experimentalWallWarnings(d);
+        return study;
+    }
     const auto unresolved = appliesToErrors(d) + seedMeshErrors(d);
     if (!unresolved.isEmpty()) {
         GeneratedStudy refused;

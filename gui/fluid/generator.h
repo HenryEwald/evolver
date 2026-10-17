@@ -4,11 +4,26 @@
 #include "geometry.h"
 #include "obstacle.h"
 #include "containment.h"
+#include "seamprogram.h"
+#include "seamseed.h"
 #include <QSet>
 #include "../authoring/programdocument.h"
 namespace Fluid {
 struct GenerateOptions { bool closeWettedFaces = false; };   // closed variant for the self-check only
 struct GeneratedStudy {
+    struct SeamInfo {
+        bool enabled = false;
+        Id bodyFeature, obstacleFeature, containerFeature;
+        VaneSet set;
+        VaneConstraints constraints;
+        SeedState state;
+        QVector<SeedVariant> variants;
+        int meshTarget = 0, expectedEuler = 0;
+        double tankVolume = 0;
+        Vec3 tankMoment;
+        Vec3 acceleration;
+    };
+    SeamInfo seam;
     struct BondLoad { QString parameter; double ratio = 0, requested = 0; };
     struct Wall { QString label, guard, body, name, area, length, tension, theta, offset, heightMoment, bond; QStringList boundaries; Face face; Vec3 offsetDirection; QVector<QString> normal; bool planar=true; };
     QVector<Wall> reportWalls;
@@ -42,4 +57,6 @@ struct GeneratedStudy {
 };
 GeneratedStudy generate(const FluidDesign &, const GenerateOptions & = {});
 QByteArray emitDatafile(const GeneratedStudy &);   // provenance line + ProgramDocument::emitDatafile(model, ...)
+// Shared typed import, including generated-header and existing-callable binding.
+bool appendGeneratedProcedures(GeneratedStudy &, const QString &);
 }

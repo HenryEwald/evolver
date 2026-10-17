@@ -69,7 +69,9 @@ bool appendProcedures(GeneratedStudy &study,const QString &source)
         const QSet<QString> generatedGlobals{"fluid_bond","fluid_relax_iterations","fluid_obstacle_crossings","fluid_obstacle_deepest"};
         const bool existingParameter=variable.role=="global"&&study.runtimeParameters.contains(variable.name)&&parameterNames.contains(folded)&&!generatedGlobals.contains(folded);
         const bool controlParameter=variable.role=="global"&&parameterNames.contains(folded)&&
-            (folded=="gx"||folded=="gy"||folded=="gz"||std::any_of(study.bodyBondLoads.cbegin(),study.bodyBondLoads.cend(),[&](const auto &load){return load.parameter.toLower()==folded;}));
+            (folded=="gx"||folded=="gy"||folded=="gz"||
+             (study.seam.enabled && QSet<QString>{"fluid_bond","fluid_ax","fluid_ay","fluid_az","fluid_fill","fluid_tank_volume"}.contains(folded))||
+             std::any_of(study.bodyBondLoads.cbegin(),study.bodyBondLoads.cend(),[&](const auto &load){return load.parameter.toLower()==folded;}));
         if(modelNames.contains(folded)&&!existingParameter&&!controlParameter) {
             study.errors.append("generated sweep symbol collides with model symbol: "+variable.name);
             return false;
@@ -138,6 +140,10 @@ void protectRefinements(GeneratedStudy &study,QVector<Authoring::Statement> &sta
     }
     statements=guarded;
 }
+}
+bool appendGeneratedProcedures(GeneratedStudy &study,const QString &source)
+{
+    return appendProcedures(study,source);
 }
 void integrateSweepProcedures(GeneratedStudy &study,const FluidDesign &design)
 {
