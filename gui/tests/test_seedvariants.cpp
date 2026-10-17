@@ -2,6 +2,8 @@
 #include "fluid/seedvariants.h"
 #include "fluid/zerovanegen.h"
 #include "zerovanefixture.h"
+#include <QJsonArray>
+#include <QRegularExpression>
 using namespace Fluid;
 namespace {
 const Feature *gasOf(const FluidDesign &d)
@@ -84,4 +86,41 @@ UNIT_SUITE(fluidSeedVariants)
     u.check(variantNameProblem(QString(32, QChar(0x00e9)), standard.variants).isEmpty(), "64 bytes of UTF-8 accepted");
     QVector<SeedVariant> taken{{"Variant 1", ringState(4), true}};
     u.check(nextVariantName(taken) == "Variant 2", "next name is unique");
+
+    u.check(seedSweepProblem(standard.variants,4).isEmpty(),"standard Sweep selection valid");
+    auto none=standard.variants;for(auto &v:none)v.sweep=false;
+    u.check(seedSweepProblem(none,4).contains("at least one"),"no selected shape refused");
+    auto invalidSelection=none;invalidSelection[0].sweep=true;invalidSelection[0].state={{false,false,false,false},{false,false,false,false}};
+    u.check(!seedSweepProblem(invalidSelection,4).isEmpty(),"all-invalid selection refused without dropping");
+    none[2].sweep=true;
+    auto selected=withSeedVariants(d,gas,none,4);selected.sweep.pushSteps=47;
+    selected.sweep.pushes={{"1","0","0"}};
+    const auto generated=generate(selected);
+    u.check(generated.errors.isEmpty(),"selected variant design generates: "+generated.errors.join("; "));
+    u.check(generated.seam.variants.size()==none.size()&&generated.seam.variants[2].sweep&&!generated.seam.variants[0].sweep,
+            "selection flags reach generated seam metadata");
+    const auto text=generated.program.emitReadSection(1).source;
+    u.check(QString::fromUtf8(text).contains(QRegularExpression("fluid_pushrelax\\([^\\n]*,\\s*47\\s*,\\s*1500\\s*\\)")),"custom Push steps reaches typed procedure");
+    const auto defaultSteps=d.serialize();d.sweep.pushSteps=30;
+    u.check(d.serialize()==defaultSteps&&!d.toJson()["sweep"].toObject().contains("push_steps"),"default Push steps preserves JSON bytes");
+    auto old=FluidDesign::fromJson(d.toJson(),nullptr);
+    u.check(old&&old->sweep.pushSteps==30,"missing Push steps defaults to30");
+    auto json=selected.toJson();const auto roundtrip=FluidDesign::fromJson(json,nullptr);
+    u.check(roundtrip&&roundtrip->sweep.pushSteps==47&&roundtrip->serialize()==selected.serialize(),"nondefault Push steps roundtrip");
+    for(const QJsonValue &value:QVector<QJsonValue>{0,-1,1000001,1.5,"30",true,QJsonValue(),QJsonArray{},QJsonObject{}}) {
+        auto candidate=json;auto settings=candidate["sweep"].toObject();settings["push_steps"]=value;candidate["sweep"]=settings;
+        QString why;u.check(!FluidDesign::fromJson(candidate,&why)&&why.contains("push_steps"),"invalid Push steps JSON refused");
+    }
+    for(int value:{1,1000000}) {
+        auto settings=json["sweep"].toObject();settings["push_steps"]=value;json["sweep"]=settings;
+        const auto readSteps=FluidDesign::fromJson(json,nullptr);
+        u.check(readSteps&&readSteps->sweep.pushSteps==value,"Push steps boundary "+QString::number(value));
+    }
+    auto badSteps=selected;badSteps.sweep.pushSteps=0;
+    u.check(!generate(badSteps).errors.isEmpty(),"programmatic invalid Push steps refused before emission");
+    for(const auto &name:QStringList{" lead","bad,name","bad\"name",QString(49,'x')}) {
+        auto namedBad=standard.variants;namedBad[0].name=name;
+        auto badNames=withSeedVariants(d,gas,namedBad,4);
+        u.check(!savedVariants(*gasOf(badNames),4).error.isEmpty(),"saved variant name validated for Sweep");
+    }
 }

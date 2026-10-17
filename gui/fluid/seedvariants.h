@@ -30,4 +30,6 @@ FluidDesign withResetPresets(const FluidDesign &, const Id &gas);
 // Empty when acceptable; otherwise why a variant name is refused. `except` skips one row when renaming.
 QString variantNameProblem(const QString &name, const QVector<SeedVariant> &, int except = -1);
 QString nextVariantName(const QVector<SeedVariant> &);
+// Configure Sweep refuses empty selection and selected invalid states; no drop.
+QString seedSweepProblem(const QVector<SeedVariant> &, int count);
 }

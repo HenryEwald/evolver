@@ -191,6 +191,9 @@ GeneratedStudy generateZeroVanes(const FluidDesign &stored,const GenerateOptions
     in.seedName=l.summary.name;in.seedEuler=l.summary.euler;
     in.moments=s.bodyMomentQuantities.value("1");
     in.from=value(d.sweep.from);in.to=value(d.sweep.to);in.step=value(d.sweep.step);in.pushBond=value(d.sweep.pushBond);in.maxIterations=d.sweep.maxIterations;
+    in.pushSteps=d.sweep.pushSteps;
+    if(in.pushSteps<1 || in.pushSteps>1000000)
+        s.errors.append("Zero (vane): Push steps must be in 1..1000000");
     if(!(in.from>0&&in.from<1&&in.to>0&&in.to<1&&in.step>0) || in.pushBond<0 || in.maxIterations<=0 || in.refinements<0 || in.refinements>6)
         s.errors.append("Zero (vane): use fills strictly between 0 and 1, positive sweep step/iterations, nonnegative push Bond and 0..6 refinements");
     const double intervals=std::fabs(in.to-in.from)/in.step;

@@ -1,0 +1,16 @@
+Task17: Configure Sweep starting shapes and push-step count.
+BASE096e4075acb3ffad09c3de7ff08173b7be47da49; zero-vanes, Windows native.
+Pinned GUI Qt6.8.3/GCC13.1 builds both targets --parallel8: exit0.
+TDM-GCC10.3 native build --parallel2 + CLI smoke: exit0, EVOLVER_SMOKE_OK.
+Units: fluidDesignJson14/14, fluidSeedVariants59/59, fluidSeamRows372/372, exit0 each.
+Affected real-window routes (off desktop, hardware OpenGL):
+fluid-sweep49/49, fluid-results206/206, fluid-vanes119/119 +scale1.5/2 children; exit0.
+Scratch production showSweepDialog harness:18/18, requested factor1, actual DPR1, exit0.
+Checks: Cancel identical bytes/hash/Undo; no selection refused; saved selection and Push47 single edit;
+one Undo restores bytes; stale document refused; current offered once; selected invalid state retained
+and disabled/refused; finite seeds hidden; no applied-engine command. Capture inspected: scroll content,
+fixed buttons, no overlap. Task21 retains full multi-factor sweep checkpoint capture contract.
+Default JSON no new key; nondefault strict push_steps roundtrip; finite procedure semantics unchanged.
+First failed regex unit compilation retained in build-zero-vanes/task-17-first-failed-build.log.
+Raw route/harness/build/unit evidence under build-zero-vanes/task-17-* and t17-manual/.
+Self-review only; independent review pending. git diff --check PASS.

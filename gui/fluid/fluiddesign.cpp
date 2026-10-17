@@ -3,6 +3,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QCryptographicHash>
+#include <cmath>
 
 namespace Fluid {
 static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve", "constraint", "obstacle"};
@@ -95,6 +96,8 @@ QJsonObject FluidDesign::toJson() const {
     }
     if (sweep.pushBond != defaults.pushBond)
         sweepJson["push_bond"] = sweep.pushBond;
+    if (sweep.pushSteps != defaults.pushSteps)
+        sweepJson["push_steps"] = sweep.pushSteps;
     if (sweep.maxIterations != defaults.maxIterations)
         sweepJson["max_iterations"] = sweep.maxIterations;
     if (sweep.tolerance != defaults.tolerance)
@@ -218,6 +221,13 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     d.sweep.to = sweepJson["to"].toString("0.2");
     d.sweep.step = sweepJson["step"].toString("0.05");
     d.sweep.pushBond = sweepJson["push_bond"].toString("1");
+    if (sweepJson.contains("push_steps")) {
+        const auto steps = sweepJson["push_steps"];
+        const double value = steps.toDouble(-1);
+        if (!steps.isDouble() || !std::isfinite(value) || value < 1 || value > 1000000 || std::floor(value) != value)
+            return fail("Malformed sweep.push_steps: expected an integer in 1..1000000");
+        d.sweep.pushSteps = int(value);
+    }
     d.sweep.maxIterations = sweepJson["max_iterations"].toInt(600);
     d.sweep.tolerance = sweepJson["tolerance"].toString("1e-7");
     if (sweepJson.contains("pushes") && !sweepJson["pushes"].isArray())

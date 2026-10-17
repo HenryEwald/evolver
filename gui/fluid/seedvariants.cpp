@@ -53,7 +53,8 @@ SavedVariants savedVariants(const Feature &gas, int count)
         const auto parts = line.split('|');
         const auto state = parts.size() == 3 ? parseSeedState(parts[1], count) : std::nullopt;
         const QString name = parts.value(0).trimmed();
-        if (parts.size() != 3 || name.isEmpty() || names.contains(name) || (parts[2] != "0" && parts[2] != "1") || !state) {
+        if (parts.size() != 3 || parts.value(0) != name || !variantNameProblem(name, out.variants).isEmpty() ||
+            names.contains(name) || (parts[2] != "0" && parts[2] != "1") || !state) {
             // A well-formed state for another copy count is a length mismatch, not a typo.
             const int length = parts.size() == 3 ? int(parts[1].trimmed().section(';', 0, 0).size()) - 5 : -1;
             const bool mismatch = !state && length > 0 && length != count && parseSeedState(parts[1], length);
@@ -74,6 +75,20 @@ QString seedPresetName(const SeedState &state, int count)
         if (same(v.state, state))
             return v.name;
     return "Custom";
+}
+QString seedSweepProblem(const QVector<SeedVariant> &variants, int count)
+{
+    bool selected=false;
+    for(int i=0;i<variants.size();++i) {
+        const auto &v=variants[i];
+        const auto nameProblem=variantNameProblem(v.name,variants,i);
+        if(!nameProblem.isEmpty())return v.name+": "+nameProblem;
+        if(!v.sweep)continue;
+        selected=true;
+        const auto summary=summarizeSeed(v.state,count);
+        if(!summary.valid)return v.name+": "+summary.why;
+    }
+    return selected?QString():QString("Select at least one valid starting shape.");
 }
 
 FluidDesign withSeedState(const FluidDesign &d, const Id &gas, const SeedState &state, int count)

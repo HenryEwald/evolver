@@ -50,6 +50,7 @@ struct SweepSettings {
     QString pushBond = "1";
     int maxIterations = 600;
     QString tolerance = "1e-7";
+    int pushSteps = 30;
 };
 class FluidDesign {
 public:
