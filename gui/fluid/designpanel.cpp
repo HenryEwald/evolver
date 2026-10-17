@@ -379,7 +379,7 @@ void Shell::renderDesign()
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key();
-            if(f->role==Fluid::Role::Obstacle && QStringList{"half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
+            if(f->role==Fluid::Role::Obstacle && QStringList{"thickness","half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
                 continue;
             if(f->role==Fluid::Role::Film&&key=="tension")
                 continue;
