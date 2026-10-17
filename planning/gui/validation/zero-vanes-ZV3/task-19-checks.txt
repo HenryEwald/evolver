@@ -1,0 +1,19 @@
+Task19: audited Results table/plot/selected-fill ranges; BASE5ccd0d36739712d1a7b4bae285750ad485d52529.
+Pinned Qt6.8.3/GCC13.1 GUI+unit builds --parallel8 exit0; native TDM-GCC10.3
+build --parallel2 and explicit native smoke exit0, EVOLVER_SMOKE_OK; CLI source unchanged.
+Units: fluidSeamRows372, fluidSeedSweepState57, themeContrast182, sweepPlot95;706/0, exit0 each.
+Final real-window routes: fluid-sweep49/49, fluid-results206/206,
+fluid-vanes119/119 +scalechildren1.5/2 PASS; exit0.
+Synthetic DISPLAY fixture (not numerics):27/27, child exit0 captured with retained
+PS5 handle; actual1600x960 window,330x782 dock, requested factor1 /actual DPR1.
+Actual marker probes: green#3ecf8e, red#f05252, amber#f5a524, exact (tol12/channel).
+Checks include20 columns/26px rows/widths, missing audit dash, actual audit tooltips,
+selected-fill/Bond ranges and minimum-energy expected member, baseline/invalid/other
+Bond exclusion, unresolved/singleton, partial CSV enabled, horizontal scroll retained,
+actual legend labels, explicit RD metadata only, Light token, no engine mutation.
+Original run1 FAIL(scroll restore) retained; corrected run2/run3 PASS. Run1 child exit
+not captured by wrapper; raw RESULT FAIL respected. No tolerance/procedure change.
+Theme finish token additive Dark#3ecf8e/Light#147d4c; existing palette/finite path unchanged.
+Raw logs/captures: build-zero-vanes/task-19-* and t19-manual/run-{1,2,3}/.
+Full ZV3 factors1/1.5/2 production lifecycle/capture acceptance remains Task21.
+Self-review only; independent review and visual approval pending. git diff --check PASS.

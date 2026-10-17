@@ -8,7 +8,7 @@ enum class Scheme { Dark, Light };
 struct Tokens {
     QColor window, panel, raised, border, text, mutedText, accent, selection, hover, warning, error,
            viewportTop, viewportBottom, gridMinor, gridMajor, axisX, axisY, axisZ, frontTint, backTint,
-           edgeBare, edgeFixed, edgeConstraint, edgeBoundary, edgeSingle, edgeTriple;
+           edgeBare, edgeFixed, edgeConstraint, edgeBoundary, edgeSingle, edgeTriple, finish;
 };
 const Tokens &tokens(Scheme);
 Scheme current();                         // follows QStyleHints::colorScheme() unless overridden

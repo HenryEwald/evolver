@@ -4,6 +4,7 @@
 #include "sweepplot.h"
 #include "seedsweeprunner.h"
 #include "seedvariants.h"
+#include "../theme.h"
 #include <QComboBox>
 #include <QFileDialog>
 #include <QHeaderView>
@@ -11,35 +12,130 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QScrollBar>
 #include <QTableWidget>
 #include <QTimer>
 #include <QUuid>
 #include <QVBoxLayout>
+#include <algorithm>
+#include <cmath>
+
+namespace {
+bool incompleteSeamState(const QString &state) {
+    return state.startsWith("pending")||state.contains("missing audit")||state.startsWith("stopped");
+}
+QString auditTip(const Fluid::SweepRow &r)
+{
+    auto n=[](double v){return QString::number(v,'g',17);};
+    QStringList lines{"Run: "+r.runId,"Seed: "+r.seed,"State: "+Fluid::sweepDisplayState(r),
+        r.postPush?"Post-push member (only valid audited members enter ranges)":"Baseline; excluded from post-push range"};
+    if(!r.audit)return (lines+QStringList{"No audit received; validity is not certified."}).join('\n');
+    const auto &a=*r.audit;
+    lines<<"Audit seed: "+a.seed<<"Euler: "+n(a.euler)+"; required "+n(r.expectedEuler)
+        <<"Topology failed: "+n(a.topologyFailed)+"; required 0"
+        <<"Constraint failures: "+n(a.bad)+"; missing tags: "+n(a.missing)+"; required 0 (residual tolerance 1e-8)"
+        <<"Degenerate facets: "+n(a.degenerate)+"; required 0 (area threshold 1e-12)"
+        <<"Edge ratio: "+n(a.edgeRatio)+"; <= 10"<<"Area ratio: "+n(a.areaRatio)+"; <= 100"
+        <<"Volume relative error: "+n(a.volumeError)+"; <= 1e-7"
+        <<"Converged: "+n(a.converged)+"; required 1; iterations: "+n(a.iterations)+" (count alone does not certify convergence)"
+        <<"Relative energy change: "+n(a.change)
+        <<"Wall contacts: "+n(a.wall)+"; collapsed crossings: "+n(a.collapsed)+"; required 0"
+        <<"Windows: "+n(a.windows)+"; width: "+n(a.width)+" [model length]"
+        <<"Facets: "+n(a.facets)+"; >= 3000 and >= 0.75 * meshTarget ("+n(.75*r.meshTarget)+")"
+        <<"Area: "+n(a.area)+" [model length^2]; >= 0.998 * free-sphere area"
+        <<"Energy: "+n(r.energy)+" [model energy]";
+    return lines.join('\n');
+}
+}
 
 QWidget *Shell::buildSweepPanel()
 {
     auto panel=new QWidget;auto layout=new QVBoxLayout(panel);
+    const bool seam=fluidSweepRows.isEmpty()?(seedSweepRunning()||property("fluidSeedSweepRun").toBool()||(generatedStudy&&generatedStudy->seam.enabled)):
+        std::any_of(fluidSweepRows.cbegin(),fluidSweepRows.cend(),[](const auto &r){return r.seam;});
+    const auto &tokens=Theme::tokens(Theme::current());
     const bool historical=property("fluidSeedSweepHistorical").toBool()||(!fluidSweepHash.isEmpty()&&(fluidSweepHash!=design.sha256Hex()||!engine||fluidSweepSession!=engine->session||fluidSweepGeneration!=engine->stateGeneration));
-    auto status=new QLabel(fluidSweepStatus+(historical?"\nRecorded results from an earlier design or engine model.":QString()));status->setObjectName("fluidSweepStatus");status->setWordWrap(true);status->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);layout->addWidget(status);
+    QString progress=fluidSweepStatus;
+    const auto records=seedSweepRunner?seedSweepRunner->records():QVector<Fluid::SeedSweepRecord>{};
+    if(seam&&!records.isEmpty()) {
+        const auto phase=seedSweepRunner->phase();
+        const bool partial=std::any_of(records.cbegin(),records.cend(),[](const auto &r){return !r.outcome.isEmpty()&&r.outcome!="ok";});
+        const auto activity=seedSweepRunning()?(phase==Fluid::SeedSweepState::StoppingChild?QString("stopping; partial"):QString("running")):
+            partial?QString("finished; partial"):QString("finished");
+        progress=QString("Starting shape %1/%2: %3 — %4\n").arg(records.size()).arg(property("fluidSeedSweepCount").toInt()).arg(records.last().seed,activity)+progress;
+    }
+    if(seam&&property("fluidSeedSweepHasPushes").isValid()&&!property("fluidSeedSweepHasPushes").toBool())
+        progress+="\nBaseline-only summary; no pushes requested, no post-push range.";
+    if(historical)progress+="\nHistorical snapshot: recorded results from an earlier design or engine model.";
+    auto status=new QLabel(progress);status->setObjectName("fluidSweepStatus");status->setTextFormat(Qt::PlainText);status->setWordWrap(true);status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Maximum);layout->addWidget(status);
     auto warning=new QLabel;warning->setObjectName("fluidSweepWarning");warning->setWordWrap(true);warning->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
-    for(const auto &row:fluidSweepRows)if(row.crossings>0){warning->setText("obstacle crossings: refine or reduce step");break;}
+    warning->setTextFormat(Qt::PlainText);
+    for(const auto &row:fluidSweepRows) {
+        if(row.seam&&Fluid::sweepDisplayState(row)!="valid") { warning->setText("Try another starting shape; invalid states are excluded from the range.");break; }
+        if(!row.seam&&row.crossings>0){warning->setText("obstacle crossings: refine or reduce step");break;}
+    }
     layout->addWidget(warning);
-    auto table=new QTableWidget;table->setObjectName("fluidSweepTable");table->setColumnCount(13);
-    table->setHorizontalHeaderLabels({"Value","Bond","Start","Gas volume","Gas x","Gas y","Gas z","Liquid x","Liquid y","Liquid z","Energy","Crossings","Iterations"});
+    auto table=new QTableWidget;table->setObjectName("fluidSweepTable");table->setColumnCount(20);
+    table->setAutoScroll(false); // restoring selection must not jump from audit columns to column 0
+    table->setHorizontalHeaderLabels({"Value","Bond","Start","Gas volume","Gas x","Gas y","Gas z","Liquid x","Liquid y","Liquid z","Energy","Crossings","Iterations","Seed","State","Chi","Facets","Wall","Collapsed","Volume error"});
     table->setToolTip("Engine output in model length, volume and energy units; Bond, fill and counts are dimensionless. Obstacle volume is ignored in liquid complements.");
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);table->verticalHeader()->setDefaultSectionSize(26);
+    const QStringList units{"swept units","1","text","model length^3","model length","model length","model length","model length","model length","model length","model energy","count","count","text","audit status","Euler characteristic","count","count","count","relative error"};
+    for(int c=0;c<20;++c) {
+        table->setColumnWidth(c,c==14?140:c==13||c==2?96:72);
+        table->horizontalHeaderItem(c)->setToolTip(table->horizontalHeaderItem(c)->text()+" ["+units[c]+"]");
+    }
     table->setRowCount(fluidSweepRows.size());
-    table->setMinimumHeight(160);table->setMaximumHeight(300);
+    table->setMinimumHeight(200);table->setMaximumHeight(340);
     // CSV and table share the engine's fields; the CSV quotes the start label.
     for(int i=0;i<fluidSweepRows.size();++i) {
         const auto &r=fluidSweepRows[i];auto n=[](double v){return QString::number(v,'g',17);};
-        const QStringList values{n(r.value),n(r.bond),r.start,n(r.vGas),n(r.gasCentroid.x),n(r.gasCentroid.y),n(r.gasCentroid.z),n(r.liquidCentroid.x),n(r.liquidCentroid.y),n(r.liquidCentroid.z),n(r.energy),QString::number(r.crossings),QString::number(r.iterations)};
-        for(int c=0;c<values.size();++c){auto item=new QTableWidgetItem(values[c]);if(r.crossings>0){item->setForeground(QColor(180,0,0));item->setBackground(QColor(255,225,225));}table->setItem(i,c,item);}
+        const auto state=Fluid::sweepDisplayState(r);
+        QStringList values{n(r.value),n(r.bond),r.start,n(r.vGas),n(r.gasCentroid.x),n(r.gasCentroid.y),n(r.gasCentroid.z),n(r.liquidCentroid.x),n(r.liquidCentroid.y),n(r.liquidCentroid.z),n(r.energy),QString::number(r.crossings),QString::number(r.iterations),r.seed.isEmpty()?QString("—"):r.seed,state.isEmpty()?QString("—"):state};
+        if(r.audit)values+=QStringList{n(r.audit->euler),n(r.audit->facets),n(r.audit->wall),n(r.audit->collapsed),n(r.audit->volumeError)};
+        else for(int c=0;c<5;++c)values.append("—");
+        for(int c=0;c<values.size();++c) {
+            auto item=new QTableWidgetItem(values[c]);item->setToolTip(values[c]);
+            if(r.seam) {
+                const auto tone=state=="valid"?tokens.finish:incompleteSeamState(state)?tokens.warning:tokens.error;
+                item->setForeground(tone);if(state!="valid"){auto tint=tone;tint.setAlpha(18);item->setBackground(tint);}
+                if(c==14){item->setToolTip(auditTip(r));item->setIcon(Theme::icon(state=="valid"?"circle-dot":incompleteSeamState(state)?"triangle-alert":"octagon-x",tone));}
+                if(c==13)for(const auto &record:records)if(record.runId==r.runId)item->setToolTip(r.seed+"\nRun: "+r.runId+"\nSnapshot SHA256: "+record.designHash+"\nSeed SHA256: "+record.generatedHash);
+            } else if(r.crossings>0){item->setForeground(QColor(180,0,0));item->setBackground(QColor(255,225,225));}
+            table->setItem(i,c,item);
+        }
     }
     layout->addWidget(table);
+    auto summary=new QLabel;summary->setObjectName("fluidSweepRangeSummary");summary->setTextFormat(Qt::PlainText);summary->setMinimumHeight(36);summary->setWordWrap(true);summary->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Maximum);summary->setVisible(seam);layout->addWidget(summary);
+    auto selectFill=[this,status,summary,progress,seam](int row) {
+        if(!seam)return;
+        if(row<0||row>=fluidSweepRows.size()){summary->setText("No sweep rows; post-push range unresolved.");return;}
+        const auto selected=fluidSweepRows[row];setProperty("fluidSweepSelectedFill",selected.value);setProperty("fluidSweepSelectedBond",selected.bond);
+        int count=0;double low=INFINITY,high=-INFINITY;const Fluid::SweepRow *best=nullptr;
+        for(const auto &r:fluidSweepRows)if(r.seam&&r.value==selected.value&&r.bond==selected.bond&&r.postPush&&r.audit&&r.state=="valid") {
+            ++count;low=qMin(low,r.liquidCentroid.z);high=qMax(high,r.liquidCentroid.z);if(!best||r.energy<best->energy)best=&r;
+        }
+        const auto fill=QString::number(selected.value,'f',2);
+        const auto n=[](double v){return QString::number(v,'g',17);};
+        summary->setText(count?QString("f=%1: liquid z %2 .. %3 [model length]; %4 valid post-push states").arg(fill,n(low),n(high)).arg(count):
+            "f="+fill+": unresolved; no valid post-push states");
+        summary->setToolTip("Bond "+n(selected.bond)+"; only the selected fill/Bond's valid audited post-push states contribute.");
+        status->setText(progress+(best?"\nExpected state at f="+fill+", Bond="+n(selected.bond)+": "+best->seed+" / "+best->start+"; lowest valid post-push energy "+n(best->energy):
+            "\nExpected state at f="+fill+", Bond="+n(selected.bond)+": unresolved."));
+    };
+    int selectedRow=fluidSweepRows.size()-1;
+    if(property("fluidSweepSelectedFill").isValid())for(int i=0;i<fluidSweepRows.size();++i)
+        if(fluidSweepRows[i].value==property("fluidSweepSelectedFill").toDouble()&&fluidSweepRows[i].bond==property("fluidSweepSelectedBond").toDouble()){selectedRow=i;break;}
+    if(selectedRow>=0)table->setCurrentCell(selectedRow,0);
+    selectFill(selectedRow);
+    connect(table,&QTableWidget::currentCellChanged,this,[selectFill](int row,int,int,int){selectFill(row);});
+    const int scrollX=property("fluidSweepScrollX").toInt();
+    connect(table->horizontalScrollBar(),&QScrollBar::valueChanged,this,[this](int x){setProperty("fluidSweepScrollX",x);});
+    QTimer::singleShot(0,table,[table,scrollX]{table->horizontalScrollBar()->setValue(scrollX);table->setAutoScroll(true);});
     auto column=new QComboBox;column->setObjectName("fluidSweepColumn");
     column->addItems({"Liquid centroid x","Liquid centroid y","Liquid centroid z","Gas centroid x","Gas centroid y","Gas centroid z","Energy"});column->setCurrentIndex(fluidSweepColumn);layout->addWidget(column);
-    auto plot=new Fluid::SweepPlot;plot->setRows(fluidSweepRows,fluidSweepColumn);layout->addWidget(plot);
+    auto plot=new Fluid::SweepPlot;if(seam)plot->setLengthUnitLabel(property("fluidSeedSweepLengthUnit").toString());plot->setRows(fluidSweepRows,fluidSweepColumn);layout->addWidget(plot);
     connect(column,&QComboBox::currentIndexChanged,this,[this,plot](int index){fluidSweepColumn=index;plot->setRows(fluidSweepRows,index);});
     auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidSweepCsv");csv->setEnabled(!fluidSweepRows.isEmpty());layout->addWidget(csv);
     connect(csv,&QPushButton::clicked,this,[this]{const auto path=QFileDialog::getSaveFileName(this,"Export sweep",{},"CSV (*.csv)");if(!path.isEmpty())exportFluidSweep(path);});
@@ -69,14 +165,21 @@ bool Shell::runFluidSweep()
 {
     if(!canRunSweep())return false;
     setProperty("fluidSeedSweepHistorical",false);
+    setProperty("fluidSeedSweepRun",generatedStudy->seam.enabled);
+    setProperty("fluidSweepSelectedFill",QVariant());setProperty("fluidSweepSelectedBond",QVariant());
+    setProperty("fluidSweepScrollX",0);
     fluidSweepRows.clear();fluidSweepBuffer.clear();fluidSweepStarted=false;fluidSweepActive=true;
     fluidSweepSession=engine->session;fluidSweepGeneration=engine->stateGeneration;fluidSweepHash=design.sha256Hex();
     fluidSweepToken=QUuid::createUuid().toString(QUuid::Id128);
     if(generatedStudy->seam.enabled) {
+        if(!property("fluidSeamDefaultColumnSet").toBool()){fluidSweepColumn=2;setProperty("fluidSeamDefaultColumnSet",true);}
+        setProperty("fluidSeedSweepLengthUnit",QString(design.units.system=="dimensionless"&&design.units.lengthScale.trimmed()=="RD"?"RD":"model length"));
+        setProperty("fluidSeedSweepHasPushes",!design.sweep.pushes.isEmpty());
         if(seedSweepRunner)delete seedSweepRunner.data();
         auto runner=new Fluid::SeedSweepRunner(this);seedSweepRunner=runner;
         Fluid::SeedSweepRequest request;request.design=design;request.designHash=fluidSweepHash;
         request.seeds=Fluid::savedVariants(*design.feature(generatedStudy->seam.bodyFeature),generatedStudy->seam.set.count).variants;
+        setProperty("fluidSeedSweepCount",int(std::count_if(request.seeds.cbegin(),request.seeds.cend(),[](const auto &s){return s.sweep;})));
         request.executable=engine->executablePath();request.directory=engine->workingDirectory();
         QPointer<Engine> applied=engine;
         const auto pid=engine->childProcessId();const auto session=engine->session;
@@ -105,7 +208,11 @@ bool Shell::runFluidSweep()
                 setProperty("fluidSeedSweepHistorical",true);cancelSeedSweep();
             }
         });
-        connect(watch,&QTimer::timeout,this,[this,runner,snapshot=design] {
+        connect(watch,&QTimer::timeout,this,[this,runner,refresh,snapshot=design] {
+            const auto tag=QString::number(runner->phase())+"/"+QString::number(runner->records().size());
+            if(runner->active()&&runner->property("uiProgressTag").toString()!=tag) {
+                runner->setProperty("uiProgressTag",tag);if(!refresh->isActive())refresh->start();
+            }
             if(runner->active()&&!design.sameDocument(snapshot)) {
                 setProperty("fluidSeedSweepHistorical",true);
                 fluidSweepStatus="Design changed; historical seed results; stopping private run.";runner->cancel();

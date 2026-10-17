@@ -16,12 +16,12 @@ namespace {
 const Theme::Tokens dark = {
     "#1b1e24", "#22262e", "#2b3039", "#3a404b", "#e6e9ef", "#a3abb8", "#4c9aff", "#ffd21a", "#7fd3ff", "#f5a524", "#f05252",
     "#2a3140", "#11141a", "#2c323d", "#3d4552", "#e5534b", "#57ab5a", "#539bf5", "#5aa7e6", "#e69a5a",
-    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24"
+    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#3ecf8e"
 };
 const Theme::Tokens light = {
     "#f3f4f6", "#ffffff", "#e9ecf0", "#c9ced6", "#1b1f24", "#5b6472", "#0a66d8", "#c98a00", "#0b7bc0", "#b26a00", "#c62828",
     "#e8edf4", "#c3ccd8", "#c9d1dc", "#a9b4c3", "#c62828", "#2e7d32", "#1565c0", "#2f7fc4", "#c4702f",
-    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24"
+    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#147d4c"
 };
 std::optional<Theme::Scheme> overrideScheme;
 }

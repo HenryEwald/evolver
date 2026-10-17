@@ -12,6 +12,7 @@ UNIT_SUITE(themeContrast)
         u.check(Theme::contrast(t.text, t.panel) >= 4.5, s + " text on panel >= 4.5");
         u.check(Theme::contrast(t.mutedText, t.panel) >= 4.5, s + " muted text on panel >= 4.5");
         u.check(Theme::contrast(t.text, t.window) >= 4.5, s + " text on window >= 4.5");
+        u.check(Theme::contrast(t.finish, t.panel) >= 4.5, s + " valid-state text on panel >= 4.5");
     }
     // RD-19: every ribbon icon resolves to an Evolver SVG, and accents survive recolouring.
     for (const RibbonTab &tab : Ribbon::build(Actions::all()))
