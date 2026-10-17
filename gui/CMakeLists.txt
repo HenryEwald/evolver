@@ -268,3 +268,5 @@ target_sources(evolver-gui PRIVATE fluid/seamprogram.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/seamprogram.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_zerovanegen.cpp)
+
+target_sources(evolver-gui-unit PRIVATE tests/test_zeroextent.cpp)

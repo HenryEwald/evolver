@@ -25,5 +25,8 @@ double profileSweep(const ProfileSegment &);
 QPointF profileDerivative(const ProfileSegment &, double t);   // d/dt of profilePoint
 double segmentLength(const ProfileSegment &);
 void flipSegment(ProfileSegment &);                           // reverse its direction
+// areaSI includes outer loop minus holes; result is full extrusion length in SI.
+std::optional<double> extrudeExtentLength(const FluidDesign &, const Feature &,
+    const Evaluator &, double areaSI, QString *error);
 std::optional<Solid> sketchSolid(const FluidDesign &,const Feature &,const Evaluator &,QStringList *errors);
 }

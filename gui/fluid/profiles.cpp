@@ -4,6 +4,7 @@
 #include "sketchsolver.h"
 #include "vecmath.h"
 #include "units.h"
+#include "tankvolume.h"
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
@@ -398,6 +399,74 @@ static std::optional<QPair<QPointF,QPointF>> axisInSketch(const FluidDesign &d,c
     const QPointF direction2(dot(along,basis.eu),dot(along,basis.ev));
     return QPair<QPointF,QPointF>(origin2,direction2);
 }
+std::optional<double> extrudeExtentLength(const FluidDesign &d, const Feature &f,
+    const Evaluator &e, double areaSI, QString *error)
+{
+    if (error)
+        error->clear();
+    auto fail = [&](const QString &why) -> std::optional<double> {
+        if (error)
+            *error = why;
+        return {};
+    };
+    const QString mode = f.dims.value("extent", "distance");
+    // Distance also serves legacy open wall profiles, which have no enclosed area.
+    if (mode == "distance") {
+        if (!f.profileOpen && (!(areaSI > 0) || !std::isfinite(areaSI)))
+            return fail("extrude distance extent needs positive finite net area");
+        const auto distance = e.length(f.distance, nullptr);
+        if (!distance || !std::isfinite(*distance) || !(*distance > 0))
+            return fail("extrude distance must be positive and finite");
+        return distance;
+    }
+    if (mode != "volume" && mode != "fill")
+        return fail("unknown extrude extent mode: " + mode);
+    if (f.profileOpen || !(areaSI > 0) || !std::isfinite(areaSI))
+        return fail("extrude " + mode + " extent needs a closed profile with positive finite net area");
+    const auto value = e.value(f.dims.value("extent_value"), nullptr);
+    if (!value || !std::isfinite(*value))
+        return fail("invalid extrude " + mode + " extent expression");
+    const double scale = toSI(Quantity::Length, effectiveUnits(d.units).length, 1);
+    double volume = 0;
+    if (mode == "volume") {
+        volume = *value * scale * scale * scale;
+    } else {
+        if (!(*value > 0 && *value < 1))
+            return fail("extrude liquid fill fraction must be strictly between 0 and 1");
+        const Feature *tank = nullptr;
+        for (const auto &feature : d.features) {
+            if (feature.suppressed || feature.role != Role::Wall || feature.kind != FeatureKind::DomedTank)
+                continue;
+            if (tank)
+                return fail("extrude fill extent needs exactly one active DomedTank wall");
+            tank = &feature;
+        }
+        if (!tank)
+            return fail("extrude fill extent needs exactly one active DomedTank wall");
+        auto real = [&](const QString &text) { return e.value(text, nullptr).value_or(NAN); };
+        const Vec3 origin{real(tank->origin.x) * scale, real(tank->origin.y) * scale, real(tank->origin.z) * scale};
+        const Vec3 rotation{real(tank->rotationAxis.x), real(tank->rotationAxis.y), real(tank->rotationAxis.z)};
+        const double magnitude = std::hypot(rotation.x, rotation.y, rotation.z);
+        const double degrees = real(tank->rotationDegrees);
+        if (!(magnitude > 0) || !std::isfinite(magnitude) || !std::isfinite(degrees))
+            return fail(tank->name + ": invalid DomedTank placement for fill extent");
+        const Vec3 k{rotation.x / magnitude, rotation.y / magnitude, rotation.z / magnitude};
+        const Vec3 z{0, 0, 1};
+        const double angle = degrees * (std::acos(-1.0) / 180);
+        const Vec3 axis = z * std::cos(angle) + cross(k, z) * std::sin(angle)
+            + k * (dot(k, z) * (1 - std::cos(angle)));
+        const auto moments = domedTankMoments(real(tank->dims.value("radius")) * scale,
+            real(tank->dims.value("length")) * scale, real(tank->dims.value("low_aspect")),
+            real(tank->dims.value("high_aspect")), origin, axis);
+        if (!moments)
+            return fail(tank->name + ": invalid DomedTank dimensions or placement for fill extent");
+        volume = (1 - *value) * moments->volume;
+    }
+    const double length = volume / areaSI;
+    if (!(volume > 0) || !std::isfinite(volume) || !(length > 0) || !std::isfinite(length))
+        return fail("extrude " + mode + " extent must give positive finite volume and length");
+    return length;
+}
 std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Evaluator &e,QStringList *errors){
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)errors->append(f.name+": "+why);return {};};
     const Sketch *original=nullptr;for(const auto &s:d.sketches)if(s.id==f.sketch)original=&s;if(!original)return fail("missing sketch");Sketch sketch=*original;
@@ -444,7 +513,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
         for(auto p:segments){int count=curved?qMax(1,boundedSamples(std::sqrt(2.0)*segmentLength(p)*unitLength/(*h))):1;
             for(int i=0;i<count;++i){loop.points.append(position(profilePoint(p,double(i)/count)));loop.curveKind.append(0);}}loop.sampled=curved;return loop;};
     if(f.role==Role::PinnedEdge){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,embed));addPlane(normal,boundary);return solid;}
-    if(f.kind==FeatureKind::Extrude){auto distance=e.length(f.distance,nullptr);if(!distance||*distance<=0)return fail("extrude distance must be positive");double bottom=f.symmetric?-*distance/2:0,top=bottom+*distance;
+    if(f.kind==FeatureKind::Extrude){double a=0;if(!open)for(auto l:loops)a+=area(l);QString extentError;auto distance=extrudeExtentLength(d,f,e,a*unitLength*unitLength,&extentError);if(!distance)return fail(extentError);double bottom=f.symmetric?-*distance/2:0,top=bottom+*distance;
         for(int cap=0;cap<(open?0:2);++cap){QVector<Loop> boundary;for(auto l:loops){auto loop=sampledLoop(l,[&](QPointF p){return embed(p)+normal*(cap?top:bottom);});if(!cap)std::reverse(loop.points.begin(),loop.points.end());boundary.append(loop);}addPlane(normal*(cap?1:-1),boundary);}
         for(auto l:loops)for(auto p:l){if(p.kind==EntityKind::Line){auto a=embed(p.a),b=embed(p.b);addPlane(unit(cross(b-a,normal)),{{{a+normal*bottom,b+normal*bottom,b+normal*top,a+normal*top},QVector<int>(4,0)}});}
             else if (p.kind == EntityKind::Spline) {
@@ -469,7 +538,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
                 const int cols=qMax(1,boundedSamples(std::sqrt(2.0)*p.radius*std::fabs(profileSweep(p))*unitLength/(*h))),rows=qMax(1,boundedSamples(std::sqrt(2.0)*(*distance)/(*h)));
                 face.patch=[=](double u,double v){return embed(profilePoint(p,u))+normal*(bottom+(top-bottom)*v);};face.patchCols=cols;face.patchRows=rows;face.patchWidth=p.radius*std::fabs(profileSweep(p))*unitLength;face.patchHeight=*distance;
                 Loop boundary;for(int i=0;i<cols;++i)boundary.points.append(face.patch(double(i)/cols,0));for(int j=0;j<rows;++j)boundary.points.append(face.patch(1,double(j)/rows));for(int i=cols;i>0;--i)boundary.points.append(face.patch(double(i)/cols,1));for(int j=rows;j>0;--j)boundary.points.append(face.patch(0,double(j)/rows));boundary.curveKind=QVector<int>(boundary.points.size(),0);boundary.sampled=true;face.loops={boundary};solid.faces.append(face);}}
-        double a=0;if(!open)for(auto l:loops)a+=area(l);solid.volume=a*unitLength*unitLength*(*distance);return solid;
+        solid.volume=a*unitLength*unitLength*(*distance);return solid;
     }
     QPointF axisOrigin,axisDirection;
     if(f.axisEntity<0&&!f.axisRef.isEmpty()){
