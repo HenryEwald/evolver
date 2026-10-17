@@ -7,6 +7,23 @@
 #include <cmath>
 
 namespace Fluid {
+// The full extrusion length in SI of a volume or fill extent: the net profile
+// area comes from the same feature extruded by one length unit.
+static std::optional<double> extrudeExtentLengthOf(const FluidDesign &design, const Feature &feature, const Evaluator &evaluator)
+{
+    Feature unitExtrusion = feature;
+    unitExtrusion.dims.remove("extent");
+    unitExtrusion.dims.remove("extent_value");
+    unitExtrusion.distance = "1";
+    unitExtrusion.symmetric = false;
+    QStringList errors;
+    const auto solid = sketchSolid(design, unitExtrusion, evaluator, &errors);
+    const double unit = toSI(Quantity::Length, effectiveUnits(design.units).length, 1);
+    if (!solid || !(unit > 0))
+        return std::nullopt;
+    return extrudeExtentLength(design, feature, evaluator, solid->volume / unit, nullptr);
+}
+
 double draggedHandleValue(const CommandHandle &handle, double displacement)
 {
     if (!std::isfinite(displacement) || handle.factor <= 0)
@@ -79,7 +96,17 @@ QVector<CommandHandle> commandHandles(CommandKind kind, const FluidDesign &desig
             centre = centre + point;
         centre = centre * (1.0 / points.size());
         if (kind == CommandKind::Extrude) {
-            linear("distance", "Distance", centre, basis->n, evaluator.length(feature->distance, nullptr).value_or(0), feature->symmetric ? 0.5 : 1);
+            if (feature->dims.value("extent", "distance") == "distance") {
+                linear("distance", "Distance", centre, basis->n, evaluator.length(feature->distance, nullptr).value_or(0), feature->symmetric ? 0.5 : 1);
+                return handles;
+            }
+            // Volume and fill extents (D-207): the handle shows the computed length
+            // but cannot be dragged; CommandSession::beginHandle refuses it too.
+            if (const auto length = extrudeExtentLengthOf(design, *feature, evaluator)) {
+                linear("distance", "Change the extent value in the dialog", centre, basis->n, *length, feature->symmetric ? 0.5 : 1);
+                if (!handles.isEmpty() && handles.last().key == "distance")
+                    handles.last().minimum = handles.last().maximum = *length;
+            }
             return handles;
         }
         Vec3 axisPoint, axisDirection;

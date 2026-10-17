@@ -49,6 +49,33 @@ QString CommandSession::iconName() const
     return commandIconName(commandKind);
 }
 
+namespace {
+// The Extrude extent modes, as designcommandmodel.cpp lists them (D-207).
+const QStringList extentChoices = {"Distance", "Volume", "Liquid fill fraction"};
+const QStringList extentValueLabels = {"Distance", "Gas volume", "Liquid fill fraction"};
+const QStringList extentKeys = {"distance", "volume", "fill"};
+int savedExtent(const Feature *e)
+{
+    return e ? qMax(0, extentKeys.indexOf(e->dims.value("extent", "distance"))) : 0;
+}
+QString extentDefault(const Feature *e, int mode)
+{
+    if (e && mode == savedExtent(e))
+        return mode == 0 ? e->distance : e->dims.value("extent_value");
+    if (mode == 0)
+        return e ? e->distance : "1";
+    return mode == 1 ? "1" : "0.5";
+}
+}
+
+static int extentMode(const QVector<CommandField> &rows)
+{
+    for (const auto &row : rows)
+        if (row.key == "extent")
+            return qMax(0, extentChoices.indexOf(row.value));
+    return -1;
+}
+
 QVector<CommandField> CommandSession::fields() const
 {
     auto rows = commandFields(commandKind, opened, commandContext);
@@ -57,6 +84,25 @@ QVector<CommandField> CommandSession::fields() const
             row.value = typed.value(row.key);
         if (row.type == CommandField::Selection && cleared.contains(row.key))
             row.value.clear();
+    }
+    // Each extent mode keeps its own typed value in the shared value row, so
+    // switching modes and back loses nothing. Away from Gas only Distance is
+    // offered; a non-default mode still selected stays visible and refuses.
+    const int mode = extentMode(rows);
+    if (mode < 0)
+        return rows;
+    QString role;
+    for (const auto &row : rows)
+        if (row.key == "role")
+            role = row.value;
+    for (auto &row : rows) {
+        if (row.key == "extent" && role != "Gas")
+            row.choices = mode == 0 ? QStringList{extentChoices[0]} : QStringList{extentChoices[0], extentChoices[mode]};
+        if (row.key == "distance") {
+            row.label = extentValueLabels[mode];
+            const QString key = "distance|" + extentKeys[mode];
+            row.value = typed.contains(key) ? typed.value(key) : extentDefault(opened.feature(commandContext.edited), mode);
+        }
     }
     return rows;
 }
@@ -72,6 +118,13 @@ QString CommandSession::value(const QString &key) const
 
 void CommandSession::setValue(const QString &key, const QString &value)
 {
+    if (key == "distance") {
+        const int mode = extentMode(fields());
+        if (mode >= 0) {
+            typed["distance|" + extentKeys[mode]] = value;
+            return;
+        }
+    }
     typed[key] = value;
     if (commandKind == CommandKind::Revolve && key == "axis_source") {
         commandContext.axisRef.clear();
@@ -106,6 +159,9 @@ bool CommandSession::beginGizmo()
 bool CommandSession::beginHandle(const QString &key)
 {
     handleStart.reset();
+    // A volume or fill extent is not dragged; there is no inverse from a length.
+    if (key == "distance" && extentMode(fields()) > 0)
+        return false;
     const auto after = proposed(nullptr);
     if (!after)
         return false;

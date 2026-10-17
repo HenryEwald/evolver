@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "fluid/commandsession.h"
 #include "fluid/profiles.h"
 #include "fluid/tankvolume.h"
 #include "fluid/units.h"
@@ -192,4 +193,107 @@ UNIT_SUITE(fluidZeroExtent)
     u.near(extent(invalid, 0, &error).value_or(NAN), 3, 0, "legacy open-profile distance does not require area");
     invalid.features[0].profileOpen = false;
     u.check(!extent(invalid, 0, &error), "closed distance profile rejects invalid area");
+
+    // Task 11: the Extrude dialog's Extent choice through the production session.
+    auto doc = extentFixture();
+    doc.features.append(extentTank());
+    const auto docBytes = doc.serialize();
+    CommandContext edit;
+    edit.edited = doc.features[0].id;
+    CommandSession s(CommandKind::Extrude, doc, edit);
+    auto row = [&](const QString &key) {
+        for (const auto &f : s.fields())
+            if (f.key == key)
+                return f;
+        return CommandField{};
+    };
+    QStringList order;
+    for (const auto &f : s.fields())
+        order << f.key;
+    u.check(order.indexOf("extent") > order.indexOf("fluid") && order.indexOf("extent") + 1 == order.indexOf("distance")
+            && row("extent").type == CommandField::Choice
+            && row("extent").choices == QStringList{"Distance", "Volume", "Liquid fill fraction"},
+            "closed Gas Extrude offers Extent after role/fluid and before the value row: " + order.join(","));
+    u.check(row("extent").value == "Distance" && row("distance").label == "Distance" && row("distance").value == "3",
+            "a document without extent opens as Distance 3");
+    const auto unchanged = s.proposed(&error);
+    u.check(unchanged && unchanged->serialize() == docBytes, "OK on an unchanged old document keeps every byte: " + error);
+    s.setValue("extent", "Volume");
+    u.check(row("distance").label == "Gas volume" && row("distance").value == "1", "Volume relabels the value row");
+    s.setValue("distance", "8");
+    s.setValue("extent", "Liquid fill fraction");
+    u.check(row("distance").label == "Liquid fill fraction" && row("distance").value == "0.5", "Liquid fill fraction relabels the value row");
+    s.setValue("distance", "0.8");
+    s.setValue("extent", "Volume");
+    u.check(row("distance").value == "8", "Volume keeps its typed value across mode changes");
+    s.setValue("extent", "Distance");
+    u.check(row("distance").value == "3", "Distance keeps the saved distance");
+    s.setValue("extent", "Volume");
+    auto proposal = s.proposed(&error);
+    u.check(proposal && proposal->features[0].dims.value("extent") == "volume" && proposal->features[0].dims.value("extent_value") == "8"
+            && proposal->features[0].distance == "3", "Volume saves extent keys and leaves Feature::distance: " + error);
+    if (proposal) {
+        Evaluator e(*proposal);
+        QStringList problems;
+        const auto solid = sketchSolid(*proposal, proposal->features[0], e, &problems);
+        const auto handles = commandHandles(CommandKind::Extrude, *proposal, edit);
+        const bool found = handles.size() == 1 && handles[0].key == "distance";
+        u.check(found && solid, "volume extent keeps one distance handle");
+        if (found && solid) {
+            u.near(handles[0].value, solid->faces[1].surface.point.z - solid->faces[0].surface.point.z, 1e-12, "handle height equals geometry");
+            u.near(handles[0].value, extent(*proposal, 2, &error).value_or(NAN), 1e-12, "handle height equals extrudeExtentLength");
+            u.check(handles[0].minimum == handles[0].value && handles[0].maximum == handles[0].value
+                    && handles[0].label == "Change the extent value in the dialog", "volume handle cannot move and says why");
+        }
+    }
+    u.check(!s.beginHandle("distance"), "no inverse volume drag from the handle");
+    s.setValue("extent", "Liquid fill fraction");
+    proposal = s.proposed(&error);
+    u.check(proposal && proposal->features[0].dims.value("extent") == "fill" && proposal->features[0].dims.value("extent_value") == "0.8",
+            "fill saves its fraction: " + error);
+    if (proposal) {
+        const auto handles = commandHandles(CommandKind::Extrude, *proposal, edit);
+        u.near(handles.value(0).value, 0.2 * vTank / 2, 1e-12, "fill handle height equals (1-fill) tank volume over area");
+    }
+    for (const auto &value : QStringList{"0", "1", "-0.2", "bad", ""}) {
+        s.setValue("distance", value);
+        u.check(!s.proposed(&error) && !error.isEmpty(), "invalid fill endpoint refused: [" + value + "] " + error);
+    }
+    s.setValue("extent", "Volume");
+    for (const auto &value : QStringList{"0", "-1", "bad"}) {
+        s.setValue("distance", value);
+        u.check(!s.proposed(&error), "invalid gas volume refused: " + value);
+    }
+    s.setValue("distance", "8");
+    s.setValue("role", "Liquid");
+    u.check(row("extent").choices == QStringList{"Distance", "Volume"} && !s.proposed(&error) && error.contains("Gas role"),
+            "away from Gas a selected Volume stays visible and refuses: " + error);
+    s.setValue("extent", "Distance");
+    u.check(row("extent").choices == QStringList{"Distance"} && s.proposed(&error), "away from Gas only Distance is offered");
+    s.setValue("role", "Gas");
+    u.check(s.before().serialize() == docBytes, "no preview changes before()");
+
+    // Return to Distance from a saved volume removes both keys and restores the distance.
+    auto saved = doc;
+    saved.features[0].dims = {{"extent", "volume"}, {"extent_value", "8"}};
+    CommandSession back(CommandKind::Extrude, saved, edit);
+    u.check(back.value("extent") == "Volume" && back.value("distance") == "8", "a saved volume opens as Volume 8");
+    back.setValue("extent", "Distance");
+    proposal = back.proposed(&error);
+    u.check(proposal && !proposal->features[0].dims.contains("extent") && !proposal->features[0].dims.contains("extent_value")
+            && proposal->features[0].distance == "3", "Distance removes extent keys and restores the saved distance");
+    QMap<QString, QString> direct = back.values();
+    direct.remove("distance");
+    direct["extent"] = "Distance";
+    proposal = applyCommand(saved, CommandKind::Extrude, direct, edit, &error);
+    u.check(proposal && proposal->features[0].distance == "3" && !proposal->features[0].dims.contains("extent"),
+            "applyCommand with only Extent uses that mode's value");
+    auto open = doc;
+    open.features[0].profileOpen = true;
+    open.features[0].role = Role::Wall;
+    CommandSession openSession(CommandKind::Extrude, open, edit);
+    bool hasExtent = false;
+    for (const auto &f : openSession.fields())
+        hasExtent |= f.key == "extent";
+    u.check(!hasExtent && openSession.value("distance") == "3", "an open profile keeps the Distance row only");
 }

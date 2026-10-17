@@ -155,6 +155,26 @@ void appendCommon(QVector<Field> &out, CommandKind kind, const FluidDesign &d, c
         out.append(field("fluid", "Fluid", fluid, Field::Choice, fluidNames(d)));
     }
 }
+// Extrude extent modes (D-207), in the order of the Extent choice. Saved as
+// dims extent/extent_value only when not Distance. CommandSession keeps the same
+// labels and defaults.
+const QStringList extentKeys = {"distance", "volume", "fill"};
+QStringList extentChoices() { return {"Distance", "Volume", "Liquid fill fraction"}; }
+QStringList extentValueLabels() { return {"Distance", "Gas volume", "Liquid fill fraction"}; }
+int extentIndex(const Feature *e)
+{
+    return e ? qMax(0, extentKeys.indexOf(e->dims.value("extent", "distance"))) : 0;
+}
+// The value row's text for a mode: the record's own value for its saved mode,
+// the saved distance for Distance, otherwise a starting value.
+QString extentDefault(const Feature *e, int mode)
+{
+    if (e && mode == extentIndex(e))
+        return mode == 0 ? e->distance : e->dims.value("extent_value");
+    if (mode == 0)
+        return e ? e->distance : "1";
+    return mode == 1 ? "1" : "0.5";
+}
 void appendOrigin(QVector<Field> &out, const Feature *e)
 {
     out.append(field("origin_x", "Origin X", e ? e->origin.x : "0"));
@@ -185,7 +205,11 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         out.append(field("profile", open ? "Open profile" : "Profile", QString::number(profile), Field::Selection));
         appendCommon(out, kind, d, e);
         if (kind == CommandKind::Extrude) {
-            out.append(field("distance", "Distance", e ? e->distance : "1"));
+            // D-207: a closed profile chooses its extent; the value row keeps the "distance" key.
+            const int saved = extentIndex(e);
+            if (!open)
+                out.append(field("extent", "Extent", extentChoices()[saved], Field::Choice, extentChoices()));
+            out.append(field("distance", extentValueLabels()[saved], extentDefault(e, saved)));
             out.append(field("symmetric", "Symmetric", e && e->symmetric ? "true" : "false", Field::Check));
         } else {
             out.append(field("angle", "Angle (degrees)", e ? e->revolveDegrees : "360"));
@@ -412,13 +436,41 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
     const Evaluator evaluator(d);
     double value = 0;
     if (kind == CommandKind::Extrude) {
-        if (!checkExpression(evaluator, "Distance", v.get("distance"), true, &reason, &value)) {
-            return refuse(why, reason);
+        const int mode = v.map.contains("extent") ? extentChoices().indexOf(v.get("extent")) : 0;
+        if (mode < 0) {
+            return refuse(why, "Unknown extent " + v.get("extent"));
         }
-        if (value == 0) {
-            return refuse(why, "Distance must not be zero");
+        if (mode == 0) {
+            if (!checkExpression(evaluator, "Distance", v.get("distance"), true, &reason, &value)) {
+                return refuse(why, reason);
+            }
+            if (value == 0) {
+                return refuse(why, "Distance must not be zero");
+            }
+            f.distance = v.get("distance");
+            f.dims.remove("extent");
+            f.dims.remove("extent_value");
+        } else {
+            // Volume and fill never go into Feature::distance; no silent conversion to Distance.
+            const QString label = extentValueLabels()[mode];
+            if (f.profileOpen) {
+                return refuse(why, label + " needs a closed profile; choose Distance");
+            }
+            if (f.role != Role::Gas) {
+                return refuse(why, extentChoices()[mode] + " extent needs the Gas role; set Role to Gas or choose Distance");
+            }
+            if (!checkExpression(evaluator, label, v.get("distance"), false, &reason, &value)) {
+                return refuse(why, reason);
+            }
+            if (mode == 1 && !(value > 0 && std::isfinite(value))) {
+                return refuse(why, "Gas volume must be positive and finite");
+            }
+            if (mode == 2 && !(value > 0 && value < 1)) {
+                return refuse(why, "Liquid fill fraction must be strictly between 0 and 1");
+            }
+            f.dims["extent"] = extentKeys[mode];
+            f.dims["extent_value"] = v.get("distance");
         }
-        f.distance = v.get("distance");
         f.symmetric = v.get("symmetric") == "true";
     } else {
         if (!checkExpression(evaluator, "Angle", v.get("angle"), false, &reason, &value)) {
@@ -453,7 +505,14 @@ std::optional<FluidDesign> applyCommand(const FluidDesign &before, CommandKind k
     if (kind == CommandKind::Measure) {
         return refuse(why, "Measure does not change the design");
     }
-    const Values v = merged(commandFields(kind, before, c), values);
+    auto given = values;
+    // A caller that changes only the Extent gets that mode's value, not the saved mode's.
+    if (kind == CommandKind::Extrude && given.contains("extent") && !given.contains("distance")) {
+        const int mode = extentChoices().indexOf(given.value("extent").trimmed());
+        if (mode >= 0)
+            given["distance"] = extentDefault(editedFeature(before, c), mode);
+    }
+    const Values v = merged(commandFields(kind, before, c), given);
     switch (kind) {
     case CommandKind::Extrude:
     case CommandKind::Revolve: return applySweep(before, kind, v, c, why);

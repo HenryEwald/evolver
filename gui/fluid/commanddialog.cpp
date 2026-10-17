@@ -1,6 +1,7 @@
 #include "commanddialog.h"
 #include "commandwiring.h"
 #include "evaluator.h"
+#include "units.h"
 #include "../shell.h"
 #include "../theme.h"
 #include "../viewcube.h"
@@ -117,6 +118,8 @@ void CommandDialog::buildRows()
         if (field.type == Fluid::CommandField::Selection && field.value.isEmpty() && firstEmpty.isEmpty())
             firstEmpty = field.key;
     }
+    // "Liquid fill fraction" is too long a label beside a 160-wide field at 280.
+    rows->setRowWrapPolicy(findChild<QComboBox *>("commandField_extent") ? QFormLayout::WrapLongRows : QFormLayout::DontWrapRows);
     if (!selectionBoxes.contains(selecting))
         selecting = firstEmpty;
     highlightSelection();
@@ -131,12 +134,19 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         box->setObjectName(name);
         box->addItems(field.choices);
         box->setCurrentIndex(field.choices.indexOf(field.value));
+        if (field.key == "extent")
+            box->setMinimumSize(160, 28);
         connect(box, &QComboBox::activated, this, [this, box, field](int) {
             state.setValue(field.key, box->currentText());
-            if (field.key == "axis_source") {
-                QMetaObject::invokeMethod(this, [this] {
+            // The Extent relabels the value row, and Role limits the Extent choices.
+            const bool extent = field.key == "extent" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
+            if (field.key == "axis_source" || extent) {
+                const QString key = field.key;
+                QMetaObject::invokeMethod(this, [this, key] {
                     buildRows();
                     refresh();
+                    if (auto again = findChild<QWidget *>("commandField_" + key))
+                        again->setFocus();
                 }, Qt::QueuedConnection);
                 return;
             }
@@ -168,6 +178,19 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
     error->hide();
     column->addWidget(input);
     column->addWidget(error);
+    if (field.key == "distance" && findChild<QComboBox *>("commandField_extent")) {
+        // D-207: the length a volume or fill extent gives, read from the proposal.
+        input->setMinimumWidth(160);
+        auto derived = new QLabel(cell);
+        derived->setObjectName("commandExtentDistance");
+        derived->setWordWrap(true);
+        derived->setMinimumHeight(20);
+        QPalette muted = derived->palette();
+        muted.setColor(QPalette::WindowText, Theme::tokens(Theme::current()).mutedText);
+        derived->setPalette(muted);
+        derived->hide();
+        column->addWidget(derived);
+    }
     const bool expression = isExpression(field);
     auto validate = [this, input, error, expression] {
         QString why;
@@ -289,6 +312,22 @@ void CommandDialog::refresh()
         shell->endDesignPreview();
     shell->viewport->commandHandles = after ? Fluid::commandHandles(state.kind(), *after, state.context()) : QVector<Fluid::CommandHandle>();
     shell->viewport->update();
+    if (auto derived = findChild<QLabel *>("commandExtentDistance")) {
+        // The handle of a volume or fill extent carries extrudeExtentLength's SI length.
+        const QString mode = state.value("extent");
+        QStringList lines;
+        for (const auto &handle : shell->viewport->commandHandles) {
+            if (handle.key != "distance" || mode == "Distance" || !after)
+                continue;
+            const auto units = Fluid::effectiveUnits(after->units);
+            const QString unit = after->units.system == "dimensionless" ? QString("L") : units.length;
+            lines << "Computed distance: " + QString::number(Fluid::fromSI(Fluid::Quantity::Length, units.length, handle.value), 'g', 10) + " " + unit;
+        }
+        if (mode == "Liquid fill fraction")
+            lines << "Liquid fraction; gas volume = (1-fill) x tank volume";
+        derived->setText(lines.join('\n'));
+        derived->setVisible(mode != "Distance" && !lines.isEmpty());
+    }
     reason->setText(measure ? QString() : why);
     reason->setVisible(!measure && !why.isEmpty());
     ok->setEnabled(measure || after.has_value());
