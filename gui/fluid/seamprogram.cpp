@@ -267,9 +267,9 @@ std::optional<SeamAudit> parseSeamAudit(const QString &line)
     };
     auto integer = [&](int i) {
         bool good = false;
-        const double v = f[i].toDouble(&good);
-        ok = ok && good && std::isfinite(v);
-        return int(std::lround(v));
+        const int v = f[i].toInt(&good);
+        ok = ok && good && (i == 11 || v >= 0) && (i != 9 || v <= 1);
+        return v;
     };
     SeamAudit a;
     a.seed = f[1].trimmed();
@@ -290,7 +290,12 @@ std::optional<SeamAudit> parseSeamAudit(const QString &line)
     a.collapsed = integer(16);
     a.facets = integer(17);
     a.area = real(18);
-    if (!ok)
+    bool safeSeed = !a.seed.isEmpty() && a.seed.size() <= 256;
+    for (const auto c : a.seed)
+        safeSeed = safeSeed && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') || c == ' ' || c == '_' || c == '-' || c == '.');
+    if (!ok || !safeSeed || a.edgeRatio < 0 || a.areaRatio < 0 || a.volumeError < 0 ||
+        a.change < 0 || a.width < 0 || a.area < 0)
         return std::nullopt;
     return a;
 }

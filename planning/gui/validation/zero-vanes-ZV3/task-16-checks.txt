@@ -1,0 +1,12 @@
+Task16: seam row collector, strict audit parser, valid post-push ranges/CSV.
+BASE 3e24cea02ee149a378b3cbee7130717d384fae5b; branch zero-vanes; Windows native.
+GUI Qt6.8.3/GCC13.1 build evolver-gui + evolver-gui-unit --parallel8: exit0.
+Native TDM-GCC10.3 build --parallel2: exit0; CLI smoke exit0, energy6 ->4.90465376266204.
+Units: fluidSeamRows372/372, fluidSweepParser93/93, fluidSeamProgram16/16, sweepPlot95/95; exit0 each.
+Real-window affected routes (off desktop, hardware OpenGL):
+fluid-sweep49/49, fluid-results206/206, fluid-vanes119/119; exit0, 0 FAIL.
+fluid-vanes scale children1.5/2 PASS; no new visual approval claimed by Task16.
+No numerical schedule/tolerance changes. No src/bridge/protocol edits.
+Self-review only; independent review pending. Lifecycle integration deferred to Task18/21 as planned.
+Raw evidence: build-zero-vanes/task-16-{build,native,smoke,affected}*, task-16-<suite>.log.
+Diff whitespace check: PASS.

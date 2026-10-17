@@ -188,4 +188,79 @@ QVector<SweepRow> parseSweep(const QString &transcript)
     }
     return rows;
 }
+void SeamRowCollector::missing()
+{
+    if (pending >= 0) {
+        collected[pending].state = "missing audit";
+        pending = -1;
+    }
+}
+void SeamRowCollector::line(const QString &raw)
+{
+    const auto text = raw.trimmed();
+    if (ended) return;
+    if (text == "SWEEP_BEGIN_" + context.runId) {
+        if (started) { missing(); messages.append("duplicate begin marker"); }
+        started = true;
+        return;
+    }
+    if (!started) return;
+    if (text == "SWEEP_END_" + context.runId) {
+        missing(); ended = true; return;
+    }
+    if (text.startsWith("SWEEP_BEGIN_") || text.startsWith("SWEEP_END_")) {
+        missing(); messages.append("foreign run marker"); ended = true; return;
+    }
+    if (text.startsWith("FLUID_SWEEP")) {
+        missing();
+        const auto parsed = parseSweep(text);
+        if (parsed.size() != 1) { messages.append("malformed sweep row"); return; }
+        auto row = parsed[0];
+        row.seam = true; row.seed = context.seed; row.runId = context.runId;
+        row.expectedEuler = context.expectedEuler; row.meshTarget = context.meshTarget;
+        row.postPush = context.postPushStarts.contains(row.start);
+        row.state = "pending audit";
+        collected.append(row); pending = collected.size() - 1;
+        return;
+    }
+    if (!text.startsWith("FLUID_SEAM_AUDIT")) return;
+    if (pending < 0) { messages.append("orphan or duplicate audit"); return; }
+    auto &row = collected[pending];
+    const auto audit = parseSeamAudit(text);
+    if (!audit || audit->seed != context.seed) {
+        row.state = audit ? "seed mismatch" : "malformed audit";
+        messages.append(row.state); pending = -1; return;
+    }
+    row.audit = audit;
+    const auto tankCentroid = context.tankVolume > 0 ? context.tankMoment * (1 / context.tankVolume) : Vec3{};
+    row.state = audit->euler != context.expectedEuler ? "topology" :
+        seamRowState(*audit, context.meshTarget, row.bond, context.acceleration, tankCentroid,
+                     row.gasCentroid, row.liquidCentroid, row.vGas);
+    if (row.state == "valid" && audit->facets < 3000) row.state = "mesh";
+    if (row.state == "valid" && !(row.vGas > 0 && row.vGas < context.tankVolume)) row.state = "volume";
+    if (row.state == "valid" && row.crossings) row.state = "constraint";
+    if (row.state == "valid" && row.bond != context.bond) row.state = "Bond mismatch";
+    pending = -1;
+}
+void SeamRowCollector::append(const QString &chunk)
+{
+    if (ended) return;
+    // Bound storage even when a producer never emits a newline. Discard the
+    // entire overlong line so a trailing audit cannot certify a partial row.
+    for (const auto c : chunk) {
+        if (c == '\n') {
+            if (!discarding) line(buffer);
+            buffer.clear(); discarding = false;
+            if (ended) break;
+        } else if (!discarding) {
+            if (buffer.size() >= 65536) {
+                buffer.clear(); discarding = true; missing(); messages.append("output line exceeded 64KiB");
+            } else buffer += c;
+        }
+    }
+}
+void SeamRowCollector::finish()
+{
+    missing(); buffer.clear(); discarding = false; ended = true;
+}
 }

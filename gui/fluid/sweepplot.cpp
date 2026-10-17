@@ -29,11 +29,20 @@ void SweepPlot::paintEvent(QPaintEvent *)
     auto point=[&](double x,double y){return QPointF(area.left()+area.width()*(x-xmin)/(xmax-xmin),area.bottom()-area.height()*(y-ymin)/(ymax-ymin));};
     p.setPen(palette().mid().color());p.drawRect(area);
     if(!model.bands.isEmpty()) {
-        QPainterPath band;band.moveTo(point(model.bands[0].value,model.bands[0].low));
-        for(const auto &b:model.bands)band.lineTo(point(b.value,b.low));
-        for(auto it=model.bands.crbegin();it!=model.bands.crend();++it)band.lineTo(point(it->value,it->high));
-        band.closeSubpath();auto color=palette().highlight().color();color.setAlpha(45);p.fillPath(band,color);
-        for(const auto &b:model.bands){p.setPen(color.darker());p.drawLine(point(b.value,b.low),point(b.value,b.high));}
+        auto color=palette().highlight().color();color.setAlpha(45);
+        for (int begin=0;begin<model.bands.size();) {
+            int end=begin+1;
+            while (end<model.bands.size() && model.bands[end].bond==model.bands[begin].bond &&
+                   model.bands[end].segment==model.bands[begin].segment) ++end;
+            QPainterPath band;band.moveTo(point(model.bands[begin].value,model.bands[begin].low));
+            for(int i=begin;i<end;++i)band.lineTo(point(model.bands[i].value,model.bands[i].low));
+            for(int i=end-1;i>=begin;--i)band.lineTo(point(model.bands[i].value,model.bands[i].high));
+            band.closeSubpath();p.fillPath(band,color);
+            for(int i=begin;i<end;++i){const auto &b=model.bands[i];p.setPen(color.darker());
+                if(b.low==b.high)p.drawEllipse(point(b.value,b.low),3,3);
+                else p.drawLine(point(b.value,b.low),point(b.value,b.high));}
+            begin=end;
+        }
     }
     QVector<QColor> colors;
     for(int i=0;i<model.series.size();++i) {

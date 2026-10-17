@@ -267,7 +267,7 @@ target_sources(evolver-gui PRIVATE fluid/seamseed.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/seamseed.cpp)
 
 target_sources(evolver-gui PRIVATE fluid/seamprogram.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/seamprogram.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/seamprogram.cpp tests/test_seamrows.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_zerovanegen.cpp)
 
