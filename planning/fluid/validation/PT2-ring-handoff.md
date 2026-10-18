@@ -1,5 +1,16 @@
 # P11 ring restart: zero-thickness vanes, sector locks, seam seed (handoff)
 
+**Implementation status, 2026-10-18:** Tasks 1-21 of the zero-vane plan are
+implemented on branch `zero-vanes` and Task 22 (ZV4) evidence is in
+[ZV4.txt](ZV4.txt). The generated W2/W4 seeds replay the hand reference
+(ZV1) and the production seed sweep passes the frozen W2 checks at fill 0.80,
+Bo 0.3 (ZV3). The Phase B reference-file rename stays **deferred**: the
+`fe/vanetank*.fe` names are read by the constraint-surfaces and
+tank-reference routes and the Collicott notes, so it needs its own migration
+with every consumer updated and those gates rerun. The unresolved Phase A
+fills, the vertical pushes and the mesh study remain open physics work; this
+branch did not run them.
+
 **Implementation continuation, 2026-10-16:** the user selected the vane-plane
 Obstacle / Zero (vane) workflow plus the Gas seed map. D-207-D-209 record the
 workflow, disposable-engine seed sweeps, separate audit and typed Program/display

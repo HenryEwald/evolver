@@ -1,7 +1,10 @@
 # Zero-thickness vanes implementation plan
 
 Prepared 2026-10-16 for native Surface Evolver, Qt 6.8.3 / GCC 13.1.0.
-**Status: implementation not started.** Phase A is accepted (D-205/D-206);
+**Status (2026-10-18): Tasks 1-22 implemented on branch `zero-vanes`;
+final user acceptance and independent review pending.** Evidence:
+[ZV1](validation/ZV1.txt), [ZV2](validation/ZV2.txt), [ZV3](validation/ZV3.txt),
+[ZV4](validation/ZV4.txt). Phase A is accepted (D-205/D-206);
 the workflow is selected (D-207). This plan replaces Phase C's older ring-only
 instructions in [the ring handoff](validation/PT2-ring-handoff.md).
 Use [zero-vanes-prompts.md](zero-vanes-prompts.md) for execution and review.

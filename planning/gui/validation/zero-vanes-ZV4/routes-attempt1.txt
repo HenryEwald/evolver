@@ -1,0 +1,134 @@
+﻿bridge PASS 48/48 3s exit=0
+state PASS 36/36 4s exit=0
+geometry PASS 28/28 4s exit=0
+viewport PASS 59/59 5s exit=0
+actions PASS 70/70 4s exit=0
+selection PASS 84/84 9s exit=0
+evolution PASS 97/97 12s exit=0
+mesh PASS 101/101 13s exit=0
+model PASS 100/100 14s exit=0
+analysis PASS 40/40 6s exit=0
+display PASS 74/74 12s exit=0
+source PASS 27/27 3s exit=0
+files PASS 84/84 4s exit=0
+checkpoints PASS 113/113 13s exit=0
+authoring PASS 99/99 4s exit=0
+expressions PASS 72/72 9s exit=0
+constraints PASS 74/74 10s exit=0
+quantities PASS 62/62 9s exit=0
+models PASS 86/86 10s exit=0
+periodic PASS 79/79 15s exit=0
+simplex PASS 51/51 8s exit=0
+programs PASS 42/42 7s exit=0
+control PASS 57/57 12s exit=0
+procedures PASS 63/63 13s exit=0
+roundtrip PASS 72/72 22s exit=0
+integration PASS 52/52 19s exit=0
+acceptance FAIL 47/48 11s exit=1 exit 1
+    FAIL every coverage row the corpus and catalogs show as source-only is still outstanding in coverage.csv (no implemented row keeps source-only text): roundtrip.opaque (implemented_21ac4)
+model-text PASS 63/63 5s exit=0
+binding PASS 25/25 4s exit=0
+lexical FAIL 54/55 6s exit=1 exit 1
+    FAIL corpus: 28 of 28 sample datafiles import as valid text (V14: 18 of 25); fe/mound.fe, an open body on the plane z = 0, now imports with an open_body warning; still not valid: 
+aliases FAIL 53/54 4s exit=1 exit 1
+    FAIL corpus: 28 of 28 sample datafiles import as valid text (21c: 24; fe/knotty.fe's `boundary 1 parameter 1` now imports), 128 alias spellings recorded, no source-only region of the three alias rows (corpus-aliases.csv)
+macros FAIL 48/49 10s exit=1 exit 1
+    FAIL corpus: 28/28 sample datafiles import; 25 macros in 10 files (V14: 23 #define lines in 8 files) and 26 read sections, with no source-only region of data.macros or data.startup_program; each file with macros loads expanded in the CLI with the same counts and energy (10/10) (corpus-macros.csv)
+internals PASS 18/18 6s exit=0
+special PASS 19/19 11s exit=0
+strings PASS 17/17 22s exit=0
+references PASS 21/21 16s exit=0
+integrands PASS 32/32 10s exit=0
+element-values PASS 27/27 19s exit=0
+element-flags PASS 19/19 7s exit=0
+attributes PASS 20/20 9s exit=0
+tolerances PASS 17/17 7s exit=0
+evolution-settings PASS 16/16 32s exit=0
+quantity-methods PASS 20/20 31s exit=0
+torus-display PASS 52/52 7s exit=0
+view-transforms PASS 27/27 4s exit=0
+metric-view PASS 39/39 4s exit=0
+selectors PASS 31/31 8s exit=0
+element-ops PASS 29/29 9s exit=0
+variables PASS 15/15 3s exit=0
+arrays PASS 27/27 3s exit=0
+targets PASS 21/21 14s exit=0
+definitions PASS 27/27 3s exit=0
+output PASS 35/35 9s exit=0
+file-commands PASS 41/41 7s exit=0
+startup PASS 169/169 18s exit=0
+session PASS 77/77 22s exit=0
+session-files PASS 70/70 18s exit=0
+runtime-commands PASS 24/24 6s exit=0
+geometry-calls PASS 29/29 7s exit=0
+transform-definitions PASS 24/24 7s exit=0
+workflow PASS 63/63 4s exit=0
+shell PASS 25/25 3s exit=0
+external-io PASS 50/50 5s exit=0
+display-entry PASS 91/91 10s exit=0
+display-text PASS 82/82 11s exit=0
+display-backend PASS 67/67 10s exit=0
+camera-commands PASS 180/180 20s exit=0
+jiggle PASS 135/135 20s exit=0
+gravity PASS 272/272 24s exit=0
+optimization PASS 230/230 24s exit=0
+topology-settings PASS 275/275 28s exit=0
+topology-toggles PASS 770/770 67s exit=0
+torus-duplicate PASS 137/137 18s exit=0
+merge-rebody PASS 185/185 24s exit=0
+delete-dissolve PASS 156/156 19s exit=0
+model-order PASS 329/329 27s exit=0
+runtime-attributes PASS 231/231 27s exit=0
+element-creation PASS 219/219 21s exit=0
+element-orientation PASS 306/306 29s exit=0
+quantity-tools PASS 161/161 16s exit=0
+element-reports PASS 187/187 24s exit=0
+energy-force PASS 167/167 17s exit=0
+info-queries PASS 291/291 25s exit=0
+geometry-queries PASS 330/330 25s exit=0
+curvature-settings PASS 403/403 61s exit=0
+second-order PASS 344/344 40s exit=0
+flow-models PASS 269/269 37s exit=0
+numeric-settings PASS 218/218 27s exit=0
+output-settings PASS 197/197 35s exit=0
+debugger PASS 93/93 12s exit=0
+memory-diagnostics PASS 109/109 16s exit=0
+platform-toggles PASS 144/144 18s exit=0
+optional-builds PASS 58/58 7s exit=0
+usability PASS 68/68 30s exit=0
+presentation PASS 937/937 9s exit=0
+fluid-core PASS 102/102 173s exit=0
+navigation PASS 142/142 29s exit=0
+design-workspace PASS 127/127 8s exit=0
+visual-styles PASS 115/115 24s exit=0
+fluid-physics PASS 170/170 319s exit=0
+section PASS 48/48 10s exit=0
+fluid-multiphase PASS 71/71 261s exit=0
+chrome PASS 195/195 19s exit=0
+sketch PASS 459/459 158s exit=0
+model-tree PASS 61/61 10s exit=0
+fluid-results PASS 206/206 84s exit=0
+fluid-templates PASS 294/294 1066s exit=0
+design-layout FAIL 159/163 48s exit=1 exit 1
+    FAIL Esc after the ribbon click hides the planes and the chooser
+    FAIL offset field has focus after typing
+    FAIL Esc from the offset field hides the planes and the chooser
+    FAIL Design layout at QT_SCALE_FACTOR 2
+design-start PASS 10/10 3s exit=0
+design-datafile PASS 70/70 8s exit=0
+sketch-tools FAIL 178/179 58s exit=1 exit 1
+    FAIL sketch tools at QT_SCALE_FACTOR 1.5
+design-commands PASS 305/305 84s exit=0
+design-interaction PASS 110/110 12s exit=0
+fluid-walls PASS 159/159 478s exit=0
+design-save-follow FAIL 28/29 7s exit=1 exit 1
+    FAIL a design without problems saves without a review
+tank-reference PASS 31/31 77s exit=0
+constraint-surfaces FAIL 52/54 179s exit=1 exit 1
+    FAIL documented preparation evolves with tank visible
+    FAIL preview does not change evolution energy versus plain CLI at1e-12
+fluid-sweep PASS 49/49 39s exit=0
+live-geometry PASS 24/24 9s exit=0
+fluid-vanes FAIL 259/260 1898s exit=1 exit 1
+    FAIL fluid vanes at QT_SCALE_FACTOR 2
+TOTAL 120 routes, 9 FAIL, 5326s, parallel 4, evidence build-zero-vanes/full (not committed)

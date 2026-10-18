@@ -1,5 +1,26 @@
 # Integrated GUI implementation status
 
+Zero-thickness vanes implemented (2026-10-18, D-207-D-210): Tasks 1-22 of
+the [zero-vane plan](../fluid/2026-10-16-zero-thickness-vanes-plan.md) are on
+branch `zero-vanes` (not merged or pushed). Obstacle / Zero (vane), the
+derived window constraints, fill-fraction extrusion, the Gas seed map,
+presets and saved variants, and disposable-engine seed sweeps with audited
+centroid ranges all work through production controls. The full inventory passes
+120/120 routes, units 141 suites / 6199 checks, protocol CTest 2/2, the mock
+harness and 56 real-engine groups, coverage 203/203 and 80/80, and CLI smoke.
+The ZV1 CLI/engine replay passes 28/28. The production W2 sweep at fill 0.80,
+Bo 0.3 meets the frozen reference (E 5.42016704, liquid z -0.02833).
+Fixes outside the plan are recorded in D-210: a bound on live-frame cost in
+`src/bridge.c`, typed `u N`/`V N`/`g <expr>`, and repaired corpus/save routes.
+Open items: final user acceptance and the ZV3 capture approval; independent
+review of all tasks (self-reviewed only); a 147 ms partial-Stop gap at DPR 3
+(150% display with QT_SCALE_FACTOR 2), recorded as a known limit by user
+decision; the unresolved Phase A fills, vertical pushes and mesh study; the
+deferred reference-file rename. The package is built locally
+(`build-package-zero-vanes`) and is not published. The installer self-test
+was not run because it would replace the registration of the installed copy.
+Evidence: [ZV4](../fluid/validation/ZV4.txt).
+
 Zero-thickness vane implementation plan prepared (2026-10-16, D-207-D-209):
 the selected workflow is vane-plane sketch > Obstacle / Zero (vane), with a
 Gas seed map, presets and saved variants. The

@@ -1,0 +1,79 @@
+ZV4 final receipt (Task 22): coverage, regressions, numerics and package
+Prepared 2026-10-18 on branch zero-vanes (not merged or pushed). Implementation baseline 082632cf.
+Platform: Windows 11, NVIDIA GeForce RTX 4080 SUPER hardware OpenGL; GUI Qt 6.8.3 / MinGW GCC 13.1.0
+(build-21-gui); engine and CLI TDM-GCC 10.3 (build-native); Inno Setup 6.7.3; Python 3.14.4 (py); Node 24.14.1.
+
+Commits after the ZV3 checkpoint
+  6e2f9feb Task 21  ZV3 gate (see ZV3.txt)
+  dc274d41 D-210    bridge: live-frame gap grows to 4x the last frame's send-and-drain cost
+  173761c5 D-210    importer: u N, V N and g <expression> typed as Runtime blocks
+  6e81934a D-210    routes: corpus counts from the fe/ listing, clean-save case, serial focus routes
+  (Task 22)         coverage rows, this receipt, STATUS, handoff and plan status
+
+Coverage (planning/gui/validation/V14-coverage.py --tally
+build-21-gui/r7-final-focus-post63c/acceptance/source-only-tally.csv): PASS, operational 203/203,
+authoring 80/80. Rows design.workspace, design.study, design.roles, fluid.study_solve and
+fluid.results now cite ZV1/ZV2/ZV3 evidence. No new action rows. Generated reports unchanged.
+
+Units: ctest --test-dir build-21-gui -R gui-unit PASS (141 suites, 6199 checks, 0 failed).
+Protocol: build-protocol (TDM-GCC) CTest 2/2; test_protocol.py mock harness 22 tests OK;
+test_real_engine.py 56 PASS 0 FAIL (before and after the bridge change). Native CLI smoke PASS.
+
+Full regression inventory (regressions.ps1, Parallel 4, Retry 0, off-desktop real hardware):
+  attempt 1 (HEAD 6e2f9feb): 120 routes, 111 PASS, 9 FAIL; zero-vanes-ZV4/routes-attempt1.txt
+    fluid-vanes        scale-2 child, actual DPR 3 at display scale 1.5: partial-Stop gap > 100 ms
+    acceptance         fe/vanetank-zero-thickness.fe kept ten u 3 / V 3 / g steps blocks source-only
+    lexical, aliases,  fixed count of 25 sample datafiles; fe/ holds 28 since 2026-10-14/15
+    macros
+    design-layout,     keyboard focus under parallel load; PASS alone (163/163, 179/179)
+    sketch-tools
+    design-save-follow clean case used a design that correctly warns (open-boundary centroid)
+    constraint-surfaces gomesh with the constraint preview exceeded the 90 s settle (CLI 27 s)
+  A fresh baseline 082632cf GUI build reproduced the design-save-follow and constraint-surfaces
+  failures; the corpus routes fail on files added before the baseline; the two focus routes passed
+  when rerun alone. Fixes: D-210 commits above.
+  attempt 2 (HEAD 6e81934a): 120 routes, 0 FAIL, 3725 s; zero-vanes-ZV4/routes.txt.
+    fluid-vanes 260/260; this run saw display scale 1, so factors 1/1.5/2 gave DPR 1/1.5/2
+    (partial-Stop gaps 43/44/33 ms, full schedule 34 ms). The display setting was not changed
+    by this session.
+
+Numerical replay (Task 9, ZV-cli.cjs, frozen tolerances): RESULT PASS 0 FAIL of 28 on the shipped
+engine 29fffbe6 and CLI d3bf83c3 (zero-vanes-ZV4/numerical.txt); the run before the bridge change
+(numerical-pre-D210.txt) has identical numbers.
+  case               E generated      reference (rel)       liquid z (abs)      V target / residual        facets chi conv
+  W2 Bo0 f.80 pre    5.58048677363    5.58068 (3.46e-5)     -0.00209827 (9.8e-5) 1.17286125734 / -1.26e-10  4768  2  1
+  W2 Bo.3 f.80 post  5.41979313754    5.42001 (4.00e-5)     -0.02966752 (7.7e-4) 1.17286125734 / -7.47e-11  4262  2  1
+  W4 Bo0 f.20 base   15.5927782992    15.5895651197 (2.1e-4) -0.59284632 (5.6e-4) 4.69144502936 / 2.67e-15  3914  0  1
+  Engine vs fresh CLI: relative energy 0 for every row (1e-12 allowed).
+Production seed sweep (ZV3, GUI private engine, W2 fill 0.80 Bo 0.3 post-push): E 5.42016704,
+z -0.02832622832, 4406 facets, exact replay in an independent typed engine and a fresh CLI.
+
+Package (packaging/windows/stage.ps1 -GuiBuild build-21-gui -EngineBuild build-native
+-Out build-package-zero-vanes; run through powershell -File because PowerShell 5.1 turns the
+windeployqt dxcompiler warning on stderr into a terminating error under *> redirection):
+  installer SurfaceEvolver-2.30c-win64-setup.exe 23992790 bytes
+    sha256 4b769e976dc2424de4aef49c2bdcae616318c4e145c98611cd0dd703078682e4
+  evolver-gui.exe    7a268947ddcdab6f4fe471cebfc2f2278c74d1b97af2292d8177c9c2039235f4
+  evolver-engine.exe 29fffbe62b35617cf373a7c4996b8b41854c6e7db0adc7257d82ab6fd27f17b4
+  evolver.exe        d3bf83c3de7bbae20b6cc3e5ce936c965c06c9a3543c000d49c84fb62a71d969
+  staged 188 files, 71403918 bytes; MANIFEST.sha256 verified 188/188, no unlisted files; staged
+  executables equal the build outputs. build.txt records commit 6e81934a with "working tree
+  modified: yes": the uncommitted files were coverage.csv and Task 22 records, none of them shipped.
+  NOT RUN: packaging/windows/selftest.ps1 (installs and uninstalls under the product's uninstall
+  registry key, which would replace the registration of the user's installed copy); clean-machine
+  install. Not published; no release claim.
+
+Known limits and open work
+  - DPR 3 (display 150% with QT_SCALE_FACTOR 2, 4800x2880 window, larger than the 3840x2160 host
+    display): partial-Stop event-loop gap 101-147 ms, one window composition (wall >> thread CPU).
+    Recorded as a known limit by user decision 2026-10-17; the 100 ms bound is unchanged.
+  - Phase A unresolved fills, vertical pushes and mesh study: not run on this branch.
+  - Phase B reference-file rename: deferred (consumers: constraint-surfaces and tank-reference
+    routes, reference/collicott-guide ch19 and gates-and-gaps).
+  - W4 high-fill generic Solve is integration-only and numerically invalid (Task 20).
+  - Deferred minors: Properties horizontal scroll at 330 px dock; translucent blend framebuffer
+    alpha; frozen extent handle ' - drag' suffix; zerovanegen seed-fan error prefix; vaneConstraints
+    plane dedupe (18 vs 12 equivalent constraints).
+States: numerical PASS; regressions PASS (attempt 2); ZV3 capture approval PENDING user;
+independent review PENDING (all tasks self-reviewed); package BUILT locally, installer self-test
+NOT RUN, not published; final user acceptance PENDING.
