@@ -1457,20 +1457,27 @@ const QStringList &ProgramDocument::reportVerbs()
 
 const QList<ProgramDocument::RuntimeCommand> &ProgramDocument::runtimeCommands()
 {
-    // src/command.yac: SINGLE_LETTER_ [rexpr] (g, U, r), RECALC_, TOGGLENAME_
+    // src/command.yac: SINGLE_LETTER_ [rexpr] (g, U, r, u, V), RECALC_, TOGGLENAME_
     // [toggle] (a bare toggle is ON_), HESSIAN_SEEK_ and REORDER_STORAGE_.
     // Effects measured on the CLI with fe/cube.fe and fe/twointor.fe
     // (planning/gui/validation/21ac1-runtime/engine-rules.txt).
     static const QList<RuntimeCommand> list={
-        {"g","One iteration (g)","none","single.htm#g",
-         "g runs one iteration of the current solver and prints its area, energy and scale line. Run iterations "
-         "(g 5) is the registry operation with a count."},
+        {"g","Iterate (g [count])","repeat","single.htm#g",
+         "g runs one iteration of the current solver and prints its area, energy and scale line. With a count "
+         "expression (g steps) it runs that many iterations. Run iterations (g 5) is the registry operation with "
+         "a literal count."},
         {"U","Flip conjugate gradient (U)","repeat","single.htm#U",
          "U flips conjugate gradient: on if it was off, off if it was on, and prints 'Conjugate gradient now ON. "
          "(was off)'. With a repeat count it flips that many times (U 2 leaves the mode as it was)."},
         {"r","Refine N times (r N)","count","single.htm#r",
          "r N refines the whole mesh N times, printing the element counts and memory after each refinement "
          "(r 2 takes cube.fe from 14 to 194 vertices). Refine whole mesh (r) is the registry operation for one."},
+        {"u","Equiangulate N times (u N)","count","single.htm#u",
+         "u N equiangulates the whole mesh N times and prints 'Edges switched in equiangulation: n' after each "
+         "pass. Equiangulate (u) is the registry operation for one."},
+        {"V","Vertex average N times (V N)","count","single.htm#V",
+         "V N averages vertices N times and prints 'Vertex averaging done.' after each pass. Vertex averaging (V) "
+         "is the registry operation for one."},
         {"recalc","Recalculate (recalc)","none","commands.htm#recalc",
          "recalc recomputes every energy, quantity and constraint value for the current coordinates and prints "
          "nothing; use it after changing a variable that the engine does not track."},

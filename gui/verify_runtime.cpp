@@ -1,7 +1,8 @@
 // 21ac1: runtime command forms (roundtrip.opaque, runtime family).  Checks that
 // the 40 runtime-command occurrences of the 21ac source-only audit (g, U,
 // r N, recalc, quiet on/off, bare autodisplay, bare conj_grad, bare
-// hessian_seek, reorder_storage, clipped) import as typed Runtime blocks in
+// hessian_seek, reorder_storage, clipped), and the later u N, V N and
+// g <expression> forms, import as typed Runtime blocks in
 // their sample programs, keep the programs' bytes and execution order, are
 // built with Program dock widgets that show the spelling, arguments, measured
 // effect and local manual section, and that handwritten and generated text
@@ -174,6 +175,11 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
         "autodisplay off\n"
         "r 2\n"
         "printf \"21ac1 vertices %d\\n\", vertex_count\n"
+        "u 2\n"
+        "V 2\n"
+        "steps_21ac1 := 2\n"
+        "g steps_21ac1\n"
+        "printf \"21ac1 smoothed %.15g\\n\", total_energy\n"
         "quiet on\n"
         "g 2\n"
         "quiet off\n"
@@ -203,10 +209,11 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
         opaque+=s.kind==Statement::Kind::Opaque;
     });
     log<<"handwritten runtime blocks: "<<verbs.join(" | ")<<'\n';
-    const QStringList expectedVerbs={"g","recalc","U","g","U","U 2","conj_grad","autodisplay","r 2","quiet on",
-                                     "quiet off","recalc","hessian_seek","reorder_storage","recalc","clipped"};
+    const QStringList expectedVerbs={"g","recalc","U","g","U","U 2","conj_grad","autodisplay","r 2","u 2","V 2",
+                                     "g steps_21ac1","quiet on","quiet off","recalc","hessian_seek","reorder_storage",
+                                     "recalc","clipped"};
     check(imported.valid && opaque==0 && verbs==expectedVerbs && imported.emission.source==handwritten,
-          "the fixture imports with no source-only block; its 16 runtime forms are typed in execution order "
+          "the fixture imports with no source-only block; its 19 runtime forms are typed in execution order "
           "(three inside a command) and the text keeps its bytes");
     bool registry=false;
     for(const auto &s: imported.program.statements)
@@ -262,7 +269,7 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
     auto *panel=shell.programPanel;
     check(panel && panel->blockKind->findData("runtime")>=0 && panel->runtimeVerb &&
           panel->runtimeVerb->count()==ProgramDocument::runtimeCommands().size(),
-          "the Program dock offers a runtime command kind with all ten forms");
+          "the Program dock offers a runtime command kind with all twelve forms");
     if(panel) {
         auto click=[&](QPushButton *b) { QTest::mouseClick(b,Qt::LeftButton); QTest::qWait(30); };
         click(panel->newProgram);
@@ -277,7 +284,8 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
         for(const auto &c: ProgramDocument::runtimeCommands()) {
             panel->blockKind->setCurrentIndex(panel->blockKind->findData("runtime"));
             panel->runtimeVerb->setCurrentIndex(panel->runtimeVerb->findData(c.verb));
-            panel->condition->setText(c.argument=="count"?"1":c.argument=="repeat"?"2":QString());
+            // g's runtime form is the expression count; a literal g N is the registry's Run iterations.
+            panel->condition->setText(c.argument=="count"?"1":c.verb=="g"?"1+1":c.argument=="repeat"?"2":QString());
             if(c.argument=="state") panel->runtimeState->setCurrentIndex(panel->runtimeState->findData("off"));
             QTest::qWait(20);
             QString why;
@@ -305,9 +313,11 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
         });
         QStringList allVerbs;
         for(const auto &c: ProgramDocument::runtimeCommands()) allVerbs<<c.verb;
-        check(built==QStringList({"g","U 2","r 1","recalc","quiet off","autodisplay","conj_grad","hessian_seek",
-                                  "reorder_storage","clipped"}) && visualImport.valid && visualVerbs==allVerbs,
-              "widget gestures emit g, U 2, r 1, recalc, quiet off and the bare forms, which import back typed");
+        check(built==QStringList({"g 1+1","U 2","r 1","u 1","V 1","recalc","quiet off","autodisplay","conj_grad",
+                                  "hessian_seek","reorder_storage","clipped"}) && visualImport.valid &&
+                  visualVerbs==allVerbs,
+              "widget gestures emit g 1+1, U 2, r 1, u 1, V 1, recalc, quiet off and the bare forms, which import "
+              "back typed");
         const auto first=panel->editor.program().statements.isEmpty()?AuthorId():
                          panel->editor.program().statements.first().authorId;
         click(panel->undo); click(panel->redo);
@@ -371,10 +381,10 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
         return true;
     };
     double largest=0;
-    const bool shape=engineHand.size()==13 && engineHand.contains("21ac1 cg 1") && engineHand.contains("21ac1 done") &&
+    const bool shape=engineHand.size()==14 && engineHand.contains("21ac1 cg 1") && engineHand.contains("21ac1 done") &&
                      engineHand.contains("21ac1 vertices 194") && engineHand.contains("21ac1 autodisplay 1") &&
                      engineHand.contains("WARNING 1254") && !engineHand.join(' ').contains("ERROR");
-    check(shape,"the handwritten program prints its 12 report lines and only the measured WARNING 1254 "
+    check(shape,"the handwritten program prints its 13 report lines and only the measured WARNING 1254 "
                 "(clipped on a non-torus model)");
     check(agree(engineHand,activeGen,&largest) && agree(engineHand,cliHand,&largest) &&
           agree(engineHand,cliGen,&largest),

@@ -23,3 +23,9 @@ clipped           Same as clipped_cells; (clipped) reads 1, raw_cells resets it 
 Typed elsewhere (the importer prefers the action registry): g N (evolve.go), bare r
 (mesh.refine letter form), conj_grad on|off, autodisplay on|off, hessian_seek N.
 Not typed: recalc N and reorder_storage N (the grammar takes no argument).
+
+Added 2026-10-18 (D-210), measured with build-native/bin/evolver.exe -p1 on fe/cube.fe after r:
+u 3               Three equiangulation passes: "Edges switched in equiangulation: 0" three times.
+V 2               Two averaging passes: "Vertex averaging done." twice.
+g steps           With steps := 3, three iterations (SINGLE_LETTER_ rexpr). A literal g N stays
+                  the registry's evolve.go; bare u and V stay mesh.equiangulate and mesh.average.

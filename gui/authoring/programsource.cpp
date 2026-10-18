@@ -809,6 +809,8 @@ struct Parser {
                 const int at=p;
                 const auto &argument=command->argument;
                 if(argument=="count" && ends(p+1)) throw Unsupported{"roundtrip.opaque",spelled+" without a count"};
+                if(command->verb=="g" && !ends(p+1) && tok(p+1).kind==ProgramToken::Number && ends(p+2))
+                    throw Unsupported{"roundtrip.opaque","g with a literal count"};
                 if((argument=="none" || argument=="state") && !ends(p+1) &&
                    !(argument=="state" && (is(p+1,"on") || is(p+1,"off")) && ends(p+2)))
                     throw Unsupported{"roundtrip.opaque",spelled+" with an argument"};
