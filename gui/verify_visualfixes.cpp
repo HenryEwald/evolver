@@ -383,5 +383,34 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     auto walls=shell.findChild<QComboBox *>("fluidResultsWall");
     check(next&&next->isVisible()&&next->text().startsWith("Apply this design"),"VF-14 unapplied template explains Apply");
     check(walls&&!walls->isVisible(),"VF-14 empty wall combo hidden");
+    log << "BLOCK VF-15\n";
+    check(shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe",&why),"VF-15 open sessile template: "+why);
+    for(const auto &feature:shell.design.features)if(feature.name=="Drop")shell.designSelection=feature.id;
+    check(!shell.designSelection.isEmpty(),"VF-15 Drop selected");shell.renderDesign();
+    const int setupHistory=shell.historyRecords.size(),setupUndo=shell.designUndo.index();
+    for(const QSize &size:sizes) {
+        resizeTo(size);shell.showDesignPanel("Fluid setup");QTest::qWait(200);
+        shell.showDesignPanel("Fluid setup");QTest::qWait(200);
+        shell.resizeDocks({shell.designFluidDock},{330},Qt::Horizontal);QTest::qWait(200);
+        auto scroll=qobject_cast<QScrollArea *>(shell.designFluidDock->widget());
+        const QString tag=QString("VF-15 Fluid setup %1x%2").arg(size.width()).arg(size.height());
+        noFormOverflow(scroll,tag);
+        for(const QString &name:{QString("designAddCustomFluid"),QString("designRemoveFluid")}) {
+            auto button=shell.findChild<QPushButton *>(name);
+            const int x=button?button->mapTo(scroll->viewport(),QPoint()).x():-1;
+            check(button&&button->isVisible()&&x>=0&&x+button->width()<=scroll->viewport()->width(),tag+" "+name+" inside viewport x range");
+        }
+        if(size==QSize(1280,800)) {
+            auto hint=shell.findChild<QLabel *>("designUnitsHint");
+            check(hint&&hint->wordWrap()&&hint->height()>=2*hint->fontMetrics().lineSpacing(),"VF-15 unit hint wraps to at least two lines");
+        }
+        if(size==QSize(1280,800)) {
+            if(auto materials=shell.findChild<QTableWidget *>("designFluids"))
+                scroll->verticalScrollBar()->setValue(materials->mapTo(scroll->widget(),QPoint()).y()-180);
+        } else if(size==QSize(1600,960))scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+        QTest::qWait(150);
+        capture(QString("VF15-fluid-%1x%2").arg(size.width()).arg(size.height()));
+    }
+    check(shell.historyRecords.size()==setupHistory&&shell.designUndo.index()==setupUndo,"VF-15 presentation sends no command or Undo");
     return passed ? 0 : 1;
 }

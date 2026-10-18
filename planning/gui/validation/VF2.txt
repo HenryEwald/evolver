@@ -1,0 +1,70 @@
+VF2: visual audit fixes, Tasks 12-15
+Date: 2026-10-18
+Branch: visual-audit-fixes
+Toolchain: Qt6.8.3 / MinGW-w64 GCC13.1.0, build-21-gui.
+Engine: existing build-native/bin/evolver-engine.exe, TDM-GCC10.3.
+
+Commits:
+9401a3ce Task12 fit Design Properties to dock width
+10eb5bcc Task13 derived constraints without nested scrolling
+3dc7e128 Task14 units and next steps in Results
+Task15: this receipt's commit; split Fluid setup into responsive sections.
+
+Build2/2 passed. All units147 suites,6293 passed,0 failed,exit0.
+QT_SCALE_FACTOR=1; actual DPR 1.5 (visual-fixes INFO):
+visual-fixes PASS 148/148
+design-commands PASS 305/305
+fluid-walls PASS 159/159
+fluid-results PASS 207/207
+Total: 819 passed, 0 failed; 4 routes, all exit 0.
+Evidence: build-visual-fixes/task-15-final-routes/
+QT_SCALE_FACTOR=2; actual DPR 3 (visual-fixes INFO):
+visual-fixes PASS 148/148
+design-commands PASS 305/305
+fluid-walls PASS 159/159
+fluid-results PASS 207/207
+Total: 819 passed, 0 failed; 4 routes, all exit 0.
+Evidence: build-visual-fixes/task-15-factor2/
+Final named matrix: 8 route runs, 1638 passed, 0 failed.
+
+Capture packet: 14/14 full-window files checked present.
+Factor 1: build-visual-fixes/task-15-final-routes/visual-fixes/
+Factor 2: build-visual-fixes/task-15-factor2/visual-fixes/
+Each directory contains:
+VF12-gas-1000x768.png, VF12-gas-1280x800.png
+VF13-vanes.png
+VF14-results-1280x800.png
+VF15-fluid-1000x768.png (Units/top)
+VF15-fluid-1280x800.png (Selected feature/Materials)
+VF15-fluid-1600x960.png (Gravity/Scales)
+
+Earlier phase failures retained, not reclassified as passing:
+Task12 fluid-vanes259/260: frozen W2 physical acceptance failed.
+Task13 fluid-vanes258/260: repeated W2 physical acceptance and nested DPR3
+partial-Stop118ms versus100ms. Isolated DPR3 partial-Stop131ms,150/151.
+W2/W4 independent typed-engine and fresh CLI row/audit/CSV comparisons matched
+exactly, including all19 audit fields; final energies matched to1e-12.
+W2 physical metrics in Task12: E5.420428171, liquid z -0.02770358098,
+edge ratio7.12812249703, area ratio64.2623371967;
+post-push volume residual -5.4123401893590994e-06.
+No numerical source or tolerance changed. Prior STATUS records a user-accepted
+147ms DPR3 partial-Stop limit; these attempts still fail the frozen100ms check.
+Raw first failures: build-visual-fixes/task-12-routes/fluid-vanes/,
+task-13-routes/fluid-vanes/, task-13-factor2-recheck/fluid-vanes/.
+Task14 initial running-tooltip assertion failures retained; diagnosis distinguished
+the exact pending-start and Running lifecycle reasons. Corrected assertion keeps
+the disabled control check; final named routes pass.
+Task15 first nested design-commands factor1.5 History/Suppress failure retained;
+serial recheck PASS 305/305, and final named run PASS 305/305.
+Main route and nested factor 2 checks also passed; first failure remains on disk.
+
+Review: self-review only; no remaining Critical/Important diff findings.
+Materials header text/row-header issue found in first capture was fixed before
+the final matrix. Header text uses the current theme token; controls wrap.
+Independent review pending.
+Known limits: native Windows/hardware OpenGL only; no full-inventory or package
+claim. Full regression inventory, numerics and packaging reserved for Task27.
+The VF2 named routes come from Task15's specific Tests and commands list;
+earlier Task12/13 fluid-vanes failures remain unresolved phase limits above.
+User approval: pending
+User explicitly waived checkpoint pauses; no screenshot approval inferred.

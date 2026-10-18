@@ -8,6 +8,10 @@
 #include "designscene.h"
 #include "vecmath.h"
 #include "units.h"
+#include "fieldlabels.h"
+#include <QHeaderView>
+#include <QPainter>
+#include <QStyleOptionHeader>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
@@ -21,12 +25,38 @@
 #include <QTableWidget>
 #include <QTimer>
 
+namespace {
+class FluidSetupHeader : public QHeaderView {
+public:
+    explicit FluidSetupHeader(QWidget *parent) : QHeaderView(Qt::Horizontal,parent) {}
+    QSize sizeHint() const override {
+        auto size=QHeaderView::sizeHint();
+        size.setHeight(qMax(size.height(),fontMetrics().height()*2+12));
+        return size;
+    }
+protected:
+    void paintSection(QPainter *painter,const QRect &rect,int section) const override {
+        QStyleOptionHeader option;
+        initStyleOption(&option);option.rect=rect;option.section=section;option.text.clear();
+        painter->save();
+        style()->drawControl(QStyle::CE_Header,&option,painter,this);
+        painter->restore();
+        painter->save();
+        painter->setPen(Theme::tokens(Theme::current()).text);
+        painter->setFont(font());
+        painter->drawText(rect.adjusted(4,2,-4,-2),Qt::AlignLeft|Qt::AlignVCenter|Qt::TextWordWrap,
+            model()->headerData(section,Qt::Horizontal,Qt::DisplayRole).toString());
+        painter->restore();
+    }
+};
+}
+
 QDockWidget *Shell::designPanelDock(const QString &title, const QString &objectName)
 {
     auto dock = new QDockWidget(title, this);
     dock->setObjectName(objectName);
     auto scroll = new QScrollArea;
-    scroll->setWidgetResizable(true);
+    Responsive::makeVerticalScroll(scroll);
     dock->setWidget(scroll);
     DockTitle::install(dock);
     addDockWidget(Qt::RightDockWidgetArea, dock);
@@ -90,10 +120,9 @@ void Shell::renderDesignPanels()
         else if (dock == designStudyDock)
         buildStudyForm(form);
         else if (dock == designResultsDock) {
-            Responsive::makeVerticalScroll(scroll);
             form->addRow(buildFluidResults());
-            Responsive::tame(page,scroll->viewport());
         }
+        Responsive::tame(page,scroll->viewport());
         dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
     if(designMeshPreview && designMode) {
@@ -167,6 +196,13 @@ void Shell::renderDesignPanels()
 
 void Shell::buildFluidSetupForm(QFormLayout *form)
 {
+    auto section=[&](const QString &title) {
+        auto row=new QWidget;auto layout=new QVBoxLayout(row);
+        layout->setContentsMargins(0,16,0,0);
+        auto label=new QLabel(title);auto font=label->font();font.setBold(true);label->setFont(font);
+        label->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
+        layout->addWidget(label);form->addRow(row);
+    };
     auto text=[&](QString label,QString key,QString value,std::function<void(Fluid::FluidDesign &,QString)> setter,bool optional=false) {
         auto row=new QWidget;
         auto layout=new QHBoxLayout(row);
@@ -195,6 +231,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         return input;
     };
 
+    section("Units");
     const bool dimensionless=design.units.system=="dimensionless";
     auto system=new QComboBox;
     system->setObjectName("designUnitSystem");
@@ -227,12 +264,14 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     unit("Pressure","pressure",Fluid::Quantity::Pressure,&Fluid::Units::pressure);
     unit("Force","force",Fluid::Quantity::Force,&Fluid::Units::force);
     auto unitHint=new QLabel("Changing the system or display units keeps entered numbers; review material values and dimensions.");
+    unitHint->setObjectName("designUnitsHint");
     unitHint->setWordWrap(true);
     form->addRow(unitHint);
     if(dimensionless)text("Length scale","lengthScale",design.units.lengthScale,[](auto &d,QString v) {
         d.units.lengthScale=v;
     })->setObjectName("designLengthScale");
 
+    section("Fill tank");
     auto tanks=new QComboBox;
     tanks->setObjectName("designFillTank");
     for(const auto &f:design.features)if(f.role==Fluid::Role::Wall&&!f.suppressed&&(f.kind==Fluid::FeatureKind::CylinderTank||f.kind==Fluid::FeatureKind::BoxTank))tanks->addItem(f.name,f.id);
@@ -256,6 +295,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         fillTankFromPanel();
     });
     if(const auto selected=design.feature(designSelection)) {
+        section("Selected feature");
         auto role=new QComboBox;
         role->setObjectName("designFluid_role");
         role->addItems({"Liquid", "Gas", "Wall", "Pinned edge", "Ghost", "Film", "Boundary curve", "Constraint", "Obstacle"});
@@ -288,9 +328,14 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
             });
         }
     }
+    section("Materials");
     auto table=new QTableWidget(int(design.fluids.size()),4);
     table->setObjectName("designFluids");
-    table->setHorizontalHeaderLabels({"Name","Tension ("+Fluid::effectiveUnits(design.units).tension+")","Density ("+Fluid::effectiveUnits(design.units).density+")","Source"});
+    table->setHorizontalHeader(new FluidSetupHeader(table));
+    table->verticalHeader()->hide();
+    table->setHorizontalHeaderLabels({"Name","Tension\n("+Fluid::effectiveUnits(design.units).tension+")","Density\n("+Fluid::effectiveUnits(design.units).density+")","Source"});
+    table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
+    for(int column=1;column<4;++column)table->horizontalHeader()->setSectionResizeMode(column,QHeaderView::ResizeToContents);
     for(int row=0;row<design.fluids.size();++row) {
         const auto &f=design.fluids[row];
         const QStringList values={f.name,f.tension,f.density,f.source};
@@ -299,7 +344,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
             if(col==3)item->setFlags(item->flags()&~Qt::ItemIsEditable);
             table->setItem(row,col,item);
         }}
-    table->setMaximumHeight(120);
+    table->setMaximumHeight(160);
     form->addRow(table);
     connect(table,&QTableWidget::cellChanged,this,[this,table](int row,int col) {
         if(row>=design.fluids.size()||col==3)return;
@@ -321,8 +366,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     auto removeFluid=new QPushButton("Remove fluid");
     removeFluid->setObjectName("designRemoveFluid");
     auto row=new QWidget;
-    auto layout=new QHBoxLayout(row);
-    layout->setContentsMargins(0,0,0,0);
+    auto layout=new FlowLayout(row,6);
     layout->addWidget(library);
     layout->addWidget(add);
     layout->addWidget(custom);
@@ -349,6 +393,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         d.fluids.append({Authoring::newAuthorId(),"Custom",QString::number(Fluid::fromSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(d.units).tension,0.07275),'g',17),QString::number(Fluid::fromSI(Fluid::Quantity::Density,Fluid::effectiveUnits(d.units).density,998.21),'g',17),"User supplied",false});
         applyDesignEdit(d,"Add custom fluid");
     });
+    section("Interfaces and contact angles");
     for(int i=0;i<design.fluids.size();++i)for(int j=i+1;j<design.fluids.size();++j)if(!design.fluids[i].ambient&&!design.fluids[j].ambient) {
         const auto a=design.fluids[i].id,b=design.fluids[j].id;
         QString tension;
@@ -374,6 +419,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         });
         angle->setToolTip("0 = film-separated: no contact line; the wall holds the body by containment");
     }
+    section("Gravity");
     auto gravity=new QCheckBox("Gravity enabled");
     gravity->setObjectName("designGravity");
     gravity->setChecked(design.gravity.enabled);
@@ -390,10 +436,6 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         bond->setObjectName("designBondNumber");
         bond->setPlaceholderText("Optional: use gravity magnitude");
         bond->setToolTip("Signed Bond input; density contrast determines each body's Bond. Empty uses the saved gravity magnitude.");
-        auto hint=new QLabel("Tank accelerating toward +y: choose settling direction -y");
-        hint->setObjectName("designSettlingHint");
-        hint->setWordWrap(true);
-        form->addRow(hint);
     } else text("Gravity (m/s^2)","gravityMagnitude",design.gravity.magnitude,[](auto &d,QString v) {
         d.gravity.magnitude=v;
     });
@@ -409,15 +451,22 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         d.gravity.direction=i==0?Fluid::Vec3Expr{"0","0","-1"}:i==1?Fluid::Vec3Expr{"0","0","1"}:Fluid::Vec3Expr{"0","-1","0"};
         applyDesignEdit(d,"Set gravity direction");
     });
-    text("gx","gx",g.x,[](auto &d,QString v) {
+    text(Fluid::fieldLabel("gx"),"gx",g.x,[](auto &d,QString v) {
         d.gravity.direction.x=v;
     });
-    text("gy","gy",g.y,[](auto &d,QString v) {
+    text(Fluid::fieldLabel("gy"),"gy",g.y,[](auto &d,QString v) {
         d.gravity.direction.y=v;
     });
-    text("gz","gz",g.z,[](auto &d,QString v) {
+    text(Fluid::fieldLabel("gz"),"gz",g.z,[](auto &d,QString v) {
         d.gravity.direction.z=v;
     });
+    if(dimensionless) {
+        auto hint=new QLabel("Tank accelerating toward +y: choose settling direction -y");
+        hint->setObjectName("designSettlingHint");
+        hint->setWordWrap(true);
+        form->addRow(hint);
+    }
+    section("Scales");
     Fluid::Evaluator e(design);
     QString why;
     QStringList diagnostics;
@@ -445,7 +494,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         const bool direct = !design.gravity.bond.isEmpty();
         const double input = numeric(direct ? design.gravity.bond : design.gravity.magnitude);
         QStringList summary;
-        summary << QString("sigma0: 1; L0: %1; Capillary length: not applicable").arg(scale, 0, 'g', 17);
+        summary << QString("sigma0: 1\nL0: %1\nCapillary length: not applicable").arg(scale, 0, 'g', 17);
         for (const auto &fluid : design.fluids) {
             if (fluid.ambient)
                 continue;
@@ -459,24 +508,26 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         const double difference = numeric(liquid->density) - ambient;
         live->setProperty("bond", design.gravity.enabled ? (direct ? input * (difference / reference) : difference * input * scale * scale) : 0);
         live->setWordWrap(true);
+        live->setTextInteractionFlags(Qt::TextSelectableByMouse);
         form->addRow(live);
     } else if(liquid&&design.ambient()) {
         const double sigma=Fluid::toSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(design.units).tension,numeric(liquid->tension));
         const double rho=Fluid::toSI(Fluid::Quantity::Density,Fluid::effectiveUnits(design.units).density,numeric(liquid->density)),ambient=Fluid::toSI(Fluid::Quantity::Density,Fluid::effectiveUnits(design.units).density,numeric(design.ambient()->density)),acceleration=numeric(design.gravity.magnitude);
         const auto scales=Fluid::scales(sigma,rho,ambient,acceleration,design.gravity.enabled,volume);
         QStringList summary;
-        summary<<QString("sigma0: %1 N/m; L0: %2 m; Capillary length: %3 m").arg(scales.sigma0,0,'g',17).arg(scales.L0,0,'g',17).arg(std::sqrt(sigma/(std::fabs(rho-ambient)*acceleration)),0,'g',17);
+        summary<<QString("sigma0: %1 N/m\nL0: %2 m\nCapillary length: %3 m").arg(scales.sigma0,0,'g',17).arg(scales.L0,0,'g',17).arg(std::sqrt(sigma/(std::fabs(rho-ambient)*acceleration)),0,'g',17);
         for(const auto &f:design.fluids)if(!f.ambient) {
             const double dr=Fluid::toSI(Fluid::Quantity::Density,Fluid::effectiveUnits(design.units).density,numeric(f.density))-ambient;
             const double b=Fluid::bond(dr,design.gravity.enabled?acceleration:0,scales.L0,Fluid::toSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(design.units).tension,numeric(f.tension)));
             const double geometric=Fluid::bond(dr,design.gravity.enabled?acceleration:0,std::cbrt(volume),Fluid::toSI(Fluid::Quantity::Tension,Fluid::effectiveUnits(design.units).tension,numeric(f.tension)));
-            summary<<QString("%1 Bond (L0): %2; Geometry Bond (cube root of liquid volume): %3").arg(f.name).arg(b,0,'g',17).arg(geometric,0,'g',17);
+            summary<<QString("%1 Bond (L0): %2\nGeometry Bond (cube root of liquid volume): %3").arg(f.name).arg(b,0,'g',17).arg(geometric,0,'g',17);
             if(volume>0)summary<<Fluid::bondWarnings(geometric);
         }
         auto live=new QLabel(summary.join('\n'));
         live->setObjectName("designScales");
         live->setProperty("bond",Fluid::bond(rho-ambient,scales.g,scales.L0,scales.sigma0));
         live->setWordWrap(true);
+        live->setTextInteractionFlags(Qt::TextSelectableByMouse);
         form->addRow(live);
     }
 
