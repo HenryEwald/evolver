@@ -452,6 +452,8 @@ void Viewport::paintGL()
 
 bool Viewport::fit()
 {
+    if (cameraMode == CameraMode::Local)
+        return fit(QMargins());
     double low[3], high[3];
     if (!activeScene().valid || camera.isEmpty() || !activeScene().bounds(low, high)) return false;
     camera.fit(low, high);
@@ -460,6 +462,33 @@ bool Viewport::fit()
     update();
     if (cameraChanged) cameraChanged();
     return commitCamera();
+}
+
+bool Viewport::fit(const QMargins &insets)
+{
+    if (cameraMode != CameraMode::Local) return false;
+    const QRect available = rect().marginsRemoved(insets);
+    if (available.width() <= 0 || available.height() <= 0) return false;
+    double low[3], high[3];
+    if (!activeScene().valid || camera.isEmpty() || !activeScene().bounds(low, high)) return false;
+    camera.fit(low, high);
+    if (!insets.isNull()) {
+        camera.zoom(qMin(double(available.width()) / qMax(1, width()),
+                         double(available.height()) / qMax(1, height())));
+        double target[3], centre[3], shift[3];
+        camera.viewPointAtPixel(available.x() + available.width() / 2.0,
+                               available.y() + available.height() / 2.0, width(), height(), target);
+        camera.viewPointAtPixel(width() / 2.0, height() / 2.0, width(), height(), centre);
+        for (int i = 0; i < 3; ++i)
+            shift[i] = target[i] - centre[i];
+        camera.apply(Camera::translationMatrix(camera.dimension, shift));
+    }
+    previewing = true;
+    updateSketchScale();
+    update();
+    if (cameraChanged) cameraChanged();
+    commitCamera();
+    return true;
 }
 
 bool Viewport::commitCamera()

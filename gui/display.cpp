@@ -440,7 +440,8 @@ void Shell::renderDisplay()
     if(valid) {
         viewport->published=current;
         viewport->committed=current;
-        if(!viewport->previewing) {
+        // D-211: published engine state must not replace the Design camera.
+        if(viewport->cameraMode==CameraMode::Engine&&!viewport->previewing) {
             const bool changed=viewport->camera.dimension!=current.dimension || viewport->camera.view!=current.view;
             viewport->camera=current;
             if(changed) viewport->update();

@@ -167,6 +167,67 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     check(table && table->rowCount() == 0 && !shell.fluidHistoricalReport, "VF-9 Dismiss removes historical rows");
     shell.startUntitledDesign();
     check(!shell.findChild<QWidget *>("fluidResultsHistorical"), "VF-9 empty design has no historical banner after Dismiss");
+    log << "BLOCK VF-10\n";
+    check(shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe", &why), "VF-10 open sessile template: " + why);
+    shell.viewport->fit();
+    check(shell.saveDesign(out.filePath("VF10-drop.fe"), &why), "VF-10 save drop: " + why);
+    auto probe = [&](const QString &stage) {
+        double low[3] = {}, high[3] = {};
+        const bool bounds = shell.viewport->snapshot().bounds(low, high);
+        log << "INFO VF-10 " << stage << " bounds " << bounds;
+        for (int i = 0; i < 3; ++i)
+            log << ' ' << low[i] << ' ' << high[i];
+        log << "\nINFO VF-10 " << stage << " camera";
+        for (double value : shell.viewport->camera.view)
+            log << ' ' << value;
+        log << "\nINFO VF-10 " << stage << " datafileSceneKey-base64 " << shell.datafileSceneKey.toBase64() << '\n';
+        log.flush();
+    };
+    probe("before");
+    auto framed = [&](const QString &stage, const QMargins &insets = QMargins()) {
+        double low[3], high[3];
+        bool inside = shell.viewport->snapshot().bounds(low, high);
+        QRectF projected;
+        double left = 1e100, top = 1e100, right = -1e100, bottom = -1e100;
+        const QRect available = shell.viewport->rect().marginsRemoved(insets);
+        for (int corner = 0; inside && corner < 8; ++corner) {
+            double point[3];
+            for (int axis = 0; axis < 3; ++axis)
+                point[axis] = (corner & (1 << axis)) ? high[axis] : low[axis];
+            QPointF pixel;
+            inside &= shell.viewport->projectPoint(point, &pixel);
+            left = qMin(left, pixel.x());
+            top = qMin(top, pixel.y());
+            right = qMax(right, pixel.x());
+            bottom = qMax(bottom, pixel.y());
+        }
+        projected = QRectF(QPointF(left, top), QPointF(right, bottom));
+        check(inside && QRectF(available).contains(projected), "VF-10 " + stage + " projected bounds inside available viewport");
+        check(inside && projected.width() >= shell.viewport->width() * 0.1, "VF-10 " + stage + " projected bounds cover at least 10 percent width");
+    };
+    framed("before Apply");
+    const Camera beforeApply = shell.viewport->camera;
+    const int applyHistory = shell.historyRecords.size();
+    capture("VF10-before-apply");
+    shell.previewDesignStudy(true);
+    check(wait([&] { return shell.studyStatus.startsWith("Applied"); }, 60000) && settle(), "VF-10 Apply drop");
+    probe("after");
+    framed("after Apply");
+    check(!shell.viewport->camera.differsFrom(beforeApply, 0), "VF-10 local camera unchanged after Apply (source fix, no fallback)");
+    bool noCameraCommand = true;
+    for (int i = applyHistory; i < shell.historyRecords.size(); ++i)
+        noCameraCommand &= !shell.historyRecords[i].command.contains("view_matrix");
+    check(noCameraCommand, "VF-10 Apply sends no view_matrix command");
+    capture("VF10-after-apply");
+    const QMargins testInsets(200, 80, 40, 120);
+    const int fitHistory = shell.historyRecords.size();
+    check(shell.viewport->fit(testInsets), "VF-10 inset Fit succeeds in Local mode");
+    framed("inset Fit", testInsets);
+    check(shell.historyRecords.size() == fitHistory, "VF-10 inset Fit sends no engine command");
+    shell.viewport->fit();
     mode->setCurrentIndex(0);
+    check(shell.viewport->cameraMode == CameraMode::Engine && shell.viewport->hasSnapshot() && !shell.viewport->camera.differsFrom(shell.viewport->published, 0), "VF-10 Explore shows engine snapshot and camera");
+    const Camera engineView = shell.viewport->camera;
+    check(!shell.viewport->fit(testInsets) && !shell.viewport->camera.differsFrom(engineView, 0), "VF-10 inset Fit refuses Engine mode without changing camera");
     return passed ? 0 : 1;
 }

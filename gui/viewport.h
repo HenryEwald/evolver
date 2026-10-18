@@ -7,6 +7,7 @@
 #include <QOpenGLBuffer>
 #include <QStringList>
 #include <QVector3D>
+#include <QMargins>
 #include <functional>
 #include "camera.h"
 #include "snapshot.h"
@@ -130,6 +131,8 @@ public:
 
     // Frame the whole snapshot, by the engine's own resize() rule.
     bool fit();
+    // Design only: frame within the rectangle left clear by local overlays.
+    bool fit(const QMargins &insets);
     // Commit the local camera to the engine as view_matrix assignments.
     // Returns false when there is nothing to commit or the boundary refused.
     bool commitCamera();
