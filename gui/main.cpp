@@ -134,6 +134,7 @@ int main(int argc, char **argv)
         QStringList verifying;
         QString verifyDesignStartDir;
         QString verifyDesignLayoutDir;
+        QString verifyVisualFixesDir;
         QString verifyDesignDatafileDir;
         QString verifySketchToolsDir;
         QString verifyFluidSweepDir;
@@ -195,6 +196,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-design-interaction") verifyDesignInteractionDir = value;
             else if (option == "--verify-design-save-follow") verifyDesignSaveFollowDir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
+            else if(option=="--verify-visual-fixes") verifyVisualFixesDir=value;
             else if(option=="--verify-design-datafile") verifyDesignDatafileDir=value;
             else if(option=="--verify-chrome") verifyChromeDir=value;
             else if(option=="--verify-model-tree") verifyModelTreeDir=value;
@@ -393,6 +395,9 @@ int main(int argc, char **argv)
         });
         if (!verifyDesignDatafileDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignDatafileDir] {
             app.exit(verifyDesignDatafile(shell, *engine, verifyDesignDatafileDir));
+        });
+        if(!verifyVisualFixesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyVisualFixesDir] {
+            app.exit(verifyVisualFixes(shell,*engine,verifyVisualFixesDir));
         });
         if(!verifyDesignLayoutDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyDesignLayoutDir] {
             app.exit(verifyDesignLayout(shell,*engine,verifyDesignLayoutDir));

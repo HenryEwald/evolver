@@ -48,7 +48,7 @@ if(-not $Routes){
 # Keep historical evidence, but every new failure must now fail the batch.
 $known=@{}
 # Keep the VP1 orbit benchmark isolated, like phase 22's usability measurement.
-$serial='bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles','fluid-core','fluid-physics','fluid-multiphase','sketch','model-tree','fluid-results','fluid-templates','sketch-tools','design-commands','design-interaction','fluid-walls','tank-reference','constraint-surfaces','live-geometry','design-layout','fluid-vanes'
+$serial='bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles','fluid-core','fluid-physics','fluid-multiphase','sketch','model-tree','fluid-results','fluid-templates','sketch-tools','design-commands','design-interaction','fluid-walls','tank-reference','constraint-surfaces','live-geometry','design-layout','fluid-vanes','visual-fixes'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1600x960+-4000+-4000')}
 $engine=(Resolve-Path -LiteralPath $Engine).Path
