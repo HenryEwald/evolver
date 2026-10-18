@@ -8,7 +8,11 @@ Commits after the ZV3 checkpoint
   dc274d41 D-210    bridge: live-frame gap grows to 4x the last frame's send-and-drain cost
   173761c5 D-210    importer: u N, V N and g <expression> typed as Runtime blocks
   6e81934a D-210    routes: corpus counts from the fe/ listing, clean-save case, serial focus routes
-  (Task 22)         coverage rows, this receipt, STATUS, handoff and plan status
+  e053a574 Task 22  coverage rows, this receipt, STATUS, handoff and plan status
+  45c0259f polish   frozen extent handles drop "- drag"; seam seed errors carry "Zero (vane):"
+                    (after the full inventory; design-commands 305/305, design-layout 163/163,
+                    fluid-walls 159/159, sketch-tools 179/179, fluid-templates 294/294,
+                    fluid-vanes 260/260 rerun on it, units 141/6199/0)
 
 Coverage (planning/gui/validation/V14-coverage.py --tally
 build-21-gui/r7-final-focus-post63c/acceptance/source-only-tally.csv): PASS, operational 203/203,
@@ -51,14 +55,15 @@ z -0.02832622832, 4406 facets, exact replay in an independent typed engine and a
 Package (packaging/windows/stage.ps1 -GuiBuild build-21-gui -EngineBuild build-native
 -Out build-package-zero-vanes; run through powershell -File because PowerShell 5.1 turns the
 windeployqt dxcompiler warning on stderr into a terminating error under *> redirection):
-  installer SurfaceEvolver-2.30c-win64-setup.exe 23992790 bytes
-    sha256 4b769e976dc2424de4aef49c2bdcae616318c4e145c98611cd0dd703078682e4
-  evolver-gui.exe    7a268947ddcdab6f4fe471cebfc2f2278c74d1b97af2292d8177c9c2039235f4
+  built from commit 45c0259f, build.txt "working tree modified: no"
+  installer SurfaceEvolver-2.30c-win64-setup.exe 23993244 bytes
+    sha256 86f031a3c1310eb353c6060ee346034eb680e1450862e279096a2138b053f0ee
+  evolver-gui.exe    f9741348ae4d915bb4e7cc172c2d64a6cd75665dbba86bc258aac44e419d99fc
   evolver-engine.exe 29fffbe62b35617cf373a7c4996b8b41854c6e7db0adc7257d82ab6fd27f17b4
   evolver.exe        d3bf83c3de7bbae20b6cc3e5ce936c965c06c9a3543c000d49c84fb62a71d969
   staged 188 files, 71403918 bytes; MANIFEST.sha256 verified 188/188, no unlisted files; staged
-  executables equal the build outputs. build.txt records commit 6e81934a with "working tree
-  modified: yes": the uncommitted files were coverage.csv and Task 22 records, none of them shipped.
+  executables equal the build outputs. (An earlier package from 6e81934a, GUI 7a268947, is
+  superseded.)
   NOT RUN: packaging/windows/selftest.ps1 (installs and uninstalls under the product's uninstall
   registry key, which would replace the registration of the user's installed copy); clean-machine
   install. Not published; no release claim.
@@ -72,8 +77,9 @@ Known limits and open work
     routes, reference/collicott-guide ch19 and gates-and-gaps).
   - W4 high-fill generic Solve is integration-only and numerically invalid (Task 20).
   - Deferred minors: Properties horizontal scroll at 330 px dock; translucent blend framebuffer
-    alpha; frozen extent handle ' - drag' suffix; zerovanegen seed-fan error prefix; vaneConstraints
-    plane dedupe (18 vs 12 equivalent constraints).
+    alpha (renderer-wide, changes pixel evidence of many routes); vaneConstraints plane dedupe
+    (18 vs 12 equivalent constraints; changes the frozen emission hashes). The frozen-handle
+    suffix and the seed-error prefix were fixed in 45c0259f.
 States: numerical PASS; regressions PASS (attempt 2); ZV3 capture approval PENDING user;
 independent review PENDING (all tasks self-reviewed); package BUILT locally, installer self-test
 NOT RUN, not published; final user acceptance PENDING.
