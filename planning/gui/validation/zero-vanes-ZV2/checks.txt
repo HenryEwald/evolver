@@ -58,7 +58,7 @@ PASS Browser lists f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
 PASS Browser click selects f44a4886-fa5f-4785-8ca4-1e0970fbe7aa
 PASS derived window and four sectors: r = 0.15 .. 1; z = -0.6 .. 0.95 (model units)
 PASS derived constraints grouped +x/+y/-x/-y, read only
-PASS complete zero-vane layout: 
+PASS complete zero-vane layout:
 derived planes zv_plane_1: y | zv_plane_2: x
 PASS two seam planes y = 0 and x = 0
 capture derived logical 1600x960 physical 1600x960 DPR 1
@@ -137,7 +137,7 @@ PASS command previews and map edits leave the applied engine generation, revisio
 PASS no engine command before Apply
 PASS designStudy_generate enabled
 PASS zero-vane design generates
-PASS save design: 
+PASS save design:
 PASS save generated datafile
 PASS designStudy_apply enabled
 PASS Apply finishes
