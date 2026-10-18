@@ -1,0 +1,48 @@
+// gui/responsive.h
+#pragma once
+#include <QLayout>
+#include <QList>
+#include <QVector>
+class QScrollArea;
+class QWidget;
+
+// D-211 / VA-02, VA-07, VA-08, VA-10, VA-12: panels fit the dock width.
+namespace Responsive {
+constexpr int StackWidth = 360;   // below this a form puts each label above its field
+constexpr int LabelMax = 150;     // widest form label column beside fields
+constexpr int FieldMin = 96;      // narrowest editable field
+// Pure: the row index of each item when items of these widths flow
+// left to right in `available` pixels with `spacing` between them.
+// The first item of a row never wraps, even when it alone is too wide.
+QVector<int> flowRows(const QVector<int> &widths, int available, int spacing);
+// A dock page scroll area: resizable page, no frame, vertical scrolling.
+void makeVerticalScroll(QScrollArea *scroll);
+// Call after a page is populated. Wraps labels (except property keepWhole),
+// caps form label columns, lets fields, combos and item views shrink, and
+// switches each QFormLayout between WrapLongRows and WrapAllRows at
+// StackWidth of `widthSource` (normally the scroll area's viewport).
+void tame(QWidget *page, QWidget *widthSource);
+// Pixels by which the page is wider than the visible viewport (0 = fits).
+int overflow(const QScrollArea *scroll);
+}
+
+// Lays out items left to right and wraps them like words (VA-08 button rows).
+class FlowLayout : public QLayout {
+public:
+    explicit FlowLayout(QWidget *parent = nullptr, int spacing = 6);
+    ~FlowLayout() override;
+    void addItem(QLayoutItem *item) override;
+    int count() const override;
+    QLayoutItem *itemAt(int index) const override;
+    QLayoutItem *takeAt(int index) override;
+    Qt::Orientations expandingDirections() const override;
+    bool hasHeightForWidth() const override;
+    int heightForWidth(int width) const override;
+    void setGeometry(const QRect &rect) override;
+    QSize sizeHint() const override;
+    QSize minimumSize() const override;
+private:
+    int arrange(const QRect &rect, bool apply) const;
+    QList<QLayoutItem *> items;
+    int gap;
+};

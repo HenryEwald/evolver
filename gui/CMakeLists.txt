@@ -40,6 +40,10 @@ add_test(NAME gui-unit COMMAND evolver-gui-unit)
 target_sources(evolver-gui PRIVATE fluid/sweepdialog.cpp fluid/sweeppanel.cpp fluid/sweepplot.cpp fluid/sweepplotmodel.cpp verify_fluidsweep.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sweepplotmodel.cpp tests/test_sweepplot.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_startchoice.cpp)
+
+target_sources(evolver-gui PRIVATE responsive.cpp)
+
+target_sources(evolver-gui-unit PRIVATE responsive.cpp tests/test_responsive.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_presentation.cpp)
 target_sources(evolver-gui PRIVATE presentation.cpp)
 target_sources(evolver-gui-unit PRIVATE presentation.cpp)
