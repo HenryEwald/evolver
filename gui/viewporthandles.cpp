@@ -108,7 +108,8 @@ void Viewport::paintCommandHandles(QPainter &painter)
         painter.setPen(QPen(color, 2));
         painter.drawPolygon(QPolygonF{end, end - tangent * 13 + normal * 6, end - tangent * 13 - normal * 6});
         painter.drawEllipse(end, 5, 5);
-        const QString label = handle.label + " - drag";
+        // A frozen handle (minimum == maximum, a derived extent) cannot be dragged.
+        const QString label = handle.minimum == handle.maximum ? handle.label : handle.label + " - drag";
         const QRectF box(end + QPointF(12, -12), QSizeF(painter.fontMetrics().horizontalAdvance(label) + 12, painter.fontMetrics().height() + 8));
         painter.setBrush(tokens.panel);
         painter.setPen(QPen(color, 1));

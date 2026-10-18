@@ -353,7 +353,7 @@ ZeroVaneLayout zeroVaneLayout(const FluidDesign &stored)
         return out;
     };
     l.seed=seamSeed(l.set,l.constraints,flatten(bottom.loops[0]),flatten(bottom.loops[1]),low,high,l.state);
-    l.errors+=l.seed.errors;
+    for(const auto &error:l.seed.errors)fail(error);
     if(!l.errors.isEmpty())return l;
     if(l.seed.euler!=l.summary.euler || !orientedSeed(l,low,high))fail(body->name+": seed must be a closed outward manifold without degenerate triangles");
     if(!(l.seed.volume>0 && l.seed.volume<l.tankVolume))fail(body->name+": starting gas volume must be strictly inside the tank volume");
