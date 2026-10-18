@@ -127,7 +127,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     const auto energyValue=cliEnergy.captured(1).toDouble(&energyOk);check(energyOk,"fresh CLI energy reading");
     relative(sessileResult.energy,energyValue*shell.generatedStudy->scales.sigma0*std::pow(shell.generatedStudy->scales.L0,2),1e-12,"fresh CLI energy");
     const auto cliReport=parseReport(QString::fromUtf8(read("sessile-cli-report.txt")));check(cliReport.errors.isEmpty()&&cliReport.walls.size()==1,"fresh CLI report parses");if(!cliReport.walls.isEmpty())relative(sessileResult.walls.value(0).angleMean,cliReport.walls[0].angleMean,1e-12,"fresh CLI contact angle");
-    auto table=shell.findChild<QTableWidget *>("fluidResultsTable");const auto rows=resultRows(sessileResult,sessile.units);check(table&&table->rowCount()==rows.size(),"every physical result displayed");bool csvExact=read("sessile.csv")==toCsv(sessileResult,sessile.units);for(int i=0;table&&i<table->rowCount();++i)csvExact&=table->item(i,0)->text()==rows[i].quantity&&table->item(i,1)->text()==rows[i].value&&table->item(i,2)->text()==rows[i].unit;check(csvExact,"CSV contains every displayed value and unit");
+    auto table=shell.findChild<QTableWidget *>("fluidResultsTable");const auto rows=resultRows(sessileResult,sessile.units);check(table&&table->rowCount()==rows.size(),"every physical result displayed");auto csvBody=[](QByteArray csv){while(csv.startsWith("# ")){const int end=csv.indexOf('\n');if(end<0)return QByteArray();csv.remove(0,end+1);}return csv;};check(read("sessile.csv").startsWith("# design,"),"CSV starts with report provenance");bool csvExact=csvBody(read("sessile.csv"))==toCsv(sessileResult,sessile.units);for(int i=0;table&&i<table->rowCount();++i)csvExact&=table->item(i,0)->text()==rows[i].quantity&&table->item(i,1)->text()==rows[i].value&&table->item(i,2)->text()==rows[i].unit;check(csvExact,"CSV contains every displayed value and unit");
     check(!shell.runFluidResultsAction("fluid.stability"),"threaded constrained Hessian refused explicitly");
     if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(!button->isEnabled()&&button->toolTip().contains("without -p"),"threaded stability refusal explains startup configuration");
     const auto revision=engine->stateRevision;QTest::qWait(250);check(engine->stateRevision==revision,"Results refresh sends no command");
@@ -177,7 +177,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         if(shell.fluidResults)relative(shell.fluidResults->virtualForces.value("delta_Top",NAN),results.walls.value(1).normalForce,0.02,"bridge virtual work within 2 percent");
         bool restored=false;for(auto p:engine->stateValues["parameters"].toArray()){auto o=p.toObject();if(o["name"].toString()=="delta_Top")restored=o["value"].toString().toDouble()==0;}check(restored,"virtual work restores offset");
         click("fluidResultsStability");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value(),"production stable check finishes");check(shell.fluidResults&&shell.fluidResults->stability.startsWith("Stable:"),"bridge 0.8 pi r Stable");if(shell.fluidResults){log<<"0.8 pi r "<<shell.fluidResults->stability<<'\n';
-            check(shell.exportFluidResults(out.filePath("bridge-stability.csv"))&&read("bridge-stability.csv")==toCsv(*shell.fluidResults,bridge.units),"CSV includes virtual work and stability with units");
+            check(shell.exportFluidResults(out.filePath("bridge-stability.csv"))&&csvBody(read("bridge-stability.csv"))==toCsv(*shell.fluidResults,bridge.units),"CSV includes virtual work and stability with units");
         }
     }
     bridge.features[2].dims["height"]=QString::number(1.2*M_PI,'g',17);bridge.features[1].origin.z=bridge.features[2].dims["height"];bridge.study.refinements=1;
@@ -240,7 +240,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         bool rowsMatch=displayedTable&&displayedTable->rowCount()==displayed.size();
         for(int i=0;rowsMatch&&i<displayed.size();++i)
             rowsMatch=displayedTable->item(i,0)->text()==displayed[i].quantity&&displayedTable->item(i,1)->text()==displayed[i].value&&displayedTable->item(i,2)->text()==displayed[i].unit;
-        check(rowsMatch&&read("tank-box.csv")==toCsv(physical,tankBox.units),"production centroid/complement table and CSV agree");
+        check(rowsMatch&&csvBody(read("tank-box.csv"))==toCsv(physical,tankBox.units),"production centroid/complement table and CSV agree");
         const QString file=out.filePath("tank-box.generated.fe");
         Engine typed(nullptr);
         typed.options={"-x"};

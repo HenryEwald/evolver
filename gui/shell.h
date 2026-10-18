@@ -250,6 +250,9 @@ public:
     void finishFluidResults(const QString &);
     void retireFluidResults();
     std::optional<Fluid::PhysicalResults> fluidResults;
+    std::optional<Fluid::ReportSource> fluidResultsSource;
+    struct HistoricalReport { Fluid::PhysicalResults results; Fluid::ReportSource source; };
+    std::optional<HistoricalReport> fluidHistoricalReport;
     std::optional<Fluid::PhysicalResults> fluidResultsBase;
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
     QTemporaryDir fluidResultsDirectory;
@@ -853,6 +856,7 @@ public:
     QLabel *stateLabel=nullptr,*energyLabel=nullptr,*residualLabel=nullptr,*countsLabel=nullptr;
     QStringList recentModels;
 private:
+    void replaceDesignDocument(const Fluid::FluidDesign &next, const QString &path);
     // D-149: persistent, uniquely named dock controls. Cache identity only;
     // published values and availability are still refreshed every boundary.
     // QPointer clears when a control is destroyed, so a rebuilt dock is found.

@@ -424,21 +424,37 @@ void Shell::setPropertiesCollapsed(bool collapsed)
     QSettings().setValue("design/propertiesCollapsed", collapsed);
 }
 
+void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString &path)
+{
+    finishSketch();
+    design = next;
+    designPath = path;
+    designSelection.clear();
+    designHidden.clear();
+    designMeshPreview = false;
+    designUndo.clear();
+    designUndo.setClean();
+    if (fluidResults && fluidResultsSource && fluidResultsSource->designId != next.id)
+        fluidHistoricalReport = HistoricalReport{std::move(*fluidResults), std::move(*fluidResultsSource)};
+    fluidResults.reset();
+    fluidResultsSource.reset();
+    fluidResultsStatus.clear();
+    studyStatus.clear();
+    if (seedSweepRunning()) {
+        cancelSeedSweep();
+        fluidSweepStatus = "Design replaced; earlier seed results are historical.";
+    }
+}
+
 void Shell::startUntitledDesign()
 {
     if (!browser)
         buildDesignWorkspace();
     if (auto mode = findChild<QComboBox *>("workspaceMode"))
         mode->setCurrentIndex(2);
-    design = Fluid::FluidDesign::empty();
-    design.userText.clear();
-    finishSketch();
-    designPath.clear();
-    designSelection.clear();
-    designHidden.clear();
-    designMeshPreview = false;
-    designUndo.clear();
-    designUndo.setClean();
+    auto next = Fluid::FluidDesign::empty();
+    next.userText.clear();
+    replaceDesignDocument(next, {});
     renderDesign();
     ribbon->setDocumentName(designDisplayName());
 }

@@ -68,7 +68,7 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
         setProperty("fluidSeedSweepHistorical",true);
         cancelSeedSweep();fluidSweepStatus="Design changed; seed results are historical; stopping private run.";
     }
-    fluidResults.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
+    fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
 }
 
@@ -605,15 +605,9 @@ bool Shell::runDesignAction(const QString &id)
         return showDesignPanel("Results");
     if(operation=="new") {
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-        finishSketch();
-        design = Fluid::FluidDesign::empty();
-        design.userText.clear();
-        designPath.clear();
-        designSelection.clear();
-        designHidden.clear();
-        designMeshPreview = false;
-        designUndo.clear();
-        designUndo.setClean();
+        auto next = Fluid::FluidDesign::empty();
+        next.userText.clear();
+        replaceDesignDocument(next, {});
         renderDesign();
         return true;
     }
@@ -812,14 +806,7 @@ bool Shell::openDesign(const QString &path,QString *why)
     }
     if(!parsed)return false;
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-    finishSketch();
-    design = *parsed;
-    designPath = QFileInfo(path).absoluteFilePath();
-    designSelection.clear();
-    designHidden.clear();
-    designUndo.clear();
-    designUndo.setClean();
-    designMeshPreview = false;
+    replaceDesignDocument(*parsed, QFileInfo(path).absoluteFilePath());
     renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();return true;
 }
 
@@ -830,14 +817,7 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
     if(!browser)buildDesignWorkspace();
     if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
     // A template is a new, unsaved design: Save As names it before Apply.
-    finishSketch();
-    design = *loaded;
-    designPath.clear();
-    designSelection.clear();
-    designHidden.clear();
-    designMeshPreview = false;
-    designUndo.clear();
-    designUndo.setClean();
+    replaceDesignDocument(*loaded, {});
     renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();statusBar()->showMessage("New design from template "+design.name+"; save it before Apply");return true;
 }
 
