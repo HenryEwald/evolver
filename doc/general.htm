@@ -111,10 +111,14 @@ version reads the flag, so it has no visible effect.
 <dt><a name="multiprocessor option"></a>
 -p<i>n</i> </dt>
 
-<dd>Forces use of n processes for an Evolver compiled in multi-processor
-mode. <i>n</i> may be larger or smaller than the physically available number of
-processors. The default is 1.  This option should be regarded as experimental; 
-there is still too much overhead for it to be useful usually.
+<dd>Forces use of n worker threads for an Evolver compiled in multi-processor
+mode, up to a compiled maximum of 64. The default is 1, which runs the
+ordinary serial code with no worker threads. Facet energies and forces,
+named quantities, vertex motion and constraint projection are divided among
+the threads; the other calculations stay serial, so the gain is modest and
+is seen only on large surfaces. Do not ask for more threads than there are
+processors. Since the threads add up sums in a different order, energies at
+different thread counts can differ in the last few digits.
 </dd>
 
 <dt><a name="named quantities option"></a>

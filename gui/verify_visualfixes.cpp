@@ -229,5 +229,46 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->cameraMode == CameraMode::Engine && shell.viewport->hasSnapshot() && !shell.viewport->camera.differsFrom(shell.viewport->published, 0), "VF-10 Explore shows engine snapshot and camera");
     const Camera engineView = shell.viewport->camera;
     check(!shell.viewport->fit(testInsets) && !shell.viewport->camera.differsFrom(engineView, 0), "VF-10 inset Fit refuses Engine mode without changing camera");
+    log << "BLOCK VF-11\n";
+    check(shell.openModel("fe/cube.fe") && settle(), "VF-11 load cube baseline");
+    mode->setCurrentIndex(2);
+    auto stageCheck = [&](const QString &stage, const QString &appliedFile) {
+        const int history = shell.historyRecords.size();
+        shell.refreshDesignStatus();
+        QTest::qWait(150);
+        auto chip = shell.findChild<QLabel *>("designLifecycleChip");
+        auto applied = shell.findChild<QLabel *>("appliedModelLabel");
+        check(chip && chip->isVisible() && chip->text() == stage, "VF-11 stage " + stage);
+        check(applied && applied->isVisible() && applied->text() == "Applied: " + appliedFile, "VF-11 " + stage + " names applied file");
+        check(shell.historyRecords.size() == history, "VF-11 " + stage + " chip refresh sends no command");
+    };
+    shell.startUntitledDesign();
+    stageCheck("Empty", "cube.fe");
+    check(shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe", &why), "VF-11 open unsaved drop: " + why);
+    stageCheck("Not saved", "cube.fe");
+    check(shell.saveDesign(out.filePath("VF11-drop.fe"), &why), "VF-11 save unapplied drop: " + why);
+    stageCheck("Not applied", "cube.fe");
+    const QString foreignPrefix = "Applied model, not the open design.";
+    check(shell.energyLabel->toolTip().startsWith(foreignPrefix) && shell.residualLabel->toolTip().startsWith(foreignPrefix) && shell.countsLabel->toolTip().startsWith(foreignPrefix), "VF-11 foreign model tooltips name their ownership");
+    shell.previewDesignStudy(true);
+    check(wait([&] { return shell.studyStatus.startsWith("Applied"); }, 60000) && settle(), "VF-11 Apply saved drop");
+    stageCheck("Applied", "VF11-drop.fe");
+    auto changed = shell.design;
+    changed.name += " edited";
+    shell.applyDesignEdit(changed, "Rename drop for lifecycle check");
+    stageCheck("Changed since Apply", "VF11-drop.fe");
+    shell.previewDesignStudy(true);
+    check(wait([&] { return shell.studyStatus.startsWith("Applied"); }, 60000) && settle(), "VF-11 Apply edited drop");
+    check(shell.updateFluidReport() && wait([&] { return shell.fluidResultsPending.isEmpty(); }) && shell.fluidResultsStatus == "Explicit report" && settle(), "VF-11 request current report");
+    stageCheck("Reported", "VF11-drop.fe");
+    const QString exactEnergy = engine.stateValues.value("total_energy").toString();
+    check(shell.energyLabel->text() == "Energy " + QString::number(exactEnergy.toDouble(), 'g', 10) && shell.energyLabel->toolTip().contains(exactEnergy), "VF-11 compact Design energy retains exact tooltip");
+    check(!shell.energyLabel->toolTip().startsWith(foreignPrefix), "VF-11 current model energy tooltip has no foreign prefix");
+    for (const QSize &size : sizes) {
+        resizeTo(size);
+        capture(QString("VF11-footer-%1x%2").arg(size.width()).arg(size.height()));
+    }
+    mode->setCurrentIndex(0);
+    check(!shell.appliedModelLabel->isVisible() && !shell.designLifecycleChip->isVisible() && shell.energyLabel->text() == "Energy " + exactEnergy, "VF-11 Explore hides Design chips and keeps exact energy");
     return passed ? 0 : 1;
 }

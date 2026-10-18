@@ -4494,3 +4494,26 @@ Decision:
 
 No engine, bridge, protocol, generator or numerical change. Plan:
 planning/gui/2026-10-18-visual-audit-fix-plan.md.
+
+## D-212 - `-p1` runs the serial engine; threading raised to 64 and its races fixed (2026-10-18)
+
+Context: the engine capped worker threads at `MAXPROCS` 4, and `-p1` still
+started one worker thread and the stage partition, about 10% slower than no
+`-p`. Above four threads, energies drifted at the sixth digit and differed run
+to run, and some runs hung: proc 0's big-element stage waited only for proc 1,
+a symmetric wrap facet could touch a third band, quadratic and Lagrange
+vertices were ignored in band choice, and the Windows worker barrier could
+wake the main thread during the next task.
+
+Decision: `MAXPROCS` is 64 and `-p1` runs the serial code, so the GUI's
+default engine (`-p1`, D-003 process) now matches the CLI with no `-p` digit
+for digit. The four defects are fixed in `src/extern.h` and `src/tmain.c`, and
+the partition breaks x ties on y and z. The GUI default stays `-p1`: threaded
+sums differ from serial ones at about 1e-14, which would break the 17-digit
+GUI/CLI comparisons. The `-p1` baselines recorded from the old threaded path
+are re-recorded from the serial path (`test_real_engine.py`,
+`verify_bridge.cpp`, `verify_startup.cpp`). No protocol, bridge, field or GUI
+behavior change. Evidence: `planning/gui/validation/engine-threads/`. The
+fluid-vanes ZV3 W2 acceptance fails on the serial path as it already did for
+the CLI without `-p`; that route's result depends on roundoff because
+`fluid_relax` does not test the volume residual, and stays open.

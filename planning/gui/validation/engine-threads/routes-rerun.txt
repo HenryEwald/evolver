@@ -1,0 +1,5 @@
+# Rerun of the three literal routes after re-recording, rebuilt build-21-gui
+bridge PASS 48/48 3s exit=0
+state PASS 36/36 4s exit=0
+startup PASS 169/169 17s exit=0
+TOTAL 3 routes, 0 FAIL, 21s, parallel 4, evidence build-perf/reg2 (not committed)

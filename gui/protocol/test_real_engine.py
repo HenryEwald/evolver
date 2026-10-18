@@ -320,7 +320,7 @@ try:
         assert p.submit('load "'+(root/'fe/cube.fe').as_posix()+'"')['payload']['outcome']=='ok'
     p.shutdown()
     text=bytes(p.output[0])
-    assert b'REAL 4.9046537626615123 50 144 96' in text
+    assert b'REAL 4.9046537626620408 50 144 96' in text
     assert b'x'*20000 in text
     assert b'24680' in text and b'13579' in text and b'12345' in text
     print('PASS real cube multiline, MOREIN/chunk assembly, parser error recovery, READ, redirection, load, clean shutdown')
@@ -444,18 +444,18 @@ try:
     p.submit('g 10')
     after=p.snapshot()
     assert int(after['state_revision'])>revision,after['state_revision']
-    assert after['payload']['values']['total_energy']=='5.1124931277273973',\
+    assert after['payload']['values']['total_energy']=='5.1124931277273991',\
         after['payload']['values']['total_energy']
     p.submit('r');p.submit('g 10')
     refined=p.values()
     assert refined['counts']['vertices']=='50' and refined['counts']['edges']=='144'
     assert refined['counts']['facets']=='96'
-    assert refined['total_energy']=='4.9046537626615123',refined['total_energy']
+    assert refined['total_energy']=='4.9046537626620408',refined['total_energy']
     body=refined['bodies'][0]
     # The retained CLI baseline prints 15 significant digits; the published
     # strings carry the full 17, so compare numerically at 1e-12 relative.
     assert abs(float(body['volume'])-1.00000000429515)<=1e-12,body['volume']
-    assert abs(float(body['pressure'])-3.27089373812904)<=1e-12*3.3,body['pressure']
+    assert abs(float(body['pressure'])-3.27089373812855)<=1e-12*3.3,body['pressure']
     assert body['fixed_volume'] is True and body['target_volume']=='1'
     # A query at a safe boundary answers with the same values and does not
     # advance the state revision, so it cannot have changed solver state.
@@ -481,7 +481,7 @@ try:
     again=[q for q in p.values()['parameters'] if q['name']=='ideal_rad'][0]['value']
     assert again==published,(published,again)
     p.shutdown()
-    assert b'AFTERQUERY 4.9046537626615123 96' in bytes(p.output[0])
+    assert b'AFTERQUERY 4.9046537626620408 96' in bytes(p.output[0])
     print('PASS boundary snapshots reconcile counts/values/capabilities, query is '
           'inert, error stays coherent and a numeric no-op is exact')
     p=Peer()
@@ -528,7 +528,7 @@ try:
     assert dict((k,values['counts'][k]) for k in
         ('vertices','edges','facets','bodies','facetedges','quantities','parameters'))==         {'vertices':'26','edges':'96','facets':'72','bodies':'2','facetedges':'216',
          'quantities':'0','parameters':'0'},values['counts']
-    assert values['total_energy']=='3.3480762113533178',values['total_energy']
+    assert values['total_energy']=='3.3480762113533156',values['total_energy']
     assert len(values['bodies'])==int(values['bodies_listed'])
     p.shutdown();print('PASS twointor.fe publishes torus capability enablement and bodies')
     p=Peer(True,'fe/simplex3.fe')

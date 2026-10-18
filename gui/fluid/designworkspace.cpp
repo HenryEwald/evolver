@@ -826,6 +826,7 @@ void Shell::setDesignMode(bool on)
     }
     refreshDesignGhosts();
     statusBar()->showMessage(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
+    refreshDesignStatus();
 }
 
 bool Shell::runRibbonAction(const QString &id)

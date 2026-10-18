@@ -46,7 +46,8 @@ Preserve datafile numbers for element id's, rather than renumbering.
 Begin with memory debugging on (equivalent to "memdebug" runtime command).
 Beware of copious output.
 .It Fl pN
-Run with N concurrent processes.
+Run with N worker threads, at most 64.  N = 1 runs the serial code with no
+worker threads.
 .It Fl q
 Convert to named quantities at start (equivalent to "convert_to_quantities"
 runtime command).

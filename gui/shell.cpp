@@ -437,6 +437,7 @@ void Shell::renderState()
     if(countsLabel) countsLabel->setText("V/E/F "+counts.value("vertices").toString()+
         "/"+counts.value("edges").toString()+"/"+counts.value("facets").toString()+
         " bodies "+counts.value("bodies").toString());
+    refreshDesignStatus();
 }
 
 // Phase 09: consume complete published snapshots. The engine owns the capture

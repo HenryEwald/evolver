@@ -277,7 +277,7 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
 
     auto base=runCase("no options beyond -p1",[] {},{"-p1"},evolveInput,false);
     const auto baseEnergy=energy(base,"STARTUP");
-    check(baseEnergy=="STARTUP 4.9074902777848388",
+    check(baseEnergy=="STARTUP 4.9074902782689858",
           "baseline: g 5; r; g 5 gives "+baseEnergy);
 
     auto fromFile=runCase("-f command file",[&] { dialog->commandFile->setText(evolve); },
@@ -306,7 +306,7 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     auto xWarning=runCase("-x does not stop at a warning",[&] {
         dialog->exitOnError->setChecked(true); dialog->commandFile->setText(warning); },
         {"-p1","-x","-f",warning},{},false);
-    check(energy(xWarning,"AFTER")=="AFTER 5.1124931277273973",
+    check(energy(xWarning,"AFTER")=="AFTER 5.1124931277273991",
           "-x alone runs past WARNING 3455 to the end of the file in both ("+energy(xWarning,"AFTER")+")");
 
     auto echoed=runCase("-e echo",[&] { dialog->echo->setChecked(true); },

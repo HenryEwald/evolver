@@ -2326,6 +2326,7 @@ extern int hessian_CHinvC_elapsed_time[2];
   struct thread_data *data;                                          \
   int maxstage;                                                      \
   int elnum,maxelnum;                                                \
+  int waitproc;                                                      \
   __int32 now[2];                                                    \
                                                                      \
   data = GET_THREAD_DATA;                                            \
@@ -2337,6 +2338,10 @@ extern int hessian_CHinvC_elapsed_time[2];
   for ( th->stage = 0 ; th->stage < maxstage ; th->stage++ )         \
   { /* wait for nextproc to reach same stage */                      \
     while ( thread_stages[nextproc].stage < th->stage ) ;            \
+    /* proc 0's big elements touch every band: wait for all procs */ \
+    if ( th->stage == max_thread_stages )                            \
+      for ( waitproc = 1 ; waitproc < nprocs ; waitproc++ )          \
+        while ( thread_stages[waitproc].stage < max_thread_stages ) ; \
                                                                      \
     PROF_NOW(now);                                                   \
     data->stagestart[th->stage] = *(__int64*)now;                    \
@@ -2365,6 +2370,7 @@ extern __int64 thread_launch_end;
   struct thread_data *data;                                          \
   int maxstage;                                                      \
   int elnum,maxelnum;                                                \
+  int waitproc;                                                      \
   int now[2];                                                    \
                                                                      \
   data = GET_THREAD_DATA;                                            \
@@ -2376,6 +2382,10 @@ extern __int64 thread_launch_end;
   for ( th->stage = 0 ; th->stage < maxstage ; th->stage++ )         \
   { /* wait for nextproc to reach same stage */                      \
     while ( thread_stages[nextproc].stage < th->stage ) ;            \
+    /* proc 0's big elements touch every band: wait for all procs */ \
+    if ( th->stage == max_thread_stages )                            \
+      for ( waitproc = 1 ; waitproc < nprocs ; waitproc++ )          \
+        while ( thread_stages[waitproc].stage < max_thread_stages ) ; \
                                                                      \
     /* do all elements in this stage */                              \
     idptr = th->blocks[elementtype][th->stage];                      \

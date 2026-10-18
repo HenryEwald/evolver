@@ -36,7 +36,7 @@
 /* maximum number of shared memory processors */
 #ifdef SHARED_MEMORY
 #ifndef MAXPROCS
-#define MAXPROCS 4
+#define MAXPROCS 64
 #endif
 #else
 #define MAXPROCS 1

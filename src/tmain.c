@@ -255,7 +255,9 @@ char *argv[])
                }
                   
 #ifdef THREADS
-                threadflag = 1;
+                /* One thread runs the serial code: worker setup and
+                   stage partitioning only add overhead. */
+                threadflag = ( procs_requested > 1 );
 #endif
 #else
                 kb_error(1322,"-p option not effective.  This Evolver not compiled for multithreading.\n", WARNING);
@@ -335,7 +337,8 @@ char *argv[])
     SYSTEM_INFO si;
     GetSystemInfo(&si);
     workthread_wakeup = CreateEvent(NULL,TRUE,FALSE,NULL);
-    mainthread_wakeup = CreateEvent(NULL,TRUE,TRUE,NULL);
+    /* unsignaled, so startup waits until every worker is waiting */
+    mainthread_wakeup = CreateEvent(NULL,TRUE,FALSE,NULL);
     barrier_event = CreateEvent(NULL,TRUE,TRUE,NULL);
 
 #if _WIN32_WINNT >= 0x0500  
@@ -998,17 +1001,18 @@ DWORD WINAPI winthread_worker ( void * arg )
   
   /* Loop waiting for wakeup calls.  Use single event rather than event */
   /* for each type of task since MAXIMUM_WAIT_OBJECTS is 64. */
+  /* Test the value InterlockedDecrement returns, not a second read:
+     two threads reading 0 would both signal, and a late signal can wake
+     the main thread during the next task. */
   for (;;)
-  { 
-    InterlockedDecrement(&busythreads);
-    if ( busythreads == 0 )
-    { 
-      ResetEvent(workthread_wakeup); 
+  {
+    if ( InterlockedDecrement(&busythreads) == 0 )
+    {
+      ResetEvent(workthread_wakeup);
       SetEvent(barrier_event);
     }
     WaitForSingleObject(barrier_event,INFINITE);
-    InterlockedDecrement(&barrier_count);
-    if ( barrier_count == 0 )
+    if ( InterlockedDecrement(&barrier_count) == 0 )
        SetEvent(mainthread_wakeup);
     WaitForSingleObject(workthread_wakeup,INFINITE);
     task_caller(thread_task);
@@ -1078,11 +1082,55 @@ int pcomp ARGS((struct pcoord*,struct pcoord*));
 
 int pcomp ARGS2((a,b),
 struct pcoord *a, struct pcoord *b)
-{
+{ int i;
+  REAL *xa,*xb;
+
   if ( a->p_coord < b->p_coord ) return -1;
   if ( a->p_coord > b->p_coord ) return  1;
+  /* Break ties with the other coordinates.  Vertices on a plane of
+     constant partition coordinate would otherwise land in arbitrary
+     bands, and their facets would span bands and run serially. */
+  xa = get_coord(a->v_id);
+  xb = get_coord(b->v_id);
+  for ( i = 1 ; i < SDIM ; i++ )
+  { if ( xa[i] < xb[i] ) return -1;
+    if ( xa[i] > xb[i] ) return  1;
+  }
   return 0;
 }
+
+/**************************************************************************
+*
+* function: thread_element_band()
+*
+* purpose: Pick the partition band whose stage handles an element.
+*          An element changes only its own vertices, so it is safe in
+*          the lower of two adjacent bands, or, on a symmetric surface,
+*          in the last band when it touches only the first and last bands.
+*          Returns -1 for an element left to proc 0's final stage.
+*/
+int thread_element_band ARGS((vertex_id*,int));
+
+int thread_element_band ARGS2((v,n),
+vertex_id *v,  /* all of the element's vertices */
+int n)
+{ int i,vband;
+  int lowband = 1000000;
+  int topband = -1;
+  int lastband = nprocs*max_thread_stages - 1;
+  int inner = 0;  /* vertices in neither the first nor the last band */
+
+  for ( i = 0 ; i < n ; i++ )
+  { vband = *(int*)get_extra(v[i],v_partition_stage_attr)
+            + max_thread_stages*(*(int*)get_extra(v[i],v_partition_proc_attr));
+    if ( vband < lowband ) lowband = vband;
+    if ( vband > topband ) topband = vband;
+    if ( (vband != 0) && (vband != lastband) ) inner++;
+  }
+  if ( topband - lowband <= 1 ) return lowband;
+  if ( web.symmetry_flag && (inner == 0) ) return lastband;
+  return -1;
+} /* end thread_element_band() */
 
 /**************************************************************************
 *
@@ -1202,25 +1250,14 @@ void thread_stage_setup()
           thread_stages[proc].counts[EDGE][stage] = 0;
        thread_stages[0].counts[EDGE][max_thread_stages] = 0;
 
-       FOR_ALL_EDGES(e_id) 
-       { vertex_id head = get_edge_headv(e_id); 
-         vertex_id tail = get_edge_tailv(e_id); 
-         int hproc = *(int*)get_extra(head,v_partition_proc_attr);
-         int tproc = *(int*)get_extra(tail,v_partition_proc_attr);
-         int hstage = *(int*)get_extra(head,v_partition_stage_attr);
-         int tstage = *(int*)get_extra(tail,v_partition_stage_attr);
-         int hband = hstage + max_thread_stages*hproc;
-         int tband = tstage + max_thread_stages*tproc;
-         if ( abs(hband-tband) <= 1 )
-         { if ( hband < tband ) { proc = hproc; stage = hstage; } 
-           else { proc = tproc; stage = tstage;}
+       FOR_ALL_EDGES(e_id)
+       { /* all control points, so quadratic and Lagrange too */
+         int band = thread_element_band(get_edge_vertices(e_id),
+                                        web.skel[EDGE].ctrlpts);
+         if ( band >= 0 )
+         { proc = band/max_thread_stages;
+           stage = band % max_thread_stages;
          }
-         else if ( web.symmetry_flag && (hband == 0) && 
-                    (tband == nprocs*max_thread_stages-1 ) )
-           { proc = tproc; stage = tstage;}
-         else if ( web.symmetry_flag && (tband == 0) && 
-                    (hband == nprocs*max_thread_stages-1 ) )
-           { proc = hproc; stage = hstage;}
          else /* big element */
            { proc = 0; stage = max_thread_stages; }
 
@@ -1244,35 +1281,28 @@ void thread_stage_setup()
 
        FOR_ALL_FACETS(f_id) 
        { facetedge_id fe = get_facet_fe(f_id);
-         int topband = -1;
-         int lowband = 1000000;
-         int vproc,vstage,vband;
-         /* A simplex facet has no facetedges; it lists its vertices. */
-         vertex_id *fv = NULL;
-         int nverts = FACET_VERTS;
+         vertex_id fverts[2*FACET_VERTS];
+         int band;
 
-         if ( web.representation == SIMPLEX )
-         { fv = get_facet_vertices(f_id);
-           nverts = web.skel[FACET].ctrlpts;
-         }
-         for ( i = 0 ; i < nverts ; i++ )
-         { v_id = fv ? fv[i] : get_fe_headv(fe);
-           vproc = *(int*)get_extra(v_id,v_partition_proc_attr);
-           vstage = *(int*)get_extra(v_id,v_partition_stage_attr);
-           vband = vstage + max_thread_stages*vproc;
-           if ( vband < lowband ) lowband = vband;
-           if ( vband > topband ) topband = vband;
-           if ( !fv ) fe = get_next_edge(fe);
+         /* A simplex or Lagrange facet lists all its vertices; otherwise
+            walk the facetedges, adding quadratic edge midpoints. */
+         if ( (web.representation == SIMPLEX) || (web.modeltype == LAGRANGE) )
+           band = thread_element_band(get_facet_vertices(f_id),
+                                      web.skel[FACET].ctrlpts);
+         else
+         { int nverts = 0;
+           for ( i = 0 ; i < FACET_VERTS ; i++ )
+           { fverts[nverts++] = get_fe_headv(fe);
+             if ( web.modeltype == QUADRATIC )
+               fverts[nverts++] = get_fe_midv(fe);
+             fe = get_next_edge(fe);
+           }
+           band = thread_element_band(fverts,nverts);
          }
 
-         if ( topband-lowband <= 1 )
-         { proc = lowband/max_thread_stages; 
-           stage = lowband % max_thread_stages;
-         }
-         else if ( web.symmetry_flag && (lowband == 0) && 
-                    (topband == nprocs*max_thread_stages-1 ) )
-         { proc = topband/max_thread_stages; 
-           stage = topband % max_thread_stages;
+         if ( band >= 0 )
+         { proc = band/max_thread_stages;
+           stage = band % max_thread_stages;
          }
          else /* big element */
          { proc = 0; stage = max_thread_stages; }

@@ -70,13 +70,13 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
     // Completion is the structured boundary; the transcript is drained
     // independently (D-009), so wait for the bytes rather than pausing.
     check(wait([&] { return engine.stdoutBytes.contains("BRIDGE load 6") &&
-          engine.stdoutBytes.contains("BRIDGE g10 5.1124931277273973"); }),
+          engine.stdoutBytes.contains("BRIDGE g10 5.1124931277273991"); }),
           "real load and first evolution energies");
     check(wait([&] { return engine.stdoutBytes.contains(
-              "BRIDGE energy 4.9046537626615123 counts 50 144 96 1"); }),
+              "BRIDGE energy 4.9046537626620408 counts 50 144 96 1"); }),
           "real printed refined energy/counts match p1 baseline (energy tolerance 1e-12)");
     check(wait([&] { return engine.stdoutBytes.contains("1.00000000429515") &&
-          engine.stdoutBytes.contains("3.27089373812904"); }),
+          engine.stdoutBytes.contains("3.27089373812855"); }),
           "body volume and pressure match baseline");
     check(wait([&] { return engine.stdoutBytes.contains("Checks completed."); }),
           "real consistency check");
@@ -202,14 +202,14 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
           !shell.findChild<QAction *>("action_mesh.torus_duplicate")->isEnabled(),
           "menu actions are enabled exactly by published capabilities");
     check(run("g 10"),"g 10 completes and raises the state revision");
-    check(engine.stateValues.value("total_energy").toString()=="5.1124931277273973" &&
-          label("stateEnergy")=="5.1124931277273973",
+    check(engine.stateValues.value("total_energy").toString()=="5.1124931277273991" &&
+          label("stateEnergy")=="5.1124931277273991",
           "published energy after g 10 matches the p1 CLI baseline exactly");
     check(run("r") && run("g 10"),"refine and second evolution complete");
     check(counts().value("vertices").toString()=="50" &&
           counts().value("edges").toString()=="144" &&
           counts().value("facets").toString()=="96" &&
-          engine.stateValues.value("total_energy").toString()=="4.9046537626615123",
+          engine.stateValues.value("total_energy").toString()=="4.9046537626620408",
           "refined counts and energy match the p1 CLI baseline exactly");
     const auto bodies=engine.stateValues.value("bodies").toArray();
     // The retained CLI baseline prints 15 significant digits; the published
@@ -218,7 +218,7 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
           std::fabs(bodies.at(0).toObject().value("volume").toString().toDouble()
               -1.00000000429515)<=1e-12 &&
           std::fabs(bodies.at(0).toObject().value("pressure").toString().toDouble()
-              -3.27089373812904)<=1e-12*3.3,
+              -3.27089373812855)<=1e-12*3.3,
           "published body volume and pressure match the baseline (1e-12 relative)");
     // A stale reply must be ignored rather than guessed at. This exercises the
     // filter the snapshot path uses; the engine's own refusal of a stale-

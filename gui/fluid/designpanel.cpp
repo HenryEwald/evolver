@@ -463,6 +463,7 @@ void Shell::renderDesign()
     renderDesignPanels();
     browser->updateMask();
     scheduleDatafileRegeneration();
+    refreshDesignStatus();
 }
 
 // The viewport scene of `shown`: its tessellation in the stable fluid
@@ -948,6 +949,25 @@ bool Shell::detachDesignStudy()
     loadedDesignHash.clear();loadedDesignPath.clear();loadedDesignGeneration=0;
     ghostCandidatePath.clear();ghostCandidateGeneration=0;viewport->setGhostScene({});
     renderAuthor();if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(1);return true;
+}
+
+Fluid::LifecycleFacts Shell::designFacts() const
+{
+    Fluid::LifecycleFacts facts;
+    facts.hasContent = !design.features.isEmpty() || !design.sketches.isEmpty() || !design.userText.isEmpty();
+    facts.saved = !designPath.isEmpty();
+    facts.appliedMatches = loadedDesignHash == design.sha256Hex() && engine && loadedDesignGeneration == engine->stateGeneration;
+    facts.appliedEarlier = !loadedDesignPath.isEmpty() && loadedDesignPath == designPath && !facts.appliedMatches;
+    facts.running = engine && engine->busy();
+    facts.reportCurrent = fluidResults && fluidResultsSource && fluidResultsSource->designHash == design.sha256Hex();
+    facts.engineReady = engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty();
+    facts.sweepConfigured = generatedStudy && !design.sweep.body.isEmpty() && generatedStudy->program.variableNamed("fluid_sweep");
+    for (const auto &feature : design.features)
+        facts.movableWalls |= !feature.variableOffset.isEmpty();
+    if (engine)
+        for (const auto &option : engine->options)
+            facts.threaded |= option.startsWith("-p");
+    return facts;
 }
 
 void Shell::refreshDesignGhosts()

@@ -1,0 +1,53 @@
+Engine threading quick wins (D-212), 2026-10-18
+================================================
+
+Engine change (src/model.h, src/tmain.c, src/extern.h; TDM-GCC 10.3 build-native):
+  - MAXPROCS 4 -> 64.
+  - -p1 runs the serial code (threadflag only for N >= 2). The GUI starts every
+    engine with -p1, so GUI values now equal the CLI with no -p.
+  - Fixed races that the 4-thread cap had hidden:
+      THREAD_FOR_ALL_NEW: proc 0's big-element stage waited for proc 1 only.
+      thread_stage_setup: a symmetric wrap facet could also touch a middle band;
+        quadratic midpoints and Lagrange vertices were ignored in band choice.
+      winthread_worker: barrier re-read the counter after InterlockedDecrement,
+        so two workers could signal and a late signal woke the main thread in
+        the next task (hang or partial sums); mainthread_wakeup was created set.
+  - Partition ties on the x coordinate break on y, then z.
+
+Thread matrix (thread-matrix.txt): 7 models x -p 2/4/8/16/32 x classic/-q,
+3 runs each. Every repeat identical; every value within 5e-15 relative of -p1.
+knotty -p8/-p16 x classic/-q: 160 runs, no hang, one value per setting.
+
+Timing, cube r 6 (98,304 facets), g 40, -q, best of 3 (7950X3D, 16 cores):
+  serial 10.3 s; -p2 7.6 s; -p4 4.7 s; -p6 4.2 s; -p8 4.2 s; -p12 4.6 s; -p16 4.6 s.
+  r 7 (393,216 facets), g 10: serial 16.5 s, -p6 7.2 s (before the tie-break).
+Stack samples of the main thread at -p6: 84% inside thread_launch, the rest in
+serial volume_restore, convert_forms_to_vectors, restore_coords, calc_leftside.
+
+Re-recorded -p1 baselines (old threaded -p1 -> serial; each new value equals
+the pre-change binary run without -p, digit for digit):
+  cube g 10                 5.1124931277273973 -> 5.1124931277273991
+  cube g 10; r; g 10        4.9046537626615123 -> 4.9046537626620408
+  same, body pressure       3.27089373812904   -> 3.27089373812855
+  cube g 5; r; g 5          4.9074902777848388 -> 4.9074902782689858
+  twointor at load          3.3480762113533178 -> 3.3480762113533156
+  Files: gui/protocol/test_real_engine.py, gui/verify_bridge.cpp (bridge, state),
+  gui/verify_startup.cpp.
+
+Checks:
+  scripts/smoke.cmake                       PASS (build-perf and build-native CLI)
+  gui/protocol/test_real_engine.py          PASS (56 groups) against build-native engine
+  planning/gui/validation/24-numerical.py   PASS 9/9, tolerance 0 at 17 digits
+  ctest -R gui-unit (build-21-gui)          PASS
+  regressions, 121 routes (routes-attempt1.txt): 117 PASS, 4 FAIL
+    bridge, state, startup: the re-recorded literals; PASS after rebuild (routes-rerun.txt)
+    fluid-vanes 258/261 (also on its solo retry):
+      ZV3 W2 full frozen physical acceptance: NOT caused by this change. The W2
+        child replayed in the CLI gives the identical post-push row (100
+        iterations, volume residual 4.61444898655e-06, state volume) with the
+        pre-change binary run without -p; only the old threaded -p1 path
+        reached it (170 iterations, 3.0e-12). fluid_relax declares convergence
+        on energy change alone, with no volume-residual test, so the row
+        depends on roundoff. Open for the fluid modeler; threshold unchanged.
+      ZV3 owner-close event-loop maximum100ms, fluid vanes at QT_SCALE_FACTOR 2:
+        timing checks; the scale-2 DPR gap also failed ZV4 attempt 1.

@@ -7,6 +7,7 @@
 #include "fluid/datafilescene.h"
 #include "fluid/generator.h"
 #include "fluid/results.h"
+#include "fluid/lifecycle.h"
 #include "fluid/sweep.h"
 #include <QUndoStack>
 #include <QDateTime>
@@ -227,6 +228,8 @@ public:
     bool solveDesignStudy();
     bool detachDesignStudy();
     void refreshDesignGhosts();
+    Fluid::LifecycleFacts designFacts() const;
+    void refreshDesignStatus();
     QWidget *buildFluidResults();
     void showSweepDialog();
     bool canRunSweep() const;
@@ -854,6 +857,7 @@ public:
     QListWidget *historyList=nullptr;
     QSpinBox *runCount=nullptr;
     QLabel *stateLabel=nullptr,*energyLabel=nullptr,*residualLabel=nullptr,*countsLabel=nullptr;
+    QLabel *appliedModelLabel=nullptr,*designLifecycleChip=nullptr;
     QStringList recentModels;
 private:
     void replaceDesignDocument(const Fluid::FluidDesign &next, const QString &path);

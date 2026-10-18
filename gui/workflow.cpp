@@ -175,17 +175,23 @@ void Shell::buildWorkflow()
 
     stateLabel=new QLabel("Engine starting");
     stateLabel->setObjectName("workflowState");
+    appliedModelLabel=new QLabel;
+    appliedModelLabel->setObjectName("appliedModelLabel");
+    designLifecycleChip=new QLabel;
+    designLifecycleChip->setObjectName("designLifecycleChip");
     energyLabel=new QLabel("Energy -");
     energyLabel->setObjectName("workflowEnergy");
     residualLabel=new QLabel("Volume residual -");
     residualLabel->setObjectName("workflowResidual");
     countsLabel=new QLabel("V/E/F -");
     countsLabel->setObjectName("workflowCounts");
-    for(auto label : {stateLabel,energyLabel,residualLabel,countsLabel}) {
+    for(auto label : {stateLabel,appliedModelLabel,designLifecycleChip,energyLabel,residualLabel,countsLabel}) {
         label->setProperty("statusChip",true);
         label->setTextInteractionFlags(Qt::TextSelectableByMouse);
         statusBar()->addPermanentWidget(label);
     }
+    appliedModelLabel->hide();
+    designLifecycleChip->hide();
     auto dot=new QLabel(QString::fromUtf8("\xe2\x97\x8f"));dot->setObjectName("engineStateDot");
     statusBar()->insertPermanentWidget(0,dot);
     auto progress=new QProgressBar(this);progress->setObjectName("busyIndicator");
@@ -386,6 +392,38 @@ void Shell::pumpStop()
        !engine->inputContext().isEmpty()) stopRequest=false;
 }
 
+void Shell::refreshDesignStatus()
+{
+    if (!appliedModelLabel || !designLifecycleChip) return;
+    appliedModelLabel->setVisible(designMode);
+    designLifecycleChip->setVisible(designMode);
+    const auto facts = designFacts();
+    const auto stage = Fluid::stageOf(facts);
+    const auto &tokens = Theme::tokens(Theme::current());
+    appliedModelLabel->setText("Applied: " + (loadedModelPath.isEmpty() ? QString("none") : QFileInfo(loadedModelPath).fileName()));
+    appliedModelLabel->setStyleSheet(QString("color: %1;").arg(tokens.mutedText.name()));
+    designLifecycleChip->setText(Fluid::stageLabel(stage));
+    designLifecycleChip->setToolTip(Fluid::nextStep(facts).reason);
+    QColor colour = tokens.warning;
+    if (stage == Fluid::DesignStage::Applied || stage == Fluid::DesignStage::Reported)
+        colour = tokens.finish;
+    else if (stage == Fluid::DesignStage::Empty)
+        colour = tokens.mutedText;
+    else if (stage == Fluid::DesignStage::Running)
+        colour = tokens.accent;
+    designLifecycleChip->setStyleSheet(QString("color: %1;").arg(colour.name()));
+    const QString prefix = designMode && !facts.appliedMatches ? QString("Applied model, not the open design.\n") : QString();
+    const QString exact = engine && engine->haveState ? engine->stateValues.value("total_energy").toString() : QString();
+    if (energyLabel) {
+        bool ok = false;
+        const double value = exact.toDouble(&ok);
+        energyLabel->setText("Energy " + (exact.isEmpty() ? QString("-") : designMode && ok ? QString::number(value, 'g', 10) : exact));
+        energyLabel->setToolTip(prefix + "Energy " + (exact.isEmpty() ? QString("-") : exact));
+    }
+    if (residualLabel) residualLabel->setToolTip(prefix + residualLabel->text());
+    if (countsLabel) countsLabel->setToolTip(prefix + countsLabel->text());
+}
+
 void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
@@ -502,6 +540,7 @@ void Shell::updateWorkflow()
         if(residualLabel) residualLabel->setText("Volume residual -");
         if(countsLabel) countsLabel->setText("V/E/F -");
     }
+    refreshDesignStatus();
 }
 
 void Shell::recordHistory(const QString &command,const QString &origin)
