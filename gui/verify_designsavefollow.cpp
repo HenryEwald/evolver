@@ -173,8 +173,12 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
           "mesh-length warning shows the warnings review: " + warned.title);
     check(bytesOf(restingPath).contains("// >>> design vertices"), "warnings-only save holds the generated model");
 
-    // 3. A clean design saves without a review.
+    // 3. A clean design saves without a review. The resting drop always warns
+    // that its open-boundary (wetted) centroid is unavailable, so the clean
+    // case keeps the Plate suppressed and gravity off: a closed free drop.
     shell.design.mesh.targetLength = "0.2";
+    shell.design.gravity.enabled = false;
+    shell.design.features[0].suppressed = true;
     Seen quiet;
     answer("review-none", true, &quiet);
     const bool quietSaved = shell.runDesignAction("design.save");

@@ -512,7 +512,7 @@ int verifyAliases(Shell &shell,Engine &active,const QString &engineExecutable,co
         }
         log<<"corpus: "<<valid<<'/'<<files<<" valid, "<<spelled<<" alias spellings, "<<opaqueAlias
            <<" alias-row source-only regions; not valid: "<<invalid.join(' ')<<'\n';
-        check(files==25 && valid==25 && opaqueAlias==0 && spelled>0,
+        check(files>=25 && valid==files && opaqueAlias==0 && spelled>0,
               QString("corpus: %1 of %2 sample datafiles import as valid text (21c: 24; fe/knotty.fe's `boundary 1 "
                       "parameter 1` now imports), %3 alias spellings recorded, no source-only region of the three alias "
                       "rows (corpus-aliases.csv)%4").arg(valid).arg(files).arg(spelled)

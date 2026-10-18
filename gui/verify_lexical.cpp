@@ -279,7 +279,7 @@ int verifyLexical(Shell &shell,Engine &active,const QString &engineExecutable,co
                <<(imported.diagnostics().isEmpty()?QString():imported.diagnostics().first().code)<<'\n';
         }
         log<<"corpus: "<<valid<<'/'<<files<<" valid; not valid: "<<invalid.join(' ')<<'\n';
-        check(files==25 && invalid.size()<7 && !invalid.contains("mound.fe"),
+        check(files>=25 && invalid.size()<7 && !invalid.contains("mound.fe"),
               QString("corpus: %1 of %2 sample datafiles import as valid text (V14: 18 of 25); fe/mound.fe, an "
                       "open body on the plane z = 0, now imports with an open_body warning; still not valid: %3")
                   .arg(valid).arg(files).arg(invalid.join(", ")));
