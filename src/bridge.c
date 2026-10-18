@@ -62,6 +62,7 @@ static struct {
   uint64_t in_seq,out_seq,request,execution,generation,revision,prompt;
   uint64_t geometry,snapshot;
   uint64_t live_ms;   /* execution start or last provisional frame (D-204) */
+  uint64_t live_cost; /* ms the last provisional frame took to send and drain */
   int live_sent;      /* the current capture already went out provisionally */
   int negotiated,failed,shutdown,closing,active,error,ready,pending,assembling,model_initialized;
   int cancel_pending,cancelled;
@@ -132,7 +133,7 @@ static void start_locked(void)
   cJSON *j;
   bridge.active=1; bridge.ready=0; bridge.error=0;
   bridge.cancel_pending=bridge.cancelled=0; bridge.execution++;
-  bridge.live_ms=now_ms();
+  bridge.live_ms=now_ms(); bridge.live_cost=0;
   j=event_locked("command_started",1);
   cJSON_AddStringToObject(body(j),"state","RUNNING"); emit_locked(j);
 }
@@ -2005,15 +2006,24 @@ static void publish_geometry_locked(void)
    still come only at the owner boundary.  A frame is sent only when the
    writer queue is empty, so frames coalesce instead of queueing behind a slow
    reader, and the owner then waits for most chunks to drain so the
-   execution's own output always has room in the bounded queue. */
+   execution's own output always has room in the bounded queue.  A large
+   frame (a constraint preview has tens of thousands of triangles) can take
+   longer to send and drain than the solver step between two frames, so the
+   gap also grows to BRIDGE_LIVE_COST times the last frame's cost: live frames
+   then take at most about a fifth of the execution's time. */
+#define BRIDGE_LIVE_COST 4
 static void publish_live_locked(void)
 {
+  uint64_t gap=BRIDGE_LIVE_MS,start;
   if(!bridge.active || bridge.failed || bridge.closing || bridge.cancel_pending ||
       bridge.error || !geom_snap.complete || bridge.live_sent || bridge.count) return;
-  if(now_ms()-bridge.live_ms<BRIDGE_LIVE_MS) return;
+  if(BRIDGE_LIVE_COST*bridge.live_cost>gap) gap=BRIDGE_LIVE_COST*bridge.live_cost;
+  if(now_ms()-bridge.live_ms<gap) return;
+  start=now_ms();
   send_geometry_locked(1);
-  bridge.live_sent=1; bridge.live_ms=now_ms();
+  bridge.live_sent=1;
   while(bridge.count>32 && !bridge.failed && !bridge.closing) WAIT();
+  bridge.live_ms=now_ms(); bridge.live_cost=bridge.live_ms-start;
 }
 /* Called by the headless display() hook, on the interpreter owner, inside the
    ordinary graphgen() pipeline.  The final frame waits for the boundary; a

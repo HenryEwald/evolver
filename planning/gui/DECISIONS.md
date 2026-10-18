@@ -4435,3 +4435,25 @@ seed caps. These display arrays and the separate audit are datafile/program
 conventions; no `src/`, bridge or protocol-v1 change is part of this plan.
 The [verified drafts](../fluid/zero-vanes-draft/HANDOFF.md) supply Tier A code;
 unit transcription success is separate from full-generator numerical validity.
+
+## D-210 - Type counted u/V and expression-count g; bound live-frame cost (2026-10-18)
+
+Context: the ZV4 full inventory (120 routes) found pre-existing failures.
+`fe/vanetank-zero-thickness.fe` (added before the zero-vane baseline) keeps
+ten `u 3`, `V 3` and `g steps` forms source-only, the gap D-209 recorded, so
+the acceptance route fails. With the tank constraint preview shown, D-204
+provisional frames (about 25,600 preview triangles) made `gomesh` on
+`fe/vanetank.fe` exceed the constraint-surfaces route's 90 s settle, against
+27 s in the CLI.
+
+Decision: the Program importer types `u N` and `V N` as Runtime count blocks
+(like `r N`) and `g <expression>` as a Runtime repeat; bare `u`/`V` and a
+literal `g N` stay registry Action blocks. Effects measured on the CLI
+(`u 3` three equiangulation passes, `V 2` two averaging passes, `g steps`
+with steps 3 three iterations). The zero-vane generator keeps the D-209
+spelling. In `src/bridge.c` the gap before the next provisional frame is
+the larger of 200 ms and four times the previous frame's send-and-drain
+time, which keeps live frames to about a fifth of an execution. Timing only:
+no message, field, limit or encoding changed, and the CLI build is untouched.
+The corpus routes (lexical, aliases, macros) now count the `fe/` listing
+with the V14 figures as floors instead of a fixed 25 files.

@@ -1192,7 +1192,9 @@ boolean `provisional: true`. The final frame never carries the field.
   never a partial capture. Authoritative numbers still come only from the
   state route.
 - The engine sends at most one frame per 200 ms, never during the first
-  200 ms of an execution, and only when its writer queue is empty.
+  200 ms of an execution, and only when its writer queue is empty. The gap
+  also grows to four times the time the previous frame took to send and
+  drain (D-210), so a large frame cannot dominate the execution.
 - A successful boundary always publishes a final, unmarked frame after its
   state snapshot. A failed or cancelled execution publishes no final frame,
   so the last frame the client holds may be provisional.
