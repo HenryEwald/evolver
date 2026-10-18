@@ -1,12 +1,12 @@
 #include "historymodel.h"
 #include "constraintrole.h"
 namespace Fluid {
-namespace {
 QString roleIcon(Role role)
 {
-    static const QStringList icons = { "ev-liquid", "ev-bubble", "ev-wall", "ev-pinned", "ev-ghost", "ev-film", "ev-boundary-curve", "ev-constraint" };
+    static const QStringList icons = { "ev-liquid", "ev-bubble", "ev-wall", "ev-pinned", "ev-ghost", "ev-film", "ev-boundary-curve", "ev-constraint", "ev-obstacle" };
     return icons.value(int(role));
 }
+namespace {
 bool hasSketch(const FluidDesign &d, const Id &id)
 {
     for (const auto &s : d.sketches) {

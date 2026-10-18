@@ -8,6 +8,7 @@
 #include <QSvgRenderer>
 #include <QStyle>
 #include <QAction>
+#include <QAbstractButton>
 #include <QLabel>
 #include <QDockWidget>
 #include <cmath>
@@ -75,6 +76,7 @@ void Theme::apply(QApplication &app)
         }
         const auto name=widget->property("themeIcon").toString();
         if(!name.isEmpty()) {
+            if(auto button=qobject_cast<QAbstractButton *>(widget))button->setIcon(icon(name));
             if(auto label=qobject_cast<QLabel *>(widget))label->setPixmap(icon(name).pixmap(16,16));
             if(auto dock=qobject_cast<QDockWidget *>(widget))dock->setWindowIcon(icon(name));
         }
@@ -106,7 +108,7 @@ QIcon Theme::icon(const QString &name, const QColor &color)
 
     QIcon result;
     for (int size : {16, 20, 24, 32})
-        for (qreal dpr : {1.0, 1.5, 2.0}) {
+        for (qreal dpr : {1.0, 1.5, 2.0, 3.0}) {
             QPixmap pixmap(QSize(size, size) * dpr);
             pixmap.fill(Qt::transparent);
             QPainter painter(&pixmap);
@@ -119,3 +121,39 @@ QIcon Theme::icon(const QString &name, const QColor &color)
     return result;
 }
 QIcon Theme::icon(const QString &name) { return icon(name, tokens(current()).text); }
+
+QColor Theme::selectedFill(Scheme scheme)
+{
+    const auto &t = tokens(scheme);
+    const float a = scheme == Scheme::Dark ? 0.32f : 0.18f;
+    return QColor::fromRgbF(t.panel.redF() * (1 - a) + t.accent.redF() * a,
+                            t.panel.greenF() * (1 - a) + t.accent.greenF() * a,
+                            t.panel.blueF() * (1 - a) + t.accent.blueF() * a);
+}
+
+QColor Theme::readableOn(const QColor &background)
+{
+    const QColor candidates[] = {tokens(Scheme::Dark).text, tokens(Scheme::Light).text, QColor(Qt::white), QColor(Qt::black)};
+    QColor best = candidates[0];
+    double score = 0;
+    for (const QColor &c : candidates) {
+        const double s = contrast(c, background);
+        if (s > score) {
+            score = s;
+            best = c;
+        }
+    }
+    return best;
+}
+
+void Theme::themed(QAction *action, const QString &name)
+{
+    action->setProperty("themeIcon", name);
+    action->setIcon(icon(name));
+}
+
+void Theme::themed(QAbstractButton *button, const QString &name)
+{
+    button->setProperty("themeIcon", name);
+    button->setIcon(icon(name));
+}

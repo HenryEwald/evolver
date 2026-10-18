@@ -5,6 +5,7 @@
 #include "fluiddesign.h"
 #include <QVector>
 namespace Fluid {
+QString roleIcon(Role role);
 struct HistoryItem {
     Id id;
     QString name;
