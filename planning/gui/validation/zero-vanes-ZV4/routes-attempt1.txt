@@ -29,7 +29,7 @@ acceptance FAIL 47/48 11s exit=1 exit 1
 model-text PASS 63/63 5s exit=0
 binding PASS 25/25 4s exit=0
 lexical FAIL 54/55 6s exit=1 exit 1
-    FAIL corpus: 28 of 28 sample datafiles import as valid text (V14: 18 of 25); fe/mound.fe, an open body on the plane z = 0, now imports with an open_body warning; still not valid: 
+    FAIL corpus: 28 of 28 sample datafiles import as valid text (V14: 18 of 25); fe/mound.fe, an open body on the plane z = 0, now imports with an open_body warning; still not valid:
 aliases FAIL 53/54 4s exit=1 exit 1
     FAIL corpus: 28 of 28 sample datafiles import as valid text (21c: 24; fe/knotty.fe's `boundary 1 parameter 1` now imports), 128 alias spellings recorded, no source-only region of the three alias rows (corpus-aliases.csv)
 macros FAIL 48/49 10s exit=1 exit 1
