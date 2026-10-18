@@ -36,3 +36,29 @@ UNIT_SUITE(fluidResultsActions) {
     u.check(!Fluid::parseStability("no inertia").valid,"missing inertia not Stable");
     const auto path=qEnvironmentVariable("FM6_OFFSET_FIXTURE");if(!path.isEmpty()){QFile f(path);u.check(f.open(QIODevice::WriteOnly)&&f.write(Fluid::emitDatafile(s))>0,"CLI offset fixture written");}
 }
+
+UNIT_SUITE(resultDisplay)
+{
+    using Fluid::displayValue;
+    u.check(displayValue("3.9999999999999996") == "4", "rounding to 7 significant digits");
+    u.check(displayValue("83.781745424842801") == "83.78175", "pressure keeps 7 significant digits");
+    u.check(displayValue("0.00090650967512160") == "0.0009065097", "small length keeps significance");
+    u.check(displayValue("unavailable") == "unavailable", "text passes through");
+    u.check(displayValue("about 3 (summed flat plate estimate)") == "about 3 (summed flat plate estimate)", "annotated text passes through");
+    u.check(displayValue("1.25, -2.5, 3.0000000001") == "1.25, -2.5, 3", "centroid lists are formatted per component");
+    u.check(displayValue("1e-300") == "1e-300", "tiny values keep exponent form");
+
+    Fluid::ReportSource s;
+    s.designId = "abc";
+    s.designName = "Sessile drop";
+    s.designHash = "0123456789abcdef";
+    s.made = QDateTime(QDate(2026, 10, 18), QTime(14, 2));
+    s.generation = 3;
+    s.revision = 7;
+    u.check(Fluid::provenanceLine(s) == QString::fromUtf8("Sessile drop \u00b7 01234567 \u00b7 2026-10-18 14:02 \u00b7 mm, mN/m, Pa"), "provenance line");
+    Fluid::PhysicalResults empty;
+    const QByteArray csv = Fluid::toCsv(empty, s);
+    u.check(csv.startsWith("# design,Sessile drop\n# design_id,abc\n"), "CSV starts with provenance");
+    u.check(csv.contains("\nquantity,value,unit\n"), "CSV keeps the original header after provenance");
+    u.check(csv.endsWith(Fluid::toCsv(empty, s.units)), "CSV body is unchanged");
+}

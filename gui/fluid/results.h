@@ -2,6 +2,8 @@
 #include "report.h"
 #include <QJsonObject>
 #include <cmath>
+#include "fluiddesign.h"
+#include <QDateTime>
 namespace Fluid {
 struct PhysicalResults {
     struct Body { QString name; double volume=NAN,target=NAN,pressure=NAN,height=NAN; Vec3 centroid{NAN,NAN,NAN}; };
@@ -17,6 +19,22 @@ struct PhysicalResults {
     QMap<QString,double> virtualForces;QStringList warnings;QString stability;
 };
 struct ResultRow { QString quantity,value,unit; };
+// D-211 / VA-01: where a report came from. Conversions use these units, not
+// the units of whatever design is open now.
+struct ReportSource {
+    QString designId, designName, designHash;
+    Units units;
+    QDateTime made;
+    QString session;
+    quint64 generation = 0, revision = 0;
+};
+QString provenanceLine(const ReportSource &);
+// The CSV with "# " provenance lines before the existing header (D-211).
+QByteArray toCsv(const PhysicalResults &, const ReportSource &);
+// VA-07: compact display of an exact decimal (or a comma list of them).
+// Text that is not numeric is returned unchanged.
+QString displayValue(const QString &exact, int significant = 7);
+
 PhysicalResults toPhysical(const GeneratedStudy &,const QJsonObject &,const ReportResult &);
 QVector<ResultRow> resultRows(const PhysicalResults &,const Units &);
 QByteArray toCsv(const PhysicalResults &,const Units &);

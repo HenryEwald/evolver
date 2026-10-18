@@ -127,4 +127,37 @@ QByteArray toCsv(const PhysicalResults &r,const Units &u) {
     for(const auto &row:resultRows(r,u))csv+=(quote(row.quantity)+","+quote(row.value)+","+quote(row.unit)+"\n").toUtf8();
     return csv;
 }
+QString provenanceLine(const ReportSource &s)
+{
+    const auto u = effectiveUnits(s.units);
+    const QString units = u.system == "dimensionless" ? QString("dimensionless") : u.length + ", " + u.tension + ", " + u.pressure;
+    return (s.designName.isEmpty() ? QString("Untitled") : s.designName) + " \u00b7 " + s.designHash.left(8) +
+           " \u00b7 " + s.made.toString("yyyy-MM-dd HH:mm") + " \u00b7 " + units;
+}
+
+QByteArray toCsv(const PhysicalResults &r, const ReportSource &s)
+{
+    auto clean = [](QString text) { return text.replace('\n', ' ').replace('\r', ' '); };
+    QByteArray head;
+    head += ("# design," + clean(s.designName) + "\n").toUtf8();
+    head += ("# design_id," + clean(s.designId) + "\n").toUtf8();
+    head += ("# design_sha256," + s.designHash + "\n").toUtf8();
+    head += ("# made," + s.made.toString(Qt::ISODate) + "\n").toUtf8();
+    head += ("# engine_generation," + QString::number(s.generation) + ",revision," + QString::number(s.revision) + "\n").toUtf8();
+    return head + toCsv(r, s.units);
+}
+
+QString displayValue(const QString &exact, int significant)
+{
+    const QStringList parts = exact.split(", ");
+    QStringList shown;
+    for (const QString &part : parts) {
+        bool ok = false;
+        const double v = part.trimmed().toDouble(&ok);
+        if (!ok || !std::isfinite(v))
+            return exact;
+        shown << QString::number(v, 'g', significant);
+    }
+    return shown.join(", ");
+}
 }
