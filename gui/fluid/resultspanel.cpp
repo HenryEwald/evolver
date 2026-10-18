@@ -2,6 +2,14 @@
 #include "../engine.h"
 #include "../actions.h"
 #include "../theme.h"
+#include "../responsive.h"
+#include <QApplication>
+#include <QClipboard>
+#include <QAction>
+#include <QKeySequence>
+#include <QResizeEvent>
+#include <QTimer>
+#include <algorithm>
 #include <QFile>
 #include <QFileDialog>
 #include <QSaveFile>
@@ -15,6 +23,29 @@
 #include <QRegularExpression>
 #include <QTabWidget>
 #include <QFrame>
+
+namespace {
+class ResultsTable : public QTableWidget {
+public:
+    using QTableWidget::QTableWidget;
+    void formatValues() {
+        const bool stacked=width()<Responsive::StackWidth;
+        setColumnHidden(2,stacked);
+        for(int row=0;row<rowCount();++row) {
+            auto value=item(row,1),unit=item(row,2);
+            if(!value||!unit)continue;
+            value->setText(Fluid::displayValue(value->data(Qt::UserRole).toString())+
+                (stacked&&!unit->text().isEmpty()?" "+unit->text():QString()));
+        }
+        resizeRowsToContents();
+    }
+protected:
+    void resizeEvent(QResizeEvent *event) override {
+        QTableWidget::resizeEvent(event);
+        formatValues();
+    }
+};
+}
 
 QWidget *Shell::buildFluidResults() {
     auto widget=new QWidget;auto layout=new QVBoxLayout(widget);
@@ -44,13 +75,56 @@ QWidget *Shell::buildFluidResults() {
         connect(dismiss, &QPushButton::clicked, this, [this] { fluidHistoricalReport.reset(); renderDesignPanels(); });
         layout->addWidget(banner);
     }
-    auto table=new QTableWidget;table->setObjectName("fluidResultsTable");table->setColumnCount(3);table->setHorizontalHeaderLabels({"Quantity","Value","Unit"});table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    auto table=new ResultsTable;
+    table->setObjectName("fluidResultsTable");table->setColumnCount(3);
+    table->setHorizontalHeaderLabels({"Quantity","Value","Unit"});
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(1,QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::ResizeToContents);
+    table->verticalHeader()->hide();table->setWordWrap(true);
     const auto results = fluidResults ? &*fluidResults : historical ? &fluidHistoricalReport->results : nullptr;
     const auto units = historical ? fluidHistoricalReport->source.units : fluidResultsSource ? fluidResultsSource->units : design.units;
-    if(results){const auto rows=Fluid::resultRows(*results,units);table->setRowCount(rows.size());for(int i=0;i<rows.size();++i){table->setItem(i,0,new QTableWidgetItem(rows[i].quantity));table->setItem(i,1,new QTableWidgetItem(rows[i].value));table->setItem(i,2,new QTableWidgetItem(rows[i].unit));}}
+    if(results) {
+        const auto rows=Fluid::resultRows(*results,units);table->setRowCount(rows.size());
+        for(int i=0;i<rows.size();++i) {
+            table->setItem(i,0,new QTableWidgetItem(rows[i].quantity));
+            auto value=new QTableWidgetItem(Fluid::displayValue(rows[i].value));
+            value->setData(Qt::UserRole,rows[i].value);
+            const bool rounded=value->text()!=rows[i].value;
+            value->setToolTip((rounded?QString("<span style='color:%1'>&#8776;</span> ").arg(Theme::tokens(Theme::current()).mutedText.name()):QString())+
+                "Exact: "+rows[i].value.toHtmlEscaped());
+            table->setItem(i,1,value);table->setItem(i,2,new QTableWidgetItem(rows[i].unit));
+        }
+    }
+    auto copyValue=new QAction("Copy value",table);copyValue->setObjectName("fluidResultsCopyValue");
+    connect(copyValue,&QAction::triggered,table,[table] {
+        if(auto item=table->item(table->currentRow(),1))QApplication::clipboard()->setText(item->data(Qt::UserRole).toString());
+    });
+    auto copyRow=new QAction("Copy row",table);copyRow->setObjectName("fluidResultsCopyRow");
+    copyRow->setShortcut(QKeySequence::Copy);copyRow->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    connect(copyRow,&QAction::triggered,table,[table] {
+        QList<int> rows;
+        for(const auto &index:table->selectionModel()->selectedRows())rows.append(index.row());
+        if(rows.isEmpty()&&table->currentRow()>=0)rows.append(table->currentRow());
+        std::sort(rows.begin(),rows.end());
+        QStringList lines;
+        for(int row:rows)lines.append(table->item(row,0)->text()+"\t"+table->item(row,1)->data(Qt::UserRole).toString()+"\t"+table->item(row,2)->text());
+        QApplication::clipboard()->setText(lines.join('\n'));
+    });
+    table->addAction(copyValue);table->addAction(copyRow);
+    table->setContextMenuPolicy(Qt::ActionsContextMenu);
+    table->formatValues();QTimer::singleShot(0,table,[table]{table->formatValues();});
     layout->addWidget(table);
-    auto label=new QLabel(fluidResultsStatus+(fluidResults?"\n"+fluidResults->warnings.join('\n'):QString()));label->setObjectName("fluidResultsStatus");label->setWordWrap(true);layout->addWidget(label);
+    const QString reportStatus=fluidResults&&fluidResultsSource?
+        QString::fromUtf8("Explicit report \xc2\xb7 ")+Fluid::provenanceLine(*fluidResultsSource):fluidResultsStatus;
+    auto label=new QLabel(reportStatus+(fluidResults?"\n"+fluidResults->warnings.join('\n'):QString()));label->setObjectName("fluidResultsStatus");label->setWordWrap(true);layout->addWidget(label);
     const auto capability=Actions::availability(*Actions::find("fluid.report"),publishedValues(),haveEngineState());
+    const auto facts=designFacts();
+    const bool unknown=capability.state==Actions::Availability::Unknown;
+    const QString unknownReason="Engine capability not yet published";
     bool threaded=false;if(engine)for(const auto &option:engine->options)threaded|=option.startsWith("-p");
     const QString threadReason="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";
     const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
@@ -60,13 +134,27 @@ QWidget *Shell::buildFluidResults() {
         const QString suggested = source ? source->designName + "-report-" + source->made.toString("yyyyMMdd-HHmm") + ".csv" : QString();
         const auto file=QFileDialog::getSaveFileName(this,"Export fluid results",suggested,"CSV (*.csv)");if(!file.isEmpty())exportFluidResults(file);
     });
-    auto walls=new QComboBox;walls->setObjectName("fluidResultsWall");if(generatedStudy){QSet<QString> offsets;for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()&&!offsets.contains(w.offset)){offsets.insert(w.offset);walls->addItem(w.name,w.offset);}}layout->addWidget(walls);
+    auto walls=new QComboBox;walls->setObjectName("fluidResultsWall");if(generatedStudy){QSet<QString> offsets;for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()&&!offsets.contains(w.offset)){offsets.insert(w.offset);walls->addItem(w.name,w.offset);}}layout->addWidget(walls);walls->setVisible(walls->count()>0);
     auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");layout->addWidget(vw);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
     vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
     connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
     auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled()&&!threaded);stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":threaded?threadReason:"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
+    const QString reportReason=unknown?unknownReason:Fluid::reportPrerequisite(facts);
+    const QString workReason=unknown?unknownReason:Fluid::virtualWorkPrerequisite(facts);
+    const QString stabilityReason=unknown?unknownReason:Fluid::stabilityPrerequisite(facts);
+    if(!update->isEnabled()&&!reportReason.isEmpty())update->setToolTip(reportReason);
+    if(!vw->isEnabled()&&!workReason.isEmpty())vw->setToolTip(workReason);
+    if(!stability->isEnabled()&&!stabilityReason.isEmpty())stability->setToolTip(stabilityReason);
+    QString reason=historical?QString("Historical report: Apply the open design to get its own results."):
+        !reportReason.isEmpty()?reportReason:!workReason.isEmpty()?workReason:stabilityReason;
+    auto next=new QLabel(reason);next->setObjectName("fluidResultsNextStep");next->setWordWrap(true);
+    next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
+    next->setVisible(!reason.isEmpty());layout->addWidget(next);
+    Responsive::tame(widget,widget);
     auto tabs=new QTabWidget;tabs->setObjectName("fluidResultsTabs");
     tabs->addTab(widget,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
+    tabs->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    tabs->setMinimumWidth(0);
     tabs->setCurrentIndex(fluidResultsTab);
     connect(tabs,&QTabWidget::currentChanged,this,[this](int index){fluidResultsTab=index;});
     return tabs;

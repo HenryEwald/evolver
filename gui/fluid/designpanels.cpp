@@ -1,6 +1,8 @@
 #include "../shell.h"
 #include "../docktitle.h"
 #include "../theme.h"
+#include "../responsive.h"
+#include "../actions.h"
 #include "../ribbon.h"
 #include "evaluator.h"
 #include "designscene.h"
@@ -87,8 +89,11 @@ void Shell::renderDesignPanels()
         buildMeshForm(form);
         else if (dock == designStudyDock)
         buildStudyForm(form);
-        else if (dock == designResultsDock)
-        form->addRow(buildFluidResults());
+        else if (dock == designResultsDock) {
+            Responsive::makeVerticalScroll(scroll);
+            form->addRow(buildFluidResults());
+            Responsive::tame(page,scroll->viewport());
+        }
         dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
     if(designMeshPreview && designMode) {
@@ -558,6 +563,13 @@ void Shell::buildStudyForm(QFormLayout *form)
     auto runSweep=new QPushButton("Run sweep");runSweep->setObjectName("designStudyRunSweep");form->addRow(runSweep);
     runSweep->setEnabled(canRunSweep());runSweep->setToolTip("Apply the configured design before running fluid_sweep() through History. Stop requests safe cancellation.");
     connect(runSweep,&QPushButton::clicked,this,[this]{runFluidSweep();});
+    const auto sweepCapability=Actions::availability(*Actions::find("fluid.sweep"),publishedValues(),haveEngineState());
+    const QString reason=sweepCapability.state==Actions::Availability::Unknown?QString("Engine capability not yet published"):Fluid::sweepPrerequisite(designFacts());
+    auto next=new QLabel(runSweep->isEnabled()?QString():reason);
+    next->setObjectName("designStudySweepNextStep");next->setWordWrap(true);
+    next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
+    next->setVisible(!runSweep->isEnabled()&&!reason.isEmpty());form->addRow(next);
+    if(!runSweep->isEnabled()&&!reason.isEmpty())runSweep->setToolTip(reason);
     status->setWordWrap(true);
     status->setObjectName("designStudyStatus");
     form->addRow(status);

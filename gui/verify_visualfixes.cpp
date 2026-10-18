@@ -18,6 +18,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QDockWidget>
@@ -337,5 +338,50 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     if(window)shell.propertiesScroll->verticalScrollBar()->setValue(window->mapTo(shell.propertiesScroll->widget(),QPoint()).y()-40);
     QTest::qWait(200);
     capture("VF13-vanes");
+    log << "BLOCK VF-14\n";
+    check(shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe",&why),"VF-14 open drop template: "+why);
+    check(shell.saveDesign(out.filePath("VF14-drop.fe"),&why),"VF-14 save drop: "+why);
+    shell.previewDesignStudy(true);
+    check(wait([&]{return shell.studyStatus.startsWith("Applied");},60000)&&settle(),"VF-14 Apply drop");
+    check(shell.solveDesignStudy()&&settle(),"VF-14 solve drop for nonzero pressure");
+    check(shell.updateFluidReport()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value()&&settle(),"VF-14 update explicit drop report");
+    shell.fluidResultsTab=0;
+    resizeTo(QSize(1280,800));
+    shell.showDesignPanel("Results");QTest::qWait(250);
+    shell.showDesignPanel("Results");QTest::qWait(250);
+    shell.resizeDocks({shell.designResultsDock},{330},Qt::Horizontal);QTest::qWait(200);
+    auto resultTable=shell.findChild<QTableWidget *>("fluidResultsTable");
+    int pressureRow=-1;
+    for(int row=0;resultTable&&row<resultTable->rowCount();++row)
+        if(resultTable->item(row,0)->text()=="Drop pressure")pressureRow=row;
+    check(pressureRow>=0,"VF-14 Drop pressure row exists");
+    if(resultTable&&pressureRow>=0) {
+        auto value=resultTable->item(pressureRow,1);
+        const QString exact=value->data(Qt::UserRole).toString(),unit=resultTable->item(pressureRow,2)->text();
+        const bool stacked=resultTable->isColumnHidden(2);
+        check(stacked?value->text()==Fluid::displayValue(exact)+" "+unit:
+            resultTable->horizontalHeader()->sectionViewportPosition(2)+resultTable->horizontalHeader()->sectionSize(2)<=resultTable->viewport()->width(),"VF-14 units fully visible in stacked value or Unit column");
+        check(value->text()==Fluid::displayValue(exact)+(stacked&&!unit.isEmpty()?" "+unit:QString())&&value->toolTip().contains(exact),"VF-14 compact pressure retains exact tooltip");
+        check(!resultTable->horizontalScrollBar()->isVisible(),"VF-14 table has no horizontal scroll");
+        resultTable->setCurrentCell(pressureRow,1);
+        auto copy=shell.findChild<QAction *>("fluidResultsCopyValue");if(copy)copy->trigger();
+        check(copy&&QApplication::clipboard()->text()==exact,"VF-14 Copy value uses exact text");
+    }
+    auto resultsScroll=qobject_cast<QScrollArea *>(shell.designResultsDock->widget());
+    noFormOverflow(resultsScroll,"VF-14 Results");
+    auto provenance=shell.findChild<QLabel *>("fluidResultsStatus");
+    check(provenance&&provenance->text().startsWith(QString::fromUtf8("Explicit report \xc2\xb7 "))&&provenance->text().contains(shell.fluidResultsSource->designName),"VF-14 status names report source");
+    capture("VF14-results-1280x800");
+    shell.resizeDocks({shell.designResultsDock},{440},Qt::Horizontal);QTest::qWait(200);
+    check(resultTable&&!resultTable->isColumnHidden(2)&&resultTable->horizontalHeader()->sectionViewportPosition(2)+resultTable->horizontalHeader()->sectionSize(2)<=resultTable->viewport()->width(),"VF-14 wide Unit column fully visible");
+    shell.resizeDocks({shell.designResultsDock},{330},Qt::Horizontal);QTest::qWait(100);
+    check(shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe",&why),"VF-14 open unapplied drop: "+why);
+    shell.showDesignPanel("Results");QTest::qWait(200);
+    if(auto dismiss=shell.findChild<QPushButton *>("fluidResultsDismiss"))dismiss->click();
+    QTest::qWait(200);
+    auto next=shell.findChild<QLabel *>("fluidResultsNextStep");
+    auto walls=shell.findChild<QComboBox *>("fluidResultsWall");
+    check(next&&next->isVisible()&&next->text().startsWith("Apply this design"),"VF-14 unapplied template explains Apply");
+    check(walls&&!walls->isVisible(),"VF-14 empty wall combo hidden");
     return passed ? 0 : 1;
 }

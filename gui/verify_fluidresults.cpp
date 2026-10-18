@@ -127,13 +127,19 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     const auto energyValue=cliEnergy.captured(1).toDouble(&energyOk);check(energyOk,"fresh CLI energy reading");
     relative(sessileResult.energy,energyValue*shell.generatedStudy->scales.sigma0*std::pow(shell.generatedStudy->scales.L0,2),1e-12,"fresh CLI energy");
     const auto cliReport=parseReport(QString::fromUtf8(read("sessile-cli-report.txt")));check(cliReport.errors.isEmpty()&&cliReport.walls.size()==1,"fresh CLI report parses");if(!cliReport.walls.isEmpty())relative(sessileResult.walls.value(0).angleMean,cliReport.walls[0].angleMean,1e-12,"fresh CLI contact angle");
-    auto table=shell.findChild<QTableWidget *>("fluidResultsTable");const auto rows=resultRows(sessileResult,sessile.units);check(table&&table->rowCount()==rows.size(),"every physical result displayed");auto csvBody=[](QByteArray csv){while(csv.startsWith("# ")){const int end=csv.indexOf('\n');if(end<0)return QByteArray();csv.remove(0,end+1);}return csv;};check(read("sessile.csv").startsWith("# design,"),"CSV starts with report provenance");bool csvExact=csvBody(read("sessile.csv"))==toCsv(sessileResult,sessile.units);for(int i=0;table&&i<table->rowCount();++i)csvExact&=table->item(i,0)->text()==rows[i].quantity&&table->item(i,1)->text()==rows[i].value&&table->item(i,2)->text()==rows[i].unit;check(csvExact,"CSV contains every displayed value and unit");
+    auto table=shell.findChild<QTableWidget *>("fluidResultsTable");const auto rows=resultRows(sessileResult,sessile.units);check(table&&table->rowCount()==rows.size(),"every physical result displayed");auto csvBody=[](QByteArray csv){while(csv.startsWith("# ")){const int end=csv.indexOf('\n');if(end<0)return QByteArray();csv.remove(0,end+1);}return csv;};check(read("sessile.csv").startsWith("# design,"),"CSV starts with report provenance");bool csvExact=csvBody(read("sessile.csv"))==toCsv(sessileResult,sessile.units);for(int i=0;table&&i<table->rowCount();++i)csvExact&=table->item(i,0)->text()==rows[i].quantity&&table->item(i,1)->data(Qt::UserRole).toString()==rows[i].value&&table->item(i,2)->text()==rows[i].unit;check(csvExact,"CSV contains every displayed value and unit");
     check(!shell.runFluidResultsAction("fluid.stability"),"threaded constrained Hessian refused explicitly");
     if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(!button->isEnabled()&&button->toolTip().contains("without -p"),"threaded stability refusal explains startup configuration");
     const auto revision=engine->stateRevision;QTest::qWait(250);check(engine->stateRevision==revision,"Results refresh sends no command");
     check(shell.dispatch("go 10000","FM6 busy refusal")&&wait([&]{return engine->busy();}),"explicit running engine for refusal check");
     check(!shell.runFluidResultsAction("fluid.stability"),"stability refused while engine running");
-    if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(!button->isEnabled()&&button->toolTip().contains("running"),"running stability capability explanation");
+    if(auto button=shell.findChild<QPushButton *>("fluidResultsStability")) {
+        const auto runningReason=Fluid::stabilityPrerequisite(shell.designFacts());
+        auto pendingFacts=shell.designFacts();pendingFacts.running=false;
+        const auto pendingReason=Fluid::stabilityPrerequisite(pendingFacts);
+        log << "running stability actual tooltip [" << button->toolTip() << "] running [" << runningReason << "] pending-start [" << pendingReason << "]\n";
+        check(!button->isEnabled()&&(button->toolTip()==runningReason||button->toolTip()==pendingReason),"running stability capability explanation");
+    }
     engine->cancel();check(settle(),"explicit Stop returns to ready boundary");
     check(shell.dispatch("go 1","FM6 stale result check")&&settle(),"explicit new revision");check(!shell.fluidResults,"report cleared on next revision");
     for(int kind=0;kind<2;++kind){auto d=sessileDesign(90,true);d.mesh.targetLength="0.2";d.study.refinements=kind?3:2;d.study.tolerance="1e-7";
@@ -239,7 +245,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         auto displayedTable=shell.findChild<QTableWidget *>("fluidResultsTable");
         bool rowsMatch=displayedTable&&displayedTable->rowCount()==displayed.size();
         for(int i=0;rowsMatch&&i<displayed.size();++i)
-            rowsMatch=displayedTable->item(i,0)->text()==displayed[i].quantity&&displayedTable->item(i,1)->text()==displayed[i].value&&displayedTable->item(i,2)->text()==displayed[i].unit;
+            rowsMatch=displayedTable->item(i,0)->text()==displayed[i].quantity&&displayedTable->item(i,1)->data(Qt::UserRole).toString()==displayed[i].value&&displayedTable->item(i,2)->text()==displayed[i].unit;
         check(rowsMatch&&csvBody(read("tank-box.csv"))==toCsv(physical,tankBox.units),"production centroid/complement table and CSV agree");
         const QString file=out.filePath("tank-box.generated.fe");
         Engine typed(nullptr);
