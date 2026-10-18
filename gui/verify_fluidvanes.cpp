@@ -22,6 +22,18 @@
 #include "fluid/seedmap.h"
 #include "fluid/sketchsnap.h"
 #include "fluid/zerovanegen.h"
+#include "fluid/seedsweeprunner.h"
+#include "fluid/seedvariants.h"
+#include "fluid/sweepplot.h"
+#include <QCryptographicHash>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QListWidget>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QTimer>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -48,6 +60,10 @@
 #include <QWindow>
 #include <QtTest/QTest>
 #include <cmath>
+#include <cstring>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 namespace {
 const char *childVariable = "EVOLVER_FLUID_VANES_CHILD";
@@ -88,6 +104,21 @@ bool within(const QColor &a, const QColor &b, int tolerance = 12)
 {
     return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance && std::abs(a.blue() - b.blue()) <= tolerance;
 }
+struct EventLoopProbe {
+    QElapsedTimer clock;
+    QTimer timer;
+    qint64 last=0, gap=0;
+    QString stage="run",worstStage;
+    explicit EventLoopProbe(QObject *context) {
+        clock.start();
+        QObject::connect(&timer,&QTimer::timeout,context,[this]{sample();});
+        timer.start(5);
+    }
+    void sample() { const auto now=clock.elapsed();if(now-last>gap){gap=now-last;worstStage=stage;}last=now; }
+    void pause() { sample();timer.stop(); }
+    void resume() { last=clock.elapsed();timer.start(5); }
+    qint64 finish() { sample();timer.stop();return gap; }
+};
 }
 
 int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
@@ -136,6 +167,15 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
     shell.viewport->setPresentation(ViewPresentation::legacy());
     shell.setMinimumSize(1600, 960);
     shell.resize(1600, 960);
+    // Match the product's opaque window for responsiveness measurements. The
+    // launcher has already established off-desktop exposure; prove that real
+    // hardware frames continue after removing its layered-window opacity.
+    shell.setWindowOpacity(1);
+    const auto opaqueFrames=shell.viewport->frames;
+    shell.viewport->update();QTest::qWait(100);
+    check(shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0&&shell.frameGeometry().bottom()<0
+          &&shell.viewport->frames>opaqueFrames,"opaque product window remains exposed off desktop and renders a new hardware frame");
+    log<<"window opacity "<<shell.windowOpacity()<<'\n';
     const auto &tokens = Theme::tokens(Theme::Scheme::Dark);
     const int engineHistory = shell.historyRecords.size();
     const auto revisionBefore = engine.stateRevision;
@@ -207,14 +247,22 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         QTest::qWait(150);
         check(shell.designHidden.contains(id) != on, QString("Browser visibility ") + (on ? "shows " : "hides ") + id);
     };
+    std::function<void()> beforeCapture,afterCapture;
     auto capture = [&](const QString &name) {
         QTest::qWait(150);
+        if(beforeCapture)beforeCapture();
+        QElapsedTimer captureClock;captureClock.start();
         const bool window = Verify::captureWindow(&shell, out, name);
+        const auto windowMs=captureClock.elapsed();
         auto picture = shell.grab();
         QPainter painter(&picture);
         painter.drawImage(QRect(v.mapTo(&shell, QPoint()), v.size()), v.grabFramebuffer());
         painter.end();
         const bool composited = picture.save(out.filePath(name + "-composited.png"));
+        const auto captureMs=captureClock.elapsed();
+        if(afterCapture)afterCapture();
+        log << "capture work " << name << " window save " << windowMs << " ms total " << captureMs
+            << " ms (synchronous verifier capture, measured separately from product UI)\n";
         log << "capture " << name << " logical " << shell.width() << 'x' << shell.height() << " physical " << picture.width() << 'x' << picture.height()
             << " DPR " << picture.devicePixelRatio() << '\n';
         check(window && composited, "whole-window capture " + name + " at scale " + scale);
@@ -645,6 +693,420 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
           "command previews and map edits leave the applied engine generation, revision and energy unchanged");
     check(shell.historyRecords.size() == engineHistory, "no engine command before Apply");
 
+    // ZV3: real production sweeps and lifecycle evidence, followed by explicitly
+    // labelled parser fixtures for UI states the accepted physics does not supply.
+    auto verifySweeps = [&](bool full) {
+        auto save = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(out.filePath(name));
+            return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+        };
+        auto hash = [](const QByteArray &bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex()); };
+        auto click = [&](const QString &name) {
+            auto b = shell.findChild<QPushButton *>(name);
+            check(b && b->isEnabled(), "ZV3 enabled " + name);
+            if (b && b->isEnabled()) b->click();
+        };
+        auto fixture = shell.design;
+        fixture.gravity.bond = "0.3";
+        if (!full) fixture.study.refinements = 0; // lifecycle only; validity floor is still >=3000
+        shell.applyDesignEdit(fixture, "ZV3 gravity/lifecycle fixture");
+        shell.showSweepDialog();
+        auto dialog = shell.findChild<QDialog *>("designSweepDialog");
+        check(dialog != nullptr, "ZV3 production Configure Sweep dialog");
+        if (!dialog) return;
+        auto shapes = dialog->findChild<QListWidget *>("designSweepStartingShapes");
+        check(shapes && shapes->count() == 4, "ZV3 Starting shapes offers W1-W4");
+        if (!shapes) return;
+        for (int i=0; i<shapes->count(); ++i)
+            shapes->item(i)->setCheckState(shapes->item(i)->text().startsWith("W2") || shapes->item(i)->text().startsWith("W4") ? Qt::Checked : Qt::Unchecked);
+        for (const auto &p : QVector<QPair<QString,QString>>{{"designSweepFrom","0.8"},{"designSweepTo","0.8"},{"designSweepStep","0.05"},{"designSweepPushBond","0.1"}})
+            dialog->findChild<QLineEdit *>(p.first)->setText(p.second);
+        dialog->findChild<QSpinBox *>("designSweepIterations")->setValue(full ? 2000 : 1);
+        dialog->findChild<QSpinBox *>("designSweepPushSteps")->setValue(30);
+        auto pushes = dialog->findChild<QListWidget *>("designSweepPushes");
+        for (int i=1; i<pushes->count(); ++i)
+            pushes->item(i)->setCheckState(pushes->item(i)->text()=="+x" ? Qt::Checked : Qt::Unchecked);
+        const auto before = shell.design;
+        const int edit = shell.designUndo.index();
+        crop(dialog, "zv3-configure");
+        dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+        QTest::qWait(50);
+        const auto configured = shell.design;
+        const auto selected = savedVariants(*configured.feature(gas), 4);
+        int selectedCount=0;
+        for (const auto &s : selected.variants) selectedCount += s.sweep;
+        check(selected.error.isEmpty() && selectedCount==2 && configured.sweep.pushSteps==30 && shell.designUndo.index()==edit+1,
+              "ZV3 W2/W4 and pushSteps30 committed with one Undo");
+        shell.designUndo.undo(); check(shell.design.sameDocument(before), "ZV3 Configure Undo restores exact document");
+        shell.designUndo.redo(); check(shell.design.sameDocument(configured), "ZV3 Configure Redo restores exact document");
+        shell.showDesignPanel("Study");
+        QString why;
+        check(shell.saveDesign(out.filePath("zv3.evfd"), &why), "ZV3 save configured design: " + why);
+        click("designStudy_generate");
+        check(shell.generatedStudy && shell.generatedStudy->errors.isEmpty(), "ZV3 typed zero-vane study generates");
+        if (!shell.generatedStudy || !shell.generatedStudy->errors.isEmpty()) return;
+        click("designStudy_apply");
+        check(wait([&]{return !shell.studyValidation;},120000) && settle() && shell.canRunSweep(), "ZV3 production Apply enables seed Sweep");
+        const auto appliedPid=engine.childProcessId(); const auto session=engine.session;
+        const auto generation=engine.stateGeneration, revision=engine.stateRevision;
+        const auto state=engine.stateValues; const auto model=shell.modelLoadBytes;
+        const auto snapshotHash=shell.design.sha256Hex();
+        save("zv3-applied-state.json",QJsonDocument(state).toJson());save("zv3-applied-model.fe",model);
+        auto isolated = [&](const QString &where) {
+            check(engine.childProcessId()==appliedPid && engine.session==session && engine.stateGeneration==generation && engine.stateRevision==revision
+                  && engine.stateValues==state && shell.modelLoadBytes==model, "ZV3 applied PID/session/generation/revision/energy/volume/model unchanged " + where);
+            log << "isolation " << where << " PID " << appliedPid << " session " << session << " generation " << generation << " revision " << revision
+                << " E " << state.value("total_energy").toVariant().toString() << " model SHA256 " << hash(model) << '\n';
+            log << "bodies " << QJsonDocument(engine.stateValues.value("bodies").toArray()).toJson(QJsonDocument::Compact) << '\n';
+            log.flush();
+        };
+#ifdef Q_OS_WIN
+        QMap<qint64,HANDLE> handles;
+#else
+        QMap<qint64,quintptr> handles;
+#endif
+        auto observe = [&](const QVector<SeedSweepRecord> &records) {
+#ifdef Q_OS_WIN
+            for (const auto &r:records) if (r.pid && !handles.contains(r.pid)) {
+                HANDLE h=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,DWORD(r.pid));
+                check(r.pid!=appliedPid, "ZV3 distinct private process receipt PID " + QString::number(r.pid));
+                if(h) handles.insert(r.pid,h);
+            }
+#endif
+        };
+        auto retired = [&](const QVector<SeedSweepRecord> &records, bool normal, const QString &label) {
+            for (const auto &r:records) {
+                const auto stem="zv3-"+QString(label+"-"+r.seed).replace(QRegularExpression("[^A-Za-z0-9_-]"),"_");
+                save(stem+".fe",r.source);save(stem+"-stdout.txt",r.stdoutBytes);save(stem+"-stderr.txt",r.stderrBytes);
+                save(stem+"-diagnostics.txt",r.diagnostics.join('\n').toUtf8());
+                bool dead=r.pid==0; unsigned long code=259; // Windows STILL_ACTIVE
+#ifdef Q_OS_WIN
+                HANDLE h=handles.value(r.pid,nullptr);
+                if(h) { dead=WaitForSingleObject(h,0)==WAIT_OBJECT_0; GetExitCodeProcess(h,&code); }
+                else if(r.pid) { h=OpenProcess(SYNCHRONIZE,FALSE,DWORD(r.pid)); dead=!h||WaitForSingleObject(h,0)==WAIT_OBJECT_0; if(h)CloseHandle(h); }
+#endif
+                log << "child " << label << ' ' << r.seed << " PID " << r.pid << " exit " << code << " outcome " << r.outcome
+                    << " snapshot " << r.designHash << " generated " << r.generatedHash << " temp " << r.candidatePath << '\n';
+                const bool directoryGone=r.candidatePath.isEmpty()||!QFileInfo::exists(QFileInfo(r.candidatePath).absolutePath());
+                check(dead && directoryGone && !QFileInfo::exists(r.candidatePath), "ZV3 no live child/temp directory after " + label + " / " + r.seed);
+                if(normal) check(r.pid && code==0 && r.outcome=="ok", "ZV3 normal private exit0 " + r.seed);
+            }
+            isolated(label);
+        };
+        if(full) {
+            shell.showDesignPanel("Study"); click("designStudyRunSweep");
+            auto runner=shell.seedSweepRunner;
+            check(runner && shell.seedSweepRunning(), "ZV3 production Run starts disposable engines");
+            if(!runner) return;
+            const auto history=runner->historyCommand;
+            runner->historyCommand=[&,history](const QString &command,const QString &origin){observe(runner->records());if(history)history(command,origin);};
+            QElapsedTimer clock; clock.start(); qint64 last=0,gap=0; QSet<QString> completed;
+            QTimer monitor;
+            QObject::connect(&monitor,&QTimer::timeout,&shell,[&]{
+                const auto now=clock.elapsed();const auto delta=now-last;gap=qMax(gap,delta);last=now;
+                if(delta>100)log<<"UI gap outside capture "<<delta<<" ms at "<<now<<" ms phase "<<runner->phase()<<" rows "<<shell.fluidSweepRows.size()<<'\n';
+                observe(runner->records());
+                for(const auto &r:runner->records()) if(!r.outcome.isEmpty()&&!completed.contains(r.runId)) {
+                    completed.insert(r.runId); isolated("after child " + r.seed);
+                }
+            }); monitor.start(5);
+            shell.showDesignPanel("Results"); shell.viewport->zoomBy(1.01);
+            check(shell.designResultsDock && shell.designResultsDock->isVisible(), "ZV3 navigation/Results remain available during private run");
+            beforeCapture=[&]{const auto now=clock.elapsed();gap=qMax(gap,now-last);monitor.stop();};
+            afterCapture=[&]{last=clock.elapsed();monitor.start(5);};
+            capture("zv3-progress");
+            beforeCapture=nullptr;afterCapture=nullptr;
+            check(wait([&]{return !shell.seedSweepRunning();},5400000), "ZV3 full frozen endpoint sweep completes");
+            monitor.stop();
+            log << "ZV3 full max event-loop gap " << gap << " ms; elapsed " << clock.elapsed() << " ms\n";
+            check(gap<=100, "ZV3 active-run event-loop maximum100ms");
+            if(runner->active()) {runner->cancel();wait([&]{return !runner->active();},10000);}
+            runner->historyCommand=history;
+            const auto records=runner->records(); const auto actual=shell.fluidSweepRows;
+            retired(records,true,"normal completion");
+            check(records.size()==2 && actual.size()==4, "ZV3 W2/W4 each emits baseline and post-push row once");
+            if(records.size()==2) check(records[0].pid!=records[1].pid && records[0].runId!=records[1].runId && records[0].generatedHash!=records[1].generatedHash
+                && records[0].designHash==snapshotHash && records[1].designHash==snapshotHash, "ZV3 distinct seed hashes/identities, stable source snapshot");
+            check(shell.exportFluidSweep(out.filePath("zv3-physical.csv")), "ZV3 production CSV exports all physical rows");
+            int references=0;
+            for(const auto &r:actual) {
+                log << "physical " << r.seed << ' ' << r.start << " state " << r.state << " f " << r.value << " Bo " << r.bond << " E " << r.energy
+                    << " gasV " << r.vGas << " target " << shell.generatedStudy->seam.tankVolume*(1-r.value)
+                    << " residual " << r.vGas-shell.generatedStudy->seam.tankVolume*(1-r.value)
+                    << " liquid z " << r.liquidCentroid.z << " meshTarget " << r.meshTarget;
+                if(r.audit) log << " chi " << r.audit->euler << " facets " << r.audit->facets << " residual " << r.audit->volumeError << " bad " << r.audit->bad
+                    << " missing " << r.audit->missing << " edge " << r.audit->edgeRatio << " area " << r.audit->areaRatio << " converged " << r.audit->converged
+                    << " iterations " << r.audit->iterations << " wall " << r.audit->wall << " collapsed " << r.audit->collapsed;
+                log << '\n'; log.flush();
+                if(r.seed.startsWith("W2") && r.postPush) {++references;check(r.state=="valid" && r.audit && r.audit->facets>=3000 && r.audit->facets>=.75*r.meshTarget
+                    && std::fabs(r.energy-5.42001)/5.42001<=.005 && std::fabs(r.liquidCentroid.z-(-.0289))<=.01,
+                    "ZV3 W2 full frozen physical acceptance (.5% E/.01RD z plus frozen audit thresholds)");}
+            }
+            check(references==1,"ZV3 required W2 post-push reference row present exactly once");
+            for(int i=0;i<records.size();++i) {
+                const auto &r=records[i]; QVector<SweepRow> expected;
+                for(const auto &row:actual) if(row.runId==r.runId)expected.append(row);
+                check(!expected.isEmpty() && r.source.contains(r.provenance.toUtf8()), "ZV3 source/row provenance retained " + r.seed);
+                if(expected.isEmpty())continue;
+                const QString prefix="zv3-replay-"+QString::number(i);
+                save(prefix+".fe",r.source); save(prefix+"-owned.out",r.stdoutBytes); save(prefix+"-owned.err",r.stderrBytes);
+                save(prefix+"-owned-diagnostics.txt",r.diagnostics.join('\n').toUtf8());
+                SeamRowContext context; context.runId=r.runId; context.seed=expected[0].audit?expected[0].audit->seed:r.seed;
+                context.expectedEuler=expected[0].expectedEuler; context.meshTarget=expected[0].meshTarget;
+                context.tankVolume=shell.generatedStudy->seam.tankVolume; context.tankMoment=shell.generatedStudy->seam.tankMoment;
+                context.bond=.3; context.acceleration={0,1,0}; context.postPushStarts.insert(context.seed+" +x");
+                auto collect=[&](const QByteArray &bytes){SeamRowCollector c(context);c.append(QString::fromUtf8(bytes));c.finish();auto rows=c.rows();for(auto &row:rows)row.seed=r.seed;return rows;};
+                SeamRowCollector typedCollector(context);
+                QFile typedTrace(out.filePath(prefix+"-typed.out"));
+                check(typedTrace.open(QIODevice::WriteOnly),"ZV3 typed streaming trace opens "+r.seed);
+                Engine typed(nullptr); typed.options={"-p1","-x"};
+                typed.printed=[&](const QString &text){typedCollector.append(text);typedTrace.write(text.toUtf8());};
+                typed.launch(engine.executablePath(),out.filePath(prefix+".fe"),engine.workingDirectory());
+                QProcess cli; cli.setWorkingDirectory(engine.workingDirectory());
+                cli.start(QFileInfo(engine.executablePath()).dir().filePath("evolver.exe"),{"-p1","-x",out.filePath(prefix+".fe")});
+                check(cli.waitForStarted(10000), "ZV3 fresh CLI starts " + r.seed);
+                cli.write((r.command+"\nprintf \"ZV3_FINAL %.17g\\n\",total_energy\nq\nq\n").toUtf8()); cli.closeWriteChannel();
+                check(wait([&]{return typed.failed||typed.ready;},60000)&&!typed.failed && typed.submit(r.command), "ZV3 independent typed engine submits identical command " + r.seed);
+                check(wait([&]{return typed.failed||(typed.ready&&!typed.busy());},5400000)&&!typed.failed && verifyOutputBarrier(typed), "ZV3 independent typed sweep drains " + r.seed);
+                check(wait([&]{return cli.state()==QProcess::NotRunning;},5400000)&&cli.exitCode()==0, "ZV3 fresh CLI exit0 " + r.seed);
+                if(cli.state()!=QProcess::NotRunning){cli.kill();cli.waitForFinished(5000);}
+                const auto cliRaw=cli.readAllStandardOutput(); save(prefix+"-cli.out",cliRaw); save(prefix+"-cli.err",cli.readAllStandardError());
+                // Piped CLI stdout shares a line between the "Enter command: " prompt and the
+                // first printf of each command, so the begin marker is not at a line start.
+                // Strip only that prompt prefix; the collector's marker rule stays exact.
+                const auto cliBytes=QString::fromUtf8(cliRaw).replace(QRegularExpression("(?m)^(?:Enter command: )+"),QString()).toUtf8();
+                typedCollector.finish();auto typedRows=typedCollector.rows();for(auto &row:typedRows)row.seed=r.seed;
+                check(sweepCsv(typedRows)==sweepCsv(expected), "ZV3 every row/audit/CSV field exactly matches independent typed engine " + r.seed);
+                check(sweepCsv(collect(cliBytes))==sweepCsv(expected), "ZV3 every row/audit/CSV field exactly matches fresh CLI " + r.seed);
+                auto audits=[](const QVector<SweepRow> &rows){QJsonArray all;for(const auto &row:rows) {
+                    if(!row.audit){all.append(QJsonValue());continue;}const auto &a=*row.audit;
+                    all.append(QJsonArray{"FLUID_SEAM_AUDIT",a.seed,a.bad,a.missing,a.degenerate,a.edgeRatio,a.areaRatio,a.volumeError,a.iterations,
+                        a.converged,a.change,a.euler,a.topologyFailed,a.wall,a.windows,a.width,a.collapsed,a.facets,a.area});
+                }return QJsonDocument(all).toJson(QJsonDocument::Compact);};
+                const auto originalAudits=audits(expected);
+                check(expected.size()==2&&audits(typedRows)==originalAudits&&audits(collect(cliBytes))==originalAudits,
+                      "ZV3 all nineteen audit fields exactly match both independent replays " + r.seed);
+                const auto energy=QRegularExpression("ZV3_FINAL ([-+0-9.eE]+)").match(QString::fromUtf8(cliBytes));
+                const double e=typed.stateValues.value("total_energy").toVariant().toDouble(), c=energy.captured(1).toDouble();
+                check(energy.hasMatch()&&std::isfinite(e)&&std::fabs(e-c)<=1e-12*std::fabs(e), "ZV3 fresh CLI/typed final energy1e-12 " + r.seed);
+                typed.stop(); check(wait([&]{return typed.finished;})&&typed.exitCode()==0, "ZV3 independent typed child exit0 " + r.seed);
+                isolated("after replays " + r.seed);
+            }
+        }
+        // Production Stop from inside the pipe-drain row callback retains its
+        // finalized row and cannot start the next seed. All scales capture it.
+        if(!full) {
+        shell.showDesignPanel("Study"); click("designStudyRunSweep");
+        auto partial=shell.seedSweepRunner;
+        check(partial && partial->active(), "ZV3 partial Stop starts production runner");
+        if(!partial)return;
+        EventLoopProbe partialLoop(&shell);
+        QElapsedTimer resizeClock,composeClock;qint64 resizeMax=0,composeMax=0,composeCpu=0,composeCount=0;
+        auto cpuTime=[]()->quint64 {
+#ifdef Q_OS_WIN
+            FILETIME created,ended,kernel,user;
+            if(GetThreadTimes(GetCurrentThread(),&created,&ended,&kernel,&user))return
+                (quint64(kernel.dwHighDateTime)<<32)+kernel.dwLowDateTime+(quint64(user.dwHighDateTime)<<32)+user.dwLowDateTime;
+#endif
+            return 0;
+        };quint64 composeCpuStart=0;
+        const auto resizeBegin=QObject::connect(&v,&QOpenGLWidget::aboutToResize,&shell,[&]{resizeClock.start();});
+        const auto resizeEnd=QObject::connect(&v,&QOpenGLWidget::resized,&shell,[&]{if(resizeClock.isValid())resizeMax=qMax(resizeMax,resizeClock.elapsed());});
+        const auto composeBegin=QObject::connect(&v,&QOpenGLWidget::aboutToCompose,&shell,[&]{composeClock.start();composeCpuStart=cpuTime();});
+        const auto composeEnd=QObject::connect(&v,&QOpenGLWidget::frameSwapped,&shell,[&]{++composeCount;if(composeClock.isValid()&&composeClock.elapsed()>composeMax){composeMax=composeClock.elapsed();composeCpu=qint64((cpuTime()-composeCpuStart)/10000);}composeClock.invalidate();});
+        auto renderTimings=[&](const QString &at){log<<"render timing "<<at<<" resize "<<resizeMax<<" compose "<<composeMax<<" ms\n";
+            log<<"compose frames "<<composeCount<<" max wall "<<composeMax<<" ms CPU "<<composeCpu<<" ms\n";
+#ifdef Q_OS_WIN
+            log<<"native extended style "<<QString::number(qulonglong(GetWindowLongPtrW(HWND(shell.winId()),GWL_EXSTYLE)),16)<<'\n';
+#endif
+        };
+        partialLoop.stage="Apply guards";
+        auto apply=shell.findChild<QPushButton *>("designStudy_apply");
+        check(apply&&!apply->isEnabled(),"ZV3 Apply control disabled during private run");
+        check(!shell.applyValidatedSource(out.filePath("zv3.generated.fe"),model),"ZV3 central Apply refuses a live private sweep");
+        check(!shell.runFluidSweep(),"ZV3 second Sweep refused while private runner active");
+        partialLoop.sample();
+        const auto history=partial->historyCommand;
+        const auto onRow=partial->rowAdded;
+        partial->historyCommand=[&,history](const QString &cmd,const QString &origin){observe(partial->records());if(history)history(cmd,origin);};
+        partial->rowAdded=[&,onRow](const SweepRow &row){partialLoop.stage="row/Stop callback";if(onRow)onRow(row);shell.requestStop();partialLoop.sample();partialLoop.stage="stream/stop completion";};
+        const auto onFinished=partial->finished;
+        partial->finished=[&,onFinished](const QString &text){partialLoop.stage="finished callback";if(onFinished)onFinished(text);partialLoop.sample();partialLoop.stage="completion delivery";};
+        partialLoop.stage="show Results";
+        shell.showDesignPanel("Results");
+        partialLoop.sample();partialLoop.stage="progress paint/wait";
+        beforeCapture=[&]{partialLoop.pause();renderTimings("before capture");};afterCapture=[&]{resizeMax=composeMax=0;partialLoop.resume();};
+        capture("zv3-live-progress");
+        beforeCapture=nullptr;afterCapture=nullptr;
+        partialLoop.stage="stream/stop completion";
+        check(wait([&]{return !partial->active();},180000), "ZV3 Stop during stdout drain settles");
+        if(partial->active()){partial->cancel();wait([&]{return !partial->active();},10000);}
+        const auto partialGap=partialLoop.finish();log<<"partial Stop max event-loop gap "<<partialGap<<" ms stage "<<partialLoop.worstStage<<"\n";
+        renderTimings("after Stop");
+        QObject::disconnect(resizeBegin);QObject::disconnect(resizeEnd);QObject::disconnect(composeBegin);QObject::disconnect(composeEnd);
+        check(partialGap<=100,"ZV3 partial Stop event-loop maximum100ms");
+        partial->rowAdded=onRow; partial->historyCommand=history;partial->finished=onFinished;
+        check(partial->records().size()==1 && !shell.fluidSweepRows.isEmpty(), "ZV3 finalized partial rows retained; no next seed after Stop");
+        retired(partial->records(),false,"partial Stop");
+        shell.showDesignPanel("Results"); capture("zv3-partial-stop");
+        check(shell.exportFluidSweep(out.filePath("zv3-partial.csv")), "ZV3 partial CSV retains finalized rows");
+        }
+
+        if(full) {
+            auto request=SeedSweepRequest{}; request.design=configured; request.design.study.refinements=0;
+            request.design.sweep.maxIterations=1; request.designHash=request.design.sha256Hex(); request.seeds=selected.variants;
+            request.executable=engine.executablePath(); request.directory=engine.workingDirectory(); request.timeoutMs=60000;
+            auto lifecycle=[&](const QString &name, auto setup) {
+                SeedSweepRunner runner(&shell); auto req=request; QVector<SweepRow> rows;
+                runner.historyCommand=[&](const QString &,const QString &){observe(runner.records());};
+                runner.rowAdded=[&](const SweepRow &row){rows.append(row);};
+                setup(runner,req,rows);
+                EventLoopProbe loop(&shell);
+                runner.start(req);
+                check(wait([&]{return !runner.active();},120000), "ZV3 lifecycle " + name + " completes");
+                if(runner.active()){runner.cancel();wait([&]{return !runner.active();},10000);}
+                const auto gap=loop.finish();log<<"lifecycle "<<name<<" max event-loop gap "<<gap<<" ms\n";
+                check(gap<=100,"ZV3 lifecycle event-loop maximum100ms "+name);
+                const auto records=runner.records(); observe(records); retired(records,false,name);
+                if(name!="timeout" && name!="error")check(records.size()==1, "ZV3 no next seed after " + name);
+                if(name=="timeout")check(!records.isEmpty()&&records[0].outcome.contains("timeout"), "ZV3 bounded timeout diagnostic retained");
+                if(name=="error")check(!records.isEmpty()&&records[0].outcome.contains("generation failed"), "ZV3 actual generation error retained");
+                if(name=="between seeds")check(!rows.isEmpty()&&records[0].outcome=="ok", "ZV3 cancellation at completed-child boundary preserves finalized rows");
+                if(name=="before load-ready"||name=="mid iterations")check(!records.isEmpty()&&records[0].outcome.startsWith("stopped"), "ZV3 requested cancellation observed " + name);
+                if(name=="mid iterations")check(!records.isEmpty()&&QRegularExpression("\\n\\s*[0-9]+\\. area:").match(QString::fromUtf8(records[0].stdoutBytes)).hasMatch(), "ZV3 mid-iteration Stop has real iteration output");
+#ifdef Q_OS_WIN
+                if(name=="forced Stop") {
+                    const auto elapsed=GetTickCount64()-runner.property("zv3StopTick").toULongLong();
+                    log<<"forced Stop teardown "<<elapsed<<" ms\n";
+                    check(!records.isEmpty()&&records[0].outcome.contains("force terminated after 5s")&&elapsed<=6000,
+                          "ZV3 unresponsive real child forced at five-second deadline (<=6s including event delivery)");
+                }
+#endif
+            };
+            lifecycle("before load-ready",[&](SeedSweepRunner &r,SeedSweepRequest &q,QVector<SweepRow>&){q.testCheckpoint=[&r](SeedSweepState::Phase p){if(p==SeedSweepState::Loading)r.cancel();};});
+            lifecycle("mid iterations",[&](SeedSweepRunner &r,SeedSweepRequest &q,QVector<SweepRow>&){q.testCheckpoint=[&r](SeedSweepState::Phase p){if(p==SeedSweepState::Running)QTimer::singleShot(50,&r,[&r]{r.cancel();});};});
+            lifecycle("between seeds",[&](SeedSweepRunner &r,SeedSweepRequest &q,QVector<SweepRow>&){q.testCheckpoint=[&r](SeedSweepState::Phase p){if(p==SeedSweepState::Next)r.cancel();};});
+            lifecycle("stdout drain",[&](SeedSweepRunner &r,SeedSweepRequest &,QVector<SweepRow> &rows){r.rowAdded=[&r,&rows](const SweepRow &row){rows.append(row);r.cancel();};});
+            lifecycle("timeout",[&](SeedSweepRunner &,SeedSweepRequest &q,QVector<SweepRow>&){q.timeoutMs=100;});
+            lifecycle("error",[&](SeedSweepRunner &,SeedSweepRequest &q,QVector<SweepRow>&){q.design.units.system="si";q.designHash=q.design.sha256Hex();});
+#ifdef Q_OS_WIN
+            lifecycle("forced Stop",[&](SeedSweepRunner &r,SeedSweepRequest &q,QVector<SweepRow>&){
+                q.testCheckpoint=[&r,&log,&check](SeedSweepState::Phase p){if(p==SeedSweepState::Running)QTimer::singleShot(30,&r,[&r,&log,&check]{
+                    const auto records=r.records();if(records.isEmpty())return;
+                    HANDLE h=OpenProcess(PROCESS_SUSPEND_RESUME,FALSE,DWORD(records.last().pid));
+                    using Suspend=LONG (WINAPI *)(HANDLE);Suspend suspend=nullptr;
+                    const auto proc=GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"NtSuspendProcess");
+                    static_assert(sizeof(proc)==sizeof(suspend),"Windows function pointer size");std::memcpy(&suspend,&proc,sizeof(suspend));
+                    const bool suspended=h&&suspend&&suspend(h)>=0;if(h)CloseHandle(h);
+                    check(suspended,"ZV3 verifier suspends only owned real child");
+                    log<<"forced Stop real child suspended "<<suspended<<'\n';log.flush();r.setProperty("zv3StopTick",qulonglong(GetTickCount64()));r.cancel();
+                });};
+            });
+#endif
+            shell.showDesignPanel("Study"); click("designStudyRunSweep");
+            check(shell.seedSweepRunning(), "ZV3 edit-cancel production run starts");
+            auto editRunner=shell.seedSweepRunner;
+            auto changed=shell.design;changed.name+=" historical edit";shell.applyDesignEdit(changed,"ZV3 edit while running");
+            check(wait([&]{return !shell.seedSweepRunning();},15000)&&shell.property("fluidSeedSweepHistorical").toBool(), "ZV3 document edit cancels and marks historical");
+            if(editRunner)retired(editRunner->records(),false,"document edit");
+            shell.designUndo.undo(); check(shell.property("fluidSeedSweepHistorical").toBool(), "ZV3 Undo does not relabel old run current");
+            auto owner=new Shell;owner->setAttribute(Qt::WA_DeleteOnClose);owner->setGeometry(-5000,-5000,1600,960);owner->show();
+            QTest::qWait(100); // initialize this new window before measuring an active private run
+            check(owner->frameGeometry().right()<0&&owner->frameGeometry().bottom()<0,"ZV3 auxiliary owner window stays off desktop");
+            EventLoopProbe ownerLoop(&shell);
+            auto owned=new SeedSweepRunner(owner);owner->seedSweepRunner=owned;owned->start(request);
+            check(wait([&]{return owned->phase()==SeedSweepState::Running||!owned->active();},30000)&&owned->active(), "ZV3 owner-close case reaches real child");
+            const auto ownedRecords=owned->records(); observe(ownedRecords);QPointer<SeedSweepRunner> weak=owned;
+            owned->cancel();owner->requestExit();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+            check(wait([&]{return weak.isNull();},10000),"ZV3 real owner File Exit closes after cancel");QTest::qWait(100);
+            check(weak.isNull(), "ZV3 owner close destroys runner and disconnects late callbacks");retired(ownedRecords,false,"owner close");
+            const auto ownerGap=ownerLoop.finish();log<<"owner close max event-loop gap "<<ownerGap<<" ms\n";
+            check(ownerGap<=100,"ZV3 owner-close event-loop maximum100ms");
+            owner=new Shell;owner->setAttribute(Qt::WA_DeleteOnClose);owner->setGeometry(-5000,-5000,1600,960);owner->show();
+            owned=new SeedSweepRunner(owner);owner->seedSweepRunner=owned;owned->start(request);owned->cancel();
+            check(wait([&]{return !owned->active();},15000), "ZV3 reopened owner can start and cancel again");owner->requestExit();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);QTest::qWait(100);
+        }
+        isolated("after lifecycle cases");
+        const auto meshBefore=shell.viewport->designScene().meshLines;
+        const auto layoutBefore=zeroVaneLayout(shell.design);
+        const auto alternate=layoutBefore.summary.euler==0?standardSeeds(4)[2].state:ringState(4);
+        shell.applyDesignEdit(withSeedState(shell.design,layoutBefore.bodyFeature,alternate,4),"ZV3 pending mesh preview edit");
+        check(!meshBefore.isEmpty()&&shell.viewport->designScene().meshLines!=meshBefore,
+              "ZV3 pending starting-shape edit refreshes mesh preview before Generate");
+        shell.designUndo.undo();
+        check(shell.viewport->designScene().meshLines==meshBefore,"ZV3 mesh preview Undo restores generated geometry");
+        isolated("after pending preview edit and Undo");
+
+        // Labelled UI-only parser fixtures. They do not represent multiple
+        // accepted physical minima. The collector still applies frozen audits.
+        SeamRowContext context;context.runId="zv3_ui_fixture";context.seed="UI";context.expectedEuler=2;context.meshTarget=4096;
+        context.tankVolume=6;context.postPushStarts={"UI +x","UI +y"};
+        SeamRowCollector collector(context);collector.append("SWEEP_BEGIN_zv3_ui_fixture\n");
+        auto uiRow=[&](double fill,double bond,const QString &start,double z,double e,bool valid=true){
+            collector.append(QString("FLUID_SWEEP,%1,%2,%3,1,0,0,0,0,0,%4,%5,0,2\n").arg(fill).arg(bond).arg(start).arg(z).arg(e));
+            collector.append(QString("FLUID_SEAM_AUDIT,UI,%1,0,0,4,12,1e-10,300,1,1e-9,2,0,0,2,0.8,0,4096,5\n").arg(valid?0:1));
+        };
+        uiRow(.8,0,"UI +x",1,9);uiRow(.8,0,"UI +y",3,7);uiRow(.8,0,"UI +x",9,1,false);uiRow(.8,0,"UI",-3,0);
+        uiRow(.6,0,"UI +x",5,1,false);uiRow(.4,0,"UI +x",1,9);uiRow(.4,0,"UI +y",3,7);uiRow(.8,.3,"UI +x",6,8);
+        collector.append("FLUID_SWEEP,0.2,0,UI +x,1,0,0,0,0,0,2,1,0,2\nSWEEP_END_zv3_ui_fixture\n");collector.finish();
+        shell.fluidSweepRows=collector.rows();shell.fluidSweepRows[2].seed="UI, \"quoted failure\"";
+        // A second owned context is necessary: another Bond in the first run
+        // must fail association, even in a labelled UI fixture.
+        auto otherContext=context;otherContext.runId="zv3_ui_other_bond";otherContext.bond=.3;
+        SeamRowCollector other(otherContext);
+        other.append("SWEEP_BEGIN_zv3_ui_other_bond\nFLUID_SWEEP,0.8,0.3,UI +x,1,0,0,0,0,0,6,8,0,2\n"
+                     "FLUID_SEAM_AUDIT,UI,0,0,0,4,12,1e-10,300,1,1e-9,2,0,0,2,0.8,0,4096,5\nSWEEP_END_zv3_ui_other_bond\n");other.finish();
+        if(shell.fluidSweepRows.size()==9&&other.rows().size()==1)shell.fluidSweepRows[7]=other.rows()[0];
+        shell.fluidSweepStatus="UI-ONLY parser fixtures; not multiple physical solutions.";shell.fluidResultsTab=1;shell.fluidSweepColumn=2;
+        shell.setProperty("fluidSweepSelectedFill",QVariant());shell.showDesignPanel("Results");shell.renderDesignPanels();
+        shell.designResultsDock->show();shell.designResultsDock->raise();shell.resizeDocks({shell.designResultsDock},{320},Qt::Horizontal);QTest::qWait(150);
+        auto table=shell.findChild<QTableWidget *>("fluidSweepTable");auto range=shell.findChild<QLabel *>("fluidSweepRangeSummary");
+        check(table&&range&&table->rowCount()==9, "ZV3 UI-only parser rows rendered, including missing audit");
+        if(table&&range) {
+            table->setCurrentCell(0,0);QTest::qWait(30);
+            check(range->text().contains("1 .. 3")&&range->text().contains("2 valid post-push"), "ZV3 range excludes failed extreme/baseline/other Bond");
+            table->setCurrentCell(4,0);QTest::qWait(30);check(range->text().contains("unresolved"), "ZV3 zero valid members unresolved");
+            table->setCurrentCell(7,0);QTest::qWait(30);check(range->text().contains("6 .. 6")&&range->text().contains("1 valid post-push"), "ZV3 other Bond has separate range");
+            check(table->item(0,14)->foreground().color()==tokens.finish&&table->item(2,14)->foreground().color()==tokens.error&&table->item(8,14)->foreground().color()==tokens.warning,
+                  "ZV3 valid/invalid/missing audit state colours use green/red/amber tokens");
+            table->scrollToItem(table->item(0,14),QAbstractItemView::PositionAtCenter);QTest::qWait(100);capture("zv3-table-summary");crop(table,"zv3-table");
+            shell.activateWindow();shell.windowHandle()->requestActivate();wait([&]{return shell.isActiveWindow();},3000);
+            table->setCurrentCell(1,14);table->setFocus();QTest::qWait(30);check(table->hasFocus(),"ZV3 Results keyboard focus visible");
+            const auto cells=table->viewport()->grab().toImage();
+            for(int row:{0,2}) {
+                const auto cell=table->visualItemRect(table->item(row,14)).adjusted(24,2,-2,-2).intersected(table->viewport()->rect());
+                int pixels=0;const auto colour=row==0?tokens.finish:tokens.error;const double ratio=cells.devicePixelRatio();
+                for(int y=int(cell.top()*ratio);y<int(cell.bottom()*ratio);++y)for(int x=int(cell.left()*ratio);x<int(cell.right()*ratio);++x)
+                    if(within(cells.pixelColor(x,y),colour))++pixels;
+                log<<"table text row "<<row<<" token pixels "<<pixels<<" DPR "<<ratio<<'\n';
+                check(pixels>0,"ZV3 actual table text pixel "+QString::number(row));
+            }
+        }
+        const auto csv=sweepCsv(shell.fluidSweepRows);save("zv3-ui-only.csv",csv);
+        check(csv.contains("\"UI, \"\"quoted failure\"\"\"")&&csv.contains("missing audit")&&csv.contains("constraint"), "ZV3 CSV quotes failures and retains invalid/missing rows");
+        auto plot=static_cast<SweepPlot *>(shell.findChild<QWidget *>("fluidSweepPlot"));
+        if(plot) {
+            auto scroll=static_cast<QScrollArea *>(shell.designResultsDock->widget());scroll->ensureWidgetVisible(plot);QTest::qWait(150);
+            const auto pix=plot->grab();pix.save(out.filePath("zv3-plot.png"));const auto image=pix.toImage();
+            check(plot->drawnMarkers().size()==9 && plot->drawnSeries().bands.size()==3, "ZV3 all rows visible; valid ranges segmented by fill/Bond");
+            bool gap=true;for(const auto &b:plot->drawnSeries().bands)gap &= b.value!=.6;
+            check(gap&&!plot->legendLabels().isEmpty(), "ZV3 invalid fill has no interpolated band; wrapped legends visible");
+            QPointF middle;int points=0;
+            for(const auto &m:plot->drawnMarkers())if(m.row==0||m.row==1||m.row==5||m.row==6){middle+=m.centre;++points;}
+            if(points==4)probe("ZV3 gap background has no range band",middle/4,imagePixel(image,middle/4),plot->palette().base().color());
+            else check(false,"ZV3 gap pixel endpoints available");
+            for(const auto &m:plot->drawnMarkers())if(m.row==0||m.row==2||m.row==8)
+                probe("ZV3 plot marker row "+QString::number(m.row),m.probe,imagePixel(image,m.probe),m.color);
+            capture("zv3-plot-summary");
+        } else check(false,"ZV3 Results plot exists");
+        check(shell.width()==1600&&shell.height()==960&&shell.designResultsDock->width()>=320&&shell.designResultsDock->width()<=340,
+              "ZV3 Results bounds at1600x960 and320px dock");
+        isolated("after UI-only fixtures");
+#ifdef Q_OS_WIN
+        for(auto h:handles)CloseHandle(h);
+#endif
+    };
+
     if (!child) {
         // Apply through the production Study controls, then one identical schedule in three processes.
         shell.showDesignPanel("Study");
@@ -696,7 +1158,8 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         log << "energy after " << schedule << " applied " << applied << " typed " << typed << " CLI " << match.captured(1) << '\n';
         check(!applied.isEmpty() && std::isfinite(e) && std::fabs(t - e) <= 1e-12 * std::fabs(e), "independent typed engine agrees at 1e-12 relative");
         check(match.hasMatch() && std::fabs(c - e) <= 1e-12 * std::fabs(e), "fresh CLI agrees at 1e-12 relative");
-        for (const QString &factor : {QString("1.5"), QString("2")}) {
+        verifySweeps(true);
+        for (const QString &factor : {QString("1"), QString("1.5"), QString("2")}) {
             QProcess run;
             auto environment = QProcessEnvironment::systemEnvironment();
             environment.insert("QT_SCALE_FACTOR", factor);
@@ -705,8 +1168,9 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
             run.setWorkingDirectory(QDir::currentPath());
             run.setStandardOutputFile(out.filePath("scale-" + factor + "-stdout.txt"));
             run.setStandardErrorFile(out.filePath("scale-" + factor + "-stderr.txt"));
+            const auto scaleDirectory=factor=="1"?QString("zv3-scale1"):factor=="1.5"?QString("zv3-scale1p5"):QString("zv3-scale2");
             run.start(QCoreApplication::applicationFilePath(), {"--engine", engine.executablePath(), "--model", "fe/cube.fe", "--directory", ".",
-                                                                "--verify-fluid-vanes", out.filePath("scale-" + factor), "-qwindowgeometry", "1600x960+-4000+-4000"});
+                                                                "--verify-fluid-vanes", out.filePath(scaleDirectory), "-qwindowgeometry", "1600x960+-4000+-4000"});
             const bool done = run.waitForStarted(10000) && run.waitForFinished(300000);
             if (!done) {
                 run.kill();
@@ -715,6 +1179,7 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
             check(done && run.exitStatus() == QProcess::NormalExit && run.exitCode() == 0, "fluid vanes at QT_SCALE_FACTOR " + factor);
         }
     }
+    if(child)verifySweeps(false);
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
     return passed ? 0 : 1;
 }

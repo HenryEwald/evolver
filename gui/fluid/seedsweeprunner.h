@@ -42,6 +42,9 @@ struct SeedSweepRequest {
     QVector<SeedVariant> seeds;
     QString executable, directory, designHash;
     int timeoutMs=5400000;
+    // Verification-only observer at otherwise unobservable lifecycle boundaries.
+    // Production requests leave it empty; it never supplies engine results.
+    std::function<void(SeedSweepState::Phase)> testCheckpoint;
 };
 struct SeedSweepRecord {
     QString runId, seed, designHash, generatedHash, provenance, candidatePath, outcome, command;

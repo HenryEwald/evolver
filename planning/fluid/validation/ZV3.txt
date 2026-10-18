@@ -1,0 +1,69 @@
+ZV3 checkpoint receipt (Tasks 16-21): zero-vane seed sweeps, isolation and audited results
+Prepared 2026-10-17 on branch zero-vanes. Platform: Windows 11, NVIDIA GeForce RTX 4080 SUPER
+hardware OpenGL, Qt 6.8.3 / MinGW GCC 13.1 (build-21-gui), engine TDM-GCC 10.3 (build-native).
+Windows display scale for the Task 21 runs: 1.5 (ZV2 was recorded at 1).
+
+Overall: FAIL, one known failure accepted for checkpoint judgment by the user (2026-10-17):
+requested QT_SCALE_FACTOR 2 = actual DPR 3 partial-Stop event-loop gap exceeds 100 ms.
+The 100 ms bound is unchanged. Every other Task 21 check passes.
+
+Commits
+  096e4075 Task 16  seam row collector, audits and valid-range filter
+  580a587c Task 17  seed sweep Configure starts and pushSteps
+  5ccd0d36 Task 18  disposable private engines for zero-vane seed sweeps
+  aa8030f5 Task 19  audited seed states and liquid centroid ranges in Results
+  7090edff Task 20  zero-vane template 15 and workflow guide
+  (Task 21)         --verify-fluid-vanes ZV3 gate, runner test checkpoint, preview reuse fixes
+
+Real-window route fluid-vanes, final source (build19), parent 259 PASS / 1 FAIL (the scale-2 child).
+Compact checks: planning/gui/validation/zero-vanes-ZV3/checks.txt and children.txt.
+
+  requested factor   display scale   actual DPR   physical window   partial Stop max gap   result
+  1                  1.5             1.5          2400x1440         48 ms                  PASS 151
+  1.5                1.5             2.25         3600x2160         63 ms                  PASS 151
+  2                  1.5             3            4800x2880         147 ms                 FAIL 150/1
+  Same-binary DPR 3 repeats: 101, 103, 147 ms (earlier Codex builds 176-229 ms before fixes).
+  At DPR 3 the gap is one window composition: wall 91-115 ms, GUI-thread CPU <=15 ms
+  (Windows thread-time granularity). The 4800x2880 window is larger than the 3840x2160 host display.
+
+Full frozen schedule (Configure W4 ring, W2, pushSteps 30, max 2000, reference 3), 802.6 s:
+  W2 post-push  valid  E 5.42016704  liquid z -0.02832622832  facets 4406  chi 2  edge 7.1979679263
+                area 17.9210396276  converged 1  iterations 170  wall 0  collapsed 0
+                volume target 1.1728612573401893, relative error 3.020391035e-12
+                frozen .5% E / .01 RD z / >=3000 facets / audit thresholds: PASS
+  W2 baseline   valid  E 5.420233008  z -0.02833188856  facets 4404 (baseline, excluded from range)
+  W4 ring base  collapsed crossing  E 5.460385586  converged 0  (visible, excluded, not accepted)
+  W4 ring post  collapsed crossing  E 5.454580643  converged 0  (visible, excluded, not accepted)
+  Private PIDs distinct, exit 0; no live child or temp directory after each seed.
+  Applied PID/session/generation/revision/energy/volume/model SHA256 unchanged after every child
+  and after the replays.
+  Independent typed engine and fresh CLI replays: every row, all 19 audit fields and CSV fields
+  match the GUI exactly for both seeds; final energy agreement 1e-12.
+  Full-run max event-loop gap 56 ms.
+
+Lifecycle (bounded runner test checkpoint; no production failure flags), max gap each case:
+  before load-ready 24, mid iterations 22, between seeds 25, stdout drain 25, timeout 22,
+  generation error 22, forced Stop 23 (suspended child retired by the 5 s deadline), owner
+  close 45 ms. Finalized partial rows retained, missing audit invalid, no next seed after Stop,
+  document edit marks results historical without applied reload, File Exit/reopen safe.
+  Short lifecycle schedules produce invalid rows by design; they are not physical acceptance.
+
+Results UI (parser fixture rows labelled UI-ONLY, not physical solutions): two valid post-push
+members give the z range; failed extreme, baseline and other Bond excluded; zero members unresolved;
+CSV quotes failures and keeps invalid/missing rows; markers valid #3ecf8e, invalid #f05252,
+cap #f5a524; gap has no band. Bounds 1600x960 with 320 px Results dock.
+
+Other gates on final source: all units 141 suites 6199/0; native build and CLI smoke PASS;
+routes fluid-templates 294/294, tank-reference 31/31, fluid-sweep 49/49, fluid-results 206/206.
+git diff --check PASS.
+
+Fixes made inside Task 21 (production, gui/fluid/designpanels.cpp only):
+  progress refresh reuses the generated study and mesh when the design hash, preview hash and
+  accent colour match (was re-importing the typed Program on every refresh: 405 ms gap);
+  a dock already rendered since its visibility signal skips the duplicate queued rebuild.
+Verifier fix: piped CLI prints "Enter command: SWEEP_BEGIN_<run>" on one line; the verifier strips
+that prompt prefix before collecting CLI rows (production collector rule unchanged).
+
+States: numerical (ZV3 scope) PASS; DPR 3 responsiveness FAIL (known, user-accepted for judgment);
+visual approval PENDING user; independent review PENDING (Tasks 16-21 self-review); package NOT BUILT.
+Captures and hashes: build-zero-vanes/task-21-full3 (untracked), index build-zero-vanes/zv3-capture-index.txt.

@@ -30,10 +30,13 @@ QDockWidget *Shell::designPanelDock(const QString &title, const QString &objectN
     addDockWidget(Qt::RightDockWidgetArea, dock);
     tabifyDockWidget(propertiesDock, dock);
     dock->hide();
-    connect(dock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
-        if (visible)
-        QTimer::singleShot(0, this, [this] { renderDesignPanels();
-        });
+    connect(dock, &QDockWidget::visibilityChanged, this, [this,dock](bool visible) {
+        if (visible) {
+            const auto revision=dock->property("designPanelRenderRevision").toULongLong();
+            QTimer::singleShot(0, this, [this,dock,revision] {
+                if(dock->property("designPanelRenderRevision").toULongLong()==revision)renderDesignPanels();
+            });
+        }
     });
     return dock;
 }
@@ -86,10 +89,23 @@ void Shell::renderDesignPanels()
         buildStudyForm(form);
         else if (dock == designResultsDock)
         form->addRow(buildFluidResults());
+        dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
     if(designMeshPreview && designMode) {
-        const auto generated=Fluid::generate(design);
+        const auto hash=design.sha256Hex();
+        const auto colour=Theme::tokens(Theme::current()).accent.name(QColor::HexArgb);
         auto scene=viewport->designScene();
+        if(generatedStudy && generatedDesignHash==hash && generatedStudy->errors.isEmpty() && !scene.meshLines.isEmpty() &&
+           viewport->property("designMeshPreviewHash").toString()==hash && viewport->property("designMeshPreviewColour").toString()==colour) {
+            if(auto label=findChild<QLabel *>("designMeshDiagnostics"))label->setText(generatedStudy->warnings.join('\n'));
+            return;
+        }
+        // Sweep progress changes presentation, not the design. Reuse the study
+        // already generated for this hash instead of re-importing its complete
+        // typed Program on every refresh. Pending edits still get a fresh preview.
+        std::optional<Fluid::GeneratedStudy> preview;
+        if(!generatedStudy || generatedDesignHash!=hash)preview=Fluid::generate(design);
+        const auto &generated=preview?*preview:*generatedStudy;
         scene.meshLines.clear();
         scene.contactLines.clear();
         scene.meshTriangles.clear();
@@ -138,6 +154,8 @@ void Shell::renderDesignPanels()
             }
         }
         viewport->setDesignScene(scene);
+        viewport->setProperty("designMeshPreviewHash",hash);
+        viewport->setProperty("designMeshPreviewColour",colour);
         if(auto label=findChild<QLabel *>("designMeshDiagnostics"))label->setText(errors.join('\n'));
     }
 }

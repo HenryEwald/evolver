@@ -1,0 +1,376 @@
+PASS real engine ready
+platform windows renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 610.88
+PASS real window exposed off desktop
+PASS real hardware OpenGL
+requested QT_SCALE_FACTOR 1 display scale 1.5 actual DPR 1.5
+PASS actual DPR equals requested factor times display scale
+PASS opaque product window remains exposed off desktop and renders a new hardware frame
+window opacity 1
+PASS workspace switch exists
+PASS ribbon tab DESIGN
+PASS new sketch Vane outline
+sketch Vane outline pixels per unit 200.00001621246338 grid 0.050000000000000003
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_tool_line
+PASS visible enabled ribbon action design.sketch_tool_select
+PASS Vane outline drawn with 8/8 corners exactly (8 used points, 8 lines)
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_finish
+PASS Vane outline finished
+PASS new sketch Gas annulus
+sketch Gas annulus pixels per unit 199.99995708465576 grid 0.050000000000000003
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_tool_line
+PASS visible enabled ribbon action design.sketch_tool_select
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_tool_line
+PASS visible enabled ribbon action design.sketch_tool_select
+PASS Gas annulus drawn with 8/8 corners exactly (8 used points, 8 lines)
+PASS ribbon tab SKETCH
+PASS visible enabled ribbon action design.sketch_finish
+PASS Gas annulus finished
+PASS ribbon tab DESIGN
+PASS Browser lists cfa6acb1-ccfc-4eb9-a134-89d89c9f3af1
+PASS Browser click selects cfa6acb1-ccfc-4eb9-a134-89d89c9f3af1
+PASS visible enabled ribbon action design.role_obstacle
+PASS closed vane sketch becomes an obstacle with one Undo
+PASS Browser lists a0cce28b-5e09-4464-8b5a-65f70304dc7e
+PASS Browser click selects a0cce28b-5e09-4464-8b5a-65f70304dc7e
+PASS Thickness starts Finite, 160x28
+PASS Zero (vane) is one Undo
+PASS Zero hides Half thickness
+PASS Copies 4 is one Undo
+PASS Browser lists 22521229-cb03-48a8-bad5-045358f288e0
+PASS Browser click selects 22521229-cb03-48a8-bad5-045358f288e0
+PASS ribbon tab DESIGN
+PASS visible enabled ribbon action design.create_9
+PASS Extrude dialog opens
+PASS dialog role is Gas
+PASS dialog extent is Liquid fill fraction
+PASS typed 0.8 into distance
+PASS Extent row at least 28 high and 160 wide
+PASS fill readout Computed distance: 0.8144869843 L | Liquid fraction; gas volume = (1-fill) x tank volume
+PASS Extrude preview leaves the document unchanged
+capture work extrude-fill window save 154 ms total 329 ms (synchronous verifier capture, measured separately from product UI)
+capture extrude-fill logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture extrude-fill at scale 1
+crop extrude-fill-dialog logical 280x478 physical 420x717 DPR 1.5
+PASS Gas Extrude saved with fill 0.8, symmetric, one Undo
+PASS Browser lists a0cce28b-5e09-4464-8b5a-65f70304dc7e
+PASS Browser click selects a0cce28b-5e09-4464-8b5a-65f70304dc7e
+PASS derived window and four sectors: r = 0.15 .. 1; z = -0.6 .. 0.95 (model units)
+PASS derived constraints grouped +x/+y/-x/-y, read only
+PASS complete zero-vane layout: 
+derived planes zv_plane_1: y | zv_plane_2: x
+PASS two seam planes y = 0 and x = 0
+capture work derived window save 114 ms total 237 ms (synchronous verifier capture, measured separately from product UI)
+capture derived logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture derived at scale 1
+crop derived-properties logical 330x806 physical 495x1209 DPR 1.5
+PASS Properties width 330 within 320..420
+scene vane triangles 356 seed 64 caps 0 window lines 196 seam lines 16 seed volume 1.1728611702717471 target 1.1728612573401886
+PASS every seed triangle is counter-clockwise about its outward normal and encloses the seed volume
+PASS W4: clipped orange vanes, teal windows and seams, no amber caps
+PASS Browser lists 315c3248-3fd1-4f29-87f3-de07a5c2253c
+PASS Browser click selects 315c3248-3fd1-4f29-87f3-de07a5c2253c
+PASS Gas Properties show the fill extent read-only, with no unused Distance or raw extent rows
+PASS seed map at least 240x240
+PASS preset W4 ring, 28 high
+PASS Starting shape: 6 controls inside the group without overlap
+capture work ring window save 122 ms total 253 ms (synchronous verifier capture, measured separately from product UI)
+capture ring logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture ring at scale 1
+crop ring-map logical 337x260 physical 506x390 DPR 1.5
+crop ring-properties logical 330x806 physical 495x1209 DPR 1.5
+PASS preset W2 saved through the Properties combo
+PASS W2 shows amber caps (8 triangles)
+capture work w2 window save 115 ms total 242 ms (synchronous verifier capture, measured separately from product UI)
+capture w2 logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture w2 at scale 1
+crop w2-map logical 337x260 physical 506x390 DPR 1.5
+probe kept sector 0 logical 213.03358507912878,73.466414920871244 physical 319.55037761869318,110.19962238130687 actual #38678d expected #39678d
+PASS pixel kept sector 0 within 12/channel
+probe empty sector 2 logical 123.96641492087122,162.53358507912876 physical 185.94962238130682,243.80037761869312 actual #2b3039 expected #2b3039
+PASS pixel empty sector 2 within 12/channel
+probe cap glyph at -x logical 100.82000000000001,120.99999999999999 physical 151.23000000000002,181.49999999999997 actual #f5a524 expected #f5a524
+PASS pixel cap glyph at -x within 12/channel
+PASS invalid map candidate shown with Revert, document unchanged: Invalid: The kept sectors form 2 separate pieces. Open a crossing between them or drop one.
+capture work invalid-map window save 111 ms total 237 ms (synchronous verifier capture, measured separately from product UI)
+capture invalid-map logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture invalid-map at scale 1
+crop invalid-map logical 337x260 physical 506x390 DPR 1.5
+crop invalid-properties logical 330x806 physical 495x1209 DPR 1.5
+PASS Revert restores W2
+PASS a preset state is not saved twice: This starting shape is already saved as W2
+PASS variant table lists the four presets
+PASS Use clears W1 from the sweep with one Undo
+PASS Undo restores the variant list bytes
+crop focus-map logical 337x260 physical 506x390 DPR 1.5
+focus active 1 hasFocus 1
+probe accent focus ring (best of 3x3 physical) logical 177.5,50.320000000000007 physical 266.25,75.480000000000018 actual #4c9aff expected #4c9aff
+PASS pixel accent focus ring (best of 3x3 physical) within 12/channel
+PASS Browser visibility hides 6d6f7145-39a1-406b-a945-d2346e03385b
+PASS Browser visibility hides 315c3248-3fd1-4f29-87f3-de07a5c2253c
+PASS Browser visibility hides cfa6acb1-ccfc-4eb9-a134-89d89c9f3af1
+PASS Browser visibility hides 22521229-cb03-48a8-bad5-045358f288e0
+PASS Browser lists 6d6f7145-39a1-406b-a945-d2346e03385b
+PASS Browser click selects 6d6f7145-39a1-406b-a945-d2346e03385b
+standard view facing copy 0: right
+PASS a standard view looks along y
+PASS probe point projects into the viewport
+PASS probe point projects into the viewport
+PASS Browser visibility hides a0cce28b-5e09-4464-8b5a-65f70304dc7e
+PASS Browser visibility shows a0cce28b-5e09-4464-8b5a-65f70304dc7e
+PASS Browser lists a0cce28b-5e09-4464-8b5a-65f70304dc7e
+PASS Browser click selects a0cce28b-5e09-4464-8b5a-65f70304dc7e
+framebuffer 830,938 stored #ff141924
+framebuffer 830,938 stored #c2967248
+probe orange vane interior logical 553.49351644515991,625.43507242202759 physical 830.24027466773987,938.15260863304138 actual #725737 expected #725737
+PASS pixel orange vane interior within 12/channel
+framebuffer 779,232 stored #ff39c5bb
+probe teal window line logical 519.47403144836426,154.39611107110977 physical 779.21104717254639,231.59416660666466 actual #39c5bb expected #39c5bb
+PASS pixel teal window line within 12/channel
+framebuffer 830,938 stored #c296822a
+probe yellow selected vane logical 553.49351644515991,625.43507242202759 physical 830.24027466773987,938.15260863304138 actual #726320 expected #726320
+PASS pixel yellow selected vane within 12/channel
+capture work front-probes window save 91 ms total 185 ms (synchronous verifier capture, measured separately from product UI)
+capture front-probes logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture front-probes at scale 1
+PASS Browser visibility shows 6d6f7145-39a1-406b-a945-d2346e03385b
+PASS Browser visibility shows 315c3248-3fd1-4f29-87f3-de07a5c2253c
+PASS Browser visibility shows cfa6acb1-ccfc-4eb9-a134-89d89c9f3af1
+PASS Browser visibility shows 22521229-cb03-48a8-bad5-045358f288e0
+PASS command previews and map edits leave the applied engine generation, revision and energy unchanged
+PASS no engine command before Apply
+PASS designStudy_generate enabled
+PASS zero-vane design generates
+PASS save design: 
+PASS save generated datafile
+PASS designStudy_apply enabled
+PASS Apply finishes
+PASS applied provenance matches the design
+PASS applied engine runs g 2
+PASS independent typed engine loads
+PASS independent typed engine runs g 2
+PASS fresh CLI starts
+PASS fresh CLI completes
+energy after g 2 applied 5.5681476603148745 typed 5.5681476603148745 CLI 5.5681476603148745
+PASS independent typed engine agrees at 1e-12 relative
+PASS fresh CLI agrees at 1e-12 relative
+PASS ZV3 production Configure Sweep dialog
+PASS ZV3 Starting shapes offers W1-W4
+crop zv3-configure logical 520x720 physical 780x1080 DPR 1.5
+PASS ZV3 W2/W4 and pushSteps30 committed with one Undo
+PASS ZV3 Configure Undo restores exact document
+PASS ZV3 Configure Redo restores exact document
+PASS ZV3 save configured design: 
+PASS ZV3 enabled designStudy_generate
+PASS ZV3 typed zero-vane study generates
+PASS ZV3 enabled designStudy_apply
+PASS ZV3 production Apply enables seed Sweep
+PASS ZV3 enabled designStudyRunSweep
+PASS ZV3 production Run starts disposable engines
+PASS ZV3 navigation/Results remain available during private run
+capture work zv3-progress window save 102 ms total 218 ms (synchronous verifier capture, measured separately from product UI)
+capture zv3-progress logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture zv3-progress at scale 1
+PASS ZV3 distinct private process receipt PID 33856
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged after child W4 ring
+isolation after child W4 ring PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 distinct private process receipt PID 37356
+PASS ZV3 full frozen endpoint sweep completes
+ZV3 full max event-loop gap 56 ms; elapsed 802633 ms
+PASS ZV3 active-run event-loop maximum100ms
+child normal completion W4 ring PID 33856 exit 0 outcome ok snapshot c6cdff9297f51fd4aa070e25a2fb0a8d47e6d7b7c907e4ea4ebfae7597a281d6 generated d5cf52f02fb75d8293274070ff1eb5bb53fef500d1bce7271c30e6a5bc0f2c92 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-GakddA/seed.fe
+PASS ZV3 no live child/temp directory after normal completion / W4 ring
+PASS ZV3 normal private exit0 W4 ring
+child normal completion W2 PID 37356 exit 0 outcome ok snapshot c6cdff9297f51fd4aa070e25a2fb0a8d47e6d7b7c907e4ea4ebfae7597a281d6 generated c6cdff9297f51fd4aa070e25a2fb0a8d47e6d7b7c907e4ea4ebfae7597a281d6 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-QhYMwu/seed.fe
+PASS ZV3 no live child/temp directory after normal completion / W2
+PASS ZV3 normal private exit0 W2
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged normal completion
+isolation normal completion PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 W2/W4 each emits baseline and post-push row once
+PASS ZV3 distinct seed hashes/identities, stable source snapshot
+PASS ZV3 production CSV exports all physical rows
+physical W4 ring W4 ring state collapsed crossing f 0.80000000000000004 Bo 0.29999999999999999 E 5.4603855860000001 gasV 1.1728612570000001 target 1.1728612573401893 residual -3.4018921013512227e-10 liquid z -0.0070063918310000004 meshTarget 4096 chi 0 facets 4000 residual 9.0627255186099999e-11 bad 0 missing 0 edge 78516.308763299996 area 80936.660911300001 converged 0 iterations 1500 wall 0 collapsed 1
+physical W4 ring W4 ring +x state collapsed crossing f 0.80000000000000004 Bo 0.29999999999999999 E 5.4545806429999999 gasV 1.1728612570000001 target 1.1728612573401893 residual -3.4018921013512227e-10 liquid z -0.0076640179999999999 meshTarget 4096 chi 0 facets 3974 residual 1.70056307431e-10 bad 0 missing 0 edge 3006687.27306 area 3027468.2394699999 converged 0 iterations 1500 wall 0 collapsed 1
+physical W2 W2 state valid f 0.80000000000000004 Bo 0.29999999999999999 E 5.4202330080000003 gasV 1.1728612570000001 target 1.1728612573401893 residual -3.4018921013512227e-10 liquid z -0.028331888560000001 meshTarget 4096 chi 2 facets 4404 residual 2.0864741620400001e-10 bad 0 missing 0 edge 6.7409245385399998 area 34.664426476499997 converged 1 iterations 1050 wall 0 collapsed 0
+physical W2 W2 +x state valid f 0.80000000000000004 Bo 0.29999999999999999 E 5.4201670399999999 gasV 1.1728612570000001 target 1.1728612573401893 residual -3.4018921013512227e-10 liquid z -0.028326228320000001 meshTarget 4096 chi 2 facets 4406 residual 3.0203910350000001e-12 bad 0 missing 0 edge 7.1979679262999996 area 17.921039627599999 converged 1 iterations 170 wall 0 collapsed 0
+PASS ZV3 W2 full frozen physical acceptance (.5% E/.01RD z plus frozen audit thresholds)
+PASS ZV3 required W2 post-push reference row present exactly once
+PASS ZV3 source/row provenance retained W4 ring
+PASS ZV3 typed streaming trace opens W4 ring
+PASS ZV3 fresh CLI starts W4 ring
+PASS ZV3 independent typed engine submits identical command W4 ring
+PASS ZV3 independent typed sweep drains W4 ring
+PASS ZV3 fresh CLI exit0 W4 ring
+PASS ZV3 every row/audit/CSV field exactly matches independent typed engine W4 ring
+PASS ZV3 every row/audit/CSV field exactly matches fresh CLI W4 ring
+PASS ZV3 all nineteen audit fields exactly match both independent replays W4 ring
+PASS ZV3 fresh CLI/typed final energy1e-12 W4 ring
+PASS ZV3 independent typed child exit0 W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged after replays W4 ring
+isolation after replays W4 ring PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 source/row provenance retained W2
+PASS ZV3 typed streaming trace opens W2
+PASS ZV3 fresh CLI starts W2
+PASS ZV3 independent typed engine submits identical command W2
+PASS ZV3 independent typed sweep drains W2
+PASS ZV3 fresh CLI exit0 W2
+PASS ZV3 every row/audit/CSV field exactly matches independent typed engine W2
+PASS ZV3 every row/audit/CSV field exactly matches fresh CLI W2
+PASS ZV3 all nineteen audit fields exactly match both independent replays W2
+PASS ZV3 fresh CLI/typed final energy1e-12 W2
+PASS ZV3 independent typed child exit0 W2
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged after replays W2
+isolation after replays W2 PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 lifecycle before load-ready completes
+lifecycle before load-ready max event-loop gap 24 ms
+PASS ZV3 lifecycle event-loop maximum100ms before load-ready
+PASS ZV3 distinct private process receipt PID 35976
+child before load-ready W4 ring PID 35976 exit 259 outcome stopped snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 98cf54dbeb2937f65587c3f813dbb6353f305e074722db66b5a49c70d7431a15 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-dEZmDv/seed.fe
+PASS ZV3 no live child/temp directory after before load-ready / W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged before load-ready
+isolation before load-ready PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 no next seed after before load-ready
+PASS ZV3 requested cancellation observed before load-ready
+PASS ZV3 distinct private process receipt PID 35816
+PASS ZV3 lifecycle mid iterations completes
+lifecycle mid iterations max event-loop gap 22 ms
+PASS ZV3 lifecycle event-loop maximum100ms mid iterations
+child mid iterations W4 ring PID 35816 exit 62097 outcome stopped; force terminated after 5s snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 98cf54dbeb2937f65587c3f813dbb6353f305e074722db66b5a49c70d7431a15 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-NhFutQ/seed.fe
+PASS ZV3 no live child/temp directory after mid iterations / W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged mid iterations
+isolation mid iterations PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 no next seed after mid iterations
+PASS ZV3 requested cancellation observed mid iterations
+PASS ZV3 mid-iteration Stop has real iteration output
+PASS ZV3 distinct private process receipt PID 31544
+PASS ZV3 lifecycle between seeds completes
+lifecycle between seeds max event-loop gap 25 ms
+PASS ZV3 lifecycle event-loop maximum100ms between seeds
+child between seeds W4 ring PID 31544 exit 0 outcome ok snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 98cf54dbeb2937f65587c3f813dbb6353f305e074722db66b5a49c70d7431a15 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-jBGtMy/seed.fe
+PASS ZV3 no live child/temp directory after between seeds / W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged between seeds
+isolation between seeds PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 no next seed after between seeds
+PASS ZV3 cancellation at completed-child boundary preserves finalized rows
+PASS ZV3 distinct private process receipt PID 32940
+PASS ZV3 lifecycle stdout drain completes
+lifecycle stdout drain max event-loop gap 25 ms
+PASS ZV3 lifecycle event-loop maximum100ms stdout drain
+child stdout drain W4 ring PID 32940 exit 62097 outcome stopped; force terminated after 5s snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 98cf54dbeb2937f65587c3f813dbb6353f305e074722db66b5a49c70d7431a15 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-ODIGTx/seed.fe
+PASS ZV3 no live child/temp directory after stdout drain / W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged stdout drain
+isolation stdout drain PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 no next seed after stdout drain
+PASS ZV3 lifecycle timeout completes
+lifecycle timeout max event-loop gap 22 ms
+PASS ZV3 lifecycle event-loop maximum100ms timeout
+child timeout W4 ring PID 0 exit 259 outcome per-seed timeout snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 98cf54dbeb2937f65587c3f813dbb6353f305e074722db66b5a49c70d7431a15 temp 
+PASS ZV3 no live child/temp directory after timeout / W4 ring
+child timeout W2 PID 0 exit 259 outcome per-seed timeout snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 temp 
+PASS ZV3 no live child/temp directory after timeout / W2
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged timeout
+isolation timeout PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 bounded timeout diagnostic retained
+PASS ZV3 lifecycle error completes
+lifecycle error max event-loop gap 22 ms
+PASS ZV3 lifecycle event-loop maximum100ms error
+child error W4 ring PID 0 exit 259 outcome generation failed: Zero (vane): use dimensionless units with a positive finite length scale snapshot fb745d1f133f25ad65ef0b71afd4f4c0afdded1b32d2bc7120d1f1b1da616e76 generated ed4deb0989ba9c93014813dfc33b7614274e4760613a5536610742f1c6c7e852 temp 
+PASS ZV3 no live child/temp directory after error / W4 ring
+child error W2 PID 0 exit 259 outcome generation failed: Zero (vane): use dimensionless units with a positive finite length scale snapshot fb745d1f133f25ad65ef0b71afd4f4c0afdded1b32d2bc7120d1f1b1da616e76 generated fb745d1f133f25ad65ef0b71afd4f4c0afdded1b32d2bc7120d1f1b1da616e76 temp 
+PASS ZV3 no live child/temp directory after error / W2
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged error
+isolation error PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 actual generation error retained
+PASS ZV3 distinct private process receipt PID 30492
+PASS ZV3 verifier suspends only owned real child
+forced Stop real child suspended 1
+PASS ZV3 lifecycle forced Stop completes
+lifecycle forced Stop max event-loop gap 23 ms
+PASS ZV3 lifecycle event-loop maximum100ms forced Stop
+child forced Stop W4 ring PID 30492 exit 62097 outcome stopped; force terminated after 5s snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 98cf54dbeb2937f65587c3f813dbb6353f305e074722db66b5a49c70d7431a15 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-DFbXzR/seed.fe
+PASS ZV3 no live child/temp directory after forced Stop / W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged forced Stop
+isolation forced Stop PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 no next seed after forced Stop
+forced Stop teardown 5063 ms
+PASS ZV3 unresponsive real child forced at five-second deadline (<=6s including event delivery)
+PASS ZV3 enabled designStudyRunSweep
+PASS ZV3 edit-cancel production run starts
+PASS ZV3 document edit cancels and marks historical
+child document edit W4 ring PID 0 exit 259 outcome stopped snapshot c6cdff9297f51fd4aa070e25a2fb0a8d47e6d7b7c907e4ea4ebfae7597a281d6 generated d5cf52f02fb75d8293274070ff1eb5bb53fef500d1bce7271c30e6a5bc0f2c92 temp 
+PASS ZV3 no live child/temp directory after document edit / W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged document edit
+isolation document edit PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 Undo does not relabel old run current
+PASS ZV3 auxiliary owner window stays off desktop
+PASS ZV3 owner-close case reaches real child
+PASS ZV3 distinct private process receipt PID 31420
+PASS ZV3 real owner File Exit closes after cancel
+PASS ZV3 owner close destroys runner and disconnects late callbacks
+child owner close W4 ring PID 31420 exit 62097 outcome  snapshot 986c0e83895eb758db05c90abfe38309038df0520b0c634c69ce90fb0f8dd687 generated 98cf54dbeb2937f65587c3f813dbb6353f305e074722db66b5a49c70d7431a15 temp C:/Users/Henry/AppData/Local/Temp/evolver-gui-UogLVi/seed.fe
+PASS ZV3 no live child/temp directory after owner close / W4 ring
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged owner close
+isolation owner close PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+owner close max event-loop gap 45 ms
+PASS ZV3 owner-close event-loop maximum100ms
+PASS ZV3 reopened owner can start and cancel again
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged after lifecycle cases
+isolation after lifecycle cases PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 pending starting-shape edit refreshes mesh preview before Generate
+PASS ZV3 mesh preview Undo restores generated geometry
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged after pending preview edit and Undo
+isolation after pending preview edit and Undo PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS ZV3 UI-only parser rows rendered, including missing audit
+PASS ZV3 range excludes failed extreme/baseline/other Bond
+PASS ZV3 zero valid members unresolved
+PASS ZV3 other Bond has separate range
+PASS ZV3 valid/invalid/missing audit state colours use green/red/amber tokens
+capture work zv3-table-summary window save 114 ms total 237 ms (synchronous verifier capture, measured separately from product UI)
+capture zv3-table-summary logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture zv3-table-summary at scale 1
+crop zv3-table logical 264x202 physical 396x303 DPR 1.5
+PASS ZV3 Results keyboard focus visible
+table text row 0 token pixels 43 DPR 1.5
+PASS ZV3 actual table text pixel 0
+table text row 2 token pixels 93 DPR 1.5
+PASS ZV3 actual table text pixel 2
+PASS ZV3 CSV quotes failures and retains invalid/missing rows
+PASS ZV3 all rows visible; valid ranges segmented by fill/Bond
+PASS ZV3 invalid fill has no interpolated band; wrapped legends visible
+probe ZV3 gap background has no range band logical 183.86904761904762,145.40860215053763 physical 275.80357142857144,218.11290322580646 actual #22262e expected #22262e
+PASS pixel ZV3 gap background has no range band within 12/channel
+probe ZV3 plot marker row 0 logical 241.60714285714283,154.81720430107526 physical 362.41071428571422,232.2258064516129 actual #3ecf8e expected #3ecf8e
+PASS pixel ZV3 plot marker row 0 within 12/channel
+probe ZV3 plot marker row 2 logical 245.88689718047101,73.657810622086927 physical 368.83034577070651,110.4867159331304 actual #f05252 expected #f05252
+PASS pixel ZV3 plot marker row 2 within 12/channel
+probe ZV3 plot marker row 8 logical 68.392857142857139,145.40860215053763 physical 102.58928571428571,218.11290322580646 actual #f5a524 expected #f5a524
+PASS pixel ZV3 plot marker row 8 within 12/channel
+capture work zv3-plot-summary window save 101 ms total 219 ms (synchronous verifier capture, measured separately from product UI)
+capture zv3-plot-summary logical 1600x960 physical 2400x1440 DPR 1.5
+PASS whole-window capture zv3-plot-summary at scale 1
+PASS ZV3 Results bounds at1600x960 and320px dock
+PASS ZV3 applied PID/session/generation/revision/energy/volume/model unchanged after UI-only fixtures
+isolation after UI-only fixtures PID 29148 session e4a7aba7cb469688653781374b4122b3 generation 3 revision 1 E 7.2840751233979582 model SHA256 456232fff7e050596d202ddf58f8d9b2889f0969dbd86443964d2e3b3199ca8f
+bodies [{"fixed_volume":true,"id":"1879048192","ordinal":"1","prescribed_pressure":false,"pressure":"0","target_volume":"0.87964594300514221","volconst":"0","volume":"0.87964594300514176"}]
+PASS fluid vanes at QT_SCALE_FACTOR 1
+PASS fluid vanes at QT_SCALE_FACTOR 1.5
+FAIL fluid vanes at QT_SCALE_FACTOR 2
+RESULT FAIL

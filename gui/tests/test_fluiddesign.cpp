@@ -157,7 +157,7 @@ UNIT_SUITE(tankDocumentJson)
     // Git checks out CRLF here; the unchanged Qt JSON writer emits repository LF bytes.
     const QDir templates(":/fluid/templates");
     const auto names = templates.entryList({"*.fe", "*.evfd"}, QDir::Files, QDir::Name);
-    u.check(names.size() == 14, "all fourteen actual template documents are present");
+    u.check(names.size() == 15, "all fifteen actual template documents are present");
     for (const auto &name : names) {
         QFile file(templates.filePath(name));
         u.check(file.open(QIODevice::ReadOnly), name + " template bytes open");

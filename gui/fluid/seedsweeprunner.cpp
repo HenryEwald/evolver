@@ -142,6 +142,7 @@ struct SeedSweepRunner::Impl {
                 }
             };
             engine->launch(request.executable,record().candidatePath,request.directory);
+            if(request.testCheckpoint)request.testCheckpoint(SeedSweepState::Loading);
         });
         QObject::connect(worker.data(),&QThread::finished,worker.data(),&QObject::deleteLater);
         // A destroyed runner invalidates its callback; the finite generation
@@ -164,6 +165,7 @@ struct SeedSweepRunner::Impl {
         if(owner.historyCommand)owner.historyCommand(record().command,"Seed Sweep / "+record().seed+" / "+id);
         sent=true;
         if(!engine->submit(record().command))fail("private dispatcher submit refused");
+        else if(request.testCheckpoint)request.testCheckpoint(SeedSweepState::Running);
     }
     void closeSeed() {
         emitRows(true);
@@ -177,7 +179,11 @@ struct SeedSweepRunner::Impl {
         const bool more=index+1<request.seeds.size();
         life.childExited(life.token,more);
         engine.reset();temporary.reset();collector.reset();
-        if(life.phase==SeedSweepState::Next){++index;life.next();generate();}
+        if(life.phase==SeedSweepState::Next){
+            if(request.testCheckpoint)request.testCheckpoint(SeedSweepState::Next);
+            if(life.phase!=SeedSweepState::Next){complete();return;}
+            ++index;life.next();generate();
+        }
         else complete();
     }
     void complete() {

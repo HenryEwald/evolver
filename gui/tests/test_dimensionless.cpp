@@ -402,13 +402,19 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
         {"14-catenoid-film", "d16b6386b985f59d1f0c8d173a7bf4ac88e5ae4c08b86e4a5b405b606b5008dc", 66012}
     };
     const auto library = templateLibrary();
-    u.check(library.size() == 14, "fourteen SI template emission baselines");
+    u.check(library.size() == 15, "fifteen templates, with fourteen historical SI emission baselines");
+    int compared = 0;
     for (const auto &entry : library) {
         QString why;
         const auto design = loadTemplate(entry.resource, &why);
         u.check(design.has_value(), "SI fixture loads " + entry.title + ": " + why);
         if (!design)
             continue;
+        if (QFileInfo(entry.resource).baseName() == "15-zero-vane-tank") {
+            u.check(design->units.system == "dimensionless", "new zero-vane template is outside the pre-Task8 SI cohort");
+            continue;
+        }
+        ++compared;
         const auto study = generate(*design);
         u.check(study.errors.isEmpty(), "SI fixture generates " + entry.title + ": " + study.errors.join(';'));
         const auto actual = normalized(emitDatafile(beforeCentroids(u, study)));
@@ -428,4 +434,5 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
             u.check(actual == expected, entry.title + " SI emission byte-identical, compared " + QString::number(mismatch) + " bytes");
         }
     }
+    u.check(compared == fixtures.size(), "all fourteen frozen SI emission baselines are still compared");
 }

@@ -1,0 +1,34 @@
+[child scale1] requested QT_SCALE_FACTOR 1 display scale 1.5 actual DPR 1.5
+[child scale1] crop zv3-configure logical 520x720 physical 780x1080 DPR 1.5
+[child scale1] compose frames 4 max wall 4 ms CPU 15 ms
+[child scale1] capture zv3-live-progress logical 1600x960 physical 2400x1440 DPR 1.5
+[child scale1] partial Stop max event-loop gap 48 ms stage stream/stop completion
+[child scale1] compose frames 16 max wall 5 ms CPU 0 ms
+[child scale1] capture zv3-partial-stop logical 1600x960 physical 2400x1440 DPR 1.5
+[child scale1] capture zv3-table-summary logical 1600x960 physical 2400x1440 DPR 1.5
+[child scale1] crop zv3-table logical 264x202 physical 396x303 DPR 1.5
+[child scale1] capture zv3-plot-summary logical 1600x960 physical 2400x1440 DPR 1.5
+[child scale1] RESULT PASS
+[child scale1p5] requested QT_SCALE_FACTOR 1.5 display scale 1.5 actual DPR 2.25
+[child scale1p5] crop zv3-configure logical 520x720 physical 1170x1620 DPR 2.25
+[child scale1p5] compose frames 4 max wall 7 ms CPU 0 ms
+[child scale1p5] capture zv3-live-progress logical 1600x960 physical 3600x2160 DPR 2.25
+[child scale1p5] partial Stop max event-loop gap 63 ms stage progress paint/wait
+[child scale1p5] compose frames 16 max wall 7 ms CPU 0 ms
+[child scale1p5] capture zv3-partial-stop logical 1600x960 physical 3600x2160 DPR 2.25
+[child scale1p5] capture zv3-table-summary logical 1600x960 physical 3600x2160 DPR 2.25
+[child scale1p5] crop zv3-table logical 264x202 physical 594x455 DPR 2.25
+[child scale1p5] capture zv3-plot-summary logical 1600x960 physical 3600x2160 DPR 2.25
+[child scale1p5] RESULT PASS
+[child scale2] requested QT_SCALE_FACTOR 2 display scale 1.5 actual DPR 3
+[child scale2] crop zv3-configure logical 520x720 physical 1560x2160 DPR 3
+[child scale2] compose frames 2 max wall 108 ms CPU 15 ms
+[child scale2] capture zv3-live-progress logical 1600x960 physical 4800x2880 DPR 3
+[child scale2] partial Stop max event-loop gap 147 ms stage progress paint/wait
+[child scale2] compose frames 14 max wall 13 ms CPU 15 ms
+[child scale2] FAIL ZV3 partial Stop event-loop maximum100ms
+[child scale2] capture zv3-partial-stop logical 1600x960 physical 4800x2880 DPR 3
+[child scale2] capture zv3-table-summary logical 1600x960 physical 4800x2880 DPR 3
+[child scale2] crop zv3-table logical 264x202 physical 792x606 DPR 3
+[child scale2] capture zv3-plot-summary logical 1600x960 physical 4800x2880 DPR 3
+[child scale2] RESULT FAIL
