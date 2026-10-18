@@ -16,6 +16,9 @@
 #include "profiles.h"
 #include <QQuaternion>
 #include "../theme.h"
+#include "../responsive.h"
+#include "fieldlabels.h"
+#include <QGridLayout>
 #include "../docktitle.h"
 #include "../ribbon.h"
 #include <QAction>
@@ -335,12 +338,36 @@ void Shell::renderDesign()
     if(old) {old->hide();for(auto child:old->findChildren<QObject *>())child->setObjectName(QString());}
     auto panel=new QWidget; auto form=new QFormLayout(panel); scroll->setWidget(panel);
     const auto selected=designSelection;
+    QGridLayout *placementGrid=nullptr;
+    int placementColumn=0;
+    auto section=[&](const QString &title) {
+        auto box=new QWidget;
+        auto layout=new QVBoxLayout(box);
+        layout->setContentsMargins(0,16,0,0);
+        auto label=new QLabel(title);
+        auto font=label->font();font.setBold(true);label->setFont(font);
+        label->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
+        layout->addWidget(label);form->addRow(box);
+    };
     auto text=[&](const QString &label,const QString &key,const QString &value,
                   std::function<void(Fluid::FluidDesign &,const QString &)> setter,bool expression=true,bool optional=false) {
         auto row=new QWidget; auto layout=new QVBoxLayout(row); layout->setContentsMargins(0,0,0,0);
         auto input=new QLineEdit(value); input->setObjectName("designProperty_"+key);
         auto error=new QLabel; error->setObjectName(input->objectName()+"_error"); error->setWordWrap(true);
-        layout->addWidget(input); layout->addWidget(error); form->addRow(label,row);
+        layout->addWidget(input); layout->addWidget(error);
+        const QString fieldKey=key.startsWith("dim_")?key.mid(4):key;
+        const bool friendly=key.startsWith("dim_")||QStringList{"origin_x","origin_y","origin_z","axis_x","axis_y","axis_z","angle","mesh","distance","revolve_degrees","target_volume","support_radius","inner_radius","top_shift_x","top_shift_y"}.contains(key);
+        auto caption=new QLabel(friendly?Fluid::fieldLabel(fieldKey):label);
+        input->setMinimumWidth(Responsive::FieldMin);
+        caption->setToolTip(Fluid::fieldTooltip(fieldKey));
+        input->setToolTip(Fluid::fieldTooltip(fieldKey));
+        if(optional)input->setPlaceholderText(fieldKey=="target_volume"?"optional, "+design.units.length+"^3":"optional");
+        if(placementGrid) {
+            input->setMinimumWidth(key.startsWith("origin_")||key.startsWith("axis_")?64:Responsive::FieldMin);
+            placementGrid->addWidget(caption,0,placementColumn);
+            placementGrid->addWidget(row,1,placementColumn);
+            placementGrid->setColumnStretch(placementColumn++,1);
+        } else form->addRow(caption,row);
         auto validate=[this,input,error,expression,optional] {
             QString why; if(expression && !(optional&&input->text().isEmpty())) Fluid::Evaluator(design).value(input->text(),&why);
             error->setText(why); input->setProperty("expressionError",why); return why.isEmpty();
@@ -351,12 +378,13 @@ void Shell::renderDesign()
         });
     };
     if(const auto f=design.feature(selected)) {
+        section("Feature");
         text("Name","name",f->name,[selected](auto &d,const auto &v){for(auto &x:d.features) if(x.id==selected)x.name=v;},false);
-        form->addRow("Kind",new QLabel(kinds[int(f->kind)]));
+        auto kind=new QLabel(kinds[int(f->kind)]);kind->setWordWrap(true);kind->setTextInteractionFlags(Qt::TextSelectableByMouse);form->addRow("Kind",kind);
         if(f->kind==Fluid::FeatureKind::Extrude){const QString extentMode=f->dims.value("extent","distance");
             // D-207: a volume or fill extent is edited in the Extrude dialog; its unused distance is not shown as an error.
             if(extentMode=="distance")text("Distance","distance",f->distance,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.distance=v;});
-            else{auto extentLabel=new QLabel((extentMode=="fill"?QString("Liquid fill fraction "):QString("Gas volume "))+f->dims.value("extent_value")+" (edit with the Extrude command)");extentLabel->setObjectName("designExtrudeExtent");extentLabel->setWordWrap(true);form->addRow("Extent",extentLabel);}
+            else{auto extentLabel=new QLabel((extentMode=="fill"?QString("Liquid fill fraction "):QString("Gas volume "))+f->dims.value("extent_value")+" (edit with the Extrude command)");extentLabel->setObjectName("designExtrudeExtent");extentLabel->setWordWrap(true);extentLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);form->addRow("Extent",extentLabel);}
             auto symmetric=new QCheckBox("Symmetric extrusion");symmetric->setObjectName("designExtrudeSymmetric");symmetric->setChecked(f->symmetric);form->addRow(symmetric);connect(symmetric,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.symmetric=on;applyDesignEdit(after,"Symmetric extrusion");});}
         if (f->kind == Fluid::FeatureKind::Revolve) {
             text("Angle (degrees)", "revolve_degrees", f->revolveDegrees, [selected](auto &d, const auto &v) {
@@ -402,10 +430,13 @@ void Shell::renderDesign()
         if(f->kind==Fluid::FeatureKind::SphericalCap&&!f->dims.contains("support_radius"))text("Spherical support radius (optional)","support_radius",{},[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove("support_radius");else x.dims["support_radius"]=v;}},true,true);
         if(f->kind==Fluid::FeatureKind::Cylinder)for(const auto &key:QStringList{"inner_radius","top_shift_x","top_shift_y"})if(!f->dims.contains(key))text(key+" (optional)",key,{},[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove(key);else x.dims[key]=v;}},true,true);
         if((f->role==Fluid::Role::Liquid||f->role==Fluid::Role::Gas)&&!f->dims.contains("target_volume"))text("Target volume (cubed length units, optional)","target_volume",{},[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove("target_volume");else x.dims["target_volume"]=v;}},true,true);
-        if(f->role==Fluid::Role::Wall){auto convex=new QCheckBox("CONVEX gap energy");convex->setChecked(f->convex);convex->setObjectName("designWallConvex");form->addRow(convex);connect(convex,&QCheckBox::clicked,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.convex=on;applyDesignEdit(after,"Set wall convex");});
-            auto offset=new QCheckBox("Variable wall offset (virtual work)");offset->setObjectName("designWallVariableOffset");offset->setChecked(!f->variableOffset.isEmpty());form->addRow(offset);connect(offset,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.variableOffset=on?"enabled":"";applyDesignEdit(after,"Set variable wall offset");});}
-        addRoleProperties(form,*f,text);
+        section("Placement");
         for(const auto &key:QStringList{"origin_x","origin_y","origin_z","axis_x","axis_y","axis_z","angle","mesh"}) {
+            if(key=="origin_x"||key=="axis_x"||key=="angle") {
+                auto group=new QWidget;placementGrid=new QGridLayout(group);
+                placementGrid->setContentsMargins(0,0,0,0);placementGrid->setHorizontalSpacing(8);
+                placementColumn=0;form->addRow(group);
+            }
             const auto v=key=="origin_x"?f->origin.x:key=="origin_y"?f->origin.y:key=="origin_z"?f->origin.z:
                          key=="axis_x"?f->rotationAxis.x:key=="axis_y"?f->rotationAxis.y:key=="axis_z"?f->rotationAxis.z:key=="angle"?f->rotationDegrees:f->meshLength;
             text(key,key,v,[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){
@@ -414,11 +445,16 @@ void Shell::renderDesign()
                 else if(key=="angle")x.rotationDegrees=v;else x.meshLength=v;
             }},true,key=="mesh");
         }
+        placementGrid=nullptr;
+        section("Role");
         auto role=new QComboBox; role->setObjectName("designProperty_role"); role->addItems(roles);role->setCurrentIndex(int(f->role));form->addRow("Role",role);
         connect(role,&QComboBox::activated,this,[this,selected](int i){if(Fluid::Role(i)==Fluid::Role::Obstacle){runDesignAction("design.role_obstacle");return;}auto d=design;for(auto &x:d.features)if(x.id==selected)x.role=Fluid::Role(i);applyDesignEdit(d,"Set role");});
         auto fluid=new QComboBox;fluid->setObjectName("designProperty_fluid");for(const auto &x:design.fluids)if(!x.ambient)fluid->addItem(x.name,x.id);
         fluid->setCurrentIndex(fluid->findData(f->fluid));form->addRow("Fluid",fluid);
         connect(fluid,&QComboBox::activated,this,[this,selected,fluid](int i){auto d=design;for(auto &x:d.features)if(x.id==selected)x.fluid=fluid->itemData(i).toString();applyDesignEdit(d,"Set fluid");});
+        if(f->role==Fluid::Role::Wall){auto convex=new QCheckBox("CONVEX gap energy");convex->setChecked(f->convex);convex->setObjectName("designWallConvex");form->addRow(convex);connect(convex,&QCheckBox::clicked,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.convex=on;applyDesignEdit(after,"Set wall convex");});
+            auto offset=new QCheckBox("Variable wall offset (virtual work)");offset->setObjectName("designWallVariableOffset");offset->setChecked(!f->variableOffset.isEmpty());form->addRow(offset);connect(offset,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.variableOffset=on?"enabled":"";applyDesignEdit(after,"Set variable wall offset");});}
+        addRoleProperties(form,*f,text);
         if(f->role==Fluid::Role::Wall) for(const auto &liquid:design.fluids) if(!liquid.ambient) {
             QString theta="90";for(const auto &a:design.angles)if(a.wall==selected&&a.fluid==liquid.id)theta=a.degrees;
             const auto fid=liquid.id;
@@ -442,6 +478,7 @@ void Shell::renderDesign()
     for(auto s:design.sketches)if(s.id==selected){auto result=Fluid::solve(s,Fluid::Evaluator(design));QStringList ids;for(int id:result.conflicting)ids<<QString::number(id);auto status=new QLabel(Fluid::sketchStatusName(result.status)+QString("; %1 free degrees of freedom; constraints: %2").arg(result.freedoms).arg(ids.join(", ")));status->setObjectName("sketchPropertyStatus");status->setWordWrap(true);form->addRow(status);
         text("Sketch name","sketch_name",s.name,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.name=v;},false);
         text("Plane offset","sketch_offset",s.offset,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.offset=v;});}
+    Responsive::tame(panel,propertiesScroll->viewport());
     viewport->update();
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setObjectName("designPropertiesDiagnostics");diagnostic->setWordWrap(true);form->addRow(diagnostic);
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");

@@ -2,6 +2,7 @@
 #include "../actions.h"
 #include "../ribbon.h"
 #include "../docktitle.h"
+#include "../responsive.h"
 #include "designcommands.h"
 #include "commandwiring.h"
 #include "browseroverlay.h"
@@ -538,6 +539,7 @@ void Shell::buildDesignWorkspace()
     browser->raise();
     auto tree = browser->tree();
     propertiesScroll = new QScrollArea;
+    Responsive::makeVerticalScroll(propertiesScroll);
     auto scroll = propertiesScroll;
     scroll->setWidgetResizable(true);
     propertiesDock=new QDockWidget("Properties",this);

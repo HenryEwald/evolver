@@ -15,6 +15,8 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLabel>
+#include <QLineEdit>
+#include <QDockWidget>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -270,5 +272,43 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     }
     mode->setCurrentIndex(0);
     check(!shell.appliedModelLabel->isVisible() && !shell.designLifecycleChip->isVisible() && shell.energyLabel->text() == "Energy " + exactEnergy, "VF-11 Explore hides Design chips and keeps exact energy");
+    log << "BLOCK VF-12\n";
+    mode->setCurrentIndex(2);
+    check(shell.newDesignFromTemplate(":/fluid/templates/15-zero-vane-tank.fe", &why), "VF-12 open vane template: " + why);
+    const int propertiesHistory=shell.historyRecords.size();
+    const int propertiesUndo=shell.designUndo.index();
+    for(const QSize &size : {QSize(1280,800),QSize(1000,768)}) {
+        resizeTo(size);
+        shell.showDesignPanel("Properties");
+        shell.resizeDocks({shell.propertiesDock},{330},Qt::Horizontal);
+        for(const QString &name : {QString("Gas"),QString("Tank"),QString("Vanes")}) {
+            Fluid::Id selected;
+            for(const auto &feature:shell.design.features)
+                if(feature.name==name)selected=feature.id;
+            check(!selected.isEmpty(),"VF-12 feature exists: "+name);
+            shell.designSelection=selected;shell.renderDesign();
+            QTest::qWait(200);
+            const QString tag=QString("VF-12 %1 %2x%3").arg(name).arg(size.width()).arg(size.height());
+            noFormOverflow(shell.propertiesScroll,tag);
+            bool widths=true,inside=true;
+            for(auto editor:shell.propertiesScroll->widget()->findChildren<QWidget *>()) {
+                const QString object=editor->objectName();
+                if(!object.startsWith("designProperty_")||!editor->isVisible()||
+                    (!qobject_cast<QLineEdit *>(editor)&&!qobject_cast<QComboBox *>(editor)))continue;
+                const bool triple=object.startsWith("designProperty_origin_")||object.startsWith("designProperty_axis_");
+                widths &= editor->width()>=(triple?64:Responsive::FieldMin);
+                const int x=editor->mapTo(shell.propertiesScroll->viewport(),QPoint()).x();
+                inside &= x>=0 && x+editor->width()<=shell.propertiesScroll->viewport()->width();
+            }
+            check(widths,tag+" editors meet minimum widths");
+            check(inside,tag+" editors fit viewport x range");
+            bool origin=false;
+            for(auto label:shell.propertiesScroll->widget()->findChildren<QLabel *>())
+                origin |= label->text()=="Origin X" && label->toolTip()=="Key: origin_x";
+            check(origin,tag+" Origin X label retains key tooltip");
+            if(name=="Gas")capture(QString("VF12-gas-%1x%2").arg(size.width()).arg(size.height()));
+        }
+    }
+    check(shell.historyRecords.size()==propertiesHistory && shell.designUndo.index()==propertiesUndo,"VF-12 presentation sends no command or Design Undo");
     return passed ? 0 : 1;
 }
