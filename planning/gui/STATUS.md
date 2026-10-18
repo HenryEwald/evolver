@@ -1,5 +1,11 @@
 # Integrated GUI implementation status
 
+Visual audit fix plan prepared (2026-10-18, D-211): the
+[plan](2026-10-18-visual-audit-fix-plan.md) and
+[prompts](visual-audit-fix-prompts.md) fix VA-01..VA-21 from the
+[2026-10-18 audit](reviews/2026-10-18/HANDOFF.md) plus VP-1..VP-7, in phases
+VF1-VF6 (Tasks 1-27). Not yet implemented.
+
 Zero-thickness vanes implemented (2026-10-18, D-207-D-210): Tasks 1-22 of
 the [zero-vane plan](../fluid/2026-10-16-zero-thickness-vanes-plan.md) are on
 branch `zero-vanes` (not merged or pushed). Obstacle / Zero (vane), the

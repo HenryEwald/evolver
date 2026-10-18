@@ -4457,3 +4457,40 @@ time, which keeps live frames to about a fifth of an execution. Timing only:
 no message, field, limit or encoding changed, and the CLI build is untouched.
 The corpus routes (lexical, aliases, macros) now count the `fe/` listing
 with the V14 figures as floors instead of a fixed 25 files.
+
+## D-211 - Visual audit fixes: report ownership, one task concept, responsive panels, one overlay layout (2026-10-18)
+
+Context: the 2026-10-18 visual audit (planning/gui/reviews/2026-10-18,
+VA-01..VA-21) found reports and status chips that describe a different
+design, forms that need horizontal scrolling at the default dock width,
+viewport overlays that cover each other, and theme and selection contrast
+defects. The user chose the options below on 2026-10-18.
+
+Decision:
+- A fluid report carries its source (design id, name, hash, units, time,
+  session, generation, revision). On a document switch (open, template, new,
+  untitled) the report becomes a read-only historical report: an amber banner
+  names its source, its values are converted with its own units, and its
+  CSV export starts with `# ` provenance lines. A new revision of the same
+  applied model still clears the report (FM6 behaviour). The Study and sweep
+  status lines reset to the new document's state.
+- The status bar names the applied model and says whether it matches the open
+  design. Design shows a lifecycle chip: Empty, Not saved, Not applied,
+  Changed since Apply, Applied, Running, Reported. No value is recomputed.
+- Design ribbon task tabs and Design docks are one active-task concept:
+  DESIGN = Properties, FLUID = Fluid setup, MESH = Mesh, STUDY = Study,
+  RESULTS = Results. While a sketch is edited the SKETCH tab stays current.
+- Explore's Selection dock is tabified with the right task stack.
+- Responsive panels: from a dock width of 300 logical pixels, no form-level
+  horizontal scroll bar. Forms stack labels above fields below 360 px. Only a
+  genuine table or tree scrolls inside its own frame (gui/responsive.*).
+- One placement policy for Design viewport overlays (gui/fluid/overlaylayout.*).
+  Overlays never intersect; the Design Fit uses the unobscured rectangle.
+- Panel and history-bar selection uses Theme::selectedFill() with
+  Theme::readableOn() text; the yellow selection token is for the viewport.
+- In scope from the P3 recommendations: Study stepper (VA-16), empty-design
+  start card (VA-17), friendly field labels with exact keys in tooltips
+  (VA-18), and a shared chrome spec (VA-20, planning/gui/chrome-spec.md).
+
+No engine, bridge, protocol, generator or numerical change. Plan:
+planning/gui/2026-10-18-visual-audit-fix-plan.md.
