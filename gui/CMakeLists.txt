@@ -284,3 +284,6 @@ target_sources(evolver-gui-unit PRIVATE fluid/seedmap.cpp tests/test_seedmap.cpp
 target_sources(evolver-gui PRIVATE fluid/seedvariants.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/seedvariants.cpp tests/test_seedvariants.cpp)
 target_sources(evolver-gui PRIVATE verify_fluidvanes.cpp)
+
+target_sources(evolver-gui PRIVATE fluid/overlaylayout.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/overlaylayout.cpp tests/test_overlaylayout.cpp)
