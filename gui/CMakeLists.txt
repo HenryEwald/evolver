@@ -287,3 +287,6 @@ target_sources(evolver-gui PRIVATE verify_fluidvanes.cpp)
 
 target_sources(evolver-gui PRIVATE fluid/overlaylayout.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/overlaylayout.cpp tests/test_overlaylayout.cpp)
+
+target_sources(evolver-gui PRIVATE fluid/lifecycle.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/lifecycle.cpp tests/test_lifecycle.cpp)
