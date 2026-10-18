@@ -9,6 +9,10 @@
 #include "fluid/sectionpanel.h"
 #include "fluid/sketchpalette.h"
 #include <QAction>
+#include <QApplication>
+#include <QClipboard>
+#include "fluid/zerovanegen.h"
+#include "fluid/vecmath.h"
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QFile>
@@ -310,5 +314,28 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         }
     }
     check(shell.historyRecords.size()==propertiesHistory && shell.designUndo.index()==propertiesUndo,"VF-12 presentation sends no command or Design Undo");
+    log << "BLOCK VF-13\n";
+    resizeTo(QSize(1280,800));
+    shell.showDesignPanel("Properties");
+    QTest::qWait(200);
+    noFormOverflow(shell.propertiesScroll,"VF-13 Vanes");
+    auto window=shell.findChild<QLabel *>("designVaneWindow");
+    const auto vaneLayout=Fluid::zeroVaneLayout(shell.design);
+    check(window && window->text().contains("Height z: "+Fluid::shortest(vaneLayout.set.window.t0)+" .. "+Fluid::shortest(vaneLayout.set.window.t1)),"VF-13 window shows both height bounds");
+    auto constraints=shell.findChild<QWidget *>("designVaneConstraintList");
+    auto expression=shell.findChild<QLabel *>("designVaneExpression_0");
+    check(constraints && constraints->property("rowCount").toInt()>0 && expression && (expression->wordWrap() || expression->sizeHint().width()<=expression->width()),"VF-13 constraint expression is complete and wraps");
+    QStringList details;
+    if(window)details.append(window->text());
+    const auto labels=constraints?constraints->findChildren<QLabel *>(QString(),Qt::FindDirectChildrenOnly):QList<QLabel *>();
+    for(int i=0;i+1<labels.size();i+=2)details.append(labels[i]->text()+": "+labels[i+1]->text());
+    const int copyHistory=shell.historyRecords.size(),copyUndo=shell.designUndo.index();
+    auto copy=shell.findChild<QPushButton *>("designVaneCopyDerived");
+    if(copy)copy->click();
+    check(copy && QApplication::clipboard()->text()==details.join('\n'),"VF-13 Copy details matches every displayed expression");
+    check(shell.historyRecords.size()==copyHistory && shell.designUndo.index()==copyUndo,"VF-13 Copy details sends no command or Undo");
+    if(window)shell.propertiesScroll->verticalScrollBar()->setValue(window->mapTo(shell.propertiesScroll->widget(),QPoint()).y()-40);
+    QTest::qWait(200);
+    capture("VF13-vanes");
     return passed ? 0 : 1;
 }

@@ -456,13 +456,18 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
     browserClick(vanes);
     auto window = shell.findChild<QLabel *>("designVaneWindow");
     auto sectors = shell.findChild<QLabel *>("designVaneSectorCount");
-    auto tree = shell.findChild<QTreeWidget *>("designVaneConstraintList");
-    check(window && window->text() == "r = 0.15 .. 1; z = -0.6 .. 0.95 (model units)" && sectors && sectors->text() == "4",
+    auto constraints = shell.findChild<QWidget *>("designVaneConstraintList");
+    check(window && window->text() == "Radius r: 0.15 .. 1\nHeight z: -0.6 .. 0.95 (model units)" && sectors && sectors->text() == "4",
           "derived window and four sectors: " + (window ? window->text() : QString()));
     QStringList groups;
-    for (int i = 0; tree && i < tree->topLevelItemCount(); ++i)
-        groups << tree->topLevelItem(i)->text(0);
-    check(groups.filter("Vane ").join(",") == "Vane +x,Vane +y,Vane -x,Vane -y" && tree->editTriggers() == QAbstractItemView::NoEditTriggers,
+    bool readOnly = constraints && constraints->property("rowCount").toInt() == 20;
+    if (constraints)
+        for (auto label : constraints->findChildren<QLabel *>()) {
+            if (label->text().startsWith("Seam plane "))groups << label->text();
+            if (label->objectName().startsWith("designVaneExpression_"))
+                readOnly &= label->wordWrap() && label->textInteractionFlags().testFlag(Qt::TextSelectableByMouse);
+        }
+    check(groups.join(",") == "Seam plane +x,Seam plane +y,Seam plane -x,Seam plane -y" && readOnly,
           "derived constraints grouped +x/+y/-x/-y, read only");
     auto layout = zeroVaneLayout(shell.design);
     check(layout.errors.isEmpty() && layout.set.count == 4, "complete zero-vane layout: " + layout.errors.join("; "));

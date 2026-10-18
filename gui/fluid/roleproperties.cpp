@@ -8,6 +8,9 @@
 #include "seedvariants.h"
 #include "../theme.h"
 #include <QRegularExpression>
+#include <QApplication>
+#include <QClipboard>
+#include <QFontDatabase>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
@@ -41,68 +44,59 @@ QStringList Shell::constraintDimKeys()
 static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesign &design, const Fluid::Feature &feature, bool zero)
 {
     const auto &tokens = Theme::tokens(Theme::current());
-    auto group = new QGroupBox("Derived constraints");
+    auto group = new QGroupBox("Derived constraints (read-only)");
     group->setObjectName("designVaneDerived");
     group->setCheckable(true);
     group->setChecked(zero);
     auto outer = new QVBoxLayout(group);
     outer->setContentsMargins(12, 12, 12, 12);
     outer->setSpacing(8);
-    auto scroll = new QScrollArea;
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    // A scroll area's size hint is small; use the whole 200 so the list shows.
-    scroll->setFixedHeight(200);
-    auto body = new QWidget;
-    auto rows = new QFormLayout(body);
-    rows->setContentsMargins(0, 0, 0, 0);
-    rows->setSpacing(8);
-    scroll->setWidget(body);
-    outer->addWidget(scroll);
-    auto label = [](const QString &text) {
-        auto l = new QLabel(text);
-        l->setMinimumWidth(112);
-        return l;
-    };
-    auto window = new QLabel;
-    window->setObjectName("designVaneWindow");
-    window->setMinimumWidth(160);
-    window->setWordWrap(true);
-    window->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    rows->addRow(label("Window"), window);
-    auto sectors = new QLabel;
-    sectors->setObjectName("designVaneSectorCount");
-    sectors->setMinimumWidth(160);
-    rows->addRow(label("Sectors"), sectors);
-    auto tree = new QTreeWidget;
-    tree->setObjectName("designVaneConstraintList");
-    tree->setColumnCount(2);
-    tree->setHeaderLabels({"Type", "Expression"});
-    tree->header()->setSectionResizeMode(0, QHeaderView::Fixed);
-    tree->header()->resizeSection(0, 80);
-    tree->header()->setStretchLastSection(true);
-    tree->setUniformRowHeights(true);
-    tree->setStyleSheet("QTreeView::item { height: 22px; }");
-    tree->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tree->setMinimumHeight(110);
-    rows->addRow(tree);
     auto error = new QLabel;
     error->setObjectName("designVaneError");
     error->setWordWrap(true);
     QPalette invalid = error->palette();
     invalid.setColor(QPalette::WindowText, tokens.error);
     error->setPalette(invalid);
-    outer->insertWidget(0, error);   // status stays visible above the scrolled list
-    QObject::connect(group, &QGroupBox::toggled, scroll, &QWidget::setVisible);
-    scroll->setVisible(zero);
+    outer->addWidget(error);
+    auto body = new QWidget;
+    auto rows = new QVBoxLayout(body);
+    rows->setContentsMargins(0, 0, 0, 0);
+    rows->setSpacing(8);
+    outer->addWidget(body);
+    auto window = new QLabel;
+    window->setObjectName("designVaneWindow");
+    window->setWordWrap(true);
+    window->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    rows->addWidget(window);
+    auto sectors = new QLabel;
+    sectors->setObjectName("designVaneSectorCount");
+    auto sectorRow = new QWidget;
+    auto sectorLayout = new QHBoxLayout(sectorRow);
+    sectorLayout->setContentsMargins(0, 0, 0, 0);
+    sectorLayout->addWidget(new QLabel("Sectors"));
+    sectorLayout->addWidget(sectors);
+    rows->addWidget(sectorRow);
+    auto constraints = new QWidget;
+    constraints->setObjectName("designVaneConstraintList");
+    constraints->setProperty("rowCount", 0);
+    auto list = new QVBoxLayout(constraints);
+    list->setContentsMargins(0, 0, 0, 0);
+    list->setSpacing(8);
+    rows->addWidget(constraints);
+    auto copy = new QPushButton("Copy details");
+    copy->setObjectName("designVaneCopyDerived");
+    copy->setFlat(true);
+    copy->setEnabled(false);
+    rows->addWidget(copy);
+    QObject::connect(group, &QGroupBox::toggled, body, &QWidget::setVisible);
+    body->setVisible(zero);
     form->addRow(group);
-
     auto unavailable = [&](const QString &text, const QString &why) {
         window->setText(text);
         sectors->setText(text);
         error->setText(why);
         error->setVisible(!why.isEmpty());
-        tree->setVisible(false);
+        constraints->hide();
         QPalette muted = window->palette();
         muted.setColor(QPalette::WindowText, tokens.mutedText);
         window->setPalette(muted);
@@ -110,7 +104,6 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
     };
     if (!zero) {
         unavailable("None (finite plate)", {});
-        tree->setEnabled(false);
         return;
     }
     const int copies = int(Fluid::Evaluator(design).value(feature.dims.value("copies", "1"), nullptr).value_or(1));
@@ -124,9 +117,8 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
         return;
     }
     const auto &set = layout.set;
-    window->setText("r = " + Fluid::shortest(set.window.s0) + " .. " + Fluid::shortest(set.window.s1) +
-                    "; z = " + Fluid::shortest(set.window.t0) + " .. " + Fluid::shortest(set.window.t1) +
-                    " (model units)");
+    window->setText("Radius r: " + Fluid::shortest(set.window.s0) + " .. " + Fluid::shortest(set.window.s1) +
+                    "\nHeight z: " + Fluid::shortest(set.window.t0) + " .. " + Fluid::shortest(set.window.t1) + " (model units)");
     sectors->setText(QString::number(set.count));
     error->setText(layout.errors.join('\n'));
     error->setVisible(!layout.errors.isEmpty());
@@ -137,37 +129,37 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
                 return name + ": " + x.expression + (x.nonnegative ? " >= 0" : " = 0");
         return name;
     };
-    auto add = [&](QTreeWidgetItem *parent, const QString &type, const QString &name, const QColor &swatch) {
-        auto item = new QTreeWidgetItem(parent, QStringList{type, describe(name)});
-        item->setToolTip(0, type);
-        item->setToolTip(1, describe(name));
-        if (swatch.isValid())
-            item->setForeground(0, swatch);
+    QStringList details{window->text()};
+    int count = 0;
+    auto add = [&](const QString &type, const QString &name) {
+        auto title = new QLabel(type);
+        auto font = title->font();font.setBold(true);title->setFont(font);
+        title->setWordWrap(true);
+        list->addWidget(title);
+        const QString exact = describe(name);
+        auto expression = new QLabel(exact);
+        expression->setObjectName("designVaneExpression_" + QString::number(count++));
+        expression->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        expression->setTextFormat(Qt::PlainText);
+        expression->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        expression->setWordWrap(true);
+        list->addWidget(expression);
+        details.append(type + ": " + exact);
     };
-    // Group rows span both columns, so the 80-wide Type column is not indented.
-    tree->setRootIsDecorated(false);
-    tree->setIndentation(0);
-    auto heading = [&](const QString &title) {
-        auto item = new QTreeWidgetItem(tree, QStringList{title});
-        QFont bold = item->font(0);
-        bold.setBold(true);
-        item->setFont(0, bold);
-        item->setFirstColumnSpanned(true);
-        return item;
-    };
-    // Group by the copy's semantic label (+x/+y/-x/-y for the homework tank).
     for (int k = 0; k < set.count && k < c.planes.size(); ++k) {
         const QString here = Fluid::vaneLabel(set, k);
         const QString next = Fluid::vaneLabel(set, (k + 1) % set.count);
-        auto vane = heading("Vane " + here);
-        add(vane, "Seam plane", c.planes[k], tokens.edgeConstraint);
-        add(vane, "Window", c.radial.value(k), {});
-        add(vane, "Height", c.axial, {});
-        auto sector = heading("Sector " + here + " to " + next);
+        add("Seam plane " + here, c.planes[k]);
+        add("Window " + here, c.radial.value(k));
+        add("Height " + here, c.axial);
         for (const auto &name : c.sectorLocks.value(k))
-            add(sector, "Sector lock", name, {});
+            add("Sector lock " + here + " to " + next, name);
     }
-    tree->expandAll();
+    constraints->setProperty("rowCount", count);
+    copy->setEnabled(true);
+    QObject::connect(copy, &QPushButton::clicked, copy, [details] {
+        QApplication::clipboard()->setText(details.join('\n'));
+    });
 }
 
 void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, const DesignTextField &text)
