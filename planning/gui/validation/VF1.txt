@@ -1,0 +1,52 @@
+VF1: visual audit fixes, Tasks 1-11
+Date: 2026-10-18
+Toolchain: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui.
+Engine: existing build-native/bin/evolver-engine.exe, TDM-GCC 10.3.
+Task 11 source was included in concurrent user commit 3f7d4d11. This receipt
+reviews that task-specific implementation, without changing unrelated work.
+
+Commits:
+e34a394e docs(gui): record D-211 visual audit fix rulings
+bd34ecac feat(gui): add responsive form helpers and flow layout
+f44bc1a5 feat(gui): add one placement policy for Design overlays
+bfd824c1 feat(gui): add selection colours, themed icons and the obstacle history icon
+1b40007d feat(gui): carry report provenance and compact result values
+fe8cf59b feat(gui): add the Design lifecycle model
+a6697481 feat(gui): add friendly Design field labels
+41611d11 test(gui): add the visual-fixes real-window route
+a3cd5a1c fix(gui): keep earlier reports as named historical reports
+9c49147b fix(gui): keep the Design view framed across Apply
+3f7d4d11 Refactor engine threading and startup verification
+
+Build: evolver-gui and evolver-gui-unit 2/2 passed.
+All units: 147 suites, 6293 passed, 0 failed, exit 0.
+QT_SCALE_FACTOR=1; actual DPR 1.5 (visual-fixes INFO):
+visual-fixes PASS 75/75
+fluid-results PASS 207/207
+design-layout PASS 163/163
+design-workspace PASS 127/127
+Total: 572 passed, 0 failed; 4 routes.
+Normal-scale evidence: build-visual-fixes/task-11-routes/
+
+QT_SCALE_FACTOR=2; actual DPR 3 (visual-fixes INFO):
+visual-fixes PASS 75/75
+fluid-results PASS 207/207
+design-layout PASS 163/163
+design-workspace PASS 127/127
+Total: 572 passed, 0 failed; 4 routes.
+Factor-2 evidence: build-visual-fixes/task-11-factor2/
+
+Full-window captures in each scale's visual-fixes/ directory:
+VF0-1000x768.png, VF0-1280x800.png, VF0-1600x960.png
+VF9-historical.png
+VF10-before-apply.png, VF10-after-apply.png
+VF11-footer-1000x768.png, VF11-footer-1280x800.png,
+VF11-footer-1600x960.png
+
+Review: self-review only, no Critical/Important findings; independent review pending.
+Known limits: native Windows hardware OpenGL only; no broader platform claim.
+Earlier task failures and probe evidence remain in build-visual-fixes/.
+No full regression inventory, numerical comparison or package rebuild in VF1;
+those are reserved for Task 27. No merge, push or installation.
+User approval: pending
+User explicitly waived checkpoint pauses on continuation; no approval inferred.
