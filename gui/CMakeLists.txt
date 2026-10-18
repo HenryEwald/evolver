@@ -290,3 +290,6 @@ target_sources(evolver-gui-unit PRIVATE fluid/overlaylayout.cpp tests/test_overl
 
 target_sources(evolver-gui PRIVATE fluid/lifecycle.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/lifecycle.cpp tests/test_lifecycle.cpp)
+
+target_sources(evolver-gui PRIVATE fluid/fieldlabels.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/fieldlabels.cpp tests/test_fieldlabels.cpp)
