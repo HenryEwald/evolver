@@ -1,0 +1,70 @@
+Visual audit collection and documentation receipt - 2026-10-18
+Scope: native Design and Explore / Evolve. Author workspace excluded.
+Baseline: zero-vanes at 1443092d; initial git status clean.
+No product fixes, product source edits, protocol changes or package changes.
+
+CAPTURE ENVIRONMENT
+Windows Qt 6.8.3; existing pinned MinGW GUI object build.
+Real native engine: build-native/bin/evolver-engine.exe.
+Platform windows; NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2.
+Hardware OpenGL 4.6.0 NVIDIA 610.88. No offscreen/minimal/software platform.
+Windows display scale 1.5; Qt factors 1 and 2 -> actual DPR 1.5 and 3.
+Main client sizes 1280x800, 1600x960; Design compact 1000x768 logical pixels.
+Windows exposed off desktop; QWidget::grab includes QOpenGLWidget and overlays.
+
+COLLECTION RESULTS
+PASS main factor-1 driver: exit 0, 62 window states, 103 PNGs including crops.
+PASS main factor-2 driver: exit 0, 62 window states, 103 PNGs including crops.
+PASS focused driver: exit 0, 22 window states, 38 PNGs including crops.
+PASS all 146 manifest capture-save entries true; 244 driver PNGs total.
+PASS unmodified --verify-design-start: exit 0, RESULT PASS; one startup PNG.
+TOTAL 147 captured states, 245 PNG files before document-preview screenshots.
+PASS native driver stderr files empty.
+
+The capture driver replaces verifyDesignLayout only in a COPIED object archive.
+It does not change the normal GUI executable or any product source file.
+Its reused --verify-design-layout name is NOT the production regression gate.
+The driver uses production objects, actions, public handlers and real engine.
+It shortens a drop solve to populate a report; no numerical acceptance inferred.
+Temporary generated/saved datafiles stay under the ignored build capture folder.
+
+DOCUMENT RESULTS
+21 findings: 3 P1, 13 P2, 5 P3; 16 Confirmed and 5 Recommendation.
+34 distinct embedded evidence PNGs in the self-contained illustrated HTML.
+23 Markdown files: handoff, full report, 21 isolated issue notes.
+PASS source entry paths and selected evidence paths exist.
+PASS Markdown link/path validation and new-file whitespace validation.
+PASS git diff --check.
+PASS report rendered in headless Chrome (document only, not application graphics).
+PASS 21 finding cards; no horizontal overflow at 1500x1100 document viewport.
+PASS P1 filter shows 3; Explore filter shows 2.
+PASS every embedded image decoded; screenshot zoom opens and closes.
+PASS report preview visually inspected.
+Initial document check counted intentionally lazy images as unloaded; corrected
+the check to eagerly decode all images, then passed. First receipt retained as
+report-checks-first.json. One browser-start retry preceded the final passing run.
+Nominal Dark selected-history text/fill contrast: 1.191985:1 (VA-06).
+
+LIMITS / NOT RUN
+No full GUI regression inventory, numerical parity suite, CLI smoke, installer
+or package rebuild: this task changes documentation only.
+Full seed-sweep progress/Stop, populated sweep tables, all templates, cold Light
+launch, clean-settings startup sizing, monitor transfer and accessibility remain
+outside this pass. Unmodified startup capture is unusually tall; investigate
+before treating that as a confirmed normal-launch defect.
+
+ARTIFACTS (ignored raw output)
+build-visual-audit-20261018/visual-audit.html
+build-visual-audit-20261018/gallery.html
+build-visual-audit-20261018/{scale1,scale2,focus}/manifest.json
+build-visual-audit-20261018/{scale1,scale2,focus}/capture-log.txt
+build-visual-audit-20261018/startup/checks.txt
+build-visual-audit-20261018/evidence-index.json
+build-visual-audit-20261018/report-checks.json
+build-visual-audit-20261018/artifact-checks.json
+build-visual-audit-20261018/audit.cpp (disposable driver)
+build-visual-audit-20261018/build-report.cjs (document generator)
+
+NORMAL BINARY SHA256 (audit identity; no normal binary rebuild)
+GUI f9741348ae4d915bb4e7cc172c2d64a6cd75665dbba86bc258aac44e419d99fc
+ENGINE 29fffbe62b35617cf373a7c4996b8b41854c6e7db0adc7257d82ab6fd27f17b4
