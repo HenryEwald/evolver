@@ -9,6 +9,7 @@
 #include "vecmath.h"
 #include "units.h"
 #include "fieldlabels.h"
+#include "lifecycle.h"
 #include <QHeaderView>
 #include <QPainter>
 #include <QStyleOptionHeader>
@@ -597,24 +598,62 @@ void Shell::buildMeshForm(QFormLayout *form)
 
 void Shell::buildStudyForm(QFormLayout *form)
 {
-
-    const QStringList ids={"generate","preview","apply","solve","stop","detach"},titles={"Generate","Preview","Apply","Solve","Stop","Detach to element editor"};
-    for(int i=0;i<ids.size();++i) {
-        auto button=new QPushButton(titles[i]);
-        button->setObjectName("designStudy_"+ids[i]);
-        form->addRow(button);
-        const auto id=ids[i];
+    const auto facts=designFacts();
+    const auto step=Fluid::nextStep(facts);
+    const auto &tokens=Theme::tokens(Theme::current());
+    auto card=new QWidget;card->setObjectName("designStudyCard");
+    card->setStyleSheet(QString("QWidget#designStudyCard { background: %1; border-radius: 6px; }").arg(tokens.raised.name()));
+    auto cardLayout=new QVBoxLayout(card);cardLayout->setContentsMargins(12,12,12,12);
+    auto stage=new QLabel(Fluid::stageLabel(Fluid::stageOf(facts)));stage->setObjectName("designStudyStage");
+    stage->setStyleSheet(QString("background: %1; color: %2; border-radius: 6px; padding: 4px 8px; font-weight: bold;")
+        .arg(tokens.panel.name(),tokens.text.name()));
+    cardLayout->addWidget(stage,0,Qt::AlignLeft);
+    auto status=new QLabel(studyStatus);status->setObjectName("designStudyStatus");status->setWordWrap(true);
+    cardLayout->addWidget(status);
+    auto primary=new QPushButton(step.label);primary->setObjectName("designStudyNext");
+    primary->setVisible(!step.actionId.isEmpty());primary->setToolTip(step.reason);
+    const auto fill=step.actionId=="design.study_stop"?tokens.error:tokens.accent;
+    primary->setStyleSheet(QString("QPushButton { background: %1; color: %2; border-radius: 6px; padding: 6px 12px; }")
+        .arg(fill.name(),Theme::readableOn(fill).name()));
+    primary->setEnabled(step.actionId!="design.study_apply"||!seedSweepRunning());
+    cardLayout->addWidget(primary);form->addRow(card);
+    connect(primary,&QPushButton::clicked,this,[this] {
+        const auto action=Fluid::nextStep(designFacts()).actionId;
+        if(action=="fluid.report")updateFluidReport();
+        else if(action.startsWith("design."))runDesignAction(action);
+    });
+    auto header=[&](const QString &title) {
+        auto label=new QLabel(title);
+        label->setStyleSheet(QString("font-weight: bold; color: %1;").arg(tokens.mutedText.name()));
+        form->addRow(label);
+    };
+    auto studyButton=[&](const QString &id,FlowLayout *row) {
+        const auto action=Actions::find("design.study_"+id);
+        auto button=new QPushButton(action->title);
+        button->setObjectName("designStudy_"+id);
+        if(row)row->addWidget(button);else form->addRow(button);
         if(id=="apply")button->setEnabled(!seedSweepRunning());
+        if(id=="stop") {
+            button->setEnabled(facts.running);
+            button->setStyleSheet(QString("QPushButton:enabled { color: %1; }").arg(tokens.error.name()));
+        }
         connect(button,&QPushButton::clicked,this,[this,id] {
             runDesignAction("design.study_"+id);
         });
-    }
-    auto status=new QLabel(studyStatus);
-    auto sweep=new QPushButton("Sweep...");sweep->setObjectName("designStudySweep");form->addRow(sweep);
+    };
+    header("1 Prepare");
+    auto prepare=new QWidget;auto prepareRow=new FlowLayout(prepare);
+    studyButton("generate",prepareRow);studyButton("preview",prepareRow);form->addRow(prepare);
+    header("2 Run");
+    auto run=new QWidget;auto runRow=new FlowLayout(run);
+    studyButton("apply",runRow);studyButton("solve",runRow);studyButton("stop",runRow);form->addRow(run);
+    header("Advanced");
+    auto sweep=new QPushButton(Actions::find("design.study_sweep")->title);sweep->setObjectName("designStudySweep");form->addRow(sweep);
     connect(sweep,&QPushButton::clicked,this,[this]{showSweepDialog();});
-    auto runSweep=new QPushButton("Run sweep");runSweep->setObjectName("designStudyRunSweep");form->addRow(runSweep);
+    auto runSweep=new QPushButton(Actions::find("design.study_run_sweep")->title);runSweep->setObjectName("designStudyRunSweep");form->addRow(runSweep);
     runSweep->setEnabled(canRunSweep());runSweep->setToolTip("Apply the configured design before running fluid_sweep() through History. Stop requests safe cancellation.");
     connect(runSweep,&QPushButton::clicked,this,[this]{runFluidSweep();});
+    studyButton("detach",nullptr);
     const auto sweepCapability=Actions::availability(*Actions::find("fluid.sweep"),publishedValues(),haveEngineState());
     const QString reason=sweepCapability.state==Actions::Availability::Unknown?QString("Engine capability not yet published"):Fluid::sweepPrerequisite(designFacts());
     auto next=new QLabel(runSweep->isEnabled()?QString():reason);
@@ -622,9 +661,7 @@ void Shell::buildStudyForm(QFormLayout *form)
     next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
     next->setVisible(!runSweep->isEnabled()&&!reason.isEmpty());form->addRow(next);
     if(!runSweep->isEnabled()&&!reason.isEmpty())runSweep->setToolTip(reason);
-    status->setWordWrap(true);
-    status->setObjectName("designStudyStatus");
-    form->addRow(status);
+    header("Solver settings");
     // Study settings (design section 5) are part of the document and its Undo.
     auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter) {
         auto input=new QLineEdit(value);

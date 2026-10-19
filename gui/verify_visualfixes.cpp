@@ -254,6 +254,7 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     mode->setCurrentIndex(2);
     auto stageCheck = [&](const QString &stage, const QString &appliedFile) {
         const int history = shell.historyRecords.size();
+        const int undo = shell.designUndo.index();
         shell.refreshDesignStatus();
         QTest::qWait(150);
         auto chip = shell.findChild<QLabel *>("designLifecycleChip");
@@ -261,7 +262,19 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         check(chip && chip->isVisible() && chip->text() == stage, "VF-11 stage " + stage);
         check(applied && applied->isVisible() && applied->text() == "Applied: " + appliedFile, "VF-11 " + stage + " names applied file");
         check(shell.historyRecords.size() == history, "VF-11 " + stage + " chip refresh sends no command");
+        shell.showDesignPanel("Study");QTest::qWait(50);
+        auto primary=shell.findChild<QPushButton *>("designStudyNext");
+        auto studyStage=shell.findChild<QLabel *>("designStudyStage");
+        const QMap<QString,QString> labels={{"Not saved","Save"},{"Not applied","Apply"},{"Changed since Apply","Apply"},
+            {"Applied","Solve"},{"Running","Stop"},{"Reported","Update report"}};
+        check(primary&&(stage=="Empty"?!primary->isVisible():primary->isVisible()&&primary->text()==labels.value(stage)),"VF-25 primary action "+stage);
+        check(studyStage&&studyStage->text()==stage,"VF-25 Study card stage "+stage);
+        auto stop=shell.findChild<QPushButton *>("designStudy_stop");
+        check(stop&&stop->isEnabled()==shell.designFacts().running,"VF-25 Stop enabled only while running "+stage);
+        check(shell.historyRecords.size()==history&&shell.designUndo.index()==undo,"VF-25 stage refresh sends no command or Undo "+stage);
+        capture("VF25-study-"+QString(stage).replace(' ','-'));
     };
+    log << "BLOCK VF-25 lifecycle sequence\n";
     shell.startUntitledDesign();
     stageCheck("Empty", "cube.fe");
     check(shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe", &why), "VF-11 open unsaved drop: " + why);
@@ -270,7 +283,8 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     stageCheck("Not applied", "cube.fe");
     const QString foreignPrefix = "Applied model, not the open design.";
     check(shell.energyLabel->toolTip().startsWith(foreignPrefix) && shell.residualLabel->toolTip().startsWith(foreignPrefix) && shell.countsLabel->toolTip().startsWith(foreignPrefix), "VF-11 foreign model tooltips name their ownership");
-    shell.previewDesignStudy(true);
+    if(auto primary=shell.findChild<QPushButton *>("designStudyNext"))QTest::mouseClick(primary,Qt::LeftButton);
+    check(shell.studyStatus=="Validating before Apply...","VF-25 primary Apply starts explicit validation");
     check(wait([&] { return shell.studyStatus.startsWith("Applied"); }, 60000) && settle(), "VF-11 Apply saved drop");
     stageCheck("Applied", "VF11-drop.fe");
     auto changed = shell.design;
