@@ -1,0 +1,80 @@
+VF4: visual audit fixes, Tasks 19-22
+Date: 2026-10-18
+Branch: visual-audit-fixes
+Toolchain: Qt6.8.3 / GCC13.1.0, build-21-gui.
+Engine: unchanged TDM-GCC10.3 build-native/bin/evolver-engine.exe.
+
+Commits:
+b2b8c957 Task19: live theme icon registration and sketch-icon outline.
+9c0d7974 Task20: readable History and Browser selection.
+0c8b96e2 Task21: chrome spec, token states, dock icons, unsaved label.
+Task22: this receipt's commit; supplied Search control transcribed exactly.
+
+Build2/2; Task22 Tier A exact transcription check PASS.
+Phase all units147suites6293passed0failed.
+Task19 themeContrast182/182 and themeSelection18/18.
+Task20 themeSelection18/18.
+Task21 ribbonModel87/87 and themeContrast182/182.
+
+QT_SCALE_FACTOR=1; actual parent DPR1.5:
+visual-fixes PASS358/358
+chrome PASS195/195
+actions PASS70/70
+visual-styles PASS115/115
+design-layout PASS163/163
+Five routes901passed0failed; all exit0.
+Evidence: build-visual-fixes/task-22-routes/
+
+QT_SCALE_FACTOR=2; actual parent DPR3:
+visual-fixes PASS358/358
+chrome PASS195/195
+actions PASS70/70
+visual-styles FAIL114/115: Legacy matches every VP1 baseline probe.
+design-layout initial FAIL159/163; isolated FAIL162/163.
+Full initial matrix896passed5failed. Final layout recheck PASS163/163
+in task-22-layout-final/ (both nested scale children pass).
+Final selected factor2 results900passed1failed; Visual Styles remains failed.
+Across both factors, selected primary cases1801/1802; not an all-pass checkpoint.
+Evidence: task-22-factor2/, task-22-isolated-factor2/.
+
+Frozen-baseline limit: physical987x1275 framebuffer matches222/224 VP1 probes.
+At(123,79) expected#141924 actual#f3f3f4; at(184,79) expected#141924
+actual#fefefe. These pixels fall in the enlarged DPR3 '24 facets, 0 edges'
+text (legacy.png inspected). All other Visual Styles checks pass. No baseline
+probe or threshold changed; this remains a FAILED gate, not a numerical pass.
+
+Focus limit: nested Design Layout child at QT_SCALE_FACTOR1.5 loses keyboard
+focus for three Esc/offset assertions (focusWidget none). The identical child
+run directly passes161/161 in task-22-direct-child/. Parent/nested evidence
+retained; no assertion, command, timing target or tolerance changed.
+
+Phase full-window capture pairs under each visual-fixes evidence directory:
+VF19-dark.png, VF19-light.png
+VF20-history-dark.png, VF20-history-light.png (Drop)
+VF20-history-dark-Gas.png, VF20-history-light-Gas.png
+VF21-chrome-{dark,light}-{explore,design}.png
+VF22-search-{dark,light}-{explore,design}.png
+Fourteen files per factor,28 total. Representative final Dark/Light Gas pairs
+shown in chat; actual full-window captures, no cropping.
+
+Geometry: every resize/capture logs actual logical size and actual DPR.
+Pre-workspace normal-scale cases render requested1000x768,1280x800,1600x960.
+After workspace switching, VF21/VF22 windows expand to1000x1474 logical pixels
+at both factors; those images do not establish768-high workspace coverage.
+This is carried to the Explore layout/form phase, with original evidence.
+
+Scope notes: Task19 narrow SVG extension preserves fixed blue core while adding
+a currentColor outline (initial Light contrast1.96; corrected3.19 at DPR1.5,
+4.21 at DPR3). Other accents unchanged. Task21 formatter was located in
+designpanel.cpp rather than the brief's listed source; its display-only change
+also required adapting the existing startup visible-text assertion. Startup
+route passed10/10 in Task21. No engine, bridge, generator or physics changes.
+
+Review:self-review only; independent review pending. No remaining Critical or
+Important finding in the Task22 Search diff. VF4 full regression acceptance
+is limited by the explicit failed gates above. Cold Light launch remains a
+separate pending manual check, not proven by live switching.
+Earlier W2 physical and partial-Stop timing limits remain unresolved.
+
+User approval: pending
+Checkpoint pause waived by user's direction to disregard stops.

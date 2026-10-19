@@ -16,6 +16,8 @@
 #include "fluid/zerovanegen.h"
 #include "fluid/vecmath.h"
 #include <QComboBox>
+#include <QDialog>
+#include <QEvent>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -25,6 +27,7 @@
 #include <QLineEdit>
 #include <QDockWidget>
 #include <QPushButton>
+#include <QPointer>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTextStream>
@@ -68,10 +71,14 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         shell.showNormal();
         shell.resize(size);
         QTest::qWait(250);
+        log << "INFO requested size = " << size.width() << 'x' << size.height()
+            << " actual size = " << shell.width() << 'x' << shell.height() << '\n';
         log << "INFO actual DPR = " << shell.devicePixelRatioF() << '\n';
         log.flush();
     };
     auto capture = [&](const QString &stem) {
+        log << "INFO capture " << stem << " actual size = " << shell.width() << 'x' << shell.height()
+            << " DPR = " << shell.devicePixelRatioF() << '\n';
         check(Verify::captureWindow(&shell, out, stem), "capture " + stem);
     };
     [[maybe_unused]] auto noFormOverflow = [&](QScrollArea *scroll, const QString &name) {
@@ -632,6 +639,34 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         capture(QString("VF21-chrome-")+(scheme==1?"dark":"light")+"-explore");
         mode->setCurrentIndex(2);QTest::qWait(150);
         capture(QString("VF21-chrome-")+(scheme==1?"dark":"light")+"-design");
+    }
+    setTheme(1);
+    log << "BLOCK VF-22\n";
+    class SearchPlacement : public QObject {
+        bool eventFilter(QObject *object,QEvent *event) override {
+            if(event->type()==QEvent::Show&&object->objectName()=="actionSearch")
+                if(auto window=qobject_cast<QWidget *>(object))window->move(-4200,-4200);
+            return false;
+        }
+    } searchPlacement;
+    qApp->installEventFilter(&searchPlacement);
+    for(int scheme:{1,2})for(int workspace:{0,2}) {
+        mode->setCurrentIndex(workspace);setTheme(scheme);QTest::qWait(100);
+        auto search=shell.findChild<QToolButton *>("ribbonSearch");
+        auto text=shell.findChild<QLabel *>("ribbonSearchText"),hint=shell.findChild<QLabel *>("ribbonSearchHint");
+        const QString tag=QString::number(scheme)+" workspace "+QString::number(workspace);
+        check(text&&hint&&text->isVisible()&&hint->isVisible()&&!text->geometry().intersects(hint->geometry())&&
+            hint->geometry().left()-text->geometry().right()-1>=8,"VF-22 Search label and shortcut have >=8px gap theme "+tag);
+        check(search&&search->accessibleName()=="Search actions (Ctrl+Shift+A)","VF-22 Search accessible name theme "+tag);
+        if(search)QTest::mouseClick(search,Qt::LeftButton);
+        QTest::qWait(100);
+        QPointer<QDialog> dialog=shell.findChild<QDialog *>("actionSearch");
+        check(dialog&&dialog->isVisible()&&dialog->frameGeometry().right()<0&&dialog->frameGeometry().bottom()<0,
+            "VF-22 clicking Search opens action search off desktop theme "+tag);
+        if(dialog)QTest::keyClick(dialog.data(),Qt::Key_Escape);
+        QTest::qWait(100);
+        check(!dialog||!dialog->isVisible(),"VF-22 Escape closes action search theme "+tag);
+        capture(QString("VF22-search-")+(scheme==1?"dark":"light")+(workspace==0?"-explore":"-design"));
     }
     setTheme(1);
     return passed ? 0 : 1;
