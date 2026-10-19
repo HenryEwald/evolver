@@ -737,7 +737,7 @@ bool Shell::runDesignAction(const QString &id)
 
 QString Shell::designDisplayName() const
 {
-    return designPath.isEmpty()?QString("Untitled.fe"):QFileInfo(designPath).fileName();
+    return designPath.isEmpty()?(design.name.isEmpty()?QString("Untitled"):design.name)+QStringLiteral(" \u2014 unsaved"):QFileInfo(designPath).fileName();
 }
 
 namespace Fluid {

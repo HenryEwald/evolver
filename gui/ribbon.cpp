@@ -29,7 +29,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     top->setSpacing(4);
     auto workspace = new QToolButton;
     workspace->setObjectName("ribbonWorkspace");
-    workspace->setText("DESIGN");
+    workspace->setText("Design workspace");
     Theme::themed(workspace,"ev-document");
     workspace->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     workspace->setPopupMode(QToolButton::InstantPopup);
@@ -109,7 +109,7 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
     forms->setSpacing(0);
     auto expanded = new QWidget;
     expanded->setObjectName("ribbonGroup_" + tab + "_" + group.name);
-    expanded->setStyleSheet("QWidget#" + expanded->objectName() + " { border-right: 1px solid #2a3344; }");
+    expanded->setProperty("ribbonGroup",true);
     auto column = new QVBoxLayout(expanded);
     column->setContentsMargins(10, 1, 10, 1);
     column->setSpacing(0);
@@ -189,12 +189,18 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
     label->setFixedHeight(label->fontMetrics().height());
     column->addWidget(label, 0, Qt::AlignHCenter);
     auto collapsed = new QToolButton;
+    collapsed->setObjectName("ribbonCollapsed_"+tab+"_"+group.name);
     collapsed->setText(group.name);
     collapsed->setAutoRaise(true);
     collapsed->setIconSize(QSize(22, 22));
     collapsed->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
     collapsed->setPopupMode(QToolButton::InstantPopup);
     collapsed->setMenu(menu);
+    collapsed->setStyleSheet(QString("QToolButton { padding-right: %1px; }"
+        "QToolButton::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; width: %2px; height: %2px; }")
+        .arg(indicator+6).arg(indicator));
+    collapsed->setMinimumWidth(collapsed->fontMetrics().horizontalAdvance(collapsed->text())+indicator+6);
+    collapsed->setProperty("menuIndicatorWidth",indicator);
     if (!menu->actions().isEmpty())
         Theme::themed(collapsed,menu->actions().first()->property("themeIcon").toString());
     forms->addWidget(expanded);
@@ -240,13 +246,14 @@ void RibbonBar::setContextualVisible(const QString &name, bool visible)
     if (visible) {
         if (index < 0)
             index = tabs->addTab(name);
-        tabs->setTabTextColor(index, QColor("#7ee2b2"));
         setCurrentTab(name);
     } else {
         if (index >= 0)
             tabs->removeTab(index);
         setCurrentTab("DESIGN");
     }
+    tabs->setProperty("hasSketchTab",visible);
+    tabs->style()->unpolish(tabs);tabs->style()->polish(tabs);tabs->update();
 }
 
 void RibbonBar::setDocumentName(const QString &name)

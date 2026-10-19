@@ -31,6 +31,8 @@
 #include <QTableWidget>
 #include <QTabBar>
 #include <QToolButton>
+#include <QStyle>
+#include <QStyleOptionToolButton>
 #include <QWindow>
 #include <QtTest/QTest>
 
@@ -593,6 +595,43 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
             capture(QString("VF20-history-")+(scheme==1?"dark":"light")+(entry.second=="Gas"?"-Gas":""));
         }
         check(shell.historyRecords.size()==selectHistory&&shell.designUndo.index()==selectUndo,"VF-20 selecting "+entry.second+" changes no engine command or Design Undo");
+    }
+    setTheme(1);
+    log << "BLOCK VF-21\n";
+    check(shell.newDesignFromTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why),"VF-21 open unsaved vane template: "+why);
+    resizeTo(QSize(1000,768));shell.ribbon->setCurrentTab("DESIGN");QTest::qWait(100);
+    auto documentLabel=shell.findChild<QLabel *>("ribbonDocument");
+    check(documentLabel&&documentLabel->text()==QStringLiteral("Zero-thickness vane tank \u2014 unsaved"),"VF-21 ribbon names unsaved vane design");
+    auto workspaceButton=shell.findChild<QToolButton *>("ribbonWorkspace");
+    check(workspaceButton&&workspaceButton->text()=="Design workspace","VF-21 workspace button has explicit name");
+    for(const QString &group:{QString("INSPECT"),QString("STUDY")}) {
+        auto control=shell.findChild<QToolButton *>("ribbonCollapsed_DESIGN_"+group);
+        bool clear=control&&control->isVisible();
+        if(control) {
+            QStyleOptionToolButton option;option.initFrom(control);option.rect=control->rect();
+            option.features=QStyleOptionToolButton::HasMenu;option.text=control->text();
+            option.toolButtonStyle=control->toolButtonStyle();
+            const QRect menu=control->style()->subControlRect(QStyle::CC_ToolButton,&option,QStyle::SC_ToolButtonMenu,control);
+            const int reserve=control->property("menuIndicatorWidth").toInt()+6;
+            const QRect content=control->rect().adjusted(4,0,-reserve,0);
+            const QRect text=control->style()->itemTextRect(control->fontMetrics(),content,Qt::AlignBottom|Qt::AlignHCenter,true,control->text());
+            log << "VF-21 " << group << " text " << text.x() << ',' << text.y() << ',' << text.width() << ',' << text.height()
+                << " indicator " << menu.x() << ',' << menu.y() << ',' << menu.width() << ',' << menu.height() << '\n';
+            clear&=!menu.isEmpty()&&control->rect().contains(text)&&!text.intersects(menu);
+        }
+        check(clear,"VF-21 collapsed "+group+" text clears its style menu indicator");
+    }
+    for(int scheme:{1,2}) {
+        setTheme(scheme);
+        const auto fluidIcon=shell.designFluidDock->windowIcon().pixmap(24,24).toImage();
+        const auto studyIcon=shell.designStudyDock->windowIcon().pixmap(24,24).toImage();
+        const auto resultsIcon=shell.designResultsDock->windowIcon().pixmap(24,24).toImage();
+        check(!fluidIcon.isNull()&&!studyIcon.isNull()&&!resultsIcon.isNull()&&fluidIcon!=studyIcon&&fluidIcon!=resultsIcon&&studyIcon!=resultsIcon,
+            "VF-21 Fluid Study Results dock icons differ theme "+QString::number(scheme));
+        mode->setCurrentIndex(0);QTest::qWait(150);
+        capture(QString("VF21-chrome-")+(scheme==1?"dark":"light")+"-explore");
+        mode->setCurrentIndex(2);QTest::qWait(150);
+        capture(QString("VF21-chrome-")+(scheme==1?"dark":"light")+"-design");
     }
     setTheme(1);
     return passed ? 0 : 1;

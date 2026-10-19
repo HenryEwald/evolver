@@ -36,6 +36,8 @@ void DockTitle::install(QDockWidget *dock)
         {"console","terminal"},{"history","list-tree"},{"author","pen-line"},{"declarations","pin"},
         {"expressions","settings-2"},{"quantities","droplets"},{"modelSettings","sliders-horizontal"},
         {"program","play"},{"designBrowser","list-tree"},{"designProperties","settings-2"},
+        {"designFluidDock","ev-fluids"},{"designMeshDock","ev-mesh"},
+        {"designStudyDock","ev-run"},{"designResultsDock","ev-results"},
         {"mesh","grid-2x2"},{"displayPanel","eye"},{"files","folder-open"},{"checkpoints","save"},
         {"selection","focus"},{"evolution","play"},{"advancedAnalysis","search"},{"source","terminal"}};
     dock->setToolTip(dock->windowTitle());

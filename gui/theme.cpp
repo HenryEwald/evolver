@@ -67,7 +67,24 @@ void Theme::apply(QApplication &app)
         "QTabBar::tab { padding: 4px 6px; }"
         "QTabBar::tab:selected { background: %2; }"
         "QStatusBar QLabel[statusChip=\"true\"], QWidget#cameraCommitChip { background: %2; border-radius: 4px; padding: 3px; }")
-        .arg(t.text.name(), t.raised.name(), t.border.name()));
+        .arg(t.text.name(), t.raised.name(), t.border.name())+
+        QString("QWidget[ribbonGroup=\"true\"] { border-right: 1px solid %3; }"
+        "QTabBar#designRibbonTabs::tab { color: %4; background: transparent; border-bottom: 2px solid transparent; }"
+        "QTabBar#designRibbonTabs::tab:hover { color: %1; background: %2; }"
+        "QTabBar#designRibbonTabs::tab:selected { color: %1; background: transparent; border-bottom-color: %5; }"
+        "QTabBar#designRibbonTabs::tab:disabled { color: rgba(%8,%9,%10,128); }"
+        "QTabBar#designRibbonTabs[hasSketchTab=\"true\"]::tab:last { color: %6; }"
+        "QTabBar#designRibbonTabs[hasSketchTab=\"true\"]::tab:last:selected { border-bottom-color: %6; }"
+        "QTabBar#designRibbonTabs[hasSketchTab=\"true\"]::tab:last:hover { color: %1; background: %2; }"
+        "QMainWindow > QTabBar::tab { color: %4; border-top: 2px solid transparent; }"
+        "QMainWindow > QTabBar::tab:hover { background: %2; }"
+        "QMainWindow > QTabBar::tab:selected { color: %1; background: %7; border-top-color: %5; }"
+        "QWidget#viewportHud QToolButton { icon-size: 20px; }"
+        "QWidget#viewportHud QToolButton:hover { background: %2; }"
+        "QWidget#viewportHud QToolButton:checked { background: %11; }")
+        .arg(t.text.name()).arg(t.raised.name()).arg(t.border.name()).arg(t.mutedText.name())
+        .arg(t.accent.name()).arg(t.finish.name()).arg(t.panel.name())
+        .arg(t.mutedText.red()).arg(t.mutedText.green()).arg(t.mutedText.blue()).arg(selectedFill(current()).name()));
     // Icons are rasterized with the current text colour; replace them on a live switch.
     for(auto widget:app.allWidgets()) {
         for(auto action:widget->findChildren<QAction *>()) {

@@ -35,7 +35,7 @@ int verifyDesignStart(Shell &shell, Engine &engine, const QString &directory)
     auto mode = shell.findChild<QComboBox *>("workspaceMode");
     check(wait([&] { return mode && mode->currentIndex() == 2; }), "Design workspace selected within 5 seconds");
     auto document = shell.findChild<QLabel *>("ribbonDocument");
-    check(document && document->text() == "Untitled.fe", "ribbon document Untitled.fe");
+    check(document && document->text() == (shell.design.name.isEmpty()?QString("Untitled"):shell.design.name)+QStringLiteral(" \u2014 unsaved"), "ribbon document names the unsaved design");
     check(shell.design.features.isEmpty(), "new Design has no features");
     check(shell.designUndo.isClean(), "new Design Undo clean");
     check(wait([&] { return !engine.busy() && !engine.failed && !engine.finished && engine.haveState && engine.boundary == "NO_MODEL" && engine.inputContext() == "file_name" && engine.stateValues.contains("model_present") && !engine.stateValues.value("model_present").toBool(); }), "real engine ready without model");
