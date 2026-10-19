@@ -541,5 +541,29 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(100);
     check(shell.ribbon->currentTab()=="DESIGN"&&!shell.propertiesDock->visibleRegion().isEmpty(),"VF-18 Finish returns to matching DESIGN and Properties task");
     check(shell.historyRecords.size()==taskHistory&&shell.designUndo.index()==taskUndo,"VF-18 task synchronization sends no engine command or Undo");
+    log << "BLOCK VF-19\n";
+    check(shell.newDesignFromTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why),"VF-19 open vane template: "+why);
+    resizeTo(QSize(1280,800));
+    const int themeHistory=shell.historyRecords.size(),themeUndo=shell.designUndo.index();
+    for(int scheme:{1,2,1}) {
+        setTheme(scheme);
+        const auto &tokens=Theme::tokens(Theme::current());
+        for(const QString &name:{QString("ribbon_design_sketch_new"),QString("designCreateDomedTank"),QString("ribbon_save"),
+                QString("ribbon_undo"),QString("ribbonWorkspace"),QString("browserCollapse")}) {
+            auto control=shell.findChild<QToolButton *>(name);
+            QImage pixels=control?control->icon().pixmap(QSize(24,24),shell.devicePixelRatioF(),QIcon::Normal).toImage().convertToFormat(QImage::Format_ARGB32):QImage();
+            qint64 red=0,green=0,blue=0,count=0;
+            for(int y=0;y<pixels.height();++y)for(int x=0;x<pixels.width();++x) {
+                const auto pixel=pixels.pixel(x,y);
+                if(qAlpha(pixel)==255){red+=qRed(pixel);green+=qGreen(pixel);blue+=qBlue(pixel);++count;}
+            }
+            const QColor mean=count?QColor(int(red/count),int(green/count),int(blue/count)):QColor();
+            const double contrast=count?Theme::contrast(mean,tokens.window):0;
+            log << "VF-19 " << name << " theme " << scheme << " opaque pixels " << count << " mean " << mean.name() << " contrast " << contrast << '\n';
+            check(control&&count>0&&contrast>=3,"VF-19 "+name+" icon contrast >=3 theme "+QString::number(scheme));
+        }
+        capture(scheme==2?"VF19-light":"VF19-dark");
+    }
+    check(shell.historyRecords.size()==themeHistory&&shell.designUndo.index()==themeUndo,"VF-19 theme switches send no engine command or Design Undo");
     return passed ? 0 : 1;
 }

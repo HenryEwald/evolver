@@ -21,7 +21,7 @@ ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
 
 QToolButton *ViewportHud::button(QAction *action,const QString &icon)
 {
-    action->setProperty("themeIcon",icon);action->setIcon(Theme::icon(icon));
+    Theme::themed(action,icon);
     const auto title=action->text().remove('&');
     action->setToolTip(title+(action->shortcut().isEmpty()?" (View menu)":" ("+action->shortcut().toString()+")"));
     auto control=new QToolButton(this);control->setDefaultAction(action);
@@ -43,7 +43,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
     auto action=[&](const QString &id,const QString &title,const QString &icon) {
         auto a=new QAction(title,viewport);a->setObjectName(id);a->setProperty("navigationId",id);
         const auto spec=Actions::find(id);const auto resource=spec&&!spec->icon.isEmpty()?spec->icon:icon;
-        a->setProperty("themeIcon",resource);a->setIcon(Theme::icon(resource));view->addAction(a);return a;
+        Theme::themed(a,resource);view->addAction(a);return a;
     };
     button(viewport->navigationActions[7],"house");
     for(auto a:view->actions())if(a->objectName()=="fitViewAction")button(a,"maximize");
@@ -73,7 +73,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
     // Reuse the VP4 action and options, including the route's stable object name.
     section->setParent(this);layout()->addWidget(section);controls<<section;
     section->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    section->defaultAction()->setProperty("themeIcon","scissors");section->defaultAction()->setIcon(Theme::icon("scissors"));
+    Theme::themed(section->defaultAction(),"scissors");
     connect(section->defaultAction(),&QAction::triggered,this,[this]{if(triggered)triggered("section");});
     auto options=view->addMenu("Display options (local)");
     using Flag=bool ViewPresentation::*;

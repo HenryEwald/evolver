@@ -159,7 +159,7 @@ Shell::Shell()
     ribbonSearch->setObjectName("ribbonSearch");
     ribbonSearch->setFlat(true);
     ribbonSearch->setFixedWidth(270);
-    ribbonSearch->setIcon(Theme::icon("ev-search"));
+    Theme::themed(ribbonSearch,"ev-search");
     ribbonSearch->setStyleSheet("text-align: left; padding-right: 95px;");
     auto searchLayout = new QHBoxLayout(ribbonSearch);
     searchLayout->setContentsMargins(0, 0, 8, 0);
@@ -841,6 +841,7 @@ void Shell::attachEngine(Engine *controller)
                 Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
                 if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("theme",QStringList{"system","dark","light"}[i]);
                 Theme::apply(*qApp);setProperty("themeScheme",i);
+                if(browser)renderDesign();
             });
             connect(themes,&QMenu::aboutToShow,this,[this,a,i] {a->setChecked(property("themeScheme").toInt()==i);});
         }
@@ -866,7 +867,7 @@ void Shell::attachEngine(Engine *controller)
                 if(icon.isEmpty() && a->text()=="Reset layout")icon="layout-dashboard";
                 if(icon.isEmpty() && a->text()=="Focus console")icon="terminal";
                 if(icon.isEmpty())icon="settings-2";
-                a->setProperty("themeIcon",icon);a->setIcon(Theme::icon(icon));
+                Theme::themed(a,icon);
                 auto title=a->text().remove('&');
                 a->setToolTip(title+(a->shortcut().isEmpty()?" (Window menu)":" ("+a->shortcut().toString()+")"));
                 button->setAccessibleName(title);

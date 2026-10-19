@@ -19,7 +19,7 @@ DockTitle::DockTitle(QDockWidget *dock,const QString &icon) : QWidget(dock)
     caption->setAttribute(Qt::WA_TransparentForMouseEvents);row->addWidget(caption,1);
     for(bool floating:{true,false}) {
         auto a=new QAction(floating?"Float panel":"Close panel",this);
-        a->setProperty("themeIcon",floating?"copy":"x");a->setIcon(Theme::icon(floating?"copy":"x"));
+        Theme::themed(a,floating?"copy":"x");
         a->setToolTip(a->text());
         auto b=new QToolButton(this);b->setDefaultAction(a);b->setAccessibleName(a->text());row->addWidget(b);
         connect(a,&QAction::triggered,dock,[dock,floating]{if(floating)dock->setFloating(!dock->isFloating());else dock->close();});

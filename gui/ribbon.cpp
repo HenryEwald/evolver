@@ -30,7 +30,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     auto workspace = new QToolButton;
     workspace->setObjectName("ribbonWorkspace");
     workspace->setText("DESIGN");
-    workspace->setIcon(Theme::icon("ev-document"));
+    Theme::themed(workspace,"ev-document");
     workspace->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     workspace->setPopupMode(QToolButton::InstantPopup);
     auto menu = new QMenu(workspace);
@@ -83,7 +83,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
         const ActionSpec *spec = Actions::find(id);
         auto control = new QToolButton;
         control->setObjectName("ribbon_" + name);
-        control->setIcon(Theme::icon("ev-" + name));
+        Theme::themed(control,"ev-" + name);
         control->setAutoRaise(true);
         control->setToolTip(spec ? spec->title : name);
         control->setAccessibleName(control->toolTip());
@@ -127,7 +127,8 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
         const ActionSpec *spec = Actions::find(id);
         if (!spec)
             continue;
-        auto action = menu->addAction(Theme::icon(spec->icon), spec->title);
+        auto action = menu->addAction(spec->title);
+        Theme::themed(action,spec->icon);
         action->setCheckable(id.startsWith("design.sketch_tool_"));
         connect(action, &QAction::triggered, this, [this, id] {
             if (triggered)
@@ -195,7 +196,7 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
     collapsed->setPopupMode(QToolButton::InstantPopup);
     collapsed->setMenu(menu);
     if (!menu->actions().isEmpty())
-        collapsed->setIcon(menu->actions().first()->icon());
+        Theme::themed(collapsed,menu->actions().first()->property("themeIcon").toString());
     forms->addWidget(expanded);
     forms->addWidget(collapsed);
     collapsed->hide();

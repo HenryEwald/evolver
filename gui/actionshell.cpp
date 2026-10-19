@@ -467,7 +467,7 @@ void Shell::buildActionMenus()
                existing->text().startsWith("Provisional shell"))
                 target->removeAction(existing);
         auto item=new QAction(action.title,this);
-        if(!action.icon.isEmpty()) { item->setIcon(Theme::icon(action.icon)); item->setProperty("themeIcon",action.icon); }
+        if(!action.icon.isEmpty())Theme::themed(item,action.icon);
         item->setObjectName("action_"+action.id);
         const QString id=action.id;
         connect(item,&QAction::triggered,this,[this,id] {

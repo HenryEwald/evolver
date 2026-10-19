@@ -469,7 +469,8 @@ void SketchPalette::openContextMenu(QPoint point)
         const auto spec = Actions::find(id);
         if (!spec)
             return;
-        auto entry = menu.addAction(Theme::icon(spec->icon), title.isEmpty() ? spec->title : title);
+        auto entry = menu.addAction(title.isEmpty() ? spec->title : title);
+        Theme::themed(entry,spec->icon);
         entry->setObjectName(id);
         if (const auto button = shell->ribbon->button(id)) {
             entry->setCheckable(button->isCheckable());

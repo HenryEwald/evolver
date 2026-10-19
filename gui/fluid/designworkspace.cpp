@@ -595,7 +595,7 @@ void Shell::buildDesignWorkspace()
     DockTitle::install(propertiesDock);
     auto collapse = new QToolButton(propertiesDock->titleBarWidget());
     collapse->setObjectName("propertiesCollapse");
-    collapse->setIcon(Theme::icon("ev-collapse"));
+    Theme::themed(collapse,"ev-collapse");
     collapse->setToolTip("Collapse Properties");
     propertiesDock->titleBarWidget()->layout()->addWidget(collapse);
     propertiesRail = new QWidget(this);
