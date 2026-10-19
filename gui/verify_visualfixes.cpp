@@ -464,5 +464,41 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     }
     shell.finishSketch();
     check(shell.historyRecords.size()==overlayHistory&&shell.designUndo.index()==overlayUndo,"VF-16 layout and Fit send no command or Undo");
+    log << "BLOCK VF-17\n";
+    resizeTo(QSize(1280,800));
+    Fluid::Id gasSelection;
+    for(const auto &feature:shell.design.features)if(feature.role==Fluid::Role::Gas)gasSelection=feature.id;
+    check(!gasSelection.isEmpty(),"VF-17 Gas feature exists");
+    shell.designSelection=gasSelection;shell.renderDesign();
+    shell.propertiesDock->show();shell.propertiesDock->raise();QTest::qWait(100);
+    shell.propertiesScroll->verticalScrollBar()->setValue(shell.propertiesScroll->verticalScrollBar()->maximum());
+    const auto sketchDocument=shell.design.serialize();
+    const int sketchHistory=shell.historyRecords.size(),sketchUndo=shell.designUndo.index();
+    shell.editSketch(overlaySketch);QTest::qWait(300);
+    check(shell.designSelection==overlaySketch,"VF-17 edited sketch owns selection");
+    auto editingHeader=shell.findChild<QLabel *>("designEditingSketch");
+    check(editingHeader&&editingHeader->isVisible()&&editingHeader->text()=="Editing Sketch 1"&&
+        shell.propertiesScroll->verticalScrollBar()->value()==0&&
+        shell.propertiesScroll->viewport()->rect().contains(editingHeader->mapTo(shell.propertiesScroll->viewport(),QPoint())),
+        "VF-17 Editing Sketch 1 header visible at Properties top");
+    auto originEditor=shell.findChild<QWidget *>("designProperty_origin_x");
+    check(!originEditor||!originEditor->isVisible(),"VF-17 unrelated feature origin editor absent");
+    auto sketchHint=shell.findChild<QLabel *>("sketchHint");
+    check(sketchHint&&sketchHint->isVisible()&&sketchHint->heightForWidth(sketchHint->width())<=sketchHint->height(),
+        "VF-17 sketch hint text fits its wrapped rectangle");
+    noCollisions("VF-17 sketch context");
+    bool translucent=!shell.viewport->designScene().triangles.isEmpty();
+    for(const auto &triangle:shell.viewport->designScene().triangles)
+        if(shell.design.feature(triangle.feature))translucent&=qAbs(triangle.rgba[3]-0.35f)<1e-6f;
+    check(translucent,"VF-17 non-sketch features have local opacity 0.35 inside wall tank");
+    capture("VF17-sketch-1280x800");
+    shell.finishSketch();QTest::qWait(100);
+    check(shell.designSelection==gasSelection&&shell.designSelectionBeforeSketch.isEmpty(),"VF-17 Finish restores Gas selection and clears retained selection");
+    bool opacityRestored=false;
+    for(const auto &triangle:shell.viewport->designScene().triangles)
+        opacityRestored|=qAbs(triangle.rgba[3]-0.35f)>1e-6f;
+    check(opacityRestored,"VF-17 Finish restores normal scene opacity");
+    check(shell.design.serialize()==sketchDocument&&shell.designUndo.index()==sketchUndo&&shell.historyRecords.size()==sketchHistory,
+        "VF-17 sketch presentation leaves document Undo and engine history unchanged");
     return passed ? 0 : 1;
 }

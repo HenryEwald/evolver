@@ -337,7 +337,18 @@ void Shell::renderDesign()
     scroll->takeWidget();if(old) old->deleteLater();
     if(old) {old->hide();for(auto child:old->findChildren<QObject *>())child->setObjectName(QString());}
     auto panel=new QWidget; auto form=new QFormLayout(panel); scroll->setWidget(panel);
-    const auto selected=designSelection;
+    const auto selected=sketchEditing.isEmpty()?designSelection:sketchEditing;
+    if(!sketchEditing.isEmpty())for(const auto &sketch:design.sketches)if(sketch.id==sketchEditing) {
+        auto heading=new QLabel("Editing "+sketch.name);
+        heading->setObjectName("designEditingSketch");heading->setWordWrap(true);
+        auto font=heading->font();font.setBold(true);heading->setFont(font);form->addRow(heading);
+        QString plane=QStringList{"XY","XZ","YZ","Face"}.value(int(sketch.plane));
+        if(!sketch.planeRef.isEmpty())for(const auto &p:design.planes)if(p.id==sketch.planeRef)plane=p.name;
+        if(sketch.plane==Fluid::SketchPlane::Face)if(const auto feature=design.feature(sketch.faceFeature))
+            plane=feature->name+QString(" face %1").arg(sketch.faceIndex);
+        auto caption=new QLabel("Plane: "+plane);caption->setObjectName("designEditingSketchPlane");caption->setWordWrap(true);
+        caption->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));form->addRow(caption);
+    }
     QGridLayout *placementGrid=nullptr;
     int placementColumn=0;
     auto section=[&](const QString &title) {
@@ -477,7 +488,15 @@ void Shell::renderDesign()
         text("Design name","design_name",design.name,[](auto &d,const auto &v){d.name=v;},false);
     for(auto s:design.sketches)if(s.id==selected){auto result=Fluid::solve(s,Fluid::Evaluator(design));QStringList ids;for(int id:result.conflicting)ids<<QString::number(id);auto status=new QLabel(Fluid::sketchStatusName(result.status)+QString("; %1 free degrees of freedom; constraints: %2").arg(result.freedoms).arg(ids.join(", ")));status->setObjectName("sketchPropertyStatus");status->setWordWrap(true);form->addRow(status);
         text("Sketch name","sketch_name",s.name,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.name=v;},false);
-        text("Plane offset","sketch_offset",s.offset,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.offset=v;});}
+        text("Plane offset","sketch_offset",s.offset,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.offset=v;});
+        QStringList users;for(const auto &feature:design.features)if(feature.sketch==s.id)users<<feature.name;
+        auto usedBy=new QLabel(users.isEmpty()?"None":users.join(", "));usedBy->setObjectName("designSketchUsedBy");usedBy->setWordWrap(true);form->addRow("Used by",usedBy);
+        if(!sketchEditing.isEmpty())if(const auto feature=design.feature(designSelectionBeforeSketch)) {
+            auto retained=new QLabel(feature->name+" stays selected underneath and returns when you finish the sketch.");
+            retained->setObjectName("designSketchSelectionReturn");retained->setWordWrap(true);
+            retained->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));form->addRow(retained);
+        }
+    }
     Responsive::tame(panel,propertiesScroll->viewport());
     viewport->update();
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setObjectName("designPropertiesDiagnostics");diagnostic->setWordWrap(true);form->addRow(diagnostic);
@@ -556,6 +575,15 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
             t.rgba[0]=float(color.redF());
             t.rgba[1]=float(color.greenF());
             t.rgba[2]=float(color.blueF());
+        }
+    }
+    if(!sketchEditing.isEmpty()) {
+        bool wallVisible=false;
+        for(const auto &feature:shown.features)
+            wallVisible|=feature.role==Fluid::Role::Wall&&!feature.suppressed&&!designHidden.contains(feature.id);
+        if(wallVisible) {
+            for(auto &triangle:scene.triangles)if(shown.feature(triangle.feature))triangle.rgba[3]=0.35f;
+            for(auto &triangle:scene.meshTriangles)if(shown.feature(triangle.feature))triangle.rgba[3]=0.35f;
         }
     }
     appendDatafileScene(scene);

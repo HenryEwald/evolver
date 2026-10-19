@@ -37,6 +37,7 @@
 #include <QMenuBar>
 #include <QQuaternion>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QShortcut>
 #include <QSpinBox>
 #include <QStatusBar>
@@ -128,6 +129,9 @@ void Shell::editSketch(const Fluid::Id &id)
             found = &s;
     if (!found)
         return;
+    if (sketchEditing.isEmpty())
+        designSelectionBeforeSketch = designSelection;
+    designSelection = id;
     sketchEditing = id;
     auto evaluatorFor = [this](const Fluid::NewParameters &extra) {
         Fluid::FluidDesign d = design;
@@ -166,6 +170,8 @@ void Shell::editSketch(const Fluid::Id &id)
     sketchPalette->show();
     sketchPalette->raise();
     viewport->sketchChanged();
+    renderDesign();
+    propertiesScroll->verticalScrollBar()->setValue(0);
     viewport->update();
     layoutDesignOverlays();
 }
@@ -210,6 +216,9 @@ void Shell::finishSketch()
     viewport->sketchController = nullptr;
     sketchController.reset();
     sketchEditing.clear();
+    if (design.feature(designSelectionBeforeSketch))
+        designSelection = designSelectionBeforeSketch;
+    designSelectionBeforeSketch.clear();
     if (sketchPalette)
         sketchPalette->hide();
     if (viewport->hud)

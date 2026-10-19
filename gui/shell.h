@@ -202,6 +202,7 @@ public:
     int designFieldId(const QString &id, const QString &field);
     void setPropertiesCollapsed(bool collapsed);
     Fluid::Id sketchEditing;
+    Fluid::Id designSelectionBeforeSketch;
     std::unique_ptr<Fluid::SketchController> sketchController;
     SketchPalette *sketchPalette = nullptr;
     bool sketchCommitting = false;
