@@ -45,6 +45,7 @@ QRect DesignTree::contentRect(const QModelIndex &index) const
 void DesignTree::drawRow(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     const auto tokens = Theme::tokens(Theme::current());
+    const bool selected=selectionModel()&&selectionModel()->isSelected(index);
     QColor fill = tokens.accent;
     fill.setAlpha(option.state & QStyle::State_MouseOver ? 45 : 0);
     painter->save();
@@ -53,15 +54,20 @@ void DesignTree::drawRow(QPainter *painter, const QStyleOptionViewItem &option, 
     painter->setBrush(fill);
     const QRect backing = option.rect;
     painter->drawRoundedRect(backing, 4, 4);
-    if (selectionModel() && selectionModel()->isSelected(index)) {
-        QColor accent = tokens.accent;
-        accent.setAlpha(70);
-        painter->setBrush(accent);
+    if (selected) {
+        painter->setBrush(Theme::selectedFill(Theme::current()));
         painter->drawRoundedRect(backing, 4, 4);
     }
     painter->restore();
     QStyleOptionViewItem plain = option;
-    plain.state &= ~(QStyle::State_Selected | QStyle::State_MouseOver);
+    plain.state &= ~QStyle::State_MouseOver;
+    if(selected) {
+        const auto selectedFill=Theme::selectedFill(Theme::current());
+        plain.state|=QStyle::State_Selected;
+        plain.palette.setColor(QPalette::Highlight,selectedFill);
+        plain.palette.setColor(QPalette::HighlightedText,Theme::readableOn(selectedFill));
+        plain.palette.setColor(QPalette::Text,Theme::readableOn(selectedFill));
+    } else plain.state&=~QStyle::State_Selected;
     QTreeWidget::drawRow(painter, plain, index);
 }
 

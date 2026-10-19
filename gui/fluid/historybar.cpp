@@ -21,7 +21,9 @@ HistoryBar::HistoryBar(QWidget *viewportCentre, Shell *owner)
 {
     setObjectName("designHistory");
     setFixedHeight(StripHeight);
-    setMouseTracking(false);
+    setMouseTracking(true);
+    setProperty("historyHover",-1);
+    installEventFilter(this);
     viewportCentre->installEventFilter(this);
     setGeometry(Margin, viewportCentre->height() - StripHeight - Margin, qMax(1, viewportCentre->width() - 2 * Margin), StripHeight);
     hide();
@@ -36,6 +38,10 @@ HistoryBar::~HistoryBar()
 // Bottom of viewportCentre, full width: the Browser, the section panel, the HUD and the sketch hints sit above it.
 bool HistoryBar::eventFilter(QObject *object, QEvent *event)
 {
+    if(object==this&&event->type()==QEvent::Leave) {
+        setProperty("historyHover",-1);
+        update();
+    }
     if (object == parentWidget() && event->type() == QEvent::Resize) {
         setGeometry(Margin, parentWidget()->height() - StripHeight - Margin, qMax(1, parentWidget()->width() - 2 * Margin), StripHeight);
         clampScroll();
@@ -49,7 +55,7 @@ void HistoryBar::refresh()
     const QFontMetrics metrics(font());
     widths.clear();
     for (const auto &item : items)
-        widths.append(kPad + kIcon + kGap + metrics.horizontalAdvance(item.name + (item.suppressed ? " (suppressed)" : "")) + kPad);
+        widths.append(kPad + (item.error?8:0) + kIcon + kGap + metrics.horizontalAdvance(item.name + (item.suppressed ? " (suppressed)" : "")) + kPad);
     clampScroll();
     update();
 }
@@ -102,23 +108,35 @@ void HistoryBar::paintEvent(QPaintEvent *)
     painter.setBrush(background);
     painter.drawRoundedRect(rect(), 8, 8);
     painter.setClipRect(rect().adjusted(2, 0, -2, 0));
+    if(items.isEmpty()) {
+        painter.setPen(tokens.mutedText);
+        painter.drawText(rect(),Qt::AlignCenter,"Feature history appears here");
+    }
     for (int i = 0; i < items.size(); ++i) {
         const auto &item = items[i];
         const QRect cell = itemRect(i);
         if (!cell.intersects(rect()))
             continue;
         const bool selected = item.id == shell->designSelection;
-        painter.setPen(item.error ? QPen(tokens.error, 1.5) : selected ? QPen(tokens.accent, 1.5) : QPen(tokens.border, 1));
-        painter.setBrush(selected ? tokens.selection : Qt::NoBrush);
+        const auto fill=selected?Theme::selectedFill(Theme::current()):property("historyHover").toInt()==i?tokens.raised:tokens.panel;
+        const auto textColour=selected?Theme::readableOn(fill):item.error?tokens.error:tokens.text;
+        painter.setPen(item.error ? QPen(tokens.error, 1.5) : selected ? QPen(tokens.accent, 2) : QPen(tokens.border, 1));
+        painter.setBrush(fill);
         painter.drawRoundedRect(cell, 6, 6);
+        if(selected)painter.fillRect(QRect(cell.left()+6,cell.bottom()-3,cell.width()-12,3),tokens.accent);
         painter.setOpacity(item.suppressed ? .5 : 1.0);
-        Theme::icon(item.icon).paint(&painter, QRect(cell.left() + kPad, cell.center().y() - kIcon / 2, kIcon, kIcon));
+        const int iconLeft=cell.left()+kPad+(item.error?8:0);
+        if(selected&&item.error) {
+            painter.setPen(Qt::NoPen);painter.setBrush(tokens.error);
+            painter.drawEllipse(QRect(cell.left()+kPad,cell.center().y()-3,6,6));
+        }
+        Theme::icon(item.icon,textColour).paint(&painter, QRect(iconLeft, cell.center().y() - kIcon / 2, kIcon, kIcon));
         QFont f = painter.font();
         f.setStrikeOut(item.suppressed);
         painter.setFont(f);
-        painter.setPen(item.error ? tokens.error : tokens.text);
+        painter.setPen(textColour);
         const QString label = item.name + (item.suppressed ? " (suppressed)" : "");
-        painter.drawText(QRect(cell.left() + kPad + kIcon + kGap, cell.top(), cell.width() - kPad - kIcon - kGap, cell.height()),
+        painter.drawText(QRect(iconLeft + kIcon + kGap, cell.top(), cell.right() - iconLeft - kIcon - kGap, cell.height()),
                          Qt::AlignVCenter | Qt::AlignLeft, label);
         painter.setOpacity(1.0);
     }
@@ -144,6 +162,8 @@ void HistoryBar::mousePressEvent(QMouseEvent *event)
 
 void HistoryBar::mouseMoveEvent(QMouseEvent *event)
 {
+    const int hovered=indexAt(event->pos());
+    if(property("historyHover").toInt()!=hovered){setProperty("historyHover",hovered);update();}
     if (pressed < 0 || !(event->buttons() & Qt::LeftButton))
         return;
     if (!dragging && (event->pos() - pressPoint).manhattanLength() < kDragStart)

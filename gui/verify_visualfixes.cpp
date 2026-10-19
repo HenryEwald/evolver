@@ -9,6 +9,7 @@
 #include "fluid/browseroverlay.h"
 #include "fluid/sectionpanel.h"
 #include "fluid/sketchpalette.h"
+#include "fluid/historybar.h"
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -565,5 +566,34 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         capture(scheme==2?"VF19-light":"VF19-dark");
     }
     check(shell.historyRecords.size()==themeHistory&&shell.designUndo.index()==themeUndo,"VF-19 theme switches send no engine command or Design Undo");
+    log << "BLOCK VF-20\n";
+    const QList<QPair<QString,QString>> historyCases={{":/fluid/templates/15-zero-vane-tank.fe","Gas"},
+        {":/fluid/templates/01-sessile-drop.fe","Drop"}};
+    for(const auto &entry:historyCases) {
+        check(shell.newDesignFromTemplate(entry.first,&why),"VF-20 open "+entry.second+" template: "+why);
+        Fluid::Id selectedId;for(const auto &feature:shell.design.features)if(feature.name==entry.second)selectedId=feature.id;
+        check(!selectedId.isEmpty(),"VF-20 feature exists "+entry.second);
+        const int selectHistory=shell.historyRecords.size(),selectUndo=shell.designUndo.index();
+        for(int scheme:{1,2}) {
+            setTheme(scheme);shell.designSelection=selectedId;shell.renderDesign();QTest::qWait(100);
+            const auto fill=Theme::selectedFill(Theme::current()),text=Theme::readableOn(fill);
+            const QString tag=entry.second+" theme "+QString::number(scheme);
+            check(Theme::contrast(text,fill)>=4.5,"VF-20 selected tile contrast >=4.5 "+tag);
+            int selectedIndex=-1;
+            for(int i=0;i<shell.historyBar->count();++i)if(shell.historyBar->idAt(i)==selectedId)selectedIndex=i;
+            const QImage pixels=shell.historyBar->grab().toImage();
+            const QRect cell=shell.historyBar->itemRect(selectedIndex);
+            const qreal ratio=qreal(pixels.width())/shell.historyBar->width();
+            const QPoint sample(qRound((cell.left()+2)*ratio),qRound(cell.center().y()*ratio));
+            const auto actual=pixels.rect().contains(sample)?pixels.pixelColor(sample):QColor();
+            check(selectedIndex>=0&&actual.isValid()&&qAbs(actual.red()-fill.red())<=12&&qAbs(actual.green()-fill.green())<=12&&qAbs(actual.blue()-fill.blue())<=12,
+                "VF-20 selected tile interior pixel matches fill "+tag);
+            for(const auto &item:Fluid::historyItems(shell.design))
+                check(!Theme::icon(item.icon,text).isNull(),"VF-20 history icon exists "+item.name+" "+tag);
+            capture(QString("VF20-history-")+(scheme==1?"dark":"light")+(entry.second=="Gas"?"-Gas":""));
+        }
+        check(shell.historyRecords.size()==selectHistory&&shell.designUndo.index()==selectUndo,"VF-20 selecting "+entry.second+" changes no engine command or Design Undo");
+    }
+    setTheme(1);
     return passed ? 0 : 1;
 }
