@@ -10,6 +10,7 @@
 #include "fluid/sectionpanel.h"
 #include "fluid/sketchpalette.h"
 #include "fluid/historybar.h"
+#include "fluid/templates.h"
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -34,6 +35,7 @@
 #include <QTableWidget>
 #include <QTabBar>
 #include <QToolButton>
+#include <QTimer>
 #include <QStyle>
 #include <QStyleOptionToolButton>
 #include <QWindow>
@@ -86,7 +88,8 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     };
     [[maybe_unused]] auto noCollisions = [&](const QString &name) {
         const QList<QWidget *> widgets = {shell.browser, shell.viewport->hud, shell.designSectionPanel,
-            shell.sketchPalette, shell.findChild<QWidget *>("sketchHint"), shell.findChild<QWidget *>("sketchStatusChip")};
+            shell.sketchPalette, shell.findChild<QWidget *>("sketchHint"), shell.findChild<QWidget *>("sketchStatusChip"),
+            shell.findChild<QWidget *>("designStartCard")};
         QVector<QRect> rects;
         for (auto widget : widgets)
             if (widget && widget->isVisible())
@@ -742,5 +745,62 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         check(entry.first->width()>=300&&entry.first->width()<=302,"VF-24 dock reaches 300px "+entry.second);
         noFormOverflow(scroll,"VF-24 narrow "+entry.second);
     }
+    log << "BLOCK VF-26\n";
+    mode->setCurrentIndex(2);shell.startUntitledDesign();
+    const int startHistory=shell.historyRecords.size(),startUndo=shell.designUndo.index();
+    auto startCard=shell.findChild<QWidget *>("designStartCard");
+    for(const auto &size:sizes) {
+        resizeTo(size);shell.layoutDesignOverlays();QTest::qWait(50);
+        const auto encoded=shell.viewport->property("designFitInsets").toRect();
+        const QMargins insets(encoded.x(),encoded.y(),encoded.width(),encoded.height());
+        const QRect clear=shell.viewportCentre->rect().marginsRemoved(insets);
+        check(startCard&&startCard->isVisible(),"VF-26 empty start card visible "+QString::number(size.width()));
+        check(startCard&&qAbs(startCard->geometry().center().x()-clear.center().x())<=1&&qAbs(startCard->geometry().center().y()-clear.center().y())<=1,
+            "VF-26 start card centred in unobscured rectangle "+QString::number(size.width()));
+        noCollisions("VF-26 empty "+QString::number(size.width()));
+        check(shell.historyBar&&shell.historyBar->height()==36&&shell.historyReserve()==52,"VF-26 empty History uses 36px strip "+QString::number(size.width()));
+        capture(QString("VF26-empty-%1x%2").arg(size.width()).arg(size.height()));
+    }
+    check(shell.historyRecords.size()==startHistory&&shell.designUndo.index()==startUndo,"VF-26 start presentation sends no command or Undo");
+    for(const auto &name:{"designStartSketch","designStartSolid","designStartTemplate"}) {
+        auto button=shell.findChild<QPushButton *>(name);
+        check(button&&!button->icon().isNull(),"VF-26 themed icon "+QString(name));
+    }
+    bool templateCount=false;
+    if(startCard)for(auto label:startCard->findChildren<QLabel *>())
+        if(label->property("startDescription").toBool()&&label->text().contains(QString::number(Fluid::templateLibrary().size())+" templates"))templateCount=true;
+    check(templateCount,"VF-26 template description uses actual library count");
+    class StartModalPlacement : public QObject {
+        bool eventFilter(QObject *object,QEvent *event) override {
+            if(event->type()==QEvent::Show&&object->objectName()=="designTemplateDialog")
+                if(auto widget=qobject_cast<QWidget *>(object))widget->move(-4200,-4200);
+            return false;
+        }
+    } startModalPlacement;
+    qApp->installEventFilter(&startModalPlacement);
+    bool templateOpened=false;
+    QTimer::singleShot(50,&shell,[&] {
+        if(auto dialog=shell.findChild<QDialog *>("designTemplateDialog")) {
+            templateOpened=dialog->isVisible();dialog->reject();
+        }
+    });
+    if(auto button=shell.findChild<QPushButton *>("designStartTemplate"))QTest::mouseClick(button,Qt::LeftButton);
+    check(templateOpened&&!shell.designFacts().hasContent,"VF-26 template action opens and cancels library");
+    if(auto button=shell.findChild<QPushButton *>("designStartSolid"))QTest::mouseClick(button,Qt::LeftButton);
+    check(shell.commandDialog&&shell.commandDialog->isVisible(),"VF-26 solid action opens domed tank command");
+    if(shell.commandDialog)shell.commandDialog->reject();
+    QTest::qWait(100);shell.layoutDesignOverlays();
+    check(!shell.designFacts().hasContent&&startCard&&startCard->isVisible(),"VF-26 cancelling solid restores empty start card");
+    if(auto button=shell.findChild<QPushButton *>("designStartSketch"))QTest::mouseClick(button,Qt::LeftButton);
+    auto chooser=shell.viewportCentre->findChild<QWidget *>("sketchPlaneChooser");
+    check(chooser&&chooser->isVisible(),"VF-26 sketch action shows plane chooser");
+    if(auto button=shell.findChild<QPushButton *>("sketchPlaneXY"))QTest::mouseClick(button,Qt::LeftButton);
+    check(!shell.design.sketches.isEmpty()&&startCard&&!startCard->isVisible(),"VF-26 sketch content hides start card");
+    shell.finishSketch();shell.startUntitledDesign();shell.layoutDesignOverlays();
+    if(auto button=shell.findChild<QPushButton *>("designStartDismiss"))QTest::mouseClick(button,Qt::LeftButton);
+    check(startCard&&!startCard->isVisible(),"VF-26 Dismiss hides start card");
+    mode->setCurrentIndex(0);mode->setCurrentIndex(2);QTest::qWait(50);
+    check(startCard&&!startCard->isVisible(),"VF-26 Dismiss persists for this session across workspace reentry");
+    qApp->removeEventFilter(&startModalPlacement);
     return passed ? 0 : 1;
 }

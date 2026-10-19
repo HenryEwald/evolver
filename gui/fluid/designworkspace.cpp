@@ -10,6 +10,7 @@
 #include "sectionpanel.h"
 #include "overlaylayout.h"
 #include "historybar.h"
+#include "startcard.h"
 #include "../viewporthud.h"
 #include "units.h"
 #include "vecmath.h"
@@ -573,6 +574,7 @@ void Shell::buildDesignWorkspace()
     browser->collapseChosen=[this]{designBrowserChoice=true;layoutDesignOverlays();};
     if(viewport->hud)viewport->hud->layoutRequested=[this]{layoutDesignOverlays();};
     historyBar = new HistoryBar(viewportCentre, this);
+    designStartCard = new StartCard(viewportCentre, this);
     viewport->designTriangleCountChanged = [this](qsizetype count) {
         browser->setTriangleCount(count);
     };
@@ -820,6 +822,12 @@ void Shell::layoutDesignOverlays()
     auto hud=viewport->hud;
     auto hint=findChild<QLabel *>("sketchHint");
     auto status=findChild<QLabel *>("sketchStatusChip");
+    if(designStartCard) {
+        auto chooser=viewportCentre->findChild<QWidget *>("sketchPlaneChooser");
+        designStartCard->setVisible(!designStartCard->dismissed()&&!designFacts().hasContent&&sketchEditing.isEmpty()&&
+            !(chooser&&chooser->isVisible())&&!(commandDialog&&commandDialog->isVisible()));
+        if(designStartCard->isVisible())designStartCard->raise();
+    }
     auto requested=[](QWidget *widget) {
         return widget&&widget->isVisible()?widget->sizeHint().expandedTo(widget->minimumSize()).boundedTo(widget->maximumSize()):QSize();
     };
@@ -831,6 +839,7 @@ void Shell::layoutDesignOverlays()
     request.palette=sketchPalette&&sketchPalette->isVisible()?
         sketchPalette->sizeHint().boundedTo(QSize(sketchPalette->maximumWidth(),QWIDGETSIZE_MAX)):QSize();
     request.hint=requested(hint);request.status=requested(status);
+    request.startCard=requested(designStartCard);
     Fluid::OverlayPlacement placement;
     for(int pass=0;pass<2;++pass) {
         placement=Fluid::placeOverlays(request);
@@ -856,6 +865,7 @@ void Shell::layoutDesignOverlays()
     place(browser,placement.browser);place(hud,placement.hud);place(designSectionPanel,placement.section);
     if(sketchPalette&&sketchPalette->isVisible())sketchPalette->setMaximumHeight(placement.palette.height());
     place(sketchPalette,placement.palette);place(hint,placement.hint);place(status,placement.status);
+    place(designStartCard,placement.startCard);
     browser->updateMask();
     const auto margins=placement.fitInsets;
     const QRect encoded(margins.left(),margins.top(),margins.right(),margins.bottom());
@@ -872,6 +882,7 @@ void Shell::setDesignMode(bool on)
     if (!on)
         QSettings().setValue("layout/design", saveState());
     designMode=on;
+    if(!on&&designStartCard)designStartCard->hide();
     if(viewport->hud) {
         viewport->hud->designLayout=on;
         viewport->hud->setDesignCompact(false);

@@ -17,9 +17,11 @@ struct OverlayRequest {
     int historyReserve = 0;   // Shell::historyReserve()
     int cubeReserve = 0;      // height kept free at the top right (view cube)
     QSize browser, hud, section, palette, hint, status;
+    QSize startCard;          // centred in fitInsets; does not displace other overlays
 };
 struct OverlayPlacement {
     QRect browser, hud, section, palette, hint, status;
+    QRect startCard;
     bool hudLifted = false;   // HUD moved above the left lane
     bool hudCompact = false;  // even the full width is too narrow: use the collapsed HUD
     QMargins fitInsets;       // area covered by overlays; Design Fit frames inside the rest

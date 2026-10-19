@@ -83,12 +83,18 @@ OverlayPlacement placeOverlays(const OverlayRequest &r)
             bottom = qMin(bottom, rect.y());
     p.fitInsets = QMargins(p.browser.isEmpty() ? 0 : endX(p.browser) + G, 0,
                            p.palette.isEmpty() ? 0 : W - p.palette.x() + G, qMax(0, H - bottom + G));
+    if(!r.startCard.isEmpty()) {
+        const QRect clear=QRect(QPoint(),r.centre).marginsRemoved(p.fitInsets);
+        const auto size=r.startCard.boundedTo(clear.size());
+        p.startCard=QRect(QPoint(clear.x()+(clear.width()-size.width())/2,
+                                clear.y()+(clear.height()-size.height())/2),size);
+    }
     return p;
 }
 
 bool overlaysCollide(const OverlayPlacement &p)
 {
-    const QVector<QRect> rects = {p.browser, p.hud, p.section, p.palette, p.hint, p.status};
+    const QVector<QRect> rects = {p.browser, p.hud, p.section, p.palette, p.hint, p.status, p.startCard};
     for (int i = 0; i < rects.size(); ++i)
         for (int j = i + 1; j < rects.size(); ++j)
             if (!rects[i].isEmpty() && !rects[j].isEmpty() && rects[i].intersects(rects[j]))

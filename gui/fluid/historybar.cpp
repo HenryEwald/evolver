@@ -20,12 +20,12 @@ HistoryBar::HistoryBar(QWidget *viewportCentre, Shell *owner)
     : QWidget(viewportCentre), shell(owner)
 {
     setObjectName("designHistory");
-    setFixedHeight(StripHeight);
+    setFixedHeight(36);
     setMouseTracking(true);
     setProperty("historyHover",-1);
     installEventFilter(this);
     viewportCentre->installEventFilter(this);
-    setGeometry(Margin, viewportCentre->height() - StripHeight - Margin, qMax(1, viewportCentre->width() - 2 * Margin), StripHeight);
+    setGeometry(Margin, viewportCentre->height() - height() - Margin, qMax(1, viewportCentre->width() - 2 * Margin), height());
     hide();
 }
 
@@ -43,7 +43,7 @@ bool HistoryBar::eventFilter(QObject *object, QEvent *event)
         update();
     }
     if (object == parentWidget() && event->type() == QEvent::Resize) {
-        setGeometry(Margin, parentWidget()->height() - StripHeight - Margin, qMax(1, parentWidget()->width() - 2 * Margin), StripHeight);
+        setGeometry(Margin, parentWidget()->height() - height() - Margin, qMax(1, parentWidget()->width() - 2 * Margin), height());
         clampScroll();
     }
     return QWidget::eventFilter(object, event);
@@ -51,13 +51,20 @@ bool HistoryBar::eventFilter(QObject *object, QEvent *event)
 
 void HistoryBar::refresh()
 {
+    const bool wasEmpty=items.isEmpty();
+    const bool hasContent=shell->designFacts().hasContent;
+    const bool contentChanged=property("startHasContent").toBool()!=hasContent;
+    setProperty("startHasContent",hasContent);
     items = Fluid::historyItems(shell->design);
+    setFixedHeight(items.isEmpty()?36:StripHeight);
+    setGeometry(Margin,parentWidget()->height()-height()-Margin,qMax(1,parentWidget()->width()-2*Margin),height());
     const QFontMetrics metrics(font());
     widths.clear();
     for (const auto &item : items)
         widths.append(kPad + (item.error?8:0) + kIcon + kGap + metrics.horizontalAdvance(item.name + (item.suppressed ? " (suppressed)" : "")) + kPad);
     clampScroll();
     update();
+    if(wasEmpty!=items.isEmpty()||contentChanged)shell->layoutDesignOverlays();
 }
 
 int HistoryBar::contentWidth() const
@@ -110,7 +117,7 @@ void HistoryBar::paintEvent(QPaintEvent *)
     painter.setClipRect(rect().adjusted(2, 0, -2, 0));
     if(items.isEmpty()) {
         painter.setPen(tokens.mutedText);
-        painter.drawText(rect(),Qt::AlignCenter,"Feature history appears here");
+        painter.drawText(rect(),Qt::AlignCenter,"Features you add appear here, in build order.");
     }
     for (int i = 0; i < items.size(); ++i) {
         const auto &item = items[i];
@@ -271,5 +278,5 @@ void HistoryBar::showMenu(int index, const QPoint &global)
 
 int Shell::historyReserve() const
 {
-    return historyBar && historyBar->isVisible() ? HistoryBar::Reserve : 0;
+    return historyBar && historyBar->isVisible() ? historyBar->height()+2*HistoryBar::Margin : 0;
 }
