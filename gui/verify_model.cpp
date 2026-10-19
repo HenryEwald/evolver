@@ -74,7 +74,7 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
     };
     auto label = [&](const char *name) {
         auto found = shell.findChild<QLabel *>(QString::fromLatin1(name));
-        return found ? found->text() : QString();
+        return found ? (found->property("keepWhole").toBool()?found->toolTip():found->text()) : QString();
     };
     auto field = [&](const QString &name) {
         return shell.findChild<QLineEdit *>(name);

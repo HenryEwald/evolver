@@ -5,6 +5,7 @@
 #include <QVector>
 class QScrollArea;
 class QWidget;
+class QLabel;
 
 // D-211 / VA-02, VA-07, VA-08, VA-10, VA-12: panels fit the dock width.
 namespace Responsive {
@@ -22,6 +23,8 @@ void makeVerticalScroll(QScrollArea *scroll);
 // switches each QFormLayout between WrapLongRows and WrapAllRows at
 // StackWidth of `widthSource` (normally the scroll area's viewport).
 void tame(QWidget *page, QWidget *widthSource);
+// Compact a long exact label; retain full tooltip, selection and Copy value.
+void exactText(QLabel *label, const QString &text);
 // Pixels by which the page is wider than the visible viewport (0 = fits).
 int overflow(const QScrollArea *scroll);
 }

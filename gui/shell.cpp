@@ -10,6 +10,7 @@
 #include "authoring/validation.h"
 #include "programs.h"
 #include "consoletext.h"
+#include "responsive.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -95,7 +96,9 @@ Shell::Shell()
     auto scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setWidget(stateValues);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(stateValues,scroll->viewport());
     inspectorLayout->addWidget(scroll,1);
+    Responsive::tame(inspector,inspector);
     inspectorDock = dock("Inspector","inspector",inspector,Qt::RightDockWidgetArea);
     auto console = new QWidget;
     auto layout = new QVBoxLayout(console);
@@ -290,6 +293,10 @@ void Shell::renderState()
         explicit LayoutBatch(QLayout *l):layout(l),enabled(l->isEnabled()){l->setEnabled(false);}
         ~LayoutBatch(){layout->setEnabled(enabled);}
     } batch(inspectorForm);
+    struct ResponsiveState {
+        QWidget *page;
+        ~ResponsiveState(){Responsive::tame(page,page->parentWidget());}
+    } responsiveState{inspectorForm->parentWidget()};
     // D-154: retain matching label rows instead of destroying and recreating
     // their widgets at every revision. Every displayed string is refreshed.
     struct Rows {
@@ -330,12 +337,32 @@ void Shell::renderState()
         inspectorForm->addRow(title,label);
     };
     row("State:",engine->stateName,"stateName");
-    row("Generation / revision:",QString::number(engine->stateGeneration)+" / "+
-        QString::number(engine->stateRevision),"stateRevision");
-    row("Real format:",engine->stateFormat.value("kind").toString()+", "+
-        engine->stateFormat.value("decimal_digits").toString()+" digits","stateRealFormat");
+    auto engineDetails=[this,&rows] {
+        const auto previous=rows.old.take("engineDetails");
+        delete previous.first;
+        auto details=previous.second;
+        if(!details) {
+            details=new QWidget;details->setProperty("inspectorRowKey","engineDetails");
+            auto layout=new QVBoxLayout(details);layout->setContentsMargins(0,0,0,0);
+            auto toggle=new QToolButton;toggle->setObjectName("inspectorEngineDetailsToggle");
+            toggle->setText("Engine details");toggle->setCheckable(true);toggle->setArrowType(Qt::RightArrow);
+            toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);layout->addWidget(toggle);
+            auto body=new QWidget;auto form=new QFormLayout(body);layout->addWidget(body);body->hide();
+            auto revision=new QLabel;revision->setObjectName("stateRevision");revision->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            auto format=new QLabel;format->setObjectName("stateRealFormat");format->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            form->addRow("Generation / revision:",revision);form->addRow("Real format:",format);
+            connect(toggle,&QToolButton::toggled,body,[toggle,body](bool expanded) {
+                body->setVisible(expanded);toggle->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
+            });
+        }
+        details->findChild<QLabel *>("stateRevision")->setText(QString::number(engine->stateGeneration)+" / "+QString::number(engine->stateRevision));
+        details->findChild<QLabel *>("stateRealFormat")->setText(engine->stateFormat.value("kind").toString()+", "+
+            engine->stateFormat.value("decimal_digits").toString()+" digits");
+        inspectorForm->addRow(details);
+    };
     if(!values.value("model_present").toBool()) {
         row("Model:",QString("none loaded"),"stateModel");
+        engineDetails();
         return;
     }
     row("Representation:",values.value("representation").toString(),"stateRepresentation");
@@ -346,6 +373,7 @@ void Shell::renderState()
     row("Facets:",counts.value("facets").toString(),"stateFacets");
     row("Bodies:",counts.value("bodies").toString(),"stateBodies");
     row("Facetedges:",counts.value("facetedges").toString(),"stateFacetedges");
+    engineDetails();
     row("Total energy:",values.value("total_energy").toString(),"stateEnergy");
     row("Total area:",values.value("total_area").toString(),"stateArea");
     row("Scale:",values.value("scale").toString(),"stateScale");
@@ -892,6 +920,7 @@ void Shell::attachEngine(Engine *controller)
         // toolbar exists. The constructor's snapshot is only the fixture shell.
         QTimer::singleShot(0,this,[this] {
             if(selectionDock)tabifyDockWidget(inspectorDock,selectionDock);
+            if(sourceDock)Responsive::tame(sourceDock->widget(),sourceDock->widget());
             resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
             resizeDocks({consoleDock},{180},Qt::Vertical);
             for(auto dock : {modelDock,inspectorDock,consoleDock}) dock->raise();

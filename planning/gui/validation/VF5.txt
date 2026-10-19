@@ -1,0 +1,75 @@
+VF5: visual audit fixes, Tasks 23-24
+Date: 2026-10-19
+Branch: visual-audit-fixes
+Toolchain: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui (Release).
+Engine: unchanged TDM-GCC 10.3 build-native/bin/evolver-engine.exe.
+
+Commits:
+42e0c39ec2139d06ec03f5f2054a55501670b1af Task23: Explore task layout.
+Task24: this receipt's commit, responsive Explore forms and exact labels.
+
+Build: GUI and unit targets 2/2 PASS.
+All units: 147 suites, 6293 passed, 0 failed.
+New VF-24 route checks: 46; Visual Fixes total 417.
+Self-review: no remaining Critical/Important findings in the task diff.
+Independent review: pending; no subagents used.
+
+Final selected route results (passed/total):
+Route          Factor1, actual DPR1    Factor2, actual DPR2
+visual-fixes   PASS 417/417            PASS 417/417
+evolution      PASS 97/97              PASS 97/97
+mesh           PASS 101/101            PASS 101/101
+model          PASS 100/100            PASS 100/100
+analysis       PASS 40/40              PASS 40/40
+display        PASS 74/74              PASS 74/74
+checkpoints    PASS 113/113            PASS 113/113
+files          PASS 84/84              PASS 84/84
+selection      PASS 84/84              FAIL 75/84
+startup        PASS 169/169            PASS 169/169
+usability      PASS 68/68              PASS 68/68
+workflow       PASS 63/63              PASS 63/63
+Totals         1410 passed, 0 failed   1401 passed, 9 failed
+
+Normal evidence: build-visual-fixes/task-24-final-resume-factor1/.
+Normal Files acceptance: build-visual-fixes/v24n/files/ (isolated short path).
+Factor2 evidence: build-visual-fixes/v24f2/.
+Selection isolated factor2: build-visual-fixes/v24s2/, same 75/84.
+Supplementary Selection factor3: build-visual-fixes/v24s3/, same 75/84.
+The first normal matrix Files failure is retained: its Softimage base path
+was 99 UTF-8 bytes; appending .mdl/.def exceeds the frozen 100-byte buffer.
+The 75-byte base under v24n passes; no exporter or buffer check changed.
+
+Selection baseline: the pre-audit staged GUI reproduces the identical nine
+periodic-copy picking/selector failures against the same real engine at
+factor2. Evidence: build-visual-fixes/v24pkg2/checks.txt (75/84, exit1).
+Baseline executable: build-package-zero-vanes/stage/evolver-gui.exe,
+dated 2026-10-18 02:12 local; SHA256
+F9741348AE4D915BB4E7CC172C2D64A6CD75665DBBA86BC258AAC44E419D99FC.
+This is a carried failure, not a passing route. A separate clean Task23
+baseline build was cancelled after this existing binary reproduced it;
+no successful Task23 baseline build is claimed.
+
+Full-window Task24 captures in both final visual-fixes directories:
+VF24-evolution.png, VF24-analysis.png, VF24-model.png, VF24-display.png,
+VF24-checkpoints.png, VF24-mesh.png, VF24-files.png, VF24-inspector.png.
+All eight normal captures and a factor2 Model capture inspected and shown.
+Requested 1280x800; actual 1280x806 at both DPR1 and DPR2. The 800px
+height is clamped by the native window minimum; exact 800px not claimed.
+Requested 1600x960 is also checked; actual dimensions are in checks.txt.
+Eight docks reach 300px and have zero form overflow at both factors.
+Exact tooltip, Ctrl+C, Unicode/repeated-space and widening checks pass.
+Task23 layout captures remain in build-visual-fixes/task-23-routes/.
+
+Known limits:
+- This desktop now measures DPR1/2 for factors1/2. Previous sessions used
+  DPR1.5/3. This final packet does not claim DPR1.5/3 form coverage.
+- Earlier W2 physics, partial-Stop timing and DPR3 glyph-probe limits remain
+  recorded in VF2/VF4; no physics or tolerance change is included.
+- Helper changes are centralized in responsive.h/.cpp; the generic Inspector
+  and its tab-peer Source minimum live in shell.cpp. These actual source
+  locations and the two visible-text verifier adaptations are documented in
+  task-24-report.md; engine commands and saved-layout format are unchanged.
+- First failed layouts, probes, Softimage and Selection results are retained.
+
+User approval: pending
+Checkpoint pause waived by the user's continue-without-stopping instruction.

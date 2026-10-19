@@ -20,6 +20,7 @@
 // Nothing in this file computes a mesh quantity, and nothing polls: no
 // `recalc`, no state-changing query (D-008).
 #include "shell.h"
+#include "responsive.h"
 #include "actions.h"
 #include "engine.h"
 #include <QComboBox>
@@ -146,8 +147,7 @@ void Shell::buildMeshPanel()
         "surface whatever is selected.");
     explainWhole->setWordWrap(true);
     wholeBox->addWidget(explainWhole);
-    auto wholeGrid=new QGridLayout;
-    int wholeRow=0;
+    auto wholeGrid=new FlowLayout;
     auto wholeButton=[&](const QString &caption,const QString &actionId,
                          const char *name,const QString &origin) {
         auto button=new QPushButton(caption);
@@ -159,8 +159,7 @@ void Shell::buildMeshPanel()
         connect(button,&QPushButton::clicked,this,[this,actionId,origin] {
             runMeshAction(actionId,{},origin);
         });
-        wholeGrid->addWidget(button,wholeRow/2,wholeRow%2);
-        ++wholeRow;
+        wholeGrid->addWidget(button);
         return button;
     };
     wholeButton("Refine every element","mesh.refine",
@@ -326,6 +325,7 @@ void Shell::buildMeshPanel()
     scroll->setObjectName("meshScroll");
     scroll->setWidgetResizable(true);
     scroll->setWidget(page);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(page,scroll->viewport());
 
     meshDock=new QDockWidget("Mesh",this);
     meshDock->setObjectName("mesh");

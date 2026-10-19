@@ -24,6 +24,7 @@
 // and is revalidated against it whenever the revision moves. A selection that
 // fails revalidation is dropped and said to be dropped.
 #include "shell.h"
+#include "responsive.h"
 #include "actions.h"
 #include "engine.h"
 #include <QApplication>
@@ -100,6 +101,7 @@ void Shell::buildSelectionPanel()
     auto scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setWidget(properties);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(properties,scroll->viewport());
     detailLayout->addWidget(scroll, 1);
     layout->addWidget(detail, 2);
 
@@ -143,6 +145,7 @@ void Shell::buildSelectionPanel()
     });
     // A click in the viewport is a pick; a drag is still navigation.
     viewport->picked = [this](const Viewport::Pick &pick) { selectFromPick(pick); };
+    Responsive::tame(panel,panel);
 }
 
 // ---- requests --------------------------------------------------------------
@@ -491,6 +494,10 @@ void Shell::renderSelection()
                (Actions::find(form->objectName().mid(11)) && Actions::find(form->objectName().mid(11))->coverageRow=="analysis.geometry_queries")) form->refresh();
     }
     if (!selectionForm) return;
+    struct ResponsiveSelection {
+        QWidget *page;
+        ~ResponsiveSelection(){Responsive::tame(page,page->parentWidget());}
+    } responsiveSelection{selectionForm->parentWidget()};
     auto summary = persistentControl<QLabel *>("selectionSummary");
     auto note = persistentControl<QLabel *>("selectionNote");
     while (selectionForm->rowCount()) selectionForm->removeRow(0);

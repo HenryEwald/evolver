@@ -15,6 +15,7 @@
 // (D-031), from the shared action registry (D-038); the workspace, the
 // screenshot and the history script are client documents.
 #include "shell.h"
+#include "responsive.h"
 #include "actions.h"
 #include "engine.h"
 #include <QAction>
@@ -654,6 +655,7 @@ void Shell::buildFilesPanel()
     status->setWordWrap(true);
     status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(status);
+    auto exactPaths=new QLabel;exactPaths->setObjectName("filesExactPaths");layout->addWidget(exactPaths);
     layout->addWidget(buildSessionFilesPanel());
     layout->addWidget(buildExternalPanel());
 
@@ -813,6 +815,7 @@ void Shell::buildFilesPanel()
     auto scroll=new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setWidget(page);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(page,scroll->viewport());
 
     filesDock=new QDockWidget("Files",this);
     filesDock->setObjectName("files");
@@ -865,21 +868,23 @@ void Shell::renderFiles()
     auto editor=currentSourceEditor();
     QStringList lines;
     lines<<"<b>Source</b> (editor text): "+
-           (editor?shown(editor->property("sourcePath").toString())+
-                   (editor->document()->isModified()?" - modified, the engine has not seen it":
-                                                     " - saved"):
+           (editor?(editor->document()->isModified()?QString("modified, the engine has not seen it"):
+                                                     QString("saved")):
                    QString("no source tab open"));
-    lines<<"<b>Runtime snapshot</b> (engine dump): "+shown(lastSnapshotPath);
-    lines<<"<b>Fluid design</b> (GUI document): "+shown(designPath)+(designUndo.isClean()?" - saved":" - modified");
-    lines<<"<b>Workspace</b> (session setup): "+shown(lastWorkspacePath);
-    lines<<"<b>Last export</b>: "+shown(lastExportPath)+
-           (lastExportFormat.isEmpty()?QString():" ("+lastExportFormat+")");
-    lines<<"<b>Last screenshot</b>: "+shown(lastImagePath);
-    lines<<"<b>Last history script</b>: "+shown(lastScriptPath);
+    lines<<"<b>Fluid design</b> (GUI document): "+QString(designUndo.isClean()?"saved":"modified");
     if(!promptPlan.isEmpty())
         lines<<"<i>"+promptPlanName+" is answering the engine's prompts.</i>";
     if(!workspaceNote.isEmpty()) lines<<"<i>"+workspaceNote.toHtmlEscaped()+"</i>";
     status->setText(lines.join("<br>"));
+    QStringList paths;
+    paths<<"Source (editor text): "+(editor?shown(editor->property("sourcePath").toString()):QString("-"));
+    paths<<"Runtime snapshot (engine dump): "+shown(lastSnapshotPath);
+    paths<<"Fluid design (GUI document): "+shown(designPath);
+    paths<<"Workspace (session setup): "+shown(lastWorkspacePath);
+    paths<<"Last export: "+shown(lastExportPath)+(lastExportFormat.isEmpty()?QString():" ("+lastExportFormat+")");
+    paths<<"Last screenshot: "+shown(lastImagePath);
+    paths<<"Last history script: "+shown(lastScriptPath);
+    if(auto exactPaths=filesDock->findChild<QLabel *>("filesExactPaths"))Responsive::exactText(exactPaths,paths.join('\n'));
 
     QStringList settings;
     if(engine) {
@@ -899,5 +904,5 @@ void Shell::renderFiles()
         }
     }
     settings<<"Model: "+shown(loadedModelPath);
-    profile->setText(settings.join("\n"));
+    Responsive::exactText(profile,settings.join("\n"));
 }

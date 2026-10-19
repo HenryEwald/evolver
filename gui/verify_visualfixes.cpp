@@ -685,5 +685,48 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
             capture(QString("VF23-")+(task.first==shell.evolutionDock?"evolution":"mesh")+QString("-%1x%2").arg(size.width()).arg(size.height()));
         }
     }
+    log << "BLOCK VF-24\n";
+    const QList<QPair<QDockWidget *,QString>> exploreForms={{shell.evolutionDock,"evolution"},{shell.analysisDock,"analysis"},
+        {shell.modelPanelDock,"model"},{shell.displayDock,"display"},{shell.checkpointDock,"checkpoints"},
+        {shell.meshDock,"mesh"},{shell.filesDock,"files"},{shell.inspectorDock,"inspector"}};
+    for(const QSize size:{QSize(1280,800),QSize(1600,960)}) {
+        shell.resetLayout();resizeTo(size);
+        for(const auto &entry:exploreForms) {
+            entry.first->show();entry.first->raise();QTest::qWait(100);
+            auto scroll=qobject_cast<QScrollArea *>(entry.first->widget());
+            if(!scroll)scroll=entry.first->findChild<QScrollArea *>();
+            if(scroll)log << "VF-24 " << entry.second << " page " << scroll->widget()->width() << " viewport " << scroll->viewport()->width() << '\n';
+            noFormOverflow(scroll,"VF-24 "+entry.second+" "+QString::number(size.width()));
+            if(size.width()==1280)capture("VF24-"+entry.second);
+        }
+    }
+    auto inspectorDetailsToggle=shell.inspectorDock->findChild<QToolButton *>("inspectorEngineDetailsToggle");
+    auto revision=shell.inspectorDock->findChild<QLabel *>("stateRevision");
+    check(inspectorDetailsToggle&&!inspectorDetailsToggle->isChecked()&&revision&&!revision->isVisible(),"VF-24 Inspector engine details collapsed by default");
+    shell.filesDock->show();shell.filesDock->raise();QTest::qWait(50);
+    auto profile=shell.filesDock->findChild<QLabel *>("filesLaunchProfile");
+    check(profile&&profile->property("keepWhole").toBool()&&profile->toolTip()==profile->property("exactText").toString(),"VF-24 exact file text retained in tooltip");
+    if(profile) {
+        QTest::keyClick(profile,Qt::Key_C,Qt::ControlModifier);
+        check(QApplication::clipboard()->text()==profile->property("exactText").toString(),"VF-24 Copy keeps full exact file text");
+    }
+    {
+        QLabel exactProbe(shell.filesDock);
+        const QString raw=QStringLiteral("C:/two  spaces/\u03b1/long exact name with  repeated spaces/file.fe | x < 2 && y > 1");
+        exactProbe.setGeometry(0,0,100,24);Responsive::exactText(&exactProbe,raw);exactProbe.show();QTest::qWait(20);
+        check(exactProbe.text()!=raw&&exactProbe.toolTip()==raw,"VF-24 narrow exact text retains Unicode repeated spaces and comparison characters");
+        QTest::keyClick(&exactProbe,Qt::Key_C,Qt::ControlModifier);
+        check(QApplication::clipboard()->text()==raw,"VF-24 elided exact text copies original Unicode text");
+        exactProbe.resize(1200,24);QTest::qWait(20);
+        check(exactProbe.text()==raw,"VF-24 widening restores complete exact text");
+    }
+    resizeTo(QSize(1280,800));
+    for(const auto &entry:exploreForms) {
+        entry.first->show();entry.first->raise();shell.resizeDocks({entry.first},{300},Qt::Horizontal);QTest::qWait(100);
+        auto scroll=qobject_cast<QScrollArea *>(entry.first->widget());if(!scroll)scroll=entry.first->findChild<QScrollArea *>();
+        log << "VF-24 narrow " << entry.second << " dock " << entry.first->width() << '\n';
+        check(entry.first->width()>=300&&entry.first->width()<=302,"VF-24 dock reaches 300px "+entry.second);
+        noFormOverflow(scroll,"VF-24 narrow "+entry.second);
+    }
     return passed ? 0 : 1;
 }

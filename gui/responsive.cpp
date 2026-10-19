@@ -9,6 +9,20 @@
 #include <QPointer>
 #include <QScrollArea>
 #include <QWidget>
+#include <QApplication>
+#include <QClipboard>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QAbstractButton>
+#include <QCheckBox>
+#include <QPushButton>
+#include <QGroupBox>
+#include <QStyle>
+#include <QTextLayout>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QTextEdit>
 
 QVector<int> Responsive::flowRows(const QVector<int> &widths, int available, int spacing)
 {
@@ -26,6 +40,89 @@ QVector<int> Responsive::flowRows(const QVector<int> &widths, int available, int
 }
 
 namespace {
+int captionWidth(QWidget *widget,QWidget *source)
+{
+    int available=source?source->width():widget->width();
+    for(auto parent=widget->parentWidget();parent&&parent!=source;parent=parent->parentWidget()) {
+        const auto contents=parent->contentsMargins();available-=contents.left()+contents.right();
+        if(parent->layout()) {
+            const auto margins=parent->layout()->contentsMargins();available-=margins.left()+margins.right();
+        }
+    }
+    // A wrapped button's size hint shrinks; do not use that hint as the next
+    // wrapping limit or it cannot expand again when the pane gets wider.
+    return qMax(48,available);
+}
+void fitCaption(QWidget *widget,QWidget *source)
+{
+    auto button=qobject_cast<QAbstractButton *>(widget);
+    auto group=qobject_cast<QGroupBox *>(widget);
+    const auto current=button?button->text():group->title();
+    const bool changed=!widget->property("responsiveCaptionLast").isValid()||current!=widget->property("responsiveCaptionLast").toString();
+    if(changed)
+        widget->setProperty("responsiveCaptionFull",current);
+    const auto full=widget->property("responsiveCaptionFull").toString();
+    int available=captionWidth(widget,source);
+    const auto fontKey=widget->font().key();
+    if(!changed&&widget->property("responsiveCaptionWidth").toInt()==available&&widget->property("responsiveCaptionFont").toString()==fontKey)return;
+    widget->setProperty("responsiveCaptionWidth",available);widget->setProperty("responsiveCaptionFont",fontKey);
+    QString display;
+    if(group) {
+        const auto contents=group->contentsMargins();available-=contents.left()+contents.right();
+        if(group->layout()) {const auto margins=group->layout()->contentsMargins();available-=margins.left()+margins.right();}
+        // QGroupBox includes a trailing space when sizing its title.
+        available-=group->fontMetrics().horizontalAdvance(QLatin1Char(' '));
+        if(group->isCheckable())available-=group->style()->pixelMetric(QStyle::PM_IndicatorWidth,nullptr,group);
+        display=group->fontMetrics().elidedText(full,Qt::ElideRight,qMax(0,available));
+        if(!group->property("responsiveCaptionTip").isValid())group->setProperty("responsiveCaptionTip",group->toolTip());
+        const auto tip=group->property("responsiveCaptionTip").toString();
+        group->setToolTip(full+(tip.isEmpty()?QString():"\n"+tip));
+    } else {
+        available-=button->style()->pixelMetric(QStyle::PM_ButtonMargin,nullptr,button)*2;
+        if(qobject_cast<QCheckBox *>(button))available-=button->style()->pixelMetric(QStyle::PM_IndicatorWidth,nullptr,button)+6;
+        if(!button->icon().isNull())available-=button->iconSize().width()+6;
+        QTextLayout layout(full,button->font());QTextOption option;option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        layout.setTextOption(option);layout.beginLayout();QStringList lines;
+        while(true) {auto line=layout.createLine();if(!line.isValid())break;line.setLineWidth(qMax(24,available));lines<<full.mid(line.textStart(),line.textLength()).trimmed();}
+        layout.endLayout();display=lines.join('\n');
+    }
+    widget->setProperty("responsiveCaptionLast",display);
+    if(current!=display){if(button)button->setText(display);else group->setTitle(display);}
+}
+class CaptionWidth : public QObject {
+public:
+    CaptionWidth(QWidget *watched,QWidget *source):QObject(watched),widget(watched),widthSource(source) {
+        widget->installEventFilter(this);if(source)source->installEventFilter(this);fitCaption(widget,source);
+    }
+    bool eventFilter(QObject *,QEvent *event) override {
+        if(event->type()==QEvent::Resize||event->type()==QEvent::FontChange||event->type()==QEvent::Paint)fitCaption(widget,widthSource);
+        return false;
+    }
+private:
+    QWidget *widget;
+    QPointer<QWidget> widthSource;
+};
+void fitExactLabel(QLabel *label)
+{
+    QStringList lines;
+    for(const auto &line:label->property("exactText").toString().split('\n'))
+        lines<<label->fontMetrics().elidedText(line,Qt::ElideMiddle,qMax(0,label->contentsRect().width()));
+    const auto display=lines.join('\n');
+    if(label->text()!=display)label->setText(display);
+}
+class ExactLabelWidth : public QObject {
+public:
+    explicit ExactLabelWidth(QLabel *watched):QObject(watched),label(watched){label->installEventFilter(this);}
+    bool eventFilter(QObject *,QEvent *event) override {
+        if(event->type()==QEvent::Resize||event->type()==QEvent::FontChange)fitExactLabel(label);
+        if(event->type()==QEvent::KeyPress&&static_cast<QKeyEvent *>(event)->matches(QKeySequence::Copy)) {
+            QApplication::clipboard()->setText(label->property("exactText").toString());return true;
+        }
+        return false;
+    }
+private:
+    QLabel *label;
+};
 // Switches one form between label-beside-field and label-above-field.
 class FormWidth : public QObject {
 public:
@@ -54,6 +151,24 @@ private:
 };
 }
 
+void Responsive::exactText(QLabel *label,const QString &text)
+{
+    label->setProperty("keepWhole",true);label->setProperty("exactText",text);label->setToolTip(text);
+    label->setTextFormat(Qt::PlainText);label->setWordWrap(false);label->setMinimumWidth(0);
+    label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    label->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
+    if(!label->property("responsiveExactWatched").toBool()) {
+        label->setProperty("responsiveExactWatched",true);new ExactLabelWidth(label);
+        label->setContextMenuPolicy(Qt::CustomContextMenu);
+        QObject::connect(label,&QWidget::customContextMenuRequested,label,[label](const QPoint &at) {
+            QMenu menu(label);
+            menu.addAction("Copy exact value",label,[label]{QApplication::clipboard()->setText(label->property("exactText").toString());});
+            menu.exec(label->mapToGlobal(at));
+        });
+    }
+    fitExactLabel(label);
+}
+
 void Responsive::makeVerticalScroll(QScrollArea *scroll)
 {
     scroll->setWidgetResizable(true);
@@ -65,6 +180,28 @@ void Responsive::tame(QWidget *page, QWidget *widthSource)
 {
     if (!page)
         return;
+    // Preserve the controls and their connections; only a fixed nested button
+    // row changes into a layout that can wrap at the visible pane width.
+    for(auto row:page->findChildren<QHBoxLayout *>()) {
+        auto owner=qobject_cast<QBoxLayout *>(row->parent());
+        if(!owner||row->count()<2)continue;
+        bool controls=true;
+        for(int i=0;i<row->count();++i) {
+            auto widget=row->itemAt(i)->widget();
+            controls&=widget&&(qobject_cast<QAbstractButton *>(widget)||qobject_cast<QLineEdit *>(widget)||qobject_cast<QComboBox *>(widget));
+        }
+        if(!controls)continue;
+        int index=0;while(index<owner->count()&&owner->itemAt(index)->layout()!=row)++index;
+        auto flow=new FlowLayout(nullptr,qMax(0,row->spacing()));flow->setContentsMargins(row->contentsMargins());
+        while(row->count())flow->addItem(row->takeAt(0));
+        owner->removeItem(row);owner->insertLayout(index,flow);delete row;
+    }
+    auto captions=page->findChildren<QWidget *>();
+    for(auto widget:captions)if(qobject_cast<QPushButton *>(widget)||qobject_cast<QCheckBox *>(widget)||qobject_cast<QGroupBox *>(widget)) {
+        if(!widget->property("responsiveCaptionWatched").toBool()) {
+            widget->setProperty("responsiveCaptionWatched",true);new CaptionWidth(widget,widthSource);
+        } else fitCaption(widget,widthSource);
+    }
     for (QLabel *label : page->findChildren<QLabel *>()) {
         if (label->property("keepWhole").toBool() || !label->pixmap().isNull())
             continue;
@@ -75,6 +212,11 @@ void Responsive::tame(QWidget *page, QWidget *widthSource)
         combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         combo->setMinimumContentsLength(8);
     }
+    for(auto editor:page->findChildren<QWidget *>())
+        if(qobject_cast<QPlainTextEdit *>(editor)||qobject_cast<QTextEdit *>(editor)) {
+            editor->setSizePolicy(QSizePolicy::Ignored,editor->sizePolicy().verticalPolicy());
+            editor->setMinimumWidth(FieldMin);
+        }
     for (QAbstractItemView *view : page->findChildren<QAbstractItemView *>()) {
         // A combo box popup lives in its own window; leave it alone.
         if (view->window() != page->window())

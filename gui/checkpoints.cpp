@@ -24,6 +24,7 @@
 // A manifest whose dump is missing, the wrong size, the wrong hash, or not an
 // engine dump at all is rejected and named; it is never partially applied.
 #include "shell.h"
+#include "responsive.h"
 #include "actions.h"
 #include "engine.h"
 #include <QAction>
@@ -738,6 +739,7 @@ void Shell::buildCheckpointsPanel()
     status->setWordWrap(true);
     status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(status);
+    auto exactPaths=new QLabel;exactPaths->setObjectName("checkpointExactPaths");layout->addWidget(exactPaths);
 
     // Recovery comes first because it is the only group that is ever about
     // something that already went wrong. It stays hidden otherwise.
@@ -896,6 +898,7 @@ void Shell::buildCheckpointsPanel()
     auto scroll=new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setWidget(page);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(page,scroll->viewport());
 
     checkpointDock=new QDockWidget("Checkpoints",this);
     checkpointDock->setObjectName("checkpoints");
@@ -939,10 +942,6 @@ void Shell::renderCheckpoints()
     lines<<"A checkpoint is the engine's own <b>dump</b> of the live surface plus "
            "a manifest of what it was taken from. It is not an Undo: it replaces "
            "the surface and reverses nothing else.";
-    lines<<"<b>Store</b>: "+QDir::toNativeSeparators(checkpointDirectory()).toHtmlEscaped();
-    if(!checkpointOrigin.isEmpty())
-        lines<<"<b>Origin datafile</b>: "+
-               QDir::toNativeSeparators(checkpointOrigin).toHtmlEscaped();
     if(checkpointPending) lines<<"<i>Writing a checkpoint...</i>";
     if(restorePending) lines<<"<i>Restoring; waiting for the engine's next boundary...</i>";
     if(!checkpointNote.isEmpty()) lines<<"<i>"+checkpointNote.toHtmlEscaped()+"</i>";
@@ -951,6 +950,9 @@ void Shell::renderCheckpoints()
                restoreReport.note.toHtmlEscaped()+
                (restoreReport.withinFidelity?"</i>":"</b>");
     status->setText(lines.join("<br>"));
+    QStringList paths;paths<<"Store: "+QDir::toNativeSeparators(checkpointDirectory());
+    if(!checkpointOrigin.isEmpty())paths<<"Origin datafile: "+QDir::toNativeSeparators(checkpointOrigin);
+    if(auto exactPaths=checkpointDock->findChild<QLabel *>("checkpointExactPaths"))Responsive::exactText(exactPaths,paths.join('\n'));
 
     recovery->setVisible(recoveryPending);
     if(recoveryPending) recoveryText->setText(recoveryNote.toHtmlEscaped());

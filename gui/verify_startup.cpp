@@ -367,7 +367,7 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
               engine().promptFor().trimmed()+", input context "+engine().inputContext()+")");
         QTest::qWait(1200);
         auto profile=shell.filesDock?shell.filesDock->findChild<QLabel *>("filesLaunchProfile"):nullptr;
-        check(profile && profile->text().contains("Engine process id: "+
+        check(profile && profile->toolTip().contains("Engine process id: "+
                                                    QString::number(engine().childProcessId())),
               "-Z: the Files dock shows the process id a debugger attaches to");
     }

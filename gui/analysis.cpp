@@ -7,6 +7,7 @@
 #include "shell.h"
 #include "actions.h"
 #include "engine.h"
+#include "responsive.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
@@ -273,6 +274,7 @@ void Shell::buildAnalysisPanel()
     outer->addWidget(settings); outer->addStretch(1);
 
     auto scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(page);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(page,scroll->viewport());
     analysisDock=new QDockWidget("Advanced Analysis",this);
     analysisDock->setObjectName("advancedAnalysis"); analysisDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea,analysisDock);
@@ -294,6 +296,10 @@ bool Shell::runAnalysisAction(const QString &id,const QMap<QString,QString> &val
 void Shell::renderAnalysis()
 {
     if(!analysisDock) return;
+    struct ResponsivePanel {
+        QScrollArea *scroll;
+        ~ResponsivePanel(){if(scroll)Responsive::tame(scroll->widget(),scroll->viewport());}
+    } responsivePanel{qobject_cast<QScrollArea *>(analysisDock->widget())};
     analysisRefreshing=true;
     const bool have=engine && engine->haveState &&
         engine->stateValues.value("model_present").toBool();

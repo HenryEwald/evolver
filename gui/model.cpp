@@ -25,6 +25,7 @@
 // D-044), and is never widened to the whole model. Nothing polls and nothing
 // recalculates: the panel is a view of the last published snapshot (D-008).
 #include "shell.h"
+#include "responsive.h"
 #include "actions.h"
 #include "engine.h"
 #include <QComboBox>
@@ -209,13 +210,13 @@ void Shell::buildModelPanel()
     constraintDetail->setWordWrap(true);
     constraintDetail->setTextInteractionFlags(Qt::TextSelectableByMouse);
     constraintBox->addWidget(constraintDetail);
-    auto constraintButtons=new QGridLayout;
+    auto constraintButtons=new FlowLayout;
     auto constraintPreview=new QLabel("-");
     constraintPreview->setObjectName("modelConstraintPreview");
     constraintPreview->setWordWrap(true);
     constraintPreview->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
-    auto assignButton=[&](QGridLayout *grid,int row,int column,
+    auto assignButton=[&](FlowLayout *grid,int,int,
                           const QString &caption,const QString &actionId,
                           const char *name,const QString &origin,
                           const QString &valueKey,
@@ -248,7 +249,7 @@ void Shell::buildModelPanel()
             }
             runModelAction(actionId,values,origin);
         });
-        grid->addWidget(button,row,column);
+        grid->addWidget(button);
         return button;
     };
     auto currentConstraint=[this]() -> QString {
@@ -298,7 +299,7 @@ void Shell::buildModelPanel()
     boundaryRule->setObjectName("modelBoundaryRule");
     boundaryRule->setWordWrap(true);
     boundaryBox->addWidget(boundaryRule);
-    auto boundaryButtons=new QGridLayout;
+    auto boundaryButtons=new FlowLayout;
     auto currentBoundary=[this]() -> QString {
         auto list=findChild<QListWidget *>("modelBoundaryList");
         if(!list || !list->currentItem()) return QString();
@@ -334,7 +335,7 @@ void Shell::buildModelPanel()
     fixedLabel->setObjectName("modelFixedLabel");
     fixedLabel->setWordWrap(true);
     fixedBox->addWidget(fixedLabel);
-    auto fixedButtons=new QHBoxLayout;
+    auto fixedButtons=new FlowLayout;
     auto fixButton=new QPushButton("Fix selection");
     fixButton->setObjectName("modelFix");
     fixButton->setProperty("actionId","model.fix");
@@ -360,6 +361,7 @@ void Shell::buildModelPanel()
     scroll->setObjectName("modelScroll");
     scroll->setWidgetResizable(true);
     scroll->setWidget(page);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(page,scroll->viewport());
 
     modelPanelDock=new QDockWidget("Model",this);
     modelPanelDock->setObjectName("modelPanel");
@@ -391,11 +393,18 @@ bool Shell::runModelAction(const QString &id,const QMap<QString,QString> &values
 void Shell::renderModel()
 {
     if(!modelPanelDock) return;
+    struct ResponsivePanel {
+        QScrollArea *scroll;
+        ~ResponsivePanel(){if(scroll)Responsive::tame(scroll->widget(),scroll->viewport());}
+    } responsivePanel{qobject_cast<QScrollArea *>(modelPanelDock->widget())};
     const bool have=engine && engine->haveState;
     const auto values=have?engine->stateValues:QJsonObject();
     const bool loaded=have && values.value("model_present").toBool();
     auto text=[this](const char *name,const QString &value) {
-        if(auto label=persistentControl<QLabel *>(name)) label->setText(value);
+        if(auto label=persistentControl<QLabel *>(name)) {
+            if(QString(name)=="modelConstraintPreview"||QString(name)=="modelBoundaryPreview")Responsive::exactText(label,value);
+            else label->setText(value);
+        }
     };
 
     QString why;
@@ -439,7 +448,7 @@ void Shell::renderModel()
             const bool readOnly=parameter.value("read_only").toBool();
 
             auto row=new QWidget;
-            auto rowLayout=new QHBoxLayout(row);
+            auto rowLayout=new FlowLayout(row);
             rowLayout->setContentsMargins(0,0,0,0);
             auto field=new QLineEdit(pending?modelPending.value(key):published);
             field->setObjectName("modelParameter_"+name);
@@ -474,7 +483,7 @@ void Shell::renderModel()
             };
             connect(apply,&QPushButton::clicked,this,send);
             connect(field,&QLineEdit::returnPressed,this,send);
-            rowLayout->addWidget(field,1);
+            rowLayout->addWidget(field);
             rowLayout->addWidget(apply);
             rowLayout->addWidget(state);
             QStringList caption;
@@ -528,7 +537,7 @@ void Shell::renderModel()
                 if(modelPending.value(key)==published) modelPending.remove(key);
                 const bool pending=modelPending.contains(key);
                 auto row=new QWidget;
-                auto rowLayout=new QHBoxLayout(row);
+                auto rowLayout=new FlowLayout(row);
                 rowLayout->setContentsMargins(0,0,0,0);
                 auto field=new QLineEdit(pending?modelPending.value(key):published);
                 field->setObjectName(objectName);
@@ -558,7 +567,7 @@ void Shell::renderModel()
                 };
                 connect(apply,&QPushButton::clicked,this,send);
                 connect(field,&QLineEdit::returnPressed,this,send);
-                rowLayout->addWidget(field,1);
+                rowLayout->addWidget(field);
                 rowLayout->addWidget(apply);
                 if(!releaseId.isEmpty()) {
                     auto release=new QPushButton(releaseCaption);
@@ -722,7 +731,7 @@ void Shell::renderModel()
                 if(modelPending.value(key)==published) modelPending.remove(key);
                 const bool pending=modelPending.contains(key);
                 auto row=new QWidget;
-                auto rowLayout=new QHBoxLayout(row);
+                auto rowLayout=new FlowLayout(row);
                 rowLayout->setContentsMargins(0,0,0,0);
                 auto field=new QLineEdit(pending?modelPending.value(key):published);
                 field->setObjectName("modelBoundaryParameter_"+name);
@@ -756,7 +765,7 @@ void Shell::renderModel()
                 };
                 connect(apply,&QPushButton::clicked,this,send);
                 connect(field,&QLineEdit::returnPressed,this,send);
-                rowLayout->addWidget(field,1);
+                rowLayout->addWidget(field);
                 rowLayout->addWidget(apply);
                 rowLayout->addWidget(state);
                 boundaryParameterForm->addRow(

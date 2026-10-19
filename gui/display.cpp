@@ -16,6 +16,7 @@
 // facet_colors and shading flags, back-face culling, interpolated normals,
 // the UNSHOWN and CLEAR colour words, the INVISIBLE_EDGE rule, and labels.
 #include "shell.h"
+#include "responsive.h"
 #include "constraintview.h"
 #include "actions.h"
 #include "engine.h"
@@ -172,7 +173,8 @@ void Shell::buildDisplayPanel()
             else openActionForm(id);
         });
         predicateBox->addWidget(button);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual: "+spec->manualAnchor+"</a>");
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setToolTip(spec->manualAnchor);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
         manual->setObjectName("displayManual_"+id);
         manual->setOpenExternalLinks(true);
         manual->setProperty("manualUrl",Actions::manualUrl(*spec,Actions::documentationRoot()));
@@ -201,7 +203,8 @@ void Shell::buildDisplayPanel()
         {"syntax.htm","torus_periods"},{"syntax.htm","inverse_periods"}}) {
         ActionSpec spec; spec.manualFile=pair.first; spec.manualAnchor=pair.second;
         auto manual=new QLabel("<a href=\""+Actions::manualUrl(spec,Actions::documentationRoot())+
-            "\">Manual: "+pair.second+"</a>");
+            "\">Manual</a>");
+        manual->setToolTip(pair.second);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
         manual->setObjectName("displayManual_"+pair.second);
         manual->setOpenExternalLinks(true);
         manual->setProperty("manualUrl",Actions::manualUrl(spec,Actions::documentationRoot()));
@@ -220,7 +223,8 @@ void Shell::buildDisplayPanel()
             else openActionForm(id);
         });
         navigationBox->addWidget(button);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual: "+spec->manualAnchor+"</a>");
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setToolTip(spec->manualAnchor);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
         manual->setObjectName("displayManual_"+id); manual->setOpenExternalLinks(true);
         manual->setProperty("manualUrl",Actions::manualUrl(*spec,Actions::documentationRoot()));
         navigationBox->addWidget(manual);
@@ -230,7 +234,7 @@ void Shell::buildDisplayPanel()
     // ---- clipping and slicing ---------------------------------------------
     auto clipping=new QGroupBox("Clipping and slicing");
     auto clipBox=new QVBoxLayout(clipping);
-    auto clipGrid=new QGridLayout;
+    auto clipGrid=new QFormLayout;
     auto plane=new QSpinBox; plane->setObjectName("displayClipPlane");
     plane->setRange(1,10); plane->setPrefix("plane ");
     auto coefficient=new QSpinBox; coefficient->setObjectName("displayClipIndex");
@@ -254,10 +258,12 @@ void Shell::buildDisplayPanel()
             {{"index",QString::number(sliceIndex->value())},
              {"value",sliceValue->text()}},"Display panel");
     });
-    clipGrid->addWidget(plane,0,0); clipGrid->addWidget(coefficient,0,1);
-    clipGrid->addWidget(clipValue,0,2); clipGrid->addWidget(clipApply,0,3);
-    clipGrid->addWidget(sliceIndex,1,1); clipGrid->addWidget(sliceValue,1,2);
-    clipGrid->addWidget(sliceApply,1,3);
+    auto clipChoice=new QWidget;auto clipChoices=new FlowLayout(clipChoice);
+    clipChoices->setContentsMargins(0,0,0,0);clipChoices->addWidget(plane);clipChoices->addWidget(coefficient);
+    clipGrid->addRow("Clip plane and index:",clipChoice);
+    clipGrid->addRow("Clip coefficient:",clipValue);clipGrid->addRow(clipApply);
+    clipGrid->addRow("Slice index:",sliceIndex);clipGrid->addRow("Slice coefficient:",sliceValue);
+    clipGrid->addRow(sliceApply);
     clipBox->addLayout(clipGrid);
     auto planes=new QLabel("-"); planes->setObjectName("displayPlanes");
     planes->setWordWrap(true); planes->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -395,6 +401,7 @@ void Shell::buildDisplayPanel()
     outer->addStretch(1);
 
     auto scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(page);
+    Responsive::makeVerticalScroll(scroll);Responsive::tame(page,scroll->viewport());
     displayDock=new QDockWidget("Display",this);
     displayDock->setObjectName("displayPanel"); displayDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea,displayDock);
