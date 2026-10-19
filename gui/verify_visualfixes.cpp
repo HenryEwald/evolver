@@ -802,5 +802,48 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     mode->setCurrentIndex(0);mode->setCurrentIndex(2);QTest::qWait(50);
     check(startCard&&!startCard->isVisible(),"VF-26 Dismiss persists for this session across workspace reentry");
     qApp->removeEventFilter(&startModalPlacement);
+    log << "BLOCK VF-25 live activity\n";
+    const bool liveDesign=shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe",&why)&&
+        shell.saveDesign(out.filePath("VF25-live.fe"),&why);
+    shell.showDesignPanel("Study");
+    if(liveDesign)shell.previewDesignStudy(true);
+    check(liveDesign&&wait([&]{return shell.studyStatus.startsWith("Applied");},60000)&&settle(),"VF-25 Apply live activity fixture");
+    const bool submitted=shell.runAction("evolve.go",{{"count","1000000"}},"VF-25 explicit live activity");
+    auto pendingPrimary=shell.findChild<QPushButton *>("designStudyNext");
+    auto pendingStop=shell.findChild<QPushButton *>("designStudy_stop");
+    check(submitted&&pendingPrimary&&pendingPrimary->text()=="Stop"&&pendingStop&&pendingStop->isEnabled(),"VF-25 submitted command immediately offers Stop");
+    check(submitted&&wait([&]{return engine.busy();}),"VF-25 explicit run becomes busy");
+    check(wait([&] {
+        auto primary=shell.findChild<QPushButton *>("designStudyNext");
+        auto stop=shell.findChild<QPushButton *>("designStudy_stop");
+        auto stage=shell.findChild<QLabel *>("designStudyStage");
+        return primary&&primary->isVisible()&&primary->isEnabled()&&primary->text()=="Stop"&&stop&&stop->isEnabled()&&stage&&stage->text()=="Running";
+    }),"VF-25 live Running updates primary and secondary Stop without reopening Study");
+    check(wait([&] {
+        auto primary=shell.findChild<QPushButton *>("designStudyNext");
+        return primary&&primary->height()>=primary->sizeHint().height();
+    }),"VF-25 primary Stop retains usable height in short Study dock");
+    check(wait([&] {
+        auto status=shell.findChild<QLabel *>("designStudyStatus");
+        return status&&status->height()>=status->heightForWidth(status->width());
+    }),"VF-25 short Study card retains wrapped status height");
+    capture("VF25-study-Running");
+    if(auto primary=shell.findChild<QPushButton *>("designStudyNext"))QTest::mouseClick(primary,Qt::LeftButton);
+    const bool stopped=wait([&]{return engine.ready&&!engine.busy();},10000);
+    check(stopped,"VF-25 primary Stop returns to Ready");
+    if(!stopped){shell.runDesignAction("design.study_stop");settle();}
+    check(wait([&] {
+        auto primary=shell.findChild<QPushButton *>("designStudyNext");
+        auto stop=shell.findChild<QPushButton *>("designStudy_stop");
+        return primary&&primary->text()=="Solve"&&stop&&!stop->isEnabled();
+    }),"VF-25 idle restores Solve and disables Stop without reopening Study");
+    mode->setCurrentIndex(0);
+    const bool hiddenSubmitted=shell.runAction("evolve.go",{{"count","1000000"}},"VF-25 activity across workspace switch");
+    auto hiddenStop=shell.findChild<QPushButton *>("designStudy_stop");
+    check(hiddenSubmitted&&hiddenStop&&hiddenStop->isEnabled(),"VF-25 retained Study Stop updates while dock is hidden");
+    if(hiddenStop&&hiddenStop->isEnabled())hiddenStop->click();
+    else shell.runDesignAction("design.study_stop");
+    check(settle(),"VF-25 retained Study Stop returns to Ready across workspace switch");
+    mode->setCurrentIndex(2);
     return passed ? 0 : 1;
 }

@@ -99,6 +99,9 @@ bool Shell::showDesignPanel(const QString &name)
 void Shell::renderDesignPanels()
 {
     if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
+    // Hidden docks retain their controls while their form rebuild is deferred.
+    // Keep cancellation available across workspace changes as activity changes.
+    if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(designFacts().running);
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock}) {
         if (!dock || !dock->isVisible())
         continue;
@@ -598,23 +601,30 @@ void Shell::buildMeshForm(QFormLayout *form)
 
 void Shell::buildStudyForm(QFormLayout *form)
 {
+    // A short dock must scroll the rebuilt page instead of compressing its
+    // controls below their minimum heights, including at high DPI.
+    form->setSizeConstraint(QLayout::SetMinAndMaxSize);
     const auto facts=designFacts();
     const auto step=Fluid::nextStep(facts);
     const auto &tokens=Theme::tokens(Theme::current());
     auto card=new QWidget;card->setObjectName("designStudyCard");
+    card->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
     card->setStyleSheet(QString("QWidget#designStudyCard { background: %1; border-radius: 6px; }").arg(tokens.raised.name()));
     auto cardLayout=new QVBoxLayout(card);cardLayout->setContentsMargins(12,12,12,12);
+    cardLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
     auto stage=new QLabel(Fluid::stageLabel(Fluid::stageOf(facts)));stage->setObjectName("designStudyStage");
     stage->setStyleSheet(QString("background: %1; color: %2; border-radius: 6px; padding: 4px 8px; font-weight: bold;")
         .arg(tokens.panel.name(),tokens.text.name()));
     cardLayout->addWidget(stage,0,Qt::AlignLeft);
     auto status=new QLabel(studyStatus);status->setObjectName("designStudyStatus");status->setWordWrap(true);
+    auto statusPolicy=status->sizePolicy();statusPolicy.setVerticalPolicy(QSizePolicy::Minimum);status->setSizePolicy(statusPolicy);
     cardLayout->addWidget(status);
     auto primary=new QPushButton(step.label);primary->setObjectName("designStudyNext");
     primary->setVisible(!step.actionId.isEmpty());primary->setToolTip(step.reason);
     const auto fill=step.actionId=="design.study_stop"?tokens.error:tokens.accent;
     primary->setStyleSheet(QString("QPushButton { background: %1; color: %2; border-radius: 6px; padding: 6px 12px; }")
         .arg(fill.name(),Theme::readableOn(fill).name()));
+    primary->setMinimumHeight(primary->sizeHint().height());
     primary->setEnabled(step.actionId!="design.study_apply"||!seedSweepRunning());
     cardLayout->addWidget(primary);form->addRow(card);
     connect(primary,&QPushButton::clicked,this,[this] {

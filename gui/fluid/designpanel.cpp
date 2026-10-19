@@ -1023,7 +1023,11 @@ Fluid::LifecycleFacts Shell::designFacts() const
     facts.saved = !designPath.isEmpty();
     facts.appliedMatches = loadedDesignHash == design.sha256Hex() && engine && loadedDesignGeneration == engine->stateGeneration;
     facts.appliedEarlier = !loadedDesignPath.isEmpty() && loadedDesignPath == designPath && !facts.appliedMatches;
-    facts.running = engine && engine->busy();
+    // submit() clears ready before command_started sets busy. Offer the same
+    // safe Stop action during that in-flight interval as the Workflow toolbar.
+    facts.running = engine && !engine->failed && !engine->finished &&
+        (engine->busy() || (engine->haveState && engine->stateValues.value("model_present").toBool() &&
+                           !engine->ready && engine->inputContext().isEmpty()));
     facts.reportCurrent = fluidResults && fluidResultsSource && fluidResultsSource->designHash == design.sha256Hex();
     facts.engineReady = engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty();
     facts.sweepConfigured = generatedStudy && !design.sweep.body.isEmpty() && generatedStudy->program.variableNamed("fluid_sweep");
