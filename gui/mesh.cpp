@@ -38,6 +38,7 @@
 #include <QScrollArea>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QToolButton>
 
 namespace {
 
@@ -106,6 +107,8 @@ void Shell::buildMeshPanel()
 {
     auto page=new QWidget;
     auto outer=new QVBoxLayout(page);
+    auto compactCounts=new QLabel("-");compactCounts->setObjectName("meshCompactCounts");
+    compactCounts->setWordWrap(true);outer->addWidget(compactCounts);
 
     // ---- what the engine says about the mesh -------------------------------
     auto status=new QGroupBox("Published mesh state");
@@ -123,7 +126,14 @@ void Shell::buildMeshPanel()
     statusRow("Elements:","meshCountsLabel");
     statusRow("Engine counters:","meshCountersLabel");
     statusRow("Last operation:","meshOutcomeLabel");
-    outer->addWidget(status);
+    status->setTitle(QString());
+    auto countersToggle=new QToolButton;countersToggle->setObjectName("meshPublishedToggle");
+    countersToggle->setText("Published mesh state");countersToggle->setCheckable(true);
+    countersToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);countersToggle->setArrowType(Qt::RightArrow);
+    outer->addWidget(countersToggle);outer->addWidget(status);status->hide();
+    connect(countersToggle,&QToolButton::toggled,status,[countersToggle,status](bool expanded) {
+        status->setVisible(expanded);countersToggle->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
+    });
 
     // ---- whole model -------------------------------------------------------
     // Not one of these commands carries an element generator, so none of them
@@ -199,7 +209,7 @@ void Shell::buildMeshPanel()
     thresholdField("Divide edges longer than","mesh.divide_long_short","maxlength",
                    "meshDivideField","meshDivideApply","Mesh edge_divide (whole model)");
     wholeBox->addLayout(thresholdGrid);
-    outer->addWidget(whole);
+    outer->insertWidget(1,whole);
 
     // ---- selected elements -------------------------------------------------
     // Every command here carries the selection's own reference as its element
@@ -401,6 +411,8 @@ void Shell::renderMesh()
         countText << QString::fromLatin1(key)+" "+
                      counts.value(QString::fromLatin1(key),QString("-"));
     text("meshCountsLabel",loaded?countText.join(", "):QString("-"));
+    text("meshCompactCounts",loaded?QStringLiteral("V %1 \u00b7 E %2 \u00b7 F %3")
+        .arg(counts.value("vertices","-")).arg(counts.value("edges","-")).arg(counts.value("facets","-")):QString("-"));
 
     if(!loaded) text("meshCountersLabel","-");
     else if(mesh.isEmpty())

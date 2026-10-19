@@ -669,5 +669,21 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         capture(QString("VF22-search-")+(scheme==1?"dark":"light")+(workspace==0?"-explore":"-design"));
     }
     setTheme(1);
+    log << "BLOCK VF-23\n";
+    mode->setCurrentIndex(0);shell.resetLayout();QTest::qWait(150);
+    check(shell.tabifiedDockWidgets(shell.inspectorDock).contains(shell.selectionDock),"VF-23 Selection tabified with Inspector");
+    for(const QSize size:{QSize(1280,800),QSize(1600,960)}) {
+        resizeTo(size);
+        for(const auto &task:QList<QPair<QDockWidget *,QString>>{{shell.evolutionDock,"solver_runAction"},{shell.meshDock,"meshRefineWhole"}}) {
+            task.first->show();task.first->raise();QTest::qWait(150);
+            auto control=shell.findChild<QWidget *>(task.second);
+            auto scroll=qobject_cast<QScrollArea *>(task.first->widget());
+            const QRect rect=control?QRect(control->mapTo(scroll?scroll->viewport():task.first,QPoint()),control->size()):QRect();
+            check(control&&control->isVisible()&&scroll&&scroll->viewport()->rect().contains(rect)&&scroll->verticalScrollBar()->value()==0,
+                "VF-23 entry control visible without scrolling "+task.second+" "+QString::number(size.width()));
+            check(shell.input&&shell.input->isVisible()&&!shell.input->visibleRegion().isEmpty(),"VF-23 Console input visible "+task.second+" "+QString::number(size.width()));
+            capture(QString("VF23-")+(task.first==shell.evolutionDock?"evolution":"mesh")+QString("-%1x%2").arg(size.width()).arg(size.height()));
+        }
+    }
     return passed ? 0 : 1;
 }

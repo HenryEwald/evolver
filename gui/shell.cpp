@@ -226,8 +226,8 @@ Shell::Shell()
     cameraCommit->setAccessibleName("Commit camera to engine");cameraLayout->addWidget(cameraCommit);
     connect(cameraCommit,&QPushButton::clicked,this,[this]{viewport->commitCamera();});
     statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
-    resizeDocks({modelDock,inspectorDock},{230,290},Qt::Horizontal);
-    resizeDocks({consoleDock},{240},Qt::Vertical);
+    resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
+    resizeDocks({consoleDock},{180},Qt::Vertical);
     initialLayout = saveState();
     input->setFocus();
 }
@@ -891,6 +891,9 @@ void Shell::attachEngine(Engine *controller)
         // Capture the complete default workspace, after every panel and
         // toolbar exists. The constructor's snapshot is only the fixture shell.
         QTimer::singleShot(0,this,[this] {
+            if(selectionDock)tabifyDockWidget(inspectorDock,selectionDock);
+            resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
+            resizeDocks({consoleDock},{180},Qt::Vertical);
             for(auto dock : {modelDock,inspectorDock,consoleDock}) dock->raise();
             initialLayout=saveState();
         });

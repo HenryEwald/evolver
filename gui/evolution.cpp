@@ -24,7 +24,9 @@
 #include "evolution.h"
 #include "actions.h"
 #include "engine.h"
+#include "responsive.h"
 #include <QCheckBox>
+#include <QAction>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QDoubleValidator>
@@ -43,6 +45,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <cmath>
@@ -84,6 +87,19 @@ void Shell::buildEvolutionPanel()
 {
     auto page=new QWidget;
     auto outer=new QVBoxLayout(page);
+    auto runControls=new QWidget;
+    auto runRow=new FlowLayout(runControls);runRow->setContentsMargins(0,0,0,0);
+    auto count=new QSpinBox;count->setObjectName("solverRunCount");
+    count->setRange(runCount->minimum(),runCount->maximum());count->setValue(runCount->value());
+    count->setAccessibleName("Run count");runRow->addWidget(count);
+    connect(count,&QSpinBox::valueChanged,runCount,&QSpinBox::setValue);
+    connect(runCount,&QSpinBox::valueChanged,count,&QSpinBox::setValue);
+    for(const QString &name:{QString("runAction"),QString("stepAction"),QString("stopAction")}) {
+        auto button=new QToolButton;button->setObjectName("solver_"+name);
+        button->setDefaultAction(findChild<QAction *>(name));button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        runRow->addWidget(button);
+    }
+    outer->addWidget(runControls);
 
     // ---- what the engine says ---------------------------------------------
     auto status=new QGroupBox("Published solver state");
@@ -110,7 +126,14 @@ void Shell::buildEvolutionPanel()
     statusRow("Accumulated motion:","solverTotalTime");
     statusRow("Energy:","solverEnergy");
     statusRow("Volume residual:","solverResidual");
-    outer->addWidget(status);
+    status->setTitle(QString());
+    auto publishedToggle=new QToolButton;publishedToggle->setObjectName("solverPublishedToggle");
+    publishedToggle->setText("Published solver state");publishedToggle->setCheckable(true);
+    publishedToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);publishedToggle->setArrowType(Qt::RightArrow);
+    outer->addWidget(publishedToggle);outer->addWidget(status);status->hide();
+    connect(publishedToggle,&QToolButton::toggled,status,[publishedToggle,status](bool expanded) {
+        status->setVisible(expanded);publishedToggle->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
+    });
 
     auto perturb=new QGroupBox("One-shot perturbations");
     auto perturbLayout=new QVBoxLayout(perturb);
@@ -359,7 +382,7 @@ void Shell::buildEvolutionPanel()
         runSolverAction("evolve.converge",convergeValues(),"Evolution converge");
     });
     refreshPreview();
-    outer->addWidget(converge);
+    outer->insertWidget(1,converge);
 
     // ---- the history plot --------------------------------------------------
     auto plots=new QGroupBox("History");
@@ -398,6 +421,8 @@ void Shell::buildEvolutionPanel()
     scroll->setObjectName("solverScroll");
     scroll->setWidgetResizable(true);
     scroll->setWidget(page);
+    Responsive::makeVerticalScroll(scroll);
+    Responsive::tame(page,scroll->viewport());
 
     evolutionDock=new QDockWidget("Evolution",this);
     evolutionDock->setObjectName("evolution");

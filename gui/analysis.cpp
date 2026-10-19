@@ -68,9 +68,11 @@ void Shell::buildAnalysisPanel()
 {
     auto page=new QWidget;
     auto outer=new QVBoxLayout(page);
-    auto note=new QLabel("Values and availability below are published by the isolated engine. "
-        "The controls run existing Evolver commands; they do not implement a numerical method.");
-    note->setWordWrap(true); note->setObjectName("analysisNote"); outer->addWidget(note);
+    const auto report=Actions::find("analysis.quantity_report");
+    auto note=new QLabel("Engine-published quantities. <a href=\""+
+        Actions::manualUrl(*report,Actions::documentationRoot())+"\">Manual</a>");
+    note->setWordWrap(true);note->setForegroundRole(QPalette::PlaceholderText);note->setOpenExternalLinks(true);
+    note->setObjectName("analysisNote");outer->addWidget(note);
 
     auto quantities=new QGroupBox("Named quantities and method instances");
     auto qbox=new QVBoxLayout(quantities);
