@@ -1,4 +1,5 @@
 #include "ribbon.h"
+#include <QScopedValueRollback>
 #include "theme.h"
 #include <QAction>
 #include <QGridLayout>
@@ -63,8 +64,13 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
             tabs->addTab(tab.name);
     }
     connect(tabs, &QTabBar::currentChanged, this, [this](int index) {
-        if (index >= 0)
-            setCurrentTab(tabs->tabText(index));
+        if (index < 0)
+            return;
+        const bool user = !settingTab;
+        const auto name = tabs->tabText(index);
+        setCurrentTab(name);
+        if (user && tabActivated)
+            tabActivated(name);
     });
     top->addWidget(tabs);
     top->addStretch();
@@ -199,6 +205,7 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
 
 void RibbonBar::setCurrentTab(const QString &name)
 {
+    QScopedValueRollback<bool> guard(settingTab, true);
     for (int i = 0; i < tabs->count(); ++i) {
         if (tabs->tabText(i) != name)
             continue;
@@ -218,6 +225,7 @@ QString RibbonBar::currentTab() const
 
 void RibbonBar::setContextualVisible(const QString &name, bool visible)
 {
+    QScopedValueRollback<bool> guard(settingTab, true);
     bool contextual = false;
     for (const RibbonTab &tab : model)
         if (tab.name == name && tab.contextual)

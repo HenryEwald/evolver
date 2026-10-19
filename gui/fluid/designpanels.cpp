@@ -64,6 +64,7 @@ QDockWidget *Shell::designPanelDock(const QString &title, const QString &objectN
     dock->hide();
     connect(dock, &QDockWidget::visibilityChanged, this, [this,dock](bool visible) {
         if (visible) {
+            syncDesignTask(dock);
             const auto revision=dock->property("designPanelRenderRevision").toULongLong();
             QTimer::singleShot(0, this, [this,dock,revision] {
                 if(dock->property("designPanelRenderRevision").toULongLong()==revision)renderDesignPanels();

@@ -51,6 +51,18 @@
 #include "../theme.h"
 
 namespace {
+struct DesignTask {
+    const char *tab;
+    const char *panel;
+    QDockWidget *Shell::*dock;
+};
+const DesignTask designTasks[] = {
+    {"DESIGN", "Properties", &Shell::propertiesDock},
+    {"FLUID", "Fluid setup", &Shell::designFluidDock},
+    {"MESH", "Mesh", &Shell::designMeshDock},
+    {"STUDY", "Study", &Shell::designStudyDock},
+    {"RESULTS", "Results", &Shell::designResultsDock}
+};
 struct SketchConstraintAction {
     const char *name;
     Fluid::ConstraintKind kind;
@@ -213,6 +225,7 @@ bool Shell::newSketch(Fluid::SketchPlane plane, const QString &offset, const Flu
 
 void Shell::finishSketch()
 {
+    const bool wasEditing=!sketchEditing.isEmpty();
     viewport->sketchController = nullptr;
     sketchController.reset();
     sketchEditing.clear();
@@ -227,12 +240,16 @@ void Shell::finishSketch()
     if (auto chooser = viewportCentre->findChild<QWidget *>("sketchPlaneChooser"))
         chooser->hide();
     viewport->setDesignPlanePick(false);
-    if (ribbon)
+    if (ribbon && wasEditing)
         ribbon->setContextualVisible("SKETCH", false);
     if (viewport->sketchChanged)
         viewport->sketchChanged();
     renderDesign();
     layoutDesignOverlays();
+    if(wasEditing&&designMode&&propertiesDock) {
+        propertiesDock->show();
+        propertiesDock->raise();
+    }
 }
 
 // One button per construction plane of the design; the sketch's own offset adds to the plane's.
@@ -477,6 +494,17 @@ void Shell::buildDesignWorkspace()
     if(browser) return;
     ribbon = new RibbonBar(Ribbon::build(Actions::all()));
     ribbon->setObjectName("designRibbon");
+    ribbon->tabActivated = [this](const QString &name) {
+        if(!designMode||commandDialog||syncingTask)return;
+        QScopedValueRollback<bool> guard(syncingTask,true);
+        for(const auto &task:designTasks)if(name==task.tab) {
+            auto dock=this->*task.dock;
+            if(!dock)return;
+            if(dock==propertiesDock){dock->show();dock->raise();}
+            else showDesignPanel(task.panel);
+            return;
+        }
+    };
     ribbon->triggered = [this](const QString &id) {
         runRibbonAction(id);
     };
@@ -559,6 +587,9 @@ void Shell::buildDesignWorkspace()
     scroll->setWidgetResizable(true);
     propertiesDock=new QDockWidget("Properties",this);
     propertiesDock->setObjectName("designProperties");
+    connect(propertiesDock,&QDockWidget::visibilityChanged,this,[this](bool visible) {
+        if(visible)syncDesignTask(propertiesDock);
+    });
     propertiesDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea,propertiesDock);
     DockTitle::install(propertiesDock);
@@ -770,6 +801,16 @@ void Shell::buildDesignWorkspace()
         if(designMode&&!designSelection.isEmpty())
             runDesignAction("design.place");
     });
+}
+
+void Shell::syncDesignTask(QDockWidget *dock)
+{
+    if(!designMode||!ribbon||!dock||!sketchEditing.isEmpty()||syncingTask)return;
+    QScopedValueRollback<bool> guard(syncingTask,true);
+    for(const auto &task:designTasks)if(this->*task.dock==dock) {
+        ribbon->setCurrentTab(task.tab);
+        return;
+    }
 }
 
 void Shell::layoutDesignOverlays()

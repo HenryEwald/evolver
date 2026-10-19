@@ -1,0 +1,73 @@
+VF3: visual audit fixes, Tasks 16-18
+Date: 2026-10-18
+Branch: visual-audit-fixes
+Toolchain: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui.
+Engine: unchanged build-native/bin/evolver-engine.exe, TDM-GCC 10.3.
+
+Commits:
+249b4e56 Task 16: one Design overlay placement layout and unobscured Fit.
+9b3907f3 Task 17: select and describe the edited sketch; restore prior feature.
+Task 18: this receipt's commit; synchronize ribbon tasks and raised Design docks.
+
+Build: evolver-gui and evolver-gui-unit 2/2 targets passed.
+Task 16 units: overlayPlacement 1 suite, 28 passed, 0 failed.
+Task 18 units: ribbonModel 1 suite, 87 passed, 0 failed.
+Phase all units: 147 suites, 6293 passed, 0 failed, exit 0.
+
+QT_SCALE_FACTOR=1; actual parent DPR 1.5 (visual-fixes INFO):
+visual-fixes PASS 256/256
+design-layout PASS 163/163
+design-commands PASS 305/305
+sketch PASS 461/461
+sketch-tools PASS 179/179
+section PASS 48/48
+design-interaction PASS 110/110
+Total 1522 passed, 0 failed; seven routes, all exit 0.
+Evidence: build-visual-fixes/task-18-routes/
+
+QT_SCALE_FACTOR=2; actual parent DPR 3 (visual-fixes INFO):
+visual-fixes PASS 256/256
+design-layout PASS 163/163
+design-commands PASS 305/305
+sketch PASS 461/461
+sketch-tools PASS 179/179
+section PASS 48/48
+design-interaction PASS 110/110
+Total 1522 passed, 0 failed; seven routes, all exit 0.
+Final matrix: 14 route runs, 3044 passed, 0 failed.
+Evidence: build-visual-fixes/task-18-factor2/
+
+Phase full-window captures in each visual-fixes evidence directory (11 per factor):
+VF16-section-{1000x768,1280x800,1600x960}.png
+VF16-sketch-{1000x768,1280x800,1600x960}.png
+VF16-browser-{1000x768,1280x800,1600x960}.png
+VF17-sketch-1280x800.png
+VF18-results-tab.png
+
+Capture size evidence: filenames identify REQUESTED logical sizes.
+At DPR 1.5: actual logical sizes match all three requests; PNG sizes are
+1500x1152, 1920x1200, 2400x1440 physical pixels respectively.
+At DPR 3: requested 1000x768 renders at 3000x2304 physical pixels.
+Native window sizing clamps requested 1280x800 and 1600x960 to 1280x777
+and 1600x777 logical pixels (3840x2331 and 4800x2331 physical pixels).
+VF17/VF18 DPR 3 captures are 3840x2331 physical pixels. No cropped capture
+or platform workaround was used; exact 800/960-height coverage at DPR 3
+is not claimed. Representative final captures inspected and shown in chat.
+
+Review: self-review only; independent review pending.
+Task 16 first failed evidence preserved under task-16-routes and
+ task-16-resume-routes. Legacy hidden-HUD assertion adapted to required visible
+sketch navigation. Scrolled palette exposed a keyboard-focus regression:
+NoFocus on its container restores viewport shortcuts; final Sketch 461/461
+includes disabled grid-snap and retained-focus checks. Failed intermediate
+scroll-only attempt remains under task-16-scroll-recheck.
+Task 18 scoped guards suppress recursive/programmatic tab activation.
+Finish and no-op Finish keep ribbon and raised dock consistent.
+RESULTS Export CSV/Update report are absent from the RESULTS action registry;
+its group remains unchanged as the brief directs.
+No numerical method, engine, bridge, protocol or tolerance changes.
+Earlier W2 physical gate and partial-Stop timing limits from Tasks 12-13 remain
+unresolved and were not retested by this VF3 presentation matrix.
+
+User approval: pending
+Checkpoint pause waived by the user's instruction to disregard stops.

@@ -5,6 +5,7 @@
 #include "verifycapture.h"
 #include "viewport.h"
 #include "viewporthud.h"
+#include "ribbon.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/sectionpanel.h"
 #include "fluid/sketchpalette.h"
@@ -27,6 +28,8 @@
 #include <QScrollBar>
 #include <QTextStream>
 #include <QTableWidget>
+#include <QTabBar>
+#include <QToolButton>
 #include <QWindow>
 #include <QtTest/QTest>
 
@@ -500,5 +503,43 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     check(opacityRestored,"VF-17 Finish restores normal scene opacity");
     check(shell.design.serialize()==sketchDocument&&shell.designUndo.index()==sketchUndo&&shell.historyRecords.size()==sketchHistory,
         "VF-17 sketch presentation leaves document Undo and engine history unchanged");
+    log << "BLOCK VF-18\n";
+    const int taskHistory=shell.historyRecords.size(),taskUndo=shell.designUndo.index();
+    auto taskTabs=shell.ribbon->findChild<QTabBar *>("designRibbonTabs");
+    const QList<QPair<QString,QDockWidget *>> taskDocks={{"DESIGN",shell.propertiesDock},{"FLUID",shell.designFluidDock},
+        {"MESH",shell.designMeshDock},{"STUDY",shell.designStudyDock},{"RESULTS",shell.designResultsDock}};
+    check(taskTabs!=nullptr,"VF-18 Design ribbon tab bar exists");
+    for(const auto &task:taskDocks) {
+        int index=-1;for(int i=0;taskTabs&&i<taskTabs->count();++i)if(taskTabs->tabText(i)==task.first)index=i;
+        if(index>=0)taskTabs->setCurrentIndex(index);
+        QTest::qWait(150);
+        check(index>=0&&task.second->isVisible()&&!task.second->visibleRegion().isEmpty(),"VF-18 ribbon "+task.first+" raises mapped dock");
+    }
+    capture("VF18-results-tab");
+    shell.finishSketch();
+    check(shell.ribbon->currentTab()=="RESULTS"&&!shell.designResultsDock->visibleRegion().isEmpty(),
+        "VF-18 finishing without an active sketch preserves the Results task");
+    auto clickDockTab=[&](QDockWidget *dock) {
+        for(auto tabs:shell.findChildren<QTabBar *>())if(tabs!=taskTabs&&tabs->isVisible())
+            for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)==dock->windowTitle()) {
+                for(int attempt=0;attempt<12&&!tabs->rect().contains(tabs->tabRect(i).center());++attempt) {
+                    auto arrow=tabs->findChild<QToolButton *>(tabs->tabRect(i).center().x()<0?"ScrollLeftButton":"ScrollRightButton");
+                    if(!arrow||!arrow->isVisible()||!arrow->isEnabled())break;
+                    QTest::mouseClick(arrow,Qt::LeftButton);QTest::qWait(20);
+                }
+                if(!tabs->rect().contains(tabs->tabRect(i).center()))return false;
+                QTest::mouseClick(tabs,Qt::LeftButton,Qt::NoModifier,tabs->tabRect(i).center());QTest::qWait(150);
+                return dock->isVisible()&&!dock->visibleRegion().isEmpty();
+            }
+        return false;
+    };
+    for(const auto &task:taskDocks)
+        check(clickDockTab(task.second)&&shell.ribbon->currentTab()==task.first,"VF-18 dock tab selects ribbon "+task.first);
+    shell.editSketch(overlaySketch);QTest::qWait(100);
+    check(clickDockTab(shell.designResultsDock)&&shell.ribbon->currentTab()=="SKETCH","VF-18 raising Results while editing keeps SKETCH tab");
+    shell.finishSketch();
+    QTest::qWait(100);
+    check(shell.ribbon->currentTab()=="DESIGN"&&!shell.propertiesDock->visibleRegion().isEmpty(),"VF-18 Finish returns to matching DESIGN and Properties task");
+    check(shell.historyRecords.size()==taskHistory&&shell.designUndo.index()==taskUndo,"VF-18 task synchronization sends no engine command or Undo");
     return passed ? 0 : 1;
 }

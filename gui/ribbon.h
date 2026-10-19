@@ -17,6 +17,7 @@ public:
     explicit RibbonBar(const QList<RibbonTab> &tabs, QWidget *parent = nullptr);
     std::function<void(const QString &actionId)> triggered;
     std::function<void(int workspaceIndex)> workspaceChosen;
+    std::function<void(const QString &)> tabActivated;
     void setCurrentTab(const QString &name);
     QString currentTab() const;
     void setContextualVisible(const QString &name, bool visible);
@@ -28,6 +29,7 @@ public:
 protected:
     void resizeEvent(QResizeEvent *) override;
 private:
+    bool settingTab = false;
     struct GroupView {
         QString tab;
         QString name;
