@@ -26,6 +26,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QRegularExpression>
 #include <QTextStream>
 #include <QToolButton>
@@ -229,7 +230,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         const auto &s = shell.design.sketches.last();
         check(s.points.size() == 1 && s.points[0].id == 0 && s.points[0].x == 0 && s.points[0].y == 0 && s.constraints.size() == 1 && s.constraints[0].kind == ConstraintKind::Fixed && s.constraints[0].refs == QVector<int>{0}, "new sketch has fixed origin zero");
         check(shell.sketchController && shell.viewport->sketchController == shell.sketchController.get(), "controller and viewport attached");
-        check(shell.viewport->hud && !shell.viewport->hud->isVisible(), "HUD hidden while sketching");
+        check(shell.viewport->hud && shell.viewport->hud->isVisible(), "HUD visible while sketching");
     };
     auto windowClick = [&](QPointF p, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
         const auto pixel = shell.viewport->sketchPixel(p).toPoint();
@@ -701,7 +702,14 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
 
     start(10);
     // Turn off grid snapping so this checks the 2 degree inference itself.
-    QTest::mouseClick(shell.findChild<QToolButton *>("sketchSnap_grid"), Qt::LeftButton);
+    auto gridSnap = shell.findChild<QToolButton *>("sketchSnap_grid");
+    if (auto scroll = shell.findChild<QScrollArea *>("sketchPaletteScroll")) {
+        scroll->ensureWidgetVisible(gridSnap);
+        QTest::qWait(50);
+    }
+    QTest::mouseClick(gridSnap, Qt::LeftButton);
+    check(!gridSnap->isChecked(), "grid snapping disabled through scrolled palette");
+    check(shell.viewport->hasFocus(), "palette snap click preserves sketch keyboard focus");
     ++clicks;
     key(Qt::Key_L);
     click({-20, -15});

@@ -8,6 +8,7 @@
 #include "browseroverlay.h"
 #include "sketchpalette.h"
 #include "sectionpanel.h"
+#include "overlaylayout.h"
 #include "historybar.h"
 #include "../viewporthud.h"
 #include "units.h"
@@ -166,6 +167,7 @@ void Shell::editSketch(const Fluid::Id &id)
     sketchPalette->raise();
     viewport->sketchChanged();
     viewport->update();
+    layoutDesignOverlays();
 }
 
 bool Shell::newSketch(Fluid::SketchPlane plane, const QString &offset, const Fluid::Id &planeRef)
@@ -221,6 +223,7 @@ void Shell::finishSketch()
     if (viewport->sketchChanged)
         viewport->sketchChanged();
     renderDesign();
+    layoutDesignOverlays();
 }
 
 // One button per construction plane of the design; the sketch's own offset adds to the plane's.
@@ -529,6 +532,9 @@ void Shell::buildDesignWorkspace()
     });
     browser = new BrowserOverlay(viewportCentre);
     browser->setObjectName("designBrowser");
+    browser->layoutRequested=[this]{layoutDesignOverlays();};
+    browser->collapseChosen=[this]{designBrowserChoice=true;layoutDesignOverlays();};
+    if(viewport->hud)viewport->hud->layoutRequested=[this]{layoutDesignOverlays();};
     historyBar = new HistoryBar(viewportCentre, this);
     viewport->designTriangleCountChanged = [this](qsizetype count) {
         browser->setTriangleCount(count);
@@ -757,6 +763,56 @@ void Shell::buildDesignWorkspace()
     });
 }
 
+void Shell::layoutDesignOverlays()
+{
+    if(!designMode||!browser||layingOutDesignOverlays)return;
+    QScopedValueRollback<bool> guard(layingOutDesignOverlays,true);
+    auto hud=viewport->hud;
+    auto hint=findChild<QLabel *>("sketchHint");
+    auto status=findChild<QLabel *>("sketchStatusChip");
+    auto requested=[](QWidget *widget) {
+        return widget&&widget->isVisible()?widget->sizeHint().expandedTo(widget->minimumSize()).boundedTo(widget->maximumSize()):QSize();
+    };
+    Fluid::OverlayRequest request;
+    request.centre=viewportCentre->size();request.historyReserve=historyReserve();
+    request.cubeReserve=viewport->presentation.showCube?128:0;
+    request.browser=requested(browser);request.hud=hud&&hud->isVisible()?hud->expandedSizeHint():QSize();
+    request.section=requested(designSectionPanel);
+    request.palette=sketchPalette&&sketchPalette->isVisible()?
+        sketchPalette->sizeHint().boundedTo(QSize(sketchPalette->maximumWidth(),QWIDGETSIZE_MAX)):QSize();
+    request.hint=requested(hint);request.status=requested(status);
+    Fluid::OverlayPlacement placement;
+    for(int pass=0;pass<2;++pass) {
+        placement=Fluid::placeOverlays(request);
+        bool again=false;
+        if(pass==0&&hud) {
+            hud->setDesignCompact(placement.hudCompact);
+            if(placement.hudCompact){request.hud=requested(hud);again=true;}
+        }
+        auto wrap=[&](QLabel *label,QSize &size,const QRect &rect) {
+            if(label&&rect.width()>0&&rect.width()<size.width()) {
+                const int height=label->heightForWidth(rect.width());
+                if(height>0){size=QSize(rect.width(),height);again=true;}
+            }
+        };
+        wrap(hint,request.hint,placement.hint);wrap(status,request.status,placement.status);
+        if(!again)break;
+    }
+    auto place=[&](QWidget *widget,const QRect &rect) {
+        if(!widget||!widget->isVisible())return;
+        const QPoint position=widget->parentWidget()->mapFromGlobal(viewportCentre->mapToGlobal(rect.topLeft()));
+        widget->setGeometry(QRect(position,rect.size()));
+    };
+    place(browser,placement.browser);place(hud,placement.hud);place(designSectionPanel,placement.section);
+    if(sketchPalette&&sketchPalette->isVisible())sketchPalette->setMaximumHeight(placement.palette.height());
+    place(sketchPalette,placement.palette);place(hint,placement.hint);place(status,placement.status);
+    browser->updateMask();
+    const auto margins=placement.fitInsets;
+    const QRect encoded(margins.left(),margins.top(),margins.right(),margins.bottom());
+    if(!viewport->property("designFitInsets").isValid()||viewport->property("designFitInsets").toRect()!=encoded)
+        viewport->setProperty("designFitInsets",QVariant::fromValue(encoded));
+}
+
 void Shell::setDesignMode(bool on)
 {
     if(on && !browser) buildDesignWorkspace();
@@ -766,6 +822,17 @@ void Shell::setDesignMode(bool on)
     if (!on)
         QSettings().setValue("layout/design", saveState());
     designMode=on;
+    if(viewport->hud) {
+        viewport->hud->designLayout=on;
+        viewport->hud->setDesignCompact(false);
+    }
+    if(on) {
+        designBrowserChoice=false;
+        QTimer::singleShot(0,this,[this] {
+            if(designMode&&!designBrowserChoice)browser->setCollapsed(viewportCentre->width()<760);
+            layoutDesignOverlays();
+        });
+    } else viewport->setProperty("designFitInsets",QVariant());
     if (!on && commandDialog)
         commandDialog->reject();
     if (!on && designSectionPanel)
@@ -829,6 +896,7 @@ void Shell::setDesignMode(bool on)
     refreshDesignGhosts();
     statusBar()->showMessage(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
     refreshDesignStatus();
+    layoutDesignOverlays();
 }
 
 bool Shell::runRibbonAction(const QString &id)

@@ -20,6 +20,8 @@ public:
     explicit BrowserOverlay(QWidget *viewportCentre);
     ~BrowserOverlay() override;
     void setTriangleCount(qsizetype);
+    QSize sizeHint() const override;
+    std::function<void()> layoutRequested, collapseChosen;
     DesignTree *tree() const { return items; }
     void setCollapsed(bool);
     bool collapsed() const { return folded; }
@@ -34,6 +36,7 @@ private:
     DesignTree *items = nullptr;
     QWidget *header = nullptr;
     QLabel *triangleCount = nullptr;
+    QString triangleText = "0 triangles";
     bool folded = false;
     bool updating = false;
     int bottomInset = 0;

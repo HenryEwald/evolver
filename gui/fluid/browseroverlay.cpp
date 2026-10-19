@@ -70,6 +70,7 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     setAttribute(Qt::WA_NoSystemBackground);
     setAutoFillBackground(false);
     auto layout = new QVBoxLayout(this);
+    layout->setSizeConstraint(QLayout::SetNoConstraint);
     layout->setContentsMargins(6, 6, 6, 6);
     layout->setSpacing(4);
     header = new QWidget(this);
@@ -84,7 +85,7 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     chipLayout->addWidget(new QLabel("BROWSER", chip));
     auto collapse = new QToolButton(chip);
     collapse->setObjectName("browserCollapse");
-    collapse->setIcon(Theme::icon("ev-collapse"));
+    Theme::themed(collapse,"ev-collapse");
     collapse->setAutoRaise(true);
     collapse->setToolTip("Collapse Browser");
     chipLayout->addWidget(collapse);
@@ -95,8 +96,10 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     modeLayout->setContentsMargins(4, 2, 4, 2);
     modeLayout->setSpacing(2);
     modeLayout->addWidget(new QLabel(QStringLiteral("Design \u00b7 local camera"), modeChip));
-    triangleCount = new QLabel("0 display triangles", modeChip);
+    triangleCount = new QLabel(triangleText, modeChip);
     triangleCount->setObjectName("designTriangleCount");
+    triangleCount->setMinimumWidth(0);
+    triangleCount->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     modeLayout->addWidget(triangleCount);
     headerLayout->addWidget(modeChip);
     header->setFixedHeight(header->sizeHint().height());
@@ -114,9 +117,9 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     items->setStyleSheet("QTreeWidget { background: transparent; } QTreeWidget::item:selected, QTreeWidget::item:hover { background: transparent; }");
     layout->addWidget(items, 1);
     layout->addStretch();
-    connect(collapse, &QToolButton::clicked, this, [this, collapse] {
+    connect(collapse, &QToolButton::clicked, this, [this] {
         setCollapsed(!folded);
-        collapse->setToolTip(folded ? "Expand Browser" : "Collapse Browser");
+        if(collapseChosen)collapseChosen();
     });
     auto treeChanged = [this] {
         updateMask();
@@ -132,7 +135,6 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     connect(items->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateMask(); });
     viewportCentre->installEventFilter(this);
     items->viewport()->installEventFilter(this);
-    setGeometry(8, 8, 260, viewportCentre->height() - 16);
     updateMask();
 }
 
@@ -150,7 +152,10 @@ BrowserOverlay::~BrowserOverlay()
 
 void BrowserOverlay::setTriangleCount(qsizetype count)
 {
-    triangleCount->setText(QString("%1 display triangles").arg(count));
+    QString grouped=QString::number(count);
+    for(int at=grouped.size()-3;at>0;at-=3)grouped.insert(at,QChar(0x2009));
+    triangleText=grouped+" triangles";
+    triangleCount->setToolTip(QString("%1 display triangles").arg(count));
     updateMask();
 }
 
@@ -166,6 +171,10 @@ void BrowserOverlay::setCollapsed(bool on)
 {
     folded = on;
     items->setVisible(!folded);
+    if(auto collapse=findChild<QToolButton *>("browserCollapse")) {
+        Theme::themed(collapse,folded?"chevron-right":"ev-collapse");
+        collapse->setToolTip(folded?"Expand Browser":"Collapse Browser");
+    }
     updateMask();
 }
 
@@ -179,34 +188,41 @@ QRect BrowserOverlay::panelRect() const
     return panel;
 }
 
+QSize BrowserOverlay::sizeHint() const
+{
+    if(!header||!items)return QWidget::sizeHint();
+    int preferredWidth=header->sizeHint().width()+12;
+    if(auto mode=header->findChild<QWidget *>("designModeChip"))
+        preferredWidth=qMax(preferredWidth,header->sizeHint().width()-mode->sizeHint().width()+
+            qMax(mode->sizeHint().width(),triangleCount->fontMetrics().horizontalAdvance(triangleText)+8)+12);
+    int preferredHeight=header->height()+12;
+    if(!folded) {
+        preferredHeight+=4;
+        for(QTreeWidgetItemIterator it(items);*it;++it) {
+            bool visible=!(*it)->isHidden();
+            for(auto ancestor=(*it)->parent();visible&&ancestor;ancestor=ancestor->parent())
+                visible=ancestor->isExpanded()&&!ancestor->isHidden();
+            if(!visible)continue;
+            const auto index=items->indexFromItem(*it);
+            preferredWidth=qMax(preferredWidth,items->contentRect(index).width()+12+
+                items->verticalScrollBar()->sizeHint().width());
+            preferredHeight+=qMax(1,items->sizeHintForIndex(index).height());
+        }
+    }
+    return QSize(preferredWidth,preferredHeight);
+}
+
 void BrowserOverlay::updateMask()
 {
-    if (updating)
-        return;
-    updating = true;
-    const int available = qMax(1, parentWidget()->width() - 16);
-    int panelWidth = header->sizeHint().width() + 12;
-    for (QTreeWidgetItemIterator it(items); !folded && *it; ++it) {
-        const QModelIndex index = items->indexFromItem(*it);
-        const QRect cell = items->visualRect(index);
-        if (cell.isValid() && cell.intersects(items->viewport()->rect()))
-            panelWidth = qMax(panelWidth, items->contentRect(index).width() + 12);
-    }
-    if (items->verticalScrollBar()->isVisible())
-        panelWidth += items->verticalScrollBar()->sizeHint().width();
-    setGeometry(8, 8, qMin(available, panelWidth), qMax(header->height() + 12, parentWidget()->height() - 16 - bottomInset));
+    if(updating)return;
+    updating=true;
     layout()->activate();
-    int bottom = header->geometry().bottom() + 6;
-    for (QTreeWidgetItemIterator it(items); !folded && *it; ++it) {
-        const QRect visible = items->visualItemRect(*it).intersected(items->viewport()->rect());
-        if (!visible.isValid())
-            continue;
-        bottom = qMax(bottom, items->viewport()->mapTo(this, visible.bottomRight()).y() + 6);
-    }
-    panel = QRect(0, 0, width(), qMin(height(), bottom + 1));
-    setMask(QRegion(panel));
-    update();
-    updating = false;
+    const auto text=triangleCount->fontMetrics().elidedText(triangleText,Qt::ElideRight,
+        qMax(0,triangleCount->contentsRect().width()));
+    if(triangleCount->text()!=text)triangleCount->setText(text);
+    if(panel!=rect()) {panel=rect();setMask(QRegion(panel));update();}
+    updating=false;
+    if(layoutRequested)layoutRequested();
 }
 
 void BrowserOverlay::paintEvent(QPaintEvent *)

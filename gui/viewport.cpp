@@ -452,8 +452,10 @@ void Viewport::paintGL()
 
 bool Viewport::fit()
 {
-    if (cameraMode == CameraMode::Local)
-        return fit(QMargins());
+    if (cameraMode == CameraMode::Local) {
+        const auto encoded=property("designFitInsets").toRect();
+        return fit(QMargins(encoded.x(),encoded.y(),encoded.width(),encoded.height()));
+    }
     double low[3], high[3];
     if (!activeScene().valid || camera.isEmpty() || !activeScene().bounds(low, high)) return false;
     camera.fit(low, high);

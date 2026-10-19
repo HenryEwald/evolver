@@ -412,5 +412,57 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         capture(QString("VF15-fluid-%1x%2").arg(size.width()).arg(size.height()));
     }
     check(shell.historyRecords.size()==setupHistory&&shell.designUndo.index()==setupUndo,"VF-15 presentation sends no command or Undo");
+    log << "BLOCK VF-16\n";
+    check(shell.newDesignFromTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why),"VF-16 open vane template: "+why);
+    check(!shell.design.sketches.isEmpty(),"VF-16 template has a sketch");
+    const auto overlaySketch=shell.design.sketches.value(0).id;
+    const int overlayHistory=shell.historyRecords.size(),overlayUndo=shell.designUndo.index();
+    auto verifyOverlayState=[&](const QString &state,const QSize &size) {
+        shell.layoutDesignOverlays();QTest::qWait(150);
+        const QString tag=QString("VF-16 %1 %2x%3").arg(state).arg(size.width()).arg(size.height());
+        noCollisions(tag);
+        auto history=shell.findChild<QWidget *>("designHistory");
+        check(history&&history->isVisible(),tag+" History visible");
+        const QList<QWidget *> overlays={shell.browser,shell.viewport->hud,shell.designSectionPanel,shell.sketchPalette,
+            shell.findChild<QWidget *>("sketchHint"),shell.findChild<QWidget *>("sketchStatusChip")};
+        for(const QString &name:{QString("hud_viewport.home"),QString("hud_fitViewAction"),QString("designSectionDone")}) {
+            auto control=shell.findChild<QWidget *>(name);
+            bool clear=control&&control->isVisible();
+            const QRect rect=control?QRect(control->mapToGlobal(QPoint()),control->size()):QRect();
+            clear &= QRect(shell.mapToGlobal(QPoint()),shell.size()).contains(rect);
+            for(auto overlay:overlays)
+                if(overlay&&overlay->isVisible()&&overlay!=control&&!overlay->isAncestorOf(control))
+                    clear &= !QRect(overlay->mapToGlobal(QPoint()),overlay->size()).intersects(rect);
+            check(clear,tag+" "+name+" visible and uncovered");
+        }
+        check(shell.viewport->fit(),tag+" Design Fit succeeds");
+        QTest::qWait(50);
+        const auto encoded=shell.viewport->property("designFitInsets").toRect();
+        const QRect available=shell.viewport->rect().marginsRemoved(QMargins(encoded.x(),encoded.y(),encoded.width(),encoded.height()));
+        double low[3],high[3];bool inside=shell.viewport->snapshot().bounds(low,high);
+        for(int corner=0;inside&&corner<8;++corner) {
+            double point[3];for(int axis=0;axis<3;++axis)point[axis]=(corner&(1<<axis))?high[axis]:low[axis];
+            QPointF pixel;inside &= shell.viewport->projectPoint(point,&pixel)&&QRectF(available).contains(pixel);
+        }
+        check(inside,tag+" projected bounds inside Design Fit insets");
+        capture(QString("VF16-%1-%2x%3").arg(state).arg(size.width()).arg(size.height()));
+    };
+    for(const QSize &size:sizes) {
+        if(shell.sketchController)shell.finishSketch();
+        resizeTo(size);shell.browser->setCollapsed(true);
+        if(!shell.designSectionPanel||!shell.designSectionPanel->isVisible())shell.toggleDesignSection();
+        if(auto collapse=shell.findChild<QAction *>("viewport.collapse"))if(collapse->isChecked())collapse->trigger();
+        verifyOverlayState("section",size);
+        shell.editSketch(overlaySketch);
+        check(wait([&]{return !shell.viewport->navigation.animating();}),"VF-16 sketch camera settled");
+        if(shell.sketchPalette)shell.sketchPalette->refresh();
+        auto hint=shell.findChild<QWidget *>("sketchHint"),status=shell.findChild<QWidget *>("sketchStatusChip");
+        check(shell.sketchPalette&&shell.sketchPalette->isVisible()&&hint&&hint->isVisible()&&status&&status->isVisible(),"VF-16 palette hint status shown");
+        verifyOverlayState("sketch",size);
+        shell.browser->setCollapsed(false);
+        verifyOverlayState("browser",size);
+    }
+    shell.finishSketch();
+    check(shell.historyRecords.size()==overlayHistory&&shell.designUndo.index()==overlayUndo,"VF-16 layout and Fit send no command or Undo");
     return passed ? 0 : 1;
 }

@@ -13,7 +13,7 @@
 ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
 {
     setObjectName("viewportHud");setAccessibleName("Viewport controls");
-    auto row=new QHBoxLayout(this);row->setContentsMargins(6,4,6,4);row->setSpacing(2);
+    auto row=new QHBoxLayout(this);row->setSizeConstraint(QLayout::SetNoConstraint);row->setContentsMargins(6,4,6,4);row->setSpacing(2);
     QSettings settings("SurfaceEvolver","evolver-gui");
     collapsed=!viewport->property("verification").toBool() && settings.value("viewport/hudCollapsed",false).toBool();
     hide();
@@ -99,25 +99,48 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
         if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("viewport/hudCollapsed",collapsed);
         sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
         if(triggered)triggered("collapse");
+        if(designLayout&&layoutRequested)layoutRequested();
     });
 }
 
 void ViewportHud::sync(const ViewPresentation &p,bool hasModel,int dimension,bool sectionAvailable)
 {
     Q_UNUSED(dimension);Q_UNUSED(sectionAvailable); // navigation and VP4 own their refusal reasons
-    setVisible(hasModel && !viewport->authorMode && !viewport->sketchController && collapse);
+    setVisible(hasModel && !viewport->authorMode && (!viewport->sketchController||designLayout) && collapse);
     if(!collapse)return;
-    for(auto b:controls)b->setVisible(!collapsed);
-    collapseAction->setChecked(collapsed);
-    const QString title=collapsed?"Expand viewport controls":"Collapse viewport controls";
+    for(auto b:controls)b->setVisible(!collapsed&&!designCompact);
+    collapseAction->setChecked(collapsed||designCompact);
+    const QString title=(collapsed||designCompact)?"Expand viewport controls":"Collapse viewport controls";
     collapseAction->setText(title);collapseAction->setToolTip(title+" (View menu)");collapse->setAccessibleName(title);
     const QList<QPair<QString,bool>> flags={{"xray",p.xray},{"grid",p.grid},{"edges",p.edgeClasses},{"vertices",p.vertexMarkers},{"tint",p.orientationTint},{"shrink",p.shrink>0}};
     for(const auto &f:flags)if(auto a=viewport->findChild<QAction *>("viewport."+f.first))a->setChecked(f.second);
     if(size()!=sizeHint())reposition();
 }
 
+QSize ViewportHud::expandedSizeHint() const
+{
+    if(collapsed||!collapse)return sizeHint();
+    const auto margins=layout()->contentsMargins();
+    int width=margins.left()+margins.right(),height=0;
+    auto buttons=controls;buttons.append(collapse);
+    for(auto button:buttons) {
+        const auto hint=button->sizeHint().expandedTo(button->minimumSize()).boundedTo(button->maximumSize());
+        width+=hint.width();height=qMax(height,hint.height());
+    }
+    width+=qMax(0,int(buttons.size())-1)*layout()->spacing();
+    return QSize(width,height+margins.top()+margins.bottom());
+}
+
+void ViewportHud::setDesignCompact(bool compact)
+{
+    if(designCompact==compact)return;
+    designCompact=compact;
+    sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
+}
+
 void ViewportHud::reposition()
 {
+    if(designLayout&&layoutRequested){layoutRequested();return;}
     if(layout())layout()->activate();
     adjustSize();
     move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12-bottomInset));

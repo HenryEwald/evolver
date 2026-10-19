@@ -13,12 +13,14 @@ class SketchPalette : public QWidget {
 public:
     SketchPalette(QWidget *viewportCentre, Shell *);
     void refresh();
+    QSize sizeHint() const override;
 protected:
     bool eventFilter(QObject *, QEvent *) override;
     void showEvent(QShowEvent *) override;
     void hideEvent(QHideEvent *) override;
 private:
     Shell *shell;
+    QWidget *content = nullptr;
     Fluid::SnapSettings snaps;
     QToolButton *normal = nullptr;
     QToolButton *construction = nullptr;

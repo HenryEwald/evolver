@@ -12,6 +12,10 @@ public:
     void populate(QMenu *view, QToolButton *section);
     void sync(const ViewPresentation &, bool hasModel, int spaceDimension, bool sectionAvailable);
     void reposition();
+    void setDesignCompact(bool);
+    QSize expandedSizeHint() const;
+    bool designLayout=false;
+    std::function<void()> layoutRequested;
     int bottomInset=0;      // Design: pixels the History bar takes at the bottom of the viewport
     std::function<void(const QString &command)> triggered;
 protected:
@@ -21,6 +25,6 @@ private:
     QList<QToolButton *> controls;
     QToolButton *collapse=nullptr;
     QAction *collapseAction=nullptr;
-    bool collapsed=false;
+    bool collapsed=false,designCompact=false;
     QToolButton *button(QAction *, const QString &icon);
 };

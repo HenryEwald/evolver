@@ -1,3 +1,4 @@
+#include <QScrollArea>
 #include "sketchpalette.h"
 #include "valueboxplacement.h"
 #include "../shell.h"
@@ -56,12 +57,21 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     : QWidget(viewportCentre), shell(owner)
 {
     setObjectName("sketchPalette");
-    setFixedWidth(240);
+    setMaximumWidth(240);
     setStyleSheet("QWidget#sketchPalette { background: #1a202c; border: 1px solid #344055; border-radius: 8px; }"
                   "QToolButton { border: 1px solid #3a465c; border-radius: 4px; padding: 4px; }"
                   "QToolButton:checked { background: #29436b; color: #e7ebf3; }"
                   "QLabel, QCheckBox { color: #d5dbe6; }");
-    auto layout = new QVBoxLayout(this);
+    auto outer = new QVBoxLayout(this);
+    outer->setSizeConstraint(QLayout::SetNoConstraint);
+    outer->setContentsMargins(0,0,0,0);
+    auto scroll = new QScrollArea;
+    scroll->setObjectName("sketchPaletteScroll");
+    scroll->setFocusPolicy(Qt::NoFocus);
+    scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    content = new QWidget;scroll->setWidget(content);outer->addWidget(scroll);
+    auto layout = new QVBoxLayout(content);
     layout->setContentsMargins(12, 10, 12, 12);
     layout->setSpacing(6);
     layout->addWidget(new QLabel("SKETCH PALETTE", this));
@@ -172,10 +182,14 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
 
     hint = new QLabel(viewportCentre);
     hint->setObjectName("sketchHint");
+    hint->setWordWrap(true);
+    hint->setMinimumWidth(0);
     hint->setAttribute(Qt::WA_TransparentForMouseEvents);
     hint->setStyleSheet("background: #1a202c; color: #c9d1de; border: 1px solid #344055; border-radius: 6px; padding: 6px 12px;");
     status = new QLabel(viewportCentre);
     status->setObjectName("sketchStatusChip");
+    status->setWordWrap(true);
+    status->setMinimumWidth(0);
     status->setAttribute(Qt::WA_TransparentForMouseEvents);
     driven = new QWidget(viewportCentre);
     driven->setObjectName("sketchDrivenOffer");
@@ -335,23 +349,19 @@ void SketchPalette::refresh()
     driven->setVisible(view.offerDriven);
     if (view.offerDriven)
         driven->raise();
-    if (shell->viewport->hud)
-        shell->viewport->hud->hide();
     reposition();
     raise();
+}
+
+QSize SketchPalette::sizeHint() const
+{
+    return QSize(240,content?content->sizeHint().height():0);
 }
 
 void SketchPalette::reposition()
 {
     auto centre = parentWidget();
-    const auto cube = ViewCube::layout(shell->viewport->rect());
-    const auto cubeBottom = shell->viewport->mapTo(centre, QPoint(0, qRound(cube.cube.bottom())));
-    adjustSize();
-    move(qMax(0, centre->width() - width() - 14), cubeBottom.y() + 14);
-    hint->adjustSize();
-    hint->move(qMax(0, (centre->width() - hint->width()) / 2), qMax(0, centre->height() - hint->height() - 14 - shell->historyReserve()));
-    status->adjustSize();
-    status->move(12, qMax(0, centre->height() - status->height() - 14 - shell->historyReserve()));
+    shell->layoutDesignOverlays();
     if (!shell->sketchController)
         return;
     const auto &view = shell->sketchController->view();

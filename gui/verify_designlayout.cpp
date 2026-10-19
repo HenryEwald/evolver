@@ -85,7 +85,7 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         auto count = shell.browser->findChild<QLabel *>("designTriangleCount");
         const QRect status = count ? QRect(shell.viewport->mapFromGlobal(count->mapToGlobal(QPoint())), count->size()) : QRect();
         log << "Browser " << name << " panel " << panel.x() << ',' << panel.y() << ',' << panel.width() << ',' << panel.height() << " count " << status.x() << ',' << status.y() << ',' << status.width() << ',' << status.height() << '\n';
-        check(count && count->isVisible() && count->text() == QString("%1 display triangles").arg(shell.viewport->designScene().triangles.size()) && panel.contains(status), "Browser displays complete current triangle count " + name);
+        check(count && count->isVisible() && count->toolTip() == QString("%1 display triangles").arg(shell.viewport->designScene().triangles.size()) && panel.contains(status), "Browser displays complete current triangle count " + name);
         auto modeChip = shell.browser->findChild<QWidget *>("designModeChip");
         bool distinct = false;
         for (auto label : modeChip->findChildren<QLabel *>()) {

@@ -159,6 +159,7 @@ public:
     QString designDisplayName() const;
     QByteArray designFileBytes(QStringList *problems) const;
     void setDesignMode(bool on);
+    void layoutDesignOverlays();
     bool runRibbonAction(const QString &id);
     bool showDesignPanel(const QString &name);
     void refreshEngineChip();
@@ -860,6 +861,7 @@ public:
     QLabel *appliedModelLabel=nullptr,*designLifecycleChip=nullptr;
     QStringList recentModels;
 private:
+    bool layingOutDesignOverlays=false, designBrowserChoice=false;
     void replaceDesignDocument(const Fluid::FluidDesign &next, const QString &path);
     // D-149: persistent, uniquely named dock controls. Cache identity only;
     // published values and availability are still refreshed every boundary.

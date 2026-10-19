@@ -22,8 +22,9 @@ SectionPanel::SectionPanel(QWidget *viewportCentre, Shell *owner)
     setObjectName("designSectionPanel");
     setFrameShape(QFrame::StyledPanel);
     setAutoFillBackground(true);
-    setFixedWidth(300);
+    setMaximumWidth(300);
     auto layout = new QVBoxLayout(this);
+    layout->setSizeConstraint(QLayout::SetNoConstraint);
     layout->setContentsMargins(12, 10, 12, 10);
     layout->setSpacing(6);
     auto heading = new QHBoxLayout;
@@ -112,6 +113,7 @@ void SectionPanel::close()
     shell->viewport->setDesignSection(next);
     shell->viewport->designSceneChanged = nullptr;
     hide();
+    shell->layoutDesignOverlays();
 }
 
 void SectionPanel::chooseAxis(int axis)
@@ -171,11 +173,7 @@ bool SectionPanel::eventFilter(QObject *object, QEvent *event)
 // Bottom left of the viewport, above the History bar and clear of the centred bottom HUD.
 void SectionPanel::reposition()
 {
-    auto centre = parentWidget();
-    if (!centre)
-        return;
-    adjustSize();
-    move(14, qMax(0, centre->height() - height() - 14 - shell->historyReserve()));
+    shell->layoutDesignOverlays();
 }
 
 // INSPECT Section: shows or hides the local section plane over the Design scene.
