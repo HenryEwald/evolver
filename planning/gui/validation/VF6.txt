@@ -1,0 +1,262 @@
+VF6: visual audit fixes, Tasks 25-27
+Date: 2026-10-19
+Branch: visual-audit-fixes
+Toolchain: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui (Release).
+Engine/CLI: unchanged TDM-GCC 10.3, build-native. Inno Setup 6.7.3.
+
+Commits:
+55f45a97e7a4172c1cfbb5252aea697b789767de Task25: Study stepper.
+81fc00f351529224ea9456ad9b521483dc6ac01e Task26: empty Design start card.
+8663cea4b0eb3f1fdbc4af9274f0d651a49cf4fc Task25 live Stop/layout follow-up.
+Task27: this receipt's documentation commit.
+Task27 documentation BASE: 8663cea4b0eb3f1fdbc4af9274f0d651a49cf4fc.
+Tasks1-24: commit lists and checkpoint evidence in VF1.txt through VF5.txt.
+
+Build: GUI and unit targets 2/2 PASS after the Stop correction.
+Initial link failed because a user GUI held the output exe open. The running
+exe was renamed to evolver-gui.running-v27.exe without closing the user's
+process; the retry passed. Both logs are in build-visual-fixes/t27-stop-build*.
+Final all units: 147 suites, 6293 passed, 0 failed (t27-complete-units.log).
+CLI smoke: PASS, energy 6 -> 4.90465376266204 (t27-smoke.log).
+Numerics: 24-numerical.py, 9 fixtures, 948 exact report lines, zero tolerance
+at 17 digits. CLI and engine agree on energy, counts, check_count, body
+volume/target/pressure and every vertex coordinate. No numerical code changed.
+Evidence: build-visual-fixes/t27-numerical.log and t27-numerical/.
+Coverage: authoring 80/80, operational 203/203; no tracked content change.
+Default V14-coverage.py failed on its archived tally. Re-run with the adopted
+tally already cited by the committed coverage report passed; no coverage
+rows changed. Logs: t27-coverage.log and t27-coverage-adopted.log.
+Guide local anchors: 25 checked, 0 missing. Existing phase receipts: 5/5.
+STATUS links: 10 checked, 0 missing. Diff whitespace: PASS.
+
+Local package: build-package-visual-fixes/, stage.ps1 exit0.
+Final manifest: 188/188 hashes PASS; packaged GUI and guide match workspace.
+Installer: SurfaceEvolver-2.30c-win64-setup.exe, 24081347 bytes.
+SHA256: 8dcc0abda2be8a38b48052c809d34c08e7b676e4bdfc0cf572b16e578178586f
+GUI SHA256: 6047fab1031df422b8f738b08d78fd638e372a2c1a39674c6168de736131d7cc
+Build metadata records BASE81fc00f3 plus uncommitted source/docs; these are
+the exact corrected source and guide validated in this receipt. Documentation
+commits do not change the packaged binary. The earlier candidate is superseded.
+Warning retained: windeployqt could not find dxcompiler.dll/dxil.dll; exit0.
+Logs: build-visual-fixes/t27-wrap-package-stdout.log and -stderr.log;
+manifest verification: t27-wrap-manifest.log.
+Not installed, published or pushed; selftest.ps1 was not run.
+
+Full inventory: one serial real-engine run, Retry0, original Task26 binary,
+QT_SCALE_FACTOR=1, actual DPR1 in its visual capture metadata.
+118/121 routes passed; 14713/14718 checks passed, 5 failed.
+Evidence: build-visual-fixes/v27/, v27.txt and v27.log.
+This inventory precedes the Stop correction; affected routes are rechecked
+separately below. No second complete inventory is claimed.
+Factor2 full inventory: not required by Task27 and not run; only the
+visual-fixes checkpoint is repeated at factor2.
+
+Known limits retained:
+- Original fluid-physics: Study Stop Ready and subsequent cube reload failed.
+  The completed correction passes 170/170, including Stop Ready and cube
+  reload, in v27-final. The first follow-up fixed visible Stop but retained
+  a disabled hidden Stop, and failed 168/170 in v27-stop. That first attempt
+  is preserved; it is superseded by synchronization of the retained control.
+- Sketch: 460/461, real drag moves free point 20 pixels failed. Expected
+  26.750005781650543,-20.000003278255463; actual
+  24.750003591179638,-20.000003278255473. Task26's behaviour-disabled probe
+  reproduces it; pre-audit packaged GUI passes 459/459. This remains open.
+- Fluid vanes: 258/260; frozen W2 physical acceptance and enclosing factor1
+  route failed. Prior CLI/typed-engine reproduction is recorded in Task12.
+  No tolerance, input budget or numerical path was changed to pass a gate.
+- Earlier VF2 partial-Stop timing, VF4 DPR3 glyph probe, and VF5 DPR2
+  Selection failures remain as documented in those receipts; they are not
+  reclassified as passing by this phase. Cold Light launch remains manual.
+
+Review: self-review only; independent review pending. No subagents used.
+Task27 changes documentation and this receipt. The separately committed
+Stop follow-up changes GUI lifecycle fact collection, synchronizes retained
+hidden Stop controls during the existing refresh, preserves the Study form
+and card minimums in a short dock, and adds real-window checks;
+it adds no bridge/protocol change, refresh command, numerical calculation,
+document change or Undo entry. The real gate demonstrated the missing
+pending-command interval; the actual fact collector is in designpanel.cpp.
+
+User approval: pending
+Checkpoint pause waived by the user's instruction to complete all tasks.
+
+Affected routes, QT_SCALE_FACTOR=1, visual actual DPR1.5:
+visual-fixes PASS 485/485
+fluid-results PASS 207/207
+fluid-sweep PASS 49/49
+design-commands PASS 305/305
+fluid-physics PASS 170/170
+Total: 5 routes, 1216 checks passed, 0 failed. Retry0.
+Evidence: build-visual-fixes/v27-accept/ and v27-accept.txt.
+This run includes the Stop and short-card corrections. A final wrapped-text
+size-policy adjustment was built afterward; both visual factors are repeated
+on that binary below. No engine/state/command path changed in that last step.
+Eleven new checks cover pending/live Stop, usable heights and Stop from Explore.
+These rechecks resolve the two original fluid-physics failures. The original
+inventory is preserved above; its Sketch and W2 failures remain open.
+
+Short-card factor2 checkpoint: visual-fixes PASS 485/485, actual DPR3,
+QT_SCALE_FACTOR=2, Retry0. Evidence: build-visual-fixes/v27-card2/.
+Earlier factor2 attempt v27-factor2 failed 483/484 because a short dock
+compressed the primary Stop; v27-height2 restored cancellation but failed
+the new usable-height assertion (484/485). The final Study form/card layout
+constraints and primary size-hint minimum fix this without a fixed width.
+The usable-height gate is retained. Earlier attempts remain
+untracked evidence; no timeout, tolerance or input budget was weakened.
+The unchanged unit target also passed the final named designLifecycle suite:
+1 suite, 22 passed, 0 failed (t27-accept-lifecycle.log).
+
+Final wrapped-text checkpoint, final packaged binary:
+QT_SCALE_FACTOR=1, actual DPR1.5: visual-fixes PASS 486/486, exit0.
+QT_SCALE_FACTOR=2, actual DPR3: visual-fixes PASS 486/486, exit0.
+Total 972 passed, 0 failed, Retry0. No FAIL lines in either checks.txt.
+Evidence: build-visual-fixes/v27-wrap1/ and v27-wrap2/, matching .txt/.log.
+The outer two-factor wrapper returned2 because it compared null LASTEXITCODE
+to0 after each successful PowerShell runner. regressions.ps1 exits explicitly
+only on failure and launches the GUI via Start-Process; its recorded child
+exits are0 and both summaries say0FAIL. This wrapper error is not a failed
+route. No route was rerun or failure suppressed to obtain these results.
+Final layout checks include minimum primary height and wrapped status height.
+
+VF6 full-window captures (same names in final normal and factor2 folders):
+Folders: build-visual-fixes/v27-wrap1/visual-fixes/ (DPR1.5),
+build-visual-fixes/v27-wrap2/visual-fixes/ (DPR3), ten captures each.
+VF25-study-Empty.png
+VF25-study-Not-saved.png
+VF25-study-Not-applied.png
+VF25-study-Applied.png
+VF25-study-Changed-since-Apply.png
+VF25-study-Reported.png
+VF25-study-Running.png
+VF26-empty-1000x768.png
+VF26-empty-1280x800.png
+VF26-empty-1600x960.png
+Normal start cards: actual1000x768,1280x800,1600x960, DPR1.5.
+Normal Study stages: actual1600x1041, Running1600x972, DPR1.5.
+Factor2 Study stages: actual1600x1041, Running1600x972, DPR3.
+Factor2 start cards: actual1000x768,1280x777,1600x777, DPR3.
+The requested taller start-card heights were clamped by Windows; exact
+800/960 logical height coverage is not claimed at factor2.
+
+Original full inventory route counts (passed/total):
+bridge PASS 48/48 3s exit=0
+state PASS 36/36 4s exit=0
+geometry PASS 28/28 3s exit=0
+viewport PASS 59/59 4s exit=0
+actions PASS 70/70 3s exit=0
+selection PASS 84/84 9s exit=0
+evolution PASS 97/97 11s exit=0
+mesh PASS 101/101 13s exit=0
+model PASS 100/100 13s exit=0
+analysis PASS 40/40 6s exit=0
+display PASS 74/74 12s exit=0
+source PASS 27/27 2s exit=0
+files PASS 84/84 3s exit=0
+checkpoints PASS 113/113 12s exit=0
+authoring PASS 99/99 4s exit=0
+expressions PASS 72/72 8s exit=0
+constraints PASS 74/74 9s exit=0
+quantities PASS 62/62 8s exit=0
+models PASS 86/86 9s exit=0
+periodic PASS 79/79 14s exit=0
+simplex PASS 51/51 7s exit=0
+programs PASS 42/42 6s exit=0
+control PASS 57/57 10s exit=0
+procedures PASS 63/63 11s exit=0
+roundtrip PASS 72/72 20s exit=0
+integration PASS 52/52 18s exit=0
+acceptance PASS 48/48 9s exit=0
+model-text PASS 63/63 5s exit=0
+binding PASS 25/25 4s exit=0
+lexical PASS 55/55 5s exit=0
+aliases PASS 54/54 4s exit=0
+macros PASS 49/49 9s exit=0
+internals PASS 18/18 5s exit=0
+special PASS 19/19 10s exit=0
+strings PASS 17/17 21s exit=0
+references PASS 21/21 14s exit=0
+integrands PASS 32/32 8s exit=0
+element-values PASS 27/27 14s exit=0
+element-flags PASS 19/19 6s exit=0
+attributes PASS 20/20 7s exit=0
+tolerances PASS 17/17 5s exit=0
+evolution-settings PASS 16/16 9s exit=0
+quantity-methods PASS 20/20 28s exit=0
+torus-display PASS 52/52 6s exit=0
+view-transforms PASS 27/27 4s exit=0
+metric-view PASS 39/39 3s exit=0
+selectors PASS 31/31 6s exit=0
+element-ops PASS 29/29 7s exit=0
+variables PASS 15/15 2s exit=0
+arrays PASS 27/27 2s exit=0
+targets PASS 21/21 13s exit=0
+definitions PASS 27/27 2s exit=0
+output PASS 35/35 8s exit=0
+file-commands PASS 41/41 6s exit=0
+startup PASS 169/169 17s exit=0
+session PASS 77/77 22s exit=0
+session-files PASS 70/70 17s exit=0
+runtime-commands PASS 24/24 5s exit=0
+geometry-calls PASS 29/29 7s exit=0
+transform-definitions PASS 24/24 6s exit=0
+workflow PASS 63/63 4s exit=0
+shell PASS 25/25 3s exit=0
+external-io PASS 50/50 5s exit=0
+display-entry PASS 91/91 10s exit=0
+display-text PASS 82/82 11s exit=0
+display-backend PASS 67/67 9s exit=0
+camera-commands PASS 180/180 19s exit=0
+jiggle PASS 135/135 19s exit=0
+gravity PASS 272/272 23s exit=0
+optimization PASS 230/230 23s exit=0
+topology-settings PASS 275/275 27s exit=0
+topology-toggles PASS 770/770 65s exit=0
+torus-duplicate PASS 137/137 17s exit=0
+merge-rebody PASS 185/185 23s exit=0
+delete-dissolve PASS 156/156 18s exit=0
+model-order PASS 329/329 26s exit=0
+runtime-attributes PASS 231/231 26s exit=0
+element-creation PASS 219/219 20s exit=0
+element-orientation PASS 306/306 27s exit=0
+quantity-tools PASS 161/161 15s exit=0
+element-reports PASS 187/187 24s exit=0
+energy-force PASS 167/167 16s exit=0
+info-queries PASS 291/291 23s exit=0
+geometry-queries PASS 330/330 24s exit=0
+curvature-settings PASS 403/403 59s exit=0
+second-order PASS 344/344 40s exit=0
+flow-models PASS 269/269 36s exit=0
+numeric-settings PASS 218/218 26s exit=0
+output-settings PASS 197/197 34s exit=0
+debugger PASS 93/93 11s exit=0
+memory-diagnostics PASS 109/109 14s exit=0
+platform-toggles PASS 144/144 17s exit=0
+optional-builds PASS 58/58 6s exit=0
+usability PASS 68/68 27s exit=0
+presentation PASS 937/937 9s exit=0
+fluid-core PASS 102/102 120s exit=0
+navigation PASS 142/142 28s exit=0
+design-workspace PASS 127/127 8s exit=0
+visual-styles PASS 115/115 23s exit=0
+fluid-physics FAIL 168/170 353s exit=1 exit 1
+section PASS 48/48 6s exit=0
+fluid-multiphase PASS 71/71 119s exit=0
+chrome PASS 196/196 15s exit=0
+sketch FAIL 460/461 106s exit=1 exit 1
+model-tree PASS 61/61 9s exit=0
+fluid-results PASS 207/207 52s exit=0
+fluid-templates PASS 294/294 704s exit=0
+design-layout PASS 163/163 35s exit=0
+design-start PASS 10/10 3s exit=0
+design-datafile PASS 70/70 8s exit=0
+sketch-tools PASS 179/179 50s exit=0
+design-commands PASS 305/305 76s exit=0
+design-interaction PASS 110/110 12s exit=0
+fluid-walls PASS 159/159 350s exit=0
+design-save-follow PASS 29/29 7s exit=0
+tank-reference PASS 31/31 23s exit=0
+constraint-surfaces PASS 54/54 40s exit=0
+fluid-sweep PASS 49/49 26s exit=0
+live-geometry PASS 24/24 7s exit=0
+fluid-vanes FAIL 258/260 1613s exit=1 exit 1
+visual-fixes PASS 475/475 78s exit=0

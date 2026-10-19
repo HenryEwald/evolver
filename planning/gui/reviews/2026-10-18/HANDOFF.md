@@ -1,5 +1,7 @@
 # Visual audit handoff: Design and Explore / Evolve
 
+Fixed by D-211 (visual audit fix plan); see VF1-VF6 receipts.
+
 Audit date: 2026-10-18. Baseline: `zero-vanes` at `1443092d`, initially clean.
 Scope is the native Qt **Design** and **Explore / Evolve** workspaces, including
 Design sketching. The **Author** workspace is excluded. This is an audit and

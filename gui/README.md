@@ -11,9 +11,27 @@ engine state, published energy, volume residual, counts and uncommitted camera;
 an indeterminate indicator appears during an engine execution.
 
 A plain launch (no `--model`, no `--verify-*` route) opens **Design** on an
-empty `Untitled.fe` while the engine waits at its start-up prompt with no
+empty unsaved design while the engine waits at its start-up prompt with no
 model; Preferences > Start in switches between Design (default) and Explore /
 Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
+
+An empty Design shows a centred **Start a design** card. Sketch on a plane
+opens the plane chooser; Create a solid opens the domed-tank command; Start
+from a template opens the library. The card disappears when the design has
+content. Dismiss hides it for the current application session. The empty
+History strip explains where new features will appear.
+
+In Explore / Evolve, Selection shares the right-hand task tabs with Inspector
+and the other panels. The selected task gets the column's full height, above
+the Console. If you already have a saved layout, choose **Window > Reset
+layout** once in Explore / Evolve to adopt these defaults. Forms wrap at a
+300 px dock width; tables can scroll within their own frames. Compact paths
+and expressions retain their full tooltip and exact Copy text.
+
+In Design, the footer's **Applied:** label identifies the engine's model,
+which can differ from the open document. The stage chip shows Empty, Not
+saved, Not applied, Changed since Apply, Applied, Running or Reported.
+Energy tooltips keep the exact published value and identify a foreign model.
 
 In Design a two-row ribbon replaces the engine toolbars (D-174, RD-1). Row 1
 holds the workspace switch, the tabs DESIGN, FLUID, MESH, STUDY and RESULTS,
@@ -48,8 +66,11 @@ or in the Browser to use the sketch in a feature. Browser visibility hides
 the sketch display as well.
 Properties is a right dock that collapses to a 24 px rail; Fluid setup, Mesh,
 Study, Results and Sketch tools are docks tabbed with it, opened from the
-ribbon. The Design dock layout is saved separately from the other workspaces
-and Window > Reset layout restores the Design default. `--verify-design-layout
+ribbon. Selecting DESIGN, FLUID, MESH, STUDY or RESULTS raises its matching
+dock; raising one of those docks selects its ribbon tab. SKETCH stays current
+while a sketch is being edited. The Design dock layout is saved separately
+from the other workspaces; Window > Reset layout restores the Design default.
+`--verify-design-layout
 DIR` checks the ribbon, Browser mask and viewport share (at least 75 percent
 of the height and 60 percent of the area at 1600x960) with full-window
 captures at scales 1, 1.5 and 2; `--verify-design-start DIR` checks the plain
@@ -73,7 +94,7 @@ Make driven validates the current value, including text not yet submitted
 with Enter, and creates a reference dimension with one Design Undo.
 A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
 release beyond it. `--verify-sketch DIR` drives it with real input and counts every
-click, move and key against a budget (459 checks).
+click, move and key against a budget (461 checks).
 
 The create and edit sketch tools are one ribbon `ActionSpec` each (row
 `design.sketch`): centre rectangle, circle by 2 or 3 points, 3-point and tangent
@@ -85,8 +106,9 @@ Command dialogs (`fluid/commanddialog.cpp`, pure model in `designcommandmodel.cp
 and `commandsession.cpp`) cover the create, modify, Fill tank, Offset plane, Axis
 and Measure commands: every field change previews through `Shell::previewDesign`
 without touching `Shell::design`, and OK commits exactly one
-`applyDesignEdit`. The History bar (`fluid/historybar.cpp`, 40 px strip at the
-bottom of `viewportCentre`) lists sketches and features in order; click edits,
+`applyDesignEdit`. The History bar (`fluid/historybar.cpp`) is 40 px high,
+or 36 px when empty, at the bottom of `viewportCentre`. It lists sketches and
+features in order; click edits,
 the menu offers Edit/Suppress/Delete and a drag reorders. INSPECT > Section
 (`sectionpanel.cpp`, rules in `designsection.cpp`) is a view-only local section
 plane of the Design scene: no engine command, no document change, no Undo.
@@ -133,6 +155,14 @@ and independently checked Unlink preservation (66 checks). Matching design
 provenance enables translucent, unpickable wall ghosts in the simulation;
 a reload or a design edit clears a mismatching overlay. Results, Sketch and
 the template library are described in their sections below.
+
+Study starts with a status card and one next action: Save, Apply, Solve,
+Stop or Update report, depending on the design stage. The action is hidden
+for an empty design. **1 Prepare** groups Generate and Preview; **2 Run**
+groups Apply, Solve and Stop. **Advanced** holds sweep controls and Detach,
+followed by Solver settings for refinements, iterations and tolerance.
+Stop is enabled while an engine command is running. Changing the displayed
+stage does not run a command or add a Design Undo entry.
 
 Cylinders and spheres may be wettable walls. CONVEX copies the engine's gap
 energy flag to the contact constraint. A spherical cap's optional support_radius
@@ -1462,7 +1492,14 @@ from the report, in display units. Planar normal forces use pressure-area minus
 the contact-line tension contribution, with the published hydrostatic area
 moment under gravity (D-168); curved walls use virtual work. The signed force
 points out of the liquid into the wall, so a pulling bridge force is negative.
-Results clear on a later revision. Export CSV writes every table row with units.
+A newer revision of the same applied model clears its current report.
+Switching designs keeps the previous report as a read-only historical report:
+an amber banner names its source, time and units, and its values keep those
+units. Dismiss removes it from view; Apply the new design before requesting
+its report. CSV exports begin with `# ` provenance lines naming the report
+source, followed by exact table values and units. Consumers should skip those
+comment lines before reading the CSV header. **Copy value** copies the exact
+engine text from a Results cell; compact displays keep it in the tooltip too.
 Explicit contact-vertex and guard-count readings warn about running off a wall
 or a free surface held by a guard without wetting it. No report runs on refresh.
 

@@ -1,10 +1,17 @@
 # Integrated GUI implementation status
 
-Visual audit fix plan prepared (2026-10-18, D-211): the
+Visual audit fixes implemented (2026-10-19, D-211): the
 [plan](2026-10-18-visual-audit-fix-plan.md) and
 [prompts](visual-audit-fix-prompts.md) fix VA-01..VA-21 from the
 [2026-10-18 audit](reviews/2026-10-18/HANDOFF.md) plus VP-1..VP-7, in phases
-VF1-VF6 (Tasks 1-27). Not yet implemented.
+VF1-VF6 (Tasks 1-27), on branch `visual-audit-fixes`. Evidence:
+[VF1](validation/VF1.txt), [VF2](validation/VF2.txt),
+[VF3](validation/VF3.txt), [VF4](validation/VF4.txt),
+[VF5](validation/VF5.txt) and [VF6](validation/VF6.txt).
+VF6 records the full 121-route inventory, exact numerical comparison,
+coverage and local package. Regression acceptance remains limited by the
+recorded failures, including the Sketch drag check and frozen W2 physics
+gate. Independent review and user screenshot approval remain pending.
 
 Zero-thickness vanes implemented (2026-10-18, D-207-D-210): Tasks 1-22 of
 the [zero-vane plan](../fluid/2026-10-16-zero-thickness-vanes-plan.md) are on

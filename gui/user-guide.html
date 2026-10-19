@@ -60,6 +60,12 @@ take longer than the GUI's acknowledgment. If a command needs a reply, use its
 displayed prompt; an unrelated model action cannot answer it.</p>
 
 <h2 id="inspect">Inspect elements and use guided operations</h2>
+<p>In Explore / Evolve, Selection shares the right-hand task tabs with
+Inspector and the other panels. The active task uses the full column height
+above the Console. If you have a saved layout, choose <strong>Window &gt;
+Reset layout</strong> once in Explore / Evolve to adopt the new arrangement.
+Forms wrap as the dock narrows; tables keep their own scroll bars. Hover over
+a compact path or expression for its full text; Copy retains the exact text.</p>
 <p>The view cube and axis triad show orientation. View &gt; Standard views
 offers the six faces and four isometric views. With viewport focus, 1/3/7
 select Front/Right/Top; Ctrl selects their opposites; 0 selects isometric.
@@ -230,9 +236,14 @@ repository's <code>planning/gui/release-checklist.md</code>,
 <code>coverage-operational.md</code> and <code>coverage-authoring.md</code>.</p>
 <h2 id="fluid-design">Fluid Design workspace</h2>
 <p>When you start the GUI without a model it opens Design on an empty
-Untitled.fe; the engine waits with no model loaded. To start in Explore /
+unsaved design; the engine waits with no model loaded. To start in Explore /
 Evolve instead, choose Preferences &gt; Start in &gt; Explore / Evolve. Opening
 a model from the command line always starts in Explore / Evolve.</p>
+<p>The empty view offers <strong>Start a design</strong>: Sketch on a plane
+opens the plane chooser, Create a solid opens the domed-tank command, and
+Start from a template opens the library. Adding content hides the card.
+Dismiss hides it for this application session. New sketches and features
+appear in the History strip in build order.</p>
 <p>In Design the toolbars give way to a ribbon. Its top row has the workspace
 switch, the tabs DESIGN, FLUID, MESH, STUDY and RESULTS, the document name,
 and Save, Undo and Redo. The SKETCH tab appears while you edit a sketch and
@@ -256,6 +267,13 @@ Study, Results and Sketch tools open as tabs beside Properties when you use
 the matching ribbon buttons. You can float, move or close any of these docks.
 Design remembers its own arrangement, separately from the other workspaces;
 Window &gt; Reset layout restores the default.</p>
+<p>Choosing DESIGN, FLUID, MESH, STUDY or RESULTS in the ribbon raises its
+matching dock. Raising that dock also selects its ribbon tab. SKETCH stays
+current while you edit a sketch. In the footer, <strong>Applied:</strong>
+names the model held by the engine, which can differ from the open design.
+The stage chip shows Empty, Not saved, Not applied, Changed since Apply,
+Applied, Running or Reported. Hover over compact energy values for the exact
+published text. When the engine holds another model, the tooltip says so.</p>
 <p>The world-origin axes show arrowheads and +X, +Y and +Z labels at their
 positive ends as you orbit and zoom. Create Sketch offers blue XY, green XZ
 and orange YZ translucent planes with labels. Hover highlights a plane; click
@@ -396,6 +414,12 @@ geometry and mesh errors. Preview uses a disposable engine. Apply validates and
 explicitly loads the saved design document (see <a href="#design-datafiles">Datafiles
 in Design</a>). Solve runs through the Program dock. Stop requests safe cancellation.
 Detach copies the generated source into Author for element editing.</p>
+<p>Study's status card offers one next action: Save, Apply, Solve, Stop or
+Update report. It hides the action while the design is empty. Below it,
+<strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>
+holds Apply, Solve and Stop, and <strong>Advanced</strong> holds sweep controls
+and Detach. Solver settings follow. Stop is enabled while a command runs.
+Changing the displayed stage sends no engine command and creates no Undo entry.</p>
 <p>Matching provenance enables translucent wall ghosts in Explore / Evolve.
 Ghosts cannot be selected. Loading another model clears them. Pinned rings use
 sliding circle boundaries; the missing disks' volume and gravity are retained
@@ -460,10 +484,19 @@ report with published pressure, volumes, wetted areas and contact lengths in
 display units. Planar signed forces act out of the liquid into the wall; a pulling bridge
 force is negative. Under gravity, pressure-area includes the reported
 hydrostatic area moment (D-168).
-Energy and fixed-face constants are separate. Results clear on the next
-revision; Export CSV writes every table row with its unit. Contact-vertex and
+Energy and fixed-face constants are separate. A newer revision of the same
+applied model clears its current report. Export CSV writes every table row
+with its unit. Contact-vertex and
 guard readings warn when a contact line runs off the drawn wall, or a free
 surface is held by a wall without wetting it.</p>
+<p>When you switch designs, the previous report stays visible as a read-only
+<strong>historical report</strong>. Its amber banner names the source design,
+time and units; the values keep that report's units. Dismiss removes it from
+view. Apply the new design before requesting its report.</p>
+<p>CSV exports start with <code># </code> provenance lines naming the report
+source. Skip these comment lines before reading the CSV header. Numeric cells
+keep the exact engine text. <strong>Copy value</strong> copies that exact text
+from a Results cell, and compact values keep it in their tooltips.</p>
 <p>Closed bodies with no shared facets also show their x/y/z centroid. Shared
 interfaces and open wetted or pinned bodies show an unavailable centroid with
 the reason. Closed containers show the remaining ambient volume and centroid;
