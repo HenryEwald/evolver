@@ -1,5 +1,13 @@
 # Integrated GUI implementation status
 
+MCP checkpoint A implementation in progress (2026-10-20, D-214): Tasks 1-8
+add the research scaffold, upkeep rules, three-host build, framing,
+registries, lifecycle, path policy and bridge-only --sandbox. Sandbox
+refusals recover for system, shell and pipes; 57 real-engine harness groups,
+protocol CTest 2/2 and unchanged CLI smoke pass. Desktop external-I/O passes
+50/50. Tasks 9-13 and independent review remain pending. Compact evidence:
+[Task 8](../agent/validation/mcp-task-8/checks.txt).
+
 MCP server and research coordination plan prepared (2026-10-20, proposed;
 D-214 on approval): an MCP server hosted by the GUI and by `evolver-mcp.exe`,
 MATLAB coordination through the MATLAB MCP Core Server and a research project

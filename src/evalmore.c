@@ -2032,6 +2032,8 @@ struct locallist_t *localbase;
            break;
 
     case PIPE_:
+           if ( bridge_sandboxed() )
+             kb_error(5903,"External processes are disabled in this engine (--sandbox).",RECOVERABLE);
            if ( node->left ) s = *(char**)(stacktop--);
            else s = node->op1.string;
            *(FILE **)(++stacktop) = outfd;
@@ -2352,6 +2354,8 @@ struct locallist_t *localbase;
            break;
 
        case SHELL_:  /* execute subshell */
+       if ( bridge_sandboxed() )
+         kb_error(5902,"External processes are disabled in this engine (--sandbox).",RECOVERABLE);
 #if defined(__WIN32__) || defined(_WIN32)
        spawnlp(P_WAIT,"command",NULL);
 #else

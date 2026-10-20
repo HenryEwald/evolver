@@ -1425,6 +1425,8 @@
                     "element_id_bits"
                   ],
                   "properties": {
+                    "external_processes": {"type": "boolean"},
+                    "external_processes_reason": {"type": "string"},
                     "permload": {"type": "boolean"},
                     "permload_reason": {"type": "string"},
                     "curvature_boundary_curvature": {"type": "boolean"},

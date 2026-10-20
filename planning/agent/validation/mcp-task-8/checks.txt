@@ -1,0 +1,6 @@
+Task 8
+BASE: 21006690
+PASS: native and GUI builds; full gui-unit CTest 1/1 (61.88 s); protocol configure/build/CTest 2/2; py -3 -I gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe 57 groups; native and default CLI smoke byte-identical before/after (native fc /b exit 0); schema JSON; external-io real-window 50/50; bridge real-window PASS; diff check. Initial isolated harness failed missing local import, fixed. Initial GUI launch used wrong route flag, corrected to --verify-external-io and rerun.
+R-5 capability boolean+reason follows existing frozen interface (D-214). R-6 isolated import and executable argument supplied. Errors 5901/5902/5903 were unused before editing. Added DECISIONS/STATUS as required by gui guidance; no package/install changes at this checkpoint. Raw logs build-native/mcp-task-8-* and build-mcp-gui/mcp-task-8-*.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.
+Initial fc /b invocation used forward-slash paths and returned 2; rerun with native backslash paths returned 0, no differences. Independent byte-array comparison also passed.

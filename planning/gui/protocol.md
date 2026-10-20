@@ -5,6 +5,17 @@ transport rules and scheduling contract, not the unimplemented real-engine
 adapter or the phase-08 primitive layout. Evidence: [validation.md](validation.md),
 [session 04](sessions/04.md), [coverage](../../gui/protocol/coverage.csv).
 
+## External processes, added for MCP (D-214)
+
+The bridge-only `--sandbox` launch option is consumed before legacy option
+parsing. It refuses `system`, `shell` and piped output with recoverable errors
+5901, 5902 and 5903, before creating a child process or changing output streams.
+The optional `values.capabilities.external_processes` boolean is false in
+this mode, with optional `external_processes_reason: "--sandbox"`; otherwise
+it is true. This follows the existing flat capability map and reason convention.
+Absent keys mean unknown. The CLI has no sandbox option or changed behavior.
+This process restriction does not replace MCP allowed-root file policy.
+
 ## Boundary and implementation
 
 One Qt workspace launches one isolated native C process. The engine's one owner

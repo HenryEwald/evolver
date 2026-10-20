@@ -269,9 +269,13 @@ static long bridge_boundary_count(void);
 /* 21ag: owner-thread result of the existing CRT call. CLI behavior is unchanged.
    On POSIX this is the raw wait status; on Windows it is the process status. */
 static int system_result_known,system_result;
+static int bridge_sandbox_on;
+int bridge_sandboxed(void) { return bridge_sandbox_on; }
 void bridge_system(const char *command_line)
 {
   char result[100];
+  if(bridge_sandboxed())
+    kb_error(5901,"External processes are disabled in this engine (--sandbox).",RECOVERABLE);
   system_result=system(command_line);
   system_result_known=1;
   sprintf(result,"External process status: %d\n",system_result);
@@ -339,6 +343,9 @@ static void add_capabilities(cJSON *values,int loaded)
 {
   cJSON *caps=cJSON_AddObjectToObject(values,"capabilities");
   int simplex=loaded && web.representation==SIMPLEX;
+  cJSON_AddBoolToObject(caps,"external_processes",!bridge_sandboxed());
+  if(bridge_sandboxed())
+    cJSON_AddStringToObject(caps,"external_processes_reason","--sandbox");
   cJSON_AddBoolToObject(caps,"model_loaded",loaded?1:0);
   cJSON_AddBoolToObject(caps,"constraint_surfaces",loaded && convis_supported());
   cJSON_AddStringToObject(caps,"constraint_surfaces_reason",convis_reason());
@@ -2225,6 +2232,7 @@ int bridge_open(int *argc,char ***argv)
 {
   struct sockaddr_in address; uint64_t deadline; cJSON *j,*p;
   int no_delay=1;
+  int option_index;
 #ifdef WIN32
   WSADATA wsa; DWORD timeout=2000;
   int wide_argc,i;
@@ -2261,6 +2269,17 @@ int bridge_open(int *argc,char ***argv)
   if(connect(bridge.socket,(struct sockaddr *)&address,sizeof(address))) exit(2);
   /* Remove only bridge arguments; retain legacy options/datafile order. */
   memmove(*argv+1,*argv+4,(size_t)(*argc-3)*sizeof(char *)); *argc-=3;
+  for(option_index=1;option_index<*argc;)
+  {
+    if(!strcmp((*argv)[option_index],"--sandbox"))
+    {
+      bridge_sandbox_on=1;
+      memmove(*argv+option_index,*argv+option_index+1,
+        (size_t)(*argc-option_index)*sizeof(char *));
+      --*argc;
+    }
+    else ++option_index;
+  }
 #ifdef WIN32
   receiver_handle=CreateThread(NULL,0,receiver,NULL,0,NULL);
   writer_handle=CreateThread(NULL,0,writer,NULL,0,NULL);

@@ -9,16 +9,18 @@ import sys
 import tempfile
 import threading
 import time
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from client_fixture import Decoder, SESSION, frame, message
 import geometry_fixture
 
 engine=str(Path(sys.argv[1]).resolve())
 root=Path(__file__).resolve().parents[2]
 class Peer:
-    def __init__(self,model=True,source='fe/cube.fe'):
+    def __init__(self,model=True,source='fe/cube.fe',sandbox=False):
         self.listener=socket.socket(); self.listener.bind(('127.0.0.1',0)); self.listener.listen(1)
         self.listener.settimeout(5)
         args=[engine,'--bridge',str(self.listener.getsockname()[1]),SESSION,'-p1']
+        if sandbox: args.append('--sandbox')
         if model: args.append(str(root/source))
         if len(sys.argv)>2: args=[sys.argv[2],'-batch','-ex','run','-ex','bt','--args']+args
         env=os.environ.copy(); env['EVOLVERPATH']=str(root/'fe')+os.pathsep+str(root/'doc')
@@ -127,6 +129,17 @@ class Peer:
 
 p=None
 try:
+    p=Peer(sandbox=True)
+    assert p.values()['capabilities']['external_processes'] is False
+    assert p.values()['capabilities']['external_processes_reason']=='--sandbox'
+    for command,number in [('system "echo hi"',5901),('shell',5902),('print 1 | "echo hi"',5903)]:
+        assert p.submit(command)['payload']['outcome']=='error'
+        errors=[e for e in p.seen if e['message_type']=='diagnostic']
+        assert errors and str(number) in str(errors),p.seen
+        assert '--sandbox' in str(errors),errors
+        assert p.submit('print 1')['payload']['outcome']=='ok'
+    p.shutdown()
+    print('PASS sandbox refuses system, shell and pipe with recovery and capability reason')
     # D-197: display-only constraint sampling, with exact plane references.
     def constraint_config(numbers=(1,),clip=0,resolution=16):
         values=[1,resolution,-2,2,-2,2,-2,2,clip,0]

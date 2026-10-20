@@ -1,5 +1,16 @@
 # GUI architecture decisions
 
+## D-214 - MCP research implementation and external process restriction (2026-10-20)
+
+The user authorized the MCP/research task cards through checkpoint A (Task 13).
+Agent engines use the bridge-only --sandbox option: system, shell and piped
+output fail recoverably before launching a process. The new optional capability
+uses the existing boolean plus reason convention, rather than the string/object
+shape suggested in Task 8; protocol.md specifies a flat boolean map and bridge.c
+already uses external_shell plus external_shell_reason. This preserves that
+interface. File roots and budgets remain separate MCP policy checks. No required
+protocol field changes and no CLI behavior changes are authorized by this option.
+
 This log records product decisions separately from implementation assumptions. A
 later phase may supersede an entry only with concrete incompatibility evidence or
 a new user decision.
