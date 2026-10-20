@@ -298,11 +298,11 @@ target_sources(evolver-gui-unit PRIVATE fluid/fieldlabels.cpp tests/test_fieldla
 # MCP server sources (plan MR-1): compiled into all three hosts.
 qt6_wrap_cpp(EVOLVER_MCP_MOC mcp/mcpserver.h)
 add_custom_target(evolver-mcp-metaobjects DEPENDS ${EVOLVER_MCP_MOC})
-set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/schema.cpp mcp/mcpserver.cpp ${EVOLVER_MCP_MOC})
+set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/schema.cpp mcp/mcpserver.cpp mcp/policy.cpp ${EVOLVER_MCP_MOC})
 set(EVOLVER_MCP_HEADLESS_SOURCES)
 target_sources(evolver-gui PRIVATE ${EVOLVER_MCP_SOURCES})
 add_dependencies(evolver-gui evolver-mcp-metaobjects)
-target_sources(evolver-gui-unit PRIVATE ${EVOLVER_MCP_SOURCES} tests/test_mcpversion.cpp tests/test_mcpjsonrpc.cpp tests/test_mcpregistry.cpp tests/test_mcpserver.cpp)
+target_sources(evolver-gui-unit PRIVATE ${EVOLVER_MCP_SOURCES} tests/test_mcpversion.cpp tests/test_mcpjsonrpc.cpp tests/test_mcpregistry.cpp tests/test_mcpserver.cpp tests/test_mcppolicy.cpp)
 add_dependencies(evolver-gui-unit evolver-mcp-metaobjects)
 if (EVOLVER_BUILD_MCP)
   add_executable(evolver-mcp mcp/app/main.cpp ${EVOLVER_MCP_SOURCES} ${EVOLVER_MCP_HEADLESS_SOURCES})

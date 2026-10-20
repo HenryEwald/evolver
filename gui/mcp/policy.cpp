@@ -1,0 +1,49 @@
+#include "policy.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QThread>
+#include <algorithm>
+namespace Mcp {
+Budget defaultBudget() { Budget b; b.engines=std::clamp(QThread::idealThreadCount()-1,1,4); return b; }
+static QString canonical(const QString &path)
+{
+    if(path.isEmpty() || path.contains(QChar::Null)) return {};
+    QString absolute=QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    QFileInfo existing(absolute); QStringList tail;
+    while(!existing.exists()) {
+        if(existing.isSymLink()) return {}; // unresolved link is never a new file
+        const QString parent=existing.absolutePath();
+        if(parent==existing.absoluteFilePath()) return {};
+        tail.prepend(existing.fileName()); existing.setFile(parent);
+    }
+    const QString base=existing.canonicalFilePath();
+    if(base.isEmpty() || (!tail.isEmpty() && !existing.isDir())) return {};
+    return QDir::cleanPath(base+(tail.isEmpty()?QString():"/"+tail.join('/')));
+}
+void Policy::addRoot(const QString &directory,bool writable)
+{
+    const QString root=canonical(directory);
+    if(!root.isEmpty()) roots.append({root,writable});
+}
+QString Policy::resolve(const QString &path,const QString &base) const
+{ return QDir::cleanPath(QDir(base).absoluteFilePath(path)); }
+bool Policy::allowed(const QString &path,bool write,QString *why) const
+{
+    why->clear(); const QString target=canonical(path);
+    if(target.isEmpty()) { *why="Cannot resolve path"; return false; }
+#ifdef Q_OS_WIN
+    constexpr auto sensitivity=Qt::CaseInsensitive;
+#else
+    constexpr auto sensitivity=Qt::CaseSensitive;
+#endif
+    for(const auto &root:roots) {
+        QString prefix=root.canonical;
+        if(!prefix.endsWith('/')) prefix+='/';
+        if((target.compare(root.canonical,sensitivity)==0 || target.startsWith(prefix,sensitivity)) && (!write || root.writable)) return true;
+    }
+    *why=write?"Path is outside writable roots":"Path is outside allowed roots"; return false;
+}
+bool Policy::canRead(const QString &path,QString *why) const { return allowed(path,false,why); }
+bool Policy::canWrite(const QString &path,QString *why) const { return allowed(path,true,why); }
+bool Policy::requiresConfirmation(const QString &kind) const { return kind=="overwrite" || kind=="over_budget" || kind=="attach"; }
+}
