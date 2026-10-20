@@ -1,0 +1,4 @@
+name,toolset,ui,handler
+session_open,core,Agent dock,gui/mcp/sessions.cpp
+session_close,core,Agent dock,gui/mcp/sessions.cpp
+session_list,core,Agent dock,gui/mcp/sessions.cpp

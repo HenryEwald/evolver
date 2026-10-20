@@ -1,14 +1,64 @@
 #include "mcp/version.h"
+#include "mcp/stdiotransport.h"
+#include "mcp/sessions.h"
+#include "install.h"
 #include <QCoreApplication>
+#include <QCommandLineParser>
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonDocument>
 #include <QTextStream>
-int main(int argc, char **argv)
+int main(int argc,char **argv)
 {
-    QCoreApplication app(argc, argv);
-    if (app.arguments().contains("--version")) {
-        QTextStream(stdout) << "evolver-mcp " << Mcp::serverVersion()
-            << " catalog " << Mcp::catalogVersion() << '\n';
-        return 0;
+    QCoreApplication app(argc,argv); QCoreApplication::setApplicationName("evolver-mcp");
+    QCommandLineParser parser; parser.addHelpOption();
+    auto option=[&](const QString &name,const QString &description,const QString &value=QString(),const QString &initial=QString()) {
+        parser.addOption(QCommandLineOption(QStringList{name},description,value,initial));
+    };
+    option("version","Print server and catalog versions"); option("mode","headless, attach or auto","mode","auto");
+    option("engine","Engine executable","path"); option("project","Writable project root","directory",QDir::currentPath());
+    option("root","Additional read-only root (repeatable)","directory"); option("toolsets","Enabled comma-separated toolsets","sets");
+    option("engines","Maximum engines","count"); option("allow-external","Allow external processes in owned engines"); option("log","Append server events to a project log","file");
+    parser.process(app);
+    if(parser.isSet("version")) { QTextStream(stdout)<<"evolver-mcp "<<Mcp::serverVersion()<<" catalog "<<Mcp::catalogVersion()<<'\n'; return 0; }
+    auto fail=[](const QString &why) { QTextStream(stderr)<<why<<'\n'; return 2; };
+    if(!QStringList{"headless","auto","attach"}.contains(parser.value("mode"))) return fail("Invalid --mode");
+    Mcp::Policy policy; policy.sandbox=!parser.isSet("allow-external");
+    if(parser.isSet("engines")) { bool ok; const int n=parser.value("engines").toInt(&ok); if(!ok || n<1) return fail("Invalid --engines"); policy.budget.engines=n; }
+    const QString project=QFileInfo(parser.value("project")).absoluteFilePath();
+    if(!QFileInfo(project).isDir()) return fail("Project must be an existing directory");
+    policy.addRoot(project,true);
+    const QDir binary(QCoreApplication::applicationDirPath()); const QDir repo(binary.absoluteFilePath("../../.."));
+    for(const auto &root:QStringList{repo.filePath("fe"),repo.filePath("doc"),repo.filePath("gui/fluid/templates")}) if(QFileInfo(root).isDir()) policy.addRoot(root,false);
+    for(const auto &root:parser.values("root")) { if(!QFileInfo(root).isDir()) return fail("Read root does not exist"); policy.addRoot(root,false); }
+    QString engine=parser.value("engine");
+    if(engine.isEmpty()) {
+        const QString packaged=Install::root();
+        engine=packaged.isEmpty()?repo.filePath("build-native/bin/evolver-engine.exe"):QDir(packaged).filePath("evolver-engine.exe");
     }
-    QTextStream(stderr) << "not implemented yet\n";
-    return 2;
+    engine=QFileInfo(engine).absoluteFilePath();
+    if(!QFileInfo(engine).isFile()) return fail("Engine executable not found; use --engine");
+    Mcp::ToolRegistry tools; const QString selected=parser.value("toolsets");
+    if(!selected.isEmpty()) { const auto sets=selected.split(',',Qt::SkipEmptyParts); tools.setEnabledToolsets(QSet<QString>(sets.begin(),sets.end())); }
+    Mcp::ResourceRegistry resources; Mcp::PromptRegistry prompts;
+    Mcp::EnginePool pool(engine,project,policy); Mcp::SessionManager sessions(pool,policy,project);
+    Mcp::registerSessionTools(tools,sessions);
+    resources.add({"evolver://catalog","catalog","Tool catalog","Enabled tools and catalog version","application/json",[&tools](const QString &)->std::optional<QByteArray> {
+        QJsonArray entries; for(const auto &v:tools.listJson()) { const auto name=v.toObject().value("name").toString(); entries.append(QJsonObject{{"name",name},{"toolset",tools.find(name)->toolset}}); }
+        return QJsonDocument(QJsonObject{{"catalog_version",Mcp::catalogVersion()},{"tools",entries}}).toJson(QJsonDocument::Compact);
+    },false});
+    const QMap<QString,QString> guides{
+        {"research","Keep one research project folder with a manifest, runs, inputs, results, figures and reports. Every reported number must come from an engine run with provenance or a MATLAB result file; published targets are references. Record assumptions and discrepancies, fix gate tolerances at first run, and obtain human review and trace approvals where required."},
+        {"fluid-statics","Use published engine state and element pages for numerical results. Fix physics-gate tolerances at first run and replay generated studies in a fresh CLI. Record units, coefficient variants and model assumptions with each result."},
+        {"matlab-contract","MATLAB scripts read data/inputs/<target>.json and write data/results/<target>.result.json with kind evolver-research-result and format_version 1. Include target, producer tool/version/script/hash, variant, metrics with units, curves, figures and notes. MATLAB results remain files in the research project."}};
+    for(auto it=guides.begin();it!=guides.end();++it) {
+        const QByteArray text=it.value().toUtf8();
+        resources.add({"evolver://guide/"+it.key(),it.key(),it.key(),"Research workflow guide","text/plain",[text](const QString &)->std::optional<QByteArray> { return text; },false});
+    }
+    QFile log; if(parser.isSet("log")) { QString why; log.setFileName(policy.resolve(parser.value("log"),project)); if(!policy.canWrite(log.fileName(),&why) || !log.open(QIODevice::WriteOnly|QIODevice::Append)) return fail("Cannot open project log: "+why); }
+    Mcp::StdioTransport transport; Mcp::McpServer server(tools,resources,prompts,transport);
+    QObject::connect(&server,&Mcp::McpServer::initialized,&app,[&](const QString &client,const QString &) { sessions.clientName=client; });
+    QObject::connect(&server,&Mcp::McpServer::callFinished,&app,[&](const QString &name,bool error,qint64 ms) { if(log.isOpen()) { log.write((name+" "+(error?"error":"ok")+" "+QString::number(ms)+"ms\n").toUtf8()); log.flush(); } });
+    transport.start([&server](const QByteArray &line) { server.receive(line); });
+    return app.exec();
 }

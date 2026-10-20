@@ -1,0 +1,21 @@
+#pragma once
+#include "enginepool.h"
+#include "toolregistry.h"
+#include <QMap>
+#include <QPointer>
+namespace Mcp {
+class SessionManager:public QObject {
+public:
+    SessionManager(EnginePool &pool,Policy &policy,QString project,QObject *parent=nullptr);
+    Workspace *find(const QString &id) const;
+    QString addWorkspace(Workspace *,const QString &name={});
+    bool close(const QString &id);
+    QJsonArray listJson() const;
+    void open(const QJsonObject &,ToolContext,ToolReply);
+    Policy &policy; QString project,clientName="unknown";
+private:
+    EnginePool &pool; int next=1;
+    QMap<QString,QPointer<Workspace>> workspaces;
+};
+void registerSessionTools(ToolRegistry &,SessionManager &);
+}

@@ -24,10 +24,10 @@ checks on every path touched by a tool.
 
 ## Add a curated tool
 
-Add a row to `gui/mcp/tools.csv` (after Task 5), a handler in the relevant
+Add a row to `gui/mcp/tools.csv`, a handler in the relevant
 `gui/mcp/tools_<set>.cpp` (after Task 12 for engine tools), input and output
 schemas, and a behaviour unit test. Identify the UI location and update the
-guide text in `gui/mcp/resources.cpp` (after Task 5). Keep file access inside
+guide text registered in `gui/mcp/app/main.cpp`. Keep file access inside
 allowed roots and enforce overwrite, budget and attached-control consent.
 Use the existing ActionSpec registry rather than duplicating actions.
 
@@ -41,7 +41,7 @@ Use the existing ActionSpec registry rather than duplicating actions.
    schema and bump the catalog minor version.
 4. New protocol state field: decide whether state_get shows it compactly.
 5. New generator energy or body force: include it in result provenance and
-   the evolver://guide/fluid-statics resource (after Task 5).
+   the evolver://guide/fluid-statics resource.
 6. Before release run `gui/mcp/python/test_mcp.py` (after Task 13) and the
    --verify-mcp-equivalence and --verify-mcp-attach routes (after Task 51).
 7. A research.json format change bumps format_version; retain reading v1.
