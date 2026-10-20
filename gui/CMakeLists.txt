@@ -296,10 +296,10 @@ target_sources(evolver-gui PRIVATE fluid/fieldlabels.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/fieldlabels.cpp tests/test_fieldlabels.cpp)
 
 # MCP server sources (plan MR-1): compiled into all three hosts.
-set(EVOLVER_MCP_SOURCES mcp/version.cpp)
+set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp)
 set(EVOLVER_MCP_HEADLESS_SOURCES)
 target_sources(evolver-gui PRIVATE ${EVOLVER_MCP_SOURCES})
-target_sources(evolver-gui-unit PRIVATE ${EVOLVER_MCP_SOURCES} tests/test_mcpversion.cpp)
+target_sources(evolver-gui-unit PRIVATE ${EVOLVER_MCP_SOURCES} tests/test_mcpversion.cpp tests/test_mcpjsonrpc.cpp)
 if (EVOLVER_BUILD_MCP)
   add_executable(evolver-mcp mcp/app/main.cpp ${EVOLVER_MCP_SOURCES} ${EVOLVER_MCP_HEADLESS_SOURCES})
   target_compile_features(evolver-mcp PRIVATE cxx_std_17)

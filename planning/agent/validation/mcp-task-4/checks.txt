@@ -1,0 +1,5 @@
+Task 4
+BASE: f096cfff
+PASS: cmake --build build-mcp-gui --parallel 4; mcpJsonRpc 17/17; full ctest gui-unit 1/1 (61.83 s); git diff --check.
+UTF-8/object/ID/error shape validation; no GUI runtime change. Source diff self-reviewed against brief, independent review pending.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.
