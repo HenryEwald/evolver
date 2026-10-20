@@ -1,0 +1,838 @@
+{
+  "kind": "evolver-research-project",
+  "format_version": 1,
+  "id": "veal-2026",
+  "title": "Replication: Veal 2026 gravity-gradient thesis",
+  "source": {
+    "file": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": null
+  },
+  "budget": {
+    "engines": 4,
+    "job_hours": 6,
+    "disk_gb": 2,
+    "sweep_points": 200
+  },
+  "assumptions": [
+    {
+      "id": "A-01",
+      "text": "The fluid is LOX at 320 km: density 1141 kg/m^3 (thesis section 2.3.2), surface tension 0.0132 N/m (Table 5.3); gas density 0.",
+      "affects": [
+        "R3.1",
+        "R3.2",
+        "R3.3",
+        "R3.4",
+        "R3.5",
+        "R3.6",
+        "R3.7",
+        "R3.8",
+        "R3.9"
+      ]
+    },
+    {
+      "id": "A-02",
+      "text": "Contact angle 0 on the tank wall; the gas is the evolved body; the tank wall is a one-sided constraint (the zero-vane conventions).",
+      "affects": [
+        "R3.1",
+        "R3.2",
+        "R3.3",
+        "R3.4",
+        "R3.5",
+        "R3.6",
+        "R3.7",
+        "R3.8",
+        "R3.9"
+      ]
+    },
+    {
+      "id": "A-03",
+      "text": "Mesh refined until the critical fill moves less than its tolerance between two refinement levels.",
+      "affects": [
+        "R3.1",
+        "R3.2",
+        "R3.3",
+        "R3.4",
+        "R3.5",
+        "R3.6",
+        "R3.7",
+        "R3.8",
+        "R3.9"
+      ]
+    }
+  ],
+  "discrepancies": [
+    {
+      "id": "D-01",
+      "title": "Gravity-gradient energy coefficient",
+      "finding": "Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.",
+      "plan": "G-GG2 determines the pressure law for each coefficient; run and report every Chapter 3 target with published and hydrostatic coefficients.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-02",
+      "title": "Vane cross-sectional area",
+      "finding": "Listing A.1 uses quarter-circle area (pi/4)*R^2; Eqs. 4.2-4.3 use spandrel area R^2*(1-pi/4).",
+      "plan": "Run both and record which reproduces Table 4.2.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-03",
+      "title": "Gas volume and liquid fill",
+      "finding": "Table 3.1 gas volume 206.12 m^3 in a 4.5 m sphere (381.70 m^3) is 54.0% gas and 46.0% liquid, rather than 45% liquid.",
+      "plan": "Check tank discretization and the fill definition.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-04",
+      "title": "Missing Chapter 3 parameters",
+      "finding": "Chapter 3 does not state density, surface tension, mesh size or tolerances.",
+      "plan": "Use assumptions A-01 to A-03 and run surface-tension and density sensitivity sweeps.",
+      "status": "open",
+      "evidence": []
+    }
+  ],
+  "targets": [
+    {
+      "id": "R2.1",
+      "chapter": "2",
+      "figures": [
+        "2.2"
+      ],
+      "citation": "Fig. 2.2",
+      "tool": "matlab",
+      "what": "Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1",
+      "published": {
+        "kind": "text",
+        "text": "Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 1e-09,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-9 against the closed form"
+      },
+      "variants": [],
+      "result": "data/results/R2.1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R2.2",
+      "chapter": "2",
+      "figures": [],
+      "citation": "Eqs. 3.11, 5.22-5.24",
+      "tool": "matlab",
+      "what": "ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s",
+      "published": {
+        "kind": "text",
+        "text": "ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.001,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-3 (thesis rounding)"
+      },
+      "variants": [],
+      "result": "data/results/R2.2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "RA.5",
+      "chapter": "A.5",
+      "figures": [],
+      "citation": "App. A.5",
+      "tool": "matlab",
+      "what": "T ≈ 0.019 N",
+      "published": {
+        "kind": "value",
+        "value": 0.019,
+        "unit": "N",
+        "text": "T ≈ 0.019 N"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.01,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-2"
+      },
+      "variants": [],
+      "result": "data/results/RA.5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.1",
+      "chapter": "3",
+      "figures": [
+        "3.1"
+      ],
+      "citation": "Fig. 3.1",
+      "tool": "evolver",
+      "what": "0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed",
+      "published": {
+        "kind": "text",
+        "text": "0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed"
+      },
+      "gate": {
+        "kind": "topology_class",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`topology_class`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.2",
+      "chapter": "3",
+      "figures": [
+        "3.2",
+        "3.3"
+      ],
+      "citation": "Figs. 3.2-3.3, §3.3.2",
+      "tool": "evolver",
+      "what": "9 m: severed at 0.69, clear at 0.70",
+      "published": {
+        "kind": "interval",
+        "low": 0.69,
+        "high": 0.7,
+        "text": "9 m: severed at 0.69, clear at 0.70"
+      },
+      "gate": {
+        "kind": "interval_overlap",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`interval_overlap`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.3",
+      "chapter": "3",
+      "figures": [],
+      "citation": "§3.3.3",
+      "tool": "evolver",
+      "what": "target gas volume 946.7 m³, difference about 1e-13 %",
+      "published": {
+        "kind": "value",
+        "value": 946.7,
+        "unit": "m^3",
+        "text": "target gas volume 946.7 m³, difference about 1e-13 %"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 1e-10,
+        "fixed_at": null,
+        "criteria": "`rel` < 1e-10"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.4",
+      "chapter": "3",
+      "figures": [
+        "3.4"
+      ],
+      "citation": "Fig. 3.4",
+      "tool": "evolver",
+      "what": "capsule 4.5 m vertical at 45 %: disk reaches about sphere height",
+      "published": {
+        "kind": "text",
+        "text": "capsule 4.5 m vertical at 45 %: disk reaches about sphere height"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.5",
+      "chapter": "3",
+      "figures": [
+        "3.5"
+      ],
+      "citation": "Fig. 3.5",
+      "tool": "evolver",
+      "what": "horizontal capsule at 45 % stays connected; zero-g severs at 0.59",
+      "published": {
+        "kind": "text",
+        "text": "horizontal capsule at 45 % stays connected; zero-g severs at 0.59"
+      },
+      "gate": {
+        "kind": "topology_class",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`topology_class`, `interval_overlap`",
+        "additional": [
+          {
+            "kind": "interval_overlap",
+            "tolerance": null,
+            "fixed_at": null
+          }
+        ]
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.6",
+      "chapter": "3",
+      "figures": [],
+      "citation": "Table 3.1",
+      "tool": "evolver",
+      "what": "zero-g moments about 1e-14 m⁴, V_gas 206.12 m³, centroid 0",
+      "published": {
+        "kind": "text",
+        "text": "zero-g moments about 1e-14 m⁴, V_gas 206.12 m³, centroid 0"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 1e-10,
+        "fixed_at": null,
+        "criteria": "`abs` |M|/(V·R) < 1e-10; D-03 for V"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.7",
+      "chapter": "3",
+      "figures": [
+        "3.6",
+        "3.7",
+        "3.8"
+      ],
+      "citation": "Figs. 3.6-3.8",
+      "tool": "evolver",
+      "what": "gg: bubble returns to centre; zero-g: stays; CM +0.85 m: bubble moves up",
+      "published": {
+        "kind": "text",
+        "text": "gg: bubble returns to centre; zero-g: stays; CM +0.85 m: bubble moves up"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "sign of centroid shift + `review`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.7.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.8",
+      "chapter": "3",
+      "figures": [
+        "3.9",
+        "3.10",
+        "3.11"
+      ],
+      "citation": "Figs. 3.9-3.11",
+      "tool": "evolver",
+      "what": "capsule critical 0.78 (39 % trapped); four vanes give 0.45; full vane 0.025 residual",
+      "published": {
+        "kind": "text",
+        "text": "capsule critical 0.78 (39 % trapped); four vanes give 0.45; full vane 0.025 residual"
+      },
+      "gate": {
+        "kind": "interval_overlap",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`interval_overlap` + `review`",
+        "additional": [
+          {
+            "kind": "review",
+            "tolerance": null,
+            "fixed_at": null
+          }
+        ]
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.8.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R3.9",
+      "chapter": "3",
+      "figures": [
+        "3.12",
+        "3.13",
+        "3.14"
+      ],
+      "citation": "Figs. 3.12-3.14",
+      "tool": "evolver",
+      "what": "horizontal, asymmetric vanes: contact at 0.90 and 0.55",
+      "published": {
+        "kind": "text",
+        "text": "horizontal, asymmetric vanes: contact at 0.90 and 0.55"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.9.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R4.1",
+      "chapter": "4",
+      "figures": [
+        "4.3",
+        "4.4"
+      ],
+      "citation": "Figs. 4.3-4.4, Table 4.2",
+      "tool": "matlab",
+      "what": "MAPE 12.35 %, RMSE 0.8292, R_up(1 in) = 4.971 in, digitization error 0.79 %",
+      "published": {
+        "kind": "text",
+        "text": "MAPE 12.35 %, RMSE 0.8292, R_up(1 in) = 4.971 in, digitization error 0.79 %"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": {
+          "mape_points": 0.5,
+          "length_in": 0.01
+        },
+        "fixed_at": null,
+        "criteria": "`abs`: 0.5 MAPE points, 0.01 in"
+      },
+      "variants": [],
+      "result": "data/results/R4.1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R4.2",
+      "chapter": "4",
+      "figures": [
+        "4.5"
+      ],
+      "citation": "Fig. 4.5",
+      "tool": "matlab",
+      "what": "20-point jagged curve",
+      "published": {
+        "kind": "text",
+        "text": "20-point jagged curve"
+      },
+      "gate": {
+        "kind": "overlay_approved",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`overlay_approved`"
+      },
+      "variants": [],
+      "result": "data/results/R4.2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R4.3",
+      "chapter": "4",
+      "figures": [
+        "4.6"
+      ],
+      "citation": "Fig. 4.6, Table 4.3",
+      "tool": "matlab",
+      "what": "Min R_up 2.135, 2.563, 2.479 in for the three property sets",
+      "published": {
+        "kind": "text",
+        "text": "Min R_up 2.135, 2.563, 2.479 in for the three property sets"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 0.005,
+        "fixed_at": null,
+        "criteria": "`abs` 0.005 in"
+      },
+      "variants": [],
+      "result": "data/results/R4.3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R4.4",
+      "chapter": "4",
+      "figures": [
+        "4.7",
+        "4.8",
+        "4.9",
+        "4.10"
+      ],
+      "citation": "Figs. 4.7-4.10",
+      "tool": "matlab",
+      "what": "uniform/gg ratio about 6,450; gg choking R_down ≈ 43 in",
+      "published": {
+        "kind": "text",
+        "text": "uniform/gg ratio about 6,450; gg choking R_down ≈ 43 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.02,
+        "fixed_at": null,
+        "criteria": "`rel` 2e-2"
+      },
+      "variants": [],
+      "result": "data/results/R4.4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R4.5",
+      "chapter": "4",
+      "figures": [
+        "4.11"
+      ],
+      "citation": "Fig. 4.11, Table 4.4",
+      "tool": "matlab",
+      "what": "scaled 4.5 m: choking R_down ≈ 64 in",
+      "published": {
+        "kind": "text",
+        "text": "scaled 4.5 m: choking R_down ≈ 64 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.02,
+        "fixed_at": null,
+        "criteria": "`rel` 2e-2"
+      },
+      "variants": [],
+      "result": "data/results/R4.5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R4.6",
+      "chapter": "4",
+      "figures": [
+        "4.12",
+        "4.13"
+      ],
+      "citation": "Figs. 4.12-4.13, Eq. 4.8",
+      "tool": "matlab",
+      "what": "max R_down 545.9 in at 47.22 in",
+      "published": {
+        "kind": "text",
+        "text": "max R_down 545.9 in at 47.22 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.001,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-3"
+      },
+      "variants": [],
+      "result": "data/results/R4.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R5.1",
+      "chapter": "5",
+      "figures": [
+        "5.5",
+        "5.6"
+      ],
+      "citation": "Figs. 5.5-5.6",
+      "tool": "matlab",
+      "what": "steady profiles; R0 = 0.57 in stops near x = 105 in",
+      "published": {
+        "kind": "text",
+        "text": "steady profiles; R0 = 0.57 in stops near x = 105 in"
+      },
+      "gate": {
+        "kind": "overlay_approved",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`overlay_approved`"
+      },
+      "variants": [],
+      "result": "data/results/R5.1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R5.2",
+      "chapter": "5",
+      "figures": [
+        "5.7",
+        "5.8",
+        "5.9"
+      ],
+      "citation": "Figs. 5.7-5.9",
+      "tool": "matlab",
+      "what": "gg 15 in: shallow negative dR/dx",
+      "published": {
+        "kind": "text",
+        "text": "gg 15 in: shallow negative dR/dx"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [],
+      "result": "data/results/R5.2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R5.3",
+      "chapter": "5",
+      "figures": [
+        "5.10",
+        "5.11",
+        "5.12"
+      ],
+      "citation": "Figs. 5.10-5.12",
+      "tool": "matlab",
+      "what": "4.5 m choking: before post end below 0.84 in, partial at 0.95 in, full above 1 in",
+      "published": {
+        "kind": "text",
+        "text": "4.5 m choking: before post end below 0.84 in, partial at 0.95 in, full above 1 in"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 0.02,
+        "fixed_at": null,
+        "criteria": "`abs` 0.02 in"
+      },
+      "variants": [],
+      "result": "data/results/R5.3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R5.4",
+      "chapter": "5",
+      "figures": [
+        "5.14",
+        "5.15"
+      ],
+      "citation": "Figs. 5.14-5.15",
+      "tool": "matlab",
+      "what": "Lax-Wendroff transient, F_mult 2.5",
+      "published": {
+        "kind": "text",
+        "text": "Lax-Wendroff transient, F_mult 2.5"
+      },
+      "gate": {
+        "kind": "overlay_approved",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`overlay_approved`"
+      },
+      "variants": [],
+      "result": "data/results/R5.4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R5.5",
+      "chapter": "5",
+      "figures": [
+        "5.16",
+        "5.17"
+      ],
+      "citation": "Figs. 5.16-5.17, §5.8.1",
+      "tool": "matlab",
+      "what": "gg transient; uniform case loses about 20 % volume",
+      "published": {
+        "kind": "text",
+        "text": "gg transient; uniform case loses about 20 % volume"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 2,
+        "fixed_at": null,
+        "criteria": "`abs` 2 points"
+      },
+      "variants": [],
+      "result": "data/results/R5.5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R5.6",
+      "chapter": "5",
+      "figures": [
+        "5.18"
+      ],
+      "citation": "Fig. 5.18",
+      "tool": "matlab",
+      "what": "4.5 m, R0 = 23.6 in, 2000 s",
+      "published": {
+        "kind": "text",
+        "text": "4.5 m, R0 = 23.6 in, 2000 s"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [],
+      "result": "data/results/R5.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "R5.7",
+      "chapter": "5",
+      "figures": [
+        "5.19",
+        "5.20",
+        "5.21"
+      ],
+      "citation": "Figs. 5.19-5.21",
+      "tool": "matlab",
+      "what": "LLO a_gg about 42 % weaker than LEO; LMO 15 % stronger than LLO; fillet +6.5 %",
+      "published": {
+        "kind": "text",
+        "text": "LLO a_gg about 42 % weaker than LEO; LMO 15 % stronger than LLO; fillet +6.5 %"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 1,
+        "fixed_at": null,
+        "criteria": "`abs` 1 point"
+      },
+      "variants": [],
+      "result": "data/results/R5.7.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "RA.6",
+      "chapter": "A.6",
+      "figures": [
+        "A.7"
+      ],
+      "citation": "Fig. A.7",
+      "tool": "matlab",
+      "what": "0.8σ raises R_up(1 in) by about 5,000 %",
+      "published": {
+        "kind": "text",
+        "text": "0.8σ raises R_up(1 in) by about 5,000 %"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [],
+      "result": "data/results/RA.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "RA.7",
+      "chapter": "A.7-A.8",
+      "figures": [
+        "A.8",
+        "A.9"
+      ],
+      "citation": "Figs. A.8-A.9",
+      "tool": "matlab",
+      "what": "9 m choking R_down ≈ 16 in",
+      "published": {
+        "kind": "text",
+        "text": "9 m choking R_down ≈ 16 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.05,
+        "fixed_at": null,
+        "criteria": "`rel` 5e-2"
+      },
+      "variants": [],
+      "result": "data/results/RA.7.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    }
+  ]
+}

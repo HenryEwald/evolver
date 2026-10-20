@@ -1,0 +1,14 @@
+Task 1: Research project scaffold for the Veal 2026 replication
+BASE: 9fa71a9eabb25253bf078265d0bb00ad3c5176e1
+
+PASS: py -3 -I -c "import json;d=json.load(open('research/veal-2026/research.json',encoding='utf-8'));print(len(d['targets']))" printed 27.
+PASS: local check-task-1.py compared target IDs, published wording and all required gate kinds with all 27 matrix rows; checked initial states, Chapter 3 coefficient variants, assumptions/discrepancies, result paths, folders and ledger header.
+PASS: git check-ignore recognized source PDF, raw run output, published crop and page render paths; ledger, trace and overlay paths were not ignored.
+PASS: relative README link resolved.
+PASS: git diff --check and git diff --cached --check.
+PASS: git ls-files -ci --exclude-standard returned no staged/tracked ignored paths.
+NOT RUN: builds, unit suites, engine routes, smoke and physics gates; documentation/data scaffold only, no executable changes.
+
+Ruling: compound gates use primary gate.kind plus gate.additional objects; complete criteria text retained. R4.1 tolerance is keyed by metric. All gates remain required; future evaluator must support these forms before campaign use.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.
+No replication result, source PDF or cropped published figure committed.
