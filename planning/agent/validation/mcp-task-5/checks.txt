@@ -1,0 +1,5 @@
+Task 5
+BASE: 61341de4
+PASS: GUI/unit/MCP build; mcpRegistry 19/19; full ctest gui-unit 1/1 (60.75 s); git diff --check.
+Schema helpers preserve full decimal strings and table column units; resources use literal/placeholder URI matching; prompts validate required string arguments. Tool result summaries capped at three lines.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.
