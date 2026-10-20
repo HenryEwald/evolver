@@ -1,5 +1,19 @@
 # Integrated GUI implementation status
 
+MCP server and research coordination plan prepared (2026-10-20, proposed;
+D-214 on approval): an MCP server hosted by the GUI and by `evolver-mcp.exe`,
+MATLAB coordination through the MATLAB MCP Core Server and a research project
+folder, an orbital gravity-gradient field, critical-fill and topology tools,
+and a RESEARCH tab. First target: replicating the Veal 2026 thesis. The
+[plan](../agent/2026-10-20-mcp-research-plan.md),
+[task cards](../agent/2026-10-20-mcp-research-tasks.md) (Tasks 1-54, sized
+for small-context agents) and [prompts](../agent/mcp-research-prompts.md)
+replace Part B of the 2026-10-07 agent plan. UI mockups were approved by the
+user. Discrepancy D-01 (a possible factor of 2 in the thesis's
+gravity-gradient energy) is settled by gate G-GG2 in Task 29. No product
+source, executable or package has changed. Next: Task 1 on branch
+`mcp-research`.
+
 Sketch interaction fixes implemented (2026-10-19, D-213): constraints can be
 chosen before geometry; dimension picks show persistent markers and a moving
 dimension preview with click/drag placement; accepting a feature preserves

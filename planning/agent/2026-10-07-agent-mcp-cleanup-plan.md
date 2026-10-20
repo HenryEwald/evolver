@@ -5,6 +5,11 @@ Status: proposed, 2026-10-07. Not started. On approval, record one decision
 DX-n (agent docs), AG-n (automation and MCP) and CL-n (cleanup), the way
 D-143 adopted MD-n and D-174 adopted RD-n.
 
+**Part B is superseded (2026-10-20)** by
+[the MCP and research coordination plan](2026-10-20-mcp-research-plan.md),
+which keeps the AG decisions it lists in its section 3 and replaces the rest.
+Parts A and C below are unchanged and still proposed.
+
 Three workstreams:
 
 - **A. Agent instruction files.** Make `CLAUDE.md` and the `AGENTS.md` files
