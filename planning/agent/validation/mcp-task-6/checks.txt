@@ -1,0 +1,5 @@
+Task 6
+BASE: a8fd1911
+PASS: final GUI/unit/MCP build; mcpServer 17/17; full ctest gui-unit 1/1 (60.59 s). Earlier meta-build exit 2: Windows denied relinking a running unit executable; serial rerun passes. git diff --check.
+R-4: explicit shared qt6_wrap_cpp dependency supplies required Q_OBJECT metadata without target-wide scanning. Cancelled replies dropped; callbacks guarded by QPointer; duplicate completions suppressed; handler exceptions become tool errors.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.
