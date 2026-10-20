@@ -21,6 +21,9 @@ not claimed as tested. DPI factors 1, 1.5 and 2 are exercised on this host.
 
 ## Gate checklist
 
+1. Run `gui/mcp/python/test_mcp.py` (after Task 13) and the MCP routes
+   listed in `gui/mcp/AGENTS.md` (routes after Task 51).
+
 | Requirement | Result | Evidence / remaining work |
 | --- | --- | --- |
 | Native engine/CLI and GUI builds | PASS | [Engine/CLI](validation/24-native/fixed-engine-build.txt) and [GUI](validation/24-native/fixed-gui-build.txt) rebuilt; final routes explicitly select build-native/bin, and root copies match by SHA-256. |
