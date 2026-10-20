@@ -1,0 +1,124 @@
+#include "headlessworkspace.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QPointer>
+#include <QUuid>
+namespace Mcp {
+HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
+{
+    sessionId=QUuid::createUuid().toString(QUuid::Id128);
+    timer.setInterval(20); connect(&timer,&QTimer::timeout,this,[this] { tick(); });
+    engine.output=[this](const QString &text) { if(transcript.isOpen()) { transcript.write(text.toUtf8()); transcript.flush(); } };
+    engine.printed=[this](const QString &text) { if(operation=="command") commandOutput=(commandOutput+text).right(65536); };
+    engine.commandFinished=[this](const QString &outcome,const QString &) {
+        if(operation=="command" || operation=="load") {
+            finishedOutcome=outcome;
+            // stdout is a separate pipe; let queued drains run before replying.
+            QTimer::singleShot(100,this,[this,outcome] { if(finishedOutcome==outcome) finishCommand(outcome); });
+        }
+    };
+    engine.stateChanged=[this] {
+        if(queryDone) {
+            const bool elements=operation=="elements";
+            const auto value=elements?engine.elementPage:engine.stateValues;
+            const QString error=elements && !engine.stateValues.contains("element_page")?"Element page unavailable":QString();
+            auto done=std::move(queryDone); queryDone=nullptr; operation.clear(); done(value,error);
+        }
+    };
+    timer.start();
+}
+HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Policy &p,QObject *parent):HeadlessWorkspace(parent)
+{
+    policy=&p; directory=QFileInfo(work).absoluteFilePath();
+    const QString file=QDir(directory).filePath("runs/mcp-"+sessionId+"/transcript.txt");
+    if(!p.canWrite(file,&failure) || !QDir().mkpath(QFileInfo(file).absolutePath())) { if(failure.isEmpty()) failure="Cannot create transcript directory"; return; }
+    transcript.setFileName(file);
+    if(!transcript.open(QIODevice::WriteOnly|QIODevice::NewOnly)) { failure=transcript.errorString(); return; }
+    if(p.sandbox) engine.setExtraArguments({"--sandbox"});
+    engine.options={"-p1"}; launched=true; engine.launch(path,{},directory);
+}
+HeadlessWorkspace::~HeadlessWorkspace()
+{
+    timer.stop(); engine.output=nullptr; engine.printed=nullptr; engine.commandFinished=nullptr; engine.stateChanged=nullptr;
+    engine.cancel(); engine.terminateOwnedProcess("MCP workspace destroyed");
+}
+bool HeadlessWorkspace::ready() const { return launched && failure.isEmpty() && engine.haveState && (engine.ready || engine.inputContext()=="file_name"); }
+bool HeadlessWorkspace::busy() const { return closing || !operation.isEmpty() || !pendingLoad.isEmpty() || (!ready() && failure.isEmpty()); }
+QJsonObject HeadlessWorkspace::capabilities() const { return engine.stateValues.value("capabilities").toObject(); }
+void HeadlessWorkspace::submit(const QString &command,const QString &origin,std::function<void(CommandOutcome)> done)
+{
+    if(busy() || !engine.ready) { CommandOutcome r; r.error=failure.isEmpty()?"busy or no model":failure; done(r); return; }
+    operation="command"; commandDone=std::move(done); commandOutput.clear(); commandError.clear(); finishedOutcome.clear(); stderrStart=engine.stderrBytes.size(); elapsed.start();
+    if(transcript.isOpen()) transcript.write(("\n# "+origin+": "+command+"\n").toUtf8());
+    if(!engine.submit(command)) finishCommand("error","Engine refused command");
+}
+void HeadlessWorkspace::finishCommand(const QString &outcome,const QString &error)
+{
+    if(operation!="command" && operation!="load") return;
+    CommandOutcome r; r.ok=outcome=="ok" && error.isEmpty(); r.outcome=outcome; r.error=error;
+    r.stdoutText=commandOutput; r.stderrText=QString::fromUtf8(engine.stderrBytes.mid(stderrStart)); r.revision=static_cast<qint64>(engine.stateRevision);
+    if(operation=="load" && !r.ok) failure=error.isEmpty()?"Model load failed: "+outcome:error;
+    operation.clear(); finishedOutcome.clear(); auto done=std::move(commandDone); commandDone=nullptr;
+    if(done) done(r);
+}
+void HeadlessWorkspace::queryState(std::function<void(QJsonObject,QString)> done)
+{
+    if(busy()) { done({},"busy"); return; }
+    if(engine.inputContext()=="file_name") { done(engine.stateValues,{}); return; }
+    operation="state"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear();
+    if(!engine.queryState()) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused state query"); }
+}
+void HeadlessWorkspace::queryElements(const QJsonObject &request,std::function<void(QJsonObject,QString)> done)
+{
+    if(busy()) { done({},"busy"); return; }
+    operation="elements"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear(); engine.elementPage={};
+    if(!engine.queryElements(request)) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused element query"); }
+}
+void HeadlessWorkspace::cancel() { engine.cancel(); }
+bool HeadlessWorkspace::loadModel(const QString &file,QString *error)
+{
+    error->clear(); const QString path=QDir::cleanPath(QFileInfo(file).absoluteFilePath());
+    if(!policy || !policy->canRead(path,error) || !QFileInfo(path).isFile()) { if(error->isEmpty()) *error="Model file not found"; return false; }
+    if(!operation.isEmpty() || !pendingLoad.isEmpty() || closing) { *error="busy"; return false; }
+    if(!failure.isEmpty()) { *error=failure; return false; }
+    pendingLoad=path; return true;
+}
+bool HeadlessWorkspace::replaceDesign(const Fluid::FluidDesign &after,const QString &what,QString *error)
+{
+    error->clear(); if(busy()) { *error="busy"; return false; }
+    document=after;
+    if(transcript.isOpen()) transcript.write(("\n# Design: "+what+"\n").toUtf8());
+    return true;
+}
+void HeadlessWorkspace::shutdown(std::function<void()> done)
+{
+    closing=true; closeDone=std::move(done); pendingLoad.clear();
+    finishCommand("cancelled","Session closed");
+    if(queryDone) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Session closed"); }
+    if(!launched || engine.hasExited()) { auto cb=std::move(closeDone); closeDone=nullptr; if(cb) cb(); return; }
+    closingClock.start(); engine.cancel(); engine.stop();
+}
+void HeadlessWorkspace::tick()
+{
+    if(closing) {
+        if(engine.hasExited() || !launched) { timer.stop(); auto cb=std::move(closeDone); closeDone=nullptr; if(cb) cb(); }
+        else if(closingClock.elapsed()>5000) engine.terminateOwnedProcess("MCP shutdown deadline");
+        return;
+    }
+    if(engine.failed || (launched && engine.hasExited())) {
+        failure="Engine exited or failed"; pendingLoad.clear(); finishCommand("error",failure);
+        if(queryDone) { auto done=std::move(queryDone); queryDone=nullptr; operation.clear(); done({},failure); }
+        return;
+    }
+    if(!pendingLoad.isEmpty() && ready()) {
+        const QString file=pendingLoad; pendingLoad.clear(); operation="load"; finishedOutcome.clear();
+        QString quoted=file; quoted.replace("\\","\\\\").replace("\"","\\\"");
+        const QString command=engine.inputContext()=="file_name"?file:"load \""+quoted+"\"";
+        if(!engine.submit(command)) finishCommand("error","Engine refused model load");
+    }
+    if(queryDone && (!engine.lastProtocolError.isEmpty() || elapsed.elapsed()>10000)) {
+        auto done=std::move(queryDone); queryDone=nullptr; operation.clear();
+        done({},engine.lastProtocolError.isEmpty()?"State query timed out":engine.lastProtocolError);
+    }
+}
+}

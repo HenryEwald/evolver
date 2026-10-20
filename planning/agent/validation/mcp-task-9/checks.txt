@@ -1,0 +1,5 @@
+Task 9
+BASE: a822f614
+PASS: GUI/unit/MCP build; mcpPool 6/6; full gui-unit CTest 1/1 (59.14 s); final incremental build updates MCP copy of cleanup fixes, unit/GUI already current; real-window bridge route PASS; diff check. Real headless engine session gate deferred to Task 13 as card specifies.
+Engine extra arguments default empty. Workspace uses owner-published state/pages, async callbacks and transcript. Pool counts stopping processes against acquire budget, owns deferred-deletion objects, resolves pending callbacks on close. Added QtNetwork and existing Engine/protocol sources only to unit/headless lists.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

@@ -103,6 +103,7 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     process.setProcessEnvironment(env); process.setWorkingDirectory(this->directory);
     QStringList args{"--bridge",QString::number(server.serverPort()),session};
     args<<options;
+    args<<extraArguments;
     if(!model.isEmpty()) args<<QFileInfo(model).absoluteFilePath();
     process.setProgram(executable); process.setArguments(args);
     if(status) status("STARTING: isolated real C engine");

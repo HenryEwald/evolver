@@ -23,6 +23,7 @@ public:
     explicit Engine(QObject *parent);
     ~Engine();
     void launch(const QString &executable,const QString &model,const QString &directory);
+    void setExtraArguments(const QStringList &arguments) { extraArguments=arguments; }
     QString executablePath() const { return launchedExecutable; }
     QString workingDirectory() const { return directory; }
     // The EVOLVERPATH this engine was launched with.
@@ -108,6 +109,7 @@ public:
     std::function<void(int)> exited;
 private:
     QString directory,launchedExecutable,searchPathValue;
+    QStringList extraArguments;
     QProcess process;
     QTcpServer server;
     QTcpSocket *socket=nullptr;
