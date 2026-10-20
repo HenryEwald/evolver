@@ -22,6 +22,8 @@ QVector<QPointF> samplesOf(const Sketch &s, const SketchEntity &e)
 void SketchController::selectPress(QPointF p)
 {
     dragCandidate = -1;
+    if (pendingConstraint)
+        return;
     const Pick pick = pickAt(p);
     int point = pick.point;
     if (point < 0 && pick.entity >= 0) {
@@ -86,7 +88,7 @@ void SketchController::selectRelease(QPointF p)
         dragKey = 0;
         return;
     }
-    const bool additive = modifiers & (Qt::ShiftModifier | Qt::ControlModifier);
+    const bool additive = pendingConstraint.has_value() || (modifiers & (Qt::ShiftModifier | Qt::ControlModifier));
     SketchSelection &selection = shown.selection;
     if (shown.window) {
         const QRectF box = *shown.window;
@@ -163,6 +165,22 @@ bool SketchController::applyConstraint(ConstraintKind kind)
         shown.message = why;
     rebuildView();
     return ok;
+}
+
+void SketchController::chooseConstraint(ConstraintKind kind)
+{
+    endGesture();
+    active = SketchTool::Select;
+    if (shown.selection.constraints.isEmpty() && constraintApplicable(current, kind, shown.selection)) {
+        applyConstraint(kind);
+        return;
+    }
+    shown.selection = {};
+    pendingConstraint = kind;
+    QString why;
+    constraintsForSelection(current, kind, shown.selection, 0, &why);
+    shown.message = why;
+    rebuildView();
 }
 
 bool SketchController::deleteSelection()

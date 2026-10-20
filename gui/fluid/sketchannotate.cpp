@@ -138,14 +138,27 @@ void SketchController::annotate()
 {
     shown.glyphs.clear();
     shown.dimensions.clear();
+    shown.dimensionPreview.reset();
+    shown.dimensionPoints = dimensionPoints;
+    shown.dimensionEntities = dimensionEntities;
     QHash<int, int> stacked;
     const Evaluator evaluator = evaluatorFor({});
-    for (const auto &c : current.constraints) {
+    auto constraints = current.constraints;
+    if (active == SketchTool::Dimension && editingDimension < 0) {
+        auto preview = dimensionConstraint(QString::number(measuredDimension(), 'g', 6));
+        if (preview) {
+            preview->id = -1;
+            preview->label = dimensionLabel.value_or(cursor);
+            constraints.append(*preview);
+        }
+    }
+    for (const auto &c : constraints) {
         if (c.refs.isEmpty())
             continue;
-        if (drawnAsDimension(c, evaluator)) {
+        if (c.id < 0 || drawnAsDimension(c, evaluator)) {
             SketchDimensionView view;
             view.constraintId = c.id;
+            view.kind = c.kind;
             view.driven = c.driven;
             if (c.kind == ConstraintKind::Radius || c.kind == ConstraintKind::Diameter) {
                 for (const auto &e : current.entities)
@@ -174,7 +187,10 @@ void SketchController::annotate()
             view.text = plain || !value ? c.expression : c.expression + " = " + QString::number(*value, 'g', 6);
             if (c.driven)
                 view.text = "(" + QString::number(measured(current, c), 'g', 6) + ")";
-            shown.dimensions << view;
+            if (c.id < 0)
+                shown.dimensionPreview = view;
+            else
+                shown.dimensions << view;
             continue;
         }
         if (c.driven)
@@ -206,7 +222,10 @@ void SketchController::annotate()
         shown.hint = "Click centre, start, then end (counterclockwise) · Esc: cancel";
         break;
     case SketchTool::Dimension:
-        shown.hint = "Pick points, a line, two lines, a circle or an arc, then click to place the value";
+        shown.hint = dimensionLabel ? "Type a dimension, then Enter to apply · Esc: cancel"
+            : shown.dimensionPreview ? "Move to position the dimension · Click to place · Esc: cancel"
+            : dimensionPoints.size() == 1 ? "Pick a second point · Esc: cancel"
+            : "Pick points, a line, two lines, a circle or an arc · Esc: cancel";
         break;
     case SketchTool::Select:
         shown.hint = "Click to select · Shift adds · drag a window · drag free geometry · Delete removes";

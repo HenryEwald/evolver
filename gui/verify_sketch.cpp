@@ -287,7 +287,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         const int emptyUndo = shell.designUndo.index();
         selectedTool(SketchTool::Select, "start");
         auto perpendicularButton = shell.ribbon->button("design.sketch_constraint_perpendicular");
-        check(!perpendicularButton->isEnabled() && perpendicularButton->toolTip().contains("two lines"), "invalid perpendicular selection disabled with guidance");
+        check(perpendicularButton->isEnabled() && perpendicularButton->toolTip().contains("two lines"), "perpendicular can be chosen before selecting geometry with guidance");
         menuAction("CREATE", "design.sketch_tool_select", true);
         menuAction("CREATE", "design.sketch_tool_line");
         selectedTool(SketchTool::Line, "visible menu");
@@ -303,13 +303,13 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         key(Qt::Key_Escape);
         key(Qt::Key_Escape);
         selectedTool(SketchTool::Select, "Escape");
-        windowClick({-37.5, -10});
-        check(!perpendicularButton->isEnabled(), "one line cannot activate perpendicular");
-        windowClick({-16.5, -7.5}, Qt::ShiftModifier);
-        check(shell.sketchController->view().selection.entities.size() == 2 && perpendicularButton->isEnabled(), "two pointer-selected lines enable perpendicular");
         const auto beforeConstraint = shell.design.serialize();
         const int constraintUndo = shell.designUndo.index();
         menuAction("CONSTRAINTS", "design.sketch_constraint_perpendicular");
+        windowClick({-37.5, -10});
+        check(shell.design.serialize() == beforeConstraint, "first constraint reference creates no document edit");
+        windowClick({-16.5, -7.5});
+        check(perpendicularButton->isEnabled(), "constraint-first picks accumulate without Shift");
         const auto &sketch = shell.design.sketches.last();
         bool perpendicular = false;
         for (const auto &c : sketch.constraints)
@@ -459,7 +459,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         const auto glyph = shell.sketchController->view().glyphs.first();
         windowClick(glyph.anchor, Qt::ShiftModifier);
         check(shell.sketchController->view().selection.entities.size() == 2 && shell.sketchController->view().selection.constraints == QVector<int>{glyph.constraintId}, "pointer selection includes two lines and a constraint glyph");
-        check(!perpendicularButton->isEnabled(), "mixed geometry and glyph selection disables perpendicular");
+        check(perpendicularButton->isEnabled() && perpendicularButton->toolTip().contains("constraint labels"), "mixed geometry and glyph selection keeps constraint choice available with guidance");
         const auto mixedBytes = shell.design.serialize();
         const int mixedUndo = shell.designUndo.index();
         shell.openActionSearch();
@@ -477,7 +477,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
             ++clicks;
             QTest::qWait(100);
         }
-        check(shell.design.serialize() == mixedBytes && shell.designUndo.index() == mixedUndo, "action search refuses mixed selection without document or Undo change");
+        check(shell.design.serialize() == mixedBytes && shell.designUndo.index() == mixedUndo, "action search starts geometry picking from mixed selection without document or Undo change");
         budget("alternate constraint execution", 8, 0, 4, 20);
         start(7);
         visibleAction("design.sketch_tool_circle");
@@ -1017,7 +1017,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     click({-30, -20});
     click({-10, -15}, Qt::ShiftModifier);
     auto onCurve = shell.ribbon->button("design.sketch_constraint_on_curve");
-    check(onCurve && !onCurve->isEnabled(), "OnCurve rejects selection of two points");
+    check(onCurve && onCurve->isEnabled() && onCurve->toolTip().contains("point and a curve"), "OnCurve stays available with guidance for two-point selection");
     click({-25, 5});
     click({-20, -17.5}, Qt::ShiftModifier);
     const auto onCurveSelection = shell.sketchController->view().selection;

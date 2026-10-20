@@ -250,7 +250,7 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
         check(control && control->isVisible() && !control->icon().isNull() && control->defaultAction()->isCheckable(), "SKETCH ribbon shows tool " + name);
     }
     auto curvature = shell.ribbon->button("design.sketch_constraint_curvature");
-    check(curvature && curvature->isVisible() && !curvature->isEnabled() && curvature->toolTip().contains("spline"), "curvature constraint visible and disabled with guidance");
+    check(curvature && curvature->isVisible() && curvature->isEnabled() && curvature->toolTip().contains("spline"), "curvature constraint available before selecting geometry with guidance");
     capture("ribbon-sketch");
 
     // Context menu lists the new tools.

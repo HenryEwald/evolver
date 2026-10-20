@@ -80,16 +80,22 @@ Sketching works on real mouse and key input: tools (L, R, C, A, D, Select), snap
 within 10 px, horizontal/vertical inference within 3 degrees, on-canvas dimension
 boxes, constraints chosen from the selection, the Sketch Palette and a context menu.
 A selected sketch tool is highlighted in its ribbon button and menu. For
-Perpendicular, choose Select, click one line's middle, Shift-click the other's,
-then choose Sketch perpendicular in CONSTRAINTS. Invalid selections disable the
-button and show a useful tooltip; Action Search applies the same selection
-check. One Design Undo restores the complete edit.
+Perpendicular, choose Sketch perpendicular in CONSTRAINTS, then click each
+line's middle. Picks accumulate without Shift and apply when the references
+are complete. Constraints stay clickable and explain the required geometry
+in their tooltips. Selecting geometry first and then choosing a constraint also
+works. Escape cancels pending picks. One Design Undo restores the complete edit.
 For a diameter, choose Dimension in the visible DIMENSION menu (or D), click
 the circle's circumference, click the label position, type an expression and
 press Enter. Placement focuses the canvas value box automatically. Click an
 existing driving value with Dimension active to edit it; invalid expressions
 retain focus, and Escape cancels without editing. A line dimension uses the
 same pick/place/type sequence; two-point dimensions need both points first.
+Picked points show square markers and picked curves stay highlighted. A live
+dimension with extension lines and arrows follows the pointer; move above or
+beside two points to preview horizontal or vertical distance. Click to place,
+or drag from the line or second point and release to place, then type the value.
+Preview and Escape create no document edit.
 Make driven validates the current value, including text not yet submitted
 with Enter, and creates a reference dimension with one Design Undo.
 A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
@@ -1467,6 +1473,7 @@ freedoms and highlights free points; red means conflicting. Constraint IDs and
 status appear in Properties. Select a constraint in the list to delete it.
 
 Finish sketch, select a closed profile, then Create > Extrude or Revolve.
+Accepting a feature keeps the preview camera, including the first feature.
 Extrude has a distance expression and a symmetric option. Revolve has an axis
 line and an angle in (0,360], with planar end caps for partial angles. Click its
 Axis selection box and pick a source-sketch line in the viewport; the line is

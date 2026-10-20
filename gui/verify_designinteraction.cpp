@@ -159,7 +159,9 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     answer(false);
     check(shell.design.serialize() == empty && view.commandHandles.isEmpty(), "Cancel restores geometry and removes handles");
     action("design.create_0", "DESIGN");
+    const auto primitiveCamera = view.camera;
     answer(true);
+    check(!view.camera.differsFrom(primitiveCamera,0) && !view.navigation.animating(), "accepting the first feature preserves the preview camera exactly");
     frame();
     const Id box = shell.design.features.isEmpty() ? Id() : shell.design.features[0].id;
     check(!box.isEmpty(), "box created by production command");
@@ -195,6 +197,29 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     click(&view, view.sketchPixel({0.2, 0.2}).toPoint(), Qt::ShiftModifier);
     click(&view, view.sketchPixel({0.8, 0.8}).toPoint(), Qt::ShiftModifier);
     check(shell.sketchController->sketch().entities.size() == 4, "real input draws a rectangle on the box face");
+    const auto beforeDimension = shell.design.serialize();
+    const int dimensionUndo = shell.designUndo.count();
+    action("design.sketch_tool_dimension", "SKETCH");
+    click(&view, view.sketchPixel({0.2,0.2}).toPoint());
+    check(shell.sketchController->view().dimensionPoints.size() == 1, "first dimension point retains its marker");
+    const auto secondPoint = view.mapTo(&shell,view.sketchPixel({0.8,0.8}).toPoint());
+    const auto labelPoint = view.mapTo(&shell,view.sketchPixel({0.5,1.15}).toPoint());
+    QTest::mousePress(shell.windowHandle(),Qt::LeftButton,Qt::NoModifier,secondPoint);
+    QTest::mouseMove(shell.windowHandle(),labelPoint);
+    QTest::qWait(60);
+    const auto dimensionPreview = shell.sketchController->view().dimensionPreview;
+    check(dimensionPreview && dimensionPreview->kind == ConstraintKind::HorizontalDistance &&
+          shell.sketchController->view().dimensionPoints.size() == 2, "dragging the second point previews horizontal measurement and both reference markers");
+    capture("sketch-dimension-drag-preview");
+    QTest::mouseRelease(shell.windowHandle(),Qt::LeftButton,Qt::NoModifier,labelPoint);
+    QTest::qWait(60);
+    auto dimensionInput = shell.findChild<QLineEdit *>("sketchInput_0");
+    check(dimensionInput && dimensionInput->isVisible() && dimensionInput->hasFocus(), "dimension drag release places and focuses expression input");
+    if (dimensionInput)
+        QTest::keyClick(dimensionInput,Qt::Key_Escape);
+    check(shell.design.serialize() == beforeDimension && shell.designUndo.count() == dimensionUndo &&
+          !shell.sketchController->view().dimensionPreview && shell.sketchController->view().dimensionPoints.isEmpty(),
+          "canceling dimension preview clears markers without changing document or Undo");
     action("design.sketch_tool_line", "SKETCH");
     action("design.sketch_construction", "SKETCH");
     click(&view, view.sketchPixel({0, 0}).toPoint(), Qt::ShiftModifier);
@@ -271,7 +296,9 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     check(distance > 1.1 && distance < 1.4, "extrusion arrow changes distance with model scale");
     check(shell.design.serialize() == beforeExtrude && shell.designUndo.count() == extrudeUndo, "extrusion drag leaves Design and Undo unchanged until OK");
     capture("extrude-arrow");
+    const auto extrudeCamera = view.camera;
     answer(true);
+    check(!view.camera.differsFrom(extrudeCamera,0) && !view.navigation.animating(), "accepting Extrude preserves the preview camera exactly");
     check(shell.design.features.size() == 2 && shell.designUndo.count() == extrudeUndo + 1, "extrusion OK commits one Undo entry");
     const auto withExtrude = shell.design.serialize();
     shell.designUndo.undo();

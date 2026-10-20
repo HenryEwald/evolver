@@ -386,9 +386,7 @@ bool Shell::runSketchAction(const QString &id)
         bool found = false;
         for (const auto &action : sketchConstraintActions)
             if (id == "design.sketch_constraint_" + QString(action.name)) {
-                if (!sketchConstraintApplicable(sketchController->sketch(), action, sketchController->view().selection, nullptr))
-                    return false;
-                sketchController->applyConstraint(action.kind);
+                sketchController->chooseConstraint(action.pointAndCurve ? Fluid::ConstraintKind::PointOnEntity : action.kind);
                 found = true;
             }
         if (!found)
@@ -529,7 +527,7 @@ void Shell::buildDesignWorkspace()
             QString why;
             const bool enabled = sketchConstraintApplicable(sketch, action, selection, &why);
             const auto spec = Actions::find(id);
-            ribbon->setActionEnabled(id, enabled, enabled && spec ? spec->title : why);
+            ribbon->setActionEnabled(id, true, enabled && spec ? spec->title : "Choose constraint, then pick geometry: " + why);
         }
         if (sketchPalette)
             sketchPalette->refresh();

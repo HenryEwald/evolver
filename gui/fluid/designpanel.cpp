@@ -1134,9 +1134,7 @@ void Shell::showCommandDialog(Fluid::CommandKind kind,const Fluid::CommandContex
         if(accepted&&!created.isEmpty()&&design.feature(created))
             designSelection=created;
         renderDesign();
-        // The first feature frames the view, as the immediate Create did.
-        if(accepted&&design.features.size()==1)
-            viewport->fit();
+        // Keep the preview camera when accepting a feature, including the first sweep.
     };
     commandDialog->refreshPreview();
 }

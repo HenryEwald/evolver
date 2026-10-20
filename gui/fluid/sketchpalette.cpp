@@ -332,7 +332,7 @@ void SketchPalette::refresh()
         inputs.first()->selectAll();
     }
     hint->setText(shell->sketchController->tool() == Fluid::SketchTool::Select
-                      ? "Select geometry, Shift-click to add, then choose a constraint; Perpendicular needs two lines"
+                      ? "Choose a constraint, then pick its geometry; or select geometry first (Shift adds)"
                       : view.hint);
     hint->show();
     hint->raise();

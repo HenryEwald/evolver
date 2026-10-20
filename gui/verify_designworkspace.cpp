@@ -122,6 +122,9 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     if(shell.design.features.size()<2)return 1;
     const auto box=shell.design.features[1].id;
     edit("designProperty_dim_width","1");edit("designProperty_dim_depth","1");edit("designProperty_dim_height","1");edit("designProperty_origin_z","0.5");
+    // D-213: accepting a feature preserves the camera. Frame this picking fixture explicitly.
+    v.fit();
+    wait([&]{return !v.navigation.animating();});
     // Hide the plate to expose the moving bottom face, then show it to pick its top.
     auto visibility=[&](bool on){auto tree=shell.findChild<QTreeWidget *>("designTree");auto parent=tree->topLevelItem(3);for(int i=0;i<parent->childCount();++i){auto item=parent->child(i);if(item->data(0,Qt::UserRole).toString()==plate){item->setCheckState(0,on?Qt::Checked:Qt::Unchecked);break;}}QTest::qWait(20);};
     visibility(false);

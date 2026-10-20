@@ -36,6 +36,7 @@ struct SketchDimensionView {
     QPointF label;
     QString text;
     bool driven = false;
+    ConstraintKind kind = ConstraintKind::Distance;
 };
 // True when the sketch painter draws this constraint as a dimension label
 // (not as an alignment glyph). A non-driven axis distance that evaluates to
@@ -59,6 +60,9 @@ struct SketchView {
     QVector<SketchInput> inputs;
     QVector<SketchGlyph> glyphs;
     QVector<SketchDimensionView> dimensions;
+    std::optional<SketchDimensionView> dimensionPreview;
+    QVector<int> dimensionPoints;
+    QVector<int> dimensionEntities;
     SketchSelection selection;
     int hoverPoint = -1;
     int hoverEntity = -1;
@@ -92,6 +96,7 @@ public:
     bool key(int qtKey, Qt::KeyboardModifiers);
     bool setInput(int index, const QString &text);
     bool applyConstraint(ConstraintKind);   // sketchselect.cpp
+    void chooseConstraint(ConstraintKind);
     bool toggleConstruction();              // sketchselect.cpp
     bool makeDriven();                      // sketchdimension.cpp
     bool makeDriven(const QString &text);    // validate the current canvas input first
@@ -109,6 +114,7 @@ private:
     SketchView shown;
     SolveResult lastSolve;
     SketchTool active = SketchTool::Select;
+    std::optional<ConstraintKind> pendingConstraint;
     double ppu = 1;
     SnapSettings snaps;
     bool construction = false;

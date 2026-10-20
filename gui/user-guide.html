@@ -601,7 +601,11 @@ one. For a circle, choose Dimension from the DIMENSION group menu (or press D),
 click the circumference, click the value's position, type an expression such as
 <code>2*r_tank</code>, and press Enter. Placement focuses the value automatically.
 For a line, pick its middle and place the value; for a point distance, pick both
-points before placing it. Radius and diameter must be positive.
+points before placing it. Picked points show square markers and picked curves
+stay highlighted. Move the pointer to preview extension lines, arrows and the
+measured value. Move above or beside two points for horizontal or vertical
+distance. Click to place, or drag from the line or second point and release to
+place, then type the value. Escape discards the preview. Radius and diameter must be positive.
 With Dimension active, click an existing driving value to edit its expression.
 Invalid values keep the box focused and explain the error; Escape cancels the
 dimension without changing the design. Driven (measured) dimensions show the
@@ -609,13 +613,13 @@ current value without constraining; an over-constraining new dimension offers
 <b>Make driven</b>. That button checks the current box text, including changes
 not yet submitted with Enter. Invalid input keeps focus without editing;
 valid input creates a reference dimension with one Design Undo.</p>
-<p><b>Constraints by selection.</b> Select entities, then choose a constraint in the
-SKETCH tab or the sketch context menu; only constraints valid for the selection are
-enabled (for example On Curve needs one point and one curve). To make two lines
-perpendicular, choose Select, click the middle of one line, Shift-click the middle
-of the other, then open CONSTRAINTS and choose Sketch perpendicular. A disabled
-constraint's tooltip explains the selection it needs. Action Search uses the
-same selection check. The completed constraint is
+<p><b>Sketch constraints.</b> Choose a constraint in the SKETCH tab or sketch
+context menu, then pick its geometry. For perpendicular, choose Sketch perpendicular
+in CONSTRAINTS and click the middle of each line; Shift is unnecessary.
+Controls stay clickable and their tooltips explain the required references
+(for example On Curve needs one point and one curve). The constraint applies
+when its references are complete. Escape cancels pending picks. Selecting
+geometry first and then choosing a constraint also works. The completed constraint is
 one Design Undo; Undo restores the geometry and constraint together. Drag a free
 point to
 move it; the sketch re-solves live, and a slow solve is deferred to release. White is
@@ -625,6 +629,8 @@ removes the selection and constraints that refer to it; Escape cancels a gesture
 returns to Select, then clears the selection; Enter commits; Ctrl+Z and Ctrl+Y
 undo and redo as one Design edit per gesture.</p>
 <h2 id="fluid-sketch">Sketches, extrude and revolve</h2>
+<p>Accepting Extrude, Revolve or another feature keeps the preview camera,
+including when creating the first feature.</p>
 <p>In Design &gt; Sketch choose XY, XZ or YZ with an offset expression, or pick
 a planar feature face, then New sketch. The local camera turns to the sketch
 plane. Line, Arc (centre, start, counterclockwise end), Circle, Rectangle and

@@ -197,8 +197,9 @@ QVector<SketchConstraint> constraintsForSelection(const Sketch &s, ConstraintKin
             return result;
         }
         return refuse("Select lines, or two points");
+    case ConstraintKind::PointOnEntity:
     case ConstraintKind::Coincident:
-        if (points.size() == 2 && count == 2) {
+        if (kind == ConstraintKind::Coincident && points.size() == 2 && count == 2) {
             add(kind, {points[0], points[1]});
             return result;
         }
@@ -206,7 +207,7 @@ QVector<SketchConstraint> constraintsForSelection(const Sketch &s, ConstraintKin
             add(ConstraintKind::PointOnEntity, {points[0], lines.isEmpty() ? curves[0] : lines[0]});
             return result;
         }
-        return refuse("Select two points, or a point and a curve");
+        return refuse(kind == ConstraintKind::PointOnEntity ? "Select a point and a curve" : "Select two points, or a point and a curve");
     case ConstraintKind::Parallel:
     case ConstraintKind::Perpendicular:
     case ConstraintKind::Collinear:

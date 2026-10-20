@@ -84,11 +84,14 @@ Snap SketchController::snapAt(QPointF at, std::optional<QPointF> from) const
 
 bool SketchController::busy() const
 {
-    return !clicks.isEmpty() || !locked.isEmpty() || !rejectedInputs.isEmpty() || !dimensionPoints.isEmpty() || !dimensionEntities.isEmpty() || dimensionLabel.has_value() || dragPoint >= 0;
+    return pendingConstraint.has_value() || !clicks.isEmpty() || !locked.isEmpty() || !rejectedInputs.isEmpty() || !dimensionPoints.isEmpty() || !dimensionEntities.isEmpty() || dimensionLabel.has_value() || dragPoint >= 0;
 }
 
 void SketchController::endGesture()
 {
+    if (pendingConstraint)
+        shown.message.clear();
+    pendingConstraint.reset();
     clicks.clear();
     editEntity = -1;
     editPoint = -1;
@@ -186,6 +189,8 @@ void SketchController::press(QPointF p, Qt::KeyboardModifiers m)
     pressAt = p;
     if (active == SketchTool::Select)
         selectPress(p);
+    else if (active == SketchTool::Dimension)
+        dimensionClick(p);
 }
 
 void SketchController::release(QPointF p, Qt::KeyboardModifiers m)
@@ -194,6 +199,24 @@ void SketchController::release(QPointF p, Qt::KeyboardModifiers m)
     cursor = p;
     if (active == SketchTool::Select) {
         selectRelease(p);
+        if (pendingConstraint && !shown.window) {
+            const auto kind = *pendingConstraint;
+            QString why;
+            const auto made = constraintsForSelection(current, kind, shown.selection, nextConstraintId(current), &why);
+            if (!made.isEmpty() && applyConstraint(kind)) {
+                pendingConstraint.reset();
+                shown.selection = {};
+            } else if (made.isEmpty()) {
+                shown.message = why;
+            }
+        }
+        pressAt.reset();
+        rebuildView();
+        return;
+    }
+    if (active == SketchTool::Dimension) {
+        if (pressAt && !dimensionLabel && QLineF(*pressAt,p).length() > 3 / ppu && dimensionConstraint("0"))
+            dimensionLabel = p;
         pressAt.reset();
         rebuildView();
         return;
@@ -205,8 +228,6 @@ void SketchController::release(QPointF p, Qt::KeyboardModifiers m)
     hoverSnap = snapAt(p, from);
     if (active == SketchTool::Line)
         lineClick(hoverSnap);
-    else if (active == SketchTool::Dimension)
-        dimensionClick(p);
     else if (active >= SketchTool::Trim)
         editClick(p);
     else

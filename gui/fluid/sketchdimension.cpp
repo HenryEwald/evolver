@@ -83,7 +83,7 @@ std::optional<SketchConstraint> SketchController::dimensionConstraint(const QStr
         const int j = dimensionPoints[1];
         const QPointF p = pointPosition(current, i);
         const QPointF q = pointPosition(current, j);
-        const QPointF l = dimensionLabel.value_or((p + q) / 2);
+        const QPointF l = dimensionLabel.value_or(cursor);
         const bool outsideY = l.y() > std::max(p.y(), q.y()) || l.y() < std::min(p.y(), q.y());
         const bool outsideX = l.x() > std::max(p.x(), q.x()) || l.x() < std::min(p.x(), q.x());
         if (outsideY && !outsideX) {

@@ -4495,6 +4495,24 @@ Decision:
 No engine, bridge, protocol, generator or numerical change. Plan:
 planning/gui/2026-10-18-visual-audit-fix-plan.md.
 
+## D-213 - Constraint-first picking and dimension placement; retain feature camera (2026-10-19)
+
+The user reported unclickable sketch constraints, a camera jump on completing
+Extrude, and insufficient dimension feedback. RD-7's selection-only enabling
+made constraint-first workflows impossible. Constraint actions now stay enabled
+while sketching: valid preselection applies immediately; otherwise choosing a
+constraint starts additive geometry picks without Shift. Complete references
+use the existing solver and one Design Undo; Escape cancels pending picks.
+On Curve specifically requires a point and a curve.
+
+Dimension references have persistent point markers or curve highlighting, with
+a cursor-following dimension preview, extension lines and arrows. Two-point
+horizontal/vertical measurement follows the label placement. Click or drag to
+place the expression input; Enter still commits and Escape discards the preview.
+Preview geometry never enters the document. Feature acceptance no longer fits
+the first feature: the camera stays where the user left the preview for all
+command dialogs. Explicit Fit remains available. No engine or protocol change.
+
 ## D-212 - `-p1` runs the serial engine; threading raised to 64 and its races fixed (2026-10-18)
 
 Context: the engine capped worker threads at `MAXPROCS` 4, and `-p1` still

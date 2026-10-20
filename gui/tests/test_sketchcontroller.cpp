@@ -56,6 +56,47 @@ UNIT_SUITE(sketchController)
 {
     {
         Harness h;
+        Sketch s = Harness::origin();
+        s.points += {{1,10,10},{2,30,20},{3,40,10},{4,50,30}};
+        s.entities = {{0,EntityKind::Line,1,2},{1,EntityKind::Line,3,4}};
+        h.controller.reset(s);
+        h.controller.chooseConstraint(ConstraintKind::Perpendicular);
+        h.click({20,15});
+        u.check(h.keys.isEmpty(), "constraint-first waits for all references");
+        h.click({45,20});
+        u.check(h.keys.size() == 1 && h.latest.constraints.last().kind == ConstraintKind::Perpendicular,
+                "constraint-first picks accumulate and commit once without Shift");
+        h.controller.reset(s);
+        h.controller.chooseConstraint(ConstraintKind::Perpendicular);
+        h.controller.key(Qt::Key_Escape,Qt::NoModifier);
+        h.click({20,15});
+        h.click({45,20});
+        u.check(h.keys.size() == 1, "Escape cancels pending constraint without editing");
+    }
+    {
+        Harness h;
+        Sketch s = Harness::origin();
+        s.points += {{1,10,10},{2,30,20}};
+        h.controller.reset(s);
+        h.controller.setTool(SketchTool::Dimension);
+        h.click({10,10});
+        u.check(h.controller.view().dimensionPoints == QVector<int>{1} && !h.controller.view().dimensionPreview,
+                "dimension remembers the first point for its selection marker");
+        h.controller.press({30,20},Qt::NoModifier);
+        h.controller.move({20,35},Qt::NoModifier);
+        const auto preview = h.controller.view().dimensionPreview;
+        u.check(preview && preview->kind == ConstraintKind::HorizontalDistance && preview->label == QPointF(20,35),
+                "drag from the second point previews horizontal dimension at cursor");
+        u.check(h.keys.isEmpty(), "dimension preview never commits geometry");
+        h.controller.release({20,35},Qt::NoModifier);
+        u.check(h.controller.view().inputs.size() == 1 && h.controller.view().inputs[0].anchor == QPointF(20,35),
+                "drag release places the dimension input");
+        h.controller.key(Qt::Key_Escape,Qt::NoModifier);
+        u.check(h.keys.isEmpty() && h.controller.view().dimensionPoints.isEmpty() && !h.controller.view().dimensionPreview,
+                "Escape clears dimension preview and point markers without editing");
+    }
+    {
+        Harness h;
         auto conflicting = Harness::origin();
         conflicting.constraints.append({1, ConstraintKind::Fixed, {0}, "1,0"});
         h.controller.reset(conflicting);

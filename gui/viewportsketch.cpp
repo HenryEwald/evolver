@@ -227,7 +227,7 @@ void Viewport::paintSketch(QPainter &painter)
            conflictingPoints.contains(entity.b) || conflictingPoints.contains(entity.centre))
             color=conflict;
         double width=view.hoverEntity==entity.id?3:2;
-        if(view.selection.entities.contains(entity.id)) {
+        if(view.selection.entities.contains(entity.id) || view.dimensionEntities.contains(entity.id)) {
             color=tokens.accent;
             width=2.5;
         }
@@ -315,22 +315,44 @@ void Viewport::paintSketch(QPainter &painter)
         painter.drawPolyline(sampled(segment));
     }
 
-    for(const auto &dimension:view.dimensions) {
-        if (!sketchShowDimensions)
-            break;
+    // Picked references stay visible while the dimension follows the cursor.
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(tokens.accent,2));
+    for (int id : view.dimensionPoints) {
+        const auto pixel = sketchPixel(pointPosition(sketch,id));
+        painter.drawRect(QRectF(pixel-QPointF(6,6),QSizeF(12,12)));
+        painter.drawEllipse(pixel,3,3);
+    }
+    auto dimensions = sketchShowDimensions ? view.dimensions : QVector<SketchDimensionView>{};
+    if (view.dimensionPreview)
+        dimensions.append(*view.dimensionPreview);
+    for(const auto &dimension:dimensions) {
         painter.save();
         if(dimension.driven)
             painter.setOpacity(150.0/255);
+        const bool preview = dimension.constraintId < 0;
+        const QColor ink = preview ? tokens.accent : constrained;
         const auto from=sketchPixel(dimension.from);
         const auto to=sketchPixel(dimension.to);
         const auto label=sketchPixel(dimension.label);
-        const double length=QLineF(from,to).length();
-        const QPointF direction=length>1e-6?(to-from)/length:QPointF(1,0);
+        QPointF firstPoint=dimension.from;
+        QPointF lastPoint=dimension.to;
+        if (dimension.kind == ConstraintKind::HorizontalDistance) {
+            firstPoint.setY(dimension.label.y());
+            lastPoint.setY(dimension.label.y());
+        } else if (dimension.kind == ConstraintKind::VerticalDistance) {
+            firstPoint.setX(dimension.label.x());
+            lastPoint.setX(dimension.label.x());
+        }
+        const auto axisFrom=sketchPixel(firstPoint);
+        const auto axisTo=sketchPixel(lastPoint);
+        const double length=QLineF(axisFrom,axisTo).length();
+        const QPointF direction=length>1e-6?(axisTo-axisFrom)/length:QPointF(1,0);
         const QPointF normal(-direction.y(),direction.x());
-        const double offset=QPointF::dotProduct(label-from,normal);
-        const auto first=from+normal*offset;
-        const auto last=to+normal*offset;
-        painter.setPen(QPen(constrained,1));
+        const double offset=QPointF::dotProduct(label-axisFrom,normal);
+        const auto first=axisFrom+normal*offset;
+        const auto last=axisTo+normal*offset;
+        painter.setPen(QPen(ink,1,preview?Qt::DashLine:Qt::SolidLine));
         painter.setBrush(Qt::NoBrush);
         painter.drawLine(from,first);
         painter.drawLine(to,last);
@@ -346,7 +368,7 @@ void Viewport::paintSketch(QPainter &painter)
         painter.setBrush(tokens.panel);
         painter.setPen(QPen(tokens.border,1));
         painter.drawRoundedRect(box,3,3);
-        painter.setPen(constrained);
+        painter.setPen(ink);
         painter.drawText(box,Qt::AlignCenter,dimension.text);
         painter.restore();
     }

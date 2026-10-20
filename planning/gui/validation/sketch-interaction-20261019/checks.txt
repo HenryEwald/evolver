@@ -1,0 +1,64 @@
+Sketch interaction fixes, 2026-10-19 (D-213)
+
+Changes
+- Constraint actions remain clickable during sketching. Choose a constraint,
+  then pick its geometry without Shift; valid preselection also works.
+- Picked dimension points retain markers; curves remain highlighted. A live
+  dimension follows the cursor with extension lines and arrows. Click or drag
+  to place the expression input; Escape discards the preview without an edit.
+- Command acceptance preserves the camera, including the first feature.
+  The Design workspace picking fixture now explicitly fits its own geometry.
+- No engine, bridge, protocol, generator or numerical change.
+
+Build and logic
+PASS cmake --build build-native --parallel 2 (CLI and engine, TDM-GCC 10.3)
+PASS cmake --build build-21-gui --parallel 2 (Qt 6.8.3, GCC 13.1)
+PASS ctest --test-dir build-21-gui -R gui-unit --output-on-failure
+     147 suites, 6301 checks, zero failures; final run 68.53 seconds.
+PASS scripts/smoke.cmake with EVOLVER_EXECUTABLE=build-native/bin/evolver.exe
+     Cube smoke energy 6 -> 4.90465376266204, EVOLVER_SMOKE_OK.
+
+Real-window regressions (native Windows, hardware OpenGL, off desktop)
+PASS design-interaction 120/120: first-feature and Extrude camera matrices
+     unchanged exactly; second-point dimension drag, both point markers,
+     horizontal preview, focused expression input and cancellation without Undo.
+     Inspected sketch-dimension-drag-preview-composited.png.
+PASS sketch-tools 179/179, including child scale checks.
+PASS design-commands 305/305, including child scale checks.
+PASS design-workspace 127/127 on final fixture with explicit Fit.
+FAIL sketch 460/461: real drag moves free point 20 pixels.
+     This is the existing VF6 failure (validation/VF6.txt), still open.
+     Constraint-first pointer picks, mixed-selection guidance, Action Search,
+     driving dimensions, On Curve and their Undo/input budgets pass.
+     Extruded drop engine energy 3.8383890541894137 equals the independent
+     engine and fresh CLI exactly (comparison tolerance 1e-12 relative).
+
+First attempts retained
+- First batch: design-interaction 120/120, sketch-tools 179/179,
+  design-commands 305/305. Sketch 459/461 included the obsolete assertion
+  that a mixed selection disables the constraint action; corrected and rerun.
+- First design-workspace 116/127: picking relied on automatic first-feature
+  Fit. Added explicit fixture framing, without changing production behavior,
+  thresholds or geometry assertions; final 127/127.
+- Initial package invocation with outer PowerShell redirection treated Qt's
+  optional dxcompiler/dxil warning as a terminating NativeCommandError.
+  A fresh PowerShell process completed packaging; no build-system change.
+
+Local package
+PASS packaging/windows/stage.ps1 with build-21-gui and build-native
+PASS all 188 MANIFEST.sha256 files match (zero mismatches).
+PASS staged GUI --verify-package: 22/22 from an isolated writable directory,
+     empty EVOLVERPATH, Windows-only PATH, real OpenGL; sample loading, help,
+     Unicode snapshot save/reload and clean engine exit.
+Installer: build-package-sketch-interaction-20261019/SurfaceEvolver-2.30c-win64-setup.exe
+Installer SHA256: 6f86da2b52d0ac14664473e478c7702fb55d7b16dec7307d650ecdc0100ccaa3
+GUI SHA256: 4c7de4b1fdd877085c49caa17252ac3f5702aa7419e59bebea4c67f2e871db75
+Engine SHA256: 36d06d8a0e78a41aa251145724c3df22ecd1be3904f45fffc3f9183fb5e1a0d2
+CLI SHA256: a38850c61479361994a868cf215bd1eaa367642610e61c61e7c1379101ace303
+Install/uninstall selftest.ps1 not run: it would replace the installed copy's
+registration. Staged package validation does not claim an installation gate.
+
+PASS git diff --check
+Raw evidence (untracked): build-21-gui/sketch-interaction-20261019/,
+build-21-gui/sketch-interaction-20261019-final/,
+build-21-gui/sketch-package-selftest/isolated/ and build-21-gui/sketch-*.txt.

@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+Sketch interaction fixes implemented (2026-10-19, D-213): constraints can be
+chosen before geometry; dimension picks show persistent markers and a moving
+dimension preview with click/drag placement; accepting a feature preserves
+the preview camera, including the first Extrude. Native builds, 6301 unit
+checks, CLI smoke, Design interaction 120/120, sketch tools 179/179, Design
+commands 305/305 and workspace 127/127 pass. Sketch remains 460/461 with the
+previously recorded VF6 free-point drag failure; the requested dimension drag
+passes. A local installer and 188-file manifest are rebuilt; staged package
+verification passes 22/22. Install/uninstall was not run. Evidence:
+[checks](validation/sketch-interaction-20261019/checks.txt).
+
 Visual audit fixes implemented (2026-10-19, D-211): the
 [plan](2026-10-18-visual-audit-fix-plan.md) and
 [prompts](visual-audit-fix-prompts.md) fix VA-01..VA-21 from the
