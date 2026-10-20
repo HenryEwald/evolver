@@ -1,5 +1,7 @@
 #include "unit.h"
 #include "mcp/designops.h"
+#include "fluid/geometry.h"
+#include "fluid/evaluator.h"
 #include <QJsonDocument>
 
 UNIT_SUITE(mcpDesignOps)
@@ -95,4 +97,91 @@ UNIT_SUITE(mcpDesignOps)
     u.check(applyDesignOps(ambient,{QJsonObject{{"op","add_fluid"},{"name","Vacuum"},{"density","0"},{"ambient",true}}}).ok
             && ambient.ambient() && ambient.ambient()->name == "Vacuum","ambient can be added when absent");
     u.check(d.userText == "// retained user text\n","successful edits retain user-owned text");
+}
+
+UNIT_SUITE(mcpDesignOps2)
+{
+    using namespace Fluid; using namespace Mcp;
+    auto d = FluidDesign::empty(); d.userText = "// retained\n";
+    const QJsonObject origin{{"x","L/2"},{"y","0"},{"z","1"}};
+    const auto run = [&](QJsonObject op) { auto r = applyDesignOps(d,{op}); u.check(r.ok,r.error); return r; };
+    run({{"op","add_feature"},{"kind","DomedTank"},{"name","Tank"},{"role","Wall"},
+         {"dims",QJsonObject{{"radius","10"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","1"}}}});
+    run({{"op","add_feature"},{"kind","Sphere"},{"name","Bubble"},{"role","Gas"},{"fluid","Air"},
+         {"dims",QJsonObject{{"radius","2"}}},{"rotation",QJsonObject{{"axis",QJsonObject{{"x","0"},{"y","1"},{"z","0"}}},{"degrees","alpha"}}}});
+    const auto tankId = d.features[0].id, gasId = d.features[1].id;
+    u.check(d.features[0].kind == FeatureKind::DomedTank && d.features[0].role == Role::Wall && d.features[1].role == Role::Gas
+            && d.features[1].fluid == d.fluids[0].id && d.features[1].rotationDegrees == "alpha","feature enums and fluid names resolve with expression rotation");
+    const auto beforeSeed = d;
+    run({{"op","move_seed"},{"name","Bubble"},{"origin",origin}});
+    auto expected = beforeSeed; expected.features[1].origin = {"L/2","0","1"};
+    u.check(d.sameDocument(expected),"move_seed changes only Gas origin, including expressions");
+    run({{"op","update_feature"},{"name","Tank"},{"dims",QJsonObject{{"radius","R"}}}});
+    u.check(d.features[0].id == tankId && d.features[0].dims["radius"] == "R" && d.features[0].dims["length"] == "0",
+            "partial dimension update retains identity and other keys");
+    run({{"op","update_feature"},{"name","Tank"},{"dims",QJsonObject{{"radius","10"}}}});
+    run({{"op","suppress_feature"},{"name","Bubble"},{"suppressed",true}});
+    u.check(d.features[1].suppressed,"explicit suppression applied");
+    run({{"op","suppress_feature"},{"name","Bubble"},{"suppressed",false}});
+    run({{"op","set_role"},{"name","Bubble"},{"role","Liquid"},{"fluid","Water"}});
+    u.check(d.features[1].id == gasId && d.features[1].role == Role::Liquid && d.features[1].fluid == d.fluids[1].id,"role changes preserve identity and resolve material");
+    run({{"op","set_fill"},{"tank","Tank"},{"fluid","Water"},{"fill",0.25}});
+    QString why; auto gui = tankFill(d,tankId,d.fluids[1].id,"0.25",true,&why);
+    u.check(gui.has_value(),"shared GUI fill succeeds");
+    if (gui) { auto compare = d; gui->id = d.features.last().id; compare.features.last() = *gui;
+        u.check(compare.sameDocument(d),"liquid fill feature exactly matches GUI helper"); }
+    const auto fillId = d.features.last().id;
+    run({{"op","set_fill"},{"tank","Tank"},{"fluid","Water"},{"fill","1/2"}});
+    u.check(d.features.size() == 3 && d.features.last().id == fillId,"repeated set_fill updates deterministic fill name retaining ID");
+    // The GUI helper infers Gas when the chosen material is lighter than ambient.
+    auto gasDesign = d; gasDesign.features.removeLast();
+    gasDesign.fluids[0].ambient = false; gasDesign.fluids[1].ambient = true;
+    auto result = applyDesignOps(gasDesign,{QJsonObject{{"op","set_fill"},{"tank","Tank"},{"fluid","Air"},{"fill",0.75}}});
+    Evaluator eval(gasDesign); const auto volume = eval.value(gasDesign.features.last().dims.value("target_volume"),&why);
+    u.check(result.ok && gasDesign.features.last().role == Role::Gas && volume.has_value(),"liquid fraction complemented for gas material");
+    if (volume) u.near(*volume,(4.0/3)*std::acos(-1.0)*1000*0.25,1e-10,"gas occupies one quarter of spherical tank for 75 percent liquid");
+    const auto refuses = [&](FluidDesign base, const QString &tankName, const QString &fluidName, const QString &fraction) {
+        const auto before = base; QString message;
+        const Feature *tank = nullptr; const FluidSpec *material = nullptr;
+        for (const auto &f : base.features) if (f.name == tankName) tank = &f;
+        for (const auto &f : base.fluids) if (f.name == fluidName) material = &f;
+        const auto direct = tankFill(base,tank ? tank->id : Id{},material ? material->id : Id{},fraction,true,&message);
+        const auto r = applyDesignOps(base,{QJsonObject{{"op","set_fill"},{"tank",tankName},{"fluid",fluidName},{"fill",fraction}}});
+        u.check(!direct && !r.ok && r.error == message && base.sameDocument(before),"fill refusal exactly matches GUI helper: " + message);
+    };
+    refuses(d,"missing","Water","0.5"); refuses(d,"Tank","missing","0.5"); refuses(d,"Tank","Air","0.5");
+    refuses(d,"Tank","Water","0"); refuses(d,"Tank","Water","1"); refuses(d,"Tank","Water","-0.1");
+    auto suppressed = d; suppressed.features[0].suppressed = true; refuses(suppressed,"Tank","Water","0.5");
+    auto flat = d; flat.features[0].dims["low_aspect"] = "0"; flat.features[0].dims["high_aspect"] = "0";
+    refuses(flat,"Tank","Water","0.5");
+    const QVector<QJsonObject> bad{
+        {{"op","move_seed"},{"name","Tank"},{"origin",origin}}, {{"op","update_feature"},{"name","unknown"}},
+        {{"op","add_feature"},{"name","Tank"},{"kind","Sphere"},{"role","Gas"},{"dims",QJsonObject{}}},
+        {{"op","add_feature"},{"name","X"},{"kind","sphere"},{"role","Gas"},{"dims",QJsonObject{}}},
+        {{"op","add_feature"},{"name","X"},{"kind","Sphere"},{"role","Gas"},{"fluid","unknown"},{"dims",QJsonObject{}}},
+        {{"op","update_feature"},{"name","Bubble"},{"dims",QJsonObject{{"radius",2}}}},
+        {{"op","update_feature"},{"name","Bubble"},{"rotation",QJsonObject{{"degrees","90"}}}},
+        {{"op","set_role"},{"name","Bubble"},{"role","vapor"}}, {{"op","suppress_feature"},{"name","Tank"},{"suppressed",1}},
+        {{"op","suppress_feature"},{"name","Tank"}}, {{"op","delete_feature"},{"name","missing"}},
+        {{"op","set_fill"},{"tank","Tank"},{"fluid","Water"},{"fill",true}}
+    };
+    for (const auto &op : bad) {
+        const auto before = d;
+        result = applyDesignOps(d,{QJsonObject{{"op","suppress_feature"},{"name","Tank"},{"suppressed",true}},op});
+        u.check(!result.ok && result.failedIndex == 1 && result.changed.isEmpty() && d.sameDocument(before),"feature failure atomically rolls back batch");
+    }
+    Feature constraint; constraint.id = Authoring::newAuthorId(); constraint.name = "limit"; constraint.role = Role::Constraint;
+    constraint.dims["applies_to"] = gasId; d.features.append(constraint); d.sweep.body = gasId;
+    run({{"op","delete_feature"},{"name","Bubble"}});
+    u.check(!d.feature(gasId) && d.features.last().suppressed && d.sweep.body.isEmpty(),"deletion cleans references and prevents constraint widening");
+    d.angles.append({d.fluids[1].id,tankId,"90"});
+    run({{"op","delete_feature"},{"name","Tank"}});
+    u.check(!d.feature(tankId) && d.angles.isEmpty() && d.userText == "// retained\n","delete removes wall contacts and retains user text");
+    auto roleDesign = beforeSeed;
+    roleDesign.angles.append({roleDesign.fluids[1].id,tankId,"90"});
+    roleDesign.features.append(constraint); roleDesign.sweep.body = gasId;
+    result = applyDesignOps(roleDesign,{QJsonObject{{"op","set_role"},{"name","Tank"},{"role","Ghost"}},
+                                      QJsonObject{{"op","set_role"},{"name","Bubble"},{"role","Wall"}}});
+    u.check(result.ok && roleDesign.angles.isEmpty() && roleDesign.features.last().suppressed && roleDesign.sweep.body.isEmpty()
+            && roleDesign.features[1].fluid.isEmpty(),"role changes clean contact, target, sweep and material references");
 }

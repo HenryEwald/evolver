@@ -14,7 +14,14 @@ document serialization. Its 59 checks, full 156-suite / 6485-check unit run,
 native builds/smoke and real-window fluid-core gate pass. The route's stale
 ignored CLI artifact was replaced with the rebuilt native CLI; all four
 replays then match at 17 digits. SELF-REVIEW; independent review pending.
-Next: Task 15. Evidence: [Task 14](validation/mcp-task-14/checks.txt).
+Task 15 adds atomic feature/role/fill/seed operations using the existing
+GUI fill and deletion helpers. Its 45 checks, full 157-suite / 6530-check
+unit run, native/Qt builds, CLI smoke and serial Design command route at
+scales 1/1.5/2 pass. An initial scale-1.5 menu failure during concurrent
+widget tests is retained; the serial route passes unchanged. SELF-REVIEW;
+independent review pending. Next: Task 16. Evidence:
+[Task 14](validation/mcp-task-14/checks.txt),
+[Task 15](validation/mcp-task-15/checks.txt).
 Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
 
 MCP server and research coordination plan prepared (2026-10-20, proposed;

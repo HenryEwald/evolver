@@ -1,5 +1,9 @@
 #include "designops.h"
 #include "../fluid/units.h"
+#include "../fluid/geometry.h"
+#include "../fluid/evaluator.h"
+#include "../fluid/historymodel.h"
+#include "../fluid/constraintrole.h"
 #include <cmath>
 #include <limits>
 
@@ -40,11 +44,126 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         {"add_fluid", {"name","density","ambient","tension","source"}},
         {"set_tension", {"a","b","sigma"}}, {"set_contact_angle", {"fluid","wall","degrees"}},
         {"set_gravity", {"enabled","magnitude","direction","bond"}},
-        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance"}}
+        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance"}},
+        {"add_feature", {"kind","name","role","fluid","dims","origin","rotation"}},
+        {"update_feature", {"kind","name","role","fluid","dims","origin","rotation"}},
+        {"delete_feature", {"name"}}, {"suppress_feature", {"name","suppressed"}},
+        {"set_role", {"name","role","fluid"}}, {"set_fill", {"tank","fluid","fill"}}, {"move_seed", {"name","origin"}}
     };
     if (!fields.contains(op)) return fail("Unknown design op: " + op);
     for (auto it = o.begin(); it != o.end(); ++it)
         if (it.key() != "op" && !fields[op].contains(it.key())) return fail("Unknown field for " + op + ": " + it.key());
+    const auto vector = [&](const QJsonValue &value, Vec3Expr &out) {
+        if (!value.isObject()) return fail("Expected x, y, z expression object");
+        const auto v = value.toObject();
+        if (v.size() != 3) return fail("Vector requires exactly x, y, z");
+        for (const QString key : {"x","y","z"})
+            if (!v[key].isString() || v[key].toString().trimmed().isEmpty()) return fail("Expected vector expression: " + key);
+        out = {v["x"].toString(),v["y"].toString(),v["z"].toString()}; return true;
+    };
+    const auto featureIndex = [&](const QString &name) {
+        int index = -1;
+        for (qsizetype i = 0; i < d.features.size(); ++i) if (d.features[i].name == name) {
+            if (index >= 0) return -2;
+            index = static_cast<int>(i);
+        }
+        return index;
+    };
+    if (op == "set_fill") {
+        QString tankName, fluidName, fraction;
+        if (!text("tank",tankName,true) || !text("fluid",fluidName,true)) return false;
+        if (o["fill"].isDouble() && std::isfinite(o["fill"].toDouble())) fraction = QString::number(o["fill"].toDouble(),'g',17);
+        else if (!text("fill",fraction,true)) return false;
+        const int index = featureIndex(tankName);
+        if (index == -2) return fail("Ambiguous feature name: " + tankName);
+        Id material; int matches = 0;
+        for (const auto &f : d.fluids) if (f.name == fluidName) { material = f.id; ++matches; }
+        if (matches > 1) return fail("Ambiguous fluid name: " + fluidName);
+        const auto *tank = index >= 0 ? &d.features[index] : nullptr;
+        // The GUI helper consumes chosen-material fraction; MCP names liquid fraction.
+        if (tank && tank->kind == FeatureKind::DomedTank && d.fluid(material) && d.ambient()) {
+            Evaluator e(d); QString why;
+            const auto rho = e.value(d.fluid(material)->density,&why), ambient = e.value(d.ambient()->density,&why);
+            if (rho && ambient && *rho < *ambient) fraction = "1-(" + fraction + ")";
+        }
+        auto fill = tankFill(d,tank ? tank->id : Id{},material,fraction,true,&error);
+        if (!fill) return false;
+        const int previous = featureIndex(fill->name);
+        if (previous == -2) return fail("Ambiguous feature name: " + fill->name);
+        if (previous >= 0) {
+            auto &old = d.features[previous];
+            if ((old.role != Role::Liquid && old.role != Role::Gas) || old.fluid != material)
+                return fail("Fill feature name already in use: " + fill->name);
+            fill->id = old.id; old = *fill;
+        } else d.features.append(*fill);
+        return true;
+    }
+    if (op == "add_feature" || op == "update_feature" || op == "delete_feature" || op == "suppress_feature" || op == "set_role" || op == "move_seed") {
+        QString name; if (!text("name",name,true)) return false;
+        const int index = featureIndex(name);
+        if (index == -2) return fail("Ambiguous feature name: " + name);
+        if (op == "add_feature" ? index >= 0 : index < 0) return fail("Duplicate or unknown feature name: " + name);
+        if (op == "delete_feature") {
+            const Id id = d.features[index].id;
+            d = deleteFeature(d,id);
+            if (d.sweep.body == id) d.sweep.body.clear();
+            return true;
+        }
+        if (op == "suppress_feature") {
+            if (!o.contains("suppressed")) return fail("Missing suppressed");
+            return boolean("suppressed",d.features[index].suppressed);
+        }
+        if (op == "move_seed") {
+            auto &f = d.features[index];
+            if (f.role != Role::Gas) return fail("Choose a Gas feature to move its seed");
+            return vector(o["origin"],f.origin);
+        }
+        Feature f = index >= 0 ? d.features[index] : Feature{};
+        f.name = name;
+        if (index < 0) f.id = Authoring::newAuthorId();
+        const QStringList kinds{"Box","Cylinder","Sphere","SphericalCap","Plate","Rod","Ring","CylinderTank","BoxTank","Extrude","Revolve","DomedTank"};
+        const QStringList roles{"Liquid","Gas","Wall","PinnedEdge","Ghost","Film","BoundaryCurve","Constraint","Obstacle"};
+        QString kind, role;
+        if (!text("kind",kind,index < 0) || !text("role",role,index < 0 || op == "set_role")) return false;
+        if (!kind.isEmpty()) {
+            if (!kinds.contains(kind)) return fail("Unknown feature kind: " + kind);
+            f.kind = static_cast<FeatureKind>(kinds.indexOf(kind));
+        }
+        if (!role.isEmpty()) {
+            if (!roles.contains(role)) return fail("Unknown feature role: " + role);
+            f.role = static_cast<Role>(roles.indexOf(role));
+        }
+        if (o.contains("fluid") && !fluidId("fluid",f.fluid)) return false;
+        if (f.role == Role::Liquid || f.role == Role::Gas) {
+            if (!d.fluid(f.fluid)) return fail("Liquid and Gas features require a known fluid");
+        } else f.fluid.clear();
+        if (o.contains("dims") || index < 0) {
+            if (!o["dims"].isObject()) return fail("Expected dims expression object");
+            const auto dims = o["dims"].toObject();
+            for (auto it = dims.begin(); it != dims.end(); ++it) {
+                if (!it.value().isString() || it.value().toString().trimmed().isEmpty()) return fail("Expected dimension expression: " + it.key());
+                f.dims[it.key()] = it.value().toString();
+            }
+        }
+        if (o.contains("origin") && !vector(o["origin"],f.origin)) return false;
+        if (o.contains("rotation")) {
+            if (!o["rotation"].isObject()) return fail("Expected rotation {axis, degrees}");
+            const auto rotation = o["rotation"].toObject();
+            if (rotation.size() != 2 || !vector(rotation["axis"],f.rotationAxis) || !rotation["degrees"].isString()
+                || rotation["degrees"].toString().trimmed().isEmpty()) return fail("Expected rotation {axis, degrees} expressions");
+            f.rotationDegrees = rotation["degrees"].toString();
+        }
+        if (index < 0) d.features.append(f); else {
+            const bool wasTarget = appliesToTarget(d.features[index]);
+            d.features[index] = f;
+            if (f.role != Role::Wall) d.angles.removeIf([&](const ContactAngle &a) { return a.wall == f.id; });
+            if (wasTarget && !appliesToTarget(f)) {
+                stripAppliesTo(d,f.id);
+                if (d.sweep.body == f.id) d.sweep.body.clear();
+            }
+        }
+        return true;
+    }
     if (op == "set_units") {
         const auto unit = [&](const QString &key, QString &dest, Quantity q) {
             return text(key, dest) && (!o.contains(key) || unitsFor(q).contains(dest) || fail("Unknown unit: " + dest));
