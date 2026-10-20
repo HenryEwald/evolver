@@ -7,3 +7,5 @@ engine_cancel,core,Stop,gui/mcp/tools_core.cpp
 state_get,core,Inspector and Model tree,gui/mcp/tools_core.cpp
 elements_query,core,Inspector element pages,gui/mcp/tools_core.cpp
 history_get,core,History,gui/mcp/tools_core.cpp
+actions_list,advanced,Action search,gui/mcp/tools_actions.cpp
+action_run,advanced,ActionForm,gui/mcp/tools_actions.cpp

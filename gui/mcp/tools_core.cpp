@@ -149,7 +149,7 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
     s.outputSchema={{"type","object"},{"oneOf",QJsonArray{QJsonObject{{"required",QJsonArray{"elements"}},{"properties",QJsonObject{{"elements",prop("array",{})}}}},
         objectSchema({{"file",prop("string",{})},{"sidecar",prop("string",{})},{"rows",prop("integer",{})},{"units",prop("object",{})}}, {"file","sidecar","rows","units"})}}};
     s.inputSchema=objectSchema({{"session",session},{"type",enumProp({"vertex","edge","facet","body","facetedge"},"Element type")},{"offset",prop("integer","Page offset")},{"limit",prop("integer","At most 200")},{"ids",prop("array","At most 64 packed decimal IDs")},{"to_file",prop("string","New CSV path in the project")}}, {"session","type"});
-    s.handler=[&sessions](const QJsonObject &a,ToolContext,ToolReply r) {
+    s.handler=[&sessions](const QJsonObject &a,ToolContext ctx,ToolReply r) {
         auto *w=sessions.find(a.value("session").toString()); if(!w) { r(failure("Unknown session")); return; }
         const int offset=a.value("offset").toInt(0),limit=a.value("limit").toInt(200);
         if(offset<0 || (a.contains("offset") && a.value("offset").toDouble()!=offset) || limit<1 || limit>200 || (a.contains("limit") && a.value("limit").toDouble()!=limit)) { r(failure("Invalid page bounds")); return; }
@@ -167,7 +167,8 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
             if(QFileInfo::exists(path) || QFileInfo::exists(path+".json")) { r({{{"needs_confirmation",true},{"kind","overwrite"}},"Existing export requires confirmation",{},true}); return; }
         }
         const QString id=a.value("session").toString(); QPointer<Workspace> guard(w); QPointer<SessionManager> owner(&sessions);
-        w->queryElements(request,[r,path,id,guard,owner](QJsonObject page,QString error) {
+        w->queryElements(request,[r,path,id,guard,owner,ctx](QJsonObject page,QString error) {
+            if(ctx.cancelled()) { r(failure("Cancelled")); return; }
             if(!error.isEmpty()) { r(failure(error)); return; }
             if(!path.isEmpty()) {
                 QString why;

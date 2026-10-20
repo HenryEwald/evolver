@@ -16,10 +16,13 @@ bool validateArgs(const QJsonObject &schema,const QJsonObject &args,QString *err
             if(schema.value("additionalProperties")==QJsonValue(false)) { *error="Unknown argument: "+it.key(); return false; }
             continue;
         }
-        const auto p=properties.value(it.key()).toObject(); const auto type=p.value("type").toString(); const auto v=it.value();
-        bool ok=type.isEmpty() || (type=="string" && v.isString()) || (type=="number" && v.isDouble()) ||
+        const auto p=properties.value(it.key()).toObject(); const auto v=it.value();
+        auto matches=[&](const QString &type) { return type.isEmpty() || (type=="string" && v.isString()) || (type=="number" && v.isDouble()) ||
             (type=="integer" && v.isDouble() && v.toDouble()==std::floor(v.toDouble())) ||
-            (type=="boolean" && v.isBool()) || (type=="object" && v.isObject()) || (type=="array" && v.isArray());
+            (type=="boolean" && v.isBool()) || (type=="object" && v.isObject()) || (type=="array" && v.isArray()) || (type=="null" && v.isNull()); };
+        bool ok=false;
+        if(p.value("type").isArray()) { for(const auto &type:p.value("type").toArray()) ok=matches(type.toString()) || ok; }
+        else ok=matches(p.value("type").toString());
         if(p.contains("enum") && !p.value("enum").toArray().contains(v)) ok=false;
         if(!ok) { *error="Invalid argument: "+it.key(); return false; }
     }

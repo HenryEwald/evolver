@@ -2,6 +2,7 @@
 #include "mcp/stdiotransport.h"
 #include "mcp/sessions.h"
 #include "mcp/tools_core.h"
+#include "mcp/tools_actions.h"
 #include "install.h"
 #include <QCoreApplication>
 #include <QCommandLineParser>
@@ -45,6 +46,7 @@ int main(int argc,char **argv)
     Mcp::EnginePool pool(engine,project,policy); Mcp::SessionManager sessions(pool,policy,project);
     Mcp::registerSessionTools(tools,sessions);
     Mcp::registerCoreTools(tools,sessions);
+    Mcp::registerActionTools(tools,sessions);
     resources.add({"evolver://catalog","catalog","Tool catalog","Enabled tools and catalog version","application/json",[&tools](const QString &)->std::optional<QByteArray> {
         QJsonArray entries; for(const auto &v:tools.listJson()) { const auto name=v.toObject().value("name").toString(); entries.append(QJsonObject{{"name",name},{"toolset",tools.find(name)->toolset}}); }
         return QJsonDocument(QJsonObject{{"catalog_version",Mcp::catalogVersion()},{"tools",entries}}).toJson(QJsonDocument::Compact);

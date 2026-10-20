@@ -298,10 +298,11 @@ target_sources(evolver-gui-unit PRIVATE fluid/fieldlabels.cpp tests/test_fieldla
 # MCP server sources (plan MR-1): compiled into all three hosts.
 qt6_wrap_cpp(EVOLVER_MCP_MOC mcp/mcpserver.h mcp/workspace.h)
 add_custom_target(evolver-mcp-metaobjects DEPENDS ${EVOLVER_MCP_MOC})
-set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/schema.cpp mcp/mcpserver.cpp mcp/policy.cpp mcp/headlessworkspace.cpp mcp/enginepool.cpp mcp/stdiotransport.cpp mcp/sessions.cpp mcp/tools_core.cpp ${EVOLVER_MCP_MOC})
+set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/schema.cpp mcp/mcpserver.cpp mcp/policy.cpp mcp/headlessworkspace.cpp mcp/enginepool.cpp mcp/stdiotransport.cpp mcp/sessions.cpp mcp/tools_core.cpp mcp/tools_actions.cpp ${EVOLVER_MCP_MOC})
 set(EVOLVER_MCP_HEADLESS_SOURCES engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c fluid/fluiddesign.cpp fluid/sketch.cpp fluid/evaluator.cpp fluid/units.cpp fluid/datafiledoc.cpp authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp authoring/programdocument.cpp authoring/programsource.cpp actions.cpp selection.cpp)
 target_sources(evolver-gui-unit PRIVATE engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c tests/test_mcppool.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpcoretools.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpactions.cpp)
 target_link_libraries(evolver-gui-unit PRIVATE Qt6::Network)
 target_compile_definitions(evolver-gui-unit PRIVATE CJSON_NESTING_LIMIT=16)
 target_sources(evolver-gui PRIVATE ${EVOLVER_MCP_SOURCES})
