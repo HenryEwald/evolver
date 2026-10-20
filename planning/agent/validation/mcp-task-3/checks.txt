@@ -1,0 +1,5 @@
+Task 3
+BASE: 0e042fcf
+PASS: native configure/build (TDM 10.3); GUI+unit+MCP configure/build; no-MCP scratch configure; --version exit 0; stub exit 2; mcpVersion 2/2; full ctest gui-unit 1/1 (60.99 s); CLI smoke energy 6 -> 4.90465376266204; diff check.
+No runtime GUI behavior yet; MCP real-window routes are implemented in Task 51. Raw logs build-mcp-gui/configure.log,build.log,ctest.log,nohost-configure.log and build-native/mcp-*.log.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

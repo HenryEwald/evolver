@@ -294,3 +294,18 @@ target_sources(evolver-gui-unit PRIVATE fluid/lifecycle.cpp tests/test_lifecycle
 
 target_sources(evolver-gui PRIVATE fluid/fieldlabels.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/fieldlabels.cpp tests/test_fieldlabels.cpp)
+
+# MCP server sources (plan MR-1): compiled into all three hosts.
+set(EVOLVER_MCP_SOURCES mcp/version.cpp)
+set(EVOLVER_MCP_HEADLESS_SOURCES)
+target_sources(evolver-gui PRIVATE ${EVOLVER_MCP_SOURCES})
+target_sources(evolver-gui-unit PRIVATE ${EVOLVER_MCP_SOURCES} tests/test_mcpversion.cpp)
+if (EVOLVER_BUILD_MCP)
+  add_executable(evolver-mcp mcp/app/main.cpp ${EVOLVER_MCP_SOURCES} ${EVOLVER_MCP_HEADLESS_SOURCES})
+  target_compile_features(evolver-mcp PRIVATE cxx_std_17)
+  target_include_directories(evolver-mcp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  target_link_libraries(evolver-mcp PRIVATE Qt6::Core Qt6::Network)
+  target_compile_definitions(evolver-mcp PRIVATE CJSON_NESTING_LIMIT=16)
+  set_target_properties(evolver-mcp PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
+  target_compile_options(evolver-mcp PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)
+endif ()
