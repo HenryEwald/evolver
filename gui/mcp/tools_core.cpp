@@ -1,0 +1,185 @@
+#include "tools_core.h"
+#include "sessions.h"
+#include "schema.h"
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QRegularExpression>
+#include <QUrl>
+#include <cmath>
+namespace Mcp {
+static ToolResult failure(const QString &error) { return {{{"error",error}},error,{},true}; }
+static QString tail(const QString &text)
+{ auto lines=text.split('\n'); if(!lines.isEmpty() && lines.last().isEmpty()) lines.removeLast(); return lines.mid(qMax<qsizetype>(0,lines.size()-40)).join('\n'); }
+static QJsonObject link(const QString &file,const QString &mime)
+{ return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(file).toString()},{"name",QFileInfo(file).fileName()},{"mimeType",mime}}; }
+void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QString &command,ToolContext ctx,ToolReply reply,double timeout)
+{
+    auto *workspace=sessions.find(id);
+    if(!workspace) { reply(failure("Unknown session")); return; }
+    if(workspace->busy()) { reply(failure("busy")); return; }
+    if(!std::isfinite(timeout) || timeout<=0) { reply(failure("timeout_s must be positive")); return; }
+    if(timeout>sessions.policy.budget.jobHours*3600) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Timeout exceeds project budget",{},true}); return; }
+    struct Pending { bool done=false,cancelled=false,timedOut=false; QElapsedTimer clock,cancelClock; };
+    auto pending=std::make_shared<Pending>(); pending->clock.start();
+    const QString origin="Agent ("+sessions.clientName+")";
+    QPointer<QTimer> watch=new QTimer(&sessions); watch->setInterval(20);
+    QPointer<SessionManager> owner(&sessions); QPointer<Workspace> w(workspace);
+    auto complete=[owner,w,watch,pending,id,command,origin,reply](CommandOutcome outcome) {
+        if(pending->done) return;
+        pending->done=true; if(watch) { watch->stop(); watch->deleteLater(); }
+        if(!owner) return;
+        if(pending->timedOut) { outcome.ok=false; outcome.outcome="timeout"; outcome.error="Command timed out"; }
+        owner->record(id,{{"command",command.left(4096)},{"truncated",command.size()>4096},{"origin",origin},{"outcome",outcome.outcome},{"ok",outcome.ok},
+            {"revision",QString::number(outcome.revision)},{"time",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}});
+        QString why; const QString file=w?w->transcriptPath():QString(); QJsonArray content;
+        if(!file.isEmpty() && owner->policy.canRead(file,&why)) content.append(link(file,"text/plain"));
+        QJsonObject result{{"ok",outcome.ok},{"outcome",outcome.outcome},{"stdout_tail",tail(outcome.stdoutText)},{"stderr_tail",tail(outcome.stderrText)},
+            {"transcript",content.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(QUrl::fromLocalFile(file).toString())},{"revision",QString::number(outcome.revision)}};
+        if(!outcome.error.isEmpty()) result["error"]=outcome.error;
+        reply({result,outcome.ok?"Command completed":"Command "+outcome.outcome,content,!outcome.ok});
+    };
+    QObject::connect(watch.data(),&QTimer::timeout,&sessions,[owner,w,pending,ctx,id,timeout,complete] {
+        if(pending->done) return;
+        if(!w) { CommandOutcome r; r.error="Session closed"; complete(r); return; }
+        if(!pending->cancelled && (ctx.cancelled() || pending->clock.elapsed()>=timeout*1000)) {
+            pending->cancelled=true; pending->timedOut=!ctx.cancelled(); pending->cancelClock.start(); w->cancel();
+        }
+        if(pending->cancelled) w->cancel();
+        if(pending->cancelled && pending->cancelClock.elapsed()>5000) {
+            if(owner) owner->close(id);
+            if(!pending->done) { CommandOutcome r; r.error="Cancellation deadline exceeded"; complete(r); }
+        }
+    });
+    watch->start(); workspace->submit(command,origin,complete);
+}
+static QJsonObject numbersTable(const QJsonArray &source,const QStringList &columns,const QSet<QString> &numeric,const QMap<QString,QString> &units,bool full)
+{
+    QVector<QJsonArray> rows;
+    for(const auto &v:source) { const auto o=v.toObject(); QJsonArray row;
+        for(const auto &c:columns) row.append(numeric.contains(c) && o.value(c).isString()?compactNumber(o.value(c).toString(),full):o.value(c));
+        rows.append(row);
+    }
+    return table(columns,units,rows);
+}
+static QJsonObject compactPage(QJsonObject page)
+{
+    QJsonArray elements; const QSet<QString> real{"length","density","area","volume","pressure","target_volume","volconst"};
+    for(const auto &v:page.value("elements").toArray()) {
+        auto e=v.toObject();
+        for(const auto &key:real) if(e.value(key).isString()) e[key]=compactNumber(e.value(key).toString(),false);
+        for(const auto &key:{"coordinates","boundary_parameters"}) if(e.value(key).isArray()) {
+            QJsonArray a; for(const auto &n:e.value(key).toArray()) a.append(compactNumber(n.toString(),false)); e[key]=a;
+        }
+        elements.append(e);
+    }
+    page["elements"]=elements; return page;
+}
+static QString csvCell(const QJsonValue &value)
+{
+    QString text;
+    if(value.isString()) text=value.toString();
+    else if(value.isObject()) text=QString::fromUtf8(QJsonDocument(value.toObject()).toJson(QJsonDocument::Compact));
+    else if(value.isArray()) text=QString::fromUtf8(QJsonDocument(value.toArray()).toJson(QJsonDocument::Compact));
+    else if(value.isBool()) text=value.toBool()?"true":"false";
+    text.replace('"',"\"\""); return '"'+text+'"';
+}
+static ToolResult exportPage(const QJsonObject &page,const QString &path,const QString &session,qint64 revision)
+{
+    QSet<QString> names; const auto elements=page.value("elements").toArray();
+    for(const auto &v:elements) for(const auto &key:v.toObject().keys()) names.insert(key);
+    QStringList columns=names.values(); columns.sort(); QJsonObject units;
+    for(const auto &c:columns) units[c]=(c=="coordinates" || c=="length")?"model_length":c=="area"?"model_length^2":(c=="volume" || c=="target_volume" || c=="volconst")?"model_length^3":c=="pressure"?"engine_pressure":c=="density"?"engine_density":c=="boundary_parameters"?"engine_parameter":"1";
+    QStringList headings; for(const auto &c:columns) headings.append(csvCell(c+" ["+units.value(c).toString()+"]"));
+    QByteArray csv=(headings.join(',')+'\n').toUtf8();
+    for(const auto &v:elements) { QStringList cells; for(const auto &c:columns) cells.append(csvCell(v.toObject().value(c))); csv+=(cells.join(',')+'\n').toUtf8(); }
+    QFile file(path),sidecar(path+".json");
+    if(!file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) return failure("Cannot create CSV (existing files require confirmation)");
+    if(!sidecar.open(QIODevice::WriteOnly|QIODevice::NewOnly)) { file.close(); file.remove(); return failure("Cannot create JSON sidecar"); }
+    const QByteArray json=QJsonDocument(QJsonObject{{"session",session},{"revision",QString::number(revision)},{"units",units},{"page",page}}).toJson(QJsonDocument::Indented);
+    const bool ok=file.write(csv)==csv.size() && sidecar.write(json)==json.size() && file.flush() && sidecar.flush();
+    file.close(); sidecar.close();
+    if(!ok) { file.remove(); sidecar.remove(); return failure("Export write failed"); }
+    return {{{"file",QUrl::fromLocalFile(path).toString()},{"sidecar",QUrl::fromLocalFile(path+".json").toString()},{"rows",elements.size()},{"units",units}},
+        QString::number(elements.size())+" element rows exported",QJsonArray{link(path,"text/csv"),link(path+".json","application/json")},false};
+}
+void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
+{
+    const auto session=prop("string","Session id"); ToolSpec s; s.toolset="core"; s.outputSchema={{"type","object"}};
+    s.name="engine_command"; s.title="Run command"; s.description="Run console text in the named engine session."; s.destructive=true;
+    const QJsonObject nullableString{{"type",QJsonArray{"string","null"}}};
+    s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},
+        {"transcript",nullableString},{"revision",prop("string",{})},{"error",prop("string",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});
+    s.inputSchema=objectSchema({{"session",session},{"command",prop("string","Evolver console source")},{"timeout_s",prop("number","Timeout in seconds")}}, {"session","command"});
+    s.handler=[&sessions](const QJsonObject &a,ToolContext c,ToolReply r) { runWorkspaceCommand(sessions,a.value("session").toString(),a.value("command").toString(),c,r,a.value("timeout_s").toDouble(20)); }; tools.add(s);
+    s.name="engine_cancel"; s.title="Cancel command"; s.description="Request cancellation of the session's running command."; s.idempotent=true; s.destructive=false;
+    s.outputSchema=objectSchema({{"requested",prop("boolean",{})}}, {"requested"});
+    s.inputSchema=objectSchema({{"session",session}}, {"session"});
+    s.handler=[&sessions](const QJsonObject &a,ToolContext,ToolReply r) { auto *w=sessions.find(a.value("session").toString()); if(!w) { r(failure("Unknown session")); return; } w->cancel(); r({{{"requested",true}},"Cancellation requested",{},false}); }; tools.add(s);
+    s.readOnly=true; s.idempotent=true;
+    s.name="state_get"; s.title="Read state"; s.description="Read authoritative engine values and tables with column units.";
+    const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
+    s.outputSchema=objectSchema({{"energy",real},{"area",real},{"bodies",prop("object",{})},{"quantities",prop("object",{})},{"variables",prop("object",{})},
+        {"counts",prop("object",{})},{"revision",nullableString},{"units",prop("object",{})},{"detail_truncated",prop("boolean",{})},
+        {"values_stale",prop("boolean",{})},{"volumes_current",prop("boolean",{})}}, {"units"});
+    s.inputSchema=objectSchema({{"session",session},{"fields",prop("array","Fields to include")},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"});
+    s.handler=[&sessions](const QJsonObject &a,ToolContext,ToolReply r) {
+        auto *w=sessions.find(a.value("session").toString()); if(!w) { r(failure("Unknown session")); return; }
+        const QStringList allowed{"energy","area","bodies","quantities","variables","counts","revision"}; QStringList fields=allowed;
+        if(a.contains("fields")) { fields.clear(); for(const auto &f:a.value("fields").toArray()) { if(!f.isString() || !allowed.contains(f.toString())) { r(failure("Unknown state field")); return; } fields.append(f.toString()); } }
+        const bool full=a.value("precision")==QJsonValue("full"); QPointer<Workspace> guard(w);
+        w->queryState([r,fields,full,guard](QJsonObject v,QString error) {
+            if(!error.isEmpty()) { r(failure(error)); return; }
+            QJsonObject o{{"detail_truncated",v.value("detail_truncated")},{"values_stale",v.value("values_stale")},{"volumes_current",v.value("volumes_current")},
+                {"units",QJsonObject{{"energy","engine_energy"},{"area","model_length^2"}}}};
+            for(const auto &f:fields) {
+                if(f=="energy" || f=="area") o[f]=v.value("total_"+f).isString()?compactNumber(v.value("total_"+f).toString(),full):QJsonValue(QJsonValue::Null);
+                else if(f=="revision") o[f]=guard && guard->revision()>=0?QJsonValue(QString::number(guard->revision())):QJsonValue(QJsonValue::Null);
+                else if(f=="counts") o[f]=v.value("counts");
+                else if(f=="bodies") o[f]=numbersTable(v.value(f).toArray(),{"id","ordinal","volume","target_volume","pressure"},{"volume","target_volume","pressure"},{{"id","1"},{"ordinal","1"},{"volume","model_length^3"},{"target_volume","model_length^3"},{"pressure","engine_pressure"}},full);
+                else if(f=="quantities") o[f]=numbersTable(v.value(f).toArray(),{"name","kind","value","target","modulus","pressure","tolerance"},{"value","target","modulus","pressure","tolerance"},{{"value","engine_quantity"},{"target","engine_quantity"},{"modulus","engine"},{"pressure","engine_quantity_pressure"},{"tolerance","engine_quantity"}},full);
+                else if(f=="variables") { QJsonObject vars; for(const auto &item:v.value("parameters").toArray()) { const auto p=item.toObject(); vars[p.value("name").toString()]=p.value("type")==QJsonValue("string")?p.value("text"):compactNumber(p.value("value").toString(),full); } o[f]=vars; }
+            }
+            r({o,"Published engine state",{},false});
+        });
+    }; tools.add(s);
+    s.name="elements_query"; s.title="Query elements"; s.description="Read one bounded element page or export it with full precision."; s.readOnly=false; s.idempotent=false;
+    s.outputSchema={{"type","object"},{"oneOf",QJsonArray{QJsonObject{{"required",QJsonArray{"elements"}},{"properties",QJsonObject{{"elements",prop("array",{})}}}},
+        objectSchema({{"file",prop("string",{})},{"sidecar",prop("string",{})},{"rows",prop("integer",{})},{"units",prop("object",{})}}, {"file","sidecar","rows","units"})}}};
+    s.inputSchema=objectSchema({{"session",session},{"type",enumProp({"vertex","edge","facet","body","facetedge"},"Element type")},{"offset",prop("integer","Page offset")},{"limit",prop("integer","At most 200")},{"ids",prop("array","At most 64 packed decimal IDs")},{"to_file",prop("string","New CSV path in the project")}}, {"session","type"});
+    s.handler=[&sessions](const QJsonObject &a,ToolContext,ToolReply r) {
+        auto *w=sessions.find(a.value("session").toString()); if(!w) { r(failure("Unknown session")); return; }
+        const int offset=a.value("offset").toInt(0),limit=a.value("limit").toInt(200);
+        if(offset<0 || (a.contains("offset") && a.value("offset").toDouble()!=offset) || limit<1 || limit>200 || (a.contains("limit") && a.value("limit").toDouble()!=limit)) { r(failure("Invalid page bounds")); return; }
+        QJsonObject request{{"type",a.value("type")}};
+        if(a.contains("ids")) {
+            const auto ids=a.value("ids").toArray(); const QRegularExpression decimal("^(0|[1-9][0-9]*)$");
+            if(ids.isEmpty() || ids.size()>64 || a.contains("offset") || a.contains("limit")) { r(failure("Invalid ID request")); return; }
+            for(const auto &id:ids) { bool ok; id.toString().toULongLong(&ok); if(!id.isString() || !ok || !decimal.match(id.toString()).hasMatch()) { r(failure("IDs must be packed decimal strings")); return; } }
+            request["ids"]=ids;
+        } else { request["offset"]=QString::number(offset); request["limit"]=QString::number(limit); }
+        QString path,why;
+        if(a.contains("to_file")) {
+            path=sessions.policy.resolve(a.value("to_file").toString(),sessions.project);
+            if(!sessions.policy.canWrite(path,&why) || !sessions.policy.canWrite(path+".json",&why)) { r(failure(why)); return; }
+            if(QFileInfo::exists(path) || QFileInfo::exists(path+".json")) { r({{{"needs_confirmation",true},{"kind","overwrite"}},"Existing export requires confirmation",{},true}); return; }
+        }
+        const QString id=a.value("session").toString(); QPointer<Workspace> guard(w); QPointer<SessionManager> owner(&sessions);
+        w->queryElements(request,[r,path,id,guard,owner](QJsonObject page,QString error) {
+            if(!error.isEmpty()) { r(failure(error)); return; }
+            if(!path.isEmpty()) {
+                QString why;
+                if(!owner || !owner->policy.canWrite(path,&why) || !owner->policy.canWrite(path+".json",&why)) { r(failure(why.isEmpty()?"Session closed":why)); return; }
+                r(exportPage(page,path,id,guard?guard->revision():-1));
+            }
+            else r({compactPage(page),QString::number(page.value("elements").toArray().size())+" elements",{},false});
+        });
+    }; tools.add(s);
+    s.name="history_get"; s.title="Read history"; s.description="Read recent commands, their origins and engine outcomes."; s.readOnly=true; s.idempotent=true;
+    s.outputSchema=objectSchema({{"history",prop("array",{})}}, {"history"});
+    s.inputSchema=objectSchema({{"session",session},{"last",prop("integer","Up to 200 entries")}}, {"session"});
+    s.handler=[&sessions](const QJsonObject &a,ToolContext,ToolReply r) { const auto id=a.value("session").toString(); const int n=a.value("last").toInt(40); if(!sessions.find(id) || n<0 || n>200 || (a.contains("last") && a.value("last").toDouble()!=n)) { r(failure("Unknown session or invalid history bound")); return; } r({{{"history",sessions.history(id,n)}},"Recent session commands",{},false}); }; tools.add(s);
+}
+}

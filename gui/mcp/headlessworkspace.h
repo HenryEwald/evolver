@@ -12,6 +12,7 @@ public:
     QString id() const override { return sessionId; }
     QString kind() const override { return "headless"; }
     bool busy() const override;
+    qint64 revision() const override { return static_cast<qint64>(engine.stateRevision); }
     void submit(const QString &,const QString &,std::function<void(CommandOutcome)>) override;
     void queryState(std::function<void(QJsonObject,QString)>) override;
     void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)>) override;
@@ -34,7 +35,7 @@ private:
     std::function<void(CommandOutcome)> commandDone;
     std::function<void(QJsonObject,QString)> queryDone;
     std::function<void()> closeDone;
-    bool launched=false,closing=false;
+    bool launched=false,closing=false,cancelPending=false;
     qsizetype stderrStart=0;
     void tick();
     void finishCommand(const QString &outcome,const QString &error={});

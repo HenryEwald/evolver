@@ -48,7 +48,7 @@ QJsonObject HeadlessWorkspace::capabilities() const { return engine.stateValues.
 void HeadlessWorkspace::submit(const QString &command,const QString &origin,std::function<void(CommandOutcome)> done)
 {
     if(busy() || !engine.ready) { CommandOutcome r; r.error=failure.isEmpty()?"busy or no model":failure; done(r); return; }
-    operation="command"; commandDone=std::move(done); commandOutput.clear(); commandError.clear(); finishedOutcome.clear(); stderrStart=engine.stderrBytes.size(); elapsed.start();
+    operation="command"; cancelPending=false; commandDone=std::move(done); commandOutput.clear(); commandError.clear(); finishedOutcome.clear(); stderrStart=engine.stderrBytes.size(); elapsed.start();
     if(transcript.isOpen()) transcript.write(("\n# "+origin+": "+command+"\n").toUtf8());
     if(!engine.submit(command)) finishCommand("error","Engine refused command");
 }
@@ -58,7 +58,7 @@ void HeadlessWorkspace::finishCommand(const QString &outcome,const QString &erro
     CommandOutcome r; r.ok=outcome=="ok" && error.isEmpty(); r.outcome=outcome; r.error=error;
     r.stdoutText=commandOutput; r.stderrText=QString::fromUtf8(engine.stderrBytes.mid(stderrStart)); r.revision=static_cast<qint64>(engine.stateRevision);
     if(operation=="load" && !r.ok) failure=error.isEmpty()?"Model load failed: "+outcome:error;
-    operation.clear(); finishedOutcome.clear(); auto done=std::move(commandDone); commandDone=nullptr;
+    operation.clear(); cancelPending=false; finishedOutcome.clear(); auto done=std::move(commandDone); commandDone=nullptr;
     if(done) done(r);
 }
 void HeadlessWorkspace::queryState(std::function<void(QJsonObject,QString)> done)
@@ -74,7 +74,7 @@ void HeadlessWorkspace::queryElements(const QJsonObject &request,std::function<v
     operation="elements"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear(); engine.elementPage={};
     if(!engine.queryElements(request)) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused element query"); }
 }
-void HeadlessWorkspace::cancel() { engine.cancel(); }
+void HeadlessWorkspace::cancel() { cancelPending=true; engine.cancel(); }
 bool HeadlessWorkspace::loadModel(const QString &file,QString *error)
 {
     error->clear(); const QString path=QDir::cleanPath(QFileInfo(file).absoluteFilePath());
@@ -110,6 +110,7 @@ void HeadlessWorkspace::tick()
         if(queryDone) { auto done=std::move(queryDone); queryDone=nullptr; operation.clear(); done({},failure); }
         return;
     }
+    if(cancelPending && operation=="command") engine.cancel();
     if(!pendingLoad.isEmpty() && ready()) {
         const QString file=pendingLoad; pendingLoad.clear(); operation="load"; finishedOutcome.clear();
         QString quoted=file; quoted.replace("\\","\\\\").replace("\"","\\\"");

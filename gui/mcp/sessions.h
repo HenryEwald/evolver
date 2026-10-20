@@ -12,10 +12,13 @@ public:
     bool close(const QString &id);
     QJsonArray listJson() const;
     void open(const QJsonObject &,ToolContext,ToolReply);
+    void record(const QString &id,const QJsonObject &entry);
+    QJsonArray history(const QString &id,int last) const;
     Policy &policy; QString project,clientName="unknown";
 private:
     EnginePool &pool; int next=1;
     QMap<QString,QPointer<Workspace>> workspaces;
+    QMap<QString,QJsonArray> histories;
 };
 void registerSessionTools(ToolRegistry &,SessionManager &);
 }

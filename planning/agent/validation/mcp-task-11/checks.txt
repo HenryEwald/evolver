@@ -1,0 +1,5 @@
+Task 11
+BASE: ed9d9a44
+PASS: final GUI/unit/MCP build; mcpCoreTools 23/23; full gui-unit CTest 1/1 (153.27 s); live sandboxed cube command, full-decimal state, bounded element page, CSV+JSON sidecar, outcome history; outside-root and overwrite refusals; session/design regressions; diff check.
+R-10 adds authoritative revision accessor and session history. Shared command path freezes origin, handles timeout/cancellation and keeps callbacks guarded. Added pending-cancel retention before engine start acknowledgment. CSV new-only writes with cleanup and repeated root checks; generic engine units, no inferred SI values. Catalog minor 1.1.0; output schemas describe fields. Extra integration files and capped history recorded in R-10.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

@@ -2,3 +2,8 @@ name,toolset,ui,handler
 session_open,core,Agent dock,gui/mcp/sessions.cpp
 session_close,core,Agent dock,gui/mcp/sessions.cpp
 session_list,core,Agent dock,gui/mcp/sessions.cpp
+engine_command,core,Console,gui/mcp/tools_core.cpp
+engine_cancel,core,Stop,gui/mcp/tools_core.cpp
+state_get,core,Inspector and Model tree,gui/mcp/tools_core.cpp
+elements_query,core,Inspector element pages,gui/mcp/tools_core.cpp
+history_get,core,History,gui/mcp/tools_core.cpp

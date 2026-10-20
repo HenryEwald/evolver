@@ -11,6 +11,7 @@ public:
     virtual QString id() const=0;
     virtual QString kind() const=0;
     virtual bool busy() const=0;
+    virtual qint64 revision() const { return -1; }
     virtual void submit(const QString &,const QString &,std::function<void(CommandOutcome)>)=0;
     virtual void queryState(std::function<void(QJsonObject,QString)>)=0;
     virtual void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)>)=0;

@@ -13,6 +13,7 @@ bool SessionManager::close(const QString &id)
 {
     auto *w=find(id); if(!w) return false;
     workspaces.remove(id);
+    histories.remove(id);
     if(auto *headless=dynamic_cast<HeadlessWorkspace*>(w)) pool.release(headless);
     return true;
 }
@@ -22,6 +23,10 @@ QJsonArray SessionManager::listJson() const
     for(auto it=workspaces.begin();it!=workspaces.end();++it) if(it.value()) a.append(QJsonObject{{"session",it.key()},{"kind",it.value()->kind()},{"busy",it.value()->busy()}});
     return a;
 }
+void SessionManager::record(const QString &id,const QJsonObject &entry)
+{ if(!find(id)) return; auto &rows=histories[id]; rows.append(entry); while(rows.size()>200) rows.removeFirst(); }
+QJsonArray SessionManager::history(const QString &id,int last) const
+{ const auto rows=histories.value(id); QJsonArray result; for(qsizetype i=qMax<qsizetype>(0,rows.size()-last);i<rows.size();++i) result.append(rows[i]); return result; }
 static ToolResult failure(const QString &why) { return {{{"error",why}},why,{},true}; }
 static QJsonObject budgetJson(const Budget &b) { return {{"engines",b.engines},{"job_hours",b.jobHours},{"disk_gb",b.diskGb},{"sweep_points",b.sweepPoints}}; }
 void SessionManager::open(const QJsonObject &args,ToolContext ctx,ToolReply reply)
@@ -65,12 +70,15 @@ void registerSessionTools(ToolRegistry &tools,SessionManager &sessions)
 {
     ToolSpec s; s.toolset="core"; s.outputSchema={{"type","object"}};
     s.name="session_open"; s.title="Open session"; s.description="Open a headless engine session inside the project budget.";
+    s.outputSchema=objectSchema({{"session",prop("string",{})},{"kind",prop("string",{})},{"capabilities",prop("object",{})},{"budget",prop("object",{})}}, {"session","kind","capabilities","budget"});
     s.inputSchema=objectSchema({{"mode",enumProp({"headless"},"Session mode")},{"model",prop("string","Datafile path")},{"design",prop("string","Design file path")}},{});
     s.handler=[&sessions](const QJsonObject &args,ToolContext ctx,ToolReply reply) { sessions.open(args,ctx,reply); }; tools.add(s);
     s.name="session_close"; s.title="Close session"; s.description="Close an owned session and stop its engine."; s.destructive=true;
+    s.outputSchema=objectSchema({{"closed",prop("boolean",{})}}, {"closed"});
     s.inputSchema=objectSchema({{"session",prop("string","Session id")}}, {"session"});
     s.handler=[&sessions](const QJsonObject &args,ToolContext,ToolReply reply) { const bool closed=sessions.close(args.value("session").toString()); reply({{{"closed",closed}},closed?"Session closed":"Unknown session",{},!closed}); }; tools.add(s);
     s.name="session_list"; s.title="List sessions"; s.description="List the current workspaces."; s.readOnly=true; s.destructive=false; s.idempotent=true;
+    s.outputSchema=objectSchema({{"sessions",prop("array",{})}}, {"sessions"});
     s.inputSchema=objectSchema({},{});
     s.handler=[&sessions](const QJsonObject &,ToolContext,ToolReply reply) { reply({{{"sessions",sessions.listJson()}},"Current sessions",{},false}); }; tools.add(s);
 }
