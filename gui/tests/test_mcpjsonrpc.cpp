@@ -11,6 +11,10 @@ UNIT_SUITE(mcpJsonRpc)
     u.check(r.kind==RpcMessage::Response && r.id==42 && r.result.toObject().value("ok").toBool(),"integer id and result");
     r=parseMessage(encodeError("error",-1,"bad",QJsonObject{{"why","test"}}));
     u.check(r.kind==RpcMessage::Error && r.errorCode==-1 && r.errorMessage=="bad" && r.errorData.isObject(),"error round trip");
+    r=parseMessage(QByteArray("{\"jsonrpc\":\"2.0\",\"id\":99,\"method\":\"ping\"}")+QByteArray::fromHex("c3"));
+    u.check(r.kind==RpcMessage::Invalid && r.invalidReason=="Invalid UTF-8","incomplete UTF-8 suffix cannot be dropped to make a valid request");
+    const QString unicode=QString::fromUtf8(QByteArray::fromHex("f09f9982"));
+    u.check(parseMessage(encodeNotification(unicode,{})).method==unicode,"complete multibyte UTF-8 preserved");
     for(const auto &bad:{QByteArray("[]"),QByteArray("{}"),QByteArray("{"),
         QByteArray("{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1.5}"),
         QByteArray("{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"params\":[]}"),

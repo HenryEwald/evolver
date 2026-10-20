@@ -13,7 +13,7 @@ RpcMessage parseMessage(const QByteArray &line)
 {
     RpcMessage m;
     auto invalid=[&](const QString &why) { m.invalidReason=why; return m; };
-    QStringDecoder decoder(QStringDecoder::Utf8);
+    QStringDecoder decoder(QStringDecoder::Utf8,QStringConverter::Flag::Stateless);
     const QString decoded=decoder.decode(line);
     if(decoder.hasError()) return invalid("Invalid UTF-8");
     QJsonParseError error;

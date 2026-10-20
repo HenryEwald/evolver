@@ -1,0 +1,199 @@
+"""Checkpoint A: official-SDK calls against native Evolver, with fresh CLI parity."""
+import argparse
+import asyncio
+from datetime import timedelta
+import hashlib
+from importlib.metadata import version
+import json
+import os
+from pathlib import Path
+import re
+import site
+import subprocess
+import sys
+import tempfile
+
+# -I excludes the user's SDK directory. Admit that directory only, without
+# processing .pth files or adding this checkout to the import path (R-13).
+try:
+    import mcp
+except ModuleNotFoundError as error:
+    if error.name != 'mcp':
+        raise
+    sdk_site = Path(site.getusersitepackages())
+    sys.path.append(str(sdk_site))
+    if os.name == 'nt':
+        # The SDK's Windows process wrapper imports pywin32. These are its
+        # installed loader directories; do not execute unrelated .pth hooks.
+        for leaf in ('win32', 'win32/lib'):
+            directory = sdk_site / leaf
+            if directory.is_dir():
+                sys.path.append(str(directory))
+        dlls = sdk_site / 'pywin32_system32'
+        if dlls.is_dir():
+            _sdk_dlls = os.add_dll_directory(str(dlls))
+    import mcp
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.shared.exceptions import McpError
+from mcp import types
+
+ROOT = Path(__file__).resolve().parents[3]
+RAW = ROOT / 'build-mcp-gui/mcp-conformance'
+
+
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def cli_energy(cli, model):
+    command_file = RAW / 'replay.cmd'
+    command_file.write_text('g 10\nr\ng 10\nprintf "MCP_PARITY %21.17g\\n", total_energy\nq\nq\n', encoding='utf-8')
+    env = os.environ.copy()
+    env['EVOLVERPATH'] = str(ROOT / 'fe') + os.pathsep + str(ROOT / 'doc')
+    with command_file.open('rb') as source:
+        run = subprocess.run([str(cli), '-x', str(model)], stdin=source, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, cwd=ROOT, env=env, timeout=30)
+    (RAW / 'cli.stdout.txt').write_bytes(run.stdout)
+    (RAW / 'cli.stderr.txt').write_bytes(run.stderr)
+    require(run.returncode == 0, f'CLI exit {run.returncode}: {run.stderr!r}')
+    values = re.findall(rb'MCP_PARITY\s+([-+0-9.eE]+)', run.stdout)
+    require(len(values) == 1, 'CLI did not print exactly one energy marker')
+    return values[0].decode('ascii')
+
+
+def bad_utf8(server, engine, project, env):
+    # Exercise byte framing separately: the SDK deliberately emits valid UTF-8.
+    source = RAW / 'invalid-utf8.jsonl'
+    source.write_bytes(b'{"jsonrpc":"2.0","id":99,"method":"ping"}\xc3\n')
+    with source.open('rb') as stream:
+        run = subprocess.run([str(server), '--mode', 'headless', '--engine', str(engine), '--project', str(project)],
+                             stdin=stream, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=ROOT, timeout=10)
+    (RAW / 'invalid-utf8.stdout.jsonl').write_bytes(run.stdout)
+    (RAW / 'invalid-utf8.stderr.txt').write_bytes(run.stderr)
+    rows = [json.loads(line) for line in run.stdout.splitlines()]
+    require(run.returncode == 0 and len(rows) == 1 and rows[0].get('error', {}).get('code') == -32700,
+            f'Invalid UTF-8 must be a parse error: {rows}')
+
+
+async def check(args, project):
+    server, engine, cli = (Path(getattr(args, name)).resolve() for name in ('server', 'engine', 'cli'))
+    for binary in (server, engine, cli):
+        require(binary.is_file(), f'Missing executable: {binary}')
+    require(project.is_dir(), f'Project directory does not exist: {project}')
+    require(version('mcp') == '1.27.1', 'This card pins the development SDK to mcp 1.27.1')
+    RAW.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    if os.name == 'nt':
+        env['PATH'] = 'C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;' + env.get('PATH', '')
+    params = StdioServerParameters(command=str(server), args=[
+        '--mode', 'headless', '--engine', str(engine), '--project', str(project),
+        '--root', str(ROOT / 'fe'), '--root', str(ROOT / 'doc'),
+        '--toolsets', 'core,advanced', '--engines', '1'], env=env, cwd=ROOT)
+    provenance = {'sdk': version('mcp'), 'executables': {
+        str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in (server, engine, cli)}}
+    (RAW / 'provenance.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
+    with (RAW / 'server.stderr.txt').open('w', encoding='utf-8') as stderr:
+        async with stdio_client(params, errlog=stderr) as (read, write):
+            async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=20),
+                                     client_info=types.Implementation(name='mcp-conformance', version='1')) as session:
+                initialized = await session.initialize()
+                require(initialized.protocolVersion in ('2025-11-25', '2025-06-18'), 'Protocol negotiation')
+                require(initialized.serverInfo.name == 'evolver', 'Server name')
+                caps = initialized.capabilities
+                require(caps.tools is not None and caps.resources is not None and caps.prompts is not None and caps.logging is not None, 'Missing capability')
+                require(caps.tools.listChanged is False and caps.resources.listChanged is False and caps.prompts.listChanged is False, 'Static catalog capabilities')
+                catalog = await session.read_resource('evolver://catalog')
+                require(any(getattr(item, 'text', '') for item in catalog.contents), 'Catalog text resource')
+                print(f'PASS 1 initialize: {initialized.protocolVersion}, evolver, capabilities and catalog', flush=True)
+
+                listed = await session.list_tools()
+                names = {tool.name for tool in listed.tools}
+                require({'session_open', 'engine_command', 'state_get', 'actions_list', 'action_run'} <= names, 'Missing tool')
+                for tool in listed.tools:
+                    description = tool.description or ''
+                    sentences = [s for s in re.split(r'[.!?](?:\s|$)', description) if s.strip()]
+                    require(description and len(sentences) <= 2 and tool.inputSchema.get('type') == 'object', f'Tool description/input schema: {tool.name}')
+                print(f'PASS 2 tools/list: {len(listed.tools)} described tools with object input schemas', flush=True)
+
+                async def call(name, arguments, error=False):
+                    result = await session.call_tool(name, arguments)
+                    require(result.isError == error, f'{name}: {result.model_dump()}')
+                    require(result.structuredContent is not None, f'{name}: missing structuredContent')
+                    for content in result.content:
+                        if content.type == 'text':
+                            require(len(content.text.splitlines()) <= 3, f'{name}: summary over three lines')
+                    return result
+
+                opened = await call('session_open', {'mode': 'headless', 'model': str(ROOT / 'fe/cube.fe')})
+                sid = opened.structuredContent['session']
+                require(opened.structuredContent['capabilities']['external_processes'] is False, 'Engine not sandboxed')
+                for command in ('g 10', 'r', 'g 10'):
+                    await call('engine_command', {'session': sid, 'command': command})
+                state = await call('state_get', {'session': sid, 'precision': 'full'})
+                observed = state.structuredContent['energy']
+                require(isinstance(observed, str), 'Full engine energy is not a decimal string')
+                reference = await asyncio.to_thread(cli_energy, cli, ROOT / 'fe/cube.fe')
+                require(observed == reference, f'17-digit parity: engine {observed}, CLI {reference}')
+                (RAW / 'parity.json').write_text(json.dumps({'session': sid, 'commands': ['g 10', 'r', 'g 10'],
+                    'engine_energy': observed, 'cli_energy': reference, 'comparison': 'exact decimal string, %.17g'}) + '\n', encoding='utf-8')
+                history = await call('history_get', {'session': sid})
+                require(all(row['origin'] == 'Agent (mcp-conformance)' for row in history.structuredContent['history']), 'Command origin')
+                print(f'PASS 3 real cube + fresh CLI: engine={observed}, CLI={reference}, exact at 17 significant digits', flush=True)
+
+                running = asyncio.create_task(session.call_tool('engine_command', {'session': sid, 'command': 'g 100000'}))
+                await asyncio.sleep(0.1)
+                await call('engine_cancel', {'session': sid})
+                cancelled = await asyncio.wait_for(running, timeout=10)
+                require(cancelled.isError and cancelled.structuredContent.get('outcome') == 'cancelled', f'Cancellation outcome: {cancelled.model_dump()}')
+                await call('engine_command', {'session': sid, 'command': 'print 123'})
+                print('PASS 4 cancellation: g 100000 cancelled; subsequent command works', flush=True)
+
+                try:
+                    await session.call_tool('no_such_tool', {})
+                    raise AssertionError('Unknown tool accepted')
+                except McpError as error:
+                    require(error.error.code == -32602, f'Unknown tool code: {error}')
+                await call('engine_command', {'session': sid}, error=True)
+                with tempfile.TemporaryDirectory(prefix='evolver-mcp-outside-') as outside:
+                    foreign = Path(outside) / 'cube.fe'
+                    foreign.write_bytes((ROOT / 'fe/cube.fe').read_bytes())
+                    denied = await call('session_open', {'model': str(foreign)}, error=True)
+                    require('outside allowed roots' in str(denied.structuredContent), 'Outside-root refusal reason')
+                await asyncio.to_thread(bad_utf8, server, engine, project, env)
+                print('PASS 5 errors: unknown tool, bad arguments, outside root and invalid UTF-8 refused', flush=True)
+
+                actions = await call('actions_list', {'session': sid})
+                require(any(a['id'] == 'mesh.refine' for a in actions.structuredContent['actions']), 'Registry rows missing')
+                await call('action_run', {'session': sid, 'id': 'mesh.refine', 'params': {}})
+                history = await call('history_get', {'session': sid, 'last': 1})
+                require(history.structuredContent['history'][0]['command'] == "'r'", 'Action bypassed shared history/built-in spelling')
+                print(f'PASS 6 registry: {len(actions.structuredContent["actions"])} rows; parameterless quoted refine works', flush=True)
+
+                denied = await call('engine_command', {'session': sid, 'command': 'system "echo hi"'}, error=True)
+                require('--sandbox' in str(denied.structuredContent), 'Missing sandbox engine diagnostic')
+                await call('engine_command', {'session': sid, 'command': 'print 456'})
+                await call('session_close', {'session': sid})
+                remaining = await call('session_list', {})
+                require(remaining.structuredContent['sessions'] == [], 'Closed session retained')
+                print('PASS 7 sandbox: engine refuses system; recovery and session close work', flush=True)
+    print('RESULT PASS (7 groups; official mcp SDK 1.27.1)', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--server', default='build-mcp-gui/gui/bin/evolver-mcp.exe')
+    parser.add_argument('--engine', default='build-native/bin/evolver-engine.exe')
+    parser.add_argument('--cli', default='build-native/bin/evolver.exe')
+    parser.add_argument('--project', type=Path)
+    args = parser.parse_args()
+    if args.project:
+        asyncio.run(check(args, args.project.resolve()))
+    else:
+        with tempfile.TemporaryDirectory(prefix='evolver-mcp-conformance-') as project:
+            asyncio.run(check(args, Path(project)))
+
+
+if __name__ == '__main__':
+    main()

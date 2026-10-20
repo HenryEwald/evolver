@@ -1,12 +1,15 @@
 # Integrated GUI implementation status
 
-MCP checkpoint A implementation in progress (2026-10-20, D-214): Tasks 1-8
-add the research scaffold, upkeep rules, three-host build, framing,
-registries, lifecycle, path policy and bridge-only --sandbox. Sandbox
-refusals recover for system, shell and pipes; 57 real-engine harness groups,
-protocol CTest 2/2 and unchanged CLI smoke pass. Desktop external-I/O passes
-50/50. Tasks 9-13 and independent review remain pending. Compact evidence:
-[Task 8](../agent/validation/mcp-task-8/checks.txt).
+MCP checkpoint A prepared (2026-10-20, D-214): Tasks 1-13 add the research
+scaffold, shared MCP core, headless workspaces/pool, stdio host, session/core
+tools and registry actions. Official SDK 1.27.1 conformance passes 7/7 groups,
+including exact 17-digit fresh-CLI parity, cancellation/recovery, roots and
+sandbox refusal. Final native builds, 155 suites / 6426 checks, unchanged
+CLI smoke and real-window bridge/external-I/O routes pass. The malformed
+UTF-8 suffix found by conformance is fixed and retested. GUI capture/prompt
+action contexts remain explicitly unavailable through MCP. Independent
+review and user checkpoint approval are pending; work stops before Task 14.
+Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
 
 MCP server and research coordination plan prepared (2026-10-20, proposed;
 D-214 on approval): an MCP server hosted by the GUI and by `evolver-mcp.exe`,
