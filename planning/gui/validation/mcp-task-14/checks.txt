@@ -1,0 +1,20 @@
+Task 14: document-level design operations
+BASE 02f3a54450d7f6d2069132a4f05f3928bae8741f; branch mcp-research.
+Checkpoint A approved by user 2026-10-20 ("yes, continue").
+PASS: cmake --build build-native --parallel 2 (exit 0).
+PASS: cmake --build build-mcp-gui --parallel 4 (exit 0, final mcp-task-14-build-fixtures.log).
+PASS: evolver-gui-unit.exe mcpDesignOps, 59 checks, zero failures.
+PASS: ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure, 1/1, 111.41 s; 156 suites, 6485 checks, zero failures.
+PASS: native CLI smoke, energy 6 -> 4.90465376266204, exit 0.
+PASS: real-window --verify-fluid-core, exit 0, 102 PASS / 0 FAIL, NVIDIA RTX 5070 Laptop GPU, window off desktop.
+All four CLI energy replays exact at 17 digits (relative 0 against fixed 1e-12).
+Static wall integral tolerance 1e-9 and analytic/reference comparisons 0.005 retained unchanged.
+Active cube model and command history unchanged.
+PASS: no-op byte equality, expression-string retention, atomic failure/index, name-to-ID resolution, strict invalid-input checks, retained userText; no serializer/generator/engine/protocol changes.
+PASS: working and staged git diff --check.
+Initial failures retained: mcp-task-14-build.log (Qt test initializer ambiguity, corrected); mcp-task-14-fluid-core/ (exit 1, 3 CLI parity failures against stale ignored bin/evolver.exe).
+Artifact correction: old ignored CLI preserved at build-native/mcp-task-14-cli-before.exe (SHA256 c10eb8b2f9de55494589c2588f934411f5d5e1af2db544989a3bd0dd3e6a9a42); copied rebuilt native CLI to bin/evolver.exe (SHA256 c0dc865a85d468fed1b4c40c97f1c54a58ede5071672c01be77e2bf0aeedc84d). Unchanged route then passes; no tolerance or product fix required.
+Raw logs: build-native/mcp-task-14-*; build-mcp-gui/mcp-task-14-*. Final route artifacts: build-mcp-gui/mcp-task-14-fluid-core-final/.
+Additional wiring: gui/CMakeLists.txt required for shared helper and suite, beyond approximate three-file card. R-14 records payload conventions based on current design fields. No new tool/control exposed until Task 16, so existing fluid-core route is the regression gate; packaging remains Task 53.
+SELF-REVIEW; independent review PENDING. No open Critical/Important findings; fix rounds 0.
+NOT RUN: separate protocol harness, SDK conformance, new physics gates (no changed protocol, host, tool or physics); packaging and installation.

@@ -8,7 +8,13 @@ sandbox refusal. Final native builds, 155 suites / 6426 checks, unchanged
 CLI smoke and real-window bridge/external-I/O routes pass. The malformed
 UTF-8 suffix found by conformance is fixed and retested. GUI capture/prompt
 action contexts remain explicitly unavailable through MCP. Independent
-review and user checkpoint approval are pending; work stops before Task 14.
+review is pending. User approved checkpoint A on 2026-10-20. Task 14 adds
+atomic document-level design operations, preserving expression strings and
+document serialization. Its 59 checks, full 156-suite / 6485-check unit run,
+native builds/smoke and real-window fluid-core gate pass. The route's stale
+ignored CLI artifact was replaced with the rebuilt native CLI; all four
+replays then match at 17 digits. SELF-REVIEW; independent review pending.
+Next: Task 15. Evidence: [Task 14](validation/mcp-task-14/checks.txt).
 Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
 
 MCP server and research coordination plan prepared (2026-10-20, proposed;

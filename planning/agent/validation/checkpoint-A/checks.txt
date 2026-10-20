@@ -2,7 +2,7 @@ Checkpoint A: MCP headless core, Tasks 1-13
 Prepared 2026-10-20 on branch mcp-research.
 Campaign BASE: 9fa71a9eabb25253bf078265d0bb00ad3c5176e1
 Task 13 BASE: 216780ec6f63b1a61a1bb190445c85b0ae067477
-User checkpoint approval: PENDING. Independent review: PENDING.
+User checkpoint approval: 2026-10-20 ("yes, continue"). Independent review: PENDING.
 Reviews performed here are SELF-REVIEW, not independent review.
 
 Required official-SDK gate:
