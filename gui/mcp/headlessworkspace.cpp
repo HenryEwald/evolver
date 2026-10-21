@@ -69,12 +69,14 @@ void HeadlessWorkspace::queryState(std::function<void(QJsonObject,QString)> done
 {
     if(busy()) { done({},"busy"); return; }
     if(engine.inputContext()=="file_name") { done(engine.stateValues,{}); return; }
+    engine.releaseEventRecords();
     operation="state"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear();
     if(!engine.queryState()) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused state query"); }
 }
 void HeadlessWorkspace::queryElements(const QJsonObject &request,std::function<void(QJsonObject,QString)> done)
 {
     if(busy()) { done({},"busy"); return; }
+    engine.releaseEventRecords();
     operation="elements"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear(); engine.elementPage={};
     if(!engine.queryElements(request)) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused element query"); }
 }

@@ -93,7 +93,7 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
         generation=w->generation(); revision=w->revision(); meta={{"session",sid},{"engine_build",w->engineBuild()},{"model_generation",QString::number(generation)},{"state_revision",QString::number(revision)}};
         auto self=shared_from_this(); w->queryState([self](QJsonObject state,QString why) {
             if(!self->live()) return;
-            if(!why.isEmpty()) { self->finish(failure(why)); return; }
+            if(!why.isEmpty() || !self->stable()) { self->finish(failure(why.isEmpty()?"Session changed during state read":why)); return; }
             self->state=state;
             if(!self->tables.contains("walls")) { self->next(); return; }
             const auto *tool=self->tools.find("results_get"); if(!tool) { self->finish(failure("Enable design toolset for wall results")); return; }
@@ -109,6 +109,7 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
     void next() {
         if(!live()) return;
         if(h.cancelled()) { finish(failure("Cancelled")); return; }
+        if(!sid.isEmpty() && !stable()) { finish(failure("Session changed during export")); return; }
         if(index>=tables.size()) { finish(); return; }
         const auto name=tables[index];
         if(name=="vertices" || name=="facets") { offset=0; scanned=0; rows={}; page(); return; }

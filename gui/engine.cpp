@@ -265,6 +265,8 @@ void Engine::drain(bool error)
     if(!error && printed) printed(text);
     finalize();
 }
+void Engine::releaseEventRecords()
+{ records.clear(); recordBytes=0; }
 int Engine::receive(void *ctx,unsigned kind,const unsigned char *bytes,size_t n)
 {
     auto self=static_cast<Engine *>(ctx);

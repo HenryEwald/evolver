@@ -1,5 +1,17 @@
 # GUI architecture decisions
 
+## D-216 - Release consumed headless query records (2026-10-21)
+
+Task 21's real repeated export of a 770-vertex/1536-facet cube reached the
+Engine's 4 MiB session-event evidence limit and interrupted the session.
+HeadlessWorkspace consumes each published page immediately and does not read
+the historical Engine records. It now explicitly releases consumed records
+before state and element queries, including their byte accounting. Published
+state, command transcripts, protocol sequence validation and per-query limits
+are preserved. Desktop hosts retain the existing bounded evidence history.
+The repeated scan passes after this change; raw diagnostics and replay evidence
+are under build-mcp-gui/task-21-stdio-*/.
+
 ## D-215 - Reproducible research solve runs (2026-10-20)
 
 Task 19 realizes U-1/MR-1 with an owned headless worker for each uncached

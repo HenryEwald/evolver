@@ -42,13 +42,23 @@ solve/job/progress/cancellation checks and the 48-check real-window bridge gate
 pass. Fresh CLI solve replay matches at 17 digits. Heavy cancellation uses the
 existing deadline fallback: retire the owned session, verify child exit, then
 recover in a new session. Nested confirmation details remain visible to clients.
-SELF-REVIEW; independent review pending. Next: Task 19.
+SELF-REVIEW; independent review pending. Tasks 19 and 20 add the run store,
+cache and parameter sweeps; their committed checks remain under mcp-task-19
+and mcp-task-20. Task 21 exports full-precision tables and provenance sidecars.
+Completion review found and corrected stale session reads and repeated-query
+event retention exhaustion (D-216). Final validation is recorded under
+mcp-task-21. The installed SDK 1.27.1 now passes all seven conformance groups;
+the earlier environment's import block no longer applies here. SELF-REVIEW;
+independent review pending. Next: Task 22.
 Evidence:
 [Task 14](validation/mcp-task-14/checks.txt),
 [Task 15](validation/mcp-task-15/checks.txt).
 [Task 16](validation/mcp-task-16/checks.txt).
 [Task 17](validation/mcp-task-17/checks.txt).
 [Task 18](validation/mcp-task-18/checks.txt).
+[Task 19](../agent/validation/mcp-task-19/checks.txt),
+[Task 20](../agent/validation/mcp-task-20/checks.txt),
+[Task 21](validation/mcp-task-21/checks.txt).
 Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
 
 MCP server and research coordination plan prepared (2026-10-20, proposed;

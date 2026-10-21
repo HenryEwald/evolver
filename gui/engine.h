@@ -102,6 +102,9 @@ public:
     std::function<void(const Diagnostic &)> diagnostic;
     QString boundary,session;
     QStringList records;
+    // Headless consumers may release already consumed event evidence between
+    // reads. Desktop verification retains its existing bounded history.
+    void releaseEventRecords();
     QByteArray stdoutBytes,stderrBytes;
     quint64 stdoutDropped=0,stderrDropped=0;
     std::function<void(const QString &)> output;

@@ -932,4 +932,12 @@ exact commands, transcript and full results under <code>runs/&lt;id&gt;/</code>.
 An intact matching successful run may return <code>cached: true</code>.
 Custom user text disables reuse. Completion alone does not establish convergence
 or a passing CLI replay.</p>
+<p><code>export_data</code> exports bodies, walls, moments, vertices or facets
+from a session or stored run to <code>data/tables/</code>. CSV headers include
+units and JSON sidecars identify the source and engine build. Values retain
+full precision. Element scans use pages of 200 and warn at 200,000 rows;
+<code>where</code> filters by field equality. Existing outputs require
+<code>overwrite: true</code>. Long exports return a job for <code>job_wait</code>.
+Stored-run element exports replay the recorded source and commands in an owned
+worker and check energy at a relative tolerance of 1e-12 before exporting.</p>
 </html>
