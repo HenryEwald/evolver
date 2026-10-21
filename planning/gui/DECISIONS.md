@@ -1,5 +1,59 @@
 # GUI architecture decisions
 
+## D-219 - Analytic curved references and hemisphere gauges (2026-10-21)
+
+Task 29 exposes two limits of the Task 28 interface: the closed self-check
+uses planar triangles for analytic walls (cylinder mismatch 0.00440516 at
+the required 1e-10), and a tangent-pole sphere chart cannot cover an exact
+hemisphere. Keep the gate and its tolerance.
+
+For gradient closed self-checks, pull the cubic flux back through radial
+projection of cylinder and sphere triangles. The projection's Jacobian
+cofactor is (R/r) nn^T for a cylinder and (R/r)^2 nn^T for a sphere. Circular
+planar wetted faces use triangle fans mapped to circular sectors, with
+planar Jacobian lambda^2. These reference methods evaluate the physical
+flux directly, independently of the contact-line Fourier primitive. They
+are restricted to the existing closed self-check option, not solver models.
+Reference facet quadrature and curved gradient edge quadrature use order
+20: the cylinder reference stabilizes from order 20 to 30 at 3e-17 absolute;
+order 12 leaves a 5.2e-7 error. The required 1e-10 bound is unchanged.
+
+For gradient exact hemispheres, align the chart with the directed cap axis
+and use A(s)-A(R). Symbolic cancellation of (s-R) and the angular rho powers
+makes the primitive finite at the cap pole. Pull the resulting form back
+through radial projection, so linear edges integrate spherical arcs rather
+than a different off-surface extension. Retain the wider-cap refusal.
+For DomedTank spheres choose the directed hemisphere patch when matching
+coincident spheres; same-tank inner sphere/cylinder joins are smooth only
+where their oriented normals agree. True corners retain their refusal.
+Reuse the existing whole-tank containment formula for gradient DomedTank
+guards: an infinite dome sphere must not clip the cylindrical interior.
+Equal circular end disks of a cap and cylinder of the same liquid can join
+by removing both disks; no face split or inter-fluid interface is needed.
+An explicit same-fluid interface keeps the bodies separate. Other whole-face
+joins retain their prior behavior. Unequal nested
+disks retain the annular-join path, and different fluids never join. This
+supplies the capsule half-fill fixture without adding a new shape kind.
+Default and uniform generation use their prior paths. Acceptance requires
+independent full-cap flux/pole tests and the real G-GG1/CLI gates.
+
+## D-218 - Moving contact heights at gradient BoxTank corners (2026-10-21)
+
+Task 29's slot gate exposes a concrete limit of D-217: the horizontal
+integration coordinate on a planar side wall puts its line primitive on
+vertical edges shared with the neighboring wall. Those edges are replaced
+by initial-design constants, losing energy and volume derivatives when the
+contact height moves. The pre-fix G-GG2 run reaches its 2000-step cap and
+misses the hydrostatic rise; frozen-shape parity alone did not detect this.
+
+For gradient BoxTank side contacts, use the directed inner-floor normal as
+the integration coordinate. The primitive then lies along the live top
+contact line, with zero circulation on vertical corner edges. Keep the
+floor, other walls, uniform/default designs, corner/rim refusals and runtime
+parameter semantics unchanged. This is a gauge choice for existing wall
+integrals, with no new engine or protocol input. Acceptance requires static
+rotated parity and the converged real-engine slot law with fixed tolerances.
+
 ## D-217 - Plane gradient wall flux and matched BoxTank corners (2026-10-21)
 
 MCP research Task 27 requires a half-full box-tank wall-energy gate, but

@@ -1,0 +1,30 @@
+Task29 numerical prerequisites,2026-10-21; BASE464d06738bb473fd858484f5e8378b5e2230ea6c.
+D-218/D-219: moving planar contact primitive; independent curved/disk
+reference flux; regular hemisphere gauge/chord pullback; DomedTank patch
+and containment handling; exact cap/cylinder end-disk join.
+Split prerequisite commit from route/evidence commit under MR-16 size rule.
+Task completion and checkpoint packet: planning/agent/validation/checkpoint-B/checks.txt.
+
+PASS native build and unchanged CLI smoke,6->4.90465376266204;
+whole-output SHA25660329802f94346fd0786e527fb789046a5692b929d80a3bf8244d62db62ec178.
+PASS Qt GUI/unit/MCP builds with pinned6.8.3/GCC13.1.
+PASS fix2d real-window physics109/109;12 exact freshCLI energy replays,
+fixed1e-12. Wall parity maxrelative9.822690645101072e-16, fixed1e-10.
+The later scope-only filter preserves stacked/explicit interfaces and
+leaves these numerical methods unchanged; final full gate is in the packet.
+PASS curved183/183, shared-ring15/15, circular-join6/6 final targeted suites.
+PASS full171suites7155checks, CTest1/1,73.60s;15 exact default template hashes.
+
+SELF-REVIEW fix rounds1-3; independent review PENDING.
+Fix2 full-unit attempt failed2 shared-ring checks; fix3 restricts whole-disk
+joins to cap/cylinder pairs without an explicit self-interface and restores
+both. Other failed intermediate physics/projection attempts are retained
+under build-mcp-gui/task-29-fix2*; no tolerance widened or gate dropped.
+Final source checks: git diff --check. Full packet records final builds,
+regressions, hashes, constraints and actual not-run checks.
+Final pinned full build task-29-final-build-fix3.log exit0.
+Final real-window feature gate task-29-final-fix3 PASS109/109, exit0;
+all12 CLI energy replays exact at17digits, no projection failures.
+Serial regressions: core102/results207/walls159/multiphase71, all exit0.
+These regressions preceded the scope-only filter's final GUI rebuild;
+final feature rerun and final shared-interface unit suite cover that filter.

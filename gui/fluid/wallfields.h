@@ -9,7 +9,7 @@ struct FieldText { QString c[3]; Poly p[3]; std::function<Vec3(const Vec3 &)> ev
 enum class Density { Wetting, Content, Gravity, GravityGradient };
 struct GradientField { Vec3 axis{1,0,0}, normal{0,0,1}, centre; double coefficient=0.5, tidal=0; };
 enum class SurfaceType { Plane, Cylinder, Sphere, Cone, Torus, Freeform, Revolved };   // Revolved: a profile-backed wall (R6)
-struct RevolutionFrame { Vec3 c0, a, e1, e2; SurfaceType type; double R = 0, k = 0, s0 = 0; bool liquidOutside = true; };
+struct RevolutionFrame { Vec3 c0, a, e1, e2; SurfaceType type; double R = 0, k = 0, s0 = 0; bool liquidOutside = true; bool capPoleGauge = false; };
 FieldText revolutionField(Density, const RevolutionFrame &, const Vec3 &gravityUnit, bool runtimeGravity = false,const QString &offset={},Vec3 direction={}, const GradientField & = {});
 RevolutionFrame chooseSphereAxis(const RevolutionFrame &, const Vec3 &wettedMeanNormal);
 FieldText planeField(Density, const PlaneFrame &, const Vec3 &gravityUnit, const GradientField & = {}, bool runtimeGradient = false, const QString &offset = {}, Vec3 direction = {});

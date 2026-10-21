@@ -1,8 +1,31 @@
 #include "unit.h"
 #include "fluid/generator.h"
 #include "fluid/geometry.h"
+#include "fluid/freebody.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(circularLiquidJoin) {
+    auto d=FluidDesign::empty();d.gravity.enabled=false;d.units.system="dimensionless";
+    Feature cap;cap.id=Authoring::newAuthorId();cap.name="Cap";cap.role=Role::Liquid;cap.fluid=d.fluids[1].id;
+    cap.kind=FeatureKind::SphericalCap;cap.dims={{"base_radius","1"},{"height","1"}};
+    cap.rotationAxis={"1","0","0"};cap.rotationDegrees="180";cap.origin.z="-0.5";
+    auto cylinder=cap;cylinder.id=Authoring::newAuthorId();cylinder.name="Cylinder";
+    cylinder.kind=FeatureKind::Cylinder;cylinder.rotationDegrees="0";cylinder.dims={{"radius","1"},{"height","0.5"}};
+    d.features={cap,cylinder};QStringList errors;
+    auto joined=evaluate(d,&errors);joinLiquids(d,joined);
+    u.check(errors.isEmpty()&&joined.size()==1,"equal circular faces join same liquid");
+    if(joined.size()==1) {
+        u.check(joined[0].faces.size()==3&&joined[0].joined.size()==1,"interface disks removed and alias retained");
+        u.near(joined[0].volume,2*M_PI/3+M_PI/2,1e-12,"joined cap/cylinder volume");
+    }
+    d.tensions={{cap.fluid,cap.fluid,"1"}};auto separate=evaluate(d,&errors);joinLiquids(d,separate);
+    u.check(separate.size()==2,"explicit same-fluid interface keeps separate bodies");d.tensions.clear();
+    d.features[1].dims["radius"]="0.9";auto partial=evaluate(d,&errors);joinLiquids(d,partial);
+    u.check(partial.size()==1&&partial[0].faces.size()==4,"smaller disk retains existing annular join");
+    d.features[1].dims["radius"]="1";d.features[1].fluid=Authoring::newAuthorId();
+    auto different=evaluate(d,&errors);joinLiquids(d,different);
+    u.check(different.size()==2,"different fluids never join");
+}
 UNIT_SUITE(fluidGas) {
     auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.1";
     auto gas=d.fluids[1];gas.id=Authoring::newAuthorId();gas.name="Gas";gas.density="1";d.fluids.append(gas);

@@ -266,6 +266,39 @@ UNIT_SUITE(wallFieldGradientCurved)
         const auto numeric=read(revolutionField(Density::GravityGradient,f,{},false,{}, {},gg),gg);
         u.near(norm(numeric(x)-field.evaluate(x)),0,1e-10,"numeric text matches exact evaluation");
     }
+    // Independent full cap flux, including the chart pole. The circulation
+    // must include the pole gauge constant, not merely a local curl match.
+    for(bool outside:{false,true}) {
+        auto f=tiltedFrame(outside);f.type=SurfaceType::Sphere;f.R=1.3;f.capPoleGauge=true;
+        for(auto density:{Density::Wetting,Density::Content,Density::Gravity,Density::GravityGradient}) {
+            const Vec3 gravity=unit({1,-2,3});
+            const auto field=revolutionField(density,f,gravity,false,{}, {},gg);
+            const auto text=read(field,gg);
+            double nodes[64],weights[64];gaussLegendre64(nodes,weights);double line=0,flux=0;
+            for(int i=0;i<64;++i) {
+                const double phi=M_PI*(1+nodes[i]);const auto radial=f.e1*std::cos(phi)+f.e2*std::sin(phi);
+                const auto x=f.c0+radial*f.R;
+                line+=M_PI*weights[i]*dot(text(x),cross(f.a,x-f.c0));
+                for(int j=0;j<64;++j) {
+                    const double s=f.R*(1+nodes[j])/2;const auto normal=radial*std::sqrt(1-s*s/(f.R*f.R))+f.a*(s/f.R);
+                    const auto at=f.c0+normal*f.R;
+                    flux+=M_PI*f.R*f.R/2*weights[i]*weights[j]*densityAt(density,at,normal,gravity,gg);
+                }
+            }
+            // Flux fields carry the geometric orientation in the edge;
+            // unsigned wetting additionally carries the wall-side sign.
+            u.near(line,(density==Density::Wetting&&outside?-1:1)*flux,1e-10*std::max(1.0,std::abs(flux)),"regular hemisphere full flux");
+            double chords=0;
+            for(int i=0;i<64;++i) {
+                auto at=[&](int j){const double phi=2*M_PI*j/64;return f.c0+(f.e1*std::cos(phi)+f.e2*std::sin(phi))*f.R;};
+                chords+=lineIntegral(field,at(i),at(i+1));
+            }
+            u.near(chords,line,1e-10*std::max(1.0,std::abs(line)),"linear chords pull back spherical arcs");
+            const auto pole=f.c0+f.a*f.R;
+            u.check(std::isfinite(norm(text(pole)))&&std::isfinite(norm(field.evaluate(pole))),"pole evaluates without removable singularity");
+            u.near(norm(text(pole)-field.evaluate(pole)),0,1e-10,"pole emitted and numeric values agree");
+        }
+    }
     QStringList errors;
     const auto profile=RevolvedProfile::make(splineWallChain(),&errors);
     u.check(profile.has_value(),"profile fixture exists");

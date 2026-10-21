@@ -35,6 +35,21 @@ void joinLiquids(const FluidDesign &d,QVector<Solid> &solids) {
                 const auto &big=x.faces[fi],&small=y.faces[gi];
                 if(big.patch||small.patch||big.surface.type!=SurfaceType::Plane||small.surface.type!=SurfaceType::Plane||small.loops.size()!=1)continue;
                 if(dot(big.outward,small.outward)>-1+1e-9||std::fabs(dot(small.surface.point-big.surface.point,big.outward))>tolerance)continue;
+                // Equal circular end disks need no face split. Removing both
+                // joins a cap and cylinder without a fictitious fluid interface.
+                auto disk=[&](const Face &f,Vec3 &centre,double &radius) {
+                    if(f.loops.size()!=1||f.loops[0].points.size()<3||f.loops[0].curveKind.size()!=f.loops[0].points.size())return false;
+                    const auto &l=f.loops[0];for(int k:l.curveKind)if(k!=1)return false;
+                    centre={};for(auto p:l.points)centre=centre+p;centre=centre*(1.0/l.points.size());radius=norm(l.points[0]-centre);return true;
+                };
+                Vec3 bc,sc;double br=0,sr=0;
+                const bool capCylinder=(fa->kind==FeatureKind::SphericalCap&&fb->kind==FeatureKind::Cylinder)||
+                    (fb->kind==FeatureKind::SphericalCap&&fa->kind==FeatureKind::Cylinder);
+                const bool explicitInterface=std::any_of(d.tensions.cbegin(),d.tensions.cend(),[&](const InterfaceTension &t){return t.a==fa->fluid&&t.b==fa->fluid;});
+                if(capCylinder&&!explicitInterface&&disk(big,bc,br)&&disk(small,sc,sr)&&norm(bc-sc)<=tolerance&&std::abs(br-sr)<=tolerance) {
+                    x.faces.removeAt(fi);for(int k=0;k<y.faces.size();++k)if(k!=gi)x.faces.append(y.faces[k]);
+                    x.volume+=y.volume;x.joined<<y.feature<<y.joined;solids.removeAt(b);merged=true;continue;
+                }
                 const auto fr=frame(big.surface.point,big.outward);const auto &loop=small.loops[0].points;bool inside=!loop.isEmpty();
                 for(auto p:loop)inside&=insideFace(p,big,tolerance);
                 for(int i=0;i<loop.size()&&inside;++i)for(const auto &l:big.loops)for(int j=0;j<l.points.size()&&inside;++j)

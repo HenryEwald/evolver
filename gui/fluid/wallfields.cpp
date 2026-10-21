@@ -89,11 +89,62 @@ static FieldText revolutionComponent(Density d,const RevolutionFrame &f,const Ve
     if(runtimeGravity){vars[2]=dotText(f.c0,names);vars[3]=dotText(f.a,names);vars[4]=dotText(f.e1,names);vars[5]=dotText(f.e2,names);}
     if(!offset.isEmpty())vars[2]="("+vars[2]+"+"+offset+"*"+(runtimeGravity?dotText(direction,names):number(dot(g,direction)))+")";
     if(d==Density::GravityGradient && runtimeGravity)vars[2]="("+vars[2]+"-("+names[0]+"*gg_cx+"+names[1]+"*gg_cy+"+names[2]+"*gg_cz))";
+    const QString ax[3]={"("+number(f.a.y)+"*"+y[2]+"-"+number(f.a.z)+"*"+y[1]+")","("+number(f.a.z)+"*"+y[0]+"-"+number(f.a.x)+"*"+y[2]+")","("+number(f.a.x)+"*"+y[1]+"-"+number(f.a.y)+"*"+y[0]+")"};
+    if(f.type==SurfaceType::Sphere && f.capPoleGauge) {
+        // A(s)-A(R) removes the circulation about the cap pole. Divide
+        // (A(s)-A(R))/(s-R) symbolically, then rho^2 cancels s-R.
+        auto quotient=Poly::zero(n);
+        for(auto i=A.terms.cbegin();i!=A.terms.cend();++i)
+            for(int j=0;j<i.key()[0];++j) {
+                auto powers=i.key();powers[0]=j;
+                quotient.terms[powers]+=i.value()*std::pow(f.R,i.key()[0]-j-1);
+            }
+        // Keep the unreduced rho powers until cancelling the angular
+        // denominators. This gives a Cartesian polynomial even at rho=0.
+        auto bp=Poly::zero(8),real=Poly::constant(8,1),imag=Poly::zero(8);
+        const auto X=Poly::var(8,6),Y=Poly::var(8,7);
+        const auto raw=density.zeroMeanIntegral()*Poly::constant(n,-o);
+        auto cancel=[&](const Poly &p,int mode) {
+            auto r=Poly::zero(8);
+            for(auto i=p.terms.cbegin();i!=p.terms.cend();++i) {
+                auto powers=i.key();powers[1]-=mode;powers.resize(8);
+                Q_ASSERT(powers[1]>=0);r.terms[powers]+=i.value();
+            }
+            return r;
+        };
+        for(int m=1;m<=4;++m) {
+            const auto next=real*X-imag*Y;imag=imag*X+real*Y;real=next;
+            if(raw.modes.contains(m))bp=bp+cancel(raw.modes[m].first,m)*real+cancel(raw.modes[m].second,m)*imag;
+        }
+        const auto sv=Poly::var(8,0);
+        bp=bp.reducePower(1,2,Poly::constant(8,f.R*f.R)-sv*sv);
+        // Linear Evolver edges are chords. Pull this regular surface form
+        // back by radial projection so a chord integrates its spherical arc.
+        const auto rr="("+y[0]+"^2+"+y[1]+"^2+"+y[2]+"^2)",radius="sqrt("+rr+")";
+        const auto scale="("+number(f.R)+"/"+radius+")",ss="("+scale+"*"+st+")";
+        vars[0]=ss;
+        vars.append("("+scale+"*"+dotText(f.e1,{y[0],y[1],y[2]})+")");
+        vars.append("("+scale+"*"+dotText(f.e2,{y[0],y[1],y[2]})+")");
+        FieldText result;const double av[]{f.a.x,f.a.y,f.a.z};
+        for(int j=0;j<3;++j) {
+            result.p[j]=Poly::zero(3);
+            result.c[j]="-"+scale+"^2*("+quotient.text(vars.mid(0,6))+")*"+ax[j]+"/("+number(f.R)+"+"+ss+")+"+scale+"*("+bp.text(vars)+")*("+number(av[j])+"-"+st+"*"+y[j]+"/"+rr+")";
+        }
+        if(d==Density::Content){result.c[0]+="+"+scale+"^2*(("+c0[1]+")*"+y[2]+"-("+c0[2]+")*"+y[1]+")/6";result.c[1]+="+"+scale+"^2*(("+c0[2]+")*"+y[0]+"-("+c0[0]+")*"+y[2]+")/6";result.c[2]+="+"+scale+"^2*(("+c0[0]+")*"+y[1]+"-("+c0[1]+")*"+y[0]+")/6";}
+        result.evaluate=[quotient,bp,f,g,d,centre](const Vec3 &x) {
+            const auto y=x-f.c0;const double rr=dot(y,y),scale=f.R/std::sqrt(rr),s=dot(f.a,y)*scale;
+            const auto p=y*scale;
+            QVector<double> values{s,norm(p-f.a*s),dot(g,f.c0-centre),dot(g,f.a),dot(g,f.e1),dot(g,f.e2),dot(f.e1,p),dot(f.e2,p)};
+            auto w=cross(f.a,y)*(-scale*scale*quotient.evaluate(values)/(f.R+s))+(f.a-y*(dot(f.a,y)/rr))*(scale*bp.evaluate(values));
+            if(d==Density::Content)w=w+cross(f.c0,y)*(scale*scale/6);
+            return w;
+        };
+        return result;
+    }
     QString bt="0",cm="1",sm="0";
     for(int m=1;m<=(d==Density::GravityGradient?4:3);++m){auto nextC="("+cm+"*"+C+"-"+sm+"*"+S+")",nextS="("+sm+"*"+C+"+"+cm+"*"+S+")";cm=nextC;sm=nextS;
         if(B.modes.contains(m)){const auto coeff=B.modes[m];if(!coeff.first.terms.isEmpty())bt+="+("+coeff.first.text(vars)+")*"+cm;if(!coeff.second.terms.isEmpty())bt+="+("+coeff.second.text(vars)+")*"+sm;}
     }
-    const QString ax[3]={"("+number(f.a.y)+"*"+y[2]+"-"+number(f.a.z)+"*"+y[1]+")","("+number(f.a.z)+"*"+y[0]+"-"+number(f.a.x)+"*"+y[2]+")","("+number(f.a.x)+"*"+y[1]+"-"+number(f.a.y)+"*"+y[0]+")"};
     const double av[]={f.a.x,f.a.y,f.a.z};FieldText result;
     for(int j=0;j<3;++j){result.c[j]="("+A.text(vars)+")*"+ax[j]+"/"+r2+"+("+bt+")*"+number(av[j]);result.p[j]=Poly::zero(3);}
     // curl(c0 x x)/6 = c0/3 supplies the translated content term.
