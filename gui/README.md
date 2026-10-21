@@ -1703,6 +1703,13 @@ save also writes the generated datafile. Paths follow the project roots and
 replacing a file requires `overwrite: true`. Edits are atomic document edits;
 they do not apply a model to the engine. `evolver://guide/design` describes
 these tools, and `design_get` returns expressions and generator diagnostics.
+`design_generate` writes a generated file (default `designs/<name>.generated.fe`);
+replacing it requires `overwrite: true`. `design_apply` validates in a separate
+sandboxed engine within the engine budget before loading the same source into
+the session. `results_get` runs the generated report, returns column units and
+source/build hashes, and links full-precision CSV and its state sidecar. It
+requires the applied design and model generation to match; `precision: full`
+returns decimal strings. Applying loads a model; solving is a separate action.
 
 DESIGN > CREATE > Create Domed tank opens the shared preview dialog with
 radius 1, cylinder length 1.2, bottom/top aspects 0.5 and wall thickness 0.05.

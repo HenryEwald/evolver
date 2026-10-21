@@ -4,6 +4,7 @@
 #include "mcp/tools_core.h"
 #include "mcp/tools_actions.h"
 #include "mcp/tools_design.h"
+#include "mcp/tools_study.h"
 #include "install.h"
 #include <QCoreApplication>
 #include <QCommandLineParser>
@@ -49,12 +50,13 @@ int main(int argc,char **argv)
     Mcp::registerCoreTools(tools,sessions);
     Mcp::registerActionTools(tools,sessions);
     Mcp::registerDesignTools(tools,sessions);
+    Mcp::registerStudyTools(tools,sessions,pool);
     resources.add({"evolver://catalog","catalog","Tool catalog","Enabled tools and catalog version","application/json",[&tools](const QString &)->std::optional<QByteArray> {
         QJsonArray entries; for(const auto &v:tools.listJson()) { const auto name=v.toObject().value("name").toString(); entries.append(QJsonObject{{"name",name},{"toolset",tools.find(name)->toolset}}); }
         return QJsonDocument(QJsonObject{{"catalog_version",Mcp::catalogVersion()},{"tools",entries}}).toJson(QJsonDocument::Compact);
     },false});
     const QMap<QString,QString> guides{
-        {"design","Use design_new with a template file stem (for example 15-zero-vane-tank), or omit template for an empty document. design_open reads an embedded design from an allowed .fe file. design_get returns an authoring outline and generator diagnostics, not numerical results. design_edit applies an atomic ops list through the workspace. design_save writes the generated .fe and embedded document in the project; replacing a file requires overwrite: true. These tools edit documents without applying them to an engine."},
+        {"design","Use design_new with a template file stem (for example 15-zero-vane-tank), or omit template for an empty document. design_open reads an embedded design from an allowed .fe file. design_get returns an authoring outline and generator diagnostics. design_edit applies an atomic ops list through the workspace. design_save writes the generated .fe and embedded document; replacing a file requires overwrite: true. design_generate writes a generated file and returns input scales and Bond numbers. design_apply first validates in a sandboxed disposable engine within the engine budget, then loads the same bytes into the session. results_get explicitly runs fluid_report(), using the GUI parser and converter; it refuses a changed design or model generation. Results include units and source/build hashes, with full-precision CSV and a state sidecar. Request precision: full for decimal strings."},
         {"research","Keep one research project folder with a manifest, runs, inputs, results, figures and reports. Every reported number must come from an engine run with provenance or a MATLAB result file; published targets are references. Record assumptions and discrepancies, fix gate tolerances at first run, and obtain human review and trace approvals where required."},
         {"fluid-statics","Use published engine state and element pages for numerical results. Fix physics-gate tolerances at first run and replay generated studies in a fresh CLI. Record units, coefficient variants and model assumptions with each result."},
         {"matlab-contract","MATLAB scripts read data/inputs/<target>.json and write data/results/<target>.result.json with kind evolver-research-result and format_version 1. Include target, producer tool/version/script/hash, variant, metrics with units, curves, figures and notes. MATLAB results remain files in the research project."}};

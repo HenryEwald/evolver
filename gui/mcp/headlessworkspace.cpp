@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QPointer>
 #include <QUuid>
+#include <QCryptographicHash>
 namespace Mcp {
 HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
 {
@@ -30,6 +31,8 @@ HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
 HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Policy &p,QObject *parent):HeadlessWorkspace(parent)
 {
     policy=&p; directory=QFileInfo(work).absoluteFilePath();
+    QFile executable(path); QCryptographicHash hash(QCryptographicHash::Sha256);
+    if(executable.open(QIODevice::ReadOnly) && hash.addData(&executable)) buildHash=QString::fromLatin1(hash.result().toHex());
     const QString file=QDir(directory).filePath("runs/mcp-"+sessionId+"/transcript.txt");
     if(!p.canWrite(file,&failure) || !QDir().mkpath(QFileInfo(file).absolutePath())) { if(failure.isEmpty()) failure="Cannot create transcript directory"; return; }
     transcript.setFileName(file);

@@ -302,6 +302,9 @@ set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp
 set(EVOLVER_MCP_HEADLESS_SOURCES engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c fluid/fluiddesign.cpp fluid/sketch.cpp fluid/evaluator.cpp fluid/units.cpp fluid/datafiledoc.cpp fluid/geometry.cpp fluid/profiles.cpp fluid/revolvedprofile.cpp fluid/containment.cpp fluid/tankvolume.cpp fluid/sketchgeom.cpp fluid/sketchsolver.cpp fluid/spline.cpp fluid/historymodel.cpp fluid/constraintrole.cpp authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp authoring/programdocument.cpp authoring/programsource.cpp actions.cpp selection.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/wallrepresentation.cpp fluid/chebfit.cpp fluid/poly.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_design.cpp)
+list(APPEND EVOLVER_MCP_SOURCES mcp/tools_study.cpp)
+list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/results.cpp fluid/centroidresults.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpstudytools.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/templates.cpp fluid/designscene.cpp
   fluid/generator.cpp fluid/mesher.cpp fluid/wallfields.cpp fluid/paramwall.cpp
   fluid/convexpieces.cpp fluid/obstacle.cpp fluid/freebody.cpp fluid/freebodyclearance.cpp

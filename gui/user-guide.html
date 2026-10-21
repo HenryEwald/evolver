@@ -912,4 +912,11 @@ apply atomic authoring operations. These document edits do not load a model
 into the engine. Files stay inside the configured roots; save requires
 <code>overwrite: true</code> to replace an existing file. Read the
 <code>evolver://guide/design</code> resource for the tool workflow.</p>
+<p><code>design_generate</code> writes a generated datafile with input scales
+and Bond numbers. <code>design_apply</code> validates it in a separate sandboxed
+engine within the engine budget, then loads it into the named session.
+<code>results_get</code> explicitly runs the generated fluid report and returns
+units, source/build hashes and links to full-precision CSV and its state
+sidecar. It refuses a changed design or model generation. Use
+<code>precision: full</code> for decimal strings; solving is a separate action.</p>
 </html>

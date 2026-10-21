@@ -13,6 +13,8 @@ public:
     QString kind() const override { return "headless"; }
     bool busy() const override;
     qint64 revision() const override { return static_cast<qint64>(engine.stateRevision); }
+    qint64 generation() const override { return static_cast<qint64>(engine.stateGeneration); }
+    QString engineBuild() const override { return buildHash; }
     void submit(const QString &,const QString &,std::function<void(CommandOutcome)>) override;
     void queryState(std::function<void(QJsonObject,QString)>) override;
     void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)>) override;
@@ -28,7 +30,7 @@ public:
     qint64 processId() const { return engine.childProcessId(); }
 private:
     Engine engine{this}; Policy *policy=nullptr;
-    QString sessionId,directory,pendingLoad,failure,operation,commandOutput,commandError,finishedOutcome;
+    QString sessionId,directory,pendingLoad,failure,operation,commandOutput,commandError,finishedOutcome,buildHash;
     QFile transcript;
     QTimer timer; QElapsedTimer elapsed,closingClock;
     std::optional<Fluid::FluidDesign> document;

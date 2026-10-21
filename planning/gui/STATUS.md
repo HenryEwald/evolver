@@ -26,10 +26,20 @@ CLI smoke, real-engine QCore stdio exercise and the real-window fluid-core
 gate pass. The SDK harness is blocked at import by the missing Python mcp
 package; no SDK conformance group ran in this environment. The initial
 headless link diagnostic and corrected validation-script typo are retained.
-SELF-REVIEW; independent review pending. Next: Task 17. Evidence:
+SELF-REVIEW; independent review pending. Task 17 adds generated-file export,
+budgeted sandboxed disposable validation before Apply, and generated reports
+using the GUI parser/converter with published state and source/build hashes.
+Native/Qt builds, 40 study-tool checks, all 159 suites / 6633 checks, CLI smoke,
+real-engine JSON-lines apply/report/refusal/cancellation checks and the serial
+207-check real-window Results gate pass. Cached generate/apply bytes match;
+independent cross-host byte equality remains unproven until Task 51 because
+the legacy generator assigns random author UUIDs. SDK groups remain blocked
+by the missing package. SELF-REVIEW; independent review pending. Next: Task 18.
+Evidence:
 [Task 14](validation/mcp-task-14/checks.txt),
 [Task 15](validation/mcp-task-15/checks.txt).
 [Task 16](validation/mcp-task-16/checks.txt).
+[Task 17](validation/mcp-task-17/checks.txt).
 Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
 
 MCP server and research coordination plan prepared (2026-10-20, proposed;
