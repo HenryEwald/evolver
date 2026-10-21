@@ -919,4 +919,11 @@ engine within the engine budget, then loads it into the named session.
 units, source/build hashes and links to full-precision CSV and its state
 sidecar. It refuses a changed design or model generation. Use
 <code>precision: full</code> for decimal strings; solving is a separate action.</p>
+<p><code>design_solve</code> in the jobs toolset runs an applied solve schedule
+and returns a job ID after a wait of at most twenty seconds. Use
+<code>job_wait</code>, <code>job_status</code> and <code>job_result</code> to follow
+it, and <code>job_cancel</code> to stop. Progress reports published engine
+boundaries. If an owned engine misses its cancellation deadline, its session
+closes and a new session is needed. Exhausting the cumulative job-hour budget
+requires confirmation.</p>
 </html>

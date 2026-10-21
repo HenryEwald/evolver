@@ -303,6 +303,8 @@ set(EVOLVER_MCP_HEADLESS_SOURCES engine.cpp install.cpp protocol/protocol.c prot
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/wallrepresentation.cpp fluid/chebfit.cpp fluid/poly.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_design.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_study.cpp)
+list(APPEND EVOLVER_MCP_SOURCES mcp/jobs.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpjobs.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/results.cpp fluid/centroidresults.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpstudytools.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/templates.cpp fluid/designscene.cpp

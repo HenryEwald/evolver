@@ -2,6 +2,7 @@
 #include "mcp/tools_study.h"
 #include "mcp/sessions.h"
 #include "mcp/schema.h"
+#include "mcp/jobs.h"
 #include "fluid/datafiledoc.h"
 #include "fluid/templates.h"
 #include <QDir>
@@ -31,7 +32,7 @@ UNIT_SUITE(mcpStudyTools)
     StudyWorkspace w; QString why; auto templateDesign=Fluid::loadTemplate(":/fluid/templates/01-sessile-drop.fe",&why);
     u.check(bool(templateDesign),"template fixture loads"); if(!templateDesign) return;
     w.document=*templateDesign; w.document.name="MCP study"; w.document.userText="// user text survives generation\n";
-    sessions.addWorkspace(&w,"fake"); ToolRegistry tools; registerStudyTools(tools,sessions,pool);
+    sessions.addWorkspace(&w,"fake"); ToolRegistry tools; JobManager jobs; registerStudyTools(tools,sessions,pool,jobs);
     auto call=[&](const QString &name,QJsonObject args) {
         args["session"]="fake"; ToolResult result; bool replied=false; QString why;
         u.check(validateArgs(tools.find(name)->inputSchema,args,&why),"valid arguments");

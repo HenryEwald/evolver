@@ -1710,6 +1710,13 @@ the session. `results_get` runs the generated report, returns column units and
 source/build hashes, and links full-precision CSV and its state sidecar. It
 requires the applied design and model generation to match; `precision: full`
 returns decimal strings. Applying loads a model; solving is a separate action.
+With the `jobs` toolset, `design_solve` runs the applied `fluid_solve` command
+or a named applied command/zero-argument procedure. It returns a job ID after
+an initial wait (default 15 seconds, at most 20). Use `job_wait` for bounded
+waits, `job_status` for boundary progress, `job_result` for results and files,
+and `job_cancel` to stop. A nonresponsive owned engine is retired after the
+existing cancellation deadline; open a new session to continue. Job hours are
+counted cumulatively with a monotonic clock and exhaustion requires confirmation.
 
 DESIGN > CREATE > Create Domed tank opens the shared preview dialog with
 radius 1, cylinder length 1.2, bottom/top aspects 0.5 and wall thickness 0.05.

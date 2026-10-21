@@ -19,6 +19,7 @@ HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
         }
     };
     engine.stateChanged=[this] {
+        emit boundaryPublished(revision());
         if(queryDone) {
             const bool elements=operation=="elements";
             const auto value=elements?engine.elementPage:engine.stateValues;

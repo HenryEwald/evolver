@@ -2,6 +2,7 @@
 #include "tools_core.h"
 #include "sessions.h"
 #include "schema.h"
+#include "jobs.h"
 #include "../actions.h"
 #include "../fluid/datafiledoc.h"
 #include "../fluid/results.h"
@@ -81,14 +82,15 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
     return result;
 }
 }
-void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool)
+void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {
     auto applied=std::make_shared<AppliedMap>(),generated=std::make_shared<AppliedMap>(); const auto session=prop("string","Session id");
-    for(const auto &name:QStringList{"design_generate","design_apply","results_get"}) {
+    for(const auto &name:QStringList{"design_generate","design_apply","results_get","design_solve"}) {
         ToolSpec s; s.name=name; s.title=name; s.toolset="design";
-        s.description=name=="design_generate"?"Generate a design datafile with diagnostics and scales.":name=="design_apply"?"Validate a generated design in a disposable engine, then load it into the session.":"Run the generated report and return authoritative physical results with provenance.";
+        s.description=name=="design_generate"?"Generate a design datafile with diagnostics and scales.":name=="design_apply"?"Validate a generated design in a disposable engine, then load it into the session.":name=="design_solve"?"Run an applied design's named solve schedule as a cancellable job.":"Run the generated report and return authoritative physical results with provenance.";
         s.inputSchema=name=="design_generate"?objectSchema({{"session",session},{"path",prop("string","Generated .fe path")},{"overwrite",prop("boolean","Explicit replacement approval")}}, {"session"}):
             name=="results_get"?objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"}):objectSchema({{"session",session}}, {"session"});
+        if(name=="design_solve") { s.toolset="jobs"; s.inputSchema=objectSchema({{"session",session},{"schedule",prop("string","Applied command or zero-argument procedure")},{"wait_s",prop("number","Initial wait, zero to twenty seconds")}}, {"session"}); }
         if(name=="design_generate") s.outputSchema=objectSchema({{"path",prop("string",{})},{"design_sha256",prop("string",{})},{"diagnostics",prop("object",{})},{"scales",prop("object",{})},{"bond",prop("object",{})}}, {"path","design_sha256","diagnostics","scales","bond"});
         else if(name=="design_apply") s.outputSchema=objectSchema({{"applied",prop("boolean",{})},{"design_sha256",prop("string",{})},{"model_generation",prop("string",{})}}, {"applied","design_sha256","model_generation"});
         else {
@@ -97,14 +99,52 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                 {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})}},
                 {"bodies","walls","body_count","wall_count","tables_in_file","energy","energy_constant","bond","units","warnings","provenance"});
         }
-        s.destructive=name=="design_apply";
-        s.handler=[&sessions,&pool,applied,generated,name](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
+        if(name=="design_solve") s.outputSchema=jobSchema();
+        s.destructive=name=="design_apply" || name=="design_solve";
+        s.handler=[&tools,&sessions,&pool,&jobs,applied,generated,name](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
             const auto id=a.value("session").toString(); QPointer<Workspace> w=sessions.find(id); QString why;
             if(!w) { reply(failure("Unknown session")); return; }
             if(w->busy()) { reply(failure("busy")); return; }
             if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
             const auto d=w->design();
             if(!d) { reply(failure("Session has no design")); return; }
+            if(name=="design_solve") {
+                const double wait=a.value("wait_s").toDouble(15);
+                if(!std::isfinite(wait) || wait<0 || wait>20) { reply(failure("wait_s must be between 0 and 20")); return; }
+                if(!applied->contains(id) || applied->value(id).generation<0 || applied->value(id).generation!=w->generation() || !applied->value(id).design.sameDocument(*d)) { reply(failure("Apply this design before Solve")); return; }
+                const auto source=applied->value(id); const QString schedule=a.value("schedule").toString("fluid_solve");
+                const auto *variable=source.study.program.variableNamed(schedule); QString command;
+                if(variable && QRegularExpression("^[A-Za-z_][A-Za-z0-9_]*$").match(schedule).hasMatch()) {
+                    if(variable->role=="command") command=schedule;
+                    else if(variable->role=="procedure") { const auto *definition=source.study.program.definitionOf(variable->authorId); if(definition && definition->parameters.isEmpty()) command=schedule+"()"; }
+                }
+                if(command.isEmpty()) { reply(failure("Unknown or parameterized solve schedule")); return; }
+                if(jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Project job-hour budget exhausted",{},true}); return; }
+                QPointer<JobManager> manager(&jobs); QPointer<SessionManager> owner(&sessions);
+                const QString job=jobs.start("design_solve",id,[&tools,&sessions,manager,owner,w,id,source,command,ctx](JobHandle &h) {
+                    if(!manager || !owner || !w) { h.fail("Session closed"); return; }
+                    if(w->busy() || w->generation()!=source.generation || !w->design() || !w->design()->sameDocument(source.design)) { h.fail("Applied design changed or session busy"); return; }
+                    h.setCancelHandler([w] { if(w) w->cancel(); });
+                    ToolContext run=ctx; run.cancelled=[manager,&h] { return !manager || h.cancelled(); };
+                    auto connection=std::make_shared<QMetaObject::Connection>();
+                    *connection=QObject::connect(w.data(),&Workspace::boundaryPublished,manager.data(),[&h,ctx](qint64 revision) { if(!h.cancelled()) { const auto message="Engine boundary revision "+QString::number(revision); h.setProgress(double(revision),0,message); ctx.progress(double(revision),0,message); } });
+                    runWorkspaceCommand(sessions,id,command,run,[&tools,manager,&h,id,run,connection](const ToolResult &r) {
+                        QObject::disconnect(*connection); if(!manager) return;
+                        if(r.isError) { h.fail(r.structured.value("error").toString(r.summary),r.structured); return; }
+                        if(h.cancelled()) { h.fail("Cancelled"); return; }
+                        const auto *results=tools.find("results_get");
+                        if(!results) { h.fail("Enable the design toolset for solve results"); return; }
+                        results->handler({{"session",id}},run,[manager,&h](const ToolResult &r) {
+                            if(!manager) return;
+                            if(r.isError) { h.fail(r.structured.value("error").toString(r.summary),r.structured); return; }
+                            auto result=r.structured; result["artifacts"]=r.extraContent; h.finish(result);
+                        });
+                    },sessions.policy.budget.jobHours*3600);
+                });
+                auto *watch=new QTimer(&jobs); watch->setInterval(20);
+                QObject::connect(watch,&QTimer::timeout,&jobs,[&jobs,job,ctx] { if(ctx.cancelled()) jobs.cancel(job); }); watch->start();
+                jobs.wait(job,int(wait*1000),[reply,watch](JobRecord r) { watch->stop(); watch->deleteLater(); reply({jobJson(r,true),"Job "+r.id+": "+r.state,r.result.value("artifacts").toArray(),false}); }); return;
+            }
             if(name=="results_get") {
                 if(!applied->contains(id) || applied->value(id).generation<0 || applied->value(id).generation!=w->generation() || !applied->value(id).design.sameDocument(*d)) { reply(failure("Apply this design before requesting results")); return; }
                 if(w->engineBuild().isEmpty()) { reply(failure("Engine build provenance unavailable")); return; }

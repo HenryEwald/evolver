@@ -34,12 +34,21 @@ real-engine JSON-lines apply/report/refusal/cancellation checks and the serial
 207-check real-window Results gate pass. Cached generate/apply bytes match;
 independent cross-host byte equality remains unproven until Task 51 because
 the legacy generator assigns random author UUIDs. SDK groups remain blocked
-by the missing package. SELF-REVIEW; independent review pending. Next: Task 18.
+by the missing package. SELF-REVIEW; independent review pending. Task 18 adds
+asynchronous jobs, bounded waits, cancellation and applied-design solve jobs
+with published boundary progress and cumulative monotonic job-hour accounting.
+Native/Qt builds, 36 job checks, all 160 suites / 6669 checks, CLI smoke, real
+solve/job/progress/cancellation checks and the 48-check real-window bridge gate
+pass. Fresh CLI solve replay matches at 17 digits. Heavy cancellation uses the
+existing deadline fallback: retire the owned session, verify child exit, then
+recover in a new session. Nested confirmation details remain visible to clients.
+SELF-REVIEW; independent review pending. Next: Task 19.
 Evidence:
 [Task 14](validation/mcp-task-14/checks.txt),
 [Task 15](validation/mcp-task-15/checks.txt).
 [Task 16](validation/mcp-task-16/checks.txt).
 [Task 17](validation/mcp-task-17/checks.txt).
+[Task 18](validation/mcp-task-18/checks.txt).
 Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
 
 MCP server and research coordination plan prepared (2026-10-20, proposed;

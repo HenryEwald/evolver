@@ -17,3 +17,8 @@ design_save,design,Design Save,gui/mcp/tools_design.cpp
 design_generate,design,Study Generate,gui/mcp/tools_study.cpp
 design_apply,design,Study Apply,gui/mcp/tools_study.cpp
 results_get,design,Results Update report,gui/mcp/tools_study.cpp
+design_solve,jobs,Study Solve,gui/mcp/tools_study.cpp
+job_status,jobs,Study progress,gui/mcp/jobs.cpp
+job_wait,jobs,Study progress,gui/mcp/jobs.cpp
+job_result,jobs,Results,gui/mcp/jobs.cpp
+job_cancel,jobs,Study Stop,gui/mcp/jobs.cpp

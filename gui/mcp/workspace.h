@@ -23,5 +23,7 @@ public:
     virtual std::optional<Fluid::FluidDesign> design() const=0;
     virtual bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *)=0;
     virtual QString transcriptPath() const=0;
+signals:
+    void boundaryPublished(qint64 revision);
 };
 }
