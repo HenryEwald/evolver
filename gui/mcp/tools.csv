@@ -23,3 +23,4 @@ job_wait,jobs,Study progress,gui/mcp/jobs.cpp
 job_result,jobs,Results,gui/mcp/jobs.cpp
 job_cancel,jobs,Study Stop,gui/mcp/jobs.cpp
 sweep_run,jobs,Study parameter sweep,gui/mcp/tools_sweep.cpp
+export_data,jobs,Results Export tables,gui/mcp/tools_export.cpp

@@ -135,6 +135,8 @@ ToolResult recordStudyRun(SessionManager &s,RunStore &runs,RunRecord record,cons
 { return recordRun(s,runs,record,key,transcript,state,output,elapsed); }
 void awaitStudyReady(SessionManager &s,Workspace *w,ToolContext ctx,std::function<void(QString)> done)
 { loaded(s,w,ctx,done); }
+bool writeStudyFile(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why)
+{ return store(s,path,bytes,overwrite,why); }
 void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {
     auto applied=std::make_shared<AppliedMap>(),generated=std::make_shared<AppliedMap>(); const auto session=prop("string","Session id");

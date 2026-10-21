@@ -1747,3 +1747,15 @@ per point and close each worker. The executor currently uses one active point
 container links `sweep.csv` and `sweep.json`, including units, spec and provenance.
 DesignParameter has no units field, so parameter units are explicitly unspecified;
 body maps carry full precision. Point limits require a user-approved budget change.
+
+`export_data` writes UTF-8 CSVs under `data/tables/<name>-<table>.csv` with
+`column [unit]` headings and JSON provenance sidecars. Choose a session or run,
+and bodies, walls, moments, vertices or facets. `where` is a field/column equality
+object. Packed IDs and engine decimals stay strings; null values become empty
+CSV cells. Element scans page 200 at a time and warn at 200,000 scanned rows.
+Moment quantities retain their raw `engine_quantity` units. Missing or truncated
+physical tables are refused; use their linked full report CSV when oversized.
+Exporting stored-run elements replays frozen source/commands in a budgeted owned
+worker, checks the build and energy at 1e-12, and then reads element pages.
+Long exports return a job after a 15-second wait; `job_wait` returns files/counts.
+Existing CSVs or sidecars require `overwrite: true`.
