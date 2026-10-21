@@ -2,16 +2,44 @@
 #include "vecmath.h"
 namespace Fluid {
 static Poly linear(Vec3 a,int n=3) {return Poly::var(n,0)*a.x+Poly::var(n,1)*a.y+Poly::var(n,2)*a.z;}
-FieldText planeField(Density d,const PlaneFrame &f,const Vec3 &g) {
+FieldText planeField(Density d,const PlaneFrame &f,const Vec3 &g,const GradientField &gg,bool runtimeGradient,const QString &offset,Vec3 direction) {
     Poly p=Poly::constant(3,1);
     if(d==Density::Content)p=linear(f.n)*(1.0/3);
     if(d==Density::Gravity){const auto gx=linear(g);p=gx*gx*(-dot(g,f.n)/2);}
+    if(d==Density::GravityGradient) {
+        const auto s=linear(gg.axis)-Poly::constant(3,dot(gg.axis,gg.centre));
+        const auto m=linear(gg.normal)-Poly::constant(3,dot(gg.normal,gg.centre));
+        p=s*s*s*(-gg.coefficient*dot(gg.axis,f.n))+m*m*m*(gg.tidal*dot(gg.normal,f.n)/6);
+    }
     const Poly u=Poly::var(2,0),v=Poly::var(2,1);
     const auto c=[&](double o,double eu,double ev){return Poly::constant(2,o)+u*eu+v*ev;};
     const auto P=p.compose({c(f.origin.x,f.eu.x,f.ev.x),c(f.origin.y,f.eu.y,f.ev.y),c(f.origin.z,f.eu.z,f.ev.z)}).integrate(0);
     const auto global=P.compose({linear(f.eu)-Poly::constant(3,dot(f.eu,f.origin)),linear(f.ev)-Poly::constant(3,dot(f.ev,f.origin))});
     FieldText result;result.p[0]=global*f.ev.x;result.p[1]=global*f.ev.y;result.p[2]=global*f.ev.z;
     for(int i=0;i<3;++i)result.c[i]=result.p[i].text({"x","y","z"});
+    if(d==Density::GravityGradient && runtimeGradient) {
+        // Integrate the cubic normal flux in local u, keeping every
+        // field parameter live like the facet ggrad method (D-144).
+        auto number=[](double x){return QString::number(x,'g',17);};
+        auto dotText=[&](Vec3 e,const QStringList &x){return "("+number(e.x)+"*("+x[0]+")+"+number(e.y)+"*("+x[1]+")+"+number(e.z)+"*("+x[2]+"))";};
+        const QStringList a{"gg_ax","gg_ay","gg_az"},n{"gg_nx","gg_ny","gg_nz"};
+        const double o[]{f.origin.x,f.origin.y,f.origin.z},dir[]{direction.x,direction.y,direction.z};
+        QStringList origin,position; const QStringList xyz{"x","y","z"},cm{"gg_cx","gg_cy","gg_cz"};
+        for(int i=0;i<3;++i) {
+            const auto shift=offset.isEmpty()?QString():"+("+offset+")*("+number(dir[i])+")";
+            origin.append(number(o[i])+shift+"-"+cm[i]);
+            position.append(xyz[i]+"-("+number(o[i])+shift+")");
+        }
+        const auto U=dotText(f.eu,position),V=dotText(f.ev,position);
+        auto primitive=[&](const QStringList &axis) {
+            const auto base="("+axis[0]+"*("+origin[0]+")+"+axis[1]+"*("+origin[1]+")+"+axis[2]+"*("+origin[2]+")+"+dotText(f.ev,axis)+"*"+V+")";
+            const auto slope=dotText(f.eu,axis);
+            return "("+base+"^3*"+U+"+1.5*"+base+"^2*"+slope+"*"+U+"^2+"+base+"*"+slope+"^2*"+U+"^3+"+slope+"^3*"+U+"^4/4)";
+        };
+        const auto integral="(-gg_k*"+dotText(f.n,a)+"*"+primitive(a)+"+gg_t/6*"+dotText(f.n,n)+"*"+primitive(n)+")";
+        const double ev[]{f.ev.x,f.ev.y,f.ev.z};
+        for(int i=0;i<3;++i)result.c[i]="("+number(ev[i])+")*"+integral;
+    }
     return result;
 }
 // The (s,phi) chart has its normal towards the axis. MD-10 therefore
@@ -72,9 +100,10 @@ FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool 
     return result;
 }
 
-double densityAt(Density d,const Vec3 &x,const Vec3 &n,const Vec3 &g) {
+double densityAt(Density d,const Vec3 &x,const Vec3 &n,const Vec3 &g,const GradientField &gg) {
     if(d==Density::Content)return dot(x,n)/3;
     if(d==Density::Gravity)return -dot(g,x)*dot(g,x)*dot(g,n)/2;
+    if(d==Density::GravityGradient){const auto y=x-gg.centre;const double s=dot(gg.axis,y),m=dot(gg.normal,y);return -gg.coefficient*s*s*s*dot(gg.axis,n)+gg.tidal*m*m*m*dot(gg.normal,n)/6;}
     return 1;
 }
 double lineIntegral(const FieldText &f,const Vec3 &a,const Vec3 &b) {

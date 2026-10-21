@@ -1,7 +1,73 @@
 #include "unit.h"
 #include "fluid/wallfields.h"
+#include "fluid/vecmath.h"
+#include "fluid/generator.h"
+#include "fluidfixture.h"
+#include <random>
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
 using namespace Fluid;
 static Vec3 add(Vec3 a, Vec3 b, double t = 1) { return {a.x + t * b.x, a.y + t * b.y, a.z + t * b.z}; }
+UNIT_SUITE(wallFieldGradient)
+{
+    std::mt19937 rng(27);std::uniform_real_distribution<double> random(-1,1);
+    auto vector=[&](){return Vec3{random(rng),random(rng),random(rng)};};
+    for(int i=0;i<64;++i) {
+        const auto f=frame(vector(),vector());
+        const GradientField gg{unit(vector()),unit(vector()),vector(),i%2?1.0:0.5,i%3?1.0:0.0};
+        const auto w=planeField(Density::GravityGradient,f,{},gg);
+        const auto a=f.origin+f.eu*0.1+f.ev*0.2,b=a+f.eu*0.3,c=b+f.ev*0.3,d=a+f.ev*0.3;
+        const double line=lineIntegral(w,a,b)+lineIntegral(w,b,c)+lineIntegral(w,c,d)+lineIntegral(w,d,a);
+        // Tensor two-point Gauss rule integrates the cubic flux exactly.
+        double area=0;for(int x:{-1,1})for(int y:{-1,1}) {
+            const auto at=a+f.eu*(0.15+x*0.15/std::sqrt(3.0))+f.ev*(0.15+y*0.15/std::sqrt(3.0));
+            area+=densityAt(Density::GravityGradient,at,f.n,{},gg)*0.09/4;
+        }
+        u.near(line,area,std::abs(area)*1e-9,"random plane Stokes identity");
+    }
+    auto d=sessileDesign(90,false);d.acceleration.model="gradient";d.acceleration.omega="0.01";
+    d.acceleration.axis={"1","2","3"};d.acceleration.cm={"0.1","0.2","0.3"};
+    const auto g=generate(d);const auto bytes=emitDatafile(g);
+    u.check(g.errors.isEmpty()&&bytes.contains("ggrad_wall_"),"plane wall emits gradient edge energy: "+g.errors.join("; "));
+    u.check(bytes.contains("gg_k")&&bytes.contains("gg_cx"),"wall parameters remain runtime expressions");
+    const auto closed=generate(d,{true});u.check(closed.errors.isEmpty()&&!emitDatafile(closed).contains("ggrad_wall_"),"closed parity model retains facet field only");
+    auto pinned=bridgeDesign(true);pinned.acceleration=d.acceleration;
+    u.check(generate(pinned).errors.isEmpty()&&!generate(pinned).gradientConstants.isEmpty(),"circular pinned plane constants supported");
+    auto polygon=polygonPinDesign();polygon.acceleration=d.acceleration;
+    u.check(generate(polygon).errors.isEmpty()&&!generate(polygon).gradientConstants.isEmpty(),"polygon pinned plane constants supported");
+    auto tank=sessileDesign(90,false);tank.units.length="m";tank.features[0].kind=FeatureKind::BoxTank;
+    tank.features[0].dims={{"width","1"},{"depth","1"},{"height","2"},{"wall","0.1"}};
+    tank.acceleration=d.acceleration;tank.acceleration.tidal="full";
+    const auto box=generate(tank),closedBox=generate(tank,{true});
+    u.check(box.errors.isEmpty()&&emitDatafile(box).contains("ggrad_wall_"),"half-full box tank has wall terms: "+box.errors.join("; "));
+    u.check(closedBox.errors.isEmpty()&&!box.gradientConstants.isEmpty(),"box corners retain fixed-plane corrections");
+    auto rim=tank;rim.features[1].dims["height"]="2";
+    const auto rimResult=generate(rim);
+    u.check(!rimResult.errors.isEmpty(),"box tank rim still refused: "+rimResult.errors.join(";"));
+    auto curved=sphereDropDesign();curved.acceleration=d.acceleration;
+    u.check(generate(curved).errors.contains("gravity gradient on wetted walls needs Task 27/28"),"curved wall gradient remains refused");
+    // Optional validation artifacts; tests remain independent of a real engine.
+    const auto output=qEnvironmentVariable("EVOLVER_WALL_GRADIENT_FIXTURE");
+    if(!output.isEmpty()) {
+        QDir().mkpath(output);
+        for(const auto &entry:QVector<QPair<QString,QByteArray>>{{"box.evfd",tank.serialize()},{"open.fe",emitDatafile(box)},{"closed.fe",emitDatafile(closedBox)}}) {
+            QFile file(QDir(output).filePath(entry.first));u.check(file.open(QIODevice::WriteOnly)&&file.write(entry.second)==entry.second.size(),"write physics fixture "+entry.first);
+        }
+        QFile meta(QDir(output).filePath("constants.json"));
+        QJsonObject constants;for(auto i=box.gradientConstants.cbegin();i!=box.gradientConstants.cend();++i)constants[i.key()]=i.value();
+        u.check(meta.open(QIODevice::WriteOnly)&&meta.write(QJsonDocument(constants).toJson())>0,"write fixed constants");
+        for(auto &feature:tank.features){feature.rotationAxis={"1","2","3"};feature.rotationDegrees="27";}
+        const auto tilted=generate(tank),tiltedClosed=generate(tank,{true});
+        u.check(tilted.errors.isEmpty()&&tiltedClosed.errors.isEmpty(),"tilted box generates");
+        for(const auto &entry:QVector<QPair<QString,QByteArray>>{{"tilted-open.fe",emitDatafile(tilted)},{"tilted-closed.fe",emitDatafile(tiltedClosed)}}) {
+            QFile file(QDir(output).filePath(entry.first));u.check(file.open(QIODevice::WriteOnly)&&file.write(entry.second)==entry.second.size(),"write physics fixture "+entry.first);
+        }
+        QJsonObject tiltedConstants;for(auto i=tilted.gradientConstants.cbegin();i!=tilted.gradientConstants.cend();++i)tiltedConstants[i.key()]=i.value();
+        QFile tiltedMeta(QDir(output).filePath("tilted-constants.json"));
+        u.check(tiltedMeta.open(QIODevice::WriteOnly)&&tiltedMeta.write(QJsonDocument(tiltedConstants).toJson())>0,"write tilted constants");
+    }
+}
 UNIT_SUITE(planeFields)
 {
     // Tilted plane through (0.3,-0.2,0.5): orthonormal eu, ev, n = eu x ev.

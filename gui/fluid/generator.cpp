@@ -180,6 +180,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         if(!out.errors.isEmpty()) return out;
     }
     const auto &loadDesign=complete?*complete:d;
+    const GradientField ggField{ggAxis,ggNormal,ggCentre,d.acceleration.coefficient=="published"?1.0:0.5,d.acceleration.tidal=="full"?1.0:0.0};
     const bool loadProgram=!loadDesign.sweep.body.isEmpty()||std::any_of(loadDesign.features.cbegin(),loadDesign.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Obstacle;});
     if(loadProgram) {
         double reference=0;
@@ -415,6 +416,23 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&out.containers.isEmpty()&&std::none_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;}))out.errors.append("liquid "+feature->name+" has no support under gravity");
     for(const auto &c:contacts)for(const auto &wall:solids)if(wall.role==Role::Wall||wall.role==Role::Constraint)for(const auto &wf:wall.faces) {
         if(wall.feature==c.wall->id&&wf.index==c.wallFace.index)continue;
+        // geometry.cpp emits five inner faces, five outer faces, then rim
+        // patches. The reversed inner loops make those patches span bottom
+        // and top; use the actual inner-wall top for the rim guard instead.
+        if(gradient && c.wall->kind==FeatureKind::BoxTank && wall.feature==c.wall->id && wf.index>=10) {
+            if(wf.index==10) {
+                const auto axis=wall.faces[0].outward;double top=-INFINITY;
+                for(int i=0;i<5;++i)for(const auto &loop:wall.faces[i].loops)for(auto p:loop.points)top=qMax(top,dot(axis,p));
+                bool rim=false;for(const auto &loop:liquid->faces[c.face].loops)for(auto p:loop.points)rim|=dot(axis,p)>=top-tolerance;
+                if(rim)out.errors.append("contact line on "+c.wall->name+" meets the tank rim");
+            }
+            continue;
+        }
+        // A BoxTank's matched interior planes form a single container.
+        // Their shared contact vertex is constrained to both planes; rims
+        // and unmatched corners still take the refusal below (D-217).
+        if(gradient && c.wall->kind==FeatureKind::BoxTank && c.wallFace.index<5 && wf.index<5 && wall.feature==c.wall->id &&
+           std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return !other.user&&!other.curved&&other.wall->id==wall.feature&&other.wallFace.index==wf.index;}))continue;
         // Fully wetted neighbours have fixed corner curves, not a moving
         // contact line. Only inspect vertices belonging to a free face.
         bool corner=false;
@@ -492,6 +510,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     }return sign*sum;
                 };
                 volconst+=integral(content);out.gravityConstants[bondName]+=integral(grav);
+                if(gradient && !c.curved) {
+                    const double fixed=integral(planeField(Density::GravityGradient,c.frame,g,ggField));
+                    out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
+                }
                 out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
                 out.energyConstant+=integral(grav)*initialBond;
             }
@@ -524,7 +546,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     gravityIntegral-=area*dot(g,pin.frame.n)/12*(ha*ha+hb*hb+hc*hc+ha*hb+hb*hc+hc*ha);
                 }
                 for(int j=0;j<pin.points.size();++j){Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);const auto a=pin.points[j],v=pin.points[(j+1)%pin.points.size()]-a;boundary.components={num(a.x)+"+p1*("+num(v.x)+")",num(a.y)+"+p1*("+num(v.y)+")",num(a.z)+"+p1*("+num(v.z)+")"};pin.segments.append(boundary.authorId);out.model.boundaries.append(boundary);}
-                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}}
+                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}
+                    if(gradient){const auto w=planeField(Density::GravityGradient,pin.frame,g,ggField);double fixed=0;for(int j=0;j<pin.points.size();++j)fixed+=lineIntegral(w,pin.points[j],pin.points[(j+1)%pin.points.size()]);out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;}}
                 continue;
             }
             Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);pin.boundary=boundary.authorId;
@@ -538,6 +561,11 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 const double integral=-area*gn/2*(gc*gc+pin.radius*pin.radius/4*(1-gn*gn));
                 out.gravityConstants[bondName]+=integral;
                 out.energyConstant+=integral*initialBond;
+                if(gradient) {
+                    auto disk=[&](Vec3 a){const double an=dot(a,pin.frame.n),s=dot(a,pin.frame.origin-ggCentre);return area*an*(s*s*s+3*s*pin.radius*pin.radius/4*(dot(a,a)-an*an));};
+                    const double fixed=-ggField.coefficient*disk(ggAxis)+ggField.tidal/6*disk(ggNormal);
+                    out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
+                }
             }
         }
     }
@@ -566,7 +594,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     out.model.settings.metricView.interpBdryParam = std::any_of(contacts.cbegin(), contacts.cend(), [](const Contact &c) {
         return !c.boundaries.isEmpty();
     });
-    if(gradient && (!pins.isEmpty() || !out.containers.isEmpty() || std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c) { return !c.user; }))) {
+    if(gradient && (!out.containers.isEmpty() || std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c) { return !c.user && c.curved; }))) {
         out.errors.append("gravity gradient on wetted walls needs Task 27/28"); return out;
     }
     // Exact for cubic edge fields and quadratic facet gravity in FM1.
@@ -603,6 +631,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         if (c.boundaries.isEmpty()) {
             c.instances = {instance("wetting_" + suffix, "edge_vector_integral", "-" + tension + "*cos(" + c.theta + "*pi/180)", wetText),
                 instance("gravity_wall_" + suffix, "edge_vector_integral", bondName, correction)};
+        }
+        if(gradient && !c.curved) {
+            const auto field=planeField(Density::GravityGradient,c.frame,g,ggField,true,c.offset,c.offsetDirection);
+            c.instances.append(instance("ggrad_wall_"+suffix,"edge_vector_integral",ggBondName,{field.c[0],field.c[1],field.c[2]}));
         }
         c.instances.append(instance("wetted_area_" + suffix, "edge_vector_integral", "1", wetText, "info_only"));
         c.instances.append(instance("contact_length_" + suffix, "edge_length", "1", {}, "info_only"));
@@ -934,6 +966,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             facets[original]=facetIds[k];}
         auto body=s.model.bodies[0];body.sourceLabel=QString::number(bi+1);for(auto &r:body.boundary){r.reversed^=facetReverse[r.target];r.target=facets[r.target];}out.model.bodies.append(body);
         out.energyConstant+=s.energyConstant;for(auto i=s.gravityConstants.cbegin();i!=s.gravityConstants.cend();++i)out.gravityConstants[i.key()]+=i.value();
+        for(auto i=s.gradientConstants.cbegin();i!=s.gradientConstants.cend();++i)out.gradientConstants[i.key()]+=i.value();
         for(auto &statement:s.program.statements)for(auto &operation:statement.body)if(operation.actionId=="mesh.refine_selected"){
             const auto selector=operation.arguments.value("selector");for(const auto &c:s.model.constraints)if(selector=="edge where on_constraint "+c.sourceLabel)operation.arguments["selector"]="edge where on_constraint "+out.model.constraint(declarations[c.authorId])->sourceLabel;
             const QRegularExpression boundaryPattern("\\bon_boundary ([0-9]+)\\b");

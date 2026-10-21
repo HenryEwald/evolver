@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-MCP/research current (2026-10-21): Tasks 1-23 and 25-26 are complete on
+MCP/research current (2026-10-21): Tasks 1-23 and 25-27 are complete on
 `mcp-research`; Task 24 retains its declared Task 32 topology dependency.
 Task 22 adds budgeted fresh-CLI replay; Task 23 adds the pure critical-fill
 planner. Tasks 25-26 add the optional acceleration document/orbit inputs and
@@ -9,15 +9,24 @@ Task 26 passes 98 generator checks, exact pre-change hashes for 15 templates
 under explicit fixed ID inputs, 168 suites / 6887 checks, SDK 7/7, four fixed
 sphere field integrals within the fixed 1% discretization tolerance, exact
 fresh CLI parity at 1e-12, and real-window core/results routes 102/207.
-Wetted/pinned gradient corrections and full G-GG0/1/2 gates remain pending
-Tasks 27-29. Checkpoint B has not been reached; D-01 remains undecided.
-Stopped after Task 26 at the user's request. Next task: 27. All reviews are
+Task 27 adds plane wall gradient fields and fixed plane/pinned constants.
+D-217 resolves the card's cubic-flux mismatch and permits matched gradient
+BoxTank inner corners while retaining actual rim/unrelated-corner refusals;
+the existing display rim geometry defect remains documented outside scope.
+Validation: 169 suites / 6960 checks, exact default hashes, aligned/tilted
+open/closed analytic fields within fixed 1e-10, fresh CLI parity at 1e-12,
+and serial real-window core/results/walls regressions. Fixed constants use
+the design field; runtime parameter edits require regeneration of constants.
+Curved walls and full G-GG0/1/2 gates remain Tasks 28-29. Checkpoint B has
+not been reached; D-01 remains undecided. Next task: 28, under the
+one-card-per-session contract. All reviews are
 SELF-REVIEW; independent review remains pending. The Task 51 independent
 cross-host UUID/byte gate is also still required.
 Evidence: [Task 22](validation/mcp-task-22/checks.txt),
 [Task 23](../agent/validation/mcp-task-23/checks.txt),
 [Task 25](validation/mcp-task-25/checks.txt),
-[Task 26](validation/mcp-task-26/checks.txt).
+[Task 26](validation/mcp-task-26/checks.txt),
+[Task 27](validation/mcp-task-27/checks.txt).
 
 MCP checkpoint A prepared (2026-10-20, D-214): Tasks 1-13 add the research
 scaffold, shared MCP core, headless workspaces/pool, stdio host, session/core

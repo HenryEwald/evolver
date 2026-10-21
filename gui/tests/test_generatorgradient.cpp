@@ -66,7 +66,7 @@ UNIT_SUITE(generatorGradient)
     d.acceleration.model="off"; d.gravity.magnitude="invalid";
     const auto off=generate(d); u.check(off.errors.isEmpty() && !emitDatafile(off).contains("ggrad_"),"off disables both fields and ignores unused uniform expression");
     QString why; const auto wet=loadTemplate(":/fluid/templates/01-sessile-drop.fe",&why);
-    if(wet) { auto w=*wet; w.acceleration.model="gradient"; u.check(generate(w).errors.contains("gravity gradient on wetted walls needs Task 27/28"),"wetted walls explicitly refuse pending corrections"); }
+    if(wet) { auto w=*wet; w.acceleration.model="gradient"; u.check(generate(w).errors.isEmpty(),"plane wetted walls include gradient corrections"); }
     const auto nested=loadTemplate(":/fluid/templates/11-bubble-in-drop.fe",&why);
     if(nested) { auto n=*nested; n.acceleration.model="gradient"; n.acceleration.omega="0.1"; const auto g=generate(n); int fields=0; for(const auto &m:g.model.methodInstances) if(m.name.startsWith("ggrad_")) ++fields; u.check(g.errors.isEmpty() && fields==3,"nested gas includes reversed outer-fluid gradient contribution"); }
     d.acceleration.model="gradient"; d.acceleration.axis={"0","0","0"};
