@@ -940,4 +940,8 @@ full precision. Element scans use pages of 200 and warn at 200,000 rows;
 <code>overwrite: true</code>. Long exports return a job for <code>job_wait</code>.
 Stored-run element exports replay the recorded source and commands in an owned
 worker and check energy at a relative tolerance of 1e-12 before exporting.</p>
+<p><code>replay_cli {run}</code> checks an owned stored run in a fresh CLI
+using the recorded source and command file. It records <code>pass</code>,
+<code>fail &lt;relative&gt;</code> or <code>error &lt;text&gt;</code> in status and
+the ledger. The server's <code>--cli</code> option selects the executable.</p>
 </html>

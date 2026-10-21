@@ -1759,3 +1759,5 @@ Exporting stored-run elements replays frozen source/commands in a budgeted owned
 worker, checks the build and energy at 1e-12, and then reads element pages.
 Long exports return a job after a 15-second wait; `job_wait` returns files/counts.
 Existing CSVs or sidecars require `overwrite: true`.
+
+Use `replay_cli {run}` for an owned recorded run. The server runs the configured `--cli` directly, freezes hashed source/commands, and records `pass`, `fail <relative>` or `error <text>` in status and the ledger. CLI workers share the engine/process and job-hour budgets; interrupted replay requires context rather than resetting elapsed time.

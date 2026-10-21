@@ -194,7 +194,7 @@ double RunStore::recordedSeconds() const
         const auto status=readJson(id,"status.json"); if(!status) return std::numeric_limits<double>::infinity();
         if(status->value("kind")!="evolver-mcp-run") continue;
         const auto value=status->value("elapsed_s"); const double elapsed=value.toDouble(-1);
-        if(!value.isDouble() || !std::isfinite(elapsed) || elapsed<0 || QStringList{"queued","running"}.contains(status->value("status").toString())) { diagnostic="Interrupted run has unknown elapsed time: "+id; return std::numeric_limits<double>::infinity(); }
+        if(!value.isDouble() || !std::isfinite(elapsed) || elapsed<0 || status->value("replay")=="running" || QStringList{"queued","running"}.contains(status->value("status").toString())) { diagnostic="Interrupted run has unknown elapsed time: "+id; return std::numeric_limits<double>::infinity(); }
         seconds+=elapsed;
     }
     return seconds;

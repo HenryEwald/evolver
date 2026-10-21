@@ -464,3 +464,5 @@ and the new controls are not yet accepted.
 Task 19 adds replayable run artifacts, the RFC 4180 ledger and verified result caching (D-215). Native/Qt builds, smoke, 30 focused checks, all 161 suites/6699 checks, real stdio cache exercise, two exact CLI replays at 1e-12 and 48 bridge checks pass. SELF-REVIEW; independent review pending; SDK unavailable and Task 51 still open. Evidence: validation/mcp-task-19/checks.txt.
 
 Task 20 adds cold/regenerated and ordered warm runtime sweeps, with per-point run evidence and full-precision CSV/metadata. Native/Qt builds, focused sweep tests, real stdio sweeps, four exact CLI replays at 1e-12 and bridge route pass. SELF-REVIEW; independent review pending. See validation/mcp-task-20/checks.txt.
+
+Task22 MCP CLI replay passes native/Qt builds,10 replay checks,164suites/6750checks,real replay/status/ledger/refusal tests and48-check bridge. Evidence: [Task22](validation/mcp-task-22/checks.txt). SELF-REVIEW; independent review pending. Next Task23.

@@ -8,10 +8,15 @@ EnginePool::~EnginePool() { const auto owned=active|closing; active.clear(); clo
 HeadlessWorkspace *EnginePool::acquire(QString *why)
 {
     why->clear();
-    if(active.size()+closing.size()>=policy.budget.engines) { *why="budget: engines"; return nullptr; }
+    if(active.size()+closing.size()+processes>=policy.budget.engines) { *why="budget: engines"; return nullptr; }
     auto *w=launcher(); if(!w) { *why="Engine launch failed"; return nullptr; }
     if(!w->error().isEmpty()) { *why=w->error(); delete w; return nullptr; }
     w->setParent(this); active.insert(w); return w;
+}
+bool EnginePool::reserveProcess(QString *why)
+{
+    if(active.size()+closing.size()+processes>=policy.budget.engines) { *why="over_budget"; return false; }
+    ++processes; return true;
 }
 void EnginePool::release(HeadlessWorkspace *w)
 {
