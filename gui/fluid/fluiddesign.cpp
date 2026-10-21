@@ -12,6 +12,11 @@ static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z
 static Vec3Expr readVec(const QJsonValue &v) {
     auto o=v.toObject(); return {o["x"].toString("0"),o["y"].toString("0"),o["z"].toString("0")};
 }
+bool Acceleration::isDefault() const {
+    return model.isEmpty() && body=="Earth" && mu.isEmpty() && bodyRadius.isEmpty() && altitude=="320e3" && omega.isEmpty() &&
+      axis.x=="0" && axis.y=="0" && axis.z=="1" && normal.x=="0" && normal.y=="1" && normal.z=="0" &&
+      cm.x=="0" && cm.y=="0" && cm.z=="0" && coefficient=="hydrostatic" && tidal=="radial";
+}
 FluidDesign FluidDesign::empty() {
     FluidDesign d; d.id=Authoring::newAuthorId(); d.name="Untitled design";
     const QString source="CRC Handbook of Chemistry and Physics";
@@ -75,6 +80,17 @@ QJsonObject FluidDesign::toJson() const {
         QJsonObject gravityJson = out["gravity"].toObject();
         gravityJson["bond"] = gravity.bond;
         out["gravity"] = gravityJson;
+    }
+    if(!acceleration.isDefault()) {
+        const Acceleration defaults; QJsonObject a;
+        const auto text=[&](const QString &key,const QString &value,const QString &fallback) { if(value!=fallback) a[key]=value; };
+        text("model",acceleration.model,defaults.model); text("body",acceleration.body,defaults.body);
+        text("mu",acceleration.mu,defaults.mu); text("body_radius",acceleration.bodyRadius,defaults.bodyRadius);
+        text("altitude",acceleration.altitude,defaults.altitude); text("omega",acceleration.omega,defaults.omega);
+        text("coefficient",acceleration.coefficient,defaults.coefficient); text("tidal",acceleration.tidal,defaults.tidal);
+        const auto vector=[&](const QString &key,const Vec3Expr &value,const Vec3Expr &fallback) { if(vec(value)!=vec(fallback)) a[key]=vec(value); };
+        vector("axis",acceleration.axis,defaults.axis); vector("normal",acceleration.normal,defaults.normal); vector("cm",acceleration.cm,defaults.cm);
+        out["acceleration"]=a;
     }
     const SweepSettings defaults;
     QJsonObject sweepJson;
@@ -210,6 +226,22 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     }
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     d.gravity.bond = g["bond"].toString();
+    if(o.contains("acceleration")) {
+        if(!o["acceleration"].isObject()) return fail("Malformed acceleration: expected object");
+        const auto a=o["acceleration"].toObject(); auto &out=d.acceleration;
+        QMap<QString,QString*> fields{{"model",&out.model},{"body",&out.body},{"mu",&out.mu},{"body_radius",&out.bodyRadius},{"altitude",&out.altitude},{"omega",&out.omega},{"coefficient",&out.coefficient},{"tidal",&out.tidal}};
+        for(auto it=fields.begin();it!=fields.end();++it) if(a.contains(it.key())) {
+            if(!a[it.key()].isString()) return fail("Acceleration expression must be a string: "+it.key());
+            *it.value()=a[it.key()].toString();
+        }
+        if(!QStringList{"","off","uniform","gradient","both"}.contains(out.model) || !QStringList{"Earth","Moon","Mars","custom"}.contains(out.body) ||
+          !QStringList{"hydrostatic","published"}.contains(out.coefficient) || !QStringList{"radial","full"}.contains(out.tidal)) return fail("Unknown acceleration enum value");
+        for(const auto &entry:QVector<QPair<QString,Vec3Expr*>>{{"axis",&out.axis},{"normal",&out.normal},{"cm",&out.cm}}) if(a.contains(entry.first)) {
+            const auto v=a[entry.first].toObject();
+            if(!a[entry.first].isObject() || v.size()!=3 || !v["x"].isString() || !v["y"].isString() || !v["z"].isString()) return fail("Malformed acceleration vector: "+entry.first);
+            *entry.second=readVec(v);
+        }
+    }
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
     auto s=o["study"].toObject();d.study={s["refinements"].toInt(3),s["iterations"].toInt(20),s["tolerance"].toString("1e-7")};
     if (o.contains("sweep") && !o["sweep"].isObject())

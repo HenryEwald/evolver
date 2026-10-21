@@ -40,6 +40,14 @@ struct Gravity {
     Vec3Expr direction{"0", "0", "-1"};
     QString bond;                             // dimensionless Bond expression (D-186)
 };
+struct Acceleration {
+    QString model;
+    QString body="Earth";
+    QString mu,bodyRadius,altitude="320e3",omega;
+    Vec3Expr axis{"0","0","1"},normal{"0","1","0"},cm{"0","0","0"};
+    QString coefficient="hydrostatic",tidal="radial";
+    bool isDefault() const;
+};
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
 struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; };
 struct SweepSettings {
@@ -66,6 +74,7 @@ public:
     QVector<ConstructionAxis> axes;            // R5; JSON "axes" only when non-empty
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
+    Acceleration acceleration;
     SweepSettings sweep;
     QByteArray userText;                       // the datafile text the user owns; never part of toJson()
     static FluidDesign empty();                // air ambient + water liquid, units mm
