@@ -13,6 +13,7 @@
 #include "freebody.h"
 #include "bodymoments.h"
 #include "zerovanegen.h"
+#include "orbit.h"
 #include "../authoring/programsource.h"
 #include "../actions.h"
 #include <QRegularExpression>
@@ -155,6 +156,29 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     const double initialBond=bodyBond(complete?*complete:d,rho,rhoA,gravity,out.scales,value,out.errors);
     if(!out.errors.isEmpty())return out;
     const QString fluidName=name(fluid->name)+suffix,tension=identifier("tension_"+fluidName),bondName=identifier("bond_"+fluidName);
+    const bool gradient=d.acceleration.model=="gradient" || d.acceleration.model=="both";
+    Vec3 ggAxis{},ggNormal{},ggCentre{}; double ggBond=0;
+    if(gradient) {
+        const auto &a=d.acceleration;
+        ggAxis={value(a.axis.x),value(a.axis.y),value(a.axis.z)};
+        ggNormal={value(a.normal.x),value(a.normal.y),value(a.normal.z)};
+        ggCentre={length(a.cm.x)/out.scales.L0,length(a.cm.y)/out.scales.L0,length(a.cm.z)/out.scales.L0};
+        if(!(norm(ggAxis)>0) || !std::isfinite(norm(ggAxis)) || !(norm(ggNormal)>0) || !std::isfinite(norm(ggNormal)) ||
+           !std::isfinite(ggCentre.x) || !std::isfinite(ggCentre.y) || !std::isfinite(ggCentre.z)) out.errors.append("invalid gravity-gradient axis, normal or centre");
+        else { ggAxis=unit(ggAxis); ggNormal=unit(ggNormal); }
+        if(!a.omega.isEmpty()) out.omega=value(a.omega);
+        else {
+            double mu=NAN,radius=NAN;
+            for(const auto &body:orbitBodies()) if(body.name==a.body) { mu=body.mu; radius=body.radius; }
+            if(!a.mu.isEmpty()) mu=value(a.mu);
+            if(!a.bodyRadius.isEmpty()) radius=value(a.bodyRadius);
+            out.omega=orbitOmega(mu,radius,value(a.altitude));
+        }
+        if(!std::isfinite(out.omega) || out.omega<0) out.errors.append("invalid gravity-gradient orbit or omega");
+        ggBond=(rho-rhoA)*out.omega*out.omega*std::pow(out.scales.L0,3)/out.scales.sigma0;
+        if(!std::isfinite(ggBond)) out.errors.append("non-finite gravity-gradient Bond parameter");
+        if(!out.errors.isEmpty()) return out;
+    }
     const auto &loadDesign=complete?*complete:d;
     const bool loadProgram=!loadDesign.sweep.body.isEmpty()||std::any_of(loadDesign.features.cbegin(),loadDesign.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Obstacle;});
     if(loadProgram) {
@@ -181,6 +205,14 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(const auto &p:d.parameters)if(p.runtime){parameter(p.name,num(value(p.expression)));out.runtimeParameters.insert(p.name);}
     parameter(tension,num(sigma/out.scales.sigma0));parameter(bondName,num(initialBond));
     parameter("gx",num(g.x));parameter("gy",num(g.y));parameter("gz",num(g.z));
+    const QString ggBondName=identifier("ggbond_"+fluidName);
+    if(gradient) {
+        parameter("gg_ax",num(ggAxis.x)); parameter("gg_ay",num(ggAxis.y)); parameter("gg_az",num(ggAxis.z));
+        parameter("gg_nx",num(ggNormal.x)); parameter("gg_ny",num(ggNormal.y)); parameter("gg_nz",num(ggNormal.z));
+        parameter("gg_cx",num(ggCentre.x)); parameter("gg_cy",num(ggCentre.y)); parameter("gg_cz",num(ggCentre.z));
+        parameter("gg_k",d.acceleration.coefficient=="published"?"1":"0.5"); parameter("gg_t",d.acceleration.tidal=="full"?"1":"0");
+        parameter(ggBondName,num(ggBond));
+    }
     double size=std::cbrt(liquid->volume);const double tolerance=1e-9*size;QVector<Contact> contacts;
     for(int fi=0;fi<liquid->faces.size();++fi) {
         const auto &face=liquid->faces[fi];
@@ -534,8 +566,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     out.model.settings.metricView.interpBdryParam = std::any_of(contacts.cbegin(), contacts.cend(), [](const Contact &c) {
         return !c.boundaries.isEmpty();
     });
+    if(gradient && (!pins.isEmpty() || !out.containers.isEmpty() || std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c) { return !c.user; }))) {
+        out.errors.append("gravity gradient on wetted walls needs Task 27/28"); return out;
+    }
     // Exact for cubic edge fields and quadratic facet gravity in FM1.
     out.model.settings.integralOrder1D="3";out.model.settings.integralOrder2D="2";
+    if(gradient) { out.model.settings.integralOrder1D="4"; out.model.settings.integralOrder2D="3"; }
     auto instance=[&](QString n,QString method,QString modulus,QVector<QString> integrand,QString role="energy")->Id {
         Authoring::MethodInstance i;i.authorId=Authoring::newAuthorId();i.name=methodName(n,"_instance");i.method=method;i.modulus="1";
         for(const auto &component:integrand)i.vectorIntegrand.append(modulus=="1"?component:"("+modulus+")*("+component+")");
@@ -544,6 +580,15 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     };
     const QString gx="(gx*x+gy*y+gz*z)^2/2";
     const Id grav=instance("gravity_"+fluidName,"facet_vector_integral",bondName,{"-"+gx+"*gx","-"+gx+"*gy","-"+gx+"*gz"});
+    Id grad;
+    if(gradient) {
+        const QString S="(gg_ax*(x-gg_cx)+gg_ay*(y-gg_cy)+gg_az*(z-gg_cz))";
+        const QString M="(gg_nx*(x-gg_cx)+gg_ny*(y-gg_cy)+gg_nz*(z-gg_cz))";
+        QVector<QString> components;
+        for(const auto &pair:QVector<QPair<QString,QString>>{{"gg_ax","gg_nx"},{"gg_ay","gg_ny"},{"gg_az","gg_nz"}})
+            components.append("-gg_k*"+S+"^3*"+pair.first+"+gg_t*"+M+"^3*"+pair.second+"/6");
+        grad=instance("ggrad_"+fluidName,"facet_vector_integral",ggBondName,components);
+    }
     // D-144: implicit facet density is also a load-time scalar. Preserve
     // its nominal value 1 and add the runtime change through a named energy.
     const Id tensionUpdate=instance("tension_update_"+fluidName,"facet_scalar_integral","1",{});
@@ -631,6 +676,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];const auto key=qMakePair(qMin(a,b),qMax(a,b));adjacent[key].append(t.face);}
     for(const auto &t:mesh.triangles) {
         Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.density=tension;
+        if(!grad.isEmpty()) f.properties.quantities.append(grad);
         for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face&&!c.user){f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";f.properties.quantities.removeAll(tensionUpdate);}else if(!c.guard.isEmpty())f.properties.constraints.append(c.guard);}
         for(int j=0;j<3;++j){int a=t.v[j],b=t.v[(j+1)%3];const Key key=qMakePair(qMin(a,b),qMax(a,b));
             if(!edges.contains(key)){Authoring::Edge edge;edge.authorId=Authoring::newAuthorId();edge.sourceLabel=QString::number(out.model.edges.size()+1);
@@ -778,7 +824,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     out.scales=designScales(d,sigma,rho,rhoA,gravity,total,value);
     if(!(sigma>0&&out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid multiphase scales");return out;}
     out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();out.provenance="// evolver-fluid-design "+d.id+" sha256 "+d.sha256Hex();
-    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity;QVector<Authoring::ProgramDocument> programs;
+    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity,bodyGradient;QVector<Authoring::ProgramDocument> programs;
     QVector<bool> supported(fluids.size(),false);QVector<QSet<int>> neighbours(fluids.size());
     auto twin=[&](const Id &id)->Id{if(negated.contains(id))return negated[id];int index=-1;for(int i=0;i<out.model.methodInstances.size();++i)if(out.model.methodInstances[i].authorId==id)index=i;if(index<0)return id;
         const auto original=out.model.methodInstances[index];if(original.method!="edge_vector_integral"&&original.method!="facet_vector_integral")return id;
@@ -813,6 +859,8 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         for(const auto &p:s.model.parameters){bool exists=false;for(const auto &q:out.model.parameters)if(p.name==q.name){exists=true;if(p.name=="fluid_ambient_pressure"&&p.value!=q.value)out.errors.append("ideal-gas bodies must share the same ambient pressure");}if(!exists)out.model.parameters.append(p);}
         out.model.methodInstances+=s.model.methodInstances;out.model.quantities+=s.model.quantities;
         Id gravityId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("gravity_")&&i.method=="facet_vector_integral")gravityId=i.authorId;bodyGravity.append(gravityId);
+        Id gradientId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("ggrad_")&&i.method=="facet_vector_integral")gradientId=i.authorId;bodyGradient.append(gradientId);
+        if(bi==0) out.omega=s.omega;
         QMap<Id,Id> declarations;
         QMap<QString, QString> boundaryLabels;
         for(auto c:s.model.constraints){Id id;for(const auto &old:out.model.constraints)if(old.formula==c.formula&&old.global==c.global&&old.nonnegative==c.nonnegative&&old.nonpositive==c.nonpositive&&old.integrands.content==c.integrands.content&&old.integrands.energy==c.integrands.energy)id=old.authorId;
@@ -907,7 +955,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int inner=0;inner<fluids.size();++inner)if(parent[inner]>=0){const int outer=parent[inner];auto &body=out.model.bodies[outer];if(body.targetVolume)body.targetVolume=num(body.targetVolume->toDouble()-fluids[inner].volume/std::pow(out.scales.L0,3));
         neighbours[inner].insert(outer);neighbours[outer].insert(inner);
         body.volconst=num(body.volconst.toDouble()-out.model.bodies[inner].volconst.toDouble());
-        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);setInterface(f,outer,inner);}}
+        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);if(!bodyGradient[outer].isEmpty())f.properties.quantities.append(r.reversed?twin(bodyGradient[outer]):bodyGradient[outer]);setInterface(f,outer,inner);}}
     }
     out.program=programs[0];
     if(d.gravity.enabled&&gravity>0){for(int pass=0;pass<fluids.size();++pass)for(int i=0;i<fluids.size();++i)for(int neighbour:neighbours[i])if(supported[neighbour])supported[i]=true;
@@ -1001,7 +1049,20 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
 GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options) {
     auto design = stored;
     design.units = effectiveUnits(stored.units);
+    const auto model=stored.acceleration.model.isEmpty()?(stored.gravity.enabled?QString("uniform"):QString("off")):stored.acceleration.model;
+    if(!stored.acceleration.model.isEmpty()) {
+        design.gravity.enabled=model=="uniform" || model=="both";
+        if(!design.gravity.enabled) { design.gravity.magnitude="0"; design.gravity.direction={"0","0","-1"}; design.gravity.bond.clear(); }
+    }
+    const bool gradient=model=="gradient" || model=="both";
+    if(gradient && zeroVaneDesign(design)) {
+        GeneratedStudy refused; refused.errors.append("gravity gradient on wetted walls needs Task 27/28"); return refused;
+    }
+    if(gradient && std::any_of(design.features.cbegin(),design.features.cend(),[](const Feature &f) { return !f.suppressed && f.role==Role::Film; })) {
+        GeneratedStudy refused; refused.errors.append("gravity gradient requires a volumetric fluid body"); return refused;
+    }
     auto study = generateEffective(design, options);
+    study.accelerationModel=model; study.coefficient=stored.acceleration.coefficient; study.tidal=stored.acceleration.tidal;
     study.provenance = "// evolver-fluid-design " + stored.id + " sha256 " + stored.sha256Hex();
     if (std::any_of(stored.features.cbegin(), stored.features.cend(), [](const Feature &feature) {
         return !feature.suppressed && !feature.dims.value("seed_mesh").isEmpty();

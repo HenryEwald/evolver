@@ -50,6 +50,8 @@ struct GeneratedStudy {
     Scales scales;
     QMap<QString,double> gravityConstants; // unscaled fixed-disk integrals by Bond parameter
     double energyConstant = 0;          // dimensionless; Results adds it
+    QString accelerationModel,coefficient,tidal;
+    double omega=0;
     QStringList errors, warnings;
     QMap<Id, QString> wallConstraintName;   // wall face key -> constraint label
     QMap<Id, Vec3> boundaryVertexPositions;   // SI positions while composing new two-parameter wall vertices

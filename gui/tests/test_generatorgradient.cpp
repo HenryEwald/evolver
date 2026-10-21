@@ -1,0 +1,74 @@
+#include "unit.h"
+#include "fluid/generator.h"
+#include "fluid/templates.h"
+#include "fluid/datafiledoc.h"
+#include "authoring/testauthorids.h"
+#include <QFile>
+#include <QCryptographicHash>
+UNIT_SUITE(generatorGradient)
+{
+    using namespace Fluid;
+    const QMap<QString,QByteArray> baseline{
+        {":/fluid/templates/01-sessile-drop.fe","d7dda06b05aeb30db0722113f00fbb7c41a10b5e6d315bd113f7a50f78ec6c18"},
+        {":/fluid/templates/02-pendant-drop.fe","a5e7fedb06112f2f6891a31b2b107a3318036bc266769c0065b3f4e65fc109ec"},
+        {":/fluid/templates/03-inclined-drop.fe","210eb643c70f140dd0b33044ca43446becee117d7a6b421a2a7c228c8c75dd44"},
+        {":/fluid/templates/04-sphere-drop.fe","97c0ac54e30b756b37d75b38058e3bf97d64e5d6b2c994d1c344b20f47cf9359"},
+        {":/fluid/templates/05-plate-bridge.fe","1ea5d61f9405fa164e992f3424dd17b4fa225b5acdda6cd3b07a102ec9c221ed"},
+        {":/fluid/templates/06-rod-bridge.fe","023b1efe70590fad7fceee61a6a96a4037c173bbf9196377ea4dd5ade3e176bb"},
+        {":/fluid/templates/07-sphere-bridge.fe","a609b68b6346c4f8740eb823cf7fb3de548d4a6af427510dc624677cd3de2800"},
+        {":/fluid/templates/08-solder-column.fe","c28315b99666f60558a352f8985962f7235aa91bf55294c0e7c5775344124765"},
+        {":/fluid/templates/09-tank-ring.fe","c597802f4b2a885da3db063c71b38103cc3a8efd3ea6ee4829a4d128b77fca79"},
+        {":/fluid/templates/10-two-layer.fe","f22a2f4f49f7bda0331ca47a1a247d48e9f616ed7ef76e5c6f9861ffe987ea8a"},
+        {":/fluid/templates/11-bubble-in-drop.fe","c5a6edc6a84741f1a7cfbbe519a32b3c2477b81e977a7a4daa3dcfb0af281dd4"},
+        {":/fluid/templates/12-double-bubble.fe","0044a4a0ee0c17fbe35beff4ebcb7e6f226f9dd1d8fe8a406fe8bb8f9c6ec6fe"},
+        {":/fluid/templates/13-spline-tank.fe","14c36391ca2534a9a17e030dd9dc5286bf71f2d0214fcb39fcaa5b7d5f3bfb74"},
+        {":/fluid/templates/14-catenoid-film.fe","34d2805b674a78589dc6e6581e7f771f507293c5c5c92e2192539492e38a98f8"},
+        {":/fluid/templates/15-zero-vane-tank.fe","e873e94c4385a549c5a83be75e06c2f3d9a4254d2731579ac72dd303d065a50b"},
+    };
+
+    for(const auto &info:templateLibrary()) {
+        QFile file(info.resource); u.check(file.open(QIODevice::ReadOnly),"template fixture opens");
+        const auto parsed=readDesignFile(file.readAll()); u.check(bool(parsed.design),"template fixture parses"); if(!parsed.design) continue;
+        QByteArray first;
+        for(int round=0;round<2;++round) {
+            Authoring::ScopedTestAuthorIds ids; const auto g=generate(*parsed.design);
+            const auto bytes=emitDatafile(g); if(round==0) first=bytes;
+            else u.check(bytes==first,"unchanged generator exact bytes under fixed ID input");
+        }
+        u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact pre-change template SHA256: "+info.resource);
+    }
+    auto d=FluidDesign::empty(); d.units.length="m"; d.units.tension="N/m"; d.mesh.targetLength="0.5";
+    d.gravity.magnitude="unused_invalid_uniform_expression"; d.acceleration.model="gradient"; d.acceleration.omega="0.1";
+    d.fluids[0].density="1000"; d.fluids[1].density="1"; d.fluids[1].tension="1";
+    Feature sphere; sphere.id=Authoring::newAuthorId(); sphere.name="Gas sphere"; sphere.kind=FeatureKind::Sphere; sphere.role=Role::Gas;
+    sphere.fluid=d.fluids[1].id; sphere.dims={{"radius","1"}}; d.features={sphere};
+    d.acceleration.axis={"0","0","2"}; d.acceleration.normal={"0","3","0"}; d.acceleration.cm={"1","2","3"};
+    auto parameter=[](const GeneratedStudy &g,const QString &name)->double { for(const auto &p:g.model.parameters) if(p.name==name) return p.value.toDouble(); return NAN; };
+    for(const auto &coefficient:{"hydrostatic","published"}) for(const auto &tidal:{"radial","full"}) {
+        d.acceleration.coefficient=coefficient; d.acceleration.tidal=tidal;
+        const auto g=generate(d); const auto bytes=emitDatafile(g);
+        u.check(g.errors.isEmpty() && !bytes.isEmpty(),"free gas sphere generates: "+g.errors.join("; "));
+        u.check(g.accelerationModel=="gradient" && g.coefficient==coefficient && g.tidal==tidal && g.omega==0.1,"provenance identifies field and orbit");
+        u.check(parameter(g,"gg_k")==QString(coefficient==QString("published")?"1":"0.5").toDouble() && parameter(g,"gg_t")==double(tidal==QString("full")),"coefficient and tidal runtime controls");
+        u.check(parameter(g,"gg_az")==1 && parameter(g,"gg_ny")==1 && std::abs(parameter(g,"gg_cz")-3/g.scales.L0)<1e-14,"unit directions and model-length centre");
+        QString bondName; Id gradient;
+        for(const auto &p:g.model.parameters) if(p.name.startsWith("ggbond_")) bondName=p.name;
+        for(const auto &m:g.model.methodInstances) if(m.name.startsWith("ggrad_")) { gradient=m.authorId; u.check(m.method=="facet_vector_integral" && m.vectorIntegrand.size()==3 && m.vectorIntegrand[0].contains("gg_k") && m.vectorIntegrand[0].contains("gg_t"),"vector energy has radial and normal terms"); }
+        const double expected=(1.-1000.)*.01*std::pow(g.scales.L0,3)/g.scales.sigma0;
+        u.near(parameter(g,bondName),expected,std::abs(expected)*1e-14,"signed per-fluid density contrast");
+        bool attached=!gradient.isEmpty(); for(const auto &f:g.model.facets) attached &= f.properties.quantities.contains(gradient);
+        u.check(attached && g.model.settings.integralOrder1D.toInt()>=4 && g.model.settings.integralOrder2D.toInt()>=3,"field on every free facet with required quadrature");
+        for(const auto &p:g.model.parameters) if(p.name.startsWith("bond_")) u.check(p.value.toDouble()==0,"gradient disables uniform gravity");
+    }
+    d.acceleration.model="both"; d.gravity.magnitude="1";
+    u.check(generate(d).errors.join(";").contains("no support under gravity"),"both retains uniform load validation");
+    d.gravity.magnitude="0"; u.check(generate(d).errors.isEmpty(),"both supports zero uniform load plus gradient");
+    d.acceleration.model="off"; d.gravity.magnitude="invalid";
+    const auto off=generate(d); u.check(off.errors.isEmpty() && !emitDatafile(off).contains("ggrad_"),"off disables both fields and ignores unused uniform expression");
+    QString why; const auto wet=loadTemplate(":/fluid/templates/01-sessile-drop.fe",&why);
+    if(wet) { auto w=*wet; w.acceleration.model="gradient"; u.check(generate(w).errors.contains("gravity gradient on wetted walls needs Task 27/28"),"wetted walls explicitly refuse pending corrections"); }
+    const auto nested=loadTemplate(":/fluid/templates/11-bubble-in-drop.fe",&why);
+    if(nested) { auto n=*nested; n.acceleration.model="gradient"; n.acceleration.omega="0.1"; const auto g=generate(n); int fields=0; for(const auto &m:g.model.methodInstances) if(m.name.startsWith("ggrad_")) ++fields; u.check(g.errors.isEmpty() && fields==3,"nested gas includes reversed outer-fluid gradient contribution"); }
+    d.acceleration.model="gradient"; d.acceleration.axis={"0","0","0"};
+    u.check(!generate(d).errors.isEmpty(),"zero radial direction refused");
+}

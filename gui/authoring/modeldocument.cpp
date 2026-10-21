@@ -2,6 +2,7 @@
 #include "expression.h"
 #include "methodcatalog.h"
 #include "symmetrycatalog.h"
+#include "testauthorids.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -17,9 +18,21 @@
 #include <cmath>
 
 namespace Authoring {
+namespace {
+thread_local quint64 *testAuthorSequence=nullptr;
+}
+ScopedTestAuthorIds::ScopedTestAuthorIds():previous(testAuthorSequence)
+{
+    testAuthorSequence=&next;
+}
+ScopedTestAuthorIds::~ScopedTestAuthorIds()
+{
+    testAuthorSequence=previous;
+}
 
 AuthorId newAuthorId()
 {
+    if(testAuthorSequence) return QString("00000000-0000-4000-8000-%1").arg(++*testAuthorSequence,12,16,QChar('0'));
     return QUuid::createUuid().toString(QUuid::WithoutBraces).toLower();
 }
 

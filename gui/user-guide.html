@@ -944,4 +944,12 @@ worker and check energy at a relative tolerance of 1e-12 before exporting.</p>
 using the recorded source and command file. It records <code>pass</code>,
 <code>fail &lt;relative&gt;</code> or <code>error &lt;text&gt;</code> in status and
 the ledger. The server's <code>--cli</code> option selects the executable.</p>
+<p>An optional design <code>acceleration</code> block supplies a radial
+gravity gradient, with an optional orbit-normal tidal term. Free volumetric
+interfaces support <code>gradient</code> or <code>both</code>, the
+<code>hydrostatic</code> or <code>published</code> coefficient, and
+<code>radial</code> or <code>full</code> tidal terms. Orbit inputs use SI units.
+Wetted walls and pinned closures currently refuse gradient corrections.
+Results record the design orbit inputs and the current coefficient/tidal
+setting from published engine parameters.</p>
 </html>

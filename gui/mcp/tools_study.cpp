@@ -288,7 +288,18 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         auto result=physical(p,full,source.design.units.system=="dimensionless");
                         const Fluid::ReportSource provenance{source.design.id,source.design.name,source.design.sha256Hex(),source.design.units,QDateTime::currentDateTimeUtc(),id,quint64(source.generation),quint64(w->revision())};
                         const QString csv=path+".csv",sidecar=csv+".json"; QString why;
-                        const QJsonObject meta{{"design_sha256",provenance.designHash},{"datafile_sha256",source.datafileHash},{"engine_build",w->engineBuild()},{"model_generation",QString::number(source.generation)},{"state_revision",QString::number(w->revision())},{"session",id},{"state",state}};
+                        QJsonObject meta{{"design_sha256",provenance.designHash},{"datafile_sha256",source.datafileHash},{"engine_build",w->engineBuild()},{"model_generation",QString::number(source.generation)},{"state_revision",QString::number(w->revision())},{"session",id},{"state",state}};
+                        if(source.study.accelerationModel=="gradient" || source.study.accelerationModel=="both") {
+                            meta["acceleration_model"]=source.study.accelerationModel;
+                            meta["design_omega_rad_s"]=QString::number(source.study.omega,'g',17);
+                            meta["design_coefficient"]=source.study.coefficient; meta["design_tidal"]=source.study.tidal;
+                            meta["coefficient"]="unknown"; meta["tidal"]="unknown";
+                            for(const auto &item:state.value("parameters").toArray()) {
+                                const auto p=item.toObject(); bool valid=false; const double value=p.value("value").toString().toDouble(&valid);
+                                if(p.value("name")=="gg_k" && valid) meta["coefficient"]=value==0.5?"hydrostatic":value==1?"published":"custom";
+                                if(p.value("name")=="gg_t" && valid) meta["tidal"]=value==0?"radial":value==1?"full":"custom";
+                            }
+                        }
                         if(!store(sessions,csv,Fluid::toCsv(p,provenance),false,&why) || !store(sessions,sidecar,QJsonDocument(meta).toJson(),false,&why)) { reply(fileFailure(why)); return; }
                         auto compact=meta; compact.remove("state"); result["provenance"]=compact;
                         reply({result,"Generated fluid report",QJsonArray{link(csv,"text/csv"),link(sidecar,"application/json"),link(path,"text/plain")},false});
