@@ -5,6 +5,12 @@
 #include "fluid/vecmath.h"
 #include "textreader.h"
 #include <cmath>
+#include "fluid/generator.h"
+#include "fluid/geometry.h"
+#include "fluidfixture.h"
+#include <QRegularExpression>
+#include <QDir>
+#include <QFile>
 using namespace Fluid;
 using TestText::Node;
 using TestText::TextReader;
@@ -80,7 +86,7 @@ struct RevolvedLoop {
         }
         return frame.liquidOutside ? total : -total;
     }
-    double surface(Density d, const Vec3 &g) const
+    double surface(Density d, const Vec3 &g, const GradientField &gg = {}) const
     {
         double nodes[kOrder];
         double weights[kOrder];
@@ -97,7 +103,7 @@ struct RevolvedLoop {
                     Vec3 normal = cross(alongS(s, phi), alongPhi(s, phi));
                     if (!frame.liquidOutside)
                         normal = normal * (-1);
-                    total += weight * norm(normal) * densityAt(d, point(s, phi), unit(normal), g);
+                    total += weight * norm(normal) * densityAt(d, point(s, phi), unit(normal), g, gg);
                 }
             }
         }
@@ -200,4 +206,96 @@ UNIT_SUITE(splineWallRefusals)
     why.clear();
     u.check(vertical && !splineRevolutionField(Density::Wetting, *vertical, tiltedFrame(true), g, false, &why), "an unfittable coefficient is refused, never degraded");
     u.check(why.join(" ").contains("does not fit"), "the refusal says which coefficient does not fit: " + why.join(" "));
+}
+
+UNIT_SUITE(wallFieldGradientCurved)
+{
+    // Fixed tolerances before the first run: 1e-8 Stokes for smooth patches,
+    // 1e-7 for finite-difference curl. Test both oriented sides and both terms.
+    const GradientField gg{unit({1,2,3}),unit({2,-1,0.5}),{0.2,-0.1,0.3},1,1};
+    auto read = [&](const FieldText &field, const GradientField &values) {
+        const QMap<QString,double> parameters{{"gg_ax",values.axis.x},{"gg_ay",values.axis.y},{"gg_az",values.axis.z},
+            {"gg_nx",values.normal.x},{"gg_ny",values.normal.y},{"gg_nz",values.normal.z},
+            {"gg_cx",values.centre.x},{"gg_cy",values.centre.y},{"gg_cz",values.centre.z},
+            {"gg_k",values.coefficient},{"gg_t",values.tidal}};
+        QVector<Node> nodes;
+        for(const auto &c:field.c){QString text=c;for(auto i=parameters.cbegin();i!=parameters.cend();++i)
+            text.replace(QRegularExpression("\\b"+i.key()+"\\b"),"("+QString::number(i.value(),'g',17)+")");
+            TextReader reader(text);nodes.append(reader.parse());u.check(!reader.failed(),"gradient component parses");}
+        return [nodes](const Vec3 &x){const double at[]{x.x,x.y,x.z};return Vec3{nodes[0](at),nodes[1](at),nodes[2](at)};};
+    };
+    for(auto type:{SurfaceType::Cylinder,SurfaceType::Sphere,SurfaceType::Cone})for(bool outside:{false,true}) {
+        auto f=tiltedFrame(outside);f.type=type;f.R=1.3;f.k=0.7;f.s0=-1;
+        const auto field=revolutionField(Density::GravityGradient,f,{},true,{}, {},gg);
+        const auto text=read(field,gg);
+        // Curl on the surface, differentiating an extension into ambient space.
+        const double sv=0.3,phi=0.7;
+        const double rho=type==SurfaceType::Cylinder?f.R:type==SurfaceType::Sphere?std::sqrt(f.R*f.R-sv*sv):f.k*(sv-f.s0);
+        const double slope=type==SurfaceType::Cylinder?0:type==SurfaceType::Sphere?-sv/rho:f.k;
+        const auto radial=f.e1*std::cos(phi)+f.e2*std::sin(phi);
+        const auto x=f.c0+f.a*sv+radial*rho;
+        const auto normal=unit(radial-f.a*slope)*(outside?-1:1);
+        auto checkCurl=[&](const std::function<Vec3(const Vec3 &)> &w,const GradientField &v) {
+            const double h=1e-5;Vec3 dx=(w(x+Vec3{h,0,0})-w(x-Vec3{h,0,0}))*(0.5/h);
+            Vec3 dy=(w(x+Vec3{0,h,0})-w(x-Vec3{0,h,0}))*(0.5/h),dz=(w(x+Vec3{0,0,h})-w(x-Vec3{0,0,h}))*(0.5/h);
+            const double actual=dot({dy.z-dz.y,dz.x-dx.z,dx.y-dy.x},normal);
+            const double expected=densityAt(Density::GravityGradient,x,normal,{},v);
+            u.near(actual,expected,1e-7*std::max(1.0,std::abs(expected)),"curved curl matches cubic flux");
+        };
+        checkCurl(field.evaluate,gg);checkCurl(text,gg);
+        // Integrate a true curved rectangle, not straight chords, in the chart.
+        double nodes[64],weights[64];gaussLegendre64(nodes,weights);
+        auto point=[&](double s,double p){const double r=type==SurfaceType::Cylinder?f.R:type==SurfaceType::Sphere?std::sqrt(f.R*f.R-s*s):f.k*(s-f.s0);return f.c0+f.a*s+(f.e1*std::cos(p)+f.e2*std::sin(p))*r;};
+        auto tangentS=[&](double s,double p){const double r=type==SurfaceType::Cylinder?f.R:type==SurfaceType::Sphere?std::sqrt(f.R*f.R-s*s):f.k*(s-f.s0);const double slope=type==SurfaceType::Cylinder?0:type==SurfaceType::Sphere?-s/r:f.k;return f.a+(f.e1*std::cos(p)+f.e2*std::sin(p))*slope;};
+        auto tangentPhi=[&](double s,double p){return cross(f.a,point(s,p)-f.c0);};
+        double line=0,area=0;
+        for(int i=0;i<64;++i){const double s=0.3+0.2*nodes[i],p=0.5+0.3*nodes[i];
+            line+=weights[i]*(0.2*(dot(text(point(s,0.2)),tangentS(s,0.2))-dot(text(point(s,0.8)),tangentS(s,0.8)))
+                +0.3*(dot(text(point(0.5,p)),tangentPhi(0.5,p))-dot(text(point(0.1,p)),tangentPhi(0.1,p))));
+            for(int j=0;j<64;++j){const double q=0.5+0.3*nodes[j];const auto normal=cross(tangentS(s,q),tangentPhi(s,q));
+                area+=weights[i]*weights[j]*0.06*norm(normal)*densityAt(Density::GravityGradient,point(s,q),unit(normal),{},gg);}}
+        u.near(line,area,1e-8*std::max(1.0,std::abs(area)),"analytic curved patch emitted Stokes");
+        auto shiftedFrame=f;shiftedFrame.c0=shiftedFrame.c0+f.a*0.12;
+        auto shifted=revolutionField(Density::GravityGradient,f,{},true,"0.12",f.a,gg);
+        const auto shiftedText=read(shifted,gg);
+        const auto shiftedNumeric=revolutionField(Density::GravityGradient,shiftedFrame,{},false,{}, {},gg);
+        u.near(norm(shiftedText(x+f.a*0.12)-shiftedNumeric.evaluate(x+f.a*0.12)),0,1e-9,"translated runtime curved wall");
+
+        auto changed=gg;changed.coefficient=0.5;changed.tidal=0;changed.centre={-0.3,0.4,0.1};changed.axis=unit({-2,1,3});
+        checkCurl(read(field,changed),changed);
+        const auto numeric=read(revolutionField(Density::GravityGradient,f,{},false,{}, {},gg),gg);
+        u.near(norm(numeric(x)-field.evaluate(x)),0,1e-10,"numeric text matches exact evaluation");
+    }
+    QStringList errors;
+    const auto profile=RevolvedProfile::make(splineWallChain(),&errors);
+    u.check(profile.has_value(),"profile fixture exists");
+    if(profile)for(bool outside:{false,true}) {
+        RevolvedLoop loop{&*profile,tiltedFrame(outside),{0.15,0.6,1.2,1.6},0.3,1.9};
+        const auto field=splineRevolutionField(Density::GravityGradient,*profile,loop.frame,{},true,&errors,gg);
+        u.check(field.has_value()&&errors.isEmpty(),"gradient profile fits: "+errors.join(";"));
+        if(!field)continue;
+        const double area=loop.surface(Density::GravityGradient,{},gg);
+        u.near(loop.circulation(field->evaluate),area,1e-8*std::max(1.0,std::abs(area)),"profile exact Stokes");
+        u.near(loop.circulation(read(*field,gg)),area,1e-8*std::max(1.0,std::abs(area)),"profile emitted fit Stokes");
+    }
+    auto drop=sphereDropDesign();drop.acceleration.model="gradient";drop.acceleration.omega="0.01";drop.acceleration.tidal="full";
+    drop.acceleration.axis={"1","2","3"};drop.acceleration.cm={"0.1","0.2","0.3"};
+    const auto open=generate(drop),closed=generate(drop,{true});
+    u.check(open.errors.isEmpty()&&closed.errors.isEmpty(),"sphere contact generates: "+open.errors.join(";"));
+    u.check(emitDatafile(open).contains("ggrad_wall_"),"sphere contact has gradient wall quantity");
+    for(const QString length:{QString("0"),QString("1.2")}) {
+        auto d=FluidDesign::empty();d.gravity.enabled=false;d.acceleration=drop.acceleration;d.mesh.targetLength="0.2";
+        Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::DomedTank;tank.role=Role::Wall;
+        tank.dims={{"radius","1"},{"length",length},{"low_aspect","1"},{"high_aspect","1"},{"wall","0.05"}};
+        d.features={tank};QString why;auto fill=tankFill(d,tank.id,d.fluids[1].id,"0.1",true,&why);
+        u.check(fill.has_value(),"DomedTank fill exists: "+why);if(fill)d.features.append(*fill);
+        const auto model=generate(d);u.check(model.errors.isEmpty(),"DomedTank sphere/capsule generates: "+model.errors.join(";"));
+    }
+    const auto output=qEnvironmentVariable("EVOLVER_CURVED_GRADIENT_FIXTURE");
+    if(!output.isEmpty()) {
+        // Fine initial hemisphere; refinement alone preserves its faceting.
+        drop.mesh.targetLength="0.05";const auto fine=generate(drop),fineClosed=generate(drop,{true});
+        u.check(fine.errors.isEmpty()&&fineClosed.errors.isEmpty(),"fine physics fixtures generate");
+        QDir().mkpath(output);for(const auto &entry:QVector<QPair<QString,QByteArray>>{{"sphere-open.fe",emitDatafile(fine)},{"sphere-closed.fe",emitDatafile(fineClosed)}}) {
+        QFile file(QDir(output).filePath(entry.first));u.check(file.open(QIODevice::WriteOnly)&&file.write(entry.second)==entry.second.size(),"write curved fixture");}}
 }

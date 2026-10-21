@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-MCP/research current (2026-10-21): Tasks 1-23 and 25-27 are complete on
+MCP/research current (2026-10-21): Tasks 1-23 and 25-28 are complete on
 `mcp-research`; Task 24 retains its declared Task 32 topology dependency.
 Task 22 adds budgeted fresh-CLI replay; Task 23 adds the pure critical-fill
 planner. Tasks 25-26 add the optional acceleration document/orbit inputs and
@@ -17,8 +17,13 @@ Validation: 169 suites / 6960 checks, exact default hashes, aligned/tilted
 open/closed analytic fields within fixed 1e-10, fresh CLI parity at 1e-12,
 and serial real-window core/results/walls regressions. Fixed constants use
 the design field; runtime parameter edits require regeneration of constants.
-Curved walls and full G-GG0/1/2 gates remain Tasks 28-29. Checkpoint B has
-not been reached; D-01 remains undecided. Next task: 28, under the
+Task 28 adds exact cubic Fourier wall primitives for cylinders, spheres and
+cones, and the existing coefficient-fit path for profile walls. Boundary
+energies and curved fixed corners receive the same field. DomedTank sphere
+and capsule designs generate with gradient enabled. Curved-wall unit checks
+and real open/closed spherical-support physics/CLI checks pass; compact
+evidence is linked below. Full G-GG0/1/2 gates remain Task 29. Checkpoint B has
+not been reached; D-01 remains undecided. Next task: 29, under the
 one-card-per-session contract. All reviews are
 SELF-REVIEW; independent review remains pending. The Task 51 independent
 cross-host UUID/byte gate is also still required.
@@ -26,7 +31,8 @@ Evidence: [Task 22](validation/mcp-task-22/checks.txt),
 [Task 23](../agent/validation/mcp-task-23/checks.txt),
 [Task 25](validation/mcp-task-25/checks.txt),
 [Task 26](validation/mcp-task-26/checks.txt),
-[Task 27](validation/mcp-task-27/checks.txt).
+[Task 27](validation/mcp-task-27/checks.txt),
+[Task 28](validation/mcp-task-28/checks.txt).
 
 MCP checkpoint A prepared (2026-10-20, D-214): Tasks 1-13 add the research
 scaffold, shared MCP core, headless workspaces/pool, stdio host, session/core

@@ -46,7 +46,7 @@ UNIT_SUITE(wallFieldGradient)
     const auto rimResult=generate(rim);
     u.check(!rimResult.errors.isEmpty(),"box tank rim still refused: "+rimResult.errors.join(";"));
     auto curved=sphereDropDesign();curved.acceleration=d.acceleration;
-    u.check(generate(curved).errors.contains("gravity gradient on wetted walls needs Task 27/28"),"curved wall gradient remains refused");
+    u.check(generate(curved).errors.isEmpty(),"curved wall gradient supported");
     // Optional validation artifacts; tests remain independent of a real engine.
     const auto output=qEnvironmentVariable("EVOLVER_WALL_GRADIENT_FIXTURE");
     if(!output.isEmpty()) {

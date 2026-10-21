@@ -10,7 +10,7 @@ enum class Density { Wetting, Content, Gravity, GravityGradient };
 struct GradientField { Vec3 axis{1,0,0}, normal{0,0,1}, centre; double coefficient=0.5, tidal=0; };
 enum class SurfaceType { Plane, Cylinder, Sphere, Cone, Torus, Freeform, Revolved };   // Revolved: a profile-backed wall (R6)
 struct RevolutionFrame { Vec3 c0, a, e1, e2; SurfaceType type; double R = 0, k = 0, s0 = 0; bool liquidOutside = true; };
-FieldText revolutionField(Density, const RevolutionFrame &, const Vec3 &gravityUnit, bool runtimeGravity = false,const QString &offset={},Vec3 direction={});
+FieldText revolutionField(Density, const RevolutionFrame &, const Vec3 &gravityUnit, bool runtimeGravity = false,const QString &offset={},Vec3 direction={}, const GradientField & = {});
 RevolutionFrame chooseSphereAxis(const RevolutionFrame &, const Vec3 &wettedMeanNormal);
 FieldText planeField(Density, const PlaneFrame &, const Vec3 &gravityUnit, const GradientField & = {}, bool runtimeGradient = false, const QString &offset = {}, Vec3 direction = {});
 // Numerical helpers used by tests and the generator's constants:

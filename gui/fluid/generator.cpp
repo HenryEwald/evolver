@@ -307,8 +307,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 if (!out.errors.isEmpty())
                     return FieldText{};
                 if (face.surface.type == SurfaceType::Revolved && c.profile)
-                    return splineRevolutionField(density, *c.profile, c.revolution, g, runtime, &out.errors).value_or(FieldText{});
-                return curved ? revolutionField(density, c.revolution, g, runtime) : planeField(density, c.frame, g);
+                    return splineRevolutionField(density, *c.profile, c.revolution, g, runtime, &out.errors, ggField).value_or(FieldText{});
+                return curved ? revolutionField(density, c.revolution, g, runtime, {}, {}, ggField) : planeField(density, c.frame, g);
             };
             if (user && !wallFeature->variableOffset.isEmpty()) {
                 out.errors.append("Variable wall offset applies to Wall features only: " + wallFeature->name);
@@ -351,6 +351,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 for (int j = 0; j < 3; ++j)
                     contact.integrands.content.append("-(" + c.content.c[j] + ")");
             }
+            const auto boundaryGradient = gradient && !user && representation == "boundary" && !options.closeWettedFaces
+                ? wallField(Density::GravityGradient, true) : FieldText{};
             if (representation == "boundary") {
                 const auto coordinates = profileParameterText(*c.profile, "p1");
                 const auto &r = c.revolution;
@@ -378,6 +380,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                             boundary.integrands.content.append(c.content.c[j]);
                             boundary.integrands.energy.append("(-" + tension + "*cos(" + c.theta + "*pi/180))*("
                                 + c.wet.c[j] + ")+" + bondName + "*(" + c.runtimeGravity.c[j] + ")");
+                            if (gradient)boundary.integrands.energy.last() += "+" + ggBondName + "*(" + boundaryGradient.c[j] + ")";
                         }
                     }
                     c.boundaries.append(boundary.authorId);
@@ -467,6 +470,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(!out.errors.isEmpty())return out;
     struct Pin {int face;PlaneFrame frame;double radius;Id boundary;QVector<Vec3> points;QVector<Id> segments;};QVector<Pin> pins;
+    auto gradientWall = [&](const Contact &c, bool runtime) {
+        if(!c.curved)return planeField(Density::GravityGradient,c.frame,g,ggField,runtime,c.offset,c.offsetDirection);
+        if(c.revolution.type==SurfaceType::Revolved && c.profile)
+            return splineRevolutionField(Density::GravityGradient,*c.profile,c.revolution,g,runtime,&out.errors,ggField).value_or(FieldText{});
+        return revolutionField(Density::GravityGradient,c.revolution,g,runtime,c.offset,c.offsetDirection,ggField);
+    };
     double volconst=0;
     if(!options.closeWettedFaces)for(const auto &c:contacts) {
         const auto &face=liquid->faces[c.face];
@@ -510,8 +519,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     }return sign*sum;
                 };
                 volconst+=integral(content);out.gravityConstants[bondName]+=integral(grav);
-                if(gradient && !c.curved) {
-                    const double fixed=integral(planeField(Density::GravityGradient,c.frame,g,ggField));
+                if(gradient) {
+                    const double fixed=integral(gradientWall(c,false));
                     out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
                 }
                 out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
@@ -594,9 +603,6 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     out.model.settings.metricView.interpBdryParam = std::any_of(contacts.cbegin(), contacts.cend(), [](const Contact &c) {
         return !c.boundaries.isEmpty();
     });
-    if(gradient && (!out.containers.isEmpty() || std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c) { return !c.user && c.curved; }))) {
-        out.errors.append("gravity gradient on wetted walls needs Task 27/28"); return out;
-    }
     // Exact for cubic edge fields and quadratic facet gravity in FM1.
     out.model.settings.integralOrder1D="3";out.model.settings.integralOrder2D="2";
     if(gradient) { out.model.settings.integralOrder1D="4"; out.model.settings.integralOrder2D="3"; }
@@ -632,8 +638,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             c.instances = {instance("wetting_" + suffix, "edge_vector_integral", "-" + tension + "*cos(" + c.theta + "*pi/180)", wetText),
                 instance("gravity_wall_" + suffix, "edge_vector_integral", bondName, correction)};
         }
-        if(gradient && !c.curved) {
-            const auto field=planeField(Density::GravityGradient,c.frame,g,ggField,true,c.offset,c.offsetDirection);
+        if(gradient && c.boundaries.isEmpty()) {
+            const auto field=gradientWall(c,true);
             c.instances.append(instance("ggrad_wall_"+suffix,"edge_vector_integral",ggBondName,{field.c[0],field.c[1],field.c[2]}));
         }
         c.instances.append(instance("wetted_area_" + suffix, "edge_vector_integral", "1", wetText, "info_only"));

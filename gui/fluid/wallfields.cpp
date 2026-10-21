@@ -48,7 +48,7 @@ RevolutionFrame chooseSphereAxis(const RevolutionFrame &f,const Vec3 &mean) {
     auto r=f;const auto basis=frame(f.c0,mean);r.a=basis.eu;
     const auto transverse=frame(f.c0,r.a);r.e1=transverse.eu;r.e2=transverse.ev;return r;
 }
-FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool runtimeGravity,const QString &offset,Vec3 direction) {
+static FieldText revolutionComponent(Density d,const RevolutionFrame &f,const Vec3 &g,bool runtimeGravity,const QString &offset,Vec3 direction,Vec3 centre={},const QStringList &names={"gx","gy","gz"}) {
     const int n=6;const Poly s=Poly::var(n,0),F=Poly::var(n,1),G=Poly::var(n,2);
     const Poly ga=Poly::var(n,3),g1=Poly::var(n,4),g2=Poly::var(n,5);
     const Poly one=Poly::constant(n,1),zero=Poly::zero(n);
@@ -60,10 +60,14 @@ FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool 
     TrigPoly density=TrigPoly::constant(Poly::constant(n,f.R));
     if(d==Density::Wetting&&f.type==SurfaceType::Cone)density=TrigPoly::constant(F*std::sqrt(1+f.k*f.k));
     if(d==Density::Content)density=TrigPoly::constant((F*F-s*ffprime)*(sigma/3));
-    if(d==Density::Gravity) {
+    if(d==Density::Gravity || d==Density::GravityGradient) {
         auto height=TrigPoly::constant(G+s*ga)+radial*F;
         auto normal=radial*F+TrigPoly::constant(ffprime*ga*(-1));
-        density=height*height*normal*Poly::constant(n,-sigma/2);
+        density=d==Density::Gravity ? height*height*normal*Poly::constant(n,-sigma/2)
+            : height*height*height*normal*Poly::constant(n,sigma);
+        // Cubic vector flux h^3*g: multiply by oriented area normal.
+        // Split into phi mean and zero-mean modes as for uniform gravity;
+        // the quartic trig product requires modes through four.
     }
     auto reduce=[&](const Poly &p){
         if(f.type==SurfaceType::Sphere)return p.reducePower(1,2,Poly::constant(n,f.R*f.R)-s*s);
@@ -81,11 +85,12 @@ FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool 
     const QString st=dotText(f.a,{y[0],y[1],y[2]});
     const QString r2="("+y[0]+"^2+"+y[1]+"^2+"+y[2]+"^2-("+st+")^2)",rt="sqrt("+r2+")";
     const QString C="("+dotText(f.e1,{y[0],y[1],y[2]})+"/"+rt+")",S="("+dotText(f.e2,{y[0],y[1],y[2]})+"/"+rt+")";
-    QStringList vars{st,rt,"("+number(dot(g,f.c0))+")","("+number(dot(g,f.a))+")","("+number(dot(g,f.e1))+")","("+number(dot(g,f.e2))+")"};
-    if(runtimeGravity){vars[2]=dotText(f.c0,{"gx","gy","gz"});vars[3]=dotText(f.a,{"gx","gy","gz"});vars[4]=dotText(f.e1,{"gx","gy","gz"});vars[5]=dotText(f.e2,{"gx","gy","gz"});}
-    if(!offset.isEmpty())vars[2]="("+vars[2]+"+"+offset+"*"+(runtimeGravity?dotText(direction,{"gx","gy","gz"}):number(dot(g,direction)))+")";
+    QStringList vars{st,rt,"("+number(dot(g,f.c0-centre))+")","("+number(dot(g,f.a))+")","("+number(dot(g,f.e1))+")","("+number(dot(g,f.e2))+")"};
+    if(runtimeGravity){vars[2]=dotText(f.c0,names);vars[3]=dotText(f.a,names);vars[4]=dotText(f.e1,names);vars[5]=dotText(f.e2,names);}
+    if(!offset.isEmpty())vars[2]="("+vars[2]+"+"+offset+"*"+(runtimeGravity?dotText(direction,names):number(dot(g,direction)))+")";
+    if(d==Density::GravityGradient && runtimeGravity)vars[2]="("+vars[2]+"-("+names[0]+"*gg_cx+"+names[1]+"*gg_cy+"+names[2]+"*gg_cz))";
     QString bt="0",cm="1",sm="0";
-    for(int m=1;m<=3;++m){auto nextC="("+cm+"*"+C+"-"+sm+"*"+S+")",nextS="("+sm+"*"+C+"+"+cm+"*"+S+")";cm=nextC;sm=nextS;
+    for(int m=1;m<=(d==Density::GravityGradient?4:3);++m){auto nextC="("+cm+"*"+C+"-"+sm+"*"+S+")",nextS="("+sm+"*"+C+"+"+cm+"*"+S+")";cm=nextC;sm=nextS;
         if(B.modes.contains(m)){const auto coeff=B.modes[m];if(!coeff.first.terms.isEmpty())bt+="+("+coeff.first.text(vars)+")*"+cm;if(!coeff.second.terms.isEmpty())bt+="+("+coeff.second.text(vars)+")*"+sm;}
     }
     const QString ax[3]={"("+number(f.a.y)+"*"+y[2]+"-"+number(f.a.z)+"*"+y[1]+")","("+number(f.a.z)+"*"+y[0]+"-"+number(f.a.x)+"*"+y[2]+")","("+number(f.a.x)+"*"+y[1]+"-"+number(f.a.y)+"*"+y[0]+")"};
@@ -93,10 +98,21 @@ FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool 
     for(int j=0;j<3;++j){result.c[j]="("+A.text(vars)+")*"+ax[j]+"/"+r2+"+("+bt+")*"+number(av[j]);result.p[j]=Poly::zero(3);}
     // curl(c0 x x)/6 = c0/3 supplies the translated content term.
     if(d==Density::Content){result.c[0]+="+(("+c0[1]+")*z-("+c0[2]+")*y)/6";result.c[1]+="+(("+c0[2]+")*x-("+c0[0]+")*z)/6";result.c[2]+="+(("+c0[0]+")*y-("+c0[1]+")*x)/6";}
-    result.evaluate=[A,B,f,g,d](const Vec3 &x){const auto y=x-f.c0;const double s=dot(f.a,y),rho=norm(y-f.a*s),phi=std::atan2(dot(f.e2,y),dot(f.e1,y));
-        QVector<double> vars{s,rho,dot(g,f.c0),dot(g,f.a),dot(g,f.e1),dot(g,f.e2)};double b=0;
+    result.evaluate=[A,B,f,g,d,centre](const Vec3 &x){const auto y=x-f.c0;const double s=dot(f.a,y),rho=norm(y-f.a*s),phi=std::atan2(dot(f.e2,y),dot(f.e1,y));
+        QVector<double> vars{s,rho,dot(g,f.c0-centre),dot(g,f.a),dot(g,f.e1),dot(g,f.e2)};double b=0;
         for(auto i=B.modes.cbegin();i!=B.modes.cend();++i)b+=i.value().first.evaluate(vars)*std::cos(i.key()*phi)+i.value().second.evaluate(vars)*std::sin(i.key()*phi);
         Vec3 w=cross(f.a,y)*(A.evaluate(vars)/(rho*rho))+f.a*b;if(d==Density::Content)w=w+cross(f.c0,x)*(1.0/6);return w;};
+    return result;
+}
+
+
+FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool runtime,const QString &offset,Vec3 direction,const GradientField &gg) {
+    if(d!=Density::GravityGradient)return revolutionComponent(d,f,g,runtime,offset,direction);
+    const auto radial=revolutionComponent(d,f,gg.axis,runtime,offset,direction,gg.centre,{"gg_ax","gg_ay","gg_az"});
+    const auto normal=revolutionComponent(d,f,gg.normal,runtime,offset,direction,gg.centre,{"gg_nx","gg_ny","gg_nz"});
+    FieldText result;
+    for(int j=0;j<3;++j){result.p[j]=Poly::zero(3);result.c[j]="("+(runtime?QString("-gg_k"):QString::number(-gg.coefficient,'g',17))+")*("+radial.c[j]+")+("+(runtime?QString("gg_t/6"):QString::number(gg.tidal/6,'g',17))+")*("+normal.c[j]+")";}
+    result.evaluate=[radial,normal,gg](const Vec3 &x){return radial.evaluate(x)*(-gg.coefficient)+normal.evaluate(x)*(gg.tidal/6);};
     return result;
 }
 
