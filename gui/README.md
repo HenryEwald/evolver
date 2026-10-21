@@ -1696,6 +1696,14 @@ parameters; ordinary Sphere meshing is unchanged.
 
 ### P12: tank and obstacle Design controls
 
+The headless MCP `design` toolset provides `design_new`, `design_open`,
+`design_get`, `design_edit` and `design_save`. Template names are file stems
+such as `15-zero-vane-tank`. Open/save use `.fe` files with an embedded design;
+save also writes the generated datafile. Paths follow the project roots and
+replacing a file requires `overwrite: true`. Edits are atomic document edits;
+they do not apply a model to the engine. `evolver://guide/design` describes
+these tools, and `design_get` returns expressions and generator diagnostics.
+
 DESIGN > CREATE > Create Domed tank opens the shared preview dialog with
 radius 1, cylinder length 1.2, bottom/top aspects 0.5 and wall thickness 0.05.
 It creates a Wall with one Design Undo entry. History reopens its dimensions.

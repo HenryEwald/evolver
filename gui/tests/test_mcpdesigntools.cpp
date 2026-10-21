@@ -1,0 +1,81 @@
+#include "unit.h"
+#include "mcp/tools_design.h"
+#include "mcp/sessions.h"
+#include "mcp/schema.h"
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+namespace {
+class DesignWorkspace:public Mcp::Workspace {
+public:
+    std::optional<Fluid::FluidDesign> document; int edits=0; bool occupied=false,refuse=false;
+    QString id() const override { return "fake"; }
+    QString kind() const override { return "headless"; }
+    bool busy() const override { return occupied; }
+    void submit(const QString &,const QString &,std::function<void(Mcp::CommandOutcome)>) override {}
+    void queryState(std::function<void(QJsonObject,QString)>) override {}
+    void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)>) override {}
+    void cancel() override {}
+    QJsonObject capabilities() const override { return {}; }
+    bool loadModel(const QString &,QString *) override { return false; }
+    std::optional<Fluid::FluidDesign> design() const override { return document; }
+    bool replaceDesign(const Fluid::FluidDesign &d,const QString &,QString *why) override {
+        if(refuse) { *why="refused"; return false; } document=d; ++edits; return true;
+    }
+    QString transcriptPath() const override { return {}; }
+};
+}
+UNIT_SUITE(mcpDesignTools)
+{
+    using namespace Mcp; QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(),true);
+    EnginePool pool(policy,[] { return new HeadlessWorkspace; }); SessionManager sessions(pool,policy,tmp.path());
+    DesignWorkspace w; sessions.addWorkspace(&w,"fake"); ToolRegistry tools; registerDesignTools(tools,sessions);
+    auto call=[&](const QString &name,QJsonObject args) {
+        args["session"]="fake"; ToolResult result; bool replied=false; QString why;
+        u.check(validateArgs(tools.find(name)->inputSchema,args,&why),"valid tool arguments");
+        tools.find(name)->handler(args,{},[&](const ToolResult &r) { result=r; replied=true; });
+        u.check(replied,"one synchronous reply");
+        if(!result.isError) u.check(validateArgs(tools.find(name)->outputSchema,result.structured,&why),"output matches declared schema");
+        return result;
+    };
+    u.check(call("design_get",{}).isError,"no document refused");
+    auto r=call("design_new",{{"template","01-sessile-drop"},{"name","MCP drop"}});
+    u.check(!r.isError && w.document && w.document->name=="MCP drop" && !w.document->features.isEmpty(),"template creates named document");
+    if(!w.document) return;
+    const auto id=w.document->id;
+    call("design_new",{{"template","01-sessile-drop"}});
+    u.check(w.document->id!=id,"template instances have fresh identities");
+    r=call("design_edit",{{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","drop_volume"},{"value","3/2"}}}},{"what","Change drop volume"}});
+    u.check(!r.isError,"edit template parameter");
+    r=call("design_get",{}); const auto outline=r.structured;
+    u.check(!r.isError && outline.contains("parameters") && outline.contains("diagnostics") && !outline.contains("sketches"),"outline without geometry");
+    bool expression=false; for(const auto &v:outline["parameters"].toArray()) if(v.toObject()["expression"]=="3/2") expression=true;
+    u.check(expression,"get retains unevaluated expressions");
+    const auto before=w.document->serialize(); const int edits=w.edits;
+    r=call("design_edit",{{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","drop_volume"},{"value","2"}},QJsonObject{{"op","unknown"}}}},{"what","Invalid edit"}});
+    u.check(r.isError && w.edits==edits && w.document->serialize()==before,"failed operation list never replaces document");
+    w.document->userText="// preserved user text\n";
+    const auto saved=*w.document; const QString path=QDir(tmp.path()).filePath("drop.fe");
+    r=call("design_save",{{"path",path}}); u.check(!r.isError && QFileInfo::exists(path),"save generated embedded design");
+    QFile f(path); f.open(QIODevice::ReadOnly); const auto bytes=f.readAll(); f.close();
+    u.check(bytes.contains("preserved user text") && bytes.contains("evolver-design 1") && bytes.contains("vertices"),"save user text, design and generated mesh");
+    r=call("design_save",{{"path",path}});
+    u.check(r.isError && r.structured["needs_confirmation"].toBool(),"save refuses implicit overwrite");
+    f.open(QIODevice::ReadOnly); u.check(f.readAll()==bytes,"refusal preserves file bytes"); f.close();
+    call("design_new",{}); r=call("design_open",{{"path",path}});
+    u.check(!r.isError && w.document->sameDocument(saved) && w.document->userText==saved.userText,"open round trip preserves complete document");
+    r=call("design_save",{{"path",path},{"overwrite",true}}); u.check(!r.isError,"explicit overwrite accepted");
+    policy.budget.diskGb=0;
+    r=call("design_save",{{"path",path},{"overwrite",true}});
+    u.check(r.isError && r.structured["kind"]=="over_budget","disk budget applies even to explicit overwrite");
+    policy.budget.diskGb=2;
+    QFile broken(QDir(tmp.path()).filePath("broken.fe")); broken.open(QIODevice::WriteOnly); broken.write("vertices\n"); broken.close();
+    const auto retained=w.document->serialize();
+    r=call("design_open",{{"path",broken.fileName()}});
+    u.check(r.isError && w.document->serialize()==retained,"file without embedded design preserves document");
+    const QString outside=QDir(tmp.path()).filePath("../outside.fe");
+    u.check(call("design_open",{{"path",outside}}).isError && call("design_save",{{"path",outside}}).isError,"read and write roots enforced");
+    w.occupied=true; u.check(call("design_new",{}).isError,"busy workspace preserved"); w.occupied=false;
+    w.refuse=true; u.check(call("design_new",{}).isError,"workspace replacement refusal propagated"); w.refuse=false;
+    u.check(call("design_new",{{"template","../../outside"}}).isError,"template name cannot escape library");
+}

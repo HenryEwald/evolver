@@ -904,4 +904,12 @@ equation. Show resets to the new model's preview state on reload.</p>
 and do not change numerical evolution. Preview supports 3D without periodic
 or symmetry copies, nonidentity view transforms or slice view, with at most
 sixteen selected constraints.</p>
+<h2 id="mcp-design">MCP design documents</h2>
+<p>The headless MCP design tools create documents from template file stems
+(for example <code>15-zero-vane-tank</code>), open and save embedded designs
+in <code>.fe</code> files, return an outline with generator diagnostics, and
+apply atomic authoring operations. These document edits do not load a model
+into the engine. Files stay inside the configured roots; save requires
+<code>overwrite: true</code> to replace an existing file. Read the
+<code>evolver://guide/design</code> resource for the tool workflow.</p>
 </html>

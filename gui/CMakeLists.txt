@@ -301,6 +301,16 @@ add_custom_target(evolver-mcp-metaobjects DEPENDS ${EVOLVER_MCP_MOC})
 set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/schema.cpp mcp/mcpserver.cpp mcp/policy.cpp mcp/headlessworkspace.cpp mcp/enginepool.cpp mcp/stdiotransport.cpp mcp/sessions.cpp mcp/tools_core.cpp mcp/tools_actions.cpp mcp/designops.cpp ${EVOLVER_MCP_MOC})
 set(EVOLVER_MCP_HEADLESS_SOURCES engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c fluid/fluiddesign.cpp fluid/sketch.cpp fluid/evaluator.cpp fluid/units.cpp fluid/datafiledoc.cpp fluid/geometry.cpp fluid/profiles.cpp fluid/revolvedprofile.cpp fluid/containment.cpp fluid/tankvolume.cpp fluid/sketchgeom.cpp fluid/sketchsolver.cpp fluid/spline.cpp fluid/historymodel.cpp fluid/constraintrole.cpp authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp authoring/programdocument.cpp authoring/programsource.cpp actions.cpp selection.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/wallrepresentation.cpp fluid/chebfit.cpp fluid/poly.cpp)
+list(APPEND EVOLVER_MCP_SOURCES mcp/tools_design.cpp)
+list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/templates.cpp fluid/designscene.cpp
+  fluid/generator.cpp fluid/mesher.cpp fluid/wallfields.cpp fluid/paramwall.cpp
+  fluid/convexpieces.cpp fluid/obstacle.cpp fluid/freebody.cpp fluid/freebodyclearance.cpp
+  fluid/freebodyintegration.cpp fluid/bodymoments.cpp fluid/obstacleunion.cpp
+  fluid/obstacleprojection.cpp fluid/seedmesh.cpp fluid/obstacleprofiles.cpp fluid/filmgen.cpp
+  fluid/vaneset.cpp fluid/zerovanegen.cpp fluid/seamseed.cpp fluid/seamprogram.cpp fluid/seedvariants.cpp)
+list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/oracles.cpp fluid/report.cpp fluid/sweep.cpp fluid/sweepload.cpp
+  fluid/sweepprocedure.cpp fluid/sweepintegration.cpp authoring/sourceimport.cpp authoring/validation.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesigntools.cpp)
 target_sources(evolver-gui-unit PRIVATE engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c tests/test_mcppool.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpcoretools.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpactions.cpp)
@@ -316,7 +326,8 @@ if (EVOLVER_BUILD_MCP)
   add_dependencies(evolver-mcp evolver-mcp-metaobjects)
   target_compile_features(evolver-mcp PRIVATE cxx_std_17)
   target_include_directories(evolver-mcp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-  target_link_libraries(evolver-mcp PRIVATE Qt6::Core Qt6::Network Qt6::Gui Qt6::Widgets)
+  target_link_libraries(evolver-mcp PRIVATE Qt6::Core Qt6::Network Qt6::Gui Qt6::Widgets Qt6::Svg)
+  qt_add_resources(evolver-mcp fluid-templates-mcp PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
   target_compile_definitions(evolver-mcp PRIVATE CJSON_NESTING_LIMIT=16)
   set_target_properties(evolver-mcp PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
   target_compile_options(evolver-mcp PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)

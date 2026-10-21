@@ -1,0 +1,18 @@
+Task 16: design document tools
+BASE 27018a54d2a367f00a3c720bcae887fd9c184fa9; branch mcp-research.
+PASS: Qt configuration with pinned Qt 6.8.3 / GCC 13.1.0 and Global Constraints flags, exit 0.
+PASS: cmake --build build-native --parallel 2 with TDM-GCC 10.3.0, exit 0.
+PASS: cmake --build build-mcp-gui --parallel 4, final exit 0.
+Initial build exit 2: headless generator closure lacked Fluid::bond/scales, reportProcedureText, appendGeneratedProcedures, integrateSweepProcedures and SweepDetail helpers. Actual linker output retained in build-mcp-gui/task-16-build.log. Added existing sources to EVOLVER_MCP_HEADLESS_SOURCES; final log task-16-build-final.log. No generator, physics or serialization source edits.
+PASS: evolver-gui-unit.exe mcpDesignTools, 63/63 (task-16-unit-first.log and task-16-unit-final.log).
+PASS: ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure, 158 suites / 6593 checks, zero failures; first run 76.32 s (task-16-units-first.log).
+PASS: native CLI smoke, energy 6 -> 4.90465376266204, exit 0 (build-native/task-16-smoke.log).
+PASS: QCoreApplication stdio exercise with real engine: catalog, session, template, edit, outline, generated embedded save, overwrite refusal, exact open/get round trip and session close, exit 0 (task-16-stdio-final.log; JSON responses under task-16-stdio/). First raw script had a name keyword collision; corrected helper argument only, no product change (task-16-stdio.log).
+PASS: real-window --verify-fluid-core, off-desktop, hardware GPU, real native engine; route exit 0, 102 PASS / 0 FAIL. Four fresh CLI replay energies match exactly; fixed relative tolerance 1e-12. Known-solution/reference comparisons retain their original tolerances. Active model/history unchanged. Raw evidence: build-mcp-gui/task-16-fluid-core/.
+Design tests cover fresh template IDs, expression-preserving edit/get, atomic rollback, embedded generated .fe round trip including user text, refusal preserving bytes, explicit overwrite, budget refusal, invalid embedded document, read/write roots, busy/refused replacement and template allowlist. Successful outputs validate against declared schemas.
+Catalog minor bumped 1.2.0 -> 1.3.0; rows and evolver://guide/design added; GUI user docs updated. Default FluidDesign JSON and generator implementation unchanged.
+R-16-1: existing embedded-design interface is datafiledoc.h; built-in resource templates use templateLibrary's fixed allowlist. Added existing generator/template closure and resource compilation only to headless target, per MR-1 and Task 16's explicit linkage allowance.
+SELF-REVIEW; independent review PENDING; no open Critical/Important finding; fix rounds 0.
+SDK conformance: attempted py -3 -I gui/mcp/python/test_mcp.py --server build-mcp-gui/gui/bin/evolver-mcp.exe --engine build-native/bin/evolver-engine.exe --cli build-native/bin/evolver.exe; exit 1 at import mcp, ModuleNotFoundError. No SDK group ran. Python 3.14.4 lacks mcp; execution contract prohibits installation; requested an existing interpreter. The required Task 16 gates were retained and passed; this earlier-phase regression remains blocked, not PASS.
+NOT RUN: independent review; packaging (Task 53); installation; separate protocol suites (no protocol/engine change).
+PASS: final all-suite rerun after the validation-only null guard, 1/1 CTest, 158 suites / 6593 checks, zero failures, 60.10 s (task-16-units-final.log). PASS: working/staged git diff --check.

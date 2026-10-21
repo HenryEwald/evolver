@@ -19,9 +19,17 @@ GUI fill and deletion helpers. Its 45 checks, full 157-suite / 6530-check
 unit run, native/Qt builds, CLI smoke and serial Design command route at
 scales 1/1.5/2 pass. An initial scale-1.5 menu failure during concurrent
 widget tests is retained; the serial route passes unchanged. SELF-REVIEW;
-independent review pending. Next: Task 16. Evidence:
+independent review pending. Task 16 adds headless design creation, embedded
+document open/save, compact outlines and atomic edits through the Workspace.
+Native and Qt builds, 63 design-tool checks, all 158 unit suites / 6593 checks,
+CLI smoke, real-engine QCore stdio exercise and the real-window fluid-core
+gate pass. The SDK harness is blocked at import by the missing Python mcp
+package; no SDK conformance group ran in this environment. The initial
+headless link diagnostic and corrected validation-script typo are retained.
+SELF-REVIEW; independent review pending. Next: Task 17. Evidence:
 [Task 14](validation/mcp-task-14/checks.txt),
 [Task 15](validation/mcp-task-15/checks.txt).
+[Task 16](validation/mcp-task-16/checks.txt).
 Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
 
 MCP server and research coordination plan prepared (2026-10-20, proposed;
