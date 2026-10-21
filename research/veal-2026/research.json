@@ -67,7 +67,9 @@
       "finding": "Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.",
       "plan": "G-GG2 determines the pressure law for each coefficient; run and report every Chapter 3 target with published and hydrostatic coefficients.",
       "status": "open",
-      "evidence": []
+      "evidence": [
+        "G-GG2 real engine, Task29: B=1.5588457268119895, L=1; hydrostatic rise 0.20110808086205512 vs oracle 0.20111774791850137; published rise 0.45093248315396384 vs oracle 0.45104087280627464. Both converged without degenerate facets and replayed exactly in fresh CLI at 1e-12. Hydrostatic follows B and published follows 2B. See planning/agent/validation/checkpoint-B/checks.txt. G-GG0 and all four required G-GG1 wall cases also pass after D-218/D-219, with maximum wall parity relative error 9.822690645101072e-16 at fixed 1e-10. Checkpoint B awaits user approval; no Chapter3 replication claimed."
+      ]
     },
     {
       "id": "D-02",

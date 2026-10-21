@@ -116,7 +116,7 @@ target_sources(evolver-gui-unit PRIVATE renderrules.cpp)
 target_sources(evolver-gui PRIVATE verify_visualstyles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_consoletext.cpp)
 
-target_sources(evolver-gui PRIVATE verify_fluidphysics.cpp verify_fluidwalls.cpp)
+target_sources(evolver-gui PRIVATE verify_fluidphysics.cpp verify_fluidwalls.cpp verify_fluidgg.cpp)
 target_sources(evolver-gui PRIVATE verify_fluidmultiphase.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_sectiontool.cpp)
 target_sources(evolver-gui-unit PRIVATE sectiontool.cpp)

@@ -985,6 +985,7 @@ int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
 
 int verifyFluidPhysics(Shell &,Engine &,const QString &);
+int verifyFluidGg(Shell &,Engine &,const QString &);
 int verifyFluidWalls(Shell &,Engine &,const QString &);
 int verifyFluidMultiphase(Shell &,Engine &,const QString &);
 

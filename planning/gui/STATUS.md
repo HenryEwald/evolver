@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-MCP/research current (2026-10-21): Tasks 1-23 and 25-28 are complete on
+MCP/research current (2026-10-21): Tasks 1-23 and 25-29 are complete on
 `mcp-research`; Task 24 retains its declared Task 32 topology dependency.
 Task 22 adds budgeted fresh-CLI replay; Task 23 adds the pure critical-fill
 planner. Tasks 25-26 add the optional acceleration document/orbit inputs and
@@ -22,9 +22,13 @@ cones, and the existing coefficient-fit path for profile walls. Boundary
 energies and curved fixed corners receive the same field. DomedTank sphere
 and capsule designs generate with gradient enabled. Curved-wall unit checks
 and real open/closed spherical-support physics/CLI checks pass; compact
-evidence is linked below. Full G-GG0/1/2 gates remain Task 29. Checkpoint B has
-not been reached; D-01 remains undecided. Next task: 29, under the
-one-card-per-session contract. All reviews are
+evidence is linked below. Task 29 passes G-GG0, G-GG1 and G-GG2 after
+D-218/D-219: moving BoxTank side integrals, independent analytic closed-wall
+references, a regular hemispherical pole gauge and cap/cylinder composition.
+Hydrostatic/published slot rises follow B and 2B, with exact fresh CLI replay.
+All four wall cases agree within 9.9e-16 against fixed 1e-10. No tolerance
+was widened. Checkpoint B packet awaits explicit user approval; Task 30 has
+not started. All reviews are
 SELF-REVIEW; independent review remains pending. The Task 51 independent
 cross-host UUID/byte gate is also still required.
 Evidence: [Task 22](validation/mcp-task-22/checks.txt),

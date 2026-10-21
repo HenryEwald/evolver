@@ -1,6 +1,24 @@
 #include "oracles.h"
 #include "units.h"
+#include "chebfit.h"
 #include <cmath>
+#include <limits>
+double Fluid::slotMeniscusRise(double B, double L)
+{
+    // The cubic reaches its extremum at x=L/sqrt(3). Check that point,
+    // rather than only quadrature nodes, to catch a singularity between nodes.
+    if (!std::isfinite(B) || !std::isfinite(L) || L < 0
+        || std::abs(B) * L * L * L / (3 * std::sqrt(3.0)) >= 1)
+        return std::numeric_limits<double>::quiet_NaN();
+    double nodes[64], weights[64], sum = 0;
+    Fluid::gaussLegendre64(nodes, weights);
+    for (int i = 0; i < 64; ++i) {
+        const double x = L * (1 + nodes[i]) / 2;
+        const double s = B * x * (L * L - x * x) / 2;
+        sum += weights[i] * s / std::sqrt(1 - s * s);
+    }
+    return sum * L / 2;
+}
 Fluid::CapSolution Fluid::sphericalCap(double volume, double thetaDegrees)
 {
     const double t = thetaDegrees * M_PI / 180, c = std::cos(t), s = std::sin(t);

@@ -37,6 +37,21 @@ UNIT_SUITE(fluidUnits)
 }
 UNIT_SUITE(fluidOracles)
 {
+    u.near(slotMeniscusRise(0), 0, 0, "zero slot field");
+    u.near(slotMeniscusRise(1e-6), 1e-6 / 8, 1e-19, "weak slot field has analytic linear limit");
+    const double B = 0.9 * std::sqrt(3.0);
+    // Independent composite Simpson integration of the stated pressure law.
+    double sum = 0;
+    for (int i = 0; i <= 10000; ++i) {
+        const double x = i / 10000.0, s = B * x * (1 - x * x) / 2;
+        sum += (i == 0 || i == 10000 ? 1 : i % 2 ? 4 : 2) * std::tan(std::asin(s));
+    }
+    u.near(slotMeniscusRise(B), sum / 30000, 1e-13, "slot quadrature against independent Simpson rule");
+    u.near(slotMeniscusRise(-B), -slotMeniscusRise(B), 1e-15, "slot field reverses rise");
+    u.near(slotMeniscusRise(B / 8, 2), 2 * slotMeniscusRise(B), 1e-14, "slot length scaling");
+    u.check(std::isnan(slotMeniscusRise(3 * std::sqrt(3.0)))
+        && std::isnan(slotMeniscusRise(6)) && std::isnan(slotMeniscusRise(-6))
+        && std::isnan(slotMeniscusRise(NAN)) && std::isnan(slotMeniscusRise(1, -1)), "singular or invalid slot inputs refused");
     const CapSolution h = sphericalCap(1.0, 90);
     u.near(h.R, std::cbrt(3 / (2 * M_PI)), 1e-15, "hemisphere radius");
     u.near(h.height, h.R, 1e-15, "hemisphere height");
