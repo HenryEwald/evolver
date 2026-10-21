@@ -304,6 +304,8 @@ list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/wallrepresentation.cpp fluid/cheb
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_design.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_study.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/jobs.cpp)
+list(APPEND EVOLVER_MCP_SOURCES fluid/criticalfill.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_criticalfill.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/runstore.cpp mcp/tools_sweep.cpp mcp/tools_export.cpp mcp/tools_replay.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpreplay.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpsweepplan.cpp tests/test_mcpexport.cpp)
