@@ -1737,3 +1737,13 @@ Invalid/open/self-crossing profiles retain the generator's Properties diagnostic
 Every committed property edit uses Design Undo. The engine generation limit
 of 20 obstacle copies still applies, so larger designs receive its refusal.
 P11 tank physics is incomplete and deferred by user instruction (D-200).
+
+`sweep_run` accepts a full design JSON object or a session and expands named
+document parameters by `values`, `linspace: [a,b,n]`, or decimal-exponent
+`logspace: [a,b,n]`, using grid or equal-length zip. Warm sweeps require runtime
+parameters and retain one owned engine in point order; cold sweeps regenerate
+per point and close each worker. The executor currently uses one active point
+(`parallel` is a concurrency ceiling). Each point has run evidence, and the
+container links `sweep.csv` and `sweep.json`, including units, spec and provenance.
+DesignParameter has no units field, so parameter units are explicitly unspecified;
+body maps carry full precision. Point limits require a user-approved budget change.

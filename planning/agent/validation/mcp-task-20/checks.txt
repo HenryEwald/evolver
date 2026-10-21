@@ -1,0 +1,12 @@
+Task 20: sweep_run. BASE 72a9a618 (full BASE recorded in local progress).
+PASS pinned Qt GUI/unit/MCP build exit 0, final task-20-build-budget.log; initial missing QFileInfo include diagnostic retained, fixed; no final new warnings.
+PASS focused mcpSweepPlan 22/22: grid/zip/linspace/logspace/classification, warm-design refusal, malformed/duplicate/overflow axes, point budget before allocation, schedule symbols and nested engine-budget confirmation.
+PASS native TDM CLI/engine build and smoke exit 0, energy 6 -> 4.90465376266204.
+PASS real stdio cold regeneration (theta 50/60) and two ordered warm runtime points, full precision evidence/CSV and cleanup (task-20-stdio-final.log; task-20-stdio-7qz0du9m/).
+Four exact stored-command fresh CLI replays, relative 0 at fixed 1e-12: 0.73840360770182856, 0.90564829459868246, 0.90564829459868246, 0.90564101325612256. Warm point 2 stores complete history and matches exactly. Source-session count preserved; no owned children remain after close.
+PASS real-window off-desktop --verify-bridge exit 0, 48 checks, default desktop platform, real engine, shutdown/child exit.
+R-20-1: reuse shared Apply/readiness/result parser/converter/recordStudyRun; cold acquires a workspace per point, warm keeps one and records cumulative replay commands. Apply's disposable validation remains budgeted. parallel is a concurrency ceiling, actual=1 explicitly recorded. logspace inputs are decimal exponents. Parameter units unspecified (DesignParameter carries no units); body maps carry SI or dimensionless units and full strings. outputs selects supported metrics; mandatory CSV columns remain present. Per-point cache disabled for history-dependent warm execution. No generator/default JSON/protocol changes.
+R-20-2: actual startup busy diagnostic retained with failed run; await initial ready before design replacement/generation. Validation-script outline/escape errors corrected and retained, not counted as product passes.
+Extra required wiring: thin shared recorder/readiness wrappers, sweepplan header, tests, CMake, catalog 1.7.0, host registration and docs. Files total below Tier-C implementation split threshold (about 400 lines).
+NOT RUN official SDK conformance (mcp package absent, installation prohibited), full Task 47 campaign, independent review. Current real-engine exercises supplement, not replace Task 47.
+PASS final all-unit run: 162 suites / 6721 checks, zero failures, 54.60 s; task-20-all-unit-budget.log. Guide-only final MCP rebuild exit 0 (task-20-build-guide.log). PASS git diff --check.

@@ -131,6 +131,10 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
     return result;
 }
 }
+ToolResult recordStudyRun(SessionManager &s,RunStore &runs,RunRecord record,const QString &key,const QString &transcript,const QJsonObject &state,ToolResult output,double elapsed)
+{ return recordRun(s,runs,record,key,transcript,state,output,elapsed); }
+void awaitStudyReady(SessionManager &s,Workspace *w,ToolContext ctx,std::function<void(QString)> done)
+{ loaded(s,w,ctx,done); }
 void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {
     auto applied=std::make_shared<AppliedMap>(),generated=std::make_shared<AppliedMap>(); const auto session=prop("string","Session id");
