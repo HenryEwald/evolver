@@ -1,5 +1,24 @@
 # GUI architecture decisions
 
+## D-215 - Reproducible research solve runs (2026-10-20)
+
+Task 19 realizes U-1/MR-1 with an owned headless worker for each uncached
+research solve. It loads the frozen applied datafile and copies the source
+session's published parameter values into the recorded command file. The source
+simulation stays available. A continued live solve starts from an already
+refined mesh, which cannot be reproduced by loading the original datafile and
+running one schedule; Task 18's repeated-solve stress transcript demonstrates
+this incompatibility with CLI replay and result caching.
+
+Each run records its exact source, commands, transcript, full-precision results
+and status before entering the ledger. Job completion waits for owned worker
+exit. Cache validity includes full source bytes, published parameters, engine
+build, schedule and catalog version; artifact hashes reject edited evidence.
+Custom user text disables cache reuse because its external dependencies are
+not captured. A successful command does not establish convergence or CLI replay.
+These remain explicit evidence fields and gates. MR-2's independent-host byte
+gate remains required at Task 51; legacy random author UUIDs are not normalized.
+
 ## D-214 - MCP research implementation and external process restriction (2026-10-20)
 
 The user authorized the MCP/research task cards through checkpoint A (Task 13).

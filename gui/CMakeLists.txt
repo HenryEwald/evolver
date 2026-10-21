@@ -304,6 +304,8 @@ list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/wallrepresentation.cpp fluid/cheb
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_design.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_study.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/jobs.cpp)
+list(APPEND EVOLVER_MCP_SOURCES mcp/runstore.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcprunstore.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpjobs.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/results.cpp fluid/centroidresults.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpstudytools.cpp)

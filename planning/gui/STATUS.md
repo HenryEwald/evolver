@@ -450,3 +450,5 @@ and the new controls are not yet accepted.
    114-route matrix, and resolve the deferred review items.
 3. Installer lifecycle and clean-machine gates still need a machine without
    the user's per-user installation; publishing has not been requested.
+
+Task 19 adds replayable run artifacts, the RFC 4180 ledger and verified result caching (D-215). Native/Qt builds, smoke, 30 focused checks, all 161 suites/6699 checks, real stdio cache exercise, two exact CLI replays at 1e-12 and 48 bridge checks pass. SELF-REVIEW; independent review pending; SDK unavailable and Task 51 still open. Evidence: validation/mcp-task-19/checks.txt.

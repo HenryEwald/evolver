@@ -3,6 +3,7 @@
 #include "sessions.h"
 #include "schema.h"
 #include "jobs.h"
+#include "runstore.h"
 #include "../actions.h"
 #include "../fluid/datafiledoc.h"
 #include "../fluid/results.h"
@@ -47,6 +48,54 @@ QString uniquePath(SessionManager &s,const QString &leaf)
 { return QDir(s.project).filePath("runs/mcp-"+QUuid::createUuid().toString(QUuid::Id128)+"/"+leaf); }
 struct Applied { Fluid::FluidDesign design; Fluid::GeneratedStudy study; qint64 generation=-1; QString file,datafileHash; };
 using AppliedMap=QMap<QString,Applied>;
+QJsonObject compactRun(QJsonObject result)
+{
+    result.remove("engine_state");
+    for(const auto &key:{"energy","energy_constant","engine_energy"}) if(result.value(key).isString()) result[key]=compactNumber(result.value(key).toString(),false);
+    for(const auto &key:{"bodies","walls"}) { if(!result.contains(key)) continue; auto t=result.value(key).toObject(); QJsonArray rows;
+        for(const auto &value:t.value("rows").toArray()) { auto row=value.toArray(); for(int i=1;i<row.size();++i) if(row[i].isString()) row[i]=compactNumber(row[i].toString(),false); rows.append(row); }
+        t["rows"]=rows; result[key]=t;
+    }
+    if(result.contains("bond")) { auto bond=result.value("bond").toObject(); for(const auto &key:bond.keys()) if(bond.value(key).isString()) bond[key]=compactNumber(bond.value(key).toString(),false); result["bond"]=bond; } return result;
+}
+bool runInputs(const QJsonObject &state,QJsonObject *params,QString *commands,QString *why)
+{
+    if(state.value("detail_truncated").toBool()) { *why="Published parameter detail is truncated"; return false; }
+    for(const auto &value:state.value("parameters").toArray()) { const auto p=value.toObject(); const auto name=p.value("name").toString();
+        if(!QRegularExpression("^[A-Za-z_][A-Za-z0-9_]*$").match(name).hasMatch()) { *why="Unsupported published parameter name"; return false; }
+        QString expression;
+        if(p.value("type")==QJsonValue("string")) expression=Actions::quoteString(p.value("text").toString());
+        else { bool ok=false; const auto text=p.value("value").toString(); const double number=text.toDouble(&ok); if(!ok || !std::isfinite(number)) { *why="Non-finite published parameter: "+name; return false; } expression=text; }
+        (*params)[name]=p.value("type")==QJsonValue("string")?p.value("text"):p.value("value"); *commands+=name+" := "+expression+";\n";
+    } return true;
+}
+// Publish all five required artifacts before indexing a successful run.
+ToolResult recordRun(SessionManager &sessions,RunStore &runs,RunRecord record,const QString &key,const QString &transcript,const QJsonObject &state,ToolResult output,double elapsed)
+{
+    QString why; auto result=output.structured; QJsonArray artifacts; QJsonObject hashes;
+    if(!transcript.isEmpty()) {
+        if(!sessions.policy.canRead(transcript,&why) || !runs.copyArtifact(record.id,"transcript.txt",transcript)) return fileFailure(why.isEmpty()?runs.error():why);
+    } else if(!runs.writeArtifact(record.id,"transcript.txt",{})) return fileFailure(runs.error());
+    for(const auto &value:output.extraContent) { auto item=value.toObject(); const QUrl url(item.value("uri").toString()); const auto source=url.toLocalFile(),name=QFileInfo(source).fileName();
+        if(!url.isLocalFile() || !sessions.policy.canRead(source,&why) || (name!="transcript.txt" && !runs.copyArtifact(record.id,name,source))) return fileFailure(why.isEmpty()?runs.error():why);
+        item["uri"]=QUrl::fromLocalFile(runs.artifactPath(record.id,name)).toString(); artifacts.append(item); hashes[name]=runs.artifactHash(record.id,name);
+    }
+    record.energy=state.value("total_energy").toString(); record.status=output.structured.value("cancelled").toBool() || output.structured.value("outcome")==QJsonValue("cancelled")?"cancelled":output.isError?"failed":"ok";
+    const bool convergenceKnown=result.value("converged").isBool() && result.value("convergence_known").toBool(true); record.converged=convergenceKnown && result.value("converged").toBool();
+    record.coefficient=result.value("provenance").toObject().value("coefficient").toString();
+    result["run_id"]=record.id; result["target"]=record.target; result["cached"]=false; result["engine_state"]=state;
+    result["engine_energy"]=record.energy.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(record.energy); result["engine_energy_unit"]="engine_energy"; result["converged"]=record.converged; result["convergence_known"]=convergenceKnown; result["replay"]="not_run"; result["artifacts"]=artifacts;
+    const QJsonObject metaBase{{"kind","evolver-mcp-run"},{"format_version",1},{"id",record.id},{"time",record.time},{"run_kind",record.kind},{"status",record.status},{"cache_key",key},{"elapsed_s",elapsed},
+        {"units",QJsonObject{{"energy","engine_energy"},{"elapsed_s","s"}}},{"artifacts_sha256",hashes},{"cacheable",!key.isEmpty()},
+        {"target",record.target},{"design_sha256",record.designSha256},{"engine_build",record.engineBuild},{"schedule",record.schedule},{"replay",record.replay},{"converged",record.converged},{"convergence_known",convergenceKnown}};
+    auto meta=metaBase;
+    if(!runs.writeArtifact(record.id,"results.json",QJsonDocument(result).toJson())) return fileFailure(runs.error());
+    for(const auto &name:{"model.fe","run.cmd","transcript.txt","results.json"}) { const auto hash=runs.artifactHash(record.id,name); if(hash.isEmpty()) return failure(runs.error()); meta[QString(name)+"_sha256"]=hash; }
+    if(!output.isError && (meta.value("model.fe_sha256")!=result.value("provenance").toObject().value("datafile_sha256") || meta.value("run.cmd_sha256")!=result.value("provenance").toObject().value("commands_sha256"))) return failure("Recorded source or commands changed during the run");
+    if(!runs.writeArtifact(record.id,"status.json",QJsonDocument(meta).toJson(),true) || !runs.append(record,&why)) return fileFailure(why.isEmpty()?runs.error():why);
+    artifacts.append(link(runs.artifactPath(record.id,"results.json"),"application/json"));
+    output.structured=compactRun(result); output.extraContent=artifacts; return output;
+}
 // Await a load at real engine boundaries without nesting the application's event loop.
 void loaded(SessionManager &s,Workspace *workspace,ToolContext ctx,std::function<void(QString)> done)
 {
@@ -85,12 +134,13 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
 void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {
     auto applied=std::make_shared<AppliedMap>(),generated=std::make_shared<AppliedMap>(); const auto session=prop("string","Session id");
+    auto runs=std::make_shared<RunStore>(sessions.project); jobs.previousSeconds=runs->recordedSeconds();
     for(const auto &name:QStringList{"design_generate","design_apply","results_get","design_solve"}) {
         ToolSpec s; s.name=name; s.title=name; s.toolset="design";
         s.description=name=="design_generate"?"Generate a design datafile with diagnostics and scales.":name=="design_apply"?"Validate a generated design in a disposable engine, then load it into the session.":name=="design_solve"?"Run an applied design's named solve schedule as a cancellable job.":"Run the generated report and return authoritative physical results with provenance.";
         s.inputSchema=name=="design_generate"?objectSchema({{"session",session},{"path",prop("string","Generated .fe path")},{"overwrite",prop("boolean","Explicit replacement approval")}}, {"session"}):
             name=="results_get"?objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"}):objectSchema({{"session",session}}, {"session"});
-        if(name=="design_solve") { s.toolset="jobs"; s.inputSchema=objectSchema({{"session",session},{"schedule",prop("string","Applied command or zero-argument procedure")},{"wait_s",prop("number","Initial wait, zero to twenty seconds")}}, {"session"}); }
+        if(name=="design_solve") { s.toolset="jobs"; s.inputSchema=objectSchema({{"session",session},{"schedule",prop("string","Applied command or zero-argument procedure")},{"wait_s",prop("number","Initial wait, zero to twenty seconds")},{"target",prop("string","Optional research target label")}}, {"session"}); }
         if(name=="design_generate") s.outputSchema=objectSchema({{"path",prop("string",{})},{"design_sha256",prop("string",{})},{"diagnostics",prop("object",{})},{"scales",prop("object",{})},{"bond",prop("object",{})}}, {"path","design_sha256","diagnostics","scales","bond"});
         else if(name=="design_apply") s.outputSchema=objectSchema({{"applied",prop("boolean",{})},{"design_sha256",prop("string",{})},{"model_generation",prop("string",{})}}, {"applied","design_sha256","model_generation"});
         else {
@@ -101,7 +151,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         }
         if(name=="design_solve") s.outputSchema=jobSchema();
         s.destructive=name=="design_apply" || name=="design_solve";
-        s.handler=[&tools,&sessions,&pool,&jobs,applied,generated,name](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
+        s.handler=[&tools,&sessions,&pool,&jobs,applied,generated,runs,name](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
             const auto id=a.value("session").toString(); QPointer<Workspace> w=sessions.find(id); QString why;
             if(!w) { reply(failure("Unknown session")); return; }
             if(w->busy()) { reply(failure("busy")); return; }
@@ -119,27 +169,88 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     else if(variable->role=="procedure") { const auto *definition=source.study.program.definitionOf(variable->authorId); if(definition && definition->parameters.isEmpty()) command=schedule+"()"; }
                 }
                 if(command.isEmpty()) { reply(failure("Unknown or parameterized solve schedule")); return; }
-                if(jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Project job-hour budget exhausted",{},true}); return; }
+                if(jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { reply({{{"needs_confirmation",true},{"kind","over_budget"},{"error",runs->error()}},"Project job-hour budget exhausted or unknown",{},true}); return; }
+                runs->diskGb=sessions.policy.budget.diskGb;
                 QPointer<JobManager> manager(&jobs); QPointer<SessionManager> owner(&sessions);
-                const QString job=jobs.start("design_solve",id,[&tools,&sessions,manager,owner,w,id,source,command,ctx](JobHandle &h) {
+                const QString target=a.value("target").toString();
+                const QString job=jobs.start("design_solve",id,[&tools,&sessions,&pool,manager,owner,w,id,source,command,ctx,target,runs,applied](JobHandle &h) {
                     if(!manager || !owner || !w) { h.fail("Session closed"); return; }
                     if(w->busy() || w->generation()!=source.generation || !w->design() || !w->design()->sameDocument(source.design)) { h.fail("Applied design changed or session busy"); return; }
-                    h.setCancelHandler([w] { if(w) w->cancel(); });
                     ToolContext run=ctx; run.cancelled=[manager,&h] { return !manager || h.cancelled(); };
-                    auto connection=std::make_shared<QMetaObject::Connection>();
-                    *connection=QObject::connect(w.data(),&Workspace::boundaryPublished,manager.data(),[&h,ctx](qint64 revision) { if(!h.cancelled()) { const auto message="Engine boundary revision "+QString::number(revision); h.setProgress(double(revision),0,message); ctx.progress(double(revision),0,message); } });
-                    runWorkspaceCommand(sessions,id,command,run,[&tools,manager,&h,id,run,connection](const ToolResult &r) {
-                        QObject::disconnect(*connection); if(!manager) return;
-                        if(r.isError) { h.fail(r.structured.value("error").toString(r.summary),r.structured); return; }
-                        if(h.cancelled()) { h.fail("Cancelled"); return; }
-                        const auto *results=tools.find("results_get");
-                        if(!results) { h.fail("Enable the design toolset for solve results"); return; }
-                        results->handler({{"session",id}},run,[manager,&h](const ToolResult &r) {
-                            if(!manager) return;
-                            if(r.isError) { h.fail(r.structured.value("error").toString(r.summary),r.structured); return; }
-                            auto result=r.structured; result["artifacts"]=r.extraContent; h.finish(result);
+                    w->queryState([&tools,&sessions,&pool,manager,owner,w,id,source,command,run,target,runs,applied,&h,ctx](QJsonObject inputs,QString error) {
+                        if(!manager || !owner) return;
+                        if(!error.isEmpty() || !w || run.cancelled()) { h.fail(error.isEmpty()?"Cancelled or closed session":error); return; }
+                        QString why,commands; QJsonObject params; QFile model(source.file);
+                        if(w->generation()!=source.generation || !w->design() || !w->design()->sameDocument(source.design)) { h.fail("Applied source changed during input read"); return; }
+                        if(!runInputs(inputs,&params,&commands,&why) || !sessions.policy.canRead(source.file,&why) || !model.open(QIODevice::ReadOnly) || model.size()>32*1024*1024) { h.fail(why.isEmpty()?"Cannot read applied source":why); return; }
+                        const auto bytes=model.readAll();
+                        if(QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex())!=source.datafileHash) { h.fail("Applied source file changed; Apply again"); return; }
+                        const auto key=RunStore::cacheKey(bytes,params,w->engineBuild(),command); const bool cacheable=source.design.userText.trimmed().isEmpty();
+                        runs->query({},{},0); if(!runs->error().isEmpty()) { h.fail(runs->error()); return; }
+                        if(cacheable) if(const auto cached=runs->findCached(key)) {
+                            auto result=runs->readJson(cached->id,"results.json");
+                            if(!result) { h.fail(runs->error()); return; }
+                            (*result)["cached"]=true; (*result)["requested_target"]=target;
+                            auto artifacts=result->value("artifacts").toArray(); artifacts.append(link(runs->artifactPath(cached->id,"results.json"),"application/json"));
+                            (*result)["artifacts"]=artifacts; h.finish(compactRun(*result)); return;
+                        }
+                        if(!runs->error().isEmpty()) { h.fail(runs->error()); return; }
+                        QString folder; auto record=std::make_shared<RunRecord>(); record->id=runs->create("design_solve",&folder);
+                        if(record->id.isEmpty()) { const auto r=fileFailure(runs->error()); h.fail(r.summary,r.structured); return; }
+                        record->kind="design_solve"; record->target=target; record->time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); record->designSha256=source.design.sha256Hex();
+                        record->paramsJson=QString::fromUtf8(QJsonDocument(params).toJson(QJsonDocument::Compact)); record->engineBuild=w->engineBuild(); record->schedule=command; record->replay="not_run";
+                        commands+=command+"\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy\n";
+                        const auto commandsHash=QString::fromLatin1(QCryptographicHash::hash(commands.toUtf8(),QCryptographicHash::Sha256).toHex());
+                        auto finish=[&sessions,manager,owner,runs,record,key,cacheable,commandsHash,&h](QPointer<Workspace> worker,const QString &workerId,ToolResult r,QJsonObject state) {
+                            if(!manager || !owner) { if(owner && !workerId.isEmpty()) sessions.close(workerId); return; }
+                            const QString transcript=worker?worker->transcriptPath():QString();
+                            auto publish=[&sessions,manager,owner,runs,record,key,cacheable,commandsHash,transcript,r,state,&h]() mutable {
+                                if(!manager || !owner) return;
+                                if(h.cancelled()) r.structured["cancelled"]=true;
+                                auto provenance=r.structured.value("provenance").toObject(); provenance["commands_sha256"]=commandsHash; r.structured["provenance"]=provenance;
+                                auto saved=recordRun(sessions,*runs,*record,cacheable?key:QString(),transcript,state,r,h.elapsedSeconds());
+                                if(saved.isError) h.fail(saved.structured.value("error").toString(saved.summary),saved.structured);
+                                else { auto result=saved.structured; result["artifacts"]=saved.extraContent; h.finish(result); }
+                            };
+                            if(worker) { QObject::connect(worker.data(),&QObject::destroyed,&sessions,publish); sessions.close(workerId); }
+                            else publish();
+                        };
+                        if(!runs->writeArtifact(record->id,"model.fe",bytes) || !runs->writeArtifact(record->id,"run.cmd",commands.toUtf8())) { finish({}, {},fileFailure(runs->error()),{}); return; }
+                        auto status=runs->readJson(record->id,"status.json");
+                        if(!status) { finish({}, {},failure(runs->error()),{}); return; }
+                        (*status)["status"]="running"; (*status)["cache_key"]=cacheable?key:QString();
+                        if(!runs->writeArtifact(record->id,"status.json",QJsonDocument(*status).toJson(),true)) { finish({}, {},fileFailure(runs->error()),{}); return; }
+                        auto *raw=pool.acquire(&why);
+                        if(!raw) { finish({}, {},why.startsWith("budget")?fileFailure("over_budget"):failure(why),{}); return; }
+                        QPointer<Workspace> worker(raw); const auto workerId=sessions.addWorkspace(raw);
+                        h.setCancelHandler([worker] { if(worker) worker->cancel(); });
+                        if(!raw->loadModel(runs->artifactPath(record->id,"model.fe"),&why)) { finish(worker,workerId,failure(why),{}); return; }
+                        loaded(sessions,raw,run,[&tools,&sessions,manager,owner,worker,workerId,source,commands,run,finish,applied,runs,record,&h,ctx](QString error) {
+                            if(!manager || !owner) return;
+                            if(!error.isEmpty() || !worker) { finish(worker,workerId,failure(error.isEmpty()?"Worker closed":error),{}); return; }
+                            QString why;
+                            if(worker->engineBuild()!=record->engineBuild || !worker->replaceDesign(source.design,"Research run",&why)) { finish(worker,workerId,failure(why.isEmpty()?"Worker engine build differs":why),{}); return; }
+                            (*applied)[workerId]={source.design,source.study,worker->generation(),runs->artifactPath(record->id,"model.fe"),source.datafileHash};
+                            QObject::connect(worker.data(),&QObject::destroyed,&sessions,[applied,workerId] { applied->remove(workerId); });
+                            auto connection=std::make_shared<QMetaObject::Connection>();
+                            *connection=QObject::connect(worker.data(),&Workspace::boundaryPublished,manager.data(),[&h,ctx](qint64 revision) { if(!h.cancelled()) { const auto message="Engine boundary revision "+QString::number(revision); h.setProgress(double(revision),0,message); ctx.progress(double(revision),0,message); } });
+                            const QString launch="read "+Actions::quoteString(runs->artifactPath(record->id,"run.cmd"));
+                            runWorkspaceCommand(sessions,workerId,launch,run,[&tools,manager,owner,worker,workerId,run,finish,connection](const ToolResult &r) {
+                                QObject::disconnect(*connection); if(!manager || !owner) return;
+                                if(r.isError || !worker) { finish(worker,workerId,r.isError?r:failure("Worker closed"),{}); return; }
+                                const auto *results=tools.find("results_get"); if(!results) { finish(worker,workerId,failure("Enable design toolset for results"),{}); return; }
+                                results->handler({{"session",workerId},{"precision","full"}},run,[manager,owner,worker,workerId,finish](const ToolResult &r) {
+                                    if(!manager || !owner) return;
+                                    if(r.isError || !worker) { finish(worker,workerId,r.isError?r:failure("Worker closed"),{}); return; }
+                                    worker->queryState([manager,owner,worker,workerId,finish,r](QJsonObject state,QString error) {
+                                        if(!manager || !owner) return;
+                                        bool ok=false; const auto energy=state.value("total_energy").toString().toDouble(&ok);
+                                        finish(worker,workerId,!error.isEmpty()?failure(error):!ok || !std::isfinite(energy)?failure("Engine energy is unavailable or non-finite"):r,state);
+                                    });
+                                });
+                            },sessions.policy.budget.jobHours*3600);
                         });
-                    },sessions.policy.budget.jobHours*3600);
+                    });
                 });
                 auto *watch=new QTimer(&jobs); watch->setInterval(20);
                 QObject::connect(watch,&QTimer::timeout,&jobs,[&jobs,job,ctx] { if(ctx.cancelled()) jobs.cancel(job); }); watch->start();

@@ -1,0 +1,30 @@
+#pragma once
+#include "policy.h"
+#include <QJsonObject>
+#include <optional>
+namespace Mcp {
+struct RunRecord { QString id,time,target,kind,designSha256,paramsJson,engineBuild,schedule,coefficient,energy,status,replay; bool converged=false; };
+class RunStore {
+public:
+    explicit RunStore(QString projectDirectory);
+    QString create(const QString &kind,QString *folder);
+    static QString cacheKey(const QByteArray &datafile,const QJsonObject &params,const QString &engineBuild,const QString &schedule);
+    std::optional<RunRecord> findCached(const QString &key) const;
+    bool append(const RunRecord &,QString *error);
+    QVector<RunRecord> query(const QString &target,const QString &kind,int last) const;
+    QString artifactPath(const QString &id,const QString &name) const;
+    bool writeArtifact(const QString &id,const QString &name,const QByteArray &,bool overwrite=false);
+    std::optional<QJsonObject> readJson(const QString &id,const QString &name) const;
+    QString artifactHash(const QString &id,const QString &name) const;
+    bool copyArtifact(const QString &id,const QString &name,const QString &source);
+    double recordedSeconds() const;
+    QString error() const { return diagnostic; }
+    double diskGb=2;
+private:
+    QString project; Policy paths; mutable QString diagnostic;
+    QVector<RunRecord> readLedger() const;
+    std::optional<QByteArray> read(const QString &) const;
+    bool write(const QString &,const QByteArray &,bool overwrite);
+    bool room(const QString &,qint64 bytes) const;
+};
+}

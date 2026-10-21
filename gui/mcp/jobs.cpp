@@ -57,8 +57,8 @@ JobManager::~JobManager()
 { const auto values=records.values(); for(const auto &h:values) if(!jobTerminal(h->record.state)) { h->cancelRequested=true; h->waiters.clear(); const auto hook=h->cancelHook; if(hook) hook(); } }
 double JobManager::runtimeSeconds() const
 {
-    double seconds=0;
-    for(const auto &h:records) if(h->clock.isValid()) seconds+=(jobTerminal(h->record.state)?h->elapsedMs:h->clock.elapsed())/1000.0;
+    double seconds=previousSeconds;
+    for(const auto &h:records) seconds+=h->elapsedSeconds();
     return seconds;
 }
 QString JobManager::start(const QString &kind,const QString &session,std::function<void(JobHandle &)> body)

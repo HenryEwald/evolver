@@ -926,4 +926,10 @@ it, and <code>job_cancel</code> to stop. Progress reports published engine
 boundaries. If an owned engine misses its cancellation deadline, its session
 closes and a new session is needed. Exhausting the cumulative job-hour budget
 requires confirmation.</p>
+<p>Solves use an owned worker loaded from the applied source and current
+parameters; the parent session stays available. Each run retains its source,
+exact commands, transcript and full results under <code>runs/&lt;id&gt;/</code>.
+An intact matching successful run may return <code>cached: true</code>.
+Custom user text disables reuse. Completion alone does not establish convergence
+or a passing CLI replay.</p>
 </html>

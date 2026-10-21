@@ -19,6 +19,7 @@ public:
     void setCancelHandler(std::function<void()> handler);
     void finish(const QJsonObject &result);
     void fail(const QString &error,const QJsonObject &details={});
+    double elapsedSeconds() const { return clock.isValid()?(jobTerminal(record.state)?elapsedMs:clock.elapsed())/1000.0:0; }
 private:
     friend class JobManager;
     JobRecord record; bool cancelRequested=false;
@@ -37,6 +38,7 @@ public:
     bool cancel(const QString &id);
     double runtimeSeconds() const;
     double hourBudget=6;
+    double previousSeconds=0; // durable run time loaded when the project host starts
 private:
     QMap<QString,std::shared_ptr<JobHandle>> records; int next=1,nextWaiter=1; QTimer budgetTimer;
 };
