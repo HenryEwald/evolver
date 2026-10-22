@@ -106,7 +106,7 @@ void loaded(SessionManager &s,Workspace *workspace,ToolContext ctx,std::function
         if(!w) why="Session closed";
         else if(ctx.cancelled()) { w->cancel(); why="Cancelled"; }
         else if(elapsed.elapsed()>10000) { w->cancel(); why="Model load timed out"; }
-        else if(auto *h=dynamic_cast<HeadlessWorkspace*>(w.data()); h && !h->error().isEmpty()) why=h->error();
+        else if(!w->error().isEmpty()) why=w->error();
         else if(w->busy()) return;
         timer->stop(); timer->deleteLater(); done(why);
     }); timer->start();

@@ -16,6 +16,7 @@ public:
     virtual qint64 revision() const { return -1; }
     virtual qint64 generation() const { return -1; }
     virtual QString engineBuild() const { return {}; }
+    virtual QString error() const { return {}; }
     virtual void submit(const QString &,const QString &,std::function<void(CommandOutcome)>)=0;
     virtual void queryState(std::function<void(QJsonObject,QString)>)=0;
     virtual void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)>)=0;

@@ -24,7 +24,7 @@ public:
     std::optional<Fluid::FluidDesign> design() const override { return document; }
     bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *) override;
     QString transcriptPath() const override { return transcript.fileName(); }
-    QString error() const { return failure; }
+    QString error() const override { return failure; }
     bool ready() const;
     void shutdown(std::function<void()> done);
     qint64 processId() const { return engine.childProcessId(); }

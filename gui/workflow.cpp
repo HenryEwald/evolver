@@ -254,6 +254,10 @@ QString Shell::modelOriginText() const
 bool Shell::dispatch(const QString &command,const QString &origin)
 {
     if(!engine) return false;
+    if(agentDraining) {
+        transcript->appendPlainText("["+origin+" not sent: waiting for the agent command's output drain]");
+        return false;
+    }
     // 21ae: output after another command is not that help request's text.
     outputTap=nullptr;
     if(!engine->submit(command)) {

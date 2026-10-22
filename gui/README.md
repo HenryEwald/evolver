@@ -1890,3 +1890,12 @@ one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
 `--verify-console DIR` drives these with real keys against the real engine
 and a local stand-in endpoint; `EVOLVER_VERIFY_LIVE_AI=1` adds a call to the
 real service with the stored key.
+
+Attached workspace adapter (Task39): the GUI host registers session `gui` on
+an accepted connection. Its commands carry `Agent (<client>)` in History and
+use the same dispatcher as the console; each design edit creates one Design
+Undo entry. Calls wait asynchronously for up to 30 seconds while a user
+command, command dialog, modal dialog or element query is active. Cancellation
+requests target only a command owned by that attached workspace. Opt-in host
+and consent controls are wired by Task40; the real-window attachment and
+same-output acceptance gate remains Task51.

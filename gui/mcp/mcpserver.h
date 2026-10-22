@@ -14,6 +14,8 @@ public:
     void log(const QString &level,const QString &logger,const QJsonValue &data);
     QString negotiatedVersion() const { return version; }
     QString clientName() const { return client; }
+    // GUI hosts may defer admission without blocking the event loop.
+    std::function<void(const QString &,const QJsonObject &,ToolContext,std::function<void(QString)>)> beforeTool;
 signals:
     void initialized(const QString &clientName,const QString &clientVersion);
     void callStarted(const QString &tool,const QJsonObject &args);

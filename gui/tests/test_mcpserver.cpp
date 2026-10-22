@@ -47,4 +47,19 @@ UNIT_SUITE(mcpServer)
     send(14,"logging/setLevel",{{"level","warning"}}); const int logging=out.lines.size();
     server.log("info","test","hidden"); u.check(out.lines.size()==logging,"log level filter");
     server.log("error","test","shown"); u.check(parseMessage(out.lines.last()).method=="notifications/message","log notification");
+    std::function<void(QString)> admit;
+    server.beforeTool=[&](const QString &,const QJsonObject &,ToolContext,std::function<void(QString)> next) { admit=std::move(next); };
+    const int queued=out.lines.size();
+    server.receive(encodeRequest(15,"tools/call",{{"name","sync"}}));
+    u.check(out.lines.size()==queued,"host admission defers the handler and response");
+    u.check(send(16,"ping").result.toObject().isEmpty(),"ping remains responsive while admission waits");
+    admit("busy");
+    u.check(parseMessage(out.lines.last()).id==15 && parseMessage(out.lines.last()).result.toObject()["isError"].toBool(),"busy refusal completes queued call");
+    server.receive(encodeRequest(17,"tools/call",{{"name","sync"}}));
+    admit({});
+    u.check(parseMessage(out.lines.last()).id==17 && !parseMessage(out.lines.last()).result.toObject()["isError"].toBool(),"admission releases original handler");
+    server.receive(encodeRequest(18,"tools/call",{{"name","deferred"}}));
+    server.receive(encodeNotification("notifications/cancelled",{{"requestId",18}}));
+    const int cancelledQueued=out.lines.size(); deferred=nullptr; admit({});
+    u.check(!deferred && out.lines.size()==cancelledQueued,"cancel during admission never invokes handler");
 }

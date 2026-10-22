@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+MCP Task39 (2026-10-22): ShellWorkspace registers attached session `gui`,
+uses the shared dispatcher and Design Undo, and waits asynchronously up to
+30 seconds for user commands/dialogs. Boundary ownership protects cancellation
+and the stdout drain from later user commands. Isolated BASE+task validation:
+native/Qt builds, smoke, 190 suites/7531 checks, SDK9/9, bridge48/48 and
+shell25/25 PASS. Concurrent user edits were preserved; the earlier shared-tree
+112 unit failures and executable lock are retained in the task report.
+SELF-REVIEW; independent review pending. Consent/host wiring is Task40;
+the real-window attachment/equivalence gate remains required in Task51.
+Evidence: [Task39](../agent/validation/mcp-task-39/checks.txt).
+
 Console aids D-221 (2026-10-22): the console line now shows gray ghost
 completions (history, then the engine's keyword tables, evhelp topics and
 published model names; Tab/Right accepts), Up/Down history filtered by the

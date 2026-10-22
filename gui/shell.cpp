@@ -669,7 +669,7 @@ void Shell::attachEngine(Engine *controller)
         transcript->setUpdatesEnabled(true);
     };
     // 21ae: Command help shows the text its own request printed.
-    engine->printed=[this](const QString &text) { receiveSweepOutput(text);if(outputTap) outputTap(text); };
+    engine->printed=[this](const QString &text) { receiveSweepOutput(text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
     engine->status=[this](const QString &text) {
         refreshEngineChip();
         refreshConsoleVocabulary();
@@ -685,6 +685,8 @@ void Shell::attachEngine(Engine *controller)
         if(ribbon||findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
+        if(agentCommandActive) *agentCommandActive=false;
+        if(agentCommandFinished) agentCommandFinished(outcome);
         finishHistory(outcome,at);
         consoleCommandFinished();
         finishVertexInspection(outcome);
@@ -736,6 +738,7 @@ void Shell::attachEngine(Engine *controller)
         renderSession();
         refreshDesignGhosts();
         updateWorkflow();
+        if(agentStateChanged) agentStateChanged();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };
     engine->geometryChanged=[this] { renderGeometry();refreshConstraintView(*this); };

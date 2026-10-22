@@ -1,0 +1,44 @@
+Task39,2026-10-22. BASE4570ce07349bb22f77bf42acbd41afd8f546307d.
+PASS native TDM-GCC10.3 configure/build and CLI smoke6->4.90465376266204.
+PASS pinned Qt6.8.3/GCC13.1 configure/all3targets,exit0.
+PASS focused mcpServer22/22 (5 new admission behavior checks).
+PASS full CTest1of1,190suites7531checks,0FAIL,70.63s.
+PASS official mcp SDK1.27.1 all9groups,including exact17digit freshCLI cube
+energy4.9046537626620408,cancellation/recovery,root/UTF8/sandbox refusals,
+registry484rows,topology and authoritative moments.
+PASS native real-window bridge48/48 and shell25/25,exit0;off-desktop,
+WindowStyle Hidden,real engine/native graphics. No user processes stopped.
+PASS task-source git-normalized blob equality and working/cached diff checks.
+
+Final checks above ran in isolated validation-only worktree
+C:/Users/Henry/Documents/Research/evolver-mcp-task39,at BASE plus only Task39.
+Raw logs under that tree's build-mcp-gui/task-39* and build-native/task-39*.
+Original source/output tree is being edited concurrently by the user.
+User explicitly authorized leaving those edits untouched and continuing.
+Earlier shared-tree full test FAILED190suites7435PASS112FAIL in physical
+units/vane behavior; retained at original build-mcp-gui/task-39-all-unit.log.
+Shared consistency build FAILED2: cannot open evolver-gui-unit.exe:Permission
+denied while another process used it. Process left alone. Task-specific unit
+link succeeded,but its current-tree full suite failed as above. Initial CTest
+shim newline parse error corrected before that test;not counted PASS.
+Isolated full build/full suite passes establish this task's result;the shared
+failures are not called fixed or passing. User files remain outside the commit.
+
+R39-1: moved dispatcher in workflow.cpp;Engine's single callback slots stay
+owned by Shell,with optional observers. McpServer beforeTool defers admission;
+Workspace error() makes failed-load handling valid for attached workspaces.
+Dispatcher drains stdout100ms under the same ownership token and freezes the
+revision at command_finished;revoke cannot cancel a later user command.
+GUI element queries and internal agent subpages are serialized with bounded
+waiting. No engine/protocol/numerical/default JSON/generator change.
+Adapter constructor registers gui in the supplied GUI-hosted SessionManager.
+Opt-in/consent host instantiation is Task40,not claimed here. Task51's required
+real-window attachment/same-output acceptance remains NOT RUN and required.
+SELF-REVIEW;independent review PENDING. Fix rounds0;no open Critical/Important
+findings from this review. No subagents,push,merge,install or publication.
+Packaging is Task53,NOT RUN;MATLAB and campaign NOT RUN.
+
+Executed isolated binary SHA256:
+evolver-gui.exe 3f395ff4baee4a2afdf2e87a2e28bb43b365e0a8d6e41264b156aaea680cd28b
+evolver-gui-unit.exe a6c75ff993b21ea228d62e6aa043b600957135ed9e5220e0c05d350e4ed00bd4
+evolver-mcp.exe a1ca3ae00a1e2caadd97a94392e890e06abfb28e1da324c2a8bfc7bf6d242f77

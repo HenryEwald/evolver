@@ -75,6 +75,13 @@ public:
     // Snapshots are consumed exactly as published; nothing is re-derived here.
     void renderGeometry();
     Engine *engine=nullptr;
+    // Attached workspace observers; Engine callbacks remain owned by Shell.
+    std::function<void(const QString &)> agentPrinted;
+    std::function<void(const QString &)> agentCommandFinished;
+    std::function<void()> agentStateChanged;
+    bool agentQueryInFlight=false;
+    bool agentDraining=false;
+    std::shared_ptr<bool> agentCommandActive;
     // The shell asks the engine for a display once a model exists (D-030).
     // The phase-08 geometry acceptance run turns this off so it keeps testing
     // the engine's own property: that it publishes nothing until a display is

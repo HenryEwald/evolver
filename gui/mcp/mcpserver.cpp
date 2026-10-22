@@ -68,9 +68,14 @@ void McpServer::receive(const QByteArray &line)
                 emit self->callFinished(name,r.isError,call->timer.elapsed());
             };
             emit callStarted(name,args);
-            try { spec->handler(args,ctx,reply); }
-            catch(const std::exception &e) { reply({{{"error",QString::fromUtf8(e.what())}},"Tool failed",{},true}); }
-            catch(...) { reply({{{"error","Unhandled tool exception"}},"Tool failed",{},true}); }
+            auto invoke=[self,handler=spec->handler,args,ctx,reply](QString refusal) {
+                if(!self) return;
+                if(!refusal.isEmpty() || ctx.cancelled()) { const auto why=refusal.isEmpty()?QString("Cancelled"):refusal; reply({{{"error",why}},why,{},true}); return; }
+                try { handler(args,ctx,reply); }
+                catch(const std::exception &e) { reply({{{"error",QString::fromUtf8(e.what())}},"Tool failed",{},true}); }
+                catch(...) { reply({{{"error","Unhandled tool exception"}},"Tool failed",{},true}); }
+            };
+            if(beforeTool) beforeTool(name,args,ctx,invoke); else invoke({});
         } else if(m.method=="resources/list") result(QJsonObject{{"resources",resources.listJson()}});
         else if(m.method=="resources/templates/list") result(QJsonObject{{"resourceTemplates",resources.templatesJson()}});
         else if(m.method=="resources/read") {
