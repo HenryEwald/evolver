@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP Task 31 (2026-10-21): pure advisory topology classifier added, with
+closed gas-mesh parity, 72 contact bins, vane-aware six-neighbour regions,
+voxel volumes and drain reachability. The 30 checks pass fixed 2% analytic
+volume gates, including centre-aligned barriers, winding and axis changes,
+small-region pruning and invalid-input refusals. Native/Qt builds, smoke and
+all 173 suites / 7269 checks pass. No tool or GUI exposure in this card;
+real-model acquisition and its gate remain Task 32, followed by deferred
+Task 24. SELF-REVIEW; independent review pending.
+Evidence: [Task 31](../agent/validation/mcp-task-31/checks.txt).
+
 MCP Task 30 (2026-10-21): checkpoint B explicitly approved by the user.
 Catalog 1.11 adds analytic orbit/scale/cap/tube/slot helpers and the atomic
 `set_acceleration` design operation, preserving expression strings and default
