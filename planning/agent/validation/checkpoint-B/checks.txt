@@ -1,4 +1,4 @@
-Checkpoint B (2026-10-21): PASS; USER APPROVAL PENDING
+Checkpoint B (2026-10-21): PASS; USER APPROVED 2026-10-21 ("yep, continue")
 Task28 DONE 464d06738bb473fd858484f5e8378b5e2230ea6c.
 Task29 BASE 464d06738bb473fd858484f5e8378b5e2230ea6c on mcp-research.
 Task24 deferred on its declared Task32 dependency. Task30 NOT STARTED.

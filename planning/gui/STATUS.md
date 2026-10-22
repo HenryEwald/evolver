@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+MCP Task 30 (2026-10-21): checkpoint B explicitly approved by the user.
+Catalog 1.11 adds analytic orbit/scale/cap/tube/slot helpers and the atomic
+`set_acceleration` design operation, preserving expression strings and default
+document serialization. Native and pinned Qt builds, smoke, 84 focused checks,
+all 172 suites / 7239 checks (including 15 exact template hashes), and final
+real-engine stdio checks pass. The real-window gravity-gradient route passes
+109/109 with fixed tolerances and fresh CLI replays. Current SDK conformance
+is blocked at import by missing Python `mcp`; no groups ran in this environment.
+SELF-REVIEW; independent review pending. Task 24 still requires Task 32;
+next card is Task 31. Evidence: [Task 30](../agent/validation/mcp-task-30/checks.txt).
+
 MCP/research current (2026-10-21): Tasks 1-23 and 25-29 are complete on
 `mcp-research`; Task 24 retains its declared Task 32 topology dependency.
 Task 22 adds budgeted fresh-CLI replay; Task 23 adds the pure critical-fill

@@ -1765,3 +1765,11 @@ Use `replay_cli {run}` for an owned recorded run. The server runs the configured
 The optional design `acceleration` block now emits gravity-gradient energy on free volumetric surfaces, with hydrostatic/published coefficients and radial/full tidal terms. Explicit gradient disables uniform gravity; both enables it. Existing default designs retain their generated content. Plane wetted walls include contact-line gradient energy; plane pinned closures and fixed corners include design-field energy constants. Cylinder, sphere, cone and profile walls include gradient contact-line fields; DomedTank sphere/capsule designs generate with the field enabled. Gradient BoxTank side integrals follow moving contact heights (D-218); fixed closure constants still use the design field. Curved integrals require contact-line refinement, as with uniform gravity. Result provenance labels the design orbit inputs and current engine-published coefficient/tidal setting (including custom or unknown), catalog1.10.0.
 
 The real-window `--verify-fluid-gg DIR` route checks sphere quadrature, exact wall parity and the slot meniscus law with fresh CLI replays. All four wall cases and both slot coefficients pass the fixed gates; see `planning/agent/validation/checkpoint-B/checks.txt`.
+
+MCP catalog 1.11 adds the `physics` helpers `acceleration_compute`,
+`scales_compute` and `oracle_solve`. These return labelled analytic references,
+units and assumptions. Orbit/scale inputs use SI; cap/tube oracles use model
+units with unit tension. The gradient Bond reference is
+`3*rho*omega^2*length^3/(4*sigma)`; the uniform-equivalent Bond at that distance
+is four times this value. `design_edit` accepts `set_acceleration` with all
+document fields in snake_case; scalar and vector components retain expressions.

@@ -44,6 +44,7 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         {"add_fluid", {"name","density","ambient","tension","source"}},
         {"set_tension", {"a","b","sigma"}}, {"set_contact_angle", {"fluid","wall","degrees"}},
         {"set_gravity", {"enabled","magnitude","direction","bond"}},
+        {"set_acceleration", {"model","body","mu","body_radius","altitude","omega","axis","normal","cm","coefficient","tidal"}},
         {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance"}},
         {"add_feature", {"kind","name","role","fluid","dims","origin","rotation"}},
         {"update_feature", {"kind","name","role","fluid","dims","origin","rotation"}},
@@ -211,6 +212,19 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         if (matches != 1) return fail("Unknown or ambiguous wall name: " + name);
         for (auto &a : d.angles) if (a.fluid == fluid && a.wall == wall) { a.degrees = degrees; return true; }
         d.angles.append({fluid,wall,degrees}); return true;
+    }
+    if (op == "set_acceleration") {
+        auto &a = d.acceleration;
+        if (!text("model",a.model,false,true) || !text("body",a.body) || !text("mu",a.mu,false,true)
+            || !text("body_radius",a.bodyRadius,false,true) || !text("altitude",a.altitude)
+            || !text("omega",a.omega,false,true) || !text("coefficient",a.coefficient) || !text("tidal",a.tidal)) return false;
+        if (!QStringList{"","uniform","gradient","both","off"}.contains(a.model)
+            || !QStringList{"Earth","Moon","Mars","custom"}.contains(a.body)
+            || !QStringList{"hydrostatic","published"}.contains(a.coefficient)
+            || !QStringList{"radial","full"}.contains(a.tidal)) return fail("Unknown acceleration enum value");
+        for (const auto &entry : QVector<QPair<QString,Vec3Expr*>>{{"axis",&a.axis},{"normal",&a.normal},{"cm",&a.cm}})
+            if (o.contains(entry.first) && !vector(o[entry.first],*entry.second)) return false;
+        return true;
     }
     if (op == "set_gravity") {
         if (!boolean("enabled",d.gravity.enabled) || !text("magnitude",d.gravity.magnitude) || !text("bond",d.gravity.bond,false,true)) return false;

@@ -25,3 +25,6 @@ job_cancel,jobs,Study Stop,gui/mcp/jobs.cpp
 sweep_run,jobs,Study parameter sweep,gui/mcp/tools_sweep.cpp
 export_data,jobs,Results Export tables,gui/mcp/tools_export.cpp
 replay_cli,jobs,Research CLI replay,gui/mcp/tools_replay.cpp
+acceleration_compute,physics,Design acceleration reference,gui/mcp/tools_physics.cpp
+scales_compute,physics,Design unit scales,gui/mcp/tools_physics.cpp
+oracle_solve,physics,Physics reference gates,gui/mcp/tools_physics.cpp

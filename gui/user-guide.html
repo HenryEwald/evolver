@@ -955,4 +955,12 @@ BoxTank side integrals follow moving contact heights. Exact hemispherical contac
 Refine curved contact lines to resolve their integrals.
 Results record the design orbit inputs and the current coefficient/tidal
 setting from published engine parameters.</p>
+<p>MCP physics helpers <code>acceleration_compute</code>,
+<code>scales_compute</code> and <code>oracle_solve</code> return analytic
+references with units and assumptions. Orbit and scale inputs use SI; cap and
+tube references use model units with unit tension. The gradient Bond reference
+is <code>3*rho*omega^2*length^3/(4*sigma)</code>; the uniform-equivalent Bond
+at that distance is four times this value. Use <code>set_acceleration</code>
+in <code>design_edit</code> to update the acceleration document fields using
+snake_case names and expression strings.</p>
 </html>
