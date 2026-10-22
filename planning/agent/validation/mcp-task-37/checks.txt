@@ -1,0 +1,24 @@
+Task37 figure crop/curve tracing. BASE5bc3f966 (full hash in local report).
+PASS required py -3 -I research/tools/pdf_figure.py --help,exit0.
+Existing Python3.14/PyMuPDF1.28.2;no dependency installed.
+PASS actual syntheticPDF: whole600x900 and crop300x300 at300dpi;
+embedded image box[10,10,26,26],overwrite refusal preservesbytes,
+invalidpage/bbox/dpi refused,sourcePDF SHA unchanged. Raw task-37-pdf-m72txrms,
+script/log build-mcp-gui/task-37-pdf-check.py/.log. No published PDF used.
+PASS actualMATLABR2025b final batch all7tests,0Failed/Incomplete,6.0677s.
+Final log task-37-final2-matlab.log. Existing IO5 plus digitize2testfunctions.
+Known MATLAB-rendered y=.2+.6x^2 maxabsoluteerror0.0023437500000000888,
+fixedlimit0.005=0.5percent calibrated y-range;no tolerance changed.
+Log-axis syntheticdiagonal exactwithin1e-12;badlogcalibration/outsidepath refused.
+Traceoutputs include fullprecision CSV/sidecar,calibrationJSON,overlayPNG;
+maskoptions,normalizedRGBpixelSHA256/dimensions,pixelcoordinates,referenceerror.
+Optional textreference is compared;absence explicitlynot_provided,approvalpending.
+No approved_by written;human overlay approval remains futureRESEARCH Figures.
+SELF-REVIEW fixround1: relativeimage ignored explicitprojectroot;resolve through
+shared path guard and verify identicaltrace with cwd outsideproject. Final
+specPASS/qualityAPPROVED,no openCritical/Important;independentreviewpending.
+Extra fourthfile research/tools/README documents exact calibration/options and
+PDFcoordinate conventions. MR14 only;forbidden plan sections not read.
+No bitmap/PDF data committed;all synthetic artifacts in build/tempdirectories.
+Native/Qt builds/routes NOT RUN (Python/MATLAB/docs-only);campaign,publication,
+packaging NOT RUN. User concurrent GUI changes preserved unstaged.
