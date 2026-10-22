@@ -169,6 +169,7 @@ void Shell::editSketch(const Fluid::Id &id)
     QString why;
     viewport->sketchFrame = Fluid::sketchPlaneFrame(design, *found, &why).value_or(Fluid::PlaneFrame{});
     viewport->sketchUnit = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(design.units).length, 1);
+    viewport->sketchUnitLabel = Fluid::effectiveUnits(design.units).length;
     const double normal[] = {viewport->sketchFrame.n.x, viewport->sketchFrame.n.y, viewport->sketchFrame.n.z};
     // The sketch origin is the alignment pivot. Finished sketches elsewhere
     // in the scene must not move this workplane while turning normal to it.

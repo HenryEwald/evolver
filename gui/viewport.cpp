@@ -1,6 +1,7 @@
 #include "viewport.h"
 #include "constraintview.h"
 #include "viewporthud.h"
+#include "enginesectionpanel.h"
 #include "selection.h"
 #include <QMatrix4x4>
 #include <QVector4D>
@@ -83,6 +84,7 @@ void Viewport::resizeEvent(QResizeEvent *event)
     QOpenGLWidget::resizeEvent(event);
     updateSketchScale();
     if(hud)hud->reposition();
+    if(sectionPanel && sectionPanel->isVisible())sectionPanel->reposition();
 }
 
 Viewport::~Viewport()
@@ -132,7 +134,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     }
     if (generation != modelGeneration) { cancelSection(); navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
     modelGeneration=generation;
-    if(sectionPending && next.valid) {sectionPending=false;sectionClipping=false;if(sectionChanged)sectionChanged();}
+    if(sectionPending && next.valid) {sectionPending=false;sectionClipping=false;notifySection();}
     scene = next;
     sceneDirty = true;
     // VP6: a hover names primitives of the old snapshot; pick again in the new one.
@@ -173,7 +175,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
-    if(sectionChanged)sectionChanged();
+    notifySection();
 }
 
 void Viewport::clearSnapshot(const QString &why)
@@ -817,7 +819,9 @@ void Viewport::mousePressEvent(QMouseEvent *event)
     setFocus();
     pressed=last=event->position().toPoint();
     dragged=false;
-    if (sketchController && event->button() == Qt::LeftButton) {
+    const bool sketchOrbit=sketchController && event->button()==Qt::LeftButton && event->modifiers()==Qt::AltModifier;
+    setProperty("sketchOrbit", sketchOrbit);
+    if (sketchController && event->button() == Qt::LeftButton && !sketchOrbit) {
         setProperty("sketchDragDeferred", false);
         setProperty("sketchMoveMilliseconds", 0.0);
         const QPointF p = sketchCoordinate(event->position());
@@ -834,7 +838,7 @@ void Viewport::mousePressEvent(QMouseEvent *event)
         const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
         if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return;}
         sectionDragging=true;sectionClipping=true;sectionDragFrom=event->position();sectionDragOffset=sectionCurrent.offset;
-        if(sectionChanged)sectionChanged();
+        notifySection();
         update();return;
     }
     if(cameraMode==CameraMode::Local && !designPlanePick && commandHandles.isEmpty() && designGizmoEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier && !designSelected.isEmpty()) {
@@ -876,7 +880,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         return;
     }
     updateSketchScale();
-    if (sketchController && !(event->buttons() & ~Qt::LeftButton)) {
+    if (sketchController && !(event->buttons() & ~Qt::LeftButton) && !property("sketchOrbit").toBool()) {
         if (event->buttons().testFlag(Qt::LeftButton) && property("sketchDragDeferred").toBool()) {
             setProperty("sketchMoveMilliseconds", 0.0);
             return;
@@ -904,7 +908,9 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         // from the press, not from the plane moved by the previous event.
         if(length>0)for(int k=0;k<3;++k)anchor[k]+=n[k]*(sectionDragOffset-sectionCurrent.offset)/(length*length);
         const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),{anchor[0],anchor[1],anchor[2]},{n[0],n[1],n[2]},sectionDragFrom,event->position());
-        sectionCurrent.offset=sectionDragOffset+distance*length;update();return;
+        sectionCurrent.offset=sectionDragOffset+distance*length;
+        if(sectionPanel)sectionPanel->refresh();
+        update();return;
     }
     if(designDragAxis>=0) {
         Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
@@ -947,6 +953,13 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         return;
     }
     updateSketchScale();
+    if (sketchController && event->button() == Qt::LeftButton && property("sketchOrbit").toBool()) {
+        setProperty("sketchOrbit", false);
+        navigation.release(event);
+        dragged=false;
+        update();
+        return;
+    }
     if (sketchController && event->button() == Qt::LeftButton && sketchController->tool() == Fluid::SketchTool::Project) {
         // The existing design pick, not sketch geometry, takes the click.
         const auto pick = Fluid::pickDesign(designGeometry, projectionMatrix() * camera.modelView(), size(), event->position(), true);
@@ -1560,13 +1573,14 @@ QString Viewport::presentationNotice() const
 void Viewport::cancelSection()
 {
     sectionEnabled=sectionClipping=sectionDragging=sectionPending=sectionCommitted=false;
-    if(sectionChanged)sectionChanged();
+    notifySection();
     update();
 }
+static bool parsePlane(const QJsonArray &row,SectionPlane *out);
 bool Viewport::setSection(bool on)
 {
     const QString reason=sectionRefusal?sectionRefusal():"Section plane requires a model at READY_MAIN";
-    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);if(sectionChanged)sectionChanged();return false;}
+    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);notifySection();return false;}
     if(!on) {
         if(!sectionEnabled)return true;
         if(!submitSection || !submitSection(Section::offCommand()))return false;
@@ -1574,12 +1588,20 @@ bool Viewport::setSection(bool on)
     }
     if(sectionEnabled)return true;
     const auto coeff=property("engineClipCoeff").value<QJsonArray>();
-    const int index=Section::choosePlane(coeff);
-    if(!index){if(navigationStatus)navigationStatus("All 10 engine clip planes are in use");if(sectionChanged)sectionChanged();return false;}
+    // Re-enabling reuses the plane this tool committed last (if nobody edited it), so a
+    // forgotten earlier section plane cannot keep clipping beside the new one.
+    int index=0;SectionPlane previous;bool reuse=false;
+    if(lastOwnedPlane>=1 && lastOwnedPlane<=coeff.size() && !lastOwnedRow.isEmpty() && coeff[lastOwnedPlane-1].toArray()==lastOwnedRow && parsePlane(lastOwnedRow,&previous)) {
+        index=lastOwnedPlane;reuse=true;
+    }
+    if(!index)index=Section::choosePlane(coeff);
+    if(!index){if(navigationStatus)navigationStatus("All 10 engine clip planes are in use");notifySection();return false;}
     if(!scene.bounds(sectionLow,sectionHigh))return false;
-    presentation.sectionPlane=index;sectionCurrent=Section::axisPlane(2,sectionLow,sectionHigh);
+    presentation.sectionPlane=index;sectionCurrent=reuse?previous:Section::axisPlane(2,sectionLow,sectionHigh);
+    sectionClearDefault=index!=1 && !coeff.isEmpty() && Section::isEngineDefault(coeff[0].toArray());
     sectionEnabled=true;sectionCommitted=false;sectionClipping=false;
-    if(sectionChanged)sectionChanged();
+    if(!sectionPanel)sectionPanel=new EngineSectionPanel(this);
+    notifySection();
     update();return true;
 }
 void Viewport::sectionAnchor(double out[3]) const
@@ -1605,15 +1627,62 @@ void Viewport::paintSection(QPainter &painter)
     painter.drawText(16,100,sectionClipping?(sectionPending?"Section applying - awaiting engine snapshot":"Section preview - release to apply"):QString("Section plane %1 - drag arrow to apply").arg(presentation.sectionPlane));
     painter.restore();
 }
+// Reads one published clip_coeff row; false when any entry is missing or non-finite.
+static bool parsePlane(const QJsonArray &row,SectionPlane *out)
+{
+    if(row.size()<4)return false;
+    SectionPlane next;
+    for(int k=0;k<4;++k){bool ok=row[k].isDouble();const double v=ok?row[k].toDouble():row[k].toString().toDouble(&ok);if(!ok||!std::isfinite(v))return false;if(k<3)next.normal[k]=v;else next.offset=v;}
+    *out=next;return true;
+}
+void Viewport::notifySection()
+{
+    if(sectionChanged)sectionChanged();
+    if(sectionPanel)sectionPanel->refresh();
+}
 bool Viewport::commitSection()
 {
     if(!sectionEnabled)return false;
     const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
-    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason+"; section preview not committed");if(sectionChanged)sectionChanged();update();return false;}
-    const auto command=Section::commitCommands(presentation.sectionPlane,sectionCurrent);
+    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason+"; section preview not committed");notifySection();update();return false;}
+    auto command=Section::commitCommands(presentation.sectionPlane,sectionCurrent);
+    // The engine clips against every non-zero plane, including its seeded default plane 1
+    // ({1,0,0,0}); left alone it keeps cutting the YZ plane whatever this tool does.
+    if(!command.isEmpty() && sectionClearDefault)command=Section::clearCommands({1})+"; "+command;
     sectionPending=true;
     if(command.isEmpty() || !submitSection || !submitSection(command)){sectionPending=false;return false;}
-    sectionCommitted=true;if(sectionChanged)sectionChanged();update();return true;
+    sectionClearDefault=false;lastOwnedPlane=presentation.sectionPlane;lastOwnedRow=QJsonArray();
+    sectionCommitted=true;notifySection();update();return true;
+}
+void Viewport::previewSectionPlane(const SectionPlane &plane)
+{
+    if(!sectionEnabled)return;
+    sectionCurrent=plane;sectionClipping=true;
+    notifySection();update();
+}
+bool Viewport::applySectionPlane(const SectionPlane &plane)
+{
+    if(!sectionEnabled)return false;
+    const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
+    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return false;}
+    previewSectionPlane(plane);
+    return commitSection();
+}
+QList<int> Viewport::sectionForeignPlanes() const
+{
+    if(!sectionEnabled)return {};
+    auto coeff=property("engineClipCoeff").value<QJsonArray>();
+    auto others=Section::foreignPlanes(coeff,presentation.sectionPlane);
+    if(sectionClearDefault)others.removeAll(1);   // already scheduled to clear with the first commit
+    return others;
+}
+bool Viewport::clearForeignSectionPlanes()
+{
+    const auto others=sectionForeignPlanes();
+    if(others.isEmpty() || !submitSection)return false;
+    const QString reason=sectionRefusal?sectionRefusal():QString();
+    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return false;}
+    return submitSection(Section::clearCommands(others));
 }
 void Viewport::sectionChoice(int choice)
 {
@@ -1633,12 +1702,13 @@ void Viewport::sectionChoice(int choice)
 void Viewport::syncSection(const QJsonArray &coeff,bool clipView)
 {
     setProperty("engineClipCoeff",QVariant::fromValue(coeff));
-    if(!sectionEnabled || sectionDragging || sectionPending || !sectionCommitted)return;
+    if(sectionPanel && sectionEnabled)sectionPanel->refresh();   // the foreign-plane note follows the engine
+    if(!sectionEnabled || sectionDragging || sectionEditing || sectionPending || !sectionCommitted)return;
     if(!clipView){cancelSection();return;}
     const int index=presentation.sectionPlane-1;
     if(index<0 || index>=coeff.size())return;
-    const auto row=coeff[index].toArray();if(row.size()<4)return;
     SectionPlane next;
-    for(int k=0;k<4;++k){bool ok=row[k].isDouble();const double v=ok?row[k].toDouble():row[k].toString().toDouble(&ok);if(!ok||!std::isfinite(v))return;if(k<3)next.normal[k]=v;else next.offset=v;}
-    sectionCurrent=next;update();
+    if(!parsePlane(coeff[index].toArray(),&next))return;
+    lastOwnedRow=coeff[index].toArray();
+    sectionCurrent=next;notifySection();update();
 }

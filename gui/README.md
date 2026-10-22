@@ -1389,11 +1389,21 @@ engine clip plane (1 through 10) and start a Z plane through the displayed bound
 Drag its arrow to move it; the preview keeps normal . x <= offset. Release applies
 four clip_coeff assignments and clip_view on through History. The engine snapshot
 replaces the fragment preview. The button menu offers X, Y, Z, Align to view and
-Flip side. Turning the tool off sends clip_view off and retains coefficients;
-the Display panel still controls every engine plane. All nonzero engine planes
-apply together, including the default X plane initialized by a fresh model;
-clear unwanted coefficients in Display before applying a lone section. No cap
-faces are generated.
+Turning the tool off sends clip_view off and retains coefficients, and turning it
+on again reuses the same plane if nobody edited it. The engine clips against every
+nonzero plane while clip_view is on, including the plane 1 default {1,0,0,0} that a
+fresh model carries. When that default would otherwise keep cutting the YZ plane,
+the first section commit zeroes it. Any other nonzero plane is listed in the panel
+with a Clear others button; the Display panel controls all ten planes. No cap faces
+are generated.
+
+A Section panel pops up over the viewport while the tool is on (`enginesectionpanel.cpp`).
+It sets the plane by X, Y, Z or View presets and Flip; an exact normal (X, Y, Z);
+azimuth and elevation sliders and boxes; Rotate -/+ buttons about X, Y and Z with a
+step angle; and the position as a slider, an exact box in model units along the unit
+normal, nudge buttons (2% of the model) and Centre. Rotation pivots on the point of
+the plane nearest the model centre. A slider drag previews locally and commits once on
+release; a box or button commits one clip_coeff command through History.
 
 The tool requires an engine model in three dimensions at READY_MAIN. It is
 unavailable in Design, while busy or at an input prompt, or while slice_view is

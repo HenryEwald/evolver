@@ -436,10 +436,15 @@ at the displayed model centre using the first unused engine clip plane. Drag the
 arrow to preview; release applies the section through History. The visible side
 is normal . x &lt;= offset. The engine replaces the preview with its own clipped
 snapshot. No closing cap is added.</p>
-<p>The Section menu offers X, Y, Z, Align to view and Flip side. Off sends
-clip_view off, retaining coefficients. Display remains the full control for all
-ten planes. All nonzero planes apply together, including the default X plane in
-a fresh model. Clear unwanted coefficients in Display to apply a lone section.
+<p>The Section menu offers X, Y, Z, Align to view and Flip side. A Section panel
+also opens over the viewport. It has an exact normal, azimuth and elevation
+sliders, Rotate buttons about X, Y and Z with a step angle, and the position as a
+slider, an exact value in model units, nudge buttons and Centre. Sliders preview
+while you drag and apply on release; a typed value or button applies at once.
+Off sends clip_view off, retaining coefficients. The engine clips against every
+nonzero plane, so the default X plane of a fresh model is zeroed with the first
+section; any other plane that is still active is listed in the panel with a
+Clear others button. Display remains the full control for all ten planes.
 Section requires a three-dimensional engine model at Ready; it is
 unavailable in Design, while running, at a prompt, or while slice_view is on.
 A refused release retains the preview and sends nothing. Drag again when Ready

@@ -106,6 +106,8 @@ void Shell::renderDesignPanels()
         if (!dock || !dock->isVisible())
         continue;
         auto scroll = static_cast<QScrollArea *>(dock->widget());
+        // A rebuild replaces every control; keep the reader's place and focus.
+        const auto view = Responsive::saveView(scroll);
         auto old = scroll->takeWidget();
         if (old) {
             for (auto child : old->findChildren<QObject *>()) {
@@ -128,6 +130,7 @@ void Shell::renderDesignPanels()
             form->addRow(buildFluidResults());
         }
         Responsive::tame(page,scroll->viewport());
+        Responsive::restoreView(scroll, view);
         dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
     if(designMeshPreview && designMode) {

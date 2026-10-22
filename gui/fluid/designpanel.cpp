@@ -332,6 +332,11 @@ void Shell::renderDesign()
     tree->expandAll(); tree->blockSignals(false);
     if(historyBar)historyBar->refresh();
     auto scroll = propertiesScroll;
+    // Keep scroll and focus across edits to the same item; a new item starts at the top.
+    const QString shownKey=QString(sketchEditing.isEmpty()?designSelection:sketchEditing)+"|"+QString(sketchEditing);
+    const bool sameItem=scroll->property("designShownKey").toString()==shownKey;
+    scroll->setProperty("designShownKey",shownKey);
+    const auto view=sameItem?Responsive::saveView(scroll):Responsive::ViewState{};
     auto old=scroll->widget();
     if(old)for(auto child:old->findChildren<QObject *>())QObject::disconnect(child,nullptr,this,nullptr);
     scroll->takeWidget();if(old) old->deleteLater();
@@ -498,6 +503,7 @@ void Shell::renderDesign()
         }
     }
     Responsive::tame(panel,propertiesScroll->viewport());
+    Responsive::restoreView(scroll,view);
     viewport->update();
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setObjectName("designPropertiesDiagnostics");diagnostic->setWordWrap(true);form->addRow(diagnostic);
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");
@@ -1121,6 +1127,14 @@ bool Shell::openCommandEdit(const Fluid::Id &feature)
     if(commandDialog)
         commandDialog->reject();
     designSelection=feature;
+    // Obstacle thickness, copies and copy axis live only in Properties; the Plate dialog has none of them.
+    if(f->role==Fluid::Role::Obstacle&&propertiesDock){
+        if(propertiesCollapsed)setPropertiesCollapsed(false);
+        renderDesign();
+        propertiesDock->show();
+        propertiesDock->raise();
+        return true;
+    }
     showCommandDialog(Fluid::commandForFeature(f->kind),Fluid::editContext(design,feature));
     return true;
 }

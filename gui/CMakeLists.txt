@@ -120,7 +120,7 @@ target_sources(evolver-gui PRIVATE verify_fluidphysics.cpp verify_fluidwalls.cpp
 target_sources(evolver-gui PRIVATE verify_fluidmultiphase.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_sectiontool.cpp)
 target_sources(evolver-gui-unit PRIVATE sectiontool.cpp)
-target_sources(evolver-gui PRIVATE sectiontool.cpp)
+target_sources(evolver-gui PRIVATE sectiontool.cpp enginesectionpanel.cpp)
 
 target_sources(evolver-gui PRIVATE verify_section.cpp)
 

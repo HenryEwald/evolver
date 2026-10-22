@@ -2,6 +2,7 @@
 #pragma once
 #include <QLayout>
 #include <QList>
+#include <QString>
 #include <QVector>
 class QScrollArea;
 class QWidget;
@@ -18,6 +19,11 @@ constexpr int FieldMin = 96;      // narrowest editable field
 QVector<int> flowRows(const QVector<int> &widths, int available, int spacing);
 // A dock page scroll area: resizable page, no frame, vertical scrolling.
 void makeVerticalScroll(QScrollArea *scroll);
+// Scroll position and focused control of a scroll area, taken before its page
+// is rebuilt and restored after, so editing a field does not jump to the top.
+struct ViewState { int x = 0, y = 0; QString focus; };
+ViewState saveView(const QScrollArea *scroll);
+void restoreView(QScrollArea *scroll, const ViewState &state);
 // Call after a page is populated. Wraps labels (except property keepWhole),
 // caps form label columns, lets fields, combos and item views shrink, and
 // switches each QFormLayout between WrapLongRows and WrapAllRows at

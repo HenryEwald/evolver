@@ -18,6 +18,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QScreen>
+#include <QStatusBar>
 #include <QRegularExpression>
 #include <QPlainTextEdit>
 #include <QShortcut>
@@ -325,8 +326,21 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     // prompt takes the bare path, READY_MAIN takes this `load` command. The
     // routing lives in openModel, which builds the READY_MAIN command from
     // this same registry entry, so the two stay one description (D-032).
-    if(action.id=="startup.load")
-        return openModel(values.value("path"));
+    if(action.id=="startup.load") {
+        const auto path=values.value("path");
+        const bool sent=openModel(path);
+        // In the Design workspace the file also becomes the Design document;
+        // otherwise Open model would change only the engine and Design would
+        // look as if the file never opened.
+        if(designMode&&QFileInfo(path).isFile()) {
+            const auto suffix=QFileInfo(path).suffix().toLower();
+            if(suffix=="fe"||suffix=="evfd") {
+                QString why;
+                if(!openDesign(path,&why)&&!why.isEmpty())statusBar()->showMessage(why);
+            }
+        }
+        return sent;
+    }
     if(action.id=="session.system") {
         QMessageBox consent(QMessageBox::Question,"Run external command",
             "Run this command in the engine's working directory?\n\n"+
