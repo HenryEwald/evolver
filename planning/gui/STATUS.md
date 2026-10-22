@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP Task42 (2026-10-22): FLUID > Acceleration replaces the gravity section
+with uniform/orbital controls, SI orbit inputs, orientation/CM, coefficient
+and tidal model. Advisory references use shared orbit helpers; energy text
+comes from the current generation cache. Field directions are display only.
+Final native DPR1/1.5/2 routes26each,GG109/results207/templates294/actions70/
+bridge48 checks PASS;full195suites7618checks PASS;package/portable22 PASS.
+Evidence:planning/agent/validation/mcp-task-42/checks.txt. Task43 next;
+Task45 checkpoint and Task51 full attach/equivalence remain required.
+SELF-REVIEW;independent review pending.
+
 MCP Task41 (2026-10-22): Agent dock/chip exposes consented client/project,
 budget usage, pending questions and bounded completed-call log. Pause queues
 new calls; Stop cancels the latest unfinished job; Revoke removes access.

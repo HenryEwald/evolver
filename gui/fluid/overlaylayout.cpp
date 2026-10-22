@@ -53,9 +53,14 @@ OverlayPlacement placeOverlays(const OverlayRequest &r)
     if (!r.hint.isEmpty()) {
         const int w = qMin(r.hint.width(), lane);
         p.hint = QRect(centred(w, laneLeft, laneRight, W / 2), qMax(0, rowTop - r.hint.height()), w, r.hint.height());
+        rowTop=p.hint.y()-G;
     }
 
-    const QRect bottomRow[] = {p.hud, p.hint, p.section, p.status};
+    if(!r.field.isEmpty()) {
+        const int w=qMin(r.field.width(),lane);
+        p.field=QRect(centred(w,laneLeft,laneRight,W/2),qMax(0,rowTop-r.field.height()),w,r.field.height());
+    }
+    const QRect bottomRow[] = {p.hud, p.hint, p.section, p.status, p.field};
     auto limitFor = [&](int left, int right) {
         int limit = floor;
         for (const QRect &below : bottomRow)
@@ -94,7 +99,7 @@ OverlayPlacement placeOverlays(const OverlayRequest &r)
 
 bool overlaysCollide(const OverlayPlacement &p)
 {
-    const QVector<QRect> rects = {p.browser, p.hud, p.section, p.palette, p.hint, p.status, p.startCard};
+    const QVector<QRect> rects = {p.browser, p.hud, p.section, p.palette, p.hint, p.status, p.field, p.startCard};
     for (int i = 0; i < rects.size(); ++i)
         for (int j = i + 1; j < rects.size(); ++j)
             if (!rects[i].isEmpty() && !rects[j].isEmpty() && rects[i].intersects(rects[j]))

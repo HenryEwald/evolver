@@ -1932,3 +1932,9 @@ cancels the latest unfinished job, and Revoke removes agent access.
 `--verify-agent DIR` extends the authenticated Automation gate with the dock,
 question input, queue pause/resume, call log and Revoke controls. It uses
 private route settings and a native off-desktop window with the real engine.
+
+FLUID > Acceleration (Task42) groups uniform/orbital field models, SI orbit,
+orientation, vehicle CM, coefficient and tidal controls. Readouts are advisory
+radial references; energy declarations come from the generated cache. Field
+arrows are a display-only direction schematic. --verify-acceleration-ui DIR
+sets every model through controls and applies each in the real engine.

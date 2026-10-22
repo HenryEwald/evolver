@@ -1,4 +1,5 @@
 #include "../shell.h"
+#include "accelerationpanel.h"
 #include "../docktitle.h"
 #include "../theme.h"
 #include "../responsive.h"
@@ -427,53 +428,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         });
         angle->setToolTip("0 = film-separated: no contact line; the wall holds the body by containment");
     }
-    section("Gravity");
-    auto gravity=new QCheckBox("Gravity enabled");
-    gravity->setObjectName("designGravity");
-    gravity->setChecked(design.gravity.enabled);
-    form->addRow(gravity);
-    connect(gravity,&QCheckBox::toggled,this,[this](bool on) {
-        auto d=design;
-        d.gravity.enabled=on;
-        applyDesignEdit(d,"Set gravity");
-    });
-    if(dimensionless) {
-        auto bond=text("Bond number","bondNumber",design.gravity.bond,[](auto &d,QString v) {
-            d.gravity.bond=v;
-        },true);
-        bond->setObjectName("designBondNumber");
-        bond->setPlaceholderText("Optional: use gravity magnitude");
-        bond->setToolTip("Signed Bond input; density contrast determines each body's Bond. Empty uses the saved gravity magnitude.");
-    } else text("Gravity (m/s^2)","gravityMagnitude",design.gravity.magnitude,[](auto &d,QString v) {
-        d.gravity.magnitude=v;
-    });
-    auto direction=new QComboBox;
-    direction->setObjectName("designGravityPreset");
-    direction->addItems({"-Z","+Z","-Y","Custom"});
-    const auto g=design.gravity.direction;
-    direction->setCurrentIndex(g.x=="0"&&g.y=="0"&&g.z=="-1"?0:g.x=="0"&&g.y=="0"&&g.z=="1"?1:g.x=="0"&&g.y=="-1"&&g.z=="0"?2:3);
-    form->addRow(dimensionless?"Settling direction":"Direction",direction);
-    connect(direction,&QComboBox::activated,this,[this](int i) {
-        auto d=design;
-        if(i==3)return;
-        d.gravity.direction=i==0?Fluid::Vec3Expr{"0","0","-1"}:i==1?Fluid::Vec3Expr{"0","0","1"}:Fluid::Vec3Expr{"0","-1","0"};
-        applyDesignEdit(d,"Set gravity direction");
-    });
-    text(Fluid::fieldLabel("gx"),"gx",g.x,[](auto &d,QString v) {
-        d.gravity.direction.x=v;
-    });
-    text(Fluid::fieldLabel("gy"),"gy",g.y,[](auto &d,QString v) {
-        d.gravity.direction.y=v;
-    });
-    text(Fluid::fieldLabel("gz"),"gz",g.z,[](auto &d,QString v) {
-        d.gravity.direction.z=v;
-    });
-    if(dimensionless) {
-        auto hint=new QLabel("Tank accelerating toward +y: choose settling direction -y");
-        hint->setObjectName("designSettlingHint");
-        hint->setWordWrap(true);
-        form->addRow(hint);
-    }
+    Fluid::buildAccelerationPanel(*this,form);
     section("Scales");
     Fluid::Evaluator e(design);
     QString why;

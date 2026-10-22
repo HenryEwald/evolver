@@ -30,6 +30,7 @@
 #include <QLineEdit>
 #include <QMenuBar>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QShortcut>
 #include <QStatusBar>
 #include <QTreeWidget>
@@ -667,7 +668,12 @@ bool Shell::runDesignAction(const QString &id)
         applyDesignEdit(after, "Set role");
         return true;
     }
-    if (operation == "show_fluid_setup" || operation == "contact_angles" || operation == "gravity")
+    if(operation=="gravity") {
+        const auto windowSize=size();const bool shown=showDesignPanel("Fluid setup");
+        QTimer::singleShot(50,this,[this,windowSize] { if(!designMode||!designFluidDock||!designFluidDock->isVisible())return;resize(windowSize); auto scroll=qobject_cast<QScrollArea *>(designFluidDock->widget());auto panel=findChild<QWidget *>("accelerationPanel");if(scroll&&panel&&designFluidDock->isVisible()){scroll->widget()->adjustSize();scroll->verticalScrollBar()->setValue(panel->mapTo(scroll->widget(),QPoint()).y());} });
+        return shown;
+    }
+    if (operation == "show_fluid_setup" || operation == "contact_angles")
         return showDesignPanel("Fluid setup");
     if (operation == "show_mesh")
         return showDesignPanel("Mesh");

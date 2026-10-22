@@ -191,6 +191,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     // D-191: a closed translated body checks signed facet moments through the
     // production Apply/Report controls, an independent engine and a fresh CLI.
     auto tankBox=FluidDesign::empty();
+    tankBox.units.system="si";tankBox.gravity.bond.clear(); // Legacy dimensional fixture; user defaults remain dimensionless.
     tankBox.gravity.enabled=false;
     tankBox.units.length="m";
     tankBox.mesh.targetLength="0.2";

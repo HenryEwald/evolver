@@ -385,3 +385,6 @@ target_sources(evolver-gui PRIVATE console/assist.cpp console/consoleinput.cpp c
 target_sources(evolver-gui-unit PRIVATE console/assist.cpp tests/test_consoleassist.cpp)
 set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
+
+target_sources(evolver-gui PRIVATE fluid/accelerationpanel.cpp fluid/accelerationreference.cpp fluid/fieldarrows.cpp verify_accelerationui.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/accelerationreference.cpp tests/test_accelerationreference.cpp)

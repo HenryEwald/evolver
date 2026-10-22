@@ -2548,13 +2548,14 @@ QList<ActionSpec> build()
                                   "contact_angles", "gravity", "measure", "offset_plane", "axis"};
     const QStringList extraTitles = {"Fluid setup", "Mesh settings", "Study settings", "Results", "Show datafile",
                                      "Liquid", "Gas bubble", "Wall", "Pinned edge", "Film", "Boundary curve", "Constraint surface",
-                                     "Contact angles", "Gravity", "Measure", "Offset plane", "Axis"};
+                                     "Contact angles", "Acceleration", "Measure", "Offset plane", "Axis"};
     for (int i = 0; i < extraIds.size(); ++i) {
         list << make("design." + extraIds[i], extraTitles[i], "Design",
                      "Edit the GUI-owned design document; no engine command.",
                      "fluid design ribbon", "datafile.htm", "vertices section", "", "", "", {}, false);
         const bool surfaceRole = extraIds[i] == "role_film" || extraIds[i] == "role_boundary_curve" || extraIds[i] == "role_constraint";
-        list.last().coverageRow = surfaceRole ? "design.roles" : "design.workspace";
+        list.last().coverageRow = extraIds[i]=="gravity" ? "design.acceleration" : surfaceRole ? "design.roles" : "design.workspace";
+        if(extraIds[i]=="gravity") { list.last().manualFile="../gui/user-guide.html";list.last().manualAnchor="acceleration";list.last().summary="Configure uniform and orbital gravity-gradient acceleration."; }
     }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";

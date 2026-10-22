@@ -9,6 +9,7 @@
 #include "sketchpalette.h"
 #include "sectionpanel.h"
 #include "overlaylayout.h"
+#include "accelerationpanel.h"
 #include "historybar.h"
 #include "startcard.h"
 #include "../viewporthud.h"
@@ -819,6 +820,7 @@ void Shell::layoutDesignOverlays()
 {
     if(!designMode||!browser||layingOutDesignOverlays)return;
     QScopedValueRollback<bool> guard(layingOutDesignOverlays,true);
+    auto field=Fluid::fieldArrowOverlay(*this);
     auto hud=viewport->hud;
     auto hint=findChild<QLabel *>("sketchHint");
     auto status=findChild<QLabel *>("sketchStatusChip");
@@ -839,7 +841,7 @@ void Shell::layoutDesignOverlays()
     request.palette=sketchPalette&&sketchPalette->isVisible()?
         sketchPalette->sizeHint().boundedTo(QSize(sketchPalette->maximumWidth(),QWIDGETSIZE_MAX)):QSize();
     request.hint=requested(hint);request.status=requested(status);
-    request.startCard=requested(designStartCard);
+    request.startCard=requested(designStartCard);request.field=requested(field);
     Fluid::OverlayPlacement placement;
     for(int pass=0;pass<2;++pass) {
         placement=Fluid::placeOverlays(request);
@@ -865,7 +867,7 @@ void Shell::layoutDesignOverlays()
     place(browser,placement.browser);place(hud,placement.hud);place(designSectionPanel,placement.section);
     if(sketchPalette&&sketchPalette->isVisible())sketchPalette->setMaximumHeight(placement.palette.height());
     place(sketchPalette,placement.palette);place(hint,placement.hint);place(status,placement.status);
-    place(designStartCard,placement.startCard);
+    place(designStartCard,placement.startCard);place(field,placement.field);
     browser->updateMask();
     const auto margins=placement.fitInsets;
     const QRect encoded(margins.left(),margins.top(),margins.right(),margins.bottom());
@@ -882,6 +884,7 @@ void Shell::setDesignMode(bool on)
     if (!on)
         QSettings().setValue("layout/design", saveState());
     designMode=on;
+    if(auto field=viewportCentre->findChild<QWidget *>("accelerationFieldOverlay"))field->setVisible(on&&property("accelerationArrows").toBool());
     if(!on&&designStartCard)designStartCard->hide();
     if(viewport->hud) {
         viewport->hud->designLayout=on;
