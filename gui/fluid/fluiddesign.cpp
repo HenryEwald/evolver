@@ -22,6 +22,7 @@ FluidDesign FluidDesign::empty() {
     const QString source="CRC Handbook of Chemistry and Physics";
     d.fluids={{Authoring::newAuthorId(),"Air","0","1.204",source,true},
               {Authoring::newAuthorId(),"Water","72.75","998.21",source+", 84th ed., Properties of Water, p. 6-3",false}};
+    d.units.system="dimensionless"; d.gravity.bond="0";   // same state as picking Dimensionless in the Units panel
     return d;
 }
 bool FluidDesign::sameDocument(const FluidDesign &other) const {

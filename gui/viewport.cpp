@@ -1009,24 +1009,17 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         if(cameraMode==CameraMode::Local) {
             const bool facesOnly = designPlanePick || (designPickFacesOnly && designPickFacesOnly());
             const auto pick=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position(), facesOnly);
-            // A solid face is the sketch support; origin guides must not steal its click.
-            if (designPlanePick && pick.hit) {
+            const int plane=designPlanePick && !designFacePickOnly?designPlaneAt(event->position()):-1;
+            // The hover highlight is not depth tested, so a highlighted origin plane
+            // takes the click even when a tank wall lies in front of it.
+            if(plane>=0) {
+                if(designPlanePicked)
+                    designPlanePicked(plane);
+            } else if (designPlanePick && pick.hit) {
                 if (designSketchFacePicked)
                     designSketchFacePicked(pick);
                 dragged = false;
                 return;
-            }
-            double planeDepth=0;
-            const int plane=designPlanePick && !designFacePickOnly?designPlaneAt(event->position(),&planeDepth):-1;
-            double faceDepth=INFINITY;
-            if(pick.hit) {
-                const double point[3]={pick.point.x,pick.point.y,pick.point.z};
-                projectPoint(point,nullptr,&faceDepth);
-            }
-            // An origin plane in front of the nearest design face takes the click.
-            if(plane>=0 && planeDepth<=faceDepth) {
-                if(designPlanePicked)
-                    designPlanePicked(plane);
             } else if(designPicked) {
                 designPicked(pick);
             }

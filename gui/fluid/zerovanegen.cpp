@@ -232,8 +232,13 @@ GeneratedStudy generateZeroVanes(const FluidDesign &stored,const GenerateOptions
             in.patches.append({label,box});
         }
     }
-    if(in.patches.size()>16 || in.displayConstraints.size()+1>16) {
-        s.errors.append("Zero (vane): clipped vane display exceeds 16 patches; reduce copies or simplify the outline");return s;
+    // D-222: the engine takes up to 1024 patch rows (CONVIS_MAX_PATCHES) but
+    // still samples at most 16 selected constraints.
+    if(in.patches.size()>1024) {
+        s.errors.append("Zero (vane): clipped vane display exceeds 1024 patches; reduce copies or simplify the outline");return s;
+    }
+    if(in.displayConstraints.size()+1>16) {
+        s.errors.append("Zero (vane): the display selects more than 16 constraints; use at most 15 distinct vane planes");return s;
     }
     s.seam.meshTarget=seamMeshTarget(in);
     // Match loadProcedureText's header binding convention: Program globals

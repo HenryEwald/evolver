@@ -135,4 +135,27 @@ UNIT_SUITE(fluidConvexPieces)
     refuse({{0, 0}, {1, 0}, {nan, 1}}, "NaN corner", "finite corners");
     refuse({{0, 0}, {1, 0}, {1, inf}}, "infinite corner", "finite corners");
     u.check(convexPieces(square, nullptr).size() == 1, "error output is optional");
+
+    // Holes: a zero-thickness vane drawn as a frame around its opening.
+    const QVector<QPointF> outer{{0, -1.3}, {1.3, -1.3}, {1.3, 1.3}, {0, 1.3}};
+    const QVector<QPointF> hole{{0.15, -0.6}, {0.15, 0.95}, {0.85, 0.95}, {0.85, -0.6}};
+    QString error;
+    const auto frame = convexPieces(outer, {hole}, &error);
+    double frameArea = 0;
+    bool allConvex = !frame.isEmpty();
+    for (const auto &piece : frame) {
+        frameArea += signedArea(piece);
+        allConvex = allConvex && convex(piece);
+    }
+    u.check(error.isEmpty() && allConvex, "frame splits into convex counter-clockwise pieces: " + error);
+    u.near(frameArea, 1.3 * 2.6 - 0.7 * 1.55, 1e-12, "frame area is outline minus hole");
+    u.check(convexPieces(outer, {}, &error).size() == 1 && error.isEmpty(), "no holes keeps the simple path");
+    auto refuseHoles = [&](const QVector<QVector<QPointF>> &holes, const QString &name, const QString &text) {
+        QString why;
+        u.check(convexPieces(outer, holes, &why).isEmpty() && why.contains(text), name + ": " + why);
+    };
+    refuseHoles({{{2, 0}, {3, 0}, {3, 1}, {2, 1}}}, "hole outside", "outside the outline");
+    refuseHoles({{{0, 0}, {0.5, 0}, {0.5, 0.5}, {0, 0.5}}}, "hole touching the outline", "touches");
+    refuseHoles({hole, {{0.2, 0}, {0.4, 0}, {0.4, 0.2}, {0.2, 0.2}}}, "nested holes", "overlap");
+    refuseHoles({{{0.2, 0}, {0.4, 0.2}, {0.2, 0.2}, {0.4, 0}}}, "crossing hole", "plate hole");
 }

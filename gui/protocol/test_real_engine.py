@@ -266,6 +266,21 @@ try:
     assert p.submit('gui_constraint_patches[2][4]:=1; showq')['payload']['outcome']=='error'
     assert not p.began()
     p.display('gui_constraint_patches[2][4]:=-0.15; showq')
+    # D-222: the patch array may have more than 16 rows (up to 1024); the
+    # resize keeps rows 1-16 and row 17 is read like any other row.
+    before=len(p.geometry().constraint_facets);builds=int(p.began()[-1]['payload']['manifest']['constraint_preview']['builds'])
+    p.display('define gui_constraint_patches real[17][7]; '+' '.join(
+        'gui_constraint_patches[17][%d]:=gui_constraint_patches[2][%d];'%(k,k) for k in range(1,8))+' showq')
+    assert int(p.began()[-1]['payload']['manifest']['constraint_preview']['builds'])>builds
+    assert len(p.geometry().constraint_facets)>before,'row 17 draws its (duplicate) patch'
+    assert p.values()['total_energy']==baseline['total_energy']
+    assert p.submit('gui_constraint_patches[17][1]:=9999; showq')['payload']['outcome']=='error'
+    assert not p.began()
+    p.display('gui_constraint_patches[17][1]:=0; showq')
+    assert len(p.geometry().constraint_facets)==before
+    assert p.submit('define gui_constraint_patches real[1025][7]; showq')['payload']['outcome']=='error'
+    p.display('define gui_constraint_patches real[16][7]; showq')
+    assert len(p.geometry().constraint_facets)==before
     p.shutdown()
     print('PASS zero-thickness tank defaults, both finite vane planes and all three regions, unchanged solver state, patch cache invalidation and error recovery')
     # VP3 prerequisite: the bridge publishes constraint classes from the

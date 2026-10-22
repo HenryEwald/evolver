@@ -298,11 +298,13 @@ SeamSeed seamSeed(const VaneSet &set, const VaneConstraints &constraints, const 
         return index.value(key);
     };
     int faceId = 0;
-    auto addFace = [&](const QVector<int> &corners, int sector, bool cap) {
+    auto addFace = [&](const QVector<int> &corners, int sector, bool cap, const QPointF *fan = nullptr) {
         Vec3 centre;
         for (int c : corners)
             centre = centre + out.mesh.vertices[c].p;
         centre = centre * (1.0 / corners.size());
+        if (fan)
+            centre = set.point + set.e1 * fan->x() + set.e2 * fan->y() + set.axis * dot(centre - set.point, set.axis);
         MeshVertex middle;
         middle.p = centre;
         out.mesh.vertices.append(middle);
@@ -335,11 +337,38 @@ SeamSeed seamSeed(const VaneSet &set, const VaneConstraints &constraints, const 
         for (const auto &p : polygon)
             middle += p;
         middle /= polygon.size();
-        for (int i = 0; i < polygon.size(); ++i) {
-            if (cross2(polygon[i] - middle, polygon[(i + 1) % polygon.size()] - middle) <= 1e-15) {
-                out.errors.append("sector " + QString::number(q + 1) + " of the starting gas cannot be fanned from its centre; add corners on the vane planes");
-                return out;
+        auto margin = [&](QPointF c) {
+            double m = INFINITY;
+            for (int i = 0; i < polygon.size(); ++i)
+                m = std::min(m, cross2(polygon[i] - c, polygon[(i + 1) % polygon.size()] - c));
+            return m;
+        };
+        bool shifted = false;
+        if (margin(middle) <= 1e-15) {
+            // When the gas corners miss the vane planes, a sector need not be
+            // star-shaped from its vertex average; fan the caps from the
+            // sampled interior point that sees every edge best instead.
+            QPointF low = polygon.first(), high = low;
+            for (const auto &p : polygon) {
+                low = QPointF(std::min(low.x(), p.x()), std::min(low.y(), p.y()));
+                high = QPointF(std::max(high.x(), p.x()), std::max(high.y(), p.y()));
             }
+            double best = margin(middle);
+            const int samples = 64;
+            for (int i = 1; i < samples; ++i)
+                for (int j = 1; j < samples; ++j) {
+                    const QPointF c(low.x() + (high.x() - low.x()) * i / samples, low.y() + (high.y() - low.y()) * j / samples);
+                    const double m = margin(c);
+                    if (m > best) {
+                        best = m;
+                        middle = c;
+                        shifted = true;
+                    }
+                }
+        }
+        if (margin(middle) <= 1e-15) {
+            out.errors.append("sector " + QString::number(q + 1) + " of the starting gas cannot be fanned from its centre; add corners on the vane planes");
+            return out;
         }
         const int next = (q + 1) % n;
         const QStringList &locks = constraints.sectorLocks[q];
@@ -373,14 +402,14 @@ SeamSeed seamSeed(const VaneSet &set, const VaneConstraints &constraints, const 
             top.append(at(true, j, true));
         for (int j = lastInner; j >= 0; --j)
             top.append(at(false, j, true));
-        addFace(top, q, false);
+        addFace(top, q, false, shifted ? &middle : nullptr);
         QVector<int> bottom;
         for (int j = 0; j <= lastOuter; ++j)
             bottom.append(at(true, j, false));
         for (int j = lastInner; j >= 0; --j)
             bottom.append(at(false, j, false));
         std::reverse(bottom.begin(), bottom.end());
-        addFace(bottom, q, false);
+        addFace(bottom, q, false, shifted ? &middle : nullptr);
         for (int j = 0; j < lastOuter; ++j)
             addFace({at(true, j, false), at(true, j + 1, false), at(true, j + 1, true), at(true, j, true)}, q, false);
         for (int j = 0; j < lastInner; ++j)

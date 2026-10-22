@@ -1,6 +1,7 @@
 #include "seamprogram.h"
 #include "vecmath.h"
 #include <QRegularExpression>
+#include <algorithm>
 #include <cmath>
 namespace Fluid {
 namespace {
@@ -47,7 +48,9 @@ QString seamProgramText(const SeamProgramInputs &in)
     if (!in.patches.isEmpty()) {
         text += "define gui_constraint_view real[10];\n";
         text += "define gui_constraint_numbers integer[16];\n";
-        text += "define gui_constraint_patches real[16][7];\n";
+        // D-222: at least the original 16 rows, so smaller displays keep their text.
+        const int rows = std::max(16, int(in.patches.size()));
+        text += "define gui_constraint_patches real[" + QString::number(rows) + "][7];\n";
         text += "gui_constraint_view[2] := 32;\n";
         text += "gui_constraint_view[9] := " + in.tankConstraint + "+1;\n";
         QStringList shown{in.tankConstraint};
@@ -153,8 +156,10 @@ QString seamProgramText(const SeamProgramInputs &in)
     for (int k = 0; k < in.set.count; ++k) {
         const Vec3 n = vaneNormal(in.set, k);
         const Vec3 d = vaneDirection(in.set, k);
+        const QString s = at(linearText(d, -dot(d, in.set.point)), "vv");
+        // A frame vane's opening stops at s1 short of the tank wall.
         wall.append("(abs(" + at(linearText(n, -dot(n, in.set.point)), "vv") + ") <= 1e-8 and "
-            + at(linearText(d, -dot(d, in.set.point)), "vv") + " >= " + shortest(w.s0) + ")");
+            + s + " >= " + shortest(w.s0) + (w.s1 < w.wall ? " and " + s + " <= " + shortest(w.s1) : QString()) + ")");
     }
     text += "procedure fluid_sectorcheck()\n{\n"
             "  local bad, has_space, ww;\n"
@@ -185,7 +190,7 @@ QString seamProgramText(const SeamProgramInputs &in)
                 "  { ww := minimum(max(" + where + "," + s + ")-min(" + where + "," + s + "),\n"
                 "                  max(" + where + "," + axial + ")-min(" + where + "," + axial + "));\n"
                 "    fluid_audit_windows += 1; fluid_audit_width := minimum(fluid_audit_width,ww);\n"
-                "    if ww < " + shortest(0.01 * w.s1) + " then fluid_audit_collapsed += 1; };\n";
+                "    if ww < " + shortest(0.01 * w.wall) + " then fluid_audit_collapsed += 1; };\n";
     }
     text += "  fluid_topocheck();\n"
             "  fluid_audit_failures := (fluid_audit_bad > 0)+(fluid_audit_missing > 0)+(fluid_audit_degenerate > 0)+\n"

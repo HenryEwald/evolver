@@ -254,7 +254,40 @@ UNIT_SUITE(fluidZeroVaneGenerator)
     bad=d;bad.features[1].dims["seed_state"]=" ";rejected(bad,"nonempty malformed seed refused");
     bad=d;bad.features[1].dims["seed_variants"]="broken";rejected(bad,"malformed variant retained as error");
     bad=d;bad.features[2].dims["applies_to"]="missing";rejected(bad,"mismatched scope refused");
-    bad=d;bad.features[2].dims["copies"]="6";rejected(bad,"display patch overflow refused");
+    bad=d;bad.features[2].dims["copies"]="17";
+    const auto planes=generate(bad);
+    u.check(planes.errors.join(" ").contains("more than 16 constraints")&&emitDatafile(planes).isEmpty(),
+        "display selection overflow refused: "+planes.errors.join("; "));
+    auto twelve=d;twelve.features[2].dims["copies"]="12";
+    const auto many=generate(twelve);
+    u.check(many.errors.isEmpty()&&emitDatafile(many).contains("define gui_constraint_patches real[37][7]"),
+        "37 patch rows are sized to the display: "+many.errors.join("; "));
+    u.check(emitDatafile(generate(d)).contains("define gui_constraint_patches real[16][7]"),
+        "a display within 16 rows keeps the original array");
+    // A frame vane: the opening is a hole in the outline and stops short of the wall.
+    auto frame=d;
+    auto &outline=frame.sketches[1];
+    outline=polygon({{0,-1.3},{1.3,-1.3},{1.3,1.3},{0,1.3}},SketchPlane::XZ);
+    outline.id=frame.features[2].sketch;
+    const QVector<QPointF> hole{{0.15,-0.6},{0.95,-0.6},{0.95,0.95},{0.15,0.95}};
+    for(int i=0;i<4;++i) {
+        outline.points.append({i+4,hole[i].x(),hole[i].y()});
+        outline.entities.append({i+4,EntityKind::Line,i+4,(i+1)%4+4});
+    }
+    const auto framed=zeroVaneLayout(frame);
+    u.check(framed.errors.isEmpty(),"frame vane layout: "+framed.errors.join("; "));
+    u.check(framed.set.window.s0==0.15&&framed.set.window.s1==0.95&&framed.set.window.wall==1
+        &&framed.set.window.t0==-0.6&&framed.set.window.t1==0.95,"frame opening is the hole");
+    u.check(framed.constraints.list.size()>4&&framed.constraints.list[4+2].expression=="(x-0.15)*(0.95-x)","frame window constraint stops at s1");
+    const auto frameText=emitDatafile(generate(frame));
+    u.check(!frameText.isEmpty()&&frameText.contains(" <= 0.95"),"frame audit bounds the opening at s1");
+    auto rows=[](const QByteArray &text) {
+        return QString::fromUtf8(text).split(QChar(10)).filter(QRegularExpression("^gui_constraint_patches.[0-9]+..1. := ")).size();
+    };
+    u.check(rows(frameText)==17&&frameText.contains("real[17][7]"),"frame display: the tank plus 4 copies x 4 pieces");
+    auto eight=frame;eight.features[2].dims["copies"]="8";
+    const auto eightText=emitDatafile(generate(eight));
+    u.check(rows(eightText)==33,"frame with eight copies: "+QString::number(rows(eightText))+" rows");
     bad=d;bad.parameters.append({Authoring::newAuthorId(),"fluid_fill","0.4",true});rejected(bad,"header control collision refused");
     bad=d;bad.features[1].rotationDegrees="15";bad.features[1].rotationAxis={"1","0","0"};rejected(bad,"noncoaxial extrusion refused");
     bad=d;bad.features.append(bad.features[2]);bad.features.last().id=Authoring::newAuthorId();bad.features.last().dims.remove("thickness");rejected(bad,"mixed finite obstacle refused");

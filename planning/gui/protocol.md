@@ -696,8 +696,9 @@ retry at successively smaller even grids down to 16, within the same 32768
 triangle budget. If 16 cannot fit, `truncated` is true and no partial preview
 triangles are published; numerical model geometry remains available.
 
-Optional ordinary interpreter array `gui_constraint_patches real[16][7]`
-defines finite display domains. Each nonzero row holds a declared constraint
+Optional ordinary interpreter array `gui_constraint_patches real[N][7]`
+defines finite display domains. N is any row count from 1 to 1024 (16 before
+D-222); another shape is a recoverable error. Each nonzero row holds a declared constraint
 number plus one and xmin/xmax/ymin/ymax/zmin/zmax. Bounds are finite and
 nondecreasing; equal bounds permit a zero-thickness plane. Matching rows
 form a union of boxes (author disjoint interiors to avoid overdraw), applied

@@ -1,5 +1,44 @@
 # GUI architecture decisions
 
+## D-222 - Zero-thickness frame vanes with an interior opening (2026-10-22)
+
+D-207 derived one rectangular opening that always reached the tank wall
+(`s1` = the section's largest radius), and sketch obstacles refused profiles
+with holes. The user asked for a vane drawn as a frame around its opening, as
+in their test design.
+
+For `thickness=zero` only, a sketch profile may have holes: `convexPieces`
+gains an outline-plus-holes form (earcut with holes, each hole simple, strictly
+inside and disjoint). `vaneWindow` snaps `s1` to a vane edge or the wall like
+the other three edges, and `VaneWindow::wall` keeps the tank radius. The
+window constraint text already carried `s1`. The vane region adds the outer
+strip `[s1, wall] x [t0, t1]` and the caps now run to the wall. The seam audit
+bounds the wall-contact test by `s1` when it is short of the wall, and the
+collapsed-crossing scale stays the wall radius. Finite plates still refuse
+holes.
+
+The user then asked for more than 16 display patches so designs scale. D-203's
+`gui_constraint_patches real[16][7]` becomes `real[N][7]` for N from 1 to
+`CONVIS_MAX_PATCHES` (1024) in `src/constraintvis.c`; other shapes are a
+recoverable error 3505, and the row count joins the cache hash. Patches only
+clip sampled triangles, so the 32768-triangle budget and its resolution
+fallback are unchanged. The 16 sampled constraints (`CONVIS_MAX_SURFACES`,
+`gui_constraint_numbers integer[16]`) stay as they were, so a zero-vane design
+may show at most 15 distinct vane planes. The generator emits
+`real[max(16, patches)][7]`, keeping the original text for every display that
+already fit. This is an optional, additive engine change with no protocol
+message or field change; the `vanetank-zero-thickness` real-engine group now
+also resizes the array to 17 rows and refuses 1025.
+
+A starting-gas sector that is not star-shaped from its vertex average now fans
+its caps from the best sampled interior point instead of being refused. Each
+change applies only where the old code refused, so previously generated
+designs keep their text (the zero-vane equivalence and generator tests pass
+unchanged).
+
+The physics gate is not run: no hand reference or known solution exists yet
+for a frame vane, so this claims generation and engine loading only.
+
 ## D-221 - Console aids and optional AI help (2026-10-22)
 
 The user asked for console autocompletion shown as gray text and accepted with

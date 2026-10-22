@@ -1614,9 +1614,9 @@ The selected tank surface is the guard itself: clipping its duplicate
 `tankout` against that same guard would amplify root-rounding noise into
 holes. Constraint fills also omit the model fill's depth bias. Reload
 synchronizes Show with the new model.
-The optional `gui_constraint_patches real[16][7]` array gives each patch's
-constraint number plus one and six bounds; multiple disjoint boxes describe
-a surface's union. These authored bounds must be updated when its dimensions
+The optional `gui_constraint_patches real[N][7]` array (N from 1 to 1024,
+D-222) gives each patch's constraint number plus one and six bounds;
+multiple disjoint boxes describe a surface's union. These authored bounds must be updated when its dimensions
 change. No numerical facets or memberships are added.
 
 These are approximate display surfaces with no selectable model identities.

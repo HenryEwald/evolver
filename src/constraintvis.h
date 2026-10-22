@@ -3,6 +3,8 @@
 #define EVOLVER_CONSTRAINTVIS_H
 #ifdef EVOLVER_BRIDGE
 #define CONVIS_MAX_SURFACES 16
+/* D-222: display patch rows; independent of the 16 selected surfaces. */
+#define CONVIS_MAX_PATCHES 1024
 #define CONVIS_MAX_TRIANGLES 32768
 struct convis_triangle { double point[3][3],normal[3]; int number; };
 struct convis_snapshot {
