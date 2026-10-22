@@ -1,9 +1,10 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/evaluator.h"
 using namespace Fluid;
 UNIT_SUITE(fluidEvaluator)
 {
-    FluidDesign d = FluidDesign::empty();
+    FluidDesign d = siDesignFixture();
     d.parameters = {{Authoring::newAuthorId(), "r", "3", false}, {Authoring::newAuthorId(), "h", "2*r+1", false}};
     Evaluator e(d); QString why;
     u.near(e.value("h", &why).value_or(NAN), 7, 0, "parameter defined from another parameter");

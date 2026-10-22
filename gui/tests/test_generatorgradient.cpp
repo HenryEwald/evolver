@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/generator.h"
 #include "fluid/templates.h"
 #include "fluid/datafiledoc.h"
@@ -37,7 +38,7 @@ UNIT_SUITE(generatorGradient)
         }
         u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact pre-change template SHA256: "+info.resource);
     }
-    auto d=FluidDesign::empty(); d.units.length="m"; d.units.tension="N/m"; d.mesh.targetLength="0.5";
+    auto d=siDesignFixture(); d.units.length="m"; d.units.tension="N/m"; d.mesh.targetLength="0.5";
     d.gravity.magnitude="unused_invalid_uniform_expression"; d.acceleration.model="gradient"; d.acceleration.omega="0.1";
     d.fluids[0].density="1000"; d.fluids[1].density="1"; d.fluids[1].tension="1";
     Feature sphere; sphere.id=Authoring::newAuthorId(); sphere.name="Gas sphere"; sphere.kind=FeatureKind::Sphere; sphere.role=Role::Gas;

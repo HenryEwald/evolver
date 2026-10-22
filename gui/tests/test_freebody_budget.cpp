@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/generator.h"
 #include "fluid/freebody.h"
 #include "fluid/evaluator.h"
@@ -10,7 +11,7 @@ using namespace Fluid;
 namespace {
 FluidDesign tankDesign()
 {
-    auto design = FluidDesign::empty();
+    auto design = siDesignFixture();
     design.gravity.enabled = false;
     design.mesh.targetLength = "1";
     design.study.refinements = 1;
@@ -52,7 +53,7 @@ Solid profileSolid(const Id &id, QVector<ProfileSegment> segments)
 }
 UNIT_SUITE(fluidFreeBodyLocalBudget)
 {
-    auto design = FluidDesign::empty();
+    auto design = siDesignFixture();
     design.gravity.enabled = false;
     design.mesh.targetLength = "0.3";
     design.study.refinements = 0;

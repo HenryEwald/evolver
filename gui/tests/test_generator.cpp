@@ -5,7 +5,7 @@
 #include "fluidfixture.h"
 using namespace Fluid;
 UNIT_SUITE(circularLiquidJoin) {
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.units.system="dimensionless";
+    auto d=siDesignFixture();d.gravity.enabled=false;d.units.system="dimensionless";
     Feature cap;cap.id=Authoring::newAuthorId();cap.name="Cap";cap.role=Role::Liquid;cap.fluid=d.fluids[1].id;
     cap.kind=FeatureKind::SphericalCap;cap.dims={{"base_radius","1"},{"height","1"}};
     cap.rotationAxis={"1","0","0"};cap.rotationDegrees="180";cap.origin.z="-0.5";
@@ -27,7 +27,7 @@ UNIT_SUITE(circularLiquidJoin) {
     u.check(different.size()==2,"different fluids never join");
 }
 UNIT_SUITE(fluidGas) {
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.1";
+    auto d=siDesignFixture();d.gravity.enabled=false;d.mesh.targetLength="0.1";
     auto gas=d.fluids[1];gas.id=Authoring::newAuthorId();gas.name="Gas";gas.density="1";d.fluids.append(gas);
     Feature bubble;bubble.id=Authoring::newAuthorId();bubble.name="Bubble";bubble.role=Role::Gas;bubble.fluid=gas.id;bubble.kind=FeatureKind::Sphere;bubble.dims={{"radius","0.3"},{"ambient_pressure","101325"}};d.features={bubble};
     auto fixed=generate(d);u.check(fixed.errors.isEmpty()&&fixed.model.bodies.size()==1&&fixed.model.bodies[0].targetVolume.has_value(),"fixed-volume bubble generates and validates");
@@ -46,7 +46,7 @@ UNIT_SUITE(fluidGas) {
     u.check(negative,"gas owns negative Bond parameter for buoyancy");
 }
 UNIT_SUITE(fluidMultiphase) {
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.2";
+    auto d=siDesignFixture();d.gravity.enabled=false;d.mesh.targetLength="0.2";
     auto fluid=d.fluids[1];fluid.id=Authoring::newAuthorId();fluid.name="Oil";d.fluids.append(fluid);
     Feature a;a.id=Authoring::newAuthorId();a.name="Left";a.fluid=d.fluids[1].id;a.dims={{"width","1"},{"depth","1"},{"height","1"}};
     auto b=a;b.id=Authoring::newAuthorId();b.name="Right";b.fluid=fluid.id;b.origin.x="1";
@@ -90,7 +90,7 @@ UNIT_SUITE(fluidMultiphase) {
     const auto inRing=generate(annulus);u.check(inRing.errors.isEmpty(),"sphere nested outside annulus inner wall: "+inRing.errors.join("; "));
 }
 UNIT_SUITE(fluidContainers) {
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.2";
+    auto d=siDesignFixture();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.2";
     Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::CylinderTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};
     Feature fill;fill.id=Authoring::newAuthorId();fill.name="Fill";fill.kind=FeatureKind::Cylinder;fill.fluid=d.fluids[1].id;fill.dims={{"radius","1"},{"height","1"}};
     d.features={tank,fill};d.angles={{fill.fluid,tank.id,"60"}};

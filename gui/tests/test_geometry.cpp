@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/geometry.h"
 #include "fluid/vecmath.h"
 #include "fluid/revolvedprofile.h"
@@ -7,7 +8,7 @@
 #include "fluid/designscene.h"
 using namespace Fluid;
 UNIT_SUITE(fluidGeometry) {
-    FluidDesign d=FluidDesign::empty();Feature f;f.id=Authoring::newAuthorId();f.name="primitive";
+    FluidDesign d=siDesignFixture();Feature f;f.id=Authoring::newAuthorId();f.name="primitive";
     auto run=[&](){d.features={f};QStringList errors;auto r=evaluate(d,&errors);u.check(errors.isEmpty(),"primitive evaluates");return r.value(0);};
     f.dims={{"width","2"},{"depth","3"},{"height","4"}};auto box=run();
     u.check(box.faces.size()==6,"box has six faces");u.near(box.volume,24e-9,1e-23,"box SI volume");
@@ -42,7 +43,7 @@ Feature domedFeature()
 }
 UNIT_SUITE(fluidDomedGeometry)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     d.units.length = "m";
     auto f = domedFeature();
     QStringList errors;
@@ -153,7 +154,7 @@ UNIT_SUITE(fluidDomedGeometry)
 
 UNIT_SUITE(fluidDomedFill)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     d.units.length = "m";
     auto tank = domedFeature();
     d.features = {tank};

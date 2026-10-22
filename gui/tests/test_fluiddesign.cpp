@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/fluiddesign.h"
 #include "fluid/datafiledoc.h"
 #include <QJsonArray>
@@ -8,7 +9,7 @@
 using namespace Fluid;
 UNIT_SUITE(fluidDesignJson)
 {
-    FluidDesign d = FluidDesign::empty();
+    FluidDesign d = siDesignFixture();
     u.check(d.ambient() && d.ambient()->name == "Air", "empty design has an Air ambient");
     Feature plate; plate.id = Authoring::newAuthorId(); plate.name = "Plate"; plate.kind = FeatureKind::Plate;
     plate.role = Role::Wall; plate.dims = {{"width", "10"}, {"depth", "10"}, {"thickness", "1"}};
@@ -32,7 +33,7 @@ UNIT_SUITE(fluidDesignJson)
 }
 UNIT_SUITE(constructionJson)
 {
-    FluidDesign d = FluidDesign::empty();
+    FluidDesign d = siDesignFixture();
     Feature box; box.id = Authoring::newAuthorId(); box.name = "Box"; box.dims = {{"width", "1"}, {"depth", "1"}, {"height", "1"}};
     d.features.append(box);
     Sketch s; s.id = Authoring::newAuthorId(); s.name = "S";
@@ -129,7 +130,7 @@ UNIT_SUITE(tankDocumentJson)
     }
 }
 )json";
-    auto empty = FluidDesign::empty();
+    auto empty = siDesignFixture();
     empty.id = "empty-design";
     empty.fluids[0].id = "ambient-air";
     empty.fluids[1].id = "liquid-water";
@@ -266,4 +267,14 @@ UNIT_SUITE(tankDocumentJson)
         const auto defaultsBack = FluidDesign::fromJson(defaultJson, &error);
         u.check(defaultsBack && defaultsBack->serialize() == d.serialize(), system + " omitted obstacle defaults round-trip");
     }
+}
+
+UNIT_SUITE(fluidNewDesignDefaults)
+{
+    const auto d=FluidDesign::empty();
+    u.check(d.units.system=="dimensionless" && d.gravity.bond=="0","new design starts dimensionless at Bond zero");
+    const auto json=d.toJson();
+    u.check(json.value("units").toObject().value("system")=="dimensionless" && json.value("gravity").toObject().value("bond")=="0","new default is explicit in saved documents");
+    QString why; const auto back=FluidDesign::fromJson(json,&why);
+    u.check(back && why.isEmpty() && back->serialize()==d.serialize(),"new default round trip preserves document bytes");
 }

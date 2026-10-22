@@ -34,7 +34,7 @@ double value(const FluidDesign &d, const QString &expression)
 }
 FluidDesign squareSketchDesign(Id *sketchId, bool withAxisLine)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     Sketch s;
     s.id = Authoring::newAuthorId();
     s.name = "Profile";
@@ -57,7 +57,7 @@ FluidDesign squareSketchDesign(Id *sketchId, bool withAxisLine)
 }
 
 UNIT_SUITE(designCommandModel) {
-    const auto base = FluidDesign::empty();
+    const auto base = siDesignFixture();
     // Every primitive builds its feature from the dialog defaults.
     const struct { CommandKind kind; FeatureKind feature; Role role; } primitives[] = {
         { CommandKind::Box, FeatureKind::Box, Role::Liquid }, { CommandKind::Cylinder, FeatureKind::Cylinder, Role::Liquid },
