@@ -237,6 +237,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                             QString why;
                             if(worker->engineBuild()!=record->engineBuild || !worker->replaceDesign(source.design,"Research run",&why)) { finish(worker,workerId,failure(why.isEmpty()?"Worker engine build differs":why),{}); return; }
                             (*applied)[workerId]={source.design,source.study,worker->generation(),runs->artifactPath(record->id,"model.fe"),source.datafileHash};
+                            worker->appliedStudy=std::make_shared<Fluid::GeneratedStudy>(source.study);
+                            worker->appliedDesign=source.design; worker->appliedGeneration=worker->generation();
                             QObject::connect(worker.data(),&QObject::destroyed,&sessions,[applied,workerId] { applied->remove(workerId); });
                             auto connection=std::make_shared<QMetaObject::Connection>();
                             *connection=QObject::connect(worker.data(),&Workspace::boundaryPublished,manager.data(),[&h,ctx](qint64 revision) { if(!h.cancelled()) { const auto message="Engine boundary revision "+QString::number(revision); h.setProgress(double(revision),0,message); ctx.progress(double(revision),0,message); } });
@@ -350,6 +352,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         sessions.record(id,{{"command",command},{"origin",origin},{"ok",error.isEmpty()},{"outcome",error.isEmpty()?"ok":"error"}});
                         if(!error.isEmpty() || !w) { applied->remove(id); if(w) sessions.close(id); reply(failure(error.isEmpty()?"Session closed":error)); return; }
                         (*applied)[id]={*d,study,w->generation(),path,datafileHash};
+                        w->appliedStudy=std::make_shared<Fluid::GeneratedStudy>(study);
+                        w->appliedDesign=*d; w->appliedGeneration=w->generation();
                         QObject::connect(w.data(),&QObject::destroyed,&sessions,[applied,id] { applied->remove(id); });
                         reply({{{"applied",true},{"design_sha256",d->sha256Hex()},{"model_generation",QString::number(w->generation())}},"Design applied",{},false});
                     });

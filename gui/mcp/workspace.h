@@ -2,6 +2,8 @@
 #include "../fluid/fluiddesign.h"
 #include <QObject>
 #include <functional>
+#include <memory>
+namespace Fluid { struct GeneratedStudy; }
 namespace Mcp {
 struct CommandOutcome { bool ok=false; QString outcome,stdoutText,stderrText,error; qint64 revision=-1; };
 class Workspace:public QObject {
@@ -23,6 +25,11 @@ public:
     virtual std::optional<Fluid::FluidDesign> design() const=0;
     virtual bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *)=0;
     virtual QString transcriptPath() const=0;
+    // Metadata of the exact applied bytes; consumers must recheck generation
+    // and document identity before combining analytic walls with engine pages.
+    std::shared_ptr<const Fluid::GeneratedStudy> appliedStudy;
+    std::optional<Fluid::FluidDesign> appliedDesign;
+    qint64 appliedGeneration=-1;
 signals:
     void boundaryPublished(qint64 revision);
 };

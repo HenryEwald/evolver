@@ -1,5 +1,19 @@
 # Integrated GUI implementation status
 
+MCP Task32 (2026-10-21): engine element-page topology acquisition and
+`topology_get` added to shared design toolset (catalog1.12), with exact applied
+study metadata, stale-source checks and asynchronous advisory classification.
+The zero-acceleration centred gas sphere at liquidfill0.45 gives one liquid
+region/notsevered; sphere/cube energies exactly match freshCLI at fixed1e-12.
+Official SDK1.27.1 all8groups now runs in an isolated development environment,
+installed with explicit user authorization. Native/Qt builds and smoke pass;
+focused35/35 pass; full final suite is recorded in the task evidence. Serial
+real-window core102/102 andbridge48/48 pass. Current binaries use the isolated
+build-mcp-gui/task-32-runtime/gui/bin output while the user's original GUI
+remains open. Unsupported geometry and absent convergence/drain semantics are
+explicit; voxel estimates stay advisory. Deferred Task24 is next after review.
+SELF-REVIEW; independent review pending.
+Evidence: [Task32](../agent/validation/mcp-task-32/checks.txt).
 MCP Task 31 (2026-10-21): pure advisory topology classifier added, with
 closed gas-mesh parity, 72 contact bins, vane-aware six-neighbour regions,
 voxel volumes and drain reachability. The 30 checks pass fixed 2% analytic

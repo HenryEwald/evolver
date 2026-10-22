@@ -963,4 +963,11 @@ is <code>3*rho*omega^2*length^3/(4*sigma)</code>; the uniform-equivalent Bond
 at that distance is four times this value. Use <code>set_acceleration</code>
 in <code>design_edit</code> to update the acceleration document fields using
 snake_case names and expression strings.</p>
+<p>MCP <code>topology_get</code> classifies wall contact and liquid connectivity
+from the applied gas body's engine element pages. Results include
+<code>advisory: true</code>, voxel size, contact tolerance and model units;
+estimated region volumes do not replace engine volumes. Convergence remains
+unknown. Drain reachability assumes a point on the tank axis one voxel inside
+the low end, since the document has no drain field. See
+<code>evolver://guide/topology</code> for supported geometry and refusals.</p>
 </html>

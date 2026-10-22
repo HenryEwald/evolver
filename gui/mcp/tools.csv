@@ -28,3 +28,4 @@ replay_cli,jobs,Research CLI replay,gui/mcp/tools_replay.cpp
 acceleration_compute,physics,Design acceleration reference,gui/mcp/tools_physics.cpp
 scales_compute,physics,Design unit scales,gui/mcp/tools_physics.cpp
 oracle_solve,physics,Physics reference gates,gui/mcp/tools_physics.cpp
+topology_get,design,Results topology advisory,gui/mcp/tools_topology.cpp

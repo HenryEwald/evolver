@@ -1773,3 +1773,15 @@ units with unit tension. The gradient Bond reference is
 `3*rho*omega^2*length^3/(4*sigma)`; the uniform-equivalent Bond at that distance
 is four times this value. `design_edit` accepts `set_acceleration` with all
 document fields in snake_case; scalar and vector components retain expressions.
+
+MCP catalog 1.12 adds `topology_get {session, gas?, voxels?}`. It reads
+authoritative element pages of a matching applied design and classifies gas
+wall contact, azimuthal coverage and liquid connectivity. Voxel region volumes
+and drain reachability are labelled advisory, with model units, resolution and
+contact tolerance. Convergence is not inferred. The assumed drain is on the
+tank axis one voxel inside the low end; the document has no drain field.
+Supported analytic containers and zero-thickness vanes use the applied study's
+descriptors. Unsupported geometry and stale sources are refused. See
+`evolver://guide/topology` for limits.
+Lists over 200 regions go to a new, budget-checked full-precision JSON file;
+the inline result retains the count and a resource link.

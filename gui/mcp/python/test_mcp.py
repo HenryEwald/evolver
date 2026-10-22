@@ -47,16 +47,16 @@ def require(condition, message):
         raise AssertionError(message)
 
 
-def cli_energy(cli, model):
-    command_file = RAW / 'replay.cmd'
-    command_file.write_text('g 10\nr\ng 10\nprintf "MCP_PARITY %21.17g\\n", total_energy\nq\nq\n', encoding='utf-8')
+def cli_energy(cli, model, commands='g 10\nr\ng 10\n'):
+    command_file = RAW / (model.stem + '-replay.cmd')
+    command_file.write_text(commands + 'printf "MCP_PARITY %21.17g\\n", total_energy\nq\nq\n', encoding='utf-8')
     env = os.environ.copy()
     env['EVOLVERPATH'] = str(ROOT / 'fe') + os.pathsep + str(ROOT / 'doc')
     with command_file.open('rb') as source:
         run = subprocess.run([str(cli), '-x', str(model)], stdin=source, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, cwd=ROOT, env=env, timeout=30)
-    (RAW / 'cli.stdout.txt').write_bytes(run.stdout)
-    (RAW / 'cli.stderr.txt').write_bytes(run.stderr)
+    (RAW / (model.stem + '-cli.stdout.txt')).write_bytes(run.stdout)
+    (RAW / (model.stem + '-cli.stderr.txt')).write_bytes(run.stderr)
     require(run.returncode == 0, f'CLI exit {run.returncode}: {run.stderr!r}')
     values = re.findall(rb'MCP_PARITY\s+([-+0-9.eE]+)', run.stdout)
     require(len(values) == 1, 'CLI did not print exactly one energy marker')
@@ -90,7 +90,7 @@ async def check(args, project):
     params = StdioServerParameters(command=str(server), args=[
         '--mode', 'headless', '--engine', str(engine), '--project', str(project),
         '--root', str(ROOT / 'fe'), '--root', str(ROOT / 'doc'),
-        '--toolsets', 'core,advanced', '--engines', '1'], env=env, cwd=ROOT)
+        '--toolsets', 'core,advanced,design', '--engines', '2'], env=env, cwd=ROOT)
     provenance = {'sdk': version('mcp'), 'executables': {
         str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in (server, engine, cli)}}
     (RAW / 'provenance.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
@@ -178,7 +178,34 @@ async def check(args, project):
                 remaining = await call('session_list', {})
                 require(remaining.structuredContent['sessions'] == [], 'Closed session retained')
                 print('PASS 7 sandbox: engine refuses system; recovery and session close work', flush=True)
-    print('RESULT PASS (7 groups; official mcp SDK 1.27.1)', flush=True)
+
+                topology_session = (await call('session_open', {})).structuredContent['session']
+                await call('design_new', {'session': topology_session})
+                await call('design_edit', {'session': topology_session, 'what': 'Centred gas sphere, liquid fill 0.45', 'ops': [
+                    {'op': 'set_units', 'system': 'dimensionless', 'length_scale': '1'},
+                    {'op': 'set_gravity', 'enabled': False},
+                    {'op': 'add_feature', 'kind': 'DomedTank', 'name': 'Tank', 'role': 'Wall',
+                     'dims': {'radius': '1', 'length': '0', 'low_aspect': '1', 'high_aspect': '1', 'wall': '0'}},
+                    {'op': 'add_feature', 'kind': 'Sphere', 'name': 'Gas', 'role': 'Gas', 'fluid': 'Water',
+                     'dims': {'radius': '(1-0.45)^(1/3)'}},
+                    {'op': 'set_mesh', 'target_length': '0.25'},
+                    {'op': 'set_study', 'refinements': 0, 'iterations': 10}]})
+                generated = (await call('design_generate', {'session': topology_session})).structuredContent
+                await call('design_apply', {'session': topology_session})
+                await call('engine_command', {'session': topology_session, 'command': 'g 10'})
+                topology = (await call('topology_get', {'session': topology_session})).structuredContent
+                require(topology['advisory'] and len(topology['regions']) == 1 and not topology['severed'], f'Centred sphere topology: {topology}')
+                require(topology['voxel_size'] > 0 and topology['units']['volume'] == 'model_length^3', 'Topology resolution and units')
+                energy = (await call('state_get', {'session': topology_session, 'precision': 'full'})).structuredContent['energy']
+                model = RAW / 'topology-model.fe'
+                model.write_bytes(Path(generated['path']).read_bytes())
+                reference = await asyncio.to_thread(cli_energy, cli, model, 'g 10\n')
+                require(abs(float(energy) - float(reference)) / max(1, abs(float(reference))) <= 1e-12, 'Topology fixture fresh CLI relative 1e-12')
+                topology['cli_parity'] = {'engine_energy': energy, 'cli_energy': reference, 'tolerance': 1e-12}
+                (RAW / 'topology.json').write_text(json.dumps(topology, indent=2) + '\n', encoding='utf-8')
+                await call('session_close', {'session': topology_session})
+                print('PASS 8 topology: zero-acceleration sphere tank, centred gas at liquid fill 0.45; one region, not severed', flush=True)
+    print('RESULT PASS (8 groups; official mcp SDK 1.27.1)', flush=True)
 
 
 def main():
