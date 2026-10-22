@@ -371,3 +371,9 @@ if(WIN32)
     target_link_libraries(evolver-mcp PRIVATE advapi32)
   endif()
 endif()
+
+# D-221 console aids: completion, history, check, detailed and AI help.
+target_sources(evolver-gui PRIVATE console/assist.cpp console/consoleinput.cpp console/aihelp.cpp console/shellconsole.cpp verify_console.cpp)
+target_sources(evolver-gui-unit PRIVATE console/assist.cpp tests/test_consoleassist.cpp)
+set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")

@@ -1,5 +1,35 @@
 # GUI architecture decisions
 
+## D-221 - Console aids and optional AI help (2026-10-22)
+
+The user asked for console autocompletion shown as gray text and accepted with
+Tab, more detailed `help` and `help <command>`, `help <plain-language
+question>` answered by Gemini 3.1 Flash-Lite with adequate context, and red
+error highlighting.
+
+All aids are local to the console line and sit in front of the one
+dispatcher (D-031): Enter sends the visible line through `Shell::dispatch`,
+History records it, and nothing is sent that the user did not see and accept.
+Suggestions come from history, the engine's own keyword tables (generated from
+`src/datafile.lex`/`src/lexyy.c`, not hand-copied), `doc/evhelp.txt` topics and
+published names only. The check is lexical (words, brackets, strings) and never
+evaluates an expression; a flagged line is still sent because the engine is the
+authority, and its own `ERROR`/`WARNING` lines are coloured in the transcript.
+Help prints the engine's text first and adds local notes after the command
+finishes, so `help <topic>` output on stdout is unchanged (21ae gates).
+
+AI help is optional and opt-in by key. It is the first GUI feature that talks
+to the internet: the request carries the question, matching help entries,
+selected published state keys and the transcript tail, and the console says so
+before sending. The key is read from `GEMINI_API_KEY` or the user's settings,
+sent in a header, and never stored in the repository, a model, a transcript or
+History. The answer is labelled as advice; a suggested command is only offered
+on the line. The package keeps Qt's Schannel TLS plugin (removing only the
+certificate-only backend and network information). `--verify-console` uses a
+local stand-in endpoint so the regression matrix does not depend on the
+network; `EVOLVER_VERIFY_LIVE_AI=1` adds a real-service check. No engine,
+bridge or protocol change.
+
 ## D-220 - Private agent discovery needs an NTFS ACL (2026-10-22)
 
 MCP discovery follows MR-1/MR-8: user-only local pipes and a per-process

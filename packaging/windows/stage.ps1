@@ -50,19 +50,21 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
 # The GUI and its Qt/MinGW runtime. windeployqt finds the compiler runtime
 # through the MinGW bin directory on PATH. Desktop OpenGL is required
-# (main.cpp), so the software OpenGL and D3D compiler are not deployed; the
-# GUI uses only a loopback socket, so no TLS or network-information plugin.
+# (main.cpp), so the software OpenGL and D3D compiler are not deployed. The
+# engine socket is loopback; only the optional console AI help (D-221) uses
+# HTTPS, through the Windows Schannel TLS plugin.
 Copy-Item -LiteralPath $gui -Destination $stage
 $env:PATH="$MinGW\bin;$Qt\bin;$env:PATH"
 & $deploy --release --no-translations --no-opengl-sw --no-system-d3d-compiler `
     --verbose 0 (Join-Path $stage 'evolver-gui.exe')
 if($LASTEXITCODE -ne 0) { throw "windeployqt failed ($LASTEXITCODE)" }
 # windeployqt 6.8.3 deploys these for Qt6Network whatever --skip-plugin-types
-# and --exclude-plugins say; they are loaded only for TLS and network
-# reachability, which the loopback engine socket never uses.
-foreach($unused in 'tls','networkinformation') {
+# and --exclude-plugins say. Network reachability is never used, and the
+# certificate-only TLS backend cannot make an HTTPS connection; Schannel stays.
+foreach($unused in 'networkinformation','tls\qcertonlybackend.dll') {
     Remove-Item -LiteralPath (Join-Path $stage $unused) -Recurse -Force -ErrorAction SilentlyContinue
 }
+Need (Join-Path $stage 'tls\qschannelbackend.dll') 'staged Schannel TLS plugin (console AI help)'
 
 # The GUI draws its Lucide icons through Qt6Svg (theme.cpp): the module and
 # its icon-engine and image-format plugins must be staged.

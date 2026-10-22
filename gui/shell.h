@@ -22,6 +22,8 @@
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 namespace Fluid { class SeedSweepRunner; }
+class ConsoleInput;
+class AiHelp;
 class ExpressionPanel;
 class DeclarationPanel;
 class QuantityPanel;
@@ -413,6 +415,21 @@ public:
     QDockWidget *modelDock, *inspectorDock, *consoleDock;
     QLineEdit *input;
     QPlainTextEdit *transcript;
+    // D-221 console aids (console/shellconsole.cpp): ghost completion,
+    // history, the lexical check, detailed help and optional AI help.
+    ConsoleInput *consoleInput=nullptr;
+    QLabel *consoleHint=nullptr;
+    AiHelp *aiHelp=nullptr;
+    QString consolePendingNote;     // local help text printed when the command finishes
+    void setupConsoleAssist();
+    void submitConsoleLine();
+    void consoleCommandFinished();
+    void refreshConsoleVocabulary();
+    void askConsoleAi(const QString &question);
+    void showConsoleTips();
+    void editAiKey();
+    QString consoleTopicNote(const QString &topic) const;
+    QString describeConsoleWord(const QString &word) const;
     Viewport *viewport;
 
     // ---- phase 10: first complete workflow -------------------------------
@@ -986,6 +1003,7 @@ int verifyStartupFailure(Shell &,Engine &,const QString &);
 
 int verifyFluidPhysics(Shell &,Engine &,const QString &);
 int verifyFluidGg(Shell &,Engine &,const QString &);
+int verifyConsole(Shell &,Engine &,const QString &);    // D-221
 int verifyFluidWalls(Shell &,Engine &,const QString &);
 int verifyFluidMultiphase(Shell &,Engine &,const QString &);
 

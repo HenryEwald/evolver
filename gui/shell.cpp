@@ -11,6 +11,7 @@
 #include "programs.h"
 #include "consoletext.h"
 #include "responsive.h"
+#include "console/consoleinput.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -108,7 +109,8 @@ Shell::Shell()
     transcript->setAccessibleName("Fixture console transcript");
     transcript->setPlainText("Desktop feasibility shell. Input is echoed locally.\n"
         "Commands are NOT executed; engine integration starts in later phases.");
-    input = new QLineEdit;
+    consoleInput = new ConsoleInput;
+    input = consoleInput;
     input->setAccessibleName("Fixture console command input");
     input->setPlaceholderText("Type a command to test input — local echo only");
     auto label = new QLabel("&Enter command (fixture):");
@@ -117,6 +119,13 @@ Shell::Shell()
     layout->addWidget(transcript);
     layout->addWidget(label);
     layout->addWidget(input);
+    // D-221: what the word at the cursor means, or what the check found.
+    consoleHint = new QLabel;
+    consoleHint->setObjectName("consoleHint");
+    consoleHint->setAccessibleName("Console hint");
+    consoleHint->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    consoleHint->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    layout->addWidget(consoleHint);
     consoleDock = dock("Console — local echo only","console",console,Qt::BottomDockWidgetArea);
     connect(input,&QLineEdit::returnPressed,this,[this] {
         if (input->text().isEmpty()) return;
@@ -231,6 +240,7 @@ Shell::Shell()
     statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
     resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
     resizeDocks({consoleDock},{180},Qt::Vertical);
+    setupConsoleAssist();
     initialLayout = saveState();
     input->setFocus();
 }
@@ -620,13 +630,10 @@ void Shell::attachEngine(Engine *controller)
     input->setMaxLength(EVG_INPUT_MAX);
     input->setPlaceholderText("Enter an Evolver command or the requested input");
     disconnect(input,&QLineEdit::returnPressed,this,nullptr);
-    connect(input,&QLineEdit::returnPressed,this,[this] {
-        const auto text=input->text();
-        // Typed input takes the same dispatcher as every button, so History
-        // and the engine see one stream of commands, not two.
-        if(dispatch(text,engine->inputContext().isEmpty()?QString("Console"):
-                         "Reply ("+engine->inputContext()+")")) input->clear();
-    });
+    // Typed input takes the same dispatcher as every button, so History and
+    // the engine see one stream of commands, not two.  D-221 adds only local
+    // help in front of it (console/shellconsole.cpp).
+    connect(input,&QLineEdit::returnPressed,this,[this] { submitConsoleLine(); });
     engine->output=[this](const QString &incoming) {
         // Phase 22: the console keeps its last 2000 blocks, so lines of one
         // chunk beyond that would be laid out only to be discarded at once;
@@ -665,6 +672,7 @@ void Shell::attachEngine(Engine *controller)
     engine->printed=[this](const QString &text) { receiveSweepOutput(text);if(outputTap) outputTap(text); };
     engine->status=[this](const QString &text) {
         refreshEngineChip();
+        refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();
         if(engine->failed || engine->finished || !note.isEmpty())statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
         else statusBar()->clearMessage();
@@ -678,6 +686,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         finishHistory(outcome,at);
+        consoleCommandFinished();
         finishVertexInspection(outcome);
         finishFluidResults(outcome);
         finishFluidSweep(outcome);
@@ -695,6 +704,7 @@ void Shell::attachEngine(Engine *controller)
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {
         refreshEngineChip();
+        refreshConsoleVocabulary();
         retireFluidResults();
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");

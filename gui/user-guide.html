@@ -209,10 +209,44 @@ editor documents. Uninstall keeps your working files.</p>
 <tr><td>Selected-element edits</td><td>Confirmed Selection plus scoped forms</td></tr>
 <tr><td>Write a new <code>.fe</code></td><td>Author tables and declaration docks; Save model .fe</td></tr>
 <tr><td>Write a new <code>.cmd</code></td><td>Program blocks, Expression builder and editable text</td></tr>
-<tr><td>Type a command directly</td><td>Focus console, Ctrl+L; Enter submits at the current input context</td></tr>
+<tr><td>Type a command directly</td><td>Focus console, Ctrl+L; Enter submits at the current input context; Tab accepts the gray suggestion (see <a href="#console">Console aids</a>)</td></tr>
 <tr><td>Choose launch flags</td><td>Startup options, Ctrl+Shift+O; apply through an engine restart</td></tr>
 <tr><td>Query current published state</td><td>Refresh state, Ctrl+Shift+R; this does not run recalc</td></tr>
 </tbody></table>
+
+<h2 id="console">Console aids</h2>
+<p>The console line helps while you type. None of these aids sends anything
+to the engine; Enter still sends exactly the line you see.</p>
+<ul>
+<li><b>Suggestions.</b> Gray text after the caret completes the line: first
+the newest earlier command that starts with what you typed, then a command,
+keyword, toggle, function or name defined by the loaded model. Press Tab or
+Right to accept it, or Esc to dismiss it.</li>
+<li><b>History.</b> Up and Down browse earlier commands. Text you have
+already typed filters them. History is kept between sessions.</li>
+<li><b>Checks.</b> A red wavy underline marks a word at the start of a
+statement that is not a known command or name, an unmatched bracket or an
+unterminated string. An orange underline marks an unclosed bracket, which
+makes the engine wait for more input. The line under the input explains the
+problem, or describes the word at the caret. A flagged line is still sent if
+you press Enter, because the engine decides what it accepts.</li>
+<li><b>Colours.</b> Engine <code>ERROR</code> lines are red, <code>WARNING</code>
+lines are orange, and your sent commands are shown in bold.</li>
+<li><b>help</b> prints the engine's overview. <b>help</b> <i>topic</i>
+prints the engine's entry for that topic, then the local manual page,
+the entries that mention it and similar topics. A misspelt topic lists the
+closest topics and offers the best one on the line.</li>
+<li><b>help</b> <i>question in words</i>, for example
+<code>help how do I refine only the long edges?</code>, asks an AI
+assistant (Google Gemini, model <code>gemini-3.1-flash-lite</code>). The
+question, the matching help entries, the published model state and the last
+console lines are sent to Google. The answer is labelled as advice, not
+engine output. Its first command is offered on the line; check it before
+you press Enter. Set the key in Help &gt; AI help key, or in the
+<code>GEMINI_API_KEY</code> environment variable.</li>
+<li><b>help console</b> or Help &gt; Console tips prints this summary in the
+console.</li>
+</ul>
 
 <h2 id="limits">Release scope and limits</h2>
 <p>The audited configuration is native Windows 11 x64 with Qt 6.8.3,

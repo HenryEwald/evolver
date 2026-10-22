@@ -1,5 +1,18 @@
 # Integrated GUI implementation status
 
+Console aids D-221 (2026-10-22): the console line now shows gray ghost
+completions (history, then the engine's keyword tables, evhelp topics and
+published model names; Tab/Right accepts), Up/Down history filtered by the
+typed prefix, a lexical check that underlines unknown statement words and
+bracket/string errors in red (orange for unclosed brackets), a hint line, and
+red/orange transcript colouring of engine ERROR/WARNING lines. `help <topic>`
+keeps the engine's text and adds the manual anchor, mentions and similar
+topics; misspelt topics are answered locally; `help <question>` asks Gemini
+3.1 Flash-Lite with matching help entries, published state and the transcript
+tail (key from GEMINI_API_KEY or Help > AI help key; never in the repository).
+The package keeps the Schannel TLS plugin. New route `console` (serial).
+Evidence: [D-221](validation/D221-console/checks.txt).
+
 MCP/research Task38 (2026-10-22): deferred Task24 and Tasks33-38 are complete.
 Volume moments, research tools/reports, MATLAB I/O and figure tracing have
 their recorded engine/CLI, MATLAB and synthetic-image gates. Private discovery
