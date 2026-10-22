@@ -1,0 +1,25 @@
+Task34 research project library. BASE81910f15 (full hash in report).
+Pure QtCore project/gate/target API; all3hosts share research/project.cpp.
+PASS native TDM10.3 build/smoke6->4.90465376266204.
+PASS pinned Qt6.8.3/GCC13.1 final-build2 exit0,all3targets.
+PASS research28/28: committed27-target manifest exactbyte roundtrip,
+unknownnested fields,keyorder,missingdefault fields,concurrent/deleted files;
+abs/rel/zero-reference/units,review/overlay/topology/interval,per-metric
+R4.1 tolerances,additional gates and both required coefficient variants.
+PASS officialSDK1.27.1 all9groups,task-34-sdk.log,including realengine
+moments centred ratio5.55364872814285e-17<fixed1e-10 andfreshCLI1e-12.
+First build missing QJsonDocument test include corrected. One intermediate
+link failed Permission denied because our fullsuite owned unit binary; waited
+for successful completion72.50s,then final buildPASS. No user process touched.
+R34-1: user permits plan0/3/10only,so section6 NOT READ. Committed manifest
+and research/README define required map/additional gates. Extended prescribed
+structs with originalJSON/bytes to preserve unknowns/order and map gate data.
+Explicit machine metric/reference/unit contract documented in research/README.
+Never parse reference numbers from prose or trust caller-supplied pass flags.
+Null numeric tolerance stays needs_review. Review gate remains human-owned;
+overlay requires approved_by;missing/failed/partial/variant evidence cannot pass.
+No GUIfeature exposed in this card;no new real-window route required by card.
+No engine/protocol/generator/defaultJSON change. User section/viewport/CMake
+and docs preserved;only research source-registration hunk staged.
+SELF-REVIEW;independent reviewpending. MATLAB/campaign/packaging NOT RUN.
+PASS final fullsuite 176 suites, 7374 passed, 0 failed,CTest1of1,72.43s. SELF-REVIEW specPASS/qualityAPPROVED,fixround0,no open findings;independent reviewpending.

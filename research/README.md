@@ -26,3 +26,24 @@ Never commit source PDFs or cropped published figures. Keep PDFs in
 The files are the research record; numerical results must carry engine-run
 or MATLAB-script provenance. A scaffold contains published references, not
 replication results.
+
+The Qt research library reads `research.json` format 1 without reordering
+loaded keys or losing unknown fields. An unchanged save preserves bytes;
+concurrent manifest edits require a reload. Targets may have an `additional`
+gate list and per-metric tolerance objects; every required gate and coefficient
+variant must be evaluated.
+
+Machine result evidence uses `metrics.<name> = {value, reference, unit,
+reference_unit}` for numeric gates. A numeric `published.value` and
+`published.unit`, when present, supply the reference instead. Values may be
+finite decimal strings. `abs` compares absolute error; `rel` divides by the
+reference magnitude (a nonzero error against zero fails). Scalar tolerances
+apply to every metric; tolerance objects name the required metrics. A missing
+numeric tolerance returns `needs_review` with "tolerance not fixed yet".
+`interval_overlap` compares a result `interval: [low, high]` with published
+`low`/`high`; `topology_class` compares result `topology_class` with published
+`class`. Prose references require recorded machine-readable evidence before
+these gates can pass. `overlay_approved` requires `trace.approved_by`; `review`
+always requires a person. Result `variants` maps every required variant name
+to its evidence object. Failed, partial, mismatched or incomplete evidence
+cannot establish a match. Evaluation never treats a supplied pass flag as proof.
