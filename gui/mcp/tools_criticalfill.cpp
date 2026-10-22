@@ -1,4 +1,5 @@
 #include "tools_criticalfill.h"
+#include "interactive.h"
 #include "tools_topology.h"
 #include "tools_study.h"
 #include "tools_core.h"
@@ -274,7 +275,7 @@ void registerCriticalFillTools(ToolRegistry &tools,SessionManager &sessions,Engi
         const auto event=a.value("event").toString();
         if((event=="touches_feature" && a.value("feature").toString().isEmpty()) || (event=="centroid_shift" && !a.contains("distance")) || (a.contains("distance") && (!std::isfinite(a.value("distance").toDouble()) || a.value("distance").toDouble()<0))) { reply(failure("Event requires a valid feature/distance")); return; }
         if(plan.perRound>sessions.policy.budget.engines || sessions.policy.budget.engines<2 || plan.perRound+2>sessions.policy.budget.sweepPoints || jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { reply(failure("over_budget")); return; }
-        const auto study=Fluid::generate(*design); QString body; const Feature *gas=nullptr;
+        const auto study=toolStudy(*design,ctx); QString body; const Feature *gas=nullptr;
         for(auto it=study.bodyFeatures.begin();it!=study.bodyFeatures.end();++it) { const auto *f=design->feature(it.value()); if(f && f->role==Role::Gas && (f->id==a.value("gas").toString() || f->name==a.value("gas").toString())) { if(gas) { reply(failure("Ambiguous gas")); return; } gas=f; body=it.key(); } }
         QVector<int> containers; for(int i=0;i<study.containers.size();++i) if(study.containerBodies.value(study.containerFeatures.value(i)).contains(body)) containers.append(i);
         if(!study.errors.isEmpty() || !gas || gas->gasModel!="fixed_volume" || containers.size()!=1) { reply(failure("One fixed-volume gas in a supported analytic container required: "+study.errors.join("; "))); return; }
@@ -287,6 +288,6 @@ void registerCriticalFillTools(ToolRegistry &tools,SessionManager &sessions,Engi
             std::weak_ptr<Execution> weak=e; e->ctx.cancelled=[weak] { const auto e=weak.lock(); return !e || !e->live() || e->job.cancelled(); };
             h.setCancelHandler([weak] { if(const auto e=weak.lock()) for(const auto &lane:e->lanes) if(lane.w) lane.w->cancel(); }); e->prepare(plan);
         }); reply({jobJson(*jobs.status(id),true),"Critical-fill search queued",{},false});
-    }; tools.add(t);
+    }; t.handler=interactiveGeneration(t.handler,sessions,t.name); tools.add(t);
 }
 }

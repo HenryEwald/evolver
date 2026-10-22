@@ -1,4 +1,5 @@
 #include "tools_study.h"
+#include "interactive.h"
 #include "tools_core.h"
 #include "sessions.h"
 #include "schema.h"
@@ -347,7 +348,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                 }); return;
             }
             if(!generated->contains(id) || !generated->value(id).design.sameDocument(*d)) {
-                (*generated)[id]={*d,Fluid::generate(*d),-1,{},{}};
+                (*generated)[id]={*d,toolStudy(*d,ctx),-1,{},{}};
                 QObject::connect(w.data(),&QObject::destroyed,&sessions,[generated,id] { generated->remove(id); });
             }
             const auto study=generated->value(id).study;
@@ -397,7 +398,9 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     });
                 });
             });
-        }; tools.add(s);
+        };
+        if(name=="design_generate" || name=="design_apply") s.handler=interactiveGeneration(s.handler,sessions,name);
+        tools.add(s);
     }
     ToolSpec moments; moments.name="moments_get"; moments.title="Body volume moments"; moments.toolset="design";
     moments.description="Report each body's authoritative volume, first moments and centroid in physical units. Unavailable values are null; full precision returns decimal strings.";

@@ -5,6 +5,8 @@
 #include <QVector>
 #include <functional>
 #include <optional>
+#include <memory>
+namespace Fluid { struct GeneratedStudy; struct FluidDesign; }
 namespace Mcp {
 struct ToolResult { QJsonObject structured; QString summary; QJsonArray extraContent; bool isError=false; };
 struct ToolContext {
@@ -13,6 +15,11 @@ struct ToolContext {
     std::function<bool()> cancelled=[] { return false; };
     using QuestionReply=std::function<void(QJsonObject)>;
     std::function<void(const QString &,const QJsonObject &,const QString &,QuestionReply)> ask;
+    QString preparedDesign;
+    std::shared_ptr<const Fluid::GeneratedStudy> preparedStudy;
+    QString preparedOriginal;
+    std::shared_ptr<const Fluid::FluidDesign> preparedDocument;
+    QStringList preparedChanges;
 };
 using ToolReply=std::function<void(const ToolResult &)>;
 using ToolHandler=std::function<void(const QJsonObject &,ToolContext,ToolReply)>;

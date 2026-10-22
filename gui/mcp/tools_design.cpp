@@ -1,5 +1,6 @@
 #include "tools_design.h"
 #include "designops.h"
+#include "interactive.h"
 #include "sessions.h"
 #include "schema.h"
 #include "../fluid/templates.h"
@@ -80,12 +81,17 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
             auto d=w->design();
             if(!d) { reply(failure("Session has no design")); return; }
             if(name=="design_edit") {
-                const auto op=applyDesignOps(*d,a.value("ops").toArray());
-                if(!op.ok) { auto r=failure(op.error); r.structured["failed_index"]=op.failedIndex; reply(r); return; }
-                const auto g=Fluid::generate(*d);
-                replace(*d,a.value("what").toString(),{{"changed",QJsonArray::fromStringList(op.changed)},{"diagnostics",diagnostics(g)}}); return;
+                QStringList changed;
+                if(ctx.preparedDocument && ctx.preparedOriginal==editPreparationKey(*d,a)) { *d=*ctx.preparedDocument; changed=ctx.preparedChanges; }
+                else {
+                    const auto op=applyDesignOps(*d,a.value("ops").toArray());
+                    if(!op.ok) { auto r=failure(op.error); r.structured["failed_index"]=op.failedIndex; reply(r); return; }
+                    changed=op.changed;
+                }
+                const auto g=toolStudy(*d,ctx);
+                replace(*d,a.value("what").toString(),{{"changed",QJsonArray::fromStringList(changed)},{"diagnostics",diagnostics(g)}}); return;
             }
-            const auto g=Fluid::generate(*d);
+            const auto g=toolStudy(*d,ctx);
             if(name=="design_get") {
                 const auto json=d->toJson(); QJsonObject outline;
                 for(const auto &key:{"id","name","units","parameters","fluids","tensions","features","angles","gravity","acceleration","study","mesh"})
@@ -125,6 +131,7 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
             }
             reply({{{"path",path},{"id",d->id},{"diagnostics",diagnostics(g)}},"Design saved",{},false});
         };
+        if(name=="design_edit" || name=="design_get" || name=="design_save") s.handler=interactiveGeneration(s.handler,sessions,name);
         tools.add(s);
     }
 }

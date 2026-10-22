@@ -1,4 +1,5 @@
 #include "sweepplan.h"
+#include "interactive.h"
 #include "tools_study.h"
 #include "tools_core.h"
 #include "sessions.h"
@@ -15,7 +16,7 @@
 #include <QUrl>
 #include <cmath>
 namespace Mcp {
-std::optional<SweepPlan> planSweep(const Fluid::FluidDesign &design,const QJsonObject &spec,int maximum,QString *error)
+std::optional<SweepPlan> planSweep(const Fluid::FluidDesign &design,const QJsonObject &spec,int maximum,QString *error,const ToolContext &ctx)
 {
     auto fail=[&](const QString &why)->std::optional<SweepPlan> { *error=why; return {}; };
     if(maximum<1) return fail("over_budget");
@@ -53,7 +54,7 @@ std::optional<SweepPlan> planSweep(const Fluid::FluidDesign &design,const QJsonO
     for(const auto &axis:axes) { if(combine=="zip") { if(axis.size()!=count) return fail("Zip axes must have equal lengths"); } else { if(count>maximum/axis.size()) return fail("over_budget"); count*=axis.size(); } }
     if(count>maximum) return fail("over_budget");
     for(int i=0;i<count;++i) { QVector<double> row(axes.size()); qint64 remainder=i; for(int j=axes.size()-1;j>=0;--j) { row[j]=axes[j][combine=="zip"?i:remainder%axes[j].size()]; if(combine=="grid") remainder/=axes[j].size(); } p.points.append(row); }
-    const auto generated=Fluid::generate(design); if(!generated.errors.isEmpty()) return fail(generated.errors.join("; "));
+    const auto generated=toolStudy(design,ctx); if(!generated.errors.isEmpty()) return fail(generated.errors.join("; "));
     const auto schedule=spec.value("schedule").toString("fluid_solve"); const auto *v=generated.program.variableNamed(schedule);
     if(v && QRegularExpression("^[A-Za-z_][A-Za-z0-9_]*$").match(schedule).hasMatch()) { if(v->role=="command") p.command=schedule; else if(v->role=="procedure") { const auto *d=generated.program.definitionOf(v->authorId); if(d && d->parameters.isEmpty()) p.command=schedule+"()"; } }
     if(p.command.isEmpty()) return fail("Unknown or parameterized solve schedule");
@@ -205,7 +206,7 @@ void registerSweepTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         if(a.contains("session")) { const auto *w=sessions.find(a.value("session").toString()); if(w && !w->busy()) design=w->design(); else why="Unknown or busy session"; }
         else design=Fluid::FluidDesign::fromJson(a.value("design").toObject(),&why);
         if(!design) { reply(errorResult(why.isEmpty()?"Session has no design":why)); return; }
-        const auto plan=planSweep(*design,a,sessions.policy.budget.sweepPoints,&why);
+        const auto plan=planSweep(*design,a,sessions.policy.budget.sweepPoints,&why,ctx);
         if(!plan) { if(why=="over_budget") reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Sweep point budget exceeded",{},true}); else reply(errorResult(why)); return; }
         const auto id=jobs.start("sweep_run",a.value("session").toString(),[&tools,&sessions,&pool,&jobs,a,ctx,design,plan](JobHandle &h) {
             auto run=std::make_shared<SweepExecution>(tools,sessions,pool,jobs,h); run->original=*design; run->plan=*plan; run->spec=a; run->store.diskGb=sessions.policy.budget.diskGb;
@@ -217,6 +218,6 @@ void registerSweepTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             run->next();
         });
         reply({jobJson(*jobs.status(id),true),"Sweep queued",{},false});
-    }; tools.add(t);
+    }; t.handler=interactiveGeneration(t.handler,sessions,t.name); tools.add(t);
 }
 }

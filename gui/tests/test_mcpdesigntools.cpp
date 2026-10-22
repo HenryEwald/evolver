@@ -2,9 +2,15 @@
 #include "mcp/tools_design.h"
 #include "mcp/sessions.h"
 #include "mcp/schema.h"
+#include "mcp/designops.h"
+#include "mcp/interactive.h"
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QTimer>
 namespace {
 class DesignWorkspace:public Mcp::Workspace {
 public:
@@ -78,4 +84,26 @@ UNIT_SUITE(mcpDesignTools)
     w.occupied=true; u.check(call("design_new",{}).isError,"busy workspace preserved"); w.occupied=false;
     w.refuse=true; u.check(call("design_new",{}).isError,"workspace replacement refusal propagated"); w.refuse=false;
     u.check(call("design_new",{{"template","../../outside"}}).isError,"template name cannot escape library");
+    sessions.setProperty("mcpInteractiveHost",true);
+    auto pump=[&](auto ready) { QElapsedTimer timer; timer.start(); while(!ready() && timer.elapsed()<10000) QCoreApplication::processEvents(QEventLoop::AllEvents,5); return ready(); };
+    bool answered=false,ticked=false; ToolResult async;
+    QTimer::singleShot(0,&sessions,[&] { ticked=true; });
+    tools.find("design_get")->handler({{"session","fake"}},{},[&](const ToolResult &r) { async=r; answered=true; });
+    u.check(!answered,"interactive generation returns to the GUI event loop");
+    u.check(pump([&] { return answered; }) && ticked && !async.isError,"interactive generation completes while GUI events run");
+    answered=false;
+    tools.find("design_get")->handler({{"session","fake"}},{},[&](const ToolResult &r) { async=r; answered=true; });
+    w.document->name+=" changed during generation";
+    u.check(pump([&] { return answered; }) && async.isError && async.summary.contains("changed"),"generation refuses stale documents");
+    answered=false; bool cancelled=false; ToolContext context; context.cancelled=[&] { return cancelled; };
+    tools.find("design_get")->handler({{"session","fake"}},context,[&](const ToolResult &r) { async=r; answered=true; }); cancelled=true;
+    u.check(pump([&] { return answered; }) && async.isError && async.summary=="Cancelled","cancelled interactive generation never applies a result");
+    const QJsonArray ops{QJsonObject{{"op","set_parameter"},{"name","new_identity"},{"value","2"}}};
+    auto edited=*w.document; const auto op=applyDesignOps(edited,ops); ToolContext prepared;
+    const QJsonObject editArgs{{"session","fake"},{"ops",ops},{"what","Prepared edit"}};
+    prepared.preparedOriginal=editPreparationKey(*w.document,editArgs); prepared.preparedDesign=edited.sha256Hex();
+    prepared.preparedDocument=std::make_shared<Fluid::FluidDesign>(edited); prepared.preparedChanges=op.changed;
+    prepared.preparedStudy=std::make_shared<Fluid::GeneratedStudy>(Fluid::generate(edited)); answered=false;
+    tools.find("design_edit")->handler(editArgs,prepared,[&](const ToolResult &r) { async=r; answered=true; });
+    u.check(answered && !async.isError && w.document->sameDocument(edited),"prepared edit preserves new author IDs without applying operations twice");
 }
