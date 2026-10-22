@@ -1,0 +1,18 @@
+Task38a discovery substep only;Task38 remains IN PROGRESS untilhost/relay38b.
+BASE198693ec (full hash in progress/report). Split perTierC boundR38-2.
+PASS pinned Qt6.8.3/GCC13.1 alltargets final-build2 exit0.
+PASS discovery12/12 including native protected current-user-only NTFS ACL,
+32randombytes,tokensdistinct,read/write,livePID,deadPID cleanup,non-clobber,
+ownedexitcleanup,malformedtoken and relativepathrefusal.
+PASS full178 suites, 7437 passed, 0 failed,CTest1of1,66.52s.
+PASS native TDM10.3 build/CLI smoke6->4.90465376266204.
+Own indentation warnings corrected;remainingwarnings existing GUIfixtures/
+Qtdeprecated setActiveWindow. Concurrent actionshell.cpp initialbuildFAIL
+incompleteQStatusBar at338;userhadalreadyaddedinclude,so retryPASS;no useredit.
+D220: Qt Windows setPermissions doesnotchangeACLs. NativeprotectedDACL
+createdatfilecreation,ownerSIDonly;requiredQFileownerRWcall retained;
+actualnativeDACLvalidated beforepublishing/reading. No newdependency.
+SELF-REVIEW substep specPASS/qualityAPPROVED;independentpending.
+Hostoptin/consent andrelay integration notyetbuilt;requiredrelaygateTask51
+remainsfuture ascard specifies. No tokenlogged,engine/protocolchange ornewGUI
+featureclaimed. Userconcurrentchanges preservedoutsideindex.

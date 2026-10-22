@@ -1,5 +1,22 @@
 # GUI architecture decisions
 
+## D-220 - Private agent discovery needs an NTFS ACL (2026-10-22)
+
+MCP discovery follows MR-1/MR-8: user-only local pipes and a per-process
+discovery file with a random 32-byte token. Qt 6.8's
+[QFile permission documentation](https://doc.qt.io/qt-6.8/qfile.html) states
+that Windows permission calls change only the legacy read-only flag and do
+not change ACLs. That call alone cannot meet the user-only token requirement.
+
+Create Windows discovery files with a protected DACL granting access only
+to the current user SID, with that user as owner, using existing Windows
+APIs. Retain the required owner-read/write QFile call and verify the native
+DACL before publishing or reading a token. Unix creation uses owner-only
+permissions. Refuse malformed/insecure discovery entries; delete only valid
+entries with a dead PID, and remove owned publications on shutdown. No token
+is written to stdout or logs. This is private MCP discovery, not a change
+to the frozen engine protocol. GUI hosting stays off until explicitly enabled.
+
 ## D-219 - Analytic curved references and hemisphere gauges (2026-10-21)
 
 Task 29 exposes two limits of the Task 28 interface: the closed self-check
