@@ -272,6 +272,7 @@ QString Shell::operandCurrentValue(const ActionSpec &action,const QMap<QString,Q
 bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &values,
                       const QString &origin,bool useLetterDefinition)
 {
+    if(action.id=="automation.preferences") { showAutomationPreferences();return true; }
     if(action.id.startsWith("design."))return runDesignAction(action.id);
     if(action.id=="fluid.report")return updateFluidReport();
     if(action.id=="fluid.sweep")return runFluidSweep();
@@ -461,6 +462,7 @@ void Shell::buildActionMenus()
         // registry for the action search and for their generated forms.
         // 21ae: Command help and Working directory are dialogs of their own
         // (gui/session.cpp) that run these rows.
+        if(action.id=="automation.preferences") continue;
         if(action.id=="startup.load"||action.id=="file.dump"||
            action.id=="session.help"||action.id=="session.chdir") {
             registryActions.insert(action.id,nullptr);

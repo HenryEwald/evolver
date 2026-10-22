@@ -59,4 +59,10 @@ UNIT_SUITE(mcpJobs)
     bool destroyed=false,started=false;
     { JobManager owned; owned.start("owned","s1",[&](JobHandle &h) { started=true; h.setCancelHandler([&] { destroyed=true; }); }); pump([&] { return started; }); }
     u.check(destroyed,"manager destruction cancels active owned work");
+    JobManager revoking; int revocations=0;
+    const auto activeJob=revoking.start("owned","s1",[&](JobHandle &h) { h.setCancelHandler([&] { ++revocations; }); });
+    u.check(pump([&] { return revoking.status(activeJob)->state=="running"; }),"revoke fixture started");
+    const auto queuedJob=revoking.start("queued","s1",[](JobHandle &) {});
+    revoking.cancelAll(); revoking.cancelAll();
+    u.check(revocations==1 && revoking.status(queuedJob)->state=="cancelled","revoke cancels owned running and queued jobs once");
 }

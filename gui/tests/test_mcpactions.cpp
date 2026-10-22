@@ -3,6 +3,7 @@
 #include "mcp/sessions.h"
 #include "mcp/schema.h"
 #include <QTemporaryDir>
+#include <QFile>
 namespace {
 class ActionWorkspace:public Mcp::Workspace {
 public:
@@ -44,6 +45,11 @@ UNIT_SUITE(mcpActions)
     }
     u.check(workspace.command=="'r'","refine uses quoted built-in letter");
     const int before=workspace.submitted;
+    const auto *preferences=Actions::find("automation.preferences");
+    u.check(preferences && preferences->coverageRow=="automation.connect" && !preferences->needsModel,"Automation is a registered GUI-local action");
+    u.check(run("automation.preferences",{}).isError && workspace.submitted==before,"agent action_run cannot open or edit Automation preferences");
+    QDir().mkpath(tmp.path()+"/doc"); QFile guide(tmp.path()+"/user-guide.html"); guide.open(QIODevice::WriteOnly); guide.write("<a name=\"automation\"></a>"); guide.close();
+    u.check(preferences && Actions::manualPath(*preferences,tmp.path()+"/doc")==guide.fileName(),"Automation manual resolves in the shipped package layout");
     u.check(run("evolve.scale",{{"value",true}}).isError && workspace.submitted==before,"bad parameter never submitted");
     u.check(Actions::find("file.dump")!=nullptr,"real file-output action exists");
     const auto outside=run("file.dump",{{"path",QDir(tmp.path()).filePath("../outside.fe")}});

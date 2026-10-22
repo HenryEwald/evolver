@@ -1911,3 +1911,17 @@ answers and timeouts never authorize work. Existing overwrite handlers with
 an explicit `overwrite` flag may retry after affirmative elicitation;
 configured compute/disk limits remain enforced until the user changes them.
 See the [MCP2025-11-25 elicitation specification](https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation).
+
+Preferences > Automation now enables the GUI host (off by default), configures
+project folders and budgets, and chooses overwrite/solve approval prompts.
+The first project folder is writable; additional folders are read-only.
+New clients see named consent with the OS relay PID and the current engine's
+external-process permission. Allow once covers one connection; Allow for this
+session remembers the client name until preferences, engine or access changes.
+Raw console commands and actions also require approval when ask-each-solve is
+enabled. Approval binds the exact arguments and current workspace and is used
+once. Disable attachment to remove discovery and disconnect without closing
+the user's engine. Private workers retain the sandbox. The `automation.preferences`
+registry action is GUI-local and cannot be executed through MCP `action_run`.
+`--verify-automation DIR` drives these controls against the real native engine
+with isolated settings; it supplements the required Task51 attachment gate.

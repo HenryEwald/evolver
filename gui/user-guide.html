@@ -1039,4 +1039,25 @@ an explicitly enabled GUI host and named-client consent. Use
 for its consent label. Auto mode reports its startup choice to stderr;
 an attached session ends if that window disconnects.</p>
 
+<a name="automation"></a><h2 id="automation">Agent consent and Automation preferences</h2>
+<p>Open <b>Preferences &gt; Automation</b> to enable attachment. It is off by
+default. List existing absolute project folders, one per line: the first is
+writable and the others are read-only. Set private-engine, job-hour, disk and
+sweep-point limits here; an agent cannot change these preferences through MCP.
+Limits remain enforced until you change them.</p>
+<p>A new connection shows its client name, actual relay process ID, project
+and scope. <b>Deny</b> is the default. <b>Allow once</b> admits one connection;
+<b>Allow for this session</b> remembers that name until preferences change,
+the engine changes or access is revoked. This grants full console access in
+the current engine with its existing permissions. Private worker engines
+refuse external programs. Attached commands appear in History under the
+consented client name, and Design edits use the normal Undo stack.</p>
+<p>Optional approval before each solve also covers sweeps, raw console commands
+and actions. Existing-file writes require explicit overwrite permission;
+the overwrite checkbox additionally asks before explicit overwrite requests.
+Clients supporting form elicitation receive MCP questions. Other clients get
+<code>needs_confirmation</code> with a question ticket for the Agent dock
+(Task 41). Budget approval never silently raises a configured limit.
+Disable attachment in Preferences to revoke access and remove discovery;
+the user's engine remains open.</p>
 </html>

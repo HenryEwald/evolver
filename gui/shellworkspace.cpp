@@ -19,7 +19,7 @@ ShellWorkspace::ShellWorkspace(Shell &s,Mcp::SessionManager &manager,Mcp::McpSer
     if(executable.open(QIODevice::ReadOnly) && hash.addData(&executable)) buildHash=QString::fromLatin1(hash.result().toHex());
     s.agentPrinted=[this](const QString &text) { if(running) output=(output+text).right(65536); };
     s.agentCommandFinished=[this](const QString &outcome) {
-        if(running) {
+        if(running && completedRevision<0) {
             completedRevision=revision(); shell->agentDraining=true;
             QTimer::singleShot(100,this,[this,outcome] { finished(outcome); });
         }
@@ -65,6 +65,7 @@ ShellWorkspace::~ShellWorkspace()
         shell->agentPrinted=nullptr; shell->agentCommandFinished=nullptr; shell->agentStateChanged=nullptr;
         shell->agentQueryInFlight=false;
         shell->agentDraining=false;
+        QTimer::singleShot(0,shell.data(),[s=shell] { if(s) s->requestDisplay(); });
     }
     if(sessions && sessions->find("gui")==this) sessions->close("gui");
 }
@@ -113,6 +114,7 @@ void ShellWorkspace::finished(const QString &outcome)
     loading=false;
     if(shell && shell->engine) r.stderrText=QString::fromUtf8(shell->engine->stderrBytes.mid(stderrStart));
     running=false; cancelPending=false; auto done=std::move(commandDone); commandDone=nullptr;
+    if(shell) QTimer::singleShot(0,shell.data(),[s=shell] { if(s) s->requestDisplay(); });
     if(done) done(r);
 }
 void ShellWorkspace::queryState(std::function<void(QJsonObject,QString)> done)

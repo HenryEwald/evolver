@@ -40,3 +40,68 @@ both hosts can reuse it,with SDK parity gates retained. GUI-only dialog not
 instantiated by headless host. Actual window wiring/control route is40c;
 Task40 remains IN PROGRESS,Task51 attachment gate still required/NOT RUN.
 40b SELF-REVIEW specPASS/qualityAPPROVED;independent review pending.
+
+Final Task40 (2026-10-22): consent/preferences + GUI runtime COMPLETE.
+Overall BASE df21eaaf99e48283884f64819b9fb3a0fb7a16e9.
+Splits:40a f03679bd;40b 12b65e26;40c 52a221f6;40d final card commit.
+GUI host off by default;explicit native-pipe consent shows client/OS PID,
+project and user-engine external-program permission. Deny/Once/Session work.
+Settings automation/;first folder writable,additional roots read-only.
+Mandatory new-client/over-budget gates;positive budgets;owned-worker sandbox.
+Optional solve/console/action/load/replay prompts and overwrite prompts.
+Approval bound to exact arguments/document/generation/revision,consumed once.
+Revoke cancels owned jobs/sessions and removes discovery,keeps user engine.
+GUI-only preferences action refuses MCP action_run;UI questions use shared
+elicitation or trusted fallback tickets (dock presentation is Task41).
+Pure generator preparation uses at most2 workers for interactive hosts;
+stale/cancelled completions cannot commit,edited author IDs preserved exactly.
+No engine/protocol/physics/default JSON/generated-datafile algorithm change.
+
+Checks on isolated task-only worktree evolver-mcp-task39:
+Pinned Qt6.8.3/GCC13.1 build task-40-fix2-build.log PASS exit0.
+TDM10.3 native incremental build PASS;CLI smoke6->4.90465376266204 PASS.
+Focused mcpDesignTools68/68;focused mcpActions32/32 PASS.
+Final full192suites7575checks PASS;CTest1/1,4457.32s,actual unit exit0.
+Unique byte-identical mcp-checks-task-40-fix2.exe;no suite skipped.
+Official MCP SDK1.27.1/Python3.14:10/10 groups PASS;cube+freshCLI energy
+4.9046537626620408 exact17digits;real SDK elicitation accept/decline included.
+Real-window hardware NVIDIA RTX5070 Laptop GPU:
+automation29/29 PASS (final fix2);actions70/70 PASS (fix1);
+bridge48/48 PASS;shell25/25 PASS. Windows native,hidden/offdesktop,no mock.
+Automation route drives production settings/three consent choices,real pipe,
+initial model/autodisplay drain,real console/history,one-use/stale approvals,
+one normal Design Undo entry,ui_ask fallback,and production disable/revoke.
+Verification settings asserted to be INI files within the route directory.
+Coverage generation PASS using tracked final-post63c source-only tally;
+operational204/204;authoring report preserved (no authoring-row change).
+git diff --check and scoped staging/content verification PASS.
+
+Package stage + Inno6.7.3 installer build PASS;190 staged files,75263976bytes.
+GUI sha256 9fc0cd0cc82dc9fae7ce27ceb1ee0be453284ed538fe11b42206d98df30bd13b
+engine sha256 2d6965d9dfe1ca8319eeb8cdac95f6c5390cc4aed81cda19d8ffad018237184b
+CLI sha256 d33553254c91da0ebaa80f4f6b39ae16ef09aa1cf05494129e757c931f8d050a
+installer sha256 0fb668b10f53cfd91406c24c5d1d3f2d377d28275e8f54bcbfca36d4f820974f
+Build record uses12b65e26+dirty task-only sources;validated source blobs
+verified before commits. Artifacts remain untracked,not installed/published.
+Deployment warnings retained:missing translations/catalogs.json,dxcompiler/
+dxil,and runtime search fallback;compiler runtimes deployed successfully.
+Installer selftest/clean-machine install NOT RUN:card forbids install/uninstall.
+Portable staged-package route22/22 PASS with only Windows directories on
+PATH and no EVOLVERPATH;native GPU,real engine,save/reload energy within1e-12.
+Developer-machine portable pre-check only,no installation/clean-machine claim.
+First portable invocation failed its cwd equality assertion because the test
+launcher passed --directory without matching its own cwd;unchanged route
+passed after setting Start-Process -WorkingDirectory to the same private work.
+
+Failed attempts retained:40a ordinary-name unit ended without summary;
+expanded automation route failed default-off because native Qt settings were
+used inadvertently;fixed explicit format,checked/removed only verifier-owned
+Automation values,and reran in fresh private settings. Actions route failed
+manual anchor/local-action predicate;fixed without weakening invariants.
+Old default V14 tally causes historic source-only failures;regenerated against
+the tracked newer accepted final-post63c tally. First package invocation
+stopped on redirected PowerShell5 native warning;same unmodified script in a
+hidden child host passed,with actual exit0 and full manifest/hashes.
+SELF-REVIEW;two fix rounds;specPASS/qualityAPPROVED;independent review pending.
+No open Critical/Important findings. Task51 attachment/equivalence gate and
+Task45 DPI checkpoint remain required,NOT RUN. User directed stop before41.

@@ -24,6 +24,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 class ConsoleInput;
 class AiHelp;
+class AutomationRuntime;
 class ExpressionPanel;
 class DeclarationPanel;
 class QuantityPanel;
@@ -62,6 +63,7 @@ class QToolBar;
 
 class Shell : public QMainWindow
 {
+    friend class ShellWorkspace;
 public:
     Shell();
     ~Shell() override;
@@ -75,6 +77,9 @@ public:
     // Snapshots are consumed exactly as published; nothing is re-derived here.
     void renderGeometry();
     Engine *engine=nullptr;
+    std::unique_ptr<AutomationRuntime> automation;
+    void configureAutomation();
+    void showAutomationPreferences();
     // Attached workspace observers; Engine callbacks remain owned by Shell.
     std::function<void(const QString &)> agentPrinted;
     std::function<void(const QString &)> agentCommandFinished;

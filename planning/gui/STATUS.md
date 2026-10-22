@@ -1,5 +1,17 @@
 # Integrated GUI implementation status
 
+MCP Task40 (2026-10-22): Preferences > Automation enables the GUI host with
+named consent (native relay PID), session-scoped grants, project roots and
+budgets. Optional execution/overwrite approval and shared elicitation/trusted
+fallback questions are wired; revocation preserves the user engine. Interactive
+design generation runs in bounded workers and commits through normal Undo.
+Isolated builds/smoke,192 suites/7575 checks,SDK10/10,hardware-window automation29,
+actions70,bridge48 and shell25 PASS. Package/installer rebuilt with hashes;
+no installation. SELF-REVIEW after2 fix rounds;independent review pending.
+Evidence: [Task40](../agent/validation/mcp-task-40/checks.txt).
+Task41 Agent dock and Task51 attachment/equivalence gates remain;user requested
+stop after40. User concurrent edits preserved and excluded from task commits.
+
 MCP Task39 (2026-10-22): ShellWorkspace registers attached session `gui`,
 uses the shared dispatcher and Design Undo, and waits asynchronously up to
 30 seconds for user commands/dialogs. Boundary ownership protects cancellation

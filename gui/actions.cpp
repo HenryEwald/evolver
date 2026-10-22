@@ -2688,6 +2688,10 @@ QList<ActionSpec> build()
                 spec.ribbonLarge = p.large;
                 spec.icon = p.icon;
             }
+    auto automation=make("automation.preferences","Automation…","Preferences","Configure agent attachment, consent and project budgets.",
+                         "agent MCP automation consent","../gui/user-guide.html","automation","","", "",{},false);
+    automation.coverageRow="automation.connect";
+    list.append(automation);
     return list;
 }
 
@@ -3522,7 +3526,10 @@ QString documentationRoot()
 QString manualPath(const ActionSpec &action,const QString &docRoot)
 {
     if(docRoot.isEmpty()||action.manualFile.isEmpty()) return QString();
-    const auto file=QDir(docRoot).filePath(action.manualFile);
+    auto file=QDir(docRoot).filePath(action.manualFile);
+    // The installer places the GUI guide beside the executable and doc/.
+    if(!QFileInfo(file).isFile() && action.manualFile=="../gui/user-guide.html")
+        file=QDir(docRoot).filePath("../user-guide.html");
     return QFileInfo(file).isFile()?QFileInfo(file).absoluteFilePath():QString();
 }
 

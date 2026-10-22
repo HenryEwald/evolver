@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "automation.h"
 #include "constraintview.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/seedsweeprunner.h"
@@ -265,6 +266,7 @@ void Shell::refreshEngineChip()
 
 Shell::~Shell()
 {
+    automation.reset();
     if(seedSweepRunner) {
         seedSweepRunner->rowAdded=nullptr;seedSweepRunner->historyCommand=nullptr;seedSweepRunner->finished=nullptr;
         delete seedSweepRunner.data();
@@ -527,7 +529,7 @@ void Shell::renderGeometry()
 // a poll, and it is echoed so the user sees exactly what was sent.
 void Shell::requestDisplay()
 {
-    if(!engine || !autoDisplay || displayRequested || !engine->ready) return;
+    if(!engine || !autoDisplay || displayRequested || !engine->ready || agentDraining) return;
     if(!engine->stateValues.value("model_present").toBool()) return;
     displayRequested=true;
     if(engine->submit("autodisplay on"))
@@ -563,6 +565,8 @@ void Shell::resetLayout()
 
 void Shell::attachEngine(Engine *controller)
 {
+    automation.reset();
+    QTimer::singleShot(0,this,[this] { configureAutomation(); });
     finishFluidSweep("engine replaced");
     // Generation numbers are local to a process. An equal number in the new
     // session cannot establish that the configured sweep's model is loaded.
@@ -868,6 +872,10 @@ void Shell::attachEngine(Engine *controller)
         buildSessionControls();
         for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
         auto preferences=menuBar()->addMenu("&Preferences");
+        auto automationAction=preferences->addAction("Automation…");
+        automationAction->setObjectName("automation.preferences");
+        registryActions.insert("automation.preferences",automationAction);
+        connect(automationAction,&QAction::triggered,this,[this] { showAutomationPreferences(); });
         auto startIn = preferences->addMenu("Start in");
         auto startGroup = new QActionGroup(startIn);
         startGroup->setExclusive(true);

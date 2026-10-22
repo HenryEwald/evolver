@@ -5,6 +5,7 @@
 #include <cmath>
 #include <exception>
 namespace Mcp {
+void JobManager::cancelAll() { for(const auto &id:records.keys()) cancel(id); }
 bool jobTerminal(const QString &s) { return s=="done" || s=="failed" || s=="cancelled" || s=="partial"; }
 QJsonObject jobSchema()
 {

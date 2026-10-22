@@ -1,0 +1,132 @@
+#include "automation.h"
+#include "shell.h"
+#include "engine.h"
+#include "mcp/discovery.h"
+#include "mcp/sessions.h"
+#include "mcp/mcpserver.h"
+#include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QJsonDocument>
+#include <QLabel>
+#include <QLocalSocket>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSettings>
+#include <QTextStream>
+#include <QTimer>
+#include <QtTest/QTest>
+
+int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
+{
+    QDir().mkpath(directory); QFile checks(directory+"/checks.txt");
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &what) { log<<(ok?"PASS ":"FAIL ")<<what<<'\n'; log.flush(); passed&=ok; };
+    auto wait=[&](auto predicate) { QElapsedTimer clock; clock.start(); while(!predicate() && clock.elapsed()<15000) QTest::qWait(20); return predicate(); };
+    auto receive=[&](QLocalSocket &socket) { wait([&] { return socket.canReadLine() || socket.state()==QLocalSocket::UnconnectedState; }); return QJsonDocument::fromJson(socket.readLine()).object(); };
+    auto send=[](QLocalSocket &socket,const QJsonObject &message) { socket.write(QJsonDocument(message).toJson(QJsonDocument::Compact)+'\n'); socket.flush(); };
+    check(QGuiApplication::platformName()=="windows" && shell.viewport->isValid() && shell.viewport->frames>0,"native window with actual OpenGL viewport");
+    log<<"GL renderer "<<shell.viewport->renderer<<'\n';
+    check(!shell.viewport->renderer.toLower().contains("software") && !shell.viewport->renderer.toLower().contains("llvmpipe"),"hardware rendering");
+    check(!shell.automation,"attach disabled by default");
+    const auto discovery=directory+"/agents"; shell.setProperty("automationDiscoveryDirectory",discovery);
+    const auto project=QDir(directory).absoluteFilePath("project"); QDir().mkpath(project);
+    auto *preferences=shell.findChild<QAction *>("automation.preferences");
+    check(preferences!=nullptr,"registry Preferences action exists");
+    if(!preferences) return 1;
+    bool preferencesDriven=false;
+    QTimer controls; controls.setInterval(20);
+    QObject::connect(&controls,&QTimer::timeout,&shell,[&] {
+        auto *dialog=shell.findChild<QDialog *>("automationPreferences"); if(!dialog || !dialog->isVisible()) return;
+        dialog->findChild<QCheckBox *>("automationAllowAttach")->setChecked(true);
+        dialog->findChild<QCheckBox *>("automationAskSolve")->setChecked(true);
+        dialog->findChild<QPlainTextEdit *>("automationProjectFolders")->setPlainText(project);
+        preferencesDriven=true; controls.stop(); dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    }); controls.start(); preferences->trigger(); controls.stop();
+    check(preferencesDriven && shell.automation && shell.automation->listening(),"production preferences enable listener");
+    if(!shell.automation) { log<<shell.property("automationError").toString()<<'\n'; return 1; }
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); const auto persisted=readAutomationPreferences(settings);
+    check(settings.format()==QSettings::IniFormat && settings.fileName().startsWith(QDir(directory).absolutePath()),"verification settings are files inside this route output");
+    check(persisted.allowAttach && persisted.askSolve && persisted.projectFolders==QStringList{project},"automation settings persist in isolated store");
+    const auto records=Mcp::discoverAgents(discovery); check(records.size()==1,"enabled GUI publishes private discovery");
+    if(records.size()!=1) return 1;
+    const auto record=records[0];
+    int dialogCount=0; QString choice="agentConsentDeny"; bool labels=true;
+    QTimer consent; consent.setInterval(20);
+    QObject::connect(&consent,&QTimer::timeout,&shell,[&] {
+        auto *dialog=shell.findChild<QDialog *>("agentConsent"); if(!dialog || !dialog->isVisible()) return;
+        ++dialogCount;
+        labels&=dialog->findChild<QLabel *>("agentConsentClient")->text()=="route-client" &&
+            dialog->findChild<QLabel *>("agentConsentPid")->text()==QString::number(QCoreApplication::applicationPid()) &&
+            dialog->findChild<QLabel *>("agentConsentProject")->text()==project && dialog->x()<0;
+        dialog->findChild<QPushButton *>(choice)->click();
+    }); consent.start();
+    auto attach=[&](QLocalSocket &socket) {
+        socket.connectToServer(record.pipe); if(!wait([&] { return socket.state()==QLocalSocket::ConnectedState; })) return false;
+        send(socket,{{"evolver_attach",1},{"token",record.token},{"client","route-client"}});
+        return receive(socket).value("accepted").toBool();
+    };
+    auto close=[&](QLocalSocket &socket) { socket.abort(); wait([&] { return shell.automation->client().isEmpty(); }); QTest::qWait(30); };
+    { QLocalSocket socket; check(!attach(socket) && dialogCount==1 && shell.automation->client().isEmpty(),"Deny refuses authenticated relay"); close(socket); }
+    choice="agentConsentOnce";
+    { QLocalSocket socket; check(attach(socket) && dialogCount==2,"Allow once accepts only this connection"); close(socket); }
+    choice="agentConsentSession";
+    { QLocalSocket socket; check(attach(socket) && dialogCount==3,"reconnect after Allow once asks again; Allow for session accepted"); close(socket); }
+    QLocalSocket socket; check(attach(socket) && dialogCount==3 && labels,"session consent reuses named grant and dialog shows OS PID/project off desktop");
+    consent.stop();
+    int id=1;
+    auto rpc=[&](const QString &method,const QJsonObject &params) {
+        const int request=id++; send(socket,{{"jsonrpc","2.0"},{"id",request},{"method",method},{"params",params}});
+        QElapsedTimer clock; clock.start();
+        while(clock.elapsed()<15000) { const auto message=receive(socket); if(message.value("id")==request) return message.value("result").toObject(); if(message.isEmpty()) break; }
+        return QJsonObject{};
+    };
+    auto tool=[&](const QString &name,const QJsonObject &args) { return rpc("tools/call",{{"name",name},{"arguments",args}}); };
+    check(rpc("initialize",{{"protocolVersion","2025-11-25"},{"capabilities",QJsonObject{}},{"clientInfo",QJsonObject{{"name","untrusted-initialize-name"},{"version","1"}}}}).contains("serverInfo"),"attached production MCP initializes");
+    const auto listed=tool("session_list",{}).value("structuredContent").toObject().value("sessions").toArray();
+    check(listed.size()==1 && listed[0].toObject().value("session")=="gui" && listed[0].toObject().value("kind")=="attached","shared catalog registers GUI workspace");
+    auto *workspace=shell.automation->sessions().find("gui"); QString why;
+    const auto cube=QDir::current().absoluteFilePath("fe/cube.fe");
+    check(workspace && wait([&] { return !workspace->busy(); }) && workspace->loadModel(cube,&why),"initial attached load uses shared workspace");
+    check(workspace && wait([&] { return !workspace->busy() && engine.ready && engine.geometryGeneration==engine.stateGeneration && engine.geometrySnapshot>0; }),"initial model display resumes after owned stdout drain");
+    const QJsonObject args{{"session","gui"},{"command","print 40"}};
+    auto result=tool("engine_command",args); const auto pending=result.value("structuredContent").toObject();
+    const auto ticket=pending.value("question_id").toString();
+    check(pending.value("needs_confirmation").toBool() && !ticket.isEmpty(),"ask-each-solve guards console with fallback question");
+    auto *server=shell.automation->server();
+    check(server && server->answerQuestion(ticket,{{"action","accept"},{"content",QJsonObject{{"approve",true}}}}),"trusted GUI can approve exact pending request");
+    result=tool("engine_command",args);
+    check(!result.isEmpty() && !result.value("isError").toBool() && result.value("structuredContent").toObject().value("stdout_tail").toString().contains("40"),"approved request dispatches real engine command");
+    bool history=false; for(const auto &row:shell.historyRecords) if(row.command=="print 40" && row.origin=="Agent (route-client)") history=true;
+    check(history,"command History uses consented name rather than initialize metadata");
+    result=tool("engine_command",args);
+    check(result.value("structuredContent").toObject().value("needs_confirmation").toBool(),"approval consumed once");
+    const auto oldTicket=result.value("structuredContent").toObject().value("question_id").toString();
+    const auto before=shell.design; const int undo=shell.designUndo.index();
+    const auto edit=tool("design_edit",{{"session","gui"},{"what","Agent route parameter"},{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","route_parameter"},{"value","2"}}}}});
+    check(!edit.value("isError").toBool() && shell.designUndo.index()==undo+1 && !shell.design.sameDocument(before),"asynchronous agent Design edit commits one normal Undo entry");
+    check(server->answerQuestion(oldTicket,{{"action","accept"},{"content",QJsonObject{{"approve",true}}}}) &&
+          tool("engine_command",args).value("structuredContent").toObject().value("needs_confirmation").toBool(),"approval does not authorize a changed Design document");
+    shell.designUndo.undo(); check(shell.design.sameDocument(before),"normal Design Undo restores agent edit");
+    check(tool("session_close",{{"session","gui"}}).value("isError").toBool() && !engine.hasExited(),"agent cannot close user-owned GUI session");
+    auto question=tool("ui_ask",{{"question","Choose a route result"},{"options",QJsonArray{"keep","discard"}}}).value("structuredContent").toObject();
+    check(question.value("needs_confirmation").toBool() && server->pendingQuestions().size()>=1,"ui_ask remains available for future Agent dock");
+    const auto questionId=question.value("question_id").toString();
+    check(server->answerQuestion(questionId,{{"action","accept"},{"content",QJsonObject{{"answer","keep"}}}}) &&
+          tool("ui_ask",{{"question_id",questionId}}).value("structuredContent").toObject().value("content").toObject().value("answer")=="keep","trusted fallback answer can be retrieved");
+    shell.automation->revoke();
+    check(Mcp::discoverAgents(discovery).isEmpty() && !shell.automation->listening() && !engine.hasExited(),"revoke removes listener/token and keeps user engine");
+    QTimer::singleShot(20,&shell,[&] {
+        auto *dialog=shell.findChild<QDialog *>("automationPreferences"); if(!dialog) return;
+        dialog->findChild<QCheckBox *>("automationAllowAttach")->setChecked(false);
+        dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    }); preferences->trigger();
+    check(!shell.automation && !readAutomationPreferences(settings).allowAttach && !engine.hasExited(),"production preferences disable attachment and preserve user engine");
+    return passed?0:1;
+}

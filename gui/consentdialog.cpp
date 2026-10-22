@@ -62,7 +62,7 @@ bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preference
     auto *points=integer("automationSweepPoints","Sweep points without asking",preferences->budget.sweepPoints,1000000);
     auto *overwrite=check("automationAskOverwrite","Ask before explicit overwrite requests",preferences->askOverwrite);
     auto *over=check("automationAskOverBudget","Ask before going over budget",true); over->setEnabled(false); over->setToolTip("Limits remain enforced until you change the budget here.");
-    auto *solve=check("automationAskSolve","Ask before each solve or sweep",preferences->askSolve);
+    auto *solve=check("automationAskSolve","Ask before each solve, sweep, console command or action",preferences->askSolve);
     form->addRow(plain("Private worker engines use the process sandbox. Agents cannot change these preferences or the allowed folders through the tool catalog."));
     auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel); outer->addWidget(buttons);
     QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
