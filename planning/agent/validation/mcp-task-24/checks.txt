@@ -1,0 +1,78 @@
+Task24 critical_fill_find,2026-10-21. BASE1d56159459295312b84344c834480098a5251c8c.
+PASS native TDM-GCC10.3 build/smoke,energy6->4.90465376266204.
+PASS pinned Qt6.8.3/GCC13.1 all3targets into task-32-runtime/gui/bin;
+budget-build log exit0,no warnings. User's default GUI remains untouched.
+PASS focused mcpCriticalFill19/19: async fake planner,non_monotone retains
+whole round,serial per_round1,equal endpoints/not_bracketed,point budget,
+engine budget and disk failure needs_confirmation. Final full suite below.
+PASS official SDK1.27.1 conformance8/8,task-24-final-sdk.log,exit0.
+PASS real cold/warm searches: each6probes,advisory bracket
+[0.44000000000000006,0.56],width0.12<=fixed0.2 test tolerance.
+All12runs fresh CLI replayPASS at fixedrelative1e-12,per-run status+ledger.
+Max observed target-volume relative difference <=1e-8 fixed before first
+run; extract exact maxima below. Gas target=(1-fill)*analytic tankvolume.
+Cold worker reloads per probe;warm lane replay includes preceding commands.
+Raw task-24-real-jm_1q3me,script task-24-real.py,task-24-real-5.log.
+PASS final centroid path against engine first moments,per_round1 sequential
+endpoints,not_bracketed,compact inline/fullprecision file and2CLI replays;
+task-24-real-qfapgqej,task-24-centroid.log. Convergence unknown,false/knownfalse.
+PASS real cancellation: owned childPIDs gone before job completed,sessionlist
+empty,server responsive; final-cancel.log,raw task-24-real-3oytp8cg.
+PASS final real-window bridge48/48,exit0,3s,off-desktop/native platform.
+Task32 core102/102 remains last core evidence;no GUI control changed here.
+R24-1: tankVolume helper absent; existing containmentMoments(D187) supplies
+analytic tank volume/centroid in modelunits. Distance events use authoritative
+gas vertices and advisory analytic wall/planar feature distances;
+centroid_shift uses engine moments/volume relative to analytic tank centroid.
+R24-2: validate exact base once through shared design_generate/design_apply,
+close seed,then parallel load those frozen bytes within engine budget.
+Cold reloads;warm lanes retain cumulative run.cmd. Endpoints explicitly
+checked;strict0<fill<1 preserves positive gas/complement. No validation gate
+or budget dropped. Unsupported geometry fails with run evidence.
+R24-3: values_stale may describe unrelated info quantities while body volumes
+are current. Explicit fluid_report is part of the probe command/replay,
+refreshing moments/content;current requested values are checked separately.
+No polling recalc. Only explicit fluid_relax_converged establishes convergence;
+otherwise false/unknown. All brackets remain labelled advisory.
+Runs retain model.fe,run.cmd,transcript,results/status,hashes,ledger and elapsed
+through child destruction. Preparation time is durable separately;unknown
+interrupted elapsed remains budget context,not free time. Fullprecision
+probe file includes every dispatched probe,regions,min gap,energy,runid,
+volume checks,state and units;inline lists cap20probes/200regions and use
+10significant digits. Files have full precision. Cancellation/failure retains
+round evidence. Jobs return immediately/use job_wait and explicit cancel.
+No C/protocol/generator/defaultJSON change. Catalog1.13 and guides registered.
+Initial diagnostics retained: misleading indentation warnings corrected;
+script missing sketches array,job_wait id,AnyUrl serialization,--cli path and
+direct completed replay shape corrected. First real endpoints failed on
+blanket values_stale check;specific freshness/report fix above. No tolerance
+changed. Final centroid/output test preceded only budget-failure propagation
+and collinear polygon-normal robustness edit;final fake budget test/SDK/
+cancellation/all-suite exercise current binaries. No all-route claim.
+NOT RUN independent review,MATLAB,campaign,packaging/release,Task51 UUID gate.
+SELF-REVIEW pending; task not complete until review recorded.
+PASS max gas-target relative residual 1.3252311172764654e-16
+PASS CLI replay counts 12
+SHA256 a6187525dcee2d06adca8f61b46c94f540c1af17e3da091517a8f4bfedd5e81a build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe
+SHA256 5506424cf7312f18c6b7769e59ad9b4575281621a47eda39976b2e6dc14d006a build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe
+SHA256 5393cb9b290add33266de084f3cedce11b110c670969586b69fbe634bc94f2e4 build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe
+SHA256 3fb4b042f0cb34415cbb71818f6c036d83f5dc80e9ddcbd6a0d4c39de5c5b50a gui/mcp/tools_criticalfill.cpp
+SHA256 071abc3a86ebad845c37d86ccc52898b4a20eef11dd4d3edb0fc4592a91417f7 gui/tests/test_mcpcriticalfill.cpp
+PASS final all-unit CTest1of1/175suites7323checks,69.45s. Commit/review pending: concurrent user section/viewport/engine-section-panel edits appeared after final build (including shared CMake source-list hunk). User asked to commit/stash them; none touched. This packet validates recorded binaries/task sources, not later user changes. Task24 NOT COMPLETE; checkpointC NOT REACHED.
+Resume supersedes prior user-change blocker: user explicitly authorizes proceeding
+with messy tree. User section/viewport/engine-section-panel files and CMake hunk
+remain unstaged. Task-only CMake registration staged with git apply --cached.
+SELF-REVIEW fix round1 Important: false-to-true event transitions previously
+never bracketed because shared planner assumes true-to-false. Fix normalizes
+planner inputs using fill-ordered endpoints; original reported booleans retained.
+Spec PASS / quality APPROVED after fix-diff inspection; independent review pending.
+PASS native rebuild and CLI smoke unchanged 6 -> 4.90465376266204.
+PASS final pinned Qt rebuild, task-24-resume-final-build.log exit0.
+PASS mcpCriticalFill23/23 including ascending transitions/original event evidence.
+PASS official SDK1.27.1 all8groups, exact sphere/cube CLI parity fixed1e-12.
+Interrupted one duplicate owned build; final sequential incremental build exit0.
+Earlier rebuild warnings concern existing GUI fixture initializers/range copies;
+no error diagnostics. No user process or source changed by this task.
+PASS resume full CTest1of1,83.78s,task-24-resume-all.log. Real-window bridge PASS48/48 on automatic retry; initial40/48 FAIL eight input-focus assertions, retained bridge-attempt-1/checks.txt. No numerical, cleanup or command checks failed; no threshold changed.
+PASS resume175suites7340checks; includes current user section tests. PASS final real cancellation owned child cleanup/server responsive,task-24-resume-cancel.log. Subsequent user docs/verify_section edits preserved unstaged.
+PASS resume real cold/warm6probes each,bracket[0.44,0.56],12freshCLI replays fixedrelative1e-12; raw task-24-real-9wq1zgrq. Final SELF-REVIEW specPASS/qualityAPPROVED,fixround1 resolved; no open Critical/Important findings; independent review pending.

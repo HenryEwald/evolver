@@ -29,3 +29,4 @@ acceleration_compute,physics,Design acceleration reference,gui/mcp/tools_physics
 scales_compute,physics,Design unit scales,gui/mcp/tools_physics.cpp
 oracle_solve,physics,Physics reference gates,gui/mcp/tools_physics.cpp
 topology_get,design,Results topology advisory,gui/mcp/tools_topology.cpp
+critical_fill_find,jobs,Study Critical fill,gui/mcp/tools_criticalfill.cpp

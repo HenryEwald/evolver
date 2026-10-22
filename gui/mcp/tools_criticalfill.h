@@ -1,0 +1,11 @@
+#pragma once
+#include "toolregistry.h"
+#include "../fluid/criticalfill.h"
+namespace Mcp {
+class JobManager; class JobHandle; class SessionManager; class EnginePool;
+using FillProbeRunner=std::function<void(double,int,std::function<void(QJsonObject,QString)>)>;
+// The runner owns engine work/cleanup; the driver never fabricates a probe.
+void driveCriticalFill(JobManager &,JobHandle &,Fluid::CriticalFillPlan,int maximum,
+                       FillProbeRunner,std::function<void(Fluid::CriticalFillPlan,QJsonArray,QString)>);
+void registerCriticalFillTools(ToolRegistry &,SessionManager &,EnginePool &,JobManager &);
+}

@@ -1785,3 +1785,18 @@ descriptors. Unsupported geometry and stale sources are refused. See
 `evolver://guide/topology` for limits.
 Lists over 200 regions go to a new, budget-checked full-precision JSON file;
 the inline result retains the count and a resource link.
+
+MCP catalog 1.13 adds `critical_fill_find` in the `jobs` toolset. Supply a
+full design document, gas feature ID/name, event and a bracket strictly inside
+`(0,1)`. Events are `severed`, `touches_wall`, `touches_feature` (an applied
+planar obstacle/vane), and `centroid_shift` (distance from tank centroid).
+Distances use model units. Probes set gas target to `(1-fill)*tank volume`,
+run a generated named schedule, explicitly report current moments/content,
+classify and record replayable evidence. Cold probes reload one validated
+source; warm lanes retain their complete command history. `per_round`
+defaults to four parallel interior probes within the engine budget.
+Equal endpoint events return `not_bracketed`; nonmonotone rounds stop and
+retain every probe. Volume relative tolerance is fixed at `1e-8`. Brackets
+remain advisory and missing convergence evidence stays false/unknown.
+Full-precision probes are linked from the job result; use `job_wait`,
+`job_cancel` and `replay_cli`. See `evolver://guide/critical-fill`.

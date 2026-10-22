@@ -970,4 +970,14 @@ estimated region volumes do not replace engine volumes. Convergence remains
 unknown. Drain reachability assumes a point on the tank axis one voxel inside
 the low end, since the document has no drain field. See
 <code>evolver://guide/topology</code> for supported geometry and refusals.</p>
+<p>MCP <code>critical_fill_find</code> runs a budgeted critical-fill search
+with cold probes or warm lanes and a gas target of
+<code>(1-fill)*tank volume</code>. It returns an advisory bracket and linked
+probe evidence, including engine energy, gas volume and target residuals.
+Distance events use model units; centroid shift is measured from the tank
+centroid. Equal endpoint events return <code>not_bracketed</code>;
+nonmonotone rounds stop without discarding probes. Convergence requires an
+explicit engine flag and otherwise remains unknown. Wait or cancel with
+<code>job_wait</code>/<code>job_cancel</code>, then check recorded runs with
+<code>replay_cli</code>. See <code>evolver://guide/critical-fill</code>.</p>
 </html>
