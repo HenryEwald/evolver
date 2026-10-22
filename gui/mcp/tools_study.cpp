@@ -52,7 +52,7 @@ QJsonObject compactRun(QJsonObject result)
 {
     result.remove("engine_state");
     for(const auto &key:{"energy","energy_constant","engine_energy"}) if(result.value(key).isString()) result[key]=compactNumber(result.value(key).toString(),false);
-    for(const auto &key:{"bodies","walls"}) { if(!result.contains(key)) continue; auto t=result.value(key).toObject(); QJsonArray rows;
+    for(const auto &key:{"bodies","walls","moments"}) { if(!result.contains(key)) continue; auto t=result.value(key).toObject(); QJsonArray rows;
         for(const auto &value:t.value("rows").toArray()) { auto row=value.toArray(); for(int i=1;i<row.size();++i) if(row[i].isString()) row[i]=compactNumber(row[i].toString(),false); rows.append(row); }
         t["rows"]=rows; result[key]=t;
     }
@@ -131,6 +131,33 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
     return result;
 }
 }
+QJsonObject bodyMomentTable(const Fluid::GeneratedStudy &study,const QJsonObject &state,bool full,bool dimensionless)
+{
+    const double L=study.scales.L0;
+    QMap<QString,QJsonObject> quantities,bodies;
+    for(const auto &v:state["quantities"].toArray()) { const auto q=v.toObject(); quantities[q["name"].toString().toCaseFolded()]=q; }
+    for(const auto &v:state["bodies"].toArray()) { const auto b=v.toObject(); bodies[b["ordinal"].toString()]=b; }
+    auto number=[](QJsonValue value) { bool ok=false; const double n=value.toString().toDouble(&ok); return ok && std::isfinite(n)?n:NAN; };
+    auto converted=[full](double n) { return std::isfinite(n)?compactNumber(QString::number(n,'g',17),full):QJsonValue(QJsonValue::Null); };
+    QVector<QJsonArray> rows;
+    for(auto b=study.bodyNames.cbegin();b!=study.bodyNames.cend();++b) {
+        const auto body=bodies.value(b.key());
+        const bool validScale=std::isfinite(L) && L>0;
+        const double volume=validScale && !state["detail_truncated"].toBool() && state["volumes_current"].toBool(true)?number(body["volume"]):NAN;
+        const auto names=study.bodyMomentQuantities.value(b.key());
+        QJsonArray row{b.value(),converted(volume*L*L*L)}; QVector<double> moments;
+        for(int i=0;i<3;++i) {
+            const auto q=quantities.value(names.value(i).toCaseFolded());
+            const double m=validScale && !state["detail_truncated"].toBool() && !q["stale"].toBool()?number(q["value"]):NAN;
+            moments.append(m); row.append(converted(m*L*L*L*L));
+        }
+        for(double m:moments) row.append(converted(volume>0?m*L/volume:NAN));
+        rows.append(row);
+    }
+    const QString volume=dimensionless?"1":"m^3",moment=dimensionless?"1":"m^4",length=dimensionless?"1":"m";
+    return table({"name","volume","M_x","M_y","M_z","centroid_x","centroid_y","centroid_z"},
+                 {{"name","1"},{"volume",volume},{"M_x",moment},{"M_y",moment},{"M_z",moment},{"centroid_x",length},{"centroid_y",length},{"centroid_z",length}},rows);
+}
 ToolResult recordStudyRun(SessionManager &s,RunStore &runs,RunRecord record,const QString &key,const QString &transcript,const QJsonObject &state,ToolResult output,double elapsed)
 { return recordRun(s,runs,record,key,transcript,state,output,elapsed); }
 void awaitStudyReady(SessionManager &s,Workspace *w,ToolContext ctx,std::function<void(QString)> done)
@@ -151,7 +178,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         else if(name=="design_apply") s.outputSchema=objectSchema({{"applied",prop("boolean",{})},{"design_sha256",prop("string",{})},{"model_generation",prop("string",{})}}, {"applied","design_sha256","model_generation"});
         else {
             const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
-            s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
+            s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
                 {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})}},
                 {"bodies","walls","body_count","wall_count","tables_in_file","energy","energy_constant","bond","units","warnings","provenance"});
         }
@@ -288,9 +315,14 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         auto p=Fluid::toPhysical(source.study,state,report); p.warnings.append(source.study.warnings); p.warnings.removeDuplicates();
                         if(state.value("detail_truncated").toBool()) p.warnings.append("Published state detail was truncated; unavailable values are null.");
                         auto result=physical(p,full,source.design.units.system=="dimensionless");
+                        const auto moments=bodyMomentTable(source.study,state,true,source.design.units.system=="dimensionless");
+                        auto inlineMoments=bodyMomentTable(source.study,state,full,source.design.units.system=="dimensionless");
+                        if(moments["rows"].toArray().size()>200) { inlineMoments["rows"]=QJsonArray{}; result["tables_in_file"]=true; }
+                        result["moments"]=inlineMoments;
                         const Fluid::ReportSource provenance{source.design.id,source.design.name,source.design.sha256Hex(),source.design.units,QDateTime::currentDateTimeUtc(),id,quint64(source.generation),quint64(w->revision())};
                         const QString csv=path+".csv",sidecar=csv+".json"; QString why;
                         QJsonObject meta{{"design_sha256",provenance.designHash},{"datafile_sha256",source.datafileHash},{"engine_build",w->engineBuild()},{"model_generation",QString::number(source.generation)},{"state_revision",QString::number(w->revision())},{"session",id},{"state",state}};
+                        meta["moments"]=moments;
                         if(source.study.accelerationModel=="gradient" || source.study.accelerationModel=="both") {
                             meta["acceleration_model"]=source.study.accelerationModel;
                             meta["design_omega_rad_s"]=QString::number(source.study.omega,'g',17);
@@ -302,8 +334,14 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                                 if(p.value("name")=="gg_t" && valid) meta["tidal"]=value==0?"radial":value==1?"full":"custom";
                             }
                         }
-                        if(!store(sessions,csv,Fluid::toCsv(p,provenance),false,&why) || !store(sessions,sidecar,QJsonDocument(meta).toJson(),false,&why)) { reply(fileFailure(why)); return; }
-                        auto compact=meta; compact.remove("state"); result["provenance"]=compact;
+                        QByteArray csvBytes=Fluid::toCsv(p,provenance);
+                        auto quote=[](QString text) { text.replace('"',"\"\""); return '"'+text+'"'; };
+                        const auto columns=moments["columns"].toArray(); const auto units=moments["units"].toObject();
+                        for(const auto &v:moments["rows"].toArray()) { const auto row=v.toArray();
+                            for(int i=1;i<row.size();++i) csvBytes+=(quote(row[0].toString()+" "+columns[i].toString())+","+quote(row[i].isNull()?QString():row[i].toString())+","+quote(units[columns[i].toString()].toString())+"\n").toUtf8();
+                        }
+                        if(!store(sessions,csv,csvBytes,false,&why) || !store(sessions,sidecar,QJsonDocument(meta).toJson(),false,&why)) { reply(fileFailure(why)); return; }
+                        auto compact=meta; compact.remove("state"); compact.remove("moments"); result["provenance"]=compact;
                         reply({result,"Generated fluid report",QJsonArray{link(csv,"text/csv"),link(sidecar,"application/json"),link(path,"text/plain")},false});
                     });
                 }); return;
@@ -361,5 +399,13 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             });
         }; tools.add(s);
     }
+    ToolSpec moments; moments.name="moments_get"; moments.title="Body volume moments"; moments.toolset="design";
+    moments.description="Report each body's authoritative volume, first moments and centroid in physical units. Unavailable values are null; full precision returns decimal strings.";
+    moments.inputSchema=objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"});
+    moments.outputSchema=objectSchema({{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},{"provenance",prop("object",{})}}, {"moments","body_count","tables_in_file","provenance"});
+    const auto reportHandler=tools.find("results_get")->handler;
+    moments.handler=[reportHandler](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
+        reportHandler(a,ctx,[reply](ToolResult r) { if(!r.isError) { QJsonObject result; for(const auto &key:{"moments","body_count","tables_in_file","provenance"}) result[key]=r.structured[key]; r.structured=result; r.summary="Body volume moments"; } reply(r); });
+    }; tools.add(moments);
 }
 }

@@ -1800,3 +1800,10 @@ retain every probe. Volume relative tolerance is fixed at `1e-8`. Brackets
 remain advisory and missing convergence evidence stays false/unknown.
 Full-precision probes are linked from the job result; use `job_wait`,
 `job_cancel` and `replay_cli`. See `evolver://guide/critical-fill`.
+
+MCP catalog 1.14 adds `moments_get {session, precision?}` and the same body
+moment table to `results_get`. Each row contains volume, M_x/M_y/M_z and
+centroid from explicit engine reporting; missing/stale entries are null.
+SI units are m^3, m^4 and m; dimensionless designs use 1. Full precision
+returns decimal strings. CSV and its JSON sidecar retain every full-precision
+row; inline tables above 200 bodies use the linked files.

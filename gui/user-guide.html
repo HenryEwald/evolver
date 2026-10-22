@@ -980,4 +980,9 @@ nonmonotone rounds stop without discarding probes. Convergence requires an
 explicit engine flag and otherwise remains unknown. Wait or cancel with
 <code>job_wait</code>/<code>job_cancel</code>, then check recorded runs with
 <code>replay_cli</code>. See <code>evolver://guide/critical-fill</code>.</p>
+<p>MCP <code>moments_get</code> and <code>results_get</code> report each body's
+volume, first volume moments and centroid from engine quantities. Physical
+units are m³, m⁴ and m; dimensionless values use 1. Missing or stale values
+are null. Use <code>precision: "full"</code> for decimal strings; linked CSV
+and JSON files retain full precision and complete tables.</p>
 </html>

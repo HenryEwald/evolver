@@ -203,9 +203,39 @@ async def check(args, project):
                 require(abs(float(energy) - float(reference)) / max(1, abs(float(reference))) <= 1e-12, 'Topology fixture fresh CLI relative 1e-12')
                 topology['cli_parity'] = {'engine_energy': energy, 'cli_energy': reference, 'tolerance': 1e-12}
                 (RAW / 'topology.json').write_text(json.dumps(topology, indent=2) + '\n', encoding='utf-8')
+                moment_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
+                # Zero-g translation is unconstrained: evolution need not keep
+                # the mesh centred. Explicitly centre this fixture using the
+                # engine's reported decimal centroid, then verify the moments.
+                initial_table = moment_result['moments']
+                require(len(initial_table['rows']) == 1, 'Single gas body centering fixture')
+                initial = dict(zip(initial_table['columns'], initial_table['rows'][0]))
+                require(all(isinstance(initial[key], str) for key in ('centroid_x', 'centroid_y', 'centroid_z')), 'Engine centroid required for centering')
+                centering = 'foreach vertex vv do { ' + '; '.join(
+                    f'vv.{axis} := vv.{axis} - ({initial["centroid_" + axis]})' for axis in 'xyz') + '; }; recalc'
+                await call('engine_command', {'session': topology_session, 'command': centering})
+                moment_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
+                moment_table = moment_result['moments']
+                require(moment_table['units']['M_x'] == '1', 'Dimensionless moment units')
+                ratios = []
+                for row in moment_table['rows']:
+                    values = dict(zip(moment_table['columns'], row))
+                    require(all(isinstance(values[key], str) for key in ('volume', 'M_x', 'M_y', 'M_z', 'centroid_x')), 'Full moment strings')
+                    volume = float(values['volume'])
+                    ratio = sum(float(values[key]) ** 2 for key in ('M_x', 'M_y', 'M_z')) ** 0.5 / volume  # tank R=1
+                    require(ratio < 1e-10, f'Centred sphere |M|/(V R): {ratio}')
+                    ratios.append(ratio)
+                require(ratios, 'No body moment rows')
+                report = (await call('results_get', {'session': topology_session, 'precision': 'full'})).structuredContent
+                require(report['moments'] == moment_table, 'Results and moments tables disagree')
+                centred_energy = (await call('state_get', {'session': topology_session, 'precision': 'full'})).structuredContent['energy']
+                centred_cli = await asyncio.to_thread(cli_energy, cli, model, 'g 10\n' + centering + '\nfluid_report();\n')
+                require(abs(float(centred_energy) - float(centred_cli)) / max(1, abs(float(centred_cli))) <= 1e-12, 'Centred moments fixture fresh CLI relative 1e-12')
+                (RAW / 'moments.json').write_text(json.dumps({'result': moment_result, 'ratios': ratios, 'tolerance': 1e-10}, indent=2) + '\n', encoding='utf-8')
                 await call('session_close', {'session': topology_session})
                 print('PASS 8 topology: zero-acceleration sphere tank, centred gas at liquid fill 0.45; one region, not severed', flush=True)
-    print('RESULT PASS (8 groups; official mcp SDK 1.27.1)', flush=True)
+                print(f'PASS 9 moments: centred gas sphere |M|/(V R)={max(ratios):.17g} < fixed 1e-10; results table agrees', flush=True)
+    print('RESULT PASS (9 groups; official mcp SDK 1.27.1)', flush=True)
 
 
 def main():
