@@ -1,4 +1,4 @@
-Task40 IN PROGRESS;40a shared interaction substep complete,40bGUI wiring pending.
+Task40 IN PROGRESS;40a shared interaction substep complete,40b components complete;40c GUI wiring pending.
 Task40 BASEdf21eaaf99e48283884f64819b9fb3a0fb7a16e9;not reset for split commits.
 40a final isolated pinned Qt build PASS all3targets;native build PASS.
 40a focused mcpInteraction20/20 PASS: declared form/empty capability,
@@ -16,7 +16,7 @@ to a product/external cause. Raw task-40a-all-unit.log retained.
 Private validation root C:/Users/Henry/Documents/Research/evolver-mcp-task39;
 raw logs build-mcp-gui/task-40a* and build-native/task-40a-build.log.
 Main user changes remain untouched. Shared README D222 hunk excluded;only
-our appended MCP section is staged. No engine/protocol/physics/generator change.
+our appended MCP section is staged. No engine/bridge-protocol/physics/generator change.
 Catalog1.16 adds ui_ask;form only,no credential requests. Pending questions
 bounded32;responses bounded8KiB;elicitation timeout60s returns cancel,never
 approval. Fallback tickets can only be answered by trusted GUI code;client
@@ -25,3 +25,18 @@ input validation and path policy;budget limits remain until user configuration.
 GUI consent/preferences/runtime and Task51 attachment gate NOT RUN yet/required.
 40a SELF-REVIEW specPASS/qualityAPPROVED;independent review pending;no open
 Critical/Important findings in this substep. Task40 remains IN PROGRESS.
+
+40b PASS pinned Qt/native builds,automationPreferences12/12,SDK10/10.
+40b full192suites7564checks PASS,actual unit exit0,CTest1of1,179.62s;
+unique byte-identical mcp-checks-task-40b.exe,all suites executed.
+Native host check verifies relay PID from GetNamedPipeClientProcessId equals
+the actual caller process;no PID is trusted from the handshake.
+Consent dialog uses plain text for untrusted labels,Deny default,and display
+bounds/scrolling. Settings default off,require existing absolute active folder,
+preserve unknown settings,and validate all budgets before writes. New-client
+consent and over-budget gates stay mandatory under MR7/MR8.
+Existing headless tool/resource registration moved unchanged to hosttools.cpp;
+both hosts can reuse it,with SDK parity gates retained. GUI-only dialog not
+instantiated by headless host. Actual window wiring/control route is40c;
+Task40 remains IN PROGRESS,Task51 attachment gate still required/NOT RUN.
+40b SELF-REVIEW specPASS/qualityAPPROVED;independent review pending.

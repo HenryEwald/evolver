@@ -8,11 +8,15 @@
 #include <QPointer>
 #include <QTimer>
 #include <QUuid>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 namespace {
 bool equalToken(const QString &a,const QString &b) { if(a.size()!=64 || b.size()!=64) return false; ushort difference=0; for(int i=0;i<64;++i) difference|=a[i].unicode()^b[i].unicode(); return difference==0; }
 struct Peer:Mcp::Transport {
     QPointer<QLocalSocket> socket; Mcp::LineReader lines; QString client; bool seen=false,authenticated=false,ready=false; qint64 pendingBytes=0;
     std::unique_ptr<Mcp::McpServer> server;
+    qint64 processId=-1;
     void send(const QByteArray &line) override { if(socket) { if(socket->bytesToWrite()>2*Mcp::LineReader::MaxLine) socket->abort(); else socket->write(line); } }
     void answer(bool accepted) { send(QJsonDocument(QJsonObject{{"evolver_attach",1},{"accepted",accepted}}).toJson(QJsonDocument::Compact)+'\n'); if(!accepted && socket) socket->disconnectFromServer(); }
 };
@@ -40,11 +44,15 @@ void AutomationHost::stop() {
 }
 bool AutomationHost::listening() const { return state->listener.isListening(); }
 QString AutomationHost::client() const { return state->peer && state->peer->authenticated?state->peer->client:QString(); }
+qint64 AutomationHost::relayPid() const { return state->peer?state->peer->processId:-1; }
 void AutomationHost::accept() {
     while(state->listener.hasPendingConnections()) {
         auto *socket=state->listener.nextPendingConnection();
         if(state->peer) { socket->disconnectFromServer(); socket->deleteLater(); continue; }
         auto peer=std::make_shared<Peer>(); peer->socket=socket; state->peer=peer; socket->setReadBufferSize(Mcp::LineReader::MaxLine+1); std::weak_ptr<Peer> weak=peer;
+#ifdef Q_OS_WIN
+        ULONG pid=0; if(GetNamedPipeClientProcessId(reinterpret_cast<HANDLE>(socket->socketDescriptor()),&pid)) peer->processId=pid;
+#endif
         connect(socket,&QLocalSocket::disconnected,this,[this,weak,socket] {
             const auto p=weak.lock(); if(p && state->peer==p) { state->peer.reset(); if(p->authenticated && clientChanged) clientChanged({}); } socket->deleteLater();
         });

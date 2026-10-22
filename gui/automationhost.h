@@ -11,6 +11,7 @@ public:
     void stop();
     bool listening() const;
     QString client() const;
+    qint64 relayPid() const;
     std::function<void(const QString &)> clientChanged;
     std::function<void(Mcp::McpServer &)> serverCreated;
 private:

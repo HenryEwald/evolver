@@ -19,8 +19,8 @@ UNIT_SUITE(mcpAutomationHost)
 {
     using namespace Mcp; QTemporaryDir temp; ToolRegistry tools; ResourceRegistry resources; PromptRegistry prompts; AutomationHost host(tools,resources,prompts); QString why;
     u.check(!host.listening() && !host.start(false,"doc",{},&why,temp.path()) && discoverAgents(temp.path()).isEmpty(),"no listener or discovery until automation explicitly enabled");
-    int asked=0; QString client; host.clientChanged=[&](const QString &name) { client=name; };
-    u.check(host.start(true,"doc",[&](const QString &name) { ++asked; return name=="unit-client"; },&why,temp.path()),"explicitly enabled production local host starts");
+    int asked=0; QString client; qint64 relayPid=-1; host.clientChanged=[&](const QString &name) { client=name; };
+    u.check(host.start(true,"doc",[&](const QString &name) { ++asked; relayPid=host.relayPid(); return name=="unit-client"; },&why,temp.path()),"explicitly enabled production local host starts");
     auto records=discoverAgents(temp.path()); u.check(records.size()==1,"host publishes live private discovery"); if(records.isEmpty()) return; const auto record=records[0];
     {
         QLocalSocket socket; socket.connectToServer(record.pipe); u.check(socket.waitForConnected(1000),"real user-only local pipe connects");
@@ -31,6 +31,9 @@ UNIT_SUITE(mcpAutomationHost)
         QLocalSocket socket; socket.connectToServer(record.pipe); socket.waitForConnected(1000);
         socket.write(QJsonDocument(QJsonObject{{"evolver_attach",1},{"token",record.token},{"client","denied-client"}}).toJson(QJsonDocument::Compact)+'\n');
         u.check(receive(socket)["accepted"]==false && asked==1 && client.isEmpty(),"host-owned consent can refuse a valid token"); close(socket);
+#ifdef Q_OS_WIN
+        u.check(relayPid==QCoreApplication::applicationPid(),"consent sees the actual native relay PID,not a client-provided claim");
+#endif
     }
     QLocalSocket accepted; bool earlyAck=false;
     host.serverCreated=[&](McpServer &) { QCoreApplication::processEvents(); earlyAck=accepted.bytesAvailable()>0; };
