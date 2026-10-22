@@ -42,6 +42,7 @@ private:
 
 int verifyJiggle(Shell &,Engine &,const QString &,const QString &);
 int verifyAutomation(Shell &,Engine &,const QString &);
+int verifyAgentDock(Shell &,Engine &,const QString &);
 int verifyTopologyToggles(Shell &,Engine &,const QString &,const QString &);
 int verifyMergeRebody(Shell &,Engine &,const QString &,const QString &);
 int verifyDeleteDissolve(Shell &,Engine &,const QString &,const QString &);
@@ -93,7 +94,7 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     // This route exercises persistent controls in a private settings store.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -135,7 +136,7 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir;
-        QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir;
+        QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir;
         QString verifyLiveGeometryDir;
         QString verifyConstraintSurfacesDir;
         QStringList verifying;
@@ -219,6 +220,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-fluid-physics") verifyFluidPhysicsDir=value;
             else if(option=="--verify-fluid-gg") verifyFluidGgDir=value;
             else if(option=="--verify-console") verifyConsoleDir=value;
+            else if(option=="--verify-agent") verifyAgentDir=value;
             else if(option=="--verify-automation") verifyAutomationDir=value;
             else if(option=="--verify-fluid-walls") verifyFluidWallsDir=value;
             else if(option=="--verify-fluid-multiphase") verifyFluidMultiphaseDir=value;
@@ -454,6 +456,9 @@ int main(int argc, char **argv)
         });
         if(!verifyFluidPhysicsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidPhysicsDir] {
             app.exit(verifyFluidPhysics(shell,*engine,verifyFluidPhysicsDir));
+        });
+        if(!verifyAgentDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAgentDir] {
+            app.exit(verifyAgentDock(shell,*engine,verifyAgentDir));
         });
         if(!verifyAutomationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAutomationDir] {
             app.exit(verifyAutomation(shell,*engine,verifyAutomationDir));

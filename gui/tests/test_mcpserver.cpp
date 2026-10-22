@@ -62,4 +62,18 @@ UNIT_SUITE(mcpServer)
     server.receive(encodeNotification("notifications/cancelled",{{"requestId",18}}));
     const int cancelledQueued=out.lines.size(); deferred=nullptr; admit({});
     u.check(!deferred && out.lines.size()==cancelledQueued,"cancel during admission never invokes handler");
+    server.beforeTool=nullptr;
+    QVector<ToolReply> replies; QVector<QJsonObject> observed; QStringList outcomes;
+    ToolSpec tagged; tagged.name="tagged"; tagged.toolset="core";
+    tagged.inputSchema=objectSchema({{"tag",prop("string",{})}}, {"tag"});
+    tagged.handler=[&](const QJsonObject &,ToolContext,ToolReply done) { replies.append(done); };
+    tools.add(tagged);
+    QObject::connect(&server,&McpServer::callObserved,&server,[&](const QString &,const QJsonObject &args,const QString &outcome,qint64) { observed.append(args); outcomes.append(outcome); });
+    server.receive(encodeRequest(100,"tools/call",{{"name","tagged"},{"arguments",QJsonObject{{"tag","first"}}}}));
+    server.receive(encodeRequest(101,"tools/call",{{"name","tagged"},{"arguments",QJsonObject{{"tag","second"}}}}));
+    replies[1]({{},"ok",{},false});
+    server.receive(encodeNotification("notifications/cancelled",{{"requestId",100}}));
+    replies[0]({{},"ok",{},false});
+    u.check(observed.size()==2 && observed[0].value("tag")=="second" && observed[1].value("tag")=="first","out-of-order same-tool completions retain exact arguments");
+    u.check(outcomes==QStringList{"done","cancelled"},"cancelled calls have explicit log outcome");
 }

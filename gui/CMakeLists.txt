@@ -318,8 +318,10 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/relay.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interaction.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interactive.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
-target_sources(evolver-gui PRIVATE automationpreferences.cpp consentdialog.cpp automation.cpp verify_automation.cpp)
-target_sources(evolver-gui-unit PRIVATE automationpreferences.cpp tests/test_automationpreferences.cpp)
+target_sources(evolver-gui PRIVATE agentlog.cpp agentdock.cpp verify_agent.cpp
+    automationpreferences.cpp consentdialog.cpp automation.cpp verify_automation.cpp)
+target_sources(evolver-gui-unit PRIVATE agentlog.cpp tests/test_agentlog.cpp
+    automationpreferences.cpp tests/test_automationpreferences.cpp)
 target_sources(evolver-gui PRIVATE automationhost.cpp shellworkspace.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)

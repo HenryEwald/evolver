@@ -72,10 +72,11 @@ void McpServer::receive(const QByteArray &line)
                 if(!self || call->finished || call->cancelled || token.isUndefined()) return;
                 self->transport.send(encodeNotification("notifications/progress",{{"progressToken",token},{"progress",progress},{"total",total},{"message",message}}));
             };
-            ToolReply complete=[self,call,requestKey,id=m.id,name](const ToolResult &r) {
+            ToolReply complete=[self,call,requestKey,id=m.id,name,args](const ToolResult &r) {
                 if(!self || call->finished) return;
                 call->finished=true; self->calls.remove(requestKey);
                 if(!call->cancelled) self->transport.send(encodeResult(id,self->tools.callResultJson(r)));
+                emit self->callObserved(name,args,call->cancelled?"cancelled":r.isError?"error":"done",call->timer.elapsed());
                 emit self->callFinished(name,r.isError,call->timer.elapsed());
             };
             const auto handler=spec->handler; const auto input=spec->inputSchema;

@@ -1,0 +1,36 @@
+Task41 Agent dock/chip, BASE50ddc27606eef713776e2955ae54a38af4d980a5
+Pinned TDM10.3 native configure/build exit0;default and explicit native smoke
+PASS energy6 ->4.90465376266204. Qt6.8.3/GCC13.1 all-target build exit0.
+Focused agentLog8/mcpServer24/mcpJobs40 allPASS.
+Final full194suites7608checks0FAIL,CTest1/1PASS75.93s.
+Initial full109 failures reproduced exactly atBASE;SI-fixture prerequisite
+e6427955 resolves them without changing physics/defaults/expected values or
+tolerances. See ../mcp-task-41-prerequisite/checks.txt.
+Official mcpSDK1.27.1 harness10/10PASS;cube engine and freshCLI
+4.9046537626620408 exact17digits;centred gas moment ratio
+5.55364872814285e-17 < unchanged fixed1e-10.
+Native real-window NVIDIA RTX5070:Agent41/actions70/bridge49/shell25
+PASS,actual processes exit0. Named consent,three budgets,question selection,
+Pause/resume queued call,exact completed-call log,actual g100000 JobManager
+cancellation via shared Workspace and Revoke all exercised.
+Coverage205/205 operational,80/80 visualPASS against tracked newer tally.
+Package stage+Inno6.7.3 installer build exit0,190files75335397bytes.
+GUI sha2563d90ab8a3f11c716f06f1089c16ec4422a9ed51f4a667e55ac72262ffecce7ed
+Engine sha2560a6a8a4b4f80aac6901643eb539e2e9eaae08d7194a8d0313e301ed3337adc14
+CLI sha256c0dc865a85d468fed1b4c40c97f1c54a58ede5071672c01be77e2bf0aeedc84d
+Installer sha25660bf4316c16cfeb1fb23095925bf18e259d78cd3ae50775ccd0e414846ef04cd
+Portable staged package22/22PASS,actualexit0,Windows-onlyPATH,noEVOLVERPATH,
+saved/reloaded energy5.1124931277274044 within1e-12relative.
+Developer-machine portable pre-check;installer never run. Installation
+selftest/clean-machine checkNOT RUN:global contract forbids install/uninstall.
+Task45 DPI checkpoint/Task51 full attach-equivalence gates remain required.
+Deployment warnings(missingtranslations/dxcompiler/dxil,runtimefallback) retained.
+First compile failed stale generatedmoc and private-map access;fixed/rebuilt.
+Wrong --verify-shell launch exit2/no checks;correct --verify gate passes.
+First PS blank exit replaced with actual Python capturedexit0. Portable
+wrapper failed first on uppercase-environment key,before launch;then actual
+GUIpassed22/22/exit0 but wrapper printing Unicode failed. Raw process.json
+and checks.txt establish result,not wrapper exit. No failed attempt calledPASS.
+Raw logs/captures:build-mcp-gui/task-41-*;package build-package-mcp-task41/.
+SELF-REVIEW;independent review pending. No open Critical/Important findings.
+No engine/protocol/numerics/default JSON change;no installs,subagents or publish.

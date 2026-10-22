@@ -4,9 +4,14 @@
 #include "mcp/discovery.h"
 #include "mcp/sessions.h"
 #include "mcp/mcpserver.h"
+#include "mcp/jobs.h"
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QListWidget>
+#include <QToolButton>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -18,6 +23,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QRegularExpression>
 #include <QTextStream>
 #include <QTimer>
 #include <QtTest/QTest>
@@ -120,7 +126,41 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     const auto questionId=question.value("question_id").toString();
     check(server->answerQuestion(questionId,{{"action","accept"},{"content",QJsonObject{{"answer","keep"}}}}) &&
           tool("ui_ask",{{"question_id",questionId}}).value("structuredContent").toObject().value("content").toObject().value("answer")=="keep","trusted fallback answer can be retrieved");
-    shell.automation->revoke();
+    if(shell.property("verifyAgentDock").toBool()) {
+        auto chip=shell.findChild<QToolButton *>("agentChip"); auto dock=shell.findChild<QDockWidget *>("agentDock");
+        check(chip && dock,"production chip and dock exist");
+        if(!chip || !dock) return 1;
+        chip->click(); check(wait([&] { return dock->isVisible() && chip->text().contains("route-client"); }),"chip opens dock and displays consented client");
+        check(dock->findChild<QLabel *>("agentProject")->text().contains(project),"project line matches active project");
+        check(dock->findChildren<QLabel *>(QRegularExpression("agentBudget.*")).size()==3,"three budget usage tiles");
+        auto pendingQuestion=tool("ui_ask",{{"question","Agent dock question"},{"options",QJsonArray{"keep","discard"}}}).value("structuredContent").toObject();
+        const auto dockQuestion=pendingQuestion.value("question_id").toString();
+        check(wait([&] { return dock->findChild<QWidget *>(dockQuestion)!=nullptr; }),"pending question creates production input");
+        auto card=dock->findChild<QWidget *>(dockQuestion);
+        auto answer=card?card->findChild<QComboBox *>("agentAnswer_answer"):nullptr;
+        if(answer) answer->setCurrentText("discard");
+        auto accept=card?card->findChild<QPushButton *>("agentQuestionAccept"):nullptr; if(accept) accept->click();
+        const auto answered=tool("ui_ask",{{"question_id",pendingQuestion.value("question_id")}}).value("structuredContent").toObject();
+        check(answered.value("content").toObject().value("answer")=="discard","dock Accept sends validated selected answer");
+        auto pause=dock->findChild<QPushButton *>("agentPause"); pause->click();
+        const int pausedId=id++;
+        send(socket,{{"jsonrpc","2.0"},{"id",pausedId},{"method","tools/call"},{"params",QJsonObject{{"name","session_list"},{"arguments",QJsonObject{}}}}});
+        QTest::qWait(300); check(!socket.canReadLine() && chip->text().contains("paused"),"Pause holds incoming call without blocking GUI");
+        pause->click(); const auto resumed=receive(socket);
+        check(resumed.value("id")==pausedId && resumed.value("result").toObject().contains("structuredContent"),"Resume releases queued call");
+        check(wait([&] { return dock->findChild<QListWidget *>("agentCalls")->count()>0; }),"completed calls populate bounded log");
+        auto &jobs=shell.automation->jobs();
+        const auto job=jobs.start("agent-dock-stop","gui",[workspace](Mcp::JobHandle &h) {
+            h.setCancelHandler([workspace] { workspace->cancel(); });
+            workspace->submit("g 100000","Agent route",[&h](Mcp::CommandOutcome outcome) { h.finish({{"outcome",outcome.outcome}}); });
+        });
+        auto stop=dock->findChild<QPushButton *>("agentStop");
+        check(wait([&] { return engine.busy() && stop->isEnabled(); }),"production dock observes active real-engine job");
+        stop->click();
+        check(wait([&] { return Mcp::jobTerminal(jobs.status(job)->state) && !workspace->busy(); }) && jobs.status(job)->state=="cancelled" && !engine.hasExited(),"Stop job cancels real worker at command boundary and preserves engine");
+        dock->grab().save(directory+"/agent-dock.png");
+        dock->findChild<QPushButton *>("agentRevoke")->click();
+    } else shell.automation->revoke();
     check(Mcp::discoverAgents(discovery).isEmpty() && !shell.automation->listening() && !engine.hasExited(),"revoke removes listener/token and keeps user engine");
     QTimer::singleShot(20,&shell,[&] {
         auto *dialog=shell.findChild<QDialog *>("automationPreferences"); if(!dialog) return;

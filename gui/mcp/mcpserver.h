@@ -23,6 +23,7 @@ public:
 signals:
     void initialized(const QString &clientName,const QString &clientVersion);
     void callStarted(const QString &tool,const QJsonObject &args);
+    void callObserved(const QString &tool,const QJsonObject &args,const QString &outcome,qint64 milliseconds);
     void callFinished(const QString &tool,bool isError,qint64 milliseconds);
     void questionPending(const QString &id,const QString &message,const QJsonObject &schema);
     void questionAnswered(const QString &id,const QJsonObject &answer);

@@ -16,6 +16,7 @@
 #include <QJsonDocument>
 #include <QSettings>
 #include <QTimer>
+#include <QDirIterator>
 
 struct AutomationRuntime::State {
     Shell &shell; AutomationPreferences preferences;
@@ -27,6 +28,11 @@ struct AutomationRuntime::State {
     QPointer<Mcp::McpServer> server;
     QSet<QString> remembered,approved;
     QMap<QString,QString> tickets;
+    AgentLog log;
+    int queued=0;
+    QTimer meter;
+    std::unique_ptr<QDirIterator> disk;
+    qint64 diskBytes=0;
     State(Shell &s,const AutomationPreferences &p):shell(s),preferences(p),
         pool(s.engine?s.engine->executablePath():QString(),p.projectFolders.value(0),policy),
         sessions(pool,policy,p.projectFolders.value(0)),host(tools,resources,prompts) {
@@ -54,10 +60,12 @@ AutomationRuntime::~AutomationRuntime() { revoke(); }
 bool AutomationRuntime::listening() const { return state->host.listening(); }
 QString AutomationRuntime::client() const { return state->host.client(); }
 Mcp::SessionManager &AutomationRuntime::sessions() { return state->sessions; }
+Mcp::JobManager &AutomationRuntime::jobs() { return state->jobs; }
 Mcp::McpServer *AutomationRuntime::server() const { return state->server; }
 void AutomationRuntime::revoke()
 {
     auto &s=*state;
+    s.log.client.clear(); s.log.paused=false; s.log.activeCalls=0; s.log.questions={};
     s.workspace.reset(); s.server=nullptr; s.host.stop();
     s.jobs.cancelAll();
     for(const auto &entry:s.sessions.listJson()) s.sessions.close(entry.toObject().value("session").toString());
@@ -68,14 +76,33 @@ bool AutomationRuntime::start(QString *error)
     auto &s=*state;
     if(!s.preferences.validate(error)) return false;
     s.host.clientChanged=[this](const QString &name) {
+        state->log.client=name; state->log.paused=false;
         if(!name.isEmpty()) return;
+        state->log.activeCalls=0; state->log.questions={};
         auto &s=*state; s.workspace.reset(); s.server=nullptr;
         s.jobs.cancelAll(); s.approved.clear(); s.tickets.clear();
         for(const auto &entry:s.sessions.listJson()) s.sessions.close(entry.toObject().value("session").toString());
     };
     s.host.serverCreated=[this](Mcp::McpServer &server) {
-        auto &s=*state; s.server=&server;
+        auto &s=*state; s.server=&server; s.queued=0;
         s.workspace.reset(new ShellWorkspace(s.shell,s.sessions,server,s.host.client()));
+        const auto previous=server.beforeTool;
+        server.beforeTool=[this,previous](const QString &tool,const QJsonObject &args,Mcp::ToolContext ctx,std::function<void(QString)> next) {
+            auto &s=*state;
+            if(!s.log.paused || tool=="job_cancel" || tool=="engine_cancel") { previous(tool,args,ctx,next); return; }
+            if(s.queued>=32) { next("Paused call queue is full"); return; }
+            ++s.queued;
+            auto *timer=new QTimer(s.server); timer->setInterval(20);
+            connect(timer,&QTimer::timeout,this,[this,timer,previous,tool,args,ctx,next] {
+                if(state->log.paused && !ctx.cancelled()) return;
+                timer->stop(); timer->deleteLater(); --state->queued;
+                if(ctx.cancelled()) next("Cancelled"); else previous(tool,args,ctx,next);
+            }); timer->start();
+        };
+        connect(&server,&Mcp::McpServer::callStarted,this,[this] { ++state->log.activeCalls; });
+        connect(&server,&Mcp::McpServer::callObserved,this,[this](const QString &tool,const QJsonObject &args,const QString &outcome,qint64 ms) {
+            state->log.activeCalls=qMax(0,state->log.activeCalls-1); state->log.append(tool,args,outcome,ms);
+        });
         connect(&server,&Mcp::McpServer::questionAnswered,this,[this](const QString &id,const QJsonObject &answer) {
             auto &s=*state; const auto key=s.tickets.take(id);
             if(!key.isEmpty() && answer.value("action")=="accept" && answer.value("content").toObject().value("approve").toBool()) s.approved.insert(key);
@@ -120,6 +147,17 @@ bool AutomationRuntime::start(QString *error)
                 });
         };
     };
+    s.log.project=s.sessions.project; s.log.engineLimit=s.policy.budget.engines;
+    s.log.hourLimit=s.policy.budget.jobHours; s.log.diskLimit=s.policy.budget.diskGb;
+    s.meter.setInterval(200);
+    connect(&s.meter,&QTimer::timeout,this,[this] {
+        auto &s=*state; s.log.engines=s.pool.inUse(); s.log.hours=s.jobs.runtimeSeconds()/3600;
+        s.log.jobActive=!s.jobs.current().isEmpty();
+        s.log.questions=s.server?s.server->pendingQuestions():QJsonArray{};
+        if(!s.disk) { s.disk.reset(new QDirIterator(s.sessions.project,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories)); s.diskBytes=0; }
+        for(int i=0;i<64 && s.disk->hasNext();++i) { s.disk->next(); s.diskBytes+=s.disk->fileInfo().size(); }
+        if(!s.disk->hasNext()) { s.log.diskGb=s.diskBytes/(1024.0*1024*1024); s.disk.reset(); }
+    }); s.meter.start();
     return s.host.start(s.preferences.allowAttach,s.sessions.project,[this](const QString &name) {
         auto &s=*state; if(s.remembered.contains(name)) return true;
         std::optional<bool> external;
@@ -132,6 +170,11 @@ bool AutomationRuntime::start(QString *error)
         return choice!=AgentConsent::Deny;
     },error,s.shell.property("automationDiscoveryDirectory").toString());
 }
+const AgentLog &AutomationRuntime::log() const { return state->log; }
+void AutomationRuntime::setPaused(bool paused) { state->log.paused=paused; }
+bool AutomationRuntime::stopJob() { const auto id=state->jobs.current(); return !id.isEmpty() && state->jobs.cancel(id); }
+bool AutomationRuntime::answer(const QString &id,const QJsonObject &answer)
+{ return state->server && state->server->answerQuestion(id,answer); }
 void Shell::configureAutomation()
 {
     automation.reset();

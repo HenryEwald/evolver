@@ -37,6 +37,7 @@ public:
     void wait(const QString &id,int timeoutMs,std::function<void(JobRecord)> done);
     bool cancel(const QString &id);
     void cancelAll();
+    QString current() const;
     double runtimeSeconds() const;
     double hourBudget=6;
     double previousSeconds=0; // durable run time loaded when the project host starts

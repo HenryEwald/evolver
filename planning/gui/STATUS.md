@@ -1,5 +1,14 @@
 # Integrated GUI implementation status
 
+MCP Task41 (2026-10-22): Agent dock/chip exposes consented client/project,
+budget usage, pending questions and bounded completed-call log. Pause queues
+new calls; Stop cancels the latest unfinished job; Revoke removes access.
+Native hardware Agent41/actions70/bridge49/shell25 checks PASS;full194suites
+7608checks PASS. SI-fixture prerequisite preserves dimensionless new defaults.
+Evidence:planning/agent/validation/mcp-task-41/checks.txt. Task42 next;Task45
+DPI and Task51 attach/equivalence gates remain required. SELF-REVIEW,independent
+review pending.
+
 MCP Task40 (2026-10-22): Preferences > Automation enables the GUI host with
 named consent (native relay PID), session-scoped grants, project roots and
 budgets. Optional execution/overwrite approval and shared elicitation/trusted

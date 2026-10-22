@@ -63,6 +63,9 @@ UNIT_SUITE(mcpJobs)
     const auto activeJob=revoking.start("owned","s1",[&](JobHandle &h) { h.setCancelHandler([&] { ++revocations; }); });
     u.check(pump([&] { return revoking.status(activeJob)->state=="running"; }),"revoke fixture started");
     const auto queuedJob=revoking.start("queued","s1",[](JobHandle &) {});
+    u.check(revoking.current()==queuedJob,"current job is latest unfinished submission");
+    revoking.cancel(revoking.current());
+    u.check(revoking.current()==activeJob && revocations==0,"stopping latest job preserves older active work");
     revoking.cancelAll(); revoking.cancelAll();
     u.check(revocations==1 && revoking.status(queuedJob)->state=="cancelled","revoke cancels owned running and queued jobs once");
 }

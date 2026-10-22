@@ -1,0 +1,124 @@
+#include "agentdock.h"
+#include "agentlog.h"
+#include "automation.h"
+#include "shell.h"
+#include "docktitle.h"
+#include "theme.h"
+#include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QFormLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QTimer>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <cmath>
+
+void buildAgentDock(Shell &shell)
+{
+    auto dock=new QDockWidget("Agent",&shell); dock->setObjectName("agentDock");
+    auto body=new QWidget; auto layout=new QVBoxLayout(body);
+    layout->setContentsMargins(12,12,12,12); layout->setSpacing(8);
+    auto client=new QLabel; client->setObjectName("agentClient"); client->setWordWrap(true); layout->addWidget(client);
+    auto project=new QLabel; project->setObjectName("agentProject"); project->setWordWrap(true); layout->addWidget(project);
+    auto tiles=new QHBoxLayout; layout->addLayout(tiles);
+    QVector<QLabel *> budgets;
+    for(const auto &name:{"Engines","Job hours","Disk GB"}) {
+        auto tile=new QLabel; tile->setObjectName("agentBudget"+QString(name).remove(' '));
+        tile->setWordWrap(true); tile->setMargin(8); tiles->addWidget(tile,1); budgets.append(tile);
+    }
+    auto questions=new QWidget; auto form=new QVBoxLayout(questions); form->setContentsMargins(0,0,0,0);
+    layout->addWidget(questions);
+    auto calls=new QListWidget; calls->setObjectName("agentCalls"); calls->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    calls->setWordWrap(true); layout->addWidget(calls,1);
+    auto controls=new QHBoxLayout; controls->setContentsMargins(12,8,12,12);
+    auto pause=new QPushButton("Pause"); pause->setObjectName("agentPause"); pause->setCheckable(true);
+    auto stop=new QPushButton("Stop job"); stop->setObjectName("agentStop");
+    auto revoke=new QPushButton("Revoke"); revoke->setObjectName("agentRevoke");
+    for(auto button:{pause,stop,revoke}) controls->addWidget(button);
+    auto scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(body);
+    auto frame=new QWidget; auto frameLayout=new QVBoxLayout(frame); frameLayout->setContentsMargins(0,0,0,0);
+    frameLayout->addWidget(scroll,1); frameLayout->addLayout(controls); dock->setWidget(frame);
+    DockTitle::install(dock); shell.addDockWidget(Qt::RightDockWidgetArea,dock); dock->hide();
+    auto chip=shell.findChild<QToolButton *>("agentChip");
+    QObject::connect(chip,&QToolButton::clicked,dock,[dock] { dock->show(); dock->raise(); });
+    auto action=[&](const QString &id,const QString &title,std::function<void()> run) {
+        auto a=new QAction(title,&shell); a->setObjectName(id); shell.addAction(a);
+        QObject::connect(a,&QAction::triggered,&shell,run); return a;
+    };
+    action("agent.dock","Agent",[dock] { dock->show(); dock->raise(); });
+    auto pauseAction=action("agent.pause","Pause agent",[&shell] { if(shell.automation) shell.automation->setPaused(!shell.automation->log().paused); });
+    auto stopAction=action("agent.stop","Stop agent job",[&shell] { if(shell.automation) shell.automation->stopJob(); });
+    auto revokeAction=action("agent.revoke","Revoke agent",[&shell] { if(shell.automation) shell.automation->revoke(); });
+    QObject::connect(pause,&QPushButton::clicked,pauseAction,&QAction::trigger);
+    QObject::connect(stop,&QPushButton::clicked,stopAction,&QAction::trigger);
+    QObject::connect(revoke,&QPushButton::clicked,revokeAction,&QAction::trigger);
+    client->setTextFormat(Qt::PlainText); project->setTextFormat(Qt::PlainText);
+    auto rowsKey=std::make_shared<quint64>(~quint64(0));
+    auto questionKey=std::make_shared<QJsonArray>();
+    auto update=[&shell,dock,client,project,budgets,form,calls,pause,stop,revoke,chip,pauseAction,stopAction,revokeAction,questionKey,rowsKey] {
+        const AgentLog empty; const auto &log=shell.automation?shell.automation->log():empty;
+        const bool connected=!log.client.isEmpty();
+        client->setText("Client: "+(connected?log.client:QString("None"))); project->setText("Project: "+log.project);
+        chip->setText("Agent "+QString(QChar(0x00b7))+" "+(connected?log.client:QString("None"))+" "+QChar(0x00b7)+" "+log.status());
+        chip->setAccessibleName(chip->text()); chip->setToolTip(chip->text());
+        chip->setText(chip->fontMetrics().elidedText(chip->text(),Qt::ElideRight,280));
+        budgets[0]->setText(QString("Engines\n%1 / %2").arg(log.engines).arg(log.engineLimit));
+        budgets[1]->setText(QString("Job hours\n%1 / %2").arg(log.hours,0,'g',4).arg(log.hourLimit));
+        budgets[2]->setText(QString("Disk GiB\n%1 / %2").arg(log.diskGb,0,'g',4).arg(log.diskLimit));
+        const auto &t=Theme::tokens(Theme::current());
+        for(auto tile:budgets) tile->setStyleSheet(QString("background:%1;color:%2;border:1px solid %3;border-radius:6px").arg(t.raised.name(),t.text.name(),t.border.name()));
+        pause->setEnabled(connected); stop->setEnabled(connected && log.jobActive); revoke->setEnabled(shell.automation && shell.automation->listening());
+        pause->setChecked(log.paused); pause->setText(log.paused?"Resume":"Pause");
+        pauseAction->setEnabled(connected); stopAction->setEnabled(connected && log.jobActive); revokeAction->setEnabled(revoke->isEnabled());
+        if(*rowsKey!=log.rowsRevision) {
+        *rowsKey=log.rowsRevision; calls->clear();
+        for(const auto &row:log.rows) calls->addItem(row.time.toLocalTime().toString("HH:mm:ss")+"  "+row.tool+"  "+row.arguments+"\n"+row.outcome+"  "+QString::number(row.milliseconds)+" ms");
+        }
+        if(log.questions==*questionKey) return;
+        *questionKey=log.questions;
+        while(auto item=form->takeAt(0)) { if(item->widget()) item->widget()->deleteLater(); delete item; }
+        for(const auto &value:log.questions) {
+            const auto q=value.toObject(); const auto id=q.value("question_id").toString();
+            auto card=new QWidget; card->setObjectName(id); auto content=new QVBoxLayout(card);
+            auto title=new QLabel(q.value("question").toString()); title->setWordWrap(true); title->setTextFormat(Qt::PlainText); content->addWidget(title);
+            auto fields=new QFormLayout; content->addLayout(fields);
+            const auto properties=q.value("requested_schema").toObject().value("properties").toObject();
+            QMap<QString,QWidget *> editors;
+            for(auto it=properties.begin();it!=properties.end();++it) {
+                const auto spec=it.value().toObject(); QWidget *editor=nullptr;
+                if(spec.contains("enum")) { auto combo=new QComboBox; for(const auto &v:spec.value("enum").toArray()) combo->addItem(v.toString()); editor=combo; }
+                else if(spec.value("type")=="boolean") editor=new QCheckBox("Yes");
+                else editor=new QLineEdit;
+                editor->setObjectName("agentAnswer_"+it.key()); fields->addRow(spec.value("description").toString(it.key()),editor); editors.insert(it.key(),editor);
+            }
+            auto error=new QLabel; error->setWordWrap(true); content->addWidget(error);
+            auto buttons=new QHBoxLayout; content->addLayout(buttons);
+            for(const auto &choice:{"Accept","Decline","Cancel"}) {
+                auto button=new QPushButton(choice); button->setObjectName("agentQuestion"+QString(choice)); buttons->addWidget(button);
+                QObject::connect(button,&QPushButton::clicked,&shell,[&shell,id,choice=QString(choice),editors,properties,error] {
+                    QJsonObject answer{{"action",choice.toLower()}},values;
+                    if(choice=="Accept") for(auto it=editors.begin();it!=editors.end();++it) {
+                        if(auto check=qobject_cast<QCheckBox *>(it.value())) values[it.key()]=check->isChecked();
+                        else if(auto combo=qobject_cast<QComboBox *>(it.value())) values[it.key()]=combo->currentText();
+                        else if(auto line=qobject_cast<QLineEdit *>(it.value())) {
+                            const auto type=properties.value(it.key()).toObject().value("type").toString();
+                            if(type=="number" || type=="integer") { bool ok=false; const double v=line->text().toDouble(&ok); if(!ok || !std::isfinite(v)) { error->setText("Enter a finite number."); return; } values[it.key()]=v; }
+                            else values[it.key()]=line->text();
+                        }
+                    }
+                    answer["content"]=values;
+                    if(!shell.automation || !shell.automation->answer(id,answer)) error->setText("Answer is invalid or the question is no longer pending.");
+                });
+            }
+            form->addWidget(card);
+        }
+    };
+    auto timer=new QTimer(dock); timer->setInterval(200);
+    QObject::connect(timer,&QTimer::timeout,dock,update); timer->start(); update();
+}

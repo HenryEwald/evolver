@@ -1925,3 +1925,10 @@ the user's engine. Private workers retain the sandbox. The `automation.preferenc
 registry action is GUI-local and cannot be executed through MCP `action_run`.
 `--verify-automation DIR` drives these controls against the real native engine
 with isolated settings; it supplements the required Task51 attachment gate.
+
+Agent dock (Task41): the ribbon Agent chip opens client/project, budget usage,
+pending questions and bounded call history. Pause queues admission, Stop job
+cancels the latest unfinished job, and Revoke removes agent access.
+`--verify-agent DIR` extends the authenticated Automation gate with the dock,
+question input, queue pause/resume, call log and Revoke controls. It uses
+private route settings and a native off-desktop window with the real engine.

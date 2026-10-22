@@ -6,6 +6,15 @@
 #include <exception>
 namespace Mcp {
 void JobManager::cancelAll() { for(const auto &id:records.keys()) cancel(id); }
+QString JobManager::current() const
+{
+    QString id; int newest=0;
+    for(const auto &h:records) if(!jobTerminal(h->record.state)) {
+        const int number=h->record.id.mid(1).toInt();
+        if(number>newest) { newest=number; id=h->record.id; }
+    }
+    return id;
+}
 bool jobTerminal(const QString &s) { return s=="done" || s=="failed" || s=="cancelled" || s=="partial"; }
 QJsonObject jobSchema()
 {

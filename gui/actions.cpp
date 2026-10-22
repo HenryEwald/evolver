@@ -2692,6 +2692,11 @@ QList<ActionSpec> build()
                          "agent MCP automation consent","../gui/user-guide.html","automation","","", "",{},false);
     automation.coverageRow="automation.connect";
     list.append(automation);
+    for(const auto &entry:QVector<QPair<QString,QString>>{{"agent.dock","Agent"},{"agent.stop","Stop agent job"},{"agent.pause","Pause agent"},{"agent.revoke","Revoke agent"}}) {
+        auto spec=make(entry.first,entry.second,"Automation","Control the attached agent from the Agent dock.",
+                       "agent MCP pause stop revoke","../gui/user-guide.html","agent-dock","","","",{},false);
+        spec.coverageRow="automation.agent"; list.append(spec);
+    }
     return list;
 }
 

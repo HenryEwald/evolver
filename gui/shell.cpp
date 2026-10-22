@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "automation.h"
+#include "agentdock.h"
 #include "constraintview.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/seedsweeprunner.h"
@@ -168,6 +169,8 @@ Shell::Shell()
     chipLayout->addWidget(engineDot, 0, Qt::AlignVCenter);
     chipLayout->addStretch();
     cornerLayout->addWidget(engineChip);
+    auto agentChip=new QToolButton; agentChip->setObjectName("agentChip"); agentChip->setAutoRaise(true);
+    cornerLayout->addWidget(agentChip);
     auto ribbonSearch = new QToolButton;
     ribbonSearch->setObjectName("ribbonSearch");
     ribbonSearch->setAutoRaise(true);
@@ -871,6 +874,9 @@ void Shell::attachEngine(Engine *controller)
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
         for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
+        buildAgentDock(*this);
+        for(const auto &id:{"agent.dock","agent.stop","agent.pause","agent.revoke"})
+            registryActions.insert(id,findChild<QAction *>(id));
         auto preferences=menuBar()->addMenu("&Preferences");
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");
