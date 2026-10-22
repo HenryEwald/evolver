@@ -1820,3 +1820,21 @@ NOT RUN, and retain references, assumptions, discrepancies and run provenance.
 Use `evolver://guide/research` and read-only `evolver://project/{path}`
 with a percent-encoded relative path. The default catalog now has 41 tools
 (approximately 40 per MR-4); `--toolsets` selects a smaller catalog.
+
+MCP local attachment uses per-user named pipes and private discovery files in
+`%LOCALAPPDATA%/SurfaceEvolver/agents/<pid>.json` (D-220). A host starts only
+when explicitly enabled and requires a host-owned named-client consent callback;
+it never starts automatically. Each window admits one client at a time. The
+initial line is `{"evolver_attach":1,"token":"...","client":"..."}`;
+only an accepted `{"evolver_attach":1,"accepted":true}` response starts MCP.
+Tokens contain 32 system-random bytes and are never logged; dead PID entries
+are removed and owned publications disappear on shutdown. Windows files use
+protected user-only NTFS ACLs as well as the required Qt owner-RW call.
+
+`evolver-mcp --mode attach` selects the newest live advertisement; `--attach PID`
+selects an explicit window and forces attached mode. `--client NAME` supplies
+the consent label. `--mode auto` falls back to headless only during startup if
+no window accepts, and logs its choice to stderr. An accepted relay exits if
+the window disconnects; it never changes models by switching to headless in
+the middle of a session. GUI preference/dock integration is the next UI card;
+transport-unit checks are not the Task 51 real-window equivalence gate.

@@ -11,6 +11,9 @@ bool writeDiscovery(AgentDiscovery &,QString *error,const QString &directory={})
 QVector<AgentDiscovery> discoverAgents(const QString &directory={});
 class DiscoveryFile {
 public:
+    DiscoveryFile()=default;
+    DiscoveryFile(const DiscoveryFile &)=delete;
+    DiscoveryFile &operator=(const DiscoveryFile &)=delete;
     ~DiscoveryFile();
     bool publish(const QString &pipe,const QString &document,QString *error,const QString &directory={});
     void clear();

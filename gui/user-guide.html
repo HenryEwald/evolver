@@ -993,4 +993,11 @@ calls. Existing manifest and report changes require <code>overwrite: true</code>
 Reports evaluate current result files and label missing results NOT RUN.
 Trace approvals and review gates remain yours. See <code>evolver://guide/research</code>.</p>
 
+<p>The MCP stdio host supports <code>--mode headless</code>,
+<code>--mode attach</code> and <code>--mode auto</code>. Attachment requires
+an explicitly enabled GUI host and named-client consent. Use
+<code>--attach PID</code> to select a window and <code>--client NAME</code>
+for its consent label. Auto mode reports its startup choice to stderr;
+an attached session ends if that window disconnects.</p>
+
 </html>

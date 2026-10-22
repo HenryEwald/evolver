@@ -1,0 +1,27 @@
+#include "relay.h"
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QJsonDocument>
+namespace Mcp {
+bool Relay::attach(const AgentDiscovery &record,const QString &client,QString *error) {
+    error->clear(); socket.setReadBufferSize(LineReader::MaxLine+1); socket.connectToServer(record.pipe);
+    if(!socket.waitForConnected(1000)) { *error="Window pipe unavailable"; socket.abort(); return false; }
+    const auto hello=QJsonDocument(QJsonObject{{"evolver_attach",1},{"token",record.token},{"client",client}}).toJson(QJsonDocument::Compact)+'\n';
+    if(socket.write(hello)!=hello.size() || (socket.bytesToWrite()>0 && !socket.waitForBytesWritten(1000))) { *error="Attach handshake write failed"; socket.abort(); return false; }
+    QElapsedTimer timer; timer.start();
+    while(!socket.canReadLine() && timer.elapsed()<15000 && socket.bytesAvailable()<=65536) if(!socket.waitForReadyRead(qMax(1,int(15000-timer.elapsed())))) break;
+    if(!socket.canReadLine() || socket.bytesAvailable()>65536) { *error="Window did not accept within 15 seconds"; socket.abort(); return false; }
+    QJsonParseError parse; const auto response=QJsonDocument::fromJson(socket.readLine(),&parse).object();
+    if(parse.error!=QJsonParseError::NoError || response["evolver_attach"]!=1 || response["accepted"]!=true) { *error="Window refused attached control"; socket.abort(); return false; }
+    return true;
+}
+int Relay::run() {
+    connect(&socket,&QLocalSocket::disconnected,this,[] { QCoreApplication::exit(2); });
+    connect(&socket,&QLocalSocket::readyRead,this,[this] {
+        replies.append(socket.readAll());
+        for(;;) { QByteArray line; QString error; if(replies.next(&line,&error)) stdio.send(line+'\n'); else { if(!error.isEmpty()) { socket.abort(); QCoreApplication::exit(2); } break; } }
+    });
+    stdio.start([this](const QByteArray &line) { if(socket.bytesToWrite()>2*LineReader::MaxLine) { socket.abort(); QCoreApplication::exit(2); } else socket.write(line+'\n'); });
+    return QCoreApplication::exec();
+}
+}

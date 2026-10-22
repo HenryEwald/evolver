@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP/research Task38 (2026-10-22): deferred Task24 and Tasks33-38 are complete.
+Volume moments, research tools/reports, MATLAB I/O and figure tracing have
+their recorded engine/CLI, MATLAB and synthetic-image gates. Private discovery
+uses a verified user-only Windows ACL (D-220); the opt-in host and relay have
+native pipe/startup tests. Hosting is not yet wired into Shell preferences;
+Task39 is the ShellWorkspace adapter, followed by Task40 consent/dock controls.
+The Task51 real-window relay/equivalence gate remains required. SELF-REVIEW;
+independent review pending. Next user checkpoint is C after Task45.
+Evidence: [Task38](../agent/validation/mcp-task-38/checks.txt).
+
 MCP Task32 (2026-10-21): engine element-page topology acquisition and
 `topology_get` added to shared design toolset (catalog1.12), with exact applied
 study metadata, stale-source checks and asynchronous advisory classification.
