@@ -1899,3 +1899,15 @@ command, command dialog, modal dialog or element query is active. Cancellation
 requests target only a command owned by that attached workspace. Opt-in host
 and consent controls are wired by Task40; the real-window attachment and
 same-output acceptance gate remains Task51.
+
+
+MCP catalog1.16 adds `ui_ask {question, options?}` for non-sensitive workflow
+questions. Clients declaring form elicitation receive `elicitation/create`;
+URL-only clients receive a `needs_confirmation` ticket. GUI hosts can answer
+it locally; the Agent dock is added in Task41. Retrieve it with `ui_ask {question_id}`. A ticket
+is local to the accepted connection and can be consumed once. Client RPC
+responses cannot answer GUI-only tickets. Decline, cancellation, invalid
+answers and timeouts never authorize work. Existing overwrite handlers with
+an explicit `overwrite` flag may retry after affirmative elicitation;
+configured compute/disk limits remain enforced until the user changes them.
+See the [MCP2025-11-25 elicitation specification](https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation).

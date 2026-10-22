@@ -1,4 +1,5 @@
 #include "tools_core.h"
+#include "interaction.h"
 #include "sessions.h"
 #include "schema.h"
 #include <QDateTime>
@@ -107,6 +108,7 @@ static ToolResult exportPage(const QJsonObject &page,const QString &path,const Q
 }
 void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
 {
+    registerInteractionTools(tools);
     const auto session=prop("string","Session id"); ToolSpec s; s.toolset="core"; s.outputSchema={{"type","object"}};
     s.name="engine_command"; s.title="Run command"; s.description="Run console text in the named engine session."; s.destructive=true;
     const QJsonObject nullableString{{"type",QJsonArray{"string","null"}}};

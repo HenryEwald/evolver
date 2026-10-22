@@ -1,0 +1,27 @@
+Task40 IN PROGRESS;40a shared interaction substep complete,40bGUI wiring pending.
+Task40 BASEdf21eaaf99e48283884f64819b9fb3a0fb7a16e9;not reset for split commits.
+40a final isolated pinned Qt build PASS all3targets;native build PASS.
+40a focused mcpInteraction20/20 PASS: declared form/empty capability,
+URL-only fallback,validated answers,forged GUI ticket refusal,trusted local
+resolution,one-time retrieval,cancellation,client errors,overwrite approval
+and decline,concrete destination context and pre-handler GUI authorization.
+40a officialSDK1.27.1 conformance10/10 groups PASS;new real form accept/decline
+and fallback ticket group,all prior freshCLI/sandbox/topology/moment gates kept.
+40a full191suites7551checks PASS,exit0,CTest1of1,141.51s. Tested identical
+unit binary copied as evolver-agent-tests-40a.exe through task-local CTest
+wrapper;full output and actual exit captured. No suites or gates skipped.
+Earlier ordinary-name isolated unit run ended after144.49s without a FAIL
+assertion or final summary. Cause unestablished;not counted PASS or attributed
+to a product/external cause. Raw task-40a-all-unit.log retained.
+Private validation root C:/Users/Henry/Documents/Research/evolver-mcp-task39;
+raw logs build-mcp-gui/task-40a* and build-native/task-40a-build.log.
+Main user changes remain untouched. Shared README D222 hunk excluded;only
+our appended MCP section is staged. No engine/protocol/physics/generator change.
+Catalog1.16 adds ui_ask;form only,no credential requests. Pending questions
+bounded32;responses bounded8KiB;elicitation timeout60s returns cancel,never
+approval. Fallback tickets can only be answered by trusted GUI code;client
+RPC replies are ignored for them. Overwrite retries retain original handlers,
+input validation and path policy;budget limits remain until user configuration.
+GUI consent/preferences/runtime and Task51 attachment gate NOT RUN yet/required.
+40a SELF-REVIEW specPASS/qualityAPPROVED;independent review pending;no open
+Critical/Important findings in this substep. Task40 remains IN PROGRESS.

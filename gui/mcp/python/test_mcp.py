@@ -235,7 +235,26 @@ async def check(args, project):
                 await call('session_close', {'session': topology_session})
                 print('PASS 8 topology: zero-acceleration sphere tank, centred gas at liquid fill 0.45; one region, not severed', flush=True)
                 print(f'PASS 9 moments: centred gas sphere |M|/(V R)={max(ratios):.17g} < fixed 1e-10; results table agrees', flush=True)
-    print('RESULT PASS (9 groups; official mcp SDK 1.27.1)', flush=True)
+                fallback = (await call('ui_ask', {'question': 'Choose a schedule', 'options': ['short', 'long']})).structuredContent
+                require(fallback.get('needs_confirmation') and fallback.get('question_id'), 'Non-elicitation client needs a pending ticket')
+    decisions = iter(('accept', 'decline'))
+    async def elicit(_context, request):
+        require(request.mode == 'form' and 'answer' in request.requestedSchema['properties'], 'Expected form elicitation')
+        action = next(decisions)
+        return types.ElicitResult(action=action, content={'answer': 'short'} if action == 'accept' else None)
+    with (RAW / 'elicitation.stderr.txt').open('w', encoding='utf-8') as stderr:
+        async with stdio_client(params, errlog=stderr) as (read, write):
+            async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=20),
+                                     elicitation_callback=elicit) as session:
+                await session.initialize()
+                question = {'question': 'Choose a schedule', 'options': ['short', 'long']}
+                accepted = await session.call_tool('ui_ask', question)
+                declined = await session.call_tool('ui_ask', question)
+                require(not accepted.isError and accepted.structuredContent['action'] == 'accept' and accepted.structuredContent['content']['answer'] == 'short', 'Validated elicitation answer')
+                require(not declined.isError and declined.structuredContent['action'] == 'decline', 'Elicitation decline')
+    (RAW / 'interaction.json').write_text(json.dumps({'pending': fallback, 'accepted': accepted.structuredContent, 'declined': declined.structuredContent}, indent=2) + '\n', encoding='utf-8')
+    print('PASS 10 interaction: fallback ticket, official-SDK form acceptance and decline', flush=True)
+    print('RESULT PASS (10 groups; official mcp SDK 1.27.1)', flush=True)
 
 
 def main():

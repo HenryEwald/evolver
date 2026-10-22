@@ -21,7 +21,12 @@ void McpServer::receive(const QByteArray &line)
     if(m.kind==RpcMessage::Invalid) {
         transport.send(encodeError(QJsonValue::Null,m.invalidReason.startsWith("Parse error") || m.invalidReason=="Invalid UTF-8"?ErrorCode::Parse:ErrorCode::InvalidRequest,m.invalidReason)); return;
     }
-    if(m.kind==RpcMessage::Response || m.kind==RpcMessage::Error) return;
+    if(m.kind==RpcMessage::Response || m.kind==RpcMessage::Error) {
+        const auto id=m.id.toString(); const auto it=questions.constFind(id);
+        if(it==questions.cend() || it->fallback) return; // GUI tickets cannot be forged by a client response.
+        if(m.kind==RpcMessage::Error || !answerQuestion(id,m.result.toObject())) answerQuestion(id,{{"action","cancel"}});
+        return;
+    }
     if(m.kind==RpcMessage::Notification) {
         if(m.method=="notifications/cancelled") {
             const auto call=calls.value(key(m.params.value("requestId"))); if(call) call->cancelled=true;
@@ -37,6 +42,8 @@ void McpServer::receive(const QByteArray &line)
             const QString requested=p.value("protocolVersion").toString();
             version=(requested=="2025-11-25" || requested=="2025-06-18")?requested:"2025-11-25";
             const auto info=p.value("clientInfo").toObject(); client=info.value("name").toString();
+            const auto capability=p.value("capabilities").toObject().value("elicitation");
+            formElicitation=capability.isObject() && (capability.toObject().isEmpty() || capability.toObject().value("form").isObject());
             const QJsonObject fixed{{"listChanged",false}};
             result(QJsonObject{{"protocolVersion",version},{"capabilities",QJsonObject{{"tools",fixed},{"resources",fixed},{"prompts",fixed},{"logging",QJsonObject{}}}},
                 {"serverInfo",QJsonObject{{"name",ServerName},{"title","Surface Evolver"},{"version",serverVersion()},{"catalogVersion",catalogVersion()}}},
@@ -56,24 +63,58 @@ void McpServer::receive(const QByteArray &line)
             QPointer<McpServer> self(this);
             ToolContext ctx; ctx.requestId=m.id; ctx.progressToken=p.value("_meta").toObject().value("progressToken");
             ctx.cancelled=[self,call] { return !self || call->cancelled; };
+            const auto questionContext=ctx;
+            ctx.ask=[self,questionContext](const QString &text,const QJsonObject &schema,const QString &ticket,ToolContext::QuestionReply done) {
+                if(self) self->askQuestion(text,schema,ticket,questionContext,std::move(done));
+            };
             const auto token=ctx.progressToken;
             ctx.progress=[self,call,token](double progress,double total,const QString &message) {
                 if(!self || call->finished || call->cancelled || token.isUndefined()) return;
                 self->transport.send(encodeNotification("notifications/progress",{{"progressToken",token},{"progress",progress},{"total",total},{"message",message}}));
             };
-            ToolReply reply=[self,call,requestKey,id=m.id,name](const ToolResult &r) {
+            ToolReply complete=[self,call,requestKey,id=m.id,name](const ToolResult &r) {
                 if(!self || call->finished) return;
                 call->finished=true; self->calls.remove(requestKey);
                 if(!call->cancelled) self->transport.send(encodeResult(id,self->tools.callResultJson(r)));
                 emit self->callFinished(name,r.isError,call->timer.elapsed());
             };
+            const auto handler=spec->handler; const auto input=spec->inputSchema;
+            ToolReply reply=[self,ctx,complete,args,handler,input,name](const ToolResult &r) {
+                if(!self) return;
+                if(!r.structured.value("needs_confirmation").toBool() || r.structured.contains("question_id") || ctx.cancelled()) { complete(r); return; }
+                const auto schema=objectSchema({{"approve",prop("boolean","Approve this request")}}, {"approve"});
+                QString message=r.summary+"\nTool: "+name;
+                for(const auto &field:{"session","run","path","file","to_file","output","destination"})
+                    if(args.value(field).isString()) message+="\n"+QString(field)+": "+args.value(field).toString();
+                message+="\nBudget limits remain in force; only the user can change the configured budget.";
+                ctx.ask(message,schema,{},[self,ctx,complete,args,handler,input,r](QJsonObject answer) {
+                    if(!self || ctx.cancelled()) { complete(r); return; }
+                    const bool approved=answer.value("action")=="accept" && answer.value("content").toObject().value("approve").toBool();
+                    if(approved && r.structured.value("kind")=="overwrite" && input.value("properties").toObject().contains("overwrite")) {
+                        auto retry=args; retry["overwrite"]=true;
+                        QString why; if(!validateArgs(input,retry,&why)) { complete({{{"error",why}},"Invalid confirmed request",{},true}); return; }
+                        try { handler(retry,ctx,complete); }
+                        catch(...) { complete({{{"error","Confirmed request failed"}},"Tool failed",{},true}); }
+                        return;
+                    }
+                    auto result=r; result.structured["confirmation"]=answer;
+                    if(answer.value("needs_confirmation").toBool()) result.structured["question_id"]=answer.value("question_id");
+                    else result.summary=approved?"Approval recorded; adjust the budget or request and retry":"Request not approved";
+                    complete(result);
+                });
+            };
             emit callStarted(name,args);
-            auto invoke=[self,handler=spec->handler,args,ctx,reply](QString refusal) {
+            auto invoke=[self,handler,args,ctx,reply,name](QString refusal) {
                 if(!self) return;
                 if(!refusal.isEmpty() || ctx.cancelled()) { const auto why=refusal.isEmpty()?QString("Cancelled"):refusal; reply({{{"error",why}},why,{},true}); return; }
-                try { handler(args,ctx,reply); }
-                catch(const std::exception &e) { reply({{{"error",QString::fromUtf8(e.what())}},"Tool failed",{},true}); }
-                catch(...) { reply({{{"error","Unhandled tool exception"}},"Tool failed",{},true}); }
+                auto run=[self,handler,args,ctx,reply] {
+                    if(!self) return;
+                    if(ctx.cancelled()) { reply({{{"error","Cancelled"}},"Cancelled",{},true}); return; }
+                    try { handler(args,ctx,reply); }
+                    catch(const std::exception &e) { reply({{{"error",QString::fromUtf8(e.what())}},"Tool failed",{},true}); }
+                    catch(...) { reply({{{"error","Unhandled tool exception"}},"Tool failed",{},true}); }
+                };
+                if(self->authorizeTool) self->authorizeTool(name,args,ctx,reply,run); else run();
             };
             if(beforeTool) beforeTool(name,args,ctx,invoke); else invoke({});
         } else if(m.method=="resources/list") result(QJsonObject{{"resources",resources.listJson()}});

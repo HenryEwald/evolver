@@ -11,6 +11,8 @@ struct ToolContext {
     QJsonValue requestId,progressToken;
     std::function<void(double,double,const QString &)> progress=[](double,double,const QString &) {};
     std::function<bool()> cancelled=[] { return false; };
+    using QuestionReply=std::function<void(QJsonObject)>;
+    std::function<void(const QString &,const QJsonObject &,const QString &,QuestionReply)> ask;
 };
 using ToolReply=std::function<void(const ToolResult &)>;
 using ToolHandler=std::function<void(const QJsonObject &,ToolContext,ToolReply)>;

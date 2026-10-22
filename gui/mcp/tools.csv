@@ -42,3 +42,4 @@ discrepancy_update,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 ledger_query,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 figure_register,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 report_build,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+ui_ask,core,Agent dock,gui/mcp/interaction.cpp
