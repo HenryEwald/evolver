@@ -1807,3 +1807,16 @@ centroid from explicit engine reporting; missing/stale entries are null.
 SI units are m^3, m^4 and m; dimensionless designs use 1. Full precision
 returns decimal strings. CSV and its JSON sidecar retain every full-precision
 row; inline tables above 200 bodies use the linked files.
+
+MCP catalog 1.15 adds research project, target, assumption, discrepancy,
+ledger, figure-registration and Markdown/HTML report tools in `research`.
+Each call accepts an explicit `project` (default: startup `--project`);
+`project_open` does not change hidden selection. New writable roots require
+host/user approval; a headless host returns `needs_confirmation` and can be
+restarted with the desired `--project`. Existing manifest/report changes
+require `overwrite: true`. Figure registration does not approve overlays.
+Reports recompute gates from current result files, show absent results as
+NOT RUN, and retain references, assumptions, discrepancies and run provenance.
+Use `evolver://guide/research` and read-only `evolver://project/{path}`
+with a percent-encoded relative path. The default catalog now has 41 tools
+(approximately 40 per MR-4); `--toolsets` selects a smaller catalog.

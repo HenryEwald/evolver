@@ -31,3 +31,14 @@ oracle_solve,physics,Physics reference gates,gui/mcp/tools_physics.cpp
 topology_get,design,Results topology advisory,gui/mcp/tools_topology.cpp
 critical_fill_find,jobs,Study Critical fill,gui/mcp/tools_criticalfill.cpp
 moments_get,design,Results volume moments,gui/mcp/tools_study.cpp
+project_open,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+project_create,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+target_list,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+target_get,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+target_evaluate,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+assumption_add,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+discrepancy_add,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+discrepancy_update,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+ledger_query,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+figure_register,research,RESEARCH task tab,gui/mcp/tools_research.cpp
+report_build,research,RESEARCH task tab,gui/mcp/tools_research.cpp

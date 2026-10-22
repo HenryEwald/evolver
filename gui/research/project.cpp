@@ -114,14 +114,18 @@ std::optional<Project> loadProject(const QString &directory,QString *error) {
         target.gate.original=t["gate"].toObject(); target.gate.kind=target.gate.original["kind"].toString(); target.gate.fixedAt=target.gate.original["fixed_at"].toString(); if(target.gate.original["tolerance"].isDouble()) target.gate.tolerance=target.gate.original["tolerance"].toDouble(); p.targets.append(target);
     } return p;
 }
+QByteArray projectBytes(const Project &p) {
+    auto object=p.original; object["kind"]="evolver-research-project"; object["format_version"]=1; object["id"]=p.id; put(object,"title",p.title,QString()); put(object,"source",p.source,QJsonObject{}); put(object,"budget",p.budget,QJsonObject{}); put(object,"assumptions",p.assumptions,QJsonArray{}); put(object,"discrepancies",p.discrepancies,QJsonArray{});
+    QJsonArray targets; for(const auto &t:p.targets) targets.append(targetJson(t)); object["targets"]=targets;
+    if(!p.originalBytes.isEmpty() && object==p.original) return p.originalBytes;
+    auto raw=p.originalBytes; const QByteArray bom=QByteArray::fromHex("efbbbf"); const bool hasBom=raw.startsWith(bom); if(hasBom) raw.remove(0,3);
+    return (hasBom?bom:QByteArray())+ordered(raw.trimmed(),object)+"\n";
+}
 bool saveProject(const Project &p,QString *error) {
-    error->clear(); auto object=p.original; object["kind"]="evolver-research-project"; object["format_version"]=1; object["id"]=p.id; put(object,"title",p.title,QString()); put(object,"source",p.source,QJsonObject{}); put(object,"budget",p.budget,QJsonObject{}); put(object,"assumptions",p.assumptions,QJsonArray{}); put(object,"discrepancies",p.discrepancies,QJsonArray{});
-    QJsonArray targets; QSet<QString> ids; for(const auto &t:p.targets) { if(t.id.isEmpty() || ids.contains(t.id)) { *error="Invalid/duplicate target ID"; return false; } ids.insert(t.id); targets.append(targetJson(t)); } object["targets"]=targets;
+    error->clear(); QSet<QString> ids; for(const auto &t:p.targets) { if(t.id.isEmpty() || ids.contains(t.id)) { *error="Invalid/duplicate target ID"; return false; } ids.insert(t.id); }
     const auto path=QDir(p.directory).filePath("research.json"); QFile current(path);
     if((!current.exists() && !p.originalBytes.isEmpty()) || (current.exists() && (!current.open(QIODevice::ReadOnly) || current.size()>16*1024*1024 || current.readAll()!=p.originalBytes))) { *error="research.json changed on disk; reload before saving"; return false; }
-    current.close(); if(!p.originalBytes.isEmpty() && object==p.original) return true;
-    auto raw=p.originalBytes; const QByteArray bom=QByteArray::fromHex("efbbbf"); const bool hasBom=raw.startsWith(bom); if(hasBom) raw.remove(0,3);
-    const auto bytes=(hasBom?bom:QByteArray())+ordered(raw.trimmed(),object)+"\n"; QSaveFile file(path);
+    current.close(); const auto bytes=projectBytes(p); if(!p.originalBytes.isEmpty() && bytes==p.originalBytes) return true; QSaveFile file(path);
     if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) { *error="Cannot save research.json: "+file.errorString(); return false; } return true;
 }
 Evaluation evaluateTarget(const Target &target,const QJsonObject &resultFile) {

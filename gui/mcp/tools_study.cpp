@@ -20,11 +20,11 @@ namespace {
 ToolResult failure(const QString &why) { return {{{"error",why}},why,{},true}; }
 QJsonObject link(const QString &path,const QString &mime)
 { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name",QFileInfo(path).fileName()},{"mimeType",mime}}; }
-bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why)
+bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot={})
 {
     if(!s.policy.canWrite(path,why)) return false;
     if(QFileInfo::exists(path) && !overwrite) { *why="overwrite"; return false; }
-    qint64 used=0; QDirIterator files(s.project,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
+    qint64 used=0; QDirIterator files(budgetRoot.isEmpty()?s.project:budgetRoot,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
     while(files.hasNext()) { files.next(); used+=files.fileInfo().size(); }
     if(double(used)+bytes.size()-(QFileInfo::exists(path)?QFileInfo(path).size():0)>s.policy.budget.diskGb*1024*1024*1024) { *why="over_budget"; return false; }
     if(!QDir().mkpath(QFileInfo(path).absolutePath())) { *why="Cannot create output directory"; return false; }
@@ -162,8 +162,8 @@ ToolResult recordStudyRun(SessionManager &s,RunStore &runs,RunRecord record,cons
 { return recordRun(s,runs,record,key,transcript,state,output,elapsed); }
 void awaitStudyReady(SessionManager &s,Workspace *w,ToolContext ctx,std::function<void(QString)> done)
 { loaded(s,w,ctx,done); }
-bool writeStudyFile(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why)
-{ return store(s,path,bytes,overwrite,why); }
+bool writeStudyFile(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot)
+{ return store(s,path,bytes,overwrite,why,budgetRoot); }
 void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {
     auto applied=std::make_shared<AppliedMap>(),generated=std::make_shared<AppliedMap>(); const auto session=prop("string","Session id");

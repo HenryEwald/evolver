@@ -15,6 +15,7 @@ struct Project {
 };
 std::optional<Project> loadProject(const QString &directory,QString *error);
 bool saveProject(const Project &,QString *error);
+QByteArray projectBytes(const Project &);
 struct Evaluation { QString status,detail; };
 Evaluation evaluateTarget(const Target &,const QJsonObject &resultFile);
 }
