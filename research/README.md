@@ -1,7 +1,7 @@
 # Research projects
 
 Each folder under `research/` is one research project. Shared MATLAB code
-lives in `lib/matlab/`; development tools live in `tools/`.
+lives in `research/lib/matlab/` from the checkout root; development tools live in `tools/`.
 
 ```text
 <project>/

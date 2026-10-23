@@ -1,0 +1,11 @@
+Task52 SELF-REVIEW;independentpending.
+QtalltargetbuildPASS. SDKactualrepositoryconfigstartPASS.
+resources/list hasoneeachresearch/fluid-statics;resources/readtext/markdownexact
+committedUTF8MarkdownPASS. AllnewMarkdownlinks/alluserguidefragmentanchors/concrete
+sourcepointersresolvePASS;HTMLclosingtagafterchapters;gitdiffcheckPASS.
+NativehardwareWindowsrealengineAgent40/40,Research27/27PASS.
+Fullctest PASS198suites7663checks67.61s.
+Skillcreatorquick_validate attempted,NOTRUNtocompletion:Pythonvenvand3.14both
+ModuleNotFoundError: No module named yaml. No dependencyinstalled. Manualfrontmatter
+andreferenceinspectionPASS;notabundledvalidatorpass.
+Rawchecks build-mcp-gui/task-52-*; .sdd/mcp-research/check52.py developmentonly.

@@ -28,6 +28,7 @@ and its numerical results.</p>
 <a href="#fluid-templates">Fluid templates</a> &middot;
 <a href="#fluid-zero-vanes">Zero-thickness vanes</a> &middot;
 <a href="#fluid-reference">Fluid reference and limits</a> &middot;
+<a href="#automation-ai">Automation and AI agents</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
 <a href="#limits">Limits</a></nav>
 
@@ -1039,6 +1040,24 @@ an explicitly enabled GUI host and named-client consent. Use
 for its consent label. Auto mode reports its startup choice to stderr;
 an attached session ends if that window disconnects.</p>
 
+<a name="automation-ai"></a><h2 id="automation-ai">Automation and AI agents</h2>
+<p>Open <b>RESEARCH &gt; Connect an agent</b> to copy a configuration with the
+current server, engine and project paths. Add it to your MCP client and connect
+there. Test connection checks the local server version; it does not start a
+scientific run. The server can use private engines or, with your consent, attach
+to an enabled desktop window. Auto mode chooses between them at startup.</p>
+<p>Enable attachment in <a href="#automation">Preferences &gt; Automation</a>,
+choose project folders and limits, then review the named-client consent dialog.
+Use the <a href="#agent-dock">Agent dock</a> to answer questions, pause new calls,
+stop a job or revoke access. Attached model commands appear in History and Design
+edits use the normal Undo stack.</p>
+<p>The <a href="#research-workspace">RESEARCH scoreboard</a> compares recorded
+evidence with published targets. It does not certify a result merely because a
+solve finished. Read <code>evolver://guide/research</code> and
+<code>evolver://guide/fluid-statics</code> in your client for run provenance,
+fixed tolerances, coefficient variants and the MATLAB handoff. Review gates and
+<a href="#research-figures">trace overlays</a> require your approval.</p>
+
 <a name="acceleration"></a><h2 id="acceleration">Acceleration field</h2>
 <p>FLUID &gt; Acceleration controls Off, Uniform, Orbital gravity gradient and
 Uniform + gradient. Uniform settings retain magnitude or Bond and settling
@@ -1079,7 +1098,7 @@ Clients supporting form elicitation receive MCP questions. Other clients get
 (Task 41). Budget approval never silently raises a configured limit.
 Disable attachment in Preferences to revoke access and remove discovery;
 the user's engine remains open.</p>
-</html>
+
 
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
 <p>In Study, choose Sweep mode: Fill sweep, Critical fill or Parameter grid.
@@ -1127,3 +1146,4 @@ project paths. Copy the Claude Desktop configuration into your client, then
 connect there. Test connection starts the selected server with --version and
 shows its server/catalog versions. Auto mode asks for consent before attaching
 to an enabled GUI and otherwise runs private engines.</p></section>
+</html>

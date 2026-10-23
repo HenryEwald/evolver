@@ -394,6 +394,14 @@ target_sources(evolver-gui PRIVATE researchpanel.cpp verify_researchui.cpp)
 target_sources(evolver-gui PRIVATE figurespanel.cpp connectdialog.cpp)
 target_sources(evolver-gui PRIVATE verify_agentattach.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_generatedauthorids.cpp)
+foreach(agent_guide_target IN ITEMS evolver-gui evolver-gui-unit evolver-mcp)
+  if(TARGET ${agent_guide_target})
+    qt_add_resources(${agent_guide_target} agent-guides-${agent_guide_target}
+      PREFIX "/agent-guides" BASE "${PROJECT_SOURCE_DIR}/doc/agent"
+      FILES "${PROJECT_SOURCE_DIR}/doc/agent/research.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/fluid-statics.md")
+  endif()
+endforeach()
 if(TARGET evolver-mcp)
   set_source_files_properties(connectdialog.cpp PROPERTIES
     COMPILE_DEFINITIONS "EVOLVER_MCP_BUILD_PATH=\"$<TARGET_FILE:evolver-mcp>\"")
