@@ -54,7 +54,13 @@ UNIT_SUITE(mcpDesignTools)
     r=call("design_edit",{{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","drop_volume"},{"value","3/2"}}}},{"what","Change drop volume"}});
     u.check(!r.isError,"edit template parameter");
     r=call("design_get",{}); const auto outline=r.structured;
-    u.check(!r.isError && outline.contains("parameters") && outline.contains("diagnostics") && !outline.contains("sketches"),"outline without geometry");
+    u.check(!r.isError && outline.contains("parameters") && outline.contains("diagnostics") && outline["sketches"].isArray(),"outline includes additive compact sketch summaries");
+    r=call("design_edit",{{"ops",QJsonArray{QJsonObject{{"op","add_sketch"},{"name","Summary witness"},{"plane","xz"},
+        {"loops",QJsonArray{QJsonArray{QJsonArray{0,0},QJsonArray{1,0},QJsonArray{1,1},QJsonArray{0,1}}}}}}},{"what","Add sketch summary witness"}});
+    u.check(!r.isError,"create unused sketch through shared edit tool");
+    r=call("design_get",{});const auto sketches=r.structured["sketches"].toArray();bool compact=false;
+    for(const auto &v:sketches){const auto s=v.toObject();if(s["name"]=="Summary witness")compact=s["points"].toInt()==4&&s["entities"].toInt()==4&&!s.contains("loops")&&!s["points"].isArray();}
+    u.check(compact,"sketch summary gives counts and identity without coordinate arrays");
     bool expression=false; for(const auto &v:outline["parameters"].toArray()) if(v.toObject()["expression"]=="3/2") expression=true;
     u.check(expression,"get retains unevaluated expressions");
     const auto before=w.document->serialize(); const int edits=w.edits;

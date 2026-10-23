@@ -99,6 +99,42 @@ UNIT_SUITE(mcpDesignOps)
     u.check(d.userText == "// retained user text\n","successful edits retain user-owned text");
 }
 
+UNIT_SUITE(mcpSketchOps)
+{
+    using namespace Fluid;
+    using namespace Mcp;
+    auto d=FluidDesign::empty();
+    const QJsonArray rectangle{QJsonArray{0,0},QJsonArray{1,0},QJsonArray{1,2},QJsonArray{0,2}};
+    auto r=applyDesignOps(d,{QJsonObject{{"op","add_sketch"},{"name","Vane"},{"plane","xz"},{"loops",QJsonArray{rectangle}}},
+        QJsonObject{{"op","add_feature"},{"name","Blade"},{"kind","Plate"},{"role","Obstacle"},{"sketch","Vane"},
+            {"dims",QJsonObject{{"thickness","zero"},{"copies","4"}}}}});
+    u.check(r.ok && d.sketches.size()==1 && d.features.size()==1,"polygon sketch and feature created atomically: "+r.error);
+    if(!r.ok)return;
+    const auto id=d.sketches.first().id;
+    u.check(d.features.first().sketch==id && d.sketches.first().plane==SketchPlane::XZ,"sketch attached by resolved identity");
+    r=applyDesignOps(d,{QJsonObject{{"op","update_sketch"},{"name","Vane"},{"plane","yz"},{"offset","1"},{"loops",QJsonArray{rectangle}}}});
+    u.check(r.ok && d.sketches.first().id==id && d.features.first().sketch==id && d.sketches.first().offset=="1","update preserves references");
+    const auto before=d.serialize();
+    for(const auto &bad:QVector<QJsonObject>{
+        {{"op","add_sketch"},{"name","Vane"},{"plane","xy"},{"loops",QJsonArray{rectangle}}},
+        {{"op","add_sketch"},{"name","Broken"},{"plane","bad"},{"loops",QJsonArray{rectangle}}},
+        {{"op","add_sketch"},{"name","Broken"},{"plane","xy"},{"loops",QJsonArray{QJsonArray{QJsonArray{0,0},QJsonArray{1,1},QJsonArray{2,2}}}}},
+        {{"op","add_sketch"},{"name","Repeated"},{"plane","xy"},{"loops",QJsonArray{QJsonArray{QJsonArray{0,0},QJsonArray{1,0},QJsonArray{1,1},QJsonArray{0,0}}}}},
+        {{"op","update_feature"},{"name","Blade"},{"sketch","Missing"}}}) {
+        r=applyDesignOps(d,{QJsonObject{{"op","set_parameter"},{"name","must_rollback"},{"value","2"}},bad});
+        u.check(!r.ok && d.serialize()==before,"invalid sketch operation rolls back entire batch");
+    }
+    const QJsonArray hole{QJsonArray{0.2,0.2},QJsonArray{0.8,0.2},QJsonArray{0.8,0.8},QJsonArray{0.2,0.8}};
+    r=applyDesignOps(d,{QJsonObject{{"op","add_sketch"},{"name","Annulus"},{"plane","xy"},{"loops",QJsonArray{rectangle,hole}}}});
+    u.check(r.ok && d.sketches.last().points.size()==8,"closed hole loop supported: "+r.error);
+    const auto ambient=d.fluids.first().id;
+    r=applyDesignOps(d,{QJsonObject{{"op","update_fluid"},{"name",d.fluids.first().name},{"rename","LOX"},{"density","1141"},{"tension","0"}}});
+    u.check(r.ok&&d.fluids.first().id==ambient&&d.fluids.first().ambient&&d.fluids.first().name=="LOX","ambient fluid edits preserve material identity and role");
+    const auto saved=d.serialize();
+    r=applyDesignOps(d,{QJsonObject{{"op","update_fluid"},{"name","LOX"},{"rename",d.fluids.last().name}}});
+    u.check(!r.ok&&d.serialize()==saved,"duplicate fluid rename refused atomically");
+}
+
 UNIT_SUITE(mcpDesignOps2)
 {
     using namespace Fluid; using namespace Mcp;

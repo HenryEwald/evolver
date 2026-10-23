@@ -37,7 +37,7 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
         if(s.name=="design_get") {
             QJsonObject fields{{"id",prop("string",{})},{"name",prop("string",{})},{"diagnostics",diag}};
             for(const auto &key:{"units","gravity","acceleration","study","mesh"}) fields[key]=prop("object",{});
-            for(const auto &key:{"parameters","fluids","tensions","features","angles"}) fields[key]=prop("array",{});
+            for(const auto &key:{"parameters","fluids","tensions","features","angles","sketches"}) fields[key]=prop("array",{});
             s.outputSchema=objectSchema(fields,{"id","name","diagnostics"});
         } else if(s.name=="design_save") s.outputSchema=objectSchema({{"path",prop("string",{})},{"id",prop("string",{})},{"diagnostics",diag}}, {"path","id","diagnostics"});
         else if(s.name=="design_edit") s.outputSchema=objectSchema({{"id",prop("string",{})},{"changed",prop("array",{})},{"diagnostics",diag}}, {"id","changed","diagnostics"});
@@ -100,10 +100,17 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
                 QJsonArray features;
                 for(const auto &value:json.value("features").toArray()) {
                     QJsonObject feature;
-                    for(const auto &key:{"id","name","kind","role","fluid","dims","suppressed"}) feature[key]=value.toObject().value(key);
+                    for(const auto &key:{"id","name","kind","role","fluid","dims","suppressed","sketch"}) feature[key]=value.toObject().value(key);
                     features.append(feature);
                 }
                 outline["features"]=features;
+                QJsonArray sketches;
+                for(const auto &sketch:d->sketches) {
+                    const auto object=sketch.toJson();
+                    sketches.append(QJsonObject{{"id",sketch.id},{"name",sketch.name},{"plane",object["plane"]},
+                        {"points",int(sketch.points.size())},{"entities",int(sketch.entities.size())}});
+                }
+                outline["sketches"]=sketches;
                 outline["diagnostics"]=diagnostics(g); reply({outline,"Design outline",{},false}); return;
             }
             const QString path=sessions.policy.resolve(a.value("path").toString(),sessions.project);

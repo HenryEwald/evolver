@@ -4,6 +4,7 @@
 #include "../fluid/evaluator.h"
 #include "../fluid/historymodel.h"
 #include "../fluid/constraintrole.h"
+#include "../fluid/convexpieces.h"
 #include <cmath>
 #include <limits>
 
@@ -42,12 +43,14 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         {"set_units", {"length","tension","density","pressure","force","system","length_scale"}},
         {"set_parameter", {"name","value","runtime"}},
         {"add_fluid", {"name","density","ambient","tension","source"}},
+        {"update_fluid", {"name","rename","density","tension","source"}},
         {"set_tension", {"a","b","sigma"}}, {"set_contact_angle", {"fluid","wall","degrees"}},
         {"set_gravity", {"enabled","magnitude","direction","bond"}},
         {"set_acceleration", {"model","body","mu","body_radius","altitude","omega","axis","normal","cm","coefficient","tidal"}},
         {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance"}},
-        {"add_feature", {"kind","name","role","fluid","dims","origin","rotation"}},
-        {"update_feature", {"kind","name","role","fluid","dims","origin","rotation"}},
+        {"add_sketch", {"name","plane","offset","loops"}}, {"update_sketch", {"name","plane","offset","loops"}},
+        {"add_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
+        {"update_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
         {"delete_feature", {"name"}}, {"suppress_feature", {"name","suppressed"}},
         {"set_role", {"name","role","fluid"}}, {"set_fill", {"tank","fluid","fill"}}, {"move_seed", {"name","origin"}}
     };
@@ -70,6 +73,65 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         }
         return index;
     };
+    if(op=="update_fluid") {
+        QString name; if(!text("name",name,true))return false;
+        int index=-1;
+        for(int i=0;i<d.fluids.size();++i)if(d.fluids[i].name==name) {
+            if(index>=0)return fail("Ambiguous fluid name: "+name);
+            index=i;
+        }
+        if(index<0)return fail("Unknown fluid name: "+name);
+        auto &f=d.fluids[index];QString rename;
+        if(!text("rename",rename)||!text("density",f.density)||!text("tension",f.tension)||!text("source",f.source,false,true))return false;
+        if(!rename.isEmpty()) {
+            for(int i=0;i<d.fluids.size();++i)if(i!=index&&d.fluids[i].name==rename)return fail("Duplicate fluid name: "+rename);
+            f.name=rename;
+        }
+        return true;
+    }
+    if(op=="add_sketch" || op=="update_sketch") {
+        QString name,plane; if(!text("name",name,true) || !text("plane",plane,true))return false;
+        const QStringList planes{"xy","xz","yz"};
+        if(!planes.contains(plane))return fail("Sketch plane must be xy, xz or yz");
+        int index=-1;
+        for(int i=0;i<d.sketches.size();++i)if(d.sketches[i].name==name) {
+            if(index>=0)return fail("Ambiguous sketch name: "+name);
+            index=i;
+        }
+        if(op=="add_sketch"?index>=0:index<0)return fail("Duplicate or unknown sketch name: "+name);
+        if(!o["loops"].isArray() || o["loops"].toArray().isEmpty())return fail("Sketch requires closed polygon loops");
+        QVector<QVector<QPointF>> loops;int points=0;
+        for(const auto &value:o["loops"].toArray()) {
+            if(!value.isArray() || value.toArray().size()<3)return fail("Each sketch loop needs three points");
+            QVector<QPointF> loop;
+            for(const auto &item:value.toArray()) {
+                const auto pair=item.toArray();
+                if(!item.isArray() || pair.size()!=2 || !pair[0].isDouble() || !pair[1].isDouble()
+                    || !std::isfinite(pair[0].toDouble()) || !std::isfinite(pair[1].toDouble()))
+                    return fail("Sketch points must be finite [x,y] numbers");
+                loop.append({pair[0].toDouble(),pair[1].toDouble()});
+                if(++points>128)return fail("Sketch operation exceeds 128 points");
+            }
+            for(int i=0;i<loop.size();++i)if(loop[i]==loop[(i+1)%loop.size()])return fail("Sketch loops must not repeat adjacent or closing points");
+            loops.append(loop);
+        }
+        QString why;const auto outline=loops.takeFirst();
+        if(convexPieces(outline,loops,&why).isEmpty())return fail("Invalid sketch loops: "+why);
+        loops.prepend(outline);
+        Sketch sketch;sketch.id=index>=0?d.sketches[index].id:Authoring::newAuthorId();sketch.name=name;
+        sketch.plane=static_cast<SketchPlane>(planes.indexOf(plane));
+        if(!text("offset",sketch.offset))return false;
+        for(const auto &loop:loops) {
+            const int start=sketch.points.size();
+            for(int j=0;j<loop.size();++j) {
+                const int id=sketch.points.size();sketch.points.append({id,loop[j].x(),loop[j].y()});
+                SketchEntity edge{};edge.id=sketch.entities.size();edge.kind=EntityKind::Line;
+                edge.a=id;edge.b=start+(j+1)%loop.size();sketch.entities.append(edge);
+            }
+        }
+        if(index<0)d.sketches.append(sketch);else d.sketches[index]=sketch;
+        return true;
+    }
     if (op == "set_fill") {
         QString tankName, fluidName, fraction;
         if (!text("tank",tankName,true) || !text("fluid",fluidName,true)) return false;
@@ -135,6 +197,14 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
             f.role = static_cast<Role>(roles.indexOf(role));
         }
         if (o.contains("fluid") && !fluidId("fluid",f.fluid)) return false;
+        if(!text("distance",f.distance)||!boolean("symmetric",f.symmetric)||!text("gas_model",f.gasModel))return false;
+        if(!QStringList{"fixed_volume","ideal_gas"}.contains(f.gasModel))return fail("Unknown gas model");
+        if(o.contains("sketch")) {
+            QString sketch; if(!text("sketch",sketch,true))return false;
+            int matches=0;
+            for(const auto &s:d.sketches)if(s.name==sketch){f.sketch=s.id;++matches;}
+            if(matches!=1)return fail("Unknown or ambiguous sketch name: "+sketch);
+        }
         if (f.role == Role::Liquid || f.role == Role::Gas) {
             if (!d.fluid(f.fluid)) return fail("Liquid and Gas features require a known fluid");
         } else f.fluid.clear();
