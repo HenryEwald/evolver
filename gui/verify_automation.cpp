@@ -33,6 +33,7 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     QDir().mkpath(directory); QFile checks(directory+"/checks.txt");
     if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
     QTextStream log(&checks); bool passed=true;
+    log<<"window DPR "<<shell.devicePixelRatioF()<<" viewport DPR "<<shell.viewport->devicePixelRatioF()<<'\n';
     auto check=[&](bool ok,const QString &what) { log<<(ok?"PASS ":"FAIL ")<<what<<'\n'; log.flush(); passed&=ok; };
     auto wait=[&](auto predicate) { QElapsedTimer clock; clock.start(); while(!predicate() && clock.elapsed()<15000) QTest::qWait(20); return predicate(); };
     auto receive=[&](QLocalSocket &socket) { wait([&] { return socket.canReadLine() || socket.state()==QLocalSocket::UnconnectedState; }); return QJsonDocument::fromJson(socket.readLine()).object(); };

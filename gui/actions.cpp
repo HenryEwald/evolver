@@ -2706,7 +2706,7 @@ QList<ActionSpec> build()
     struct ResearchAction { const char *id,*title,*group; };
     for(const auto &entry:QVector<ResearchAction>{{"research.new","New","PROJECT"},{"research.open","Open","PROJECT"},{"research.manifest","Manifest","PROJECT"},{"research.workspace","Scoreboard","REPLICATION"},{"research.figures","Figures","REPLICATION"},{"research.discrepancies","Discrepancies","REPLICATION"},{"help.connect_agent","Connect an agent…","AGENT"},{"research.report","Build report","REPORT"}}) {
         auto spec=make(entry.id,entry.title,"Research","Open research project records and review evidence.","research project scoreboard figures agent","../gui/user-guide.html","research-workspace","","","",{},false);
-        spec.coverageRow="research.workspace";spec.ribbonTab="RESEARCH";spec.ribbonGroup=entry.group;spec.ribbonOrder=list.size();spec.icon="ev-results";list.append(spec);
+        spec.coverageRow=QString(entry.id)=="research.figures"?"research.figures":QString(entry.id)=="help.connect_agent"?"help.connect_agent":"research.workspace";spec.ribbonTab="RESEARCH";spec.ribbonGroup=entry.group;spec.ribbonOrder=list.size();spec.icon="ev-results";list.append(spec);
     }
     for(auto &spec:list)if(spec.id=="agent.dock"){spec.ribbonTab="RESEARCH";spec.ribbonGroup="AGENT";spec.icon="ev-settings";}
     return list;

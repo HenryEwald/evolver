@@ -6,12 +6,16 @@
 #include "responsive.h"
 #include "mcp/tools_research.h"
 #include "mcp/sessions.h"
+#include "figurespanel.h"
+#include "connectdialog.h"
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
@@ -109,6 +113,11 @@ void ResearchPanel::saveDiscrepancy()
 }
 void ResearchPanel::action(const QString &id)
 {
+    if(id=="help.connect_agent"){showConnectDialog(shell);return;}
+    if(id=="research.figures") {
+        if(!project||selectedTarget().isEmpty()){message->setText("Select a research target first.");return;}
+        auto dialog=new QDialog(&shell);dialog->setObjectName("researchFiguresDialog");dialog->setAttribute(Qt::WA_DeleteOnClose);dialog->setWindowTitle("Figures — "+selectedTarget());auto layout=new QVBoxLayout(dialog);layout->addWidget(new FiguresPanel(shell,root,selectedTarget()));auto close=new QDialogButtonBox(QDialogButtonBox::Close);layout->addWidget(close);connect(close,&QDialogButtonBox::rejected,dialog,&QDialog::reject);dialog->resize(1100,760);dialog->open();return;
+    }
     if(id=="research.open"||id=="research.new") {
         const auto chosen=QFileDialog::getExistingDirectory(this,id=="research.new"?"New research project in empty folder":"Open research project",root);if(chosen.isEmpty())return;
         if(id=="research.new") {

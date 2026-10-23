@@ -1,0 +1,22 @@
+Task45 feature gates PASS; checkpointC pending Task43 required isolation gate.
+BASE af5c5f181c2d04201961983379b972c4c8240a05; branch mcp-research.
+SELF-REVIEW feature specPASS/qualityAPPROVED after2fixrounds;independent pending.
+Pinned native build and smoke exit0,energy6->4.90465376266204.
+Qt6.8.3/GCC13.1 final all-target build exit0; focused ribbon88/88.
+Full195suites7650checks0failed;CTest1/1 exit0,81.53s.
+Native NVIDIA RTX4080SUPER Research27/27 at actualDPR1,1.5,2.
+Synthetic isolated-copy trace approval only; no actual thesis trace approved.
+Checks user/time/traceSHA256,changed-file refusal,Reject,metrics,three image panes,
+saved-view image+display-only sidecar,real JSON client paths,current catalog1.17.
+Agent40/40 at actualDPR1,1.5,2;Acceleration26/26 at actualDPR1,1.5,2;
+Actions70/70. Fresh Task41/42 screenshots in Task45 directories.
+Round1 immutable bounded image buffers bind displayed image to approval digest.
+Round2 development Connect uses actual CMake target instead of stale adjacent1.12;
+packaged/installed mode requires adjacent shipped executable,no dev fallback.
+Initial ResearchDPR1.5 discrepancy-save checkFAIL retained; added actual UI diagnostic;
+final27/27 at all scales. No root cause asserted for the initial save failure.
+Task43 remains BLOCKED after five fixrounds; user-engine fullstate isolationFAIL;
+DPR1.5/2 Task43 captures NOT RUN. CheckpointC cannot be approved as passing.
+Package and portable final evidence pending; no installs/push/subagents/publish.
+Raw logs/captures build-mcp-gui/task-45-*;compact checkpoint list checkpoint-C/.
+Final package stage+Inno6.7.3PASS190files75757322bytes,installer8d40e5828820d7162a77ef8ae3be7e76b36ff3869ef4f6aea4f75afd6437a513;GUI3f3f7828fe601b45b415dd6e4d3dcf02dc1f76c7d79385bb4e764b41bb469cec. Portable22/22PASS Windows-onlyPATH,noEVOLVERPATH. No install/uninstall. Coverage211/211operational+80/80visualPASS using same historical newer tally as committedreport;initial defaultV14tallyFAIL retained(no corpus recertification claimed).

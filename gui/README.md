@@ -1956,3 +1956,11 @@ the current user and UTC time; they do not fabricate numerical matches. Run
 selected with agent copies the target prompt and shows it in the Agent dock.
 Build report uses the same report_build tool and asks before replacement.
 `--verify-research-ui DIR` uses an isolated copy of the Veal project.
+
+Figures (Task45) shows the published crop, trace overlay, calibration/text
+cross-check, replication image and recorded metrics. Approval binds the displayed
+trace/calibration/images with SHA-256 and records the current user plus UTC time.
+Changed displayed files require reopening and review; Reject clears approval.
+Capture restores a named saved view and writes image plus display provenance.
+Connect an agent shows actual server/engine/project paths, copies JSON client
+configuration and runs the server --version asynchronously with a five-second bound.

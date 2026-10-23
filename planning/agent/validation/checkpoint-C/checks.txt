@@ -1,0 +1,7 @@
+Checkpoint C BLOCKED; user approval PENDING.
+Task43 isolation FAIL after5fixrounds; finalDPR1.5/2NOTRUN.
+Task41 Agent40eachactualDPR1/1.5/2PASS;Task42Acceleration26eachPASS.
+Task44Research14eachPASS;Task45Research27eachPASS.
+Full195suites7650checks;Actions70;native/Qt/smoke;package/portable22PASS.
+Raw indexed captures README.md/captures.txt; no raster artifacts committed.
+SELF-REVIEW; independent review pending; no gate or tolerance dropped.

@@ -1,5 +1,13 @@
 # Integrated GUI implementation status
 
+MCP Task45 (2026-10-23): Figures review and Connect dialog implemented.
+Native Research27eachDPR1/1.5/2,Agent40each,Acceleration26each,Actions70,
+full195suites7650checks,package/portable22 PASS. Trace approvals bind reviewed
+bytes; Connect verifies current catalog1.17 from the actual target. SELF-REVIEW
+(two rounds); independent pending. Checkpoint C packet indexes24captures but is
+BLOCKED by Task43 isolation FAIL and missing finalDPR1.5/2 captures. No campaign
+or checkpoint approval claimed. Evidence planning/agent/validation/mcp-task-45/.
+
 MCP Task44 (2026-10-23): RESEARCH task tab and file-watched project dock,
 producer filters, reviews/discrepancies, Agent prompt and shared report build.
 Native Research14eachDPR1/1.5/2,Design127,Actions70,Agent40,portable22 PASS;
