@@ -6,8 +6,8 @@
 // annulus (outer .9, hole .3) extruded symmetrically by 2*SH, so the gas is
 // (1-0.8) of the tank volume. Uses only interfaces that predate the zero-vane
 // work, so the finite variant can be emitted by older builds as well.
-#include "fluid/designcommandmodel.h"
-#include "fluid/fluiddesign.h"
+#include "../fluid/designcommandmodel.h"
+#include "../fluid/fluiddesign.h"
 #include <QUuid>
 namespace ZeroVaneFixture {
 inline Fluid::Id stableId(const QString &name)

@@ -41,22 +41,28 @@ void addZeroVanes(DesignScene &scene, const ZeroVaneLayout &l, double scale, con
         scene.triangles << t;
     };
     const auto &set = l.set;
-    if (!hidden.contains(l.obstacleFeature)) {
+    if (!hidden.contains(l.obstacleFeature) || !set.profiles.isEmpty()) {
         QString why;
         const auto section = sectionPolygon(set, l.container, 64, &why);
-        const auto pieces = section ? vaneRegion(set, *section) : QVector<QVector<QPointF>>();
         const auto window = section ? windowRegion(set, *section) : QVector<QPointF>();
-        const QColor color = l.obstacleFeature == selected ? tokens.selection : QColor("#ffb454");
         for (int k = 0; k < set.count; ++k) {
+            const auto feature=set.profiles.isEmpty()?l.obstacleFeature:set.profileFeatures[k];
+            if(hidden.contains(feature))continue;
+            const auto pieces=section?vaneRegion(set,*section,k):QVector<QVector<QPointF>>();
+            const QColor color=feature==selected?tokens.selection:QColor("#ffb454");
             const Vec3 radial = vaneDirection(set, k);
             const Vec3 normal = vaneNormal(set, k);
             auto world = [&](QPointF p) { return (set.point + radial * p.x() + set.axis * p.y()) * scale; };
             // Convex pieces fan from their first corner; no piece outlines, so no internal radial lines.
             for (const auto &piece : pieces)
                 for (int i = 1; i + 1 < piece.size(); ++i)
-                    triangle(world(piece[0]), world(piece[i]), world(piece[i + 1]), normal, color, 0.4f, l.obstacleFeature, k);
+                    triangle(world(piece[0]), world(piece[i]), world(piece[i + 1]), normal, color, 0.4f, feature, k);
             for (int i = 0; i < window.size(); ++i)
                 scene.windowLines << segment(world(window[i]), world(window[(i + 1) % window.size()]));
+            if(!set.profiles.isEmpty()) {
+                PlateObstacle plate;plate.pieces=set.profiles[k];
+                for(const auto &edge:plateBoundary(plate))scene.windowLines << segment(world(edge.a),world(edge.b));
+            }
         }
     }
     if (hidden.contains(l.bodyFeature))

@@ -1,5 +1,6 @@
 #include "seamprogram.h"
 #include "vecmath.h"
+#include "vaneprofiles.h"
 #include <QRegularExpression>
 #include <algorithm>
 #include <cmath>
@@ -137,8 +138,15 @@ QString seamProgramText(const SeamProgramInputs &in)
     // The audit: every carried constraint, quality, wall contacts and crossing widths.
     QString check;
     QStringList space;
+    if(!in.set.profiles.isEmpty())for(int k=0;k<in.set.count;++k) {
+        text+="function real fluid_window_"+QString::number(k+1)+"(real xx, real yy, real zz)\n{\n return "+vaneOpeningText(in.set,k).replace(QRegularExpression("\\b([xyz])\\b"),"\\1\\1")+";\n}\n";
+        text+=vaneSegmentCutText(in.set,k);
+        text+=vaneInteriorAuditText(in.set,c.radial[k],k);
+    }
     for (const auto &k : c.list) {
-        const QString value = at(k.expression, "vv");
+        const int profile=c.radial.indexOf(k.name);
+        const QString value = !in.set.profiles.isEmpty()&&profile>=0
+            ? "fluid_window_"+QString::number(profile+1)+"(vv.x,vv.y,vv.z)":at(k.expression, "vv");
         if (k.nonnegative)
             check += "    if vv.on_constraint " + k.name + " and " + value + " < -1e-8 then bad := 1;\n";
         else
@@ -158,8 +166,11 @@ QString seamProgramText(const SeamProgramInputs &in)
         const Vec3 d = vaneDirection(in.set, k);
         const QString s = at(linearText(d, -dot(d, in.set.point)), "vv");
         // A frame vane's opening stops at s1 short of the tank wall.
+        const QString opening=s + " >= " + shortest(w.s0) + (w.s1 < w.wall ? " and " + s + " <= " + shortest(w.s1) : QString());
+        QString general;
+        if(!in.set.profiles.isEmpty())general="fluid_window_"+QString::number(k+1)+"(vv.x,vv.y,vv.z) >= -1e-8 and "+s+" >= 0";
         wall.append("(abs(" + at(linearText(n, -dot(n, in.set.point)), "vv") + ") <= 1e-8 and "
-            + s + " >= " + shortest(w.s0) + (w.s1 < w.wall ? " and " + s + " <= " + shortest(w.s1) : QString()) + ")");
+            +(general.isEmpty()?opening:general)+")");
     }
     text += "procedure fluid_sectorcheck()\n{\n"
             "  local bad, has_space, ww;\n"
@@ -170,8 +181,20 @@ QString seamProgramText(const SeamProgramInputs &in)
             "    fluid_audit_bad += bad;\n"
             "    has_space := " + space.join(" or ") + ";\n"
             "    if not has_space then fluid_audit_missing += 1;\n"
-            "  };\n"
-            "  fluid_audit_degenerate := sum(facet,area <= 1e-12);\n"
+            "  };\n";
+    if(!in.set.profiles.isEmpty())for(int k=0;k<in.set.count;++k) {
+        const auto ray=vaneDirection(in.set,k);
+        const QString s=linearText(ray,-dot(ray,in.set.point)),t=linearText(in.set.axis,-dot(in.set.axis,in.set.point));
+        text+=" foreach vertex vv where on_constraint "+c.radial[k]+" do { if sum(vv.edge where on_constraint "+c.radial[k]+",1) != 2 then fluid_audit_bad += 1; };\n";
+        text+=" foreach edge ee where on_constraint "+c.radial[k]+" do { fluid_audit_bad += fluid_window_cut_"+QString::number(k+1)+"("
+            +at(s,"ee.vertex[1]")+","+at(t,"ee.vertex[1]")+","+at(s,"ee.vertex[2]")+","+at(t,"ee.vertex[2]")+"); };\n";
+        // Whole material components can be surrounded without edge crossings.
+        for(const auto &piece:in.set.profiles[k]) {
+            QPointF p;for(const auto &v:piece)p+=v;p/=piece.size();
+            text+=" fluid_audit_bad += fluid_window_contains_"+QString::number(k+1)+"("+shortest(p.x())+","+shortest(p.y())+");\n";
+        }
+    }
+    text+="  fluid_audit_degenerate := sum(facet,area <= 1e-12);\n"
             "  fluid_audit_edge_ratio := (min(edge where not fixed,length) > 0) ?\n"
             "    max(edge where not fixed,length)/min(edge where not fixed,length) : 1e300;\n"
             "  fluid_audit_area_ratio := (min(facet,area) > 0) ?\n"

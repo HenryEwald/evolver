@@ -3,6 +3,8 @@
 #include "evaluator.h"
 #include "report.h"
 #include "tankvolume.h"
+#include "vaneprofiles.h"
+#include "orbit.h"
 #include "vecmath.h"
 #include <QUuid>
 #include <QRegularExpression>
@@ -166,6 +168,40 @@ GeneratedStudy generateZeroVanes(const FluidDesign &stored,const GenerateOptions
     for(const auto &axis:QStringList{"fluid_ax","fluid_ay","fluid_az"})
         method.instance.vectorIntegrand.append("-fluid_bond*(fluid_ax*x+fluid_ay*y+fluid_az*z)^2/2*"+axis);
     energy.methods.append(method);s.model.quantities.append(energy);
+    if(d.acceleration.model=="gradient" || d.acceleration.model=="both") {
+        // D-225: this gas seed has a closed triangulated boundary, including
+        // the planar caps. No wetted surface is omitted, hence no wall-line
+        // correction is needed. Use the same signed density and cubic field
+        // as ordinary closed volumetric bodies (MR-9).
+        const auto &a=d.acceleration;
+        Vec3 axis{value(a.axis.x),value(a.axis.y),value(a.axis.z)},normal{value(a.normal.x),value(a.normal.y),value(a.normal.z)};
+        Vec3 centre{value(a.cm.x)/s.scales.L0,value(a.cm.y)/s.scales.L0,value(a.cm.z)/s.scales.L0};
+        if(!(norm(axis)>0)||!std::isfinite(norm(axis))||!(norm(normal)>0)||!std::isfinite(norm(normal))||!std::isfinite(norm(centre)))
+            s.errors.append("invalid gravity-gradient axis, normal or centre");
+        else {axis=unit(axis);normal=unit(normal);}
+        double mu=NAN,radius=NAN;
+        for(const auto &body:orbitBodies())if(body.name==a.body){mu=body.mu;radius=body.radius;}
+        if(!a.mu.isEmpty())mu=value(a.mu);if(!a.bodyRadius.isEmpty())radius=value(a.bodyRadius);
+        s.omega=a.omega.isEmpty()?orbitOmega(mu,radius,value(a.altitude)):value(a.omega);
+        const double density=value(fluid->density),ambient=value(d.ambient()->density);
+        const double load=(density-ambient)*s.omega*s.omega*std::pow(s.scales.L0,3)/s.scales.sigma0;
+        if(density<0||ambient<0||!std::isfinite(load)||!std::isfinite(s.omega)||s.omega<0)s.errors.append("invalid gravity-gradient density or orbit");
+        const QVector<QPair<QString,double>> parameters{{"gg_ax",axis.x},{"gg_ay",axis.y},{"gg_az",axis.z},
+            {"gg_nx",normal.x},{"gg_ny",normal.y},{"gg_nz",normal.z},{"gg_cx",centre.x},{"gg_cy",centre.y},{"gg_cz",centre.z},
+            {"gg_k",a.coefficient=="published"?1.0:0.5},{"gg_t",a.tidal=="full"?1.0:0.0},{"ggbond_gas",load}};
+        for(const auto &entry:parameters) {
+            for(const auto &p:d.parameters)if(p.name.compare(entry.first,Qt::CaseInsensitive)==0)s.errors.append("design parameter collides with gravity-gradient control: "+p.name);
+            parameter(entry.first,entry.second);
+        }
+        if(!s.errors.isEmpty())return s;
+        Authoring::Quantity q;q.authorId=generatedId(d,"quantity/ggrad_gas");q.name="ggrad_gas";
+        Authoring::QuantityMethod m;m.instance.authorId=generatedId(d,"method/ggrad_gas");m.instance.method="facet_vector_integral";m.instance.global=true;m.instance.modulus="ggbond_gas";
+        const QString S="(gg_ax*(x-gg_cx)+gg_ay*(y-gg_cy)+gg_az*(z-gg_cz))",M="(gg_nx*(x-gg_cx)+gg_ny*(y-gg_cy)+gg_nz*(z-gg_cz))";
+        for(const auto &pair:QVector<QPair<QString,QString>>{{"gg_ax","gg_nx"},{"gg_ay","gg_ny"},{"gg_az","gg_nz"}})
+            m.instance.vectorIntegrand.append("-gg_k*"+S+"^3*"+pair.first+"+gg_t*"+M+"^3*"+pair.second+"/6");
+        q.methods.append(m);s.model.quantities.append(q);
+        s.model.settings.integralOrder1D="4";s.model.settings.integralOrder2D="3";
+    }
     addBodyMoments(s);
     QMap<Id,Id> momentIds;
     for(auto &m:s.model.methodInstances) {
@@ -218,8 +254,8 @@ GeneratedStudy generateZeroVanes(const FluidDesign &stored,const GenerateOptions
         bounds[2*j]=std::min(lo[j],hi[j])-radial;bounds[2*j+1]=std::max(lo[j],hi[j])+radial;
     }
     in.patches.append({"1",bounds});
-    const auto pieces=vaneRegion(l.set,*section);
     for(int k=0;k<l.set.count;++k) {
+        const auto pieces=l.set.profiles.isEmpty()?vaneRegion(l.set,*section):vaneDisplayRegion(l.set,*section,k);
         const auto label=l.constraints.planes[k];
         if(!in.displayConstraints.contains(label))in.displayConstraints.append(label);
         for(const auto &piece:pieces) {
@@ -280,11 +316,15 @@ ZeroVaneLayout zeroVaneLayout(const FluidDesign &stored)
     if(d.mesh.order!="linear")fail("the seam mesh and Euler audit require linear mesh order");
     if(d.sweep.variable!="fill")fail("seed sweeps support Fill fraction only; select Fill fraction in Configure Sweep");
     const Feature *body=nullptr,*obstacle=nullptr,*tank=nullptr;
+    QVector<const Feature *> obstacles;
     for(const auto &f:d.features) {
         if(f.suppressed || f.role==Role::Ghost)continue;
         if(f.role==Role::Gas && !body && f.kind==FeatureKind::Extrude && f.gasModel=="fixed_volume" && !f.profileOpen)
             body=&f;
-        else if(f.role==Role::Obstacle && !obstacle && f.dims.value("thickness")=="zero")obstacle=&f;
+        else if(f.role==Role::Obstacle && f.dims.value("thickness")=="zero") {
+            if(!obstacle)obstacle=&f;
+            obstacles.append(&f);
+        }
         else if(f.role==Role::Wall && !tank && f.kind==FeatureKind::DomedTank)tank=&f;
         else fail(f.name+": use one fixed-volume Gas Extrude, one DomedTank and one Zero obstacle; suppress other physical features");
     }
@@ -296,23 +336,32 @@ ZeroVaneLayout zeroVaneLayout(const FluidDesign &stored)
     for(const auto &angle:d.angles)
         if(angle.fluid==body->fluid && angle.wall==tank->id && value(angle.degrees)!=0)
             fail(tank->name+": Zero vanes require film-separated contact angle 0");
-    if(!scopedToBody(*tank,body->id) || !scopedToBody(*obstacle,body->id))fail("container and obstacle applies_to must include the Gas Extrude");
+    if(!scopedToBody(*tank,body->id))fail("container applies_to must include the Gas Extrude");
+    for(const auto *vane:obstacles)if(!scopedToBody(*vane,body->id))fail("obstacle applies_to must include the Gas Extrude");
     if(!d.sweep.body.isEmpty() && d.sweep.body!=body->id)fail("sweep body must be the active Gas Extrude");
     if(!l.errors.isEmpty())return l;
     const auto solids=bodySolids(d,&l.errors);
     const auto fields=freeBodyConstraints(d,solids,1/scale,value);
     l.errors+=fields.errors;
-    if(fields.zeroPlates.size()!=1 || fields.containers.size()!=1 || !fields.obstacles.isEmpty())
-        fail("could not derive one radial zero obstacle and one containing DomedTank; check placement and contact angle");
+    if(fields.zeroPlates.size()!=obstacles.size() || fields.containers.size()!=1 || !fields.obstacles.isEmpty())
+        fail("could not derive radial zero obstacles and one containing DomedTank; check placement and contact angle");
     if(!l.errors.isEmpty())return l;
     l.container=fields.containers[0];
     QString why;
-    const auto set=radialVanes(fields.zeroPlates[0],fields.zeroAxisPoints[0],fields.zeroAxisDirections[0],fields.zeroCounts[0],&why);
-    if(!set){fail(obstacle->name+": "+why);return l;}
-    l.set=*set;
-    const auto window=vaneWindow(l.set,l.container,&why);
-    if(!window){fail(obstacle->name+": "+why);return l;}
-    l.set.window=*window;l.constraints=vaneConstraints(l.set);
+    QVector<VaneSet> groups;
+    for(int i=0;i<fields.zeroPlates.size();++i) {
+        const auto set=radialVanes(fields.zeroPlates[i],fields.zeroAxisPoints[i],fields.zeroAxisDirections[i],fields.zeroCounts[i],&why);
+        if(!set){fail(why);return l;}
+        groups.append(*set);
+    }
+    const auto window=groups.size()==1?vaneWindow(groups.first(),l.container,&why):std::optional<VaneWindow>{};
+    if(window) {l.set=groups.first();l.set.window=*window;}
+    else {
+        const auto set=vaneProfiles(groups,fields.zeroFeatures,l.container,&why);
+        if(!set){fail(why);return l;}
+        l.set=*set;
+    }
+    l.constraints=vaneConstraints(l.set);
     const auto moments=containmentMoments(l.container);
     if(!moments){fail(tank->name+": exact tank moments unavailable");return l;}
     l.tankVolume=moments->volume;l.tankMoment=moments->moment;
@@ -360,6 +409,10 @@ ZeroVaneLayout zeroVaneLayout(const FluidDesign &stored)
     l.seed=seamSeed(l.set,l.constraints,flatten(bottom.loops[0]),flatten(bottom.loops[1]),low,high,l.state);
     for(const auto &error:l.seed.errors)fail(error);
     if(!l.errors.isEmpty())return l;
+    if(!l.set.profiles.isEmpty())for(int k=0;k<l.set.count;++k)
+        if(l.summary.effectiveOpen[k] && !vaneSeedClear(l.set,k,l.seed.innerRadius[k],l.seed.outerRadius[k],low,high))
+            fail(body->name+": starting seam cuts vane material; reduce the seed or change the fill");
+    if(!l.errors.isEmpty())return l;
     if(l.seed.euler!=l.summary.euler || !orientedSeed(l,low,high))fail(body->name+": seed must be a closed outward manifold without degenerate triangles");
     if(!(l.seed.volume>0 && l.seed.volume<l.tankVolume))fail(body->name+": starting gas volume must be strictly inside the tank volume");
     // Validate carried tags at all vertices (including face centres) without
@@ -378,6 +431,11 @@ ZeroVaneLayout zeroVaneLayout(const FluidDesign &stored)
         const Authoring::ModelDocument coordinates;
         carried[i].removeDuplicates();
         for(const auto &tag:carried[i]) {
+            const int profile=l.constraints.radial.indexOf(tag);
+            if(!l.set.profiles.isEmpty() && profile>=0) {
+                if(vaneOpeningValue(l.set,profile,p)<-1e-8)fail(body->name+": seed vertex violates carried constraint "+tag);
+                continue;
+            }
             const auto c=std::find_if(l.constraints.list.cbegin(),l.constraints.list.cend(),[&](const auto &c){return c.name==tag;});
             QString expression=c==l.constraints.list.cend()?QString():c->expression;
             const double components[]={p.x,p.y,p.z};

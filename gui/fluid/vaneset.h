@@ -26,6 +26,10 @@ struct VaneSet {
     int count = 0;
     QVector<QVector<QPointF>> pieces;   // convex vane pieces in (s, t), counter-clockwise
     VaneWindow window;
+    // D-225: optional distinct CCW convex partitions, one per radial copy.
+    // Empty retains the original rectangular-window generation byte for byte.
+    QVector<QVector<QVector<QPointF>>> profiles;
+    QStringList profileFeatures;
 };
 struct VaneConstraint {
     QString name;
@@ -54,6 +58,6 @@ std::optional<VaneWindow> vaneWindow(const VaneSet &, const Containment &, QStri
 VaneConstraints vaneConstraints(const VaneSet &);
 QVector<QPointF> clipConvex(const QVector<QPointF> &subject, const QVector<QPointF> &clip);
 // One half-plane's vane and opening, clipped by the section (needs set.window).
-QVector<QVector<QPointF>> vaneRegion(const VaneSet &, const QVector<QPointF> &section);
+QVector<QVector<QPointF>> vaneRegion(const VaneSet &, const QVector<QPointF> &section, int copy = 0);
 QVector<QPointF> windowRegion(const VaneSet &, const QVector<QPointF> &section);
 }

@@ -119,6 +119,7 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
     const auto &set = layout.set;
     window->setText("Radius r: " + Fluid::shortest(set.window.s0) + " .. " + Fluid::shortest(set.window.s1) +
                     "\nHeight z: " + Fluid::shortest(set.window.t0) + " .. " + Fluid::shortest(set.window.t1) + " (model units)");
+    if(!set.profiles.isEmpty())window->setText("Polygonal openings; the bounds below are an envelope.\n"+window->text());
     sectors->setText(QString::number(set.count));
     error->setText(layout.errors.join('\n'));
     error->setVisible(!layout.errors.isEmpty());
@@ -137,7 +138,9 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
         title->setWordWrap(true);
         list->addWidget(title);
         const QString exact = describe(name);
-        auto expression = new QLabel(exact);
+        const QString shown=!set.profiles.isEmpty()&&c.radial.contains(name)
+            ? name+": polygon opening (exact formula in Copy constraints)":exact;
+        auto expression = new QLabel(shown);
         expression->setObjectName("designVaneExpression_" + QString::number(count++));
         expression->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         expression->setTextFormat(Qt::PlainText);

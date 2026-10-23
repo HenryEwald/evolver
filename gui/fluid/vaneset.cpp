@@ -1,4 +1,5 @@
 #include "vaneset.h"
+#include "vaneprofiles.h"
 #include "vecmath.h"
 #include <QMap>
 #include <algorithm>
@@ -343,7 +344,9 @@ VaneConstraints vaneConstraints(const VaneSet &set)
     }
     for (int k = 0; k < set.count; ++k) {
         const QString s = side(vaneDirection(set, k));
-        const QString expression = "(" + minusConstant(s, set.window.s0) + ")*(" + constantMinus(set.window.s1, s) + ")";
+        const QString expression = set.profiles.isEmpty()
+            ? "(" + minusConstant(s, set.window.s0) + ")*(" + constantMinus(set.window.s1, s) + ")"
+            : vaneOpeningText(set,k);
         out.radial.append(add("zv_win_", &radial, expression, true));
     }
     const QString t = side(set.axis);
@@ -375,8 +378,16 @@ QVector<QPointF> clipConvex(const QVector<QPointF> &subject, const QVector<QPoin
     }
     return output;
 }
-QVector<QVector<QPointF>> vaneRegion(const VaneSet &set, const QVector<QPointF> &section)
+QVector<QVector<QPointF>> vaneRegion(const VaneSet &set, const QVector<QPointF> &section, int copy)
 {
+    if(!set.profiles.isEmpty()) {
+        QVector<QVector<QPointF>> out;
+        for(const auto &piece:set.profiles[copy]) {
+            const auto clipped=clipConvex(piece,section);
+            if(clipped.size()>=3)out.append(clipped);
+        }
+        return out;
+    }
     double tMin = section.isEmpty() ? 0 : section.first().y();
     double tMax = tMin;
     for (const auto &p : section) {
@@ -403,6 +414,7 @@ QVector<QVector<QPointF>> vaneRegion(const VaneSet &set, const QVector<QPointF> 
 }
 QVector<QPointF> windowRegion(const VaneSet &set, const QVector<QPointF> &section)
 {
+    if(!set.profiles.isEmpty())return {}; // general boundaries are the exposed vane edges
     const auto &w = set.window;
     return clipConvex(rectangle(w.s0, w.s1, w.t0, w.t1), section);
 }

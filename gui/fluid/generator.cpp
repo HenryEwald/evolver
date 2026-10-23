@@ -1236,9 +1236,6 @@ GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options
         if(!design.gravity.enabled) { design.gravity.magnitude="0"; design.gravity.direction={"0","0","-1"}; design.gravity.bond.clear(); }
     }
     const bool gradient=model=="gradient" || model=="both";
-    if(gradient && zeroVaneDesign(design)) {
-        GeneratedStudy refused; refused.errors.append("gravity gradient on wetted walls needs Task 27/28"); return refused;
-    }
     if(gradient && std::any_of(design.features.cbegin(),design.features.cend(),[](const Feature &f) { return !f.suppressed && f.role==Role::Film; })) {
         GeneratedStudy refused; refused.errors.append("gravity gradient requires a volumetric fluid body"); return refused;
     }
