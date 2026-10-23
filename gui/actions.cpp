@@ -2689,6 +2689,11 @@ QList<ActionSpec> build()
                 spec.ribbonLarge = p.large;
                 spec.icon = p.icon;
             }
+    for(const auto &entry:QVector<QPair<QString,QString>>{{"critical_fill","Critical fill"},{"topology","Topology"}}) {
+        auto spec=make("design."+entry.first,entry.second,"Design","Inspect engine probe records and advisory topology.",
+                       "critical fill topology moments","../gui/user-guide.html","critical-fill","","","",{},false);
+        spec.coverageRow="design."+entry.first;list.append(spec);
+    }
     auto automation=make("automation.preferences","Automation…","Preferences","Configure agent attachment, consent and project budgets.",
                          "agent MCP automation consent","../gui/user-guide.html","automation","","", "",{},false);
     automation.coverageRow="automation.connect";

@@ -1080,3 +1080,23 @@ Clients supporting form elicitation receive MCP questions. Other clients get
 Disable attachment in Preferences to revoke access and remove discovery;
 the user's engine remains open.</p>
 </html>
+
+<section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
+<p>In Study, choose Sweep mode: Fill sweep, Critical fill or Parameter grid.
+The existing sweep configuration selects fill or a runtime parameter; Critical fill
+opens a separate job panel. Select the gas, event and fill bracket, a positive
+fill tolerance, parallel engine ceiling, cold or warm starting lane, generated
+convergence schedule, schedule convergence requirement and optional contact tolerance in
+model lengths. Feature contact and centroid shift also need their feature or distance.</p>
+<p>Run freezes the design and uses private engines through the same critical-fill
+job as MCP. Stop cancels preparation or the active job. Copy as JSON includes the
+complete design and the exact shared spec. Open folder exposes the retained runs.
+For ordinary fluid_solve, schedule convergence means its configured absolute energy-change threshold; it does not certify mesh convergence. Equal endpoints, nonmonotone evidence, unproved convergence and budget refusals
+remain visible; a smaller interval never certifies a physical bifurcation.</p>
+<p>The bracket strip and probe table retain run IDs, engine energy and convergence.
+Topology is an advisory voxel estimate; Volume moments shows recorded engine
+body volumes and named integral quantities, in their declared model units. These
+cards refer to the selected completed probe, not the live viewport. Design changes
+label the results historical. When a research project is open, Attach to target
+evidence copies a unique evidence file and appends its reference after target
+selection. It leaves target evaluation and human approval to the research workflow.</p></section>

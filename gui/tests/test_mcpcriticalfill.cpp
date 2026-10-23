@@ -38,7 +38,20 @@ UNIT_SUITE(mcpCriticalFill)
     FluidDesign d=FluidDesign::empty(); d.units.system="dimensionless"; d.gravity.enabled=false;
     Feature tank; tank.id="tank"; tank.name="Tank"; tank.kind=FeatureKind::DomedTank; tank.role=Role::Wall; tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
     Feature gas; gas.id="gas"; gas.name="Gas"; gas.kind=FeatureKind::Sphere; gas.role=Role::Gas; gas.dims={{"radius","0.8"}}; for(const auto &f:d.fluids) if(!f.ambient) gas.fluid=f.id; d.features={tank,gas};
+    QJsonObject convergence{{"total_energy","2.8544081561519934"},{"parameters",QJsonArray{QJsonObject{{"name","gui_converge_previous"},{"value","2.854408249985025"}},QJsonObject{{"name","gui_converge_steps"},{"value","154"}}}}};
+    u.check(criticalFillConvergence(convergence,d,"fluid_solve")==std::optional<bool>(true),"recorded sphere schedule satisfies fixed absolute energy-change criterion");
+    u.check(!criticalFillConvergence(convergence,d,"custom").has_value(),"custom schedule cannot inherit default convergence claim");
+    auto unconverged=convergence;unconverged["total_energy"]="2";
+    u.check(criticalFillConvergence(unconverged,d,"fluid_solve")==std::optional<bool>(false),"iterations alone do not establish convergence");
+    auto truncated=convergence;truncated["detail_truncated"]=true;
+    u.check(!criticalFillConvergence(truncated,d,"fluid_solve").has_value(),"truncated state leaves convergence unknown");
     QJsonObject args{{"design",d.toJson()},{"gas","Gas"},{"event","severed"},{"bracket",QJsonArray{0.2,0.8}},{"per_round",2}};
+    for(const auto &bad:QVector<QJsonObject>{{{"contact_tolerance",0}},{{"contact_tolerance",-1}},{{"require_convergence","yes"}},{{"per_round",1.5}}}) {
+        auto invalid=args;for(auto it=bad.begin();it!=bad.end();++it)invalid[it.key()]=it.value();
+        findCriticalFill(tools,sessions,pool,jobs,invalid,{},[&](ToolResult v){r=v;});
+        u.check(r.isError && !r.structured.contains("id"),"shared entry rejects invalid controls before engine admission");
+    }
+    u.check(criticalFillSchema()==tool->inputSchema,"panel and MCP share one spec schema");
     policy.budget.engines=0; tool->handler(args,{},[&](ToolResult v) { r=v; });
     u.check(r.isError && r.structured.value("needs_confirmation").toBool(),"engine budget asks before launching"); policy.budget.engines=4;
     policy.budget.diskGb=0; tool->handler(args,{},[&](ToolResult v) { r=v; }); const QString id=r.structured.value("id").toString();

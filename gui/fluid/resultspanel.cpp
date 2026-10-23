@@ -1,4 +1,5 @@
 #include "../shell.h"
+#include "criticalfillpanel.h"
 #include "../engine.h"
 #include "../actions.h"
 #include "../theme.h"
@@ -118,6 +119,7 @@ QWidget *Shell::buildFluidResults() {
     table->setContextMenuPolicy(Qt::ActionsContextMenu);
     table->formatValues();QTimer::singleShot(0,table,[table]{table->formatValues();});
     layout->addWidget(table);
+    layout->addWidget(criticalFillResults(*this));
     const QString reportStatus=fluidResults&&fluidResultsSource?
         QString::fromUtf8("Explicit report \xc2\xb7 ")+Fluid::provenanceLine(*fluidResultsSource):fluidResultsStatus;
     auto label=new QLabel(reportStatus+(fluidResults?"\n"+fluidResults->warnings.join('\n'):QString()));label->setObjectName("fluidResultsStatus");label->setWordWrap(true);layout->addWidget(label);

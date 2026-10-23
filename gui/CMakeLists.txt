@@ -388,3 +388,5 @@ set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
 
 target_sources(evolver-gui PRIVATE fluid/accelerationpanel.cpp fluid/accelerationreference.cpp fluid/fieldarrows.cpp verify_accelerationui.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/accelerationreference.cpp tests/test_accelerationreference.cpp)
+
+target_sources(evolver-gui PRIVATE fluid/criticalfillpanel.cpp verify_criticalfill.cpp)

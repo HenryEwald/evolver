@@ -1,0 +1,60 @@
+#include "shell.h"
+#include "engine.h"
+#include "fluid/criticalfillpanel.h"
+#include <QApplication>
+#include <QClipboard>
+#include <QComboBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QInputDialog>
+#include <QTimer>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QTextStream>
+#include <QtTest/QTest>
+#include <cmath>
+int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
+{
+    using namespace Fluid;QDir().mkpath(directory);QFile file(directory+"/checks.txt");if(!file.open(QIODevice::WriteOnly|QIODevice::Text))return 2;QTextStream log(&file);bool pass=true;
+    auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();pass&=ok;};
+    shell.setProperty("criticalFillDirectory",directory);shell.setProperty("researchProject",QString());
+    check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software"),"native hardware OpenGL");log<<"renderer "<<shell.viewport->renderer<<" DPR "<<shell.devicePixelRatioF()<<'\n';
+    auto d=FluidDesign::empty();d.units.system="dimensionless";d.fluids[0].density="1";d.fluids[1].density="0";d.fluids[1].tension="1";d.gravity.enabled=false;d.acceleration.model="gradient";d.acceleration.omega="2";d.mesh.targetLength="0.4";d.study.refinements=1;d.study.iterations=100;d.study.tolerance="1e-7";
+    Feature tank;tank.id="tank";tank.name="Tank";tank.kind=FeatureKind::DomedTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
+    Feature gas;gas.id="gas";gas.name="Gas";gas.kind=FeatureKind::Sphere;gas.role=Role::Gas;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.8"}};d.features={tank,gas};shell.applyDesignEdit(d,"Critical fill sphere fixture");shell.runDesignAction("design.critical_fill");QTest::qWait(100);
+    auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");
+    auto tolerance=shell.findChild<QLineEdit *>("critical_tolerance");if(tolerance){tolerance->setText("0.05");QMetaObject::invokeMethod(tolerance,"editingFinished",Qt::DirectConnection);}
+    auto copy=shell.findChild<QPushButton *>("criticalCopy");if(copy)copy->click();auto spec=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object();check(spec["design"].toObject()==d.toJson()&&spec["gas"]==QJsonValue("gas")&&spec["tolerance"].toDouble()==.05,"Copy as JSON preserves exact shared job spec");
+    QTest::qWait(500);
+    const auto pid=engine.childProcessId();const auto generation=engine.stateGeneration,revision=engine.stateRevision;const auto state=engine.stateValues;
+    auto run=shell.findChild<QPushButton *>("criticalRun");if(run)run->click();QElapsedTimer timer;timer.start();QJsonObject result;
+    while(timer.elapsed()<900000){QTest::qWait(100);result=criticalFillResult(shell);if(!result.isEmpty())break;}
+    QTest::qWait(250);QFile artifact(directory+"/result.json");if(artifact.open(QIODevice::WriteOnly))artifact.write(QJsonDocument(result).toJson());
+    check(!result.isEmpty(),"production panel job terminates within15min");log<<QJsonDocument(result).toJson(QJsonDocument::Compact)<<'\n';log.flush();
+    const auto bracket=result["bracket"].toArray();check(result["state"]==QJsonValue("done")&&bracket.size()==2&&bracket[1].toDouble()-bracket[0].toDouble()<=.05,"sphere gradient event bracket width <= fixed0.05");
+    auto table=shell.findChild<QTableWidget *>("criticalProbes");const auto probes=result["probes"].toArray();check(table&&table->rowCount()==probes.size()&&!probes.isEmpty(),"probe table retains every run");
+    bool records=!probes.isEmpty();for(int i=0;i<probes.size();++i){auto p=probes[i].toObject();records&=table&&table->item(i,2)&&table->item(i,2)->text()==p["run_id"].toString()&&!p["run_id"].toString().isEmpty()&&p["converged"].toBool();}check(records,"table IDs match completed converged probe records");
+    bool persisted=!probes.isEmpty();QJsonObject lastState;
+    const auto projects=QDir(directory).entryList({"critical-fill-*"},QDir::Dirs|QDir::NoDotAndDotDot);const auto root=projects.isEmpty()?QString():QDir(directory).filePath(projects.last());
+    QFile ledger(root+"/runs/ledger.csv");const auto ledgerBytes=ledger.open(QIODevice::ReadOnly)?ledger.readAll():QByteArray();
+    for(auto v:probes){auto p=v.toObject();QFile runFile(root+"/runs/"+p["run_id"].toString()+"/results.json");const auto record=runFile.open(QIODevice::ReadOnly)?QJsonDocument::fromJson(runFile.readAll()).object():QJsonObject();persisted&=record["engine_energy"]==p["energy"]&&ledgerBytes.contains(p["run_id"].toString().toUtf8());lastState=record["engine_state"].toObject();}
+    check(persisted,"probe table matches persisted run energies and sweep ledger IDs");if(table&&!probes.isEmpty())table->setCurrentCell(probes.size()-1,0);
+    log<<"user engine before "<<pid<<"/"<<generation<<"/"<<revision<<" after "<<engine.childProcessId()<<"/"<<engine.stateGeneration<<"/"<<engine.stateRevision<<'\n';for(auto it=state.begin();it!=state.end();++it)if(engine.stateValues.value(it.key())!=it.value())log<<"changed key "<<it.key()<<'\n';
+    check(engine.childProcessId()==pid&&engine.stateGeneration==generation&&engine.stateRevision==revision&&engine.stateValues==state,"private job leaves user engine identity and state unchanged");
+    shell.resize(1200,720);shell.runDesignAction("design.critical_fill");QTest::qWait(150);if(auto panel=shell.findChild<QWidget *>("criticalFillPanel"))panel->grab().save(directory+"/panel.png");shell.grab().save(directory+"/window.png");shell.runDesignAction("design.topology");QTest::qWait(600);check(shell.findChild<QWidget *>("criticalTopologyCard")&&shell.findChild<QWidget *>("criticalMomentsCard"),"Results Topology and Volume moments cards");shell.grab().save(directory+"/results.png");
+    auto moments=shell.findChild<QLabel *>("criticalMomentsValues");bool exact=false;for(auto v:lastState["quantities"].toArray()){auto q=v.toObject();if(q["name"].toString().startsWith("moment_")&&!q["stale"].toBool())exact|=moments&&moments->text().contains(q["name"].toString()+": "+q["value"].toString());}check(exact,"Volume moments displays retained authoritative engine decimal");
+    const QString research=directory+"/research";QDir().mkpath(research);QFile manifest(research+"/research.json");
+    const QJsonObject project{{"kind","evolver-research-project"},{"format_version",1},{"id","ui-gate"},{"targets",QJsonArray{QJsonObject{{"id","sphere"},{"status","needs_review"},{"gate",QJsonObject{{"kind","interval_overlap"}}}}}}};
+    if(manifest.open(QIODevice::WriteOnly)){manifest.write(QJsonDocument(project).toJson());manifest.close();}shell.setProperty("researchProject",research);QTest::qWait(600);
+    auto attach=shell.findChild<QPushButton *>("criticalAttach");QTimer::singleShot(50,&shell,[&shell]{if(auto dialog=shell.findChild<QInputDialog *>())dialog->accept();});if(attach)attach->click();
+    QJsonObject changed;if(manifest.open(QIODevice::ReadOnly)){changed=QJsonDocument::fromJson(manifest.readAll()).object();manifest.close();}const auto target=changed["targets"].toArray().isEmpty()?QJsonObject():changed["targets"].toArray().first().toObject();
+    check(attach&&target["status"]==QJsonValue("needs_review")&&target["evidence"].toArray().size()==1&&QFileInfo::exists(research+"/"+target["evidence"].toArray().first().toString()),"Attach writes unique evidence without approving the target");
+    shell.runDesignAction("design.critical_fill");QTest::qWait(100);run=shell.findChild<QPushButton *>("criticalRun");if(run)run->click();QTest::qWait(1500);auto stop=shell.findChild<QPushButton *>("criticalStop");if(stop)stop->click();QElapsedTimer cancelled;cancelled.start();QJsonObject stopped;while(cancelled.elapsed()<15000){QTest::qWait(50);stopped=criticalFillResult(shell);if(!stopped.isEmpty())break;}
+    check(stop&&!stopped.isEmpty()&&(stopped["state"]==QJsonValue("cancelled")||stopped["error"].toString().contains("Cancel",Qt::CaseInsensitive)),"Stop cancels a real private run and retains its diagnostic");
+    log<<"elapsed_ms "<<timer.elapsed()<<"\nRESULT "<<(pass?"PASS":"FAIL")<<'\n';return pass?0:1;
+}

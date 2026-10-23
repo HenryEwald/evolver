@@ -677,6 +677,11 @@ bool Shell::runDesignAction(const QString &id)
         return showDesignPanel("Fluid setup");
     if (operation == "show_mesh")
         return showDesignPanel("Mesh");
+    if(operation=="critical_fill") {
+        const auto windowSize=size();setProperty("designSweepMode",1);const bool shown=showDesignPanel("Study");
+        QTimer::singleShot(50,this,[this,windowSize]{if(!designMode||!designStudyDock||!designStudyDock->isVisible())return;resize(windowSize);auto scroll=qobject_cast<QScrollArea *>(designStudyDock->widget());auto panel=findChild<QWidget *>("criticalFillPanel");if(scroll&&panel){scroll->widget()->adjustSize();scroll->verticalScrollBar()->setValue(panel->mapTo(scroll->widget(),QPoint()).y());}});return shown;
+    }
+    if(operation=="topology")return showDesignPanel("Results");
     if (operation == "show_study")
         return showDesignPanel("Study");
     if (operation == "show_results")

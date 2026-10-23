@@ -1938,3 +1938,14 @@ orientation, vehicle CM, coefficient and tidal controls. Readouts are advisory
 radial references; energy declarations come from the generated cache. Field
 arrows are a display-only direction schematic. --verify-acceleration-ui DIR
 sets every model through controls and applies each in the real engine.
+
+
+MCP/research Task43 adds the Study Sweep mode selector and Critical fill panel.
+`--verify-critical-fill DIR` drives the real shared job on a dimensionless R=1
+sphere tank with a centred gas bubble and gradient field, checks the fixed fill
+bracket tolerance and probe records, and captures the native window. Run at actual
+DPR1,1.5,2 with QT_ENABLE_HIGHDPI_SCALING=0 and QT_SCALE_FACTOR.
+Catalog1.17 adds optional critical-fill `require_convergence` (default false) and
+`contact_tolerance` (positive model length; omitted keeps the topology default).
+The desktop panel defaults to requiring convergence. The Results cards show
+retained engine records and advisory topology; no new result comes from a snapshot.

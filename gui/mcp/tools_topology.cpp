@@ -135,7 +135,7 @@ void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString
     if(c.pieces.isEmpty() || !std::isfinite(c.R) || c.R<=0) { fail("Invalid analytic tank"); return; }
     auto a=std::make_shared<Acquisition>(); a->w=&w; a->design=d; a->ctx=ctx; a->reply=reply;
     a->generation=w.generation(); a->revision=w.revision(); a->body=body; a->clock.start();
-    QTimer::singleShot(8000,QCoreApplication::instance(),[a] { a->fail("Topology acquisition timed out or session closed"); });
+    QTimer::singleShot(8000,QCoreApplication::instance(),[a] { a->fail(QString("Topology acquisition timed out or session closed: %1 offset %2 scanned %3 at %4 ms").arg(a->phase).arg(a->offset).arg(a->scanned).arg(a->clock.elapsed())); });
     auto &in=a->input; in.voxels=voxels; in.axis=c.axis; in.axisPoint=c.c0;
     const auto lo=c.c0+c.axis*c.pieces.first().sFrom,hi=c.c0+c.axis*c.pieces.last().sTo;
     const Vec3 radius{c.R,c.R,c.R};

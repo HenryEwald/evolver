@@ -10,6 +10,7 @@
 #include "../actions.h"
 #include "../fluid/generator.h"
 #include "../fluid/tankvolume.h"
+#include "../fluid/evaluator.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QCoreApplication>
@@ -218,6 +219,12 @@ void Execution::classify(std::shared_ptr<Probe> p)
         {"volume_relative_difference",QString::number(relative,'g',17)},{"converged",false},{"convergence_known",false}};
     if(!energyOk || !std::isfinite(energy) || !std::isfinite(volume) || volume<=0 || relative>1e-8) { save(p,"Probe energy/volume invalid or target relative difference exceeds fixed 1e-8"); return; }
     for(const auto &v:p->state.value("parameters").toArray()) { const auto q=v.toObject(); if(q.value("name")==QJsonValue("fluid_relax_converged")) { const auto x=q.value("value").toString(); if(x=="0" || x=="1") { p->result["converged"]=x=="1"; p->result["convergence_known"]=true; } } }
+    if(spec.value("require_convergence").toBool()) {
+        const auto convergence=criticalFillConvergence(p->state,design,spec.value("schedule").toString("fluid_solve"));
+        p->result["convergence_known"]=convergence.has_value();p->result["converged"]=convergence.value_or(false);
+        p->result["convergence_criterion"]="generated schedule flag or fluid_solve absolute energy change; not mesh convergence";
+    }
+    if(spec.value("require_convergence").toBool() && (!p->result.value("convergence_known").toBool() || !p->result.value("converged").toBool())) { save(p,"Probe convergence not certified"); return; }
     Vec3 centroid{NAN,NAN,NAN}; const auto names=study->bodyMomentQuantities.value(body);
     for(int i=0;i<names.size() && i<3;++i) for(const auto &v:p->state.value("quantities").toArray()) { const auto q=v.toObject(); if(q.value("name").toString().compare(names[i],Qt::CaseInsensitive)==0 && !q.value("stale").toBool()) { bool ok=false; const double x=q.value("value").toString().toDouble(&ok)/volume; if(ok) { if(i==0) centroid.x=x; else if(i==1) centroid.y=x; else centroid.z=x; } } }
     const double shift=norm(centroid-tankCentroid); p->result["centroid_shift"]=std::isfinite(shift)?QJsonValue(QString::number(shift,'g',17)):QJsonValue(QJsonValue::Null);
@@ -226,6 +233,7 @@ void Execution::classify(std::shared_ptr<Probe> p)
     acquireTopologyInput(*w,design,spec.value("gas").toString(),96,ctx,[self,p,w,generation,revision,shift](TopologyInput in,QString why) {
         if(!self->live()) return;
         if(!why.isEmpty()) { self->save(p,why); return; }
+        if(self->spec.contains("contact_tolerance")) in.contactTolerance=self->spec.value("contact_tolerance").toDouble();
         QVector<PlateObstacle> features; const QString feature=self->spec.value("feature").toString();
         const Feature *selected=nullptr; for(const auto &f:self->design.features) if(f.id==feature || f.name==feature) selected=&f;
         if(selected) {
@@ -258,22 +266,34 @@ void Execution::classify(std::shared_ptr<Probe> p)
     });
 }
 }
-void registerCriticalFillTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
+std::optional<bool> criticalFillConvergence(const QJsonObject &state,const Fluid::FluidDesign &design,const QString &schedule)
 {
-    ToolSpec t; t.name="critical_fill_find"; t.title="Find critical fill"; t.toolset="jobs"; t.destructive=true;
-    t.description="Bracket a gas topology or centroid event with parallel cold probes or ordered warm lanes. Keep every run and volume check; the bracket is advisory and nonmonotone events stop the job.";
-    t.inputSchema=objectSchema({{"design",prop("object","Full design document")},{"gas",prop("string","Gas feature ID or unique name")},{"event",enumProp({"severed","touches_wall","touches_feature","centroid_shift"},{})},
+    QMap<QString,QString> parameters;for(auto v:state.value("parameters").toArray()){auto p=v.toObject();parameters[p.value("name").toString()]=p.value("value").toString();}
+    const auto flag=parameters.value("fluid_relax_converged");if(flag=="0"||flag=="1")return flag=="1";
+    if(schedule!="fluid_solve"||state.value("detail_truncated").toBool())return {};
+    bool a=false,b=false,c=false;const double previous=parameters.value("gui_converge_previous").toDouble(&a),steps=parameters.value("gui_converge_steps").toDouble(&b),energy=state.value("total_energy").toString().toDouble(&c);
+    QString why;const double tolerance=Fluid::Evaluator(design).value(design.study.tolerance,&why).value_or(NAN);
+    if(!a||!b||!c||!why.isEmpty()||!std::isfinite(previous)||!std::isfinite(energy)||!std::isfinite(steps)||steps<1||steps>2000||!std::isfinite(tolerance)||tolerance<=0)return {};
+    return std::abs(previous-energy)<=tolerance;
+}
+QJsonObject criticalFillSchema()
+{
+    return objectSchema({{"design",prop("object","Full design document")},{"gas",prop("string","Gas feature ID or unique name")},{"event",enumProp({"severed","touches_wall","touches_feature","centroid_shift"},{})},
         {"feature",prop("string","Obstacle feature ID/name for touches_feature")},{"distance",prop("number","Nonnegative model length; centroid displacement from tank centroid")},{"bracket",prop("array","[lo,hi], strictly inside (0,1)")},
-        {"tolerance",prop("number","Fill bracket width, default 0.0025")},{"per_round",prop("integer","Parallel interior probes, default 4")},{"start",enumProp({"cold","warm"},{})},{"schedule",prop("string","Generated command or zero-argument procedure")}}, {"design","gas","event","bracket"}); t.outputSchema=jobSchema();
-    const auto schema=t.inputSchema;
-    t.handler=[&tools,&sessions,&pool,&jobs,schema](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
-        QString why; if(!validateArgs(schema,a,&why)) { reply(failure(why)); return; }
+        {"tolerance",prop("number","Fill bracket width, default 0.0025")},{"per_round",prop("integer","Parallel interior probes, default 4")},{"start",enumProp({"cold","warm"},{})},{"schedule",prop("string","Generated command or zero-argument procedure")},{"require_convergence",prop("boolean","Reject probes without certified convergence; default false")},{"contact_tolerance",prop("number","Positive model-length contact tolerance; default topology tolerance")}}, {"design","gas","event","bracket"});
+}
+void findCriticalFill(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,
+                      const QJsonObject &a,ToolContext ctx,ToolReply reply)
+{
+    auto run=[&tools,&sessions,&pool,&jobs](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
+        QString why; if(!validateArgs(criticalFillSchema(),a,&why)) { reply(failure(why)); return; }
         auto design=FluidDesign::fromJson(a.value("design").toObject(),&why); if(!design) { reply(failure(why)); return; }
         CriticalFillPlan plan; const auto b=a.value("bracket").toArray(); plan.lo=b.size()==2?b[0].toDouble(-1):-1; plan.hi=b.size()==2?b[1].toDouble(-1):-1;
         plan.tolerance=a.value("tolerance").toDouble(0.0025); plan.perRound=a.value("per_round").toInt(4);
         if(b.size()!=2 || !b[0].isDouble() || !b[1].isDouble() || !std::isfinite(plan.lo) || !std::isfinite(plan.hi) || plan.lo<=0 || plan.hi>=1 || plan.lo>=plan.hi || !std::isfinite(plan.tolerance) || plan.tolerance<=0 || plan.perRound<1 || (a.contains("per_round") && a.value("per_round").toDouble()!=plan.perRound)) { reply(failure("Invalid bracket/tolerance/per_round")); return; }
         const auto event=a.value("event").toString();
         if((event=="touches_feature" && a.value("feature").toString().isEmpty()) || (event=="centroid_shift" && !a.contains("distance")) || (a.contains("distance") && (!std::isfinite(a.value("distance").toDouble()) || a.value("distance").toDouble()<0))) { reply(failure("Event requires a valid feature/distance")); return; }
+        if(a.contains("contact_tolerance") && (!std::isfinite(a.value("contact_tolerance").toDouble()) || a.value("contact_tolerance").toDouble()<=0)) { reply(failure("Positive contact tolerance required")); return; }
         if(plan.perRound>sessions.policy.budget.engines || sessions.policy.budget.engines<2 || plan.perRound+2>sessions.policy.budget.sweepPoints || jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { reply(failure("over_budget")); return; }
         const auto study=toolStudy(*design,ctx); QString body; const Feature *gas=nullptr;
         for(auto it=study.bodyFeatures.begin();it!=study.bodyFeatures.end();++it) { const auto *f=design->feature(it.value()); if(f && f->role==Role::Gas && (f->id==a.value("gas").toString() || f->name==a.value("gas").toString())) { if(gas) { reply(failure("Ambiguous gas")); return; } gas=f; body=it.key(); } }
@@ -288,6 +308,15 @@ void registerCriticalFillTools(ToolRegistry &tools,SessionManager &sessions,Engi
             std::weak_ptr<Execution> weak=e; e->ctx.cancelled=[weak] { const auto e=weak.lock(); return !e || !e->live() || e->job.cancelled(); };
             h.setCancelHandler([weak] { if(const auto e=weak.lock()) for(const auto &lane:e->lanes) if(lane.w) lane.w->cancel(); }); e->prepare(plan);
         }); reply({jobJson(*jobs.status(id),true),"Critical-fill search queued",{},false});
-    }; t.handler=interactiveGeneration(t.handler,sessions,t.name); tools.add(t);
+    };
+    interactiveGeneration(run,sessions,"critical_fill_find")(a,ctx,reply);
+}
+void registerCriticalFillTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
+{
+    ToolSpec t; t.name="critical_fill_find"; t.title="Find critical fill"; t.toolset="jobs"; t.destructive=true;
+    t.description="Bracket a gas topology or centroid event with parallel cold probes or ordered warm lanes. Keep every run and volume check; the bracket is advisory and nonmonotone events stop the job.";
+    t.inputSchema=criticalFillSchema(); t.outputSchema=jobSchema();
+    t.handler=[&tools,&sessions,&pool,&jobs](const QJsonObject &a,ToolContext ctx,ToolReply reply) { findCriticalFill(tools,sessions,pool,jobs,a,ctx,reply); };
+    tools.add(t);
 }
 }
