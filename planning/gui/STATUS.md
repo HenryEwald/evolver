@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+D-225 vane extension (2026-10-23): polygon/finite/unequal coaxial profiles and
+MCP polygon authoring implemented in fbf65e55/dc81868e. Final201unit suites,
+7725checks,SDK10,15unchanged template files and74native checks at each actual
+DPR1/1.5/2 pass. Acceptance remains BLOCKED by the legacy Stop100ms gate,
+also reproduced on the pre-feature packaged GUI at128ms. No timing tolerance
+or required gate changed. [Current evidence](../agent/validation/vane-extensions/README.md).
+SELF-REVIEW; independent review pending. User requested stopping after this
+prerequisite; Task46 remains partial, no next campaign card started. CheckpointC
+was explicitly approved; historical approval states below describe their own time.
+
 Task43 revision6 (2026-10-23): traced Autosave request3/dump as the owner of
 revision3. Scoped fixture autosave suspension resolves the false isolation
 failure; production autosave unchanged, separate checkpoints route passes.

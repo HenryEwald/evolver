@@ -132,3 +132,4 @@ acceleration-ui
 critical-fill
 research-ui
 agent-attach
+vane-profiles

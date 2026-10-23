@@ -1016,6 +1016,7 @@ int verifyStartupFailure(Shell &,Engine &,const QString &);
 
 int verifyFluidPhysics(Shell &,Engine &,const QString &);
 int verifyFluidGg(Shell &,Engine &,const QString &);
+int verifyVaneProfiles(Shell &,Engine &,const QString &);
 int verifyConsole(Shell &,Engine &,const QString &);    // D-221
 int verifyFluidWalls(Shell &,Engine &,const QString &);
 int verifyFluidMultiphase(Shell &,Engine &,const QString &);

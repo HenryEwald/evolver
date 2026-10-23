@@ -1686,6 +1686,20 @@ at one fill/Bond form the liquid centroid range; partial/failed rows remain
 visible and exportable. This does not establish every fill, vertical-push
 coverage or mesh independence.
 
+Distinct zero-vane profiles (D-225) can be assigned to coaxial Plate groups
+whose copies tile uniformly spaced radial directions. Finite axial blades and
+curved openings are supported as explicit polygon chords. Generate checks the
+whole starting seam for intersection with vane material; reduce the starting
+annulus or change its fill when that check fails. The authoring preview uses
+the actual polygon; engine constraint display uses sampled box approximations.
+Its display is an approximation, not a measurement. The original rectangular
+template path is retained. The limits are16rays,48exposed segments per profile
+and the existing1024display-patch budget. Closed zero-vane gas surfaces support
+the orbital gradient with both coefficients and optional full tidal terms.
+Refining the fluid mesh does not refine a polygonal vane's chord geometry.
+The `--verify-vane-profiles` route covers production Generate/Apply, independent
+engine/CLI replay and analytic contact/closed-gas gradient checks.
+
 ### Corrected homework tank starts (D-198, D-199)
 
 The homework vanes meet on the axis: a straight radial strip of width 0.15

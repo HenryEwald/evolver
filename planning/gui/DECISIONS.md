@@ -4783,3 +4783,39 @@ precision modes, opposite rounding modes and caller restoration. The observed
 GUI value can change by oneulp; validate actual engine/CLI behavior and retain
 the initial failure rather than calling this metadata-only. Evidence:
 build-mcp-gui/task-51-env-before.log and task-51-agent-attach-dpr1/.
+
+## D-225 - Distinct polygon vane profiles extend the first seam implementation (2026-10-23)
+
+Task46 inspected Veal sections3.3–3.5 and Figs3.9–3.14 from the supplied PDF.
+Finite axial blades, curved openings and unequal X-Z/Y-Z profiles concretely
+exceed D-207's first rectangular/repeated-profile implementation. A live second
+zero-Plate probe was rejected. The user explicitly authorized implementing the
+missing product features before continuing the campaign.
+
+Keep the existing single rectangular route, document format and output bytes.
+Otherwise combine coaxial groups into distinct uniformly spaced rays and derive
+one nonnegative polygon-exterior field per seam. Sign comes from the union of
+convex pieces and distance from exposed boundary segments: partition diagonals
+are not passages. Exact boundary branches use an oriented linear edge rather
+than differentiating sqrt(0). Keep half-plane, sector, containment, manifold and
+runtime audits. Validate the complete starting seam rectangle against vane
+material, not just its corners. Refuse duplicate rays, noncoaxial arrays and
+profile/display budgets. No engine or bridge changes.
+
+Curves use explicit chords with geometry sensitivity required for campaign
+claims. Different profiles use existing Plate/sketch/rotation records. The
+authoring preview draws actual polygons and preserves per-feature selection;
+engine display uses sampled box approximations only. Physics never uses those
+display approximations. MCP adds atomic add_sketch/update_sketch polygon loops
+and feature attachment by sketch name, with additive compact sketch summaries.
+There are no new default JSON keys or duplicate numerical authorities.
+
+Acceptance and frozen gates: [bounded extension plan](../agent/2026-10-23-vane-extensions.md).
+This entry records the design; passing implementation evidence is required
+before Task46 can be called complete.
+
+The extended runtime audit checks entire crossing segments, closed-contour
+valence and a witness inside each convex material piece. Closed zero-vane Gas
+boundaries carry the existing cubic gravity-gradient integral (both coefficient
+variants), with no omitted wetted-wall term. Exact planar polygon Extrude cap
+centroids serve advisory containment selection; the solver mesh guard remains.

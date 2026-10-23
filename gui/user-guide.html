@@ -795,6 +795,14 @@ energy of fe/tankex.fe. Template 10 keeps its layers off the walls because a
 free surface spanning a box tank would meet the wall corners (see the limits
 below).</p>
 <h2 id="fluid-zero-vanes">Zero-thickness vanes</h2>
+<p>Vane outlines may also be finite axial polygons or curved openings drawn
+with explicit chords. Use separate coaxial Plate groups for different profiles;
+their copies must form distinct uniformly spaced radial directions. Generate
+refuses overlapping directions or a starting seam that intersects a blade.
+There are at most 16 rays and 48 exposed outline segments per profile. The
+preview shows the actual polygons; engine display patches are sampled and must
+not be used as measurements. Check geometry sensitivity separately from fluid
+mesh convergence. Closed gas surfaces support both gravity-gradient coefficients.</p>
 <p>Start with File &gt; New design from template... &gt; Zero-thickness vane
 tank, or build the following dimensionless study. Template 15 uses RD=1,
 L=1.2, dome aspect 0.5, four vanes, tip radius 0.15 and an opening from

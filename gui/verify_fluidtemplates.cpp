@@ -585,13 +585,20 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
     // edges, then g 20; u; V; g 20; r per refinement; g 40), then conjugate
     // gradients to an energy change of 1e-9 (D-173). Started now, read later.
     const auto library=templateLibrary();
+    const QString only=qEnvironmentVariable("EVOLVER_VERIFY_TEMPLATE");
+    if(!only.isEmpty()) {
+        log<<"SCOPED RERUN "<<only<<" (not the complete template matrix)\n";
+        bool found=false;
+        for(const auto &t:library)found|=QFileInfo(t.resource).completeBaseName()==only;
+        if(!check(found,"requested template exists"))return 1;
+    }
     auto schedule=[&](int wall,int refinements,QString marker){QString s="conj_grad off; refine edge where on_constraint 1; refine edge where on_constraint "+QString::number(wall)+";";
         for(int i=0;i<refinements;++i)s+=" g 20; u; V; g 20; r;";
         return s+" g 40; conj_grad on;\n{ fm7_previous := 0; fm7_steps := 0; do { fm7_previous := total_energy; g; fm7_steps := fm7_steps + 1 } while (fm7_steps < 20000 and abs(fm7_previous - total_energy) > 1e-9 and breakflag == 0) };\n"
                  "printf \""+marker+" %.17g\\n\",total_energy\nprintf \"steps %g facets %d\\n\",fm7_steps,facet_count\nq\nq\n";};
     QString why;auto tank=loadTemplate(library.value(8).resource,&why);check(tank.has_value(),"tank ring template loads "+why);
     QVector<QPair<QString,QProcess *>> tankRuns;
-    if(tank){const auto tankStudy=generate(*tank);check(tankStudy.errors.isEmpty()&&save("tank-ring-reference.fe",emitDatafile(tankStudy)),"tank ring reference source written");
+    if(tank&&only.isEmpty()){const auto tankStudy=generate(*tank);check(tankStudy.errors.isEmpty()&&save("tank-ring-reference.fe",emitDatafile(tankStudy)),"tank ring reference source written");
         // Constraint 1 is the floor contact in both files; the tank wall contact is 3 in the generated file and 2 in tankex.fe.
         const auto tankex=QDir(workingDirectory).filePath("fe/tankex.fe");
         for(const auto &[name,wall,refinements,source]:QVector<std::tuple<QString,int,int,QString>>{{"tank-ring-1",3,1,out.filePath("tank-ring-reference.fe")},{"tankex-1",2,1,tankex},{"tank-ring-0",3,0,out.filePath("tank-ring-reference.fe")},{"tankex-2",2,2,tankex}}){
@@ -601,6 +608,7 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
     QVector<std::tuple<QString,double,QProcess *>> replays;
     for(int i=0;i<library.size();++i) {
         const auto &t=library[i];const QString name=QFileInfo(t.resource).completeBaseName();
+        if(!only.isEmpty()&&name!=only)continue;
         // A fresh real session per template keeps the bounded session-event retention (D-169).
         if(i>0){engine->stop();check(wait([&]{return engine->finished;}),name+" previous session closed");
             engine=new Engine(&shell);engine->options={"-p1","-x"};shell.attachEngine(engine);
@@ -652,7 +660,7 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
     }
     for(const auto &[name,energy,process]:replays)relative(finish(process,name+"-cli","FM7_ENERGY"),energy,1e-12,name+" fresh CLI replay energy equals the GUI engine");
     QMap<QString,double> tankEnergy;for(const auto &[name,process]:tankRuns){tankEnergy[name]=finish(process,name,"FM7_TANK");log<<name<<" converged energy "<<QString::number(tankEnergy[name],'g',17)<<'\n';}
-    if(tank) {
+    if(tank&&only.isEmpty()) {
         relative(tankEnergy.value("tank-ring-1"),tankEnergy.value("tankex-1"),0.005,"template 9 and fe/tankex.fe, same schedule (one refinement), within 0.5 percent");
         relative(tankEnergy.value("tank-ring-0"),tankEnergy.value("tankex-2"),0.005,"template 9 (no refinement) and fe/tankex.fe (two refinements), matched resolution, within 0.5 percent");
     }
