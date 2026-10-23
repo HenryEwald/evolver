@@ -3,6 +3,7 @@
 #include "methodcatalog.h"
 #include "symmetrycatalog.h"
 #include "testauthorids.h"
+#include "generatedauthorids.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -20,7 +21,13 @@
 namespace Authoring {
 namespace {
 thread_local quint64 *testAuthorSequence=nullptr;
+thread_local ScopedGeneratedAuthorIds *generatedAuthorSequence=nullptr;
 }
+ScopedGeneratedAuthorIds::ScopedGeneratedAuthorIds(const QByteArray &input)
+    :nameSpace(QUuid::createUuidV5(QUuid("cd732ccd-c23b-49af-82bb-b8c0a8f8f8d3"),input)),previous(generatedAuthorSequence)
+{ generatedAuthorSequence=this; }
+ScopedGeneratedAuthorIds::~ScopedGeneratedAuthorIds()
+{ generatedAuthorSequence=previous; }
 ScopedTestAuthorIds::ScopedTestAuthorIds():previous(testAuthorSequence)
 {
     testAuthorSequence=&next;
@@ -33,6 +40,7 @@ ScopedTestAuthorIds::~ScopedTestAuthorIds()
 AuthorId newAuthorId()
 {
     if(testAuthorSequence) return QString("00000000-0000-4000-8000-%1").arg(++*testAuthorSequence,12,16,QChar('0'));
+    if(generatedAuthorSequence) return QUuid::createUuidV5(generatedAuthorSequence->nameSpace,QByteArray::number(++generatedAuthorSequence->next)).toString(QUuid::WithoutBraces).toLower();
     return QUuid::createUuid().toString(QUuid::WithoutBraces).toLower();
 }
 

@@ -4746,3 +4746,40 @@ behavior change. Evidence: `planning/gui/validation/engine-threads/`. The
 fluid-vanes ZV3 W2 acceptance fails on the serial path as it already did for
 the CLI without `-p`; that route's result depends on roundoff because
 `fluid_relax` does not test the volume residual, and stays open.
+## D-223 - Generated author identities follow immutable design input (2026-10-23)
+
+Task51's actual stdio attached/headless route compared the same embedded Design
+input across all15templates and three Veal spherical inputs:0/18 byte matches,
+with18/18 identical source headers and successful tool calls. Random newAuthorId
+allocations in the pure generator concretely contradict MR-2 (also R17-4).
+
+Within Fluid::generate only, allocate UUIDv5 identities from a versioned namespace
+of the exact serialized Design hash and closeWettedFaces option, followed by a
+local deterministic sequence. The scope is thread local and restores nested
+callers. Normal manual-author allocation and explicit test fixtures retain their
+existing behavior. Input documents/default JSON do not change. Generated author
+metadata necessarily changes; raw output equality, not UUID stripping, is the
+acceptance gate. This resolves a concrete compatibility defect rather than
+changing MR-2's required behavior. No numerical coefficient or tolerance changes.
+
+A separate one-ulp tank-volume difference in template15 remains under investigation;
+identity changes do not waive it. Evidence build-mcp-gui/task-51-agent-attach-dpr1/.
+## D-224 - Pure generation scopes floating-point environment (2026-10-23)
+
+Task51 found an additional concrete incompatibility after UUID diagnosis:
+zero-vane fluid_tank_volume was 5.864306286700947 in the GUI versus
+5.8643062867009474 headless. A focused test on the same immutable template
+reproduced those exact strings by changing only x87 precision53 versus64.
+The long-double containment-moment integration inherited the caller's mode.
+
+Fluid::generate now saves the floating-point environment, selects nearest
+rounding and full x87 long-double precision on GNU x86, then restores the caller
+on every return. Other architectures use nearest rounding and restore the saved
+environment. The algorithm, coefficients, mesh, serialized Design and output
+precision remain unchanged. This makes the shared pure function independent of
+GUI graphics or worker-thread arithmetic settings. The raw-byte equivalence gate
+and all existing physics tolerances remain fixed. Focused checks cover both
+precision modes, opposite rounding modes and caller restoration. The observed
+GUI value can change by oneulp; validate actual engine/CLI behavior and retain
+the initial failure rather than calling this metadata-only. Evidence:
+build-mcp-gui/task-51-env-before.log and task-51-agent-attach-dpr1/.

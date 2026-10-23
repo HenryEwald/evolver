@@ -392,6 +392,8 @@ target_sources(evolver-gui-unit PRIVATE fluid/accelerationreference.cpp tests/te
 target_sources(evolver-gui PRIVATE fluid/criticalfillpanel.cpp verify_criticalfill.cpp)
 target_sources(evolver-gui PRIVATE researchpanel.cpp verify_researchui.cpp)
 target_sources(evolver-gui PRIVATE figurespanel.cpp connectdialog.cpp)
+target_sources(evolver-gui PRIVATE verify_agentattach.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_generatedauthorids.cpp)
 if(TARGET evolver-mcp)
   set_source_files_properties(connectdialog.cpp PROPERTIES
     COMPILE_DEFINITIONS "EVOLVER_MCP_BUILD_PATH=\"$<TARGET_FILE:evolver-mcp>\"")

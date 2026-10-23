@@ -19,10 +19,16 @@
 #ifndef EVOLVER_MCP_BUILD_PATH
 #define EVOLVER_MCP_BUILD_PATH ""
 #endif
+QString evolverMcpExecutable()
+{
+    auto server=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-mcp.exe");
+    if(Install::root().isEmpty()&&QFileInfo::exists(EVOLVER_MCP_BUILD_PATH))server=QString(EVOLVER_MCP_BUILD_PATH);
+    return QFileInfo(server).absoluteFilePath();
+}
 void showConnectDialog(Shell &shell)
 {
     auto dialog=new QDialog(&shell);dialog->setObjectName("connectAgentDialog");dialog->setAttribute(Qt::WA_DeleteOnClose);dialog->setWindowTitle("Connect an agent");auto layout=new QVBoxLayout(dialog);
-    auto server=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-mcp.exe");if(Install::root().isEmpty()&&QFileInfo::exists(EVOLVER_MCP_BUILD_PATH))server=QString(EVOLVER_MCP_BUILD_PATH);server=QFileInfo(server).absoluteFilePath();
+    const auto server=evolverMcpExecutable();
     const auto engine=shell.engine?shell.engine->executablePath():QString();auto root=shell.property("researchProject").toString();if(root.isEmpty())root=QDir::currentPath();
     auto label=[&](const QString &text){auto l=new QLabel(text);l->setTextFormat(Qt::PlainText);l->setWordWrap(true);l->setTextInteractionFlags(Qt::TextSelectableByMouse);layout->addWidget(l);return l;};
     label("1. Choose the project and server\nProject: "+root+"\nServer: "+server+"\nEngine: "+engine+"\nAuto mode asks before attaching to an enabled window; otherwise it uses private engines.");

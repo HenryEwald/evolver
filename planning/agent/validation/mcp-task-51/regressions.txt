@@ -1,0 +1,11 @@
+﻿agent-attach PASS 37/37 62s exit=0
+fluid-gg PASS 109/109 51s exit=0
+fluid-results PASS 207/207 58s exit=0
+fluid-core PASS 102/102 130s exit=0
+design-workspace PASS 127/127 8s exit=0
+actions PASS 70/70 3s exit=0
+agent FAIL 4/5 2s exit=1 exit 1
+    FAIL production preferences enable listener
+automation FAIL 4/5 2s exit=1 exit 1
+    FAIL production preferences enable listener
+TOTAL 8 routes, 2 FAIL, 316s, parallel 1, evidence build-mcp-gui/task-51-regressions-final (not committed)

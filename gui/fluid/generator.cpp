@@ -15,10 +15,12 @@
 #include "zerovanegen.h"
 #include "orbit.h"
 #include "../authoring/programsource.h"
+#include "../authoring/generatedauthorids.h"
 #include "../actions.h"
 #include <QRegularExpression>
 #include <QSet>
 #include <QCryptographicHash>
+#include <cfenv>
 #include <array>
 namespace Fluid {
 namespace {
@@ -1210,6 +1212,22 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
     return s;
 }
 GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options) {
+    // D-224: GUI graphics and headless callers can have different x87 modes.
+    // Generate in one arithmetic environment and leave the caller untouched.
+    struct ArithmeticScope {
+        std::fenv_t previous;bool saved;
+        ArithmeticScope():saved(std::fegetenv(&previous)==0) {
+            if(!saved)return;
+            std::fesetround(FE_TONEAREST);
+#if defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
+            unsigned short word;asm volatile("fnstcw %0":"=m"(word));
+            word=(word&~0x0300u)|0x0300u; // full long-double significand
+            asm volatile("fldcw %0"::"m"(word));
+#endif
+        }
+        ~ArithmeticScope(){if(saved)std::fesetenv(&previous);}
+    } arithmetic;
+    Authoring::ScopedGeneratedAuthorIds authorIds("fluid-generator-v1:"+stored.sha256Hex().toLatin1()+(options.closeWettedFaces?":closed":":open"));
     auto design = stored;
     design.units = effectiveUnits(stored.units);
     const auto model=stored.acceleration.model.isEmpty()?(stored.gravity.enabled?QString("uniform"):QString("off")):stored.acceleration.model;

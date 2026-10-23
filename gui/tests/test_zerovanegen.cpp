@@ -552,13 +552,17 @@ Vec3 rotate(Vec3 axis,double degrees,Vec3 p)
     return p*std::cos(a)+cross(k,p)*std::sin(a)+k*(dot(k,p)*(1-std::cos(a)));
 }
 QString sha(const QByteArray &bytes){return QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex();}
-// The finite generator gives fresh random (version 4) AuthorIds, which appear
-// only in `// @author` comments; every other byte, including the fixture's
-// stable version 5 identities, is compared.
-QByteArray withoutAuthorIds(const QByteArray &bytes)
+// Compare the historical baseline across generated identity schemes (D-223).
+// Preserve every identity from the immutable fixture, including its parameters.
+QByteArray withoutAuthorIds(const QByteArray &bytes,const Fluid::FluidDesign &input)
 {
-    static const QRegularExpression id("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");
-    return QString::fromUtf8(bytes).replace(id,"*").toUtf8();
+    static const QRegularExpression id("[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");
+    QString text=QString::fromUtf8(bytes);const auto source=input.serialize();
+    QVector<QRegularExpressionMatch> matches;auto found=id.globalMatch(text);
+    while(found.hasNext())matches.append(found.next());
+    for(auto it=matches.crbegin();it!=matches.crend();++it)
+        if(!source.contains(it->captured().toUtf8()))text.replace(it->capturedStart(),it->capturedLength(),"*");
+    return text.toUtf8();
 }
 // SHA-256 of the finite fixture's emitted datafile, AuthorIds removed, at the
 // implementation baseline 082632cf (before any zero-vane code), same pinned kit.
@@ -768,11 +772,12 @@ UNIT_SUITE(fluidZeroVaneEquivalence)
     {
         FluidDesign finite;ZeroVaneFixture::build(&finite,{"0","0.8","0.75",true});
         const auto s=generate(finite);const auto bytes=emitDatafile(s);
+        emitFile("finite-baseline.fe",bytes);
         u.check(s.errors.isEmpty()&&!s.seam.enabled&&!bytes.isEmpty(),"finite obstacle stays on the finite path: "+s.errors.join("; "));
-        const auto normalized=sha(withoutAuthorIds(bytes));
+        const auto normalized=sha(withoutAuthorIds(bytes,finite));
         u.check(normalized==finiteBaselineSha,"finite fixture emits the implementation-baseline bytes "+normalized);
         const auto again=emitDatafile(generate(finite));
-        u.check(withoutAuthorIds(again)==withoutAuthorIds(bytes),"finite emission repeats except AuthorIds");
+        u.check(again==bytes,"finite emission repeats exact bytes including generated AuthorIds");
         record.append(QString("finite fixture %1 bytes sha256 without AuthorIds %2 baseline %3").arg(bytes.size()).arg(normalized).arg(finiteBaselineSha));
     }
     u.check(base.serialize()==originalBytes,"generation preserves fixture JSON bytes");
