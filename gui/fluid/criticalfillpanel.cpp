@@ -9,6 +9,7 @@
 #include "../mcp/sessions.h"
 #include "../mcp/jobs.h"
 #include "../mcp/runstore.h"
+#include "../mcp/tools_study.h"
 #include <QSignalBlocker>
 #include "../research/project.h"
 #include <QApplication>
@@ -84,10 +85,13 @@ void attach(Search &c) {
     QStringList ids;for(const auto &t:p->targets)ids<<t.id;bool ok=false;const auto id=QInputDialog::getItem(&c.shell,"Attach evidence","Target",ids,0,false,&ok);if(!ok)return;
     const auto relative="evidence/critical-fill-"+QUuid::createUuid().toString(QUuid::Id128)+".json";const auto path=QDir(p->directory).filePath(relative);
     Mcp::Policy policy;policy.addRoot(p->directory,true);if(!policy.canWrite(path,&why)||!policy.canWrite(QDir(p->directory).filePath("research.json"),&why)){c.message=why;return;}
-    QDir().mkpath(QFileInfo(path).absolutePath());QFile f(path);if(!f.open(QIODevice::WriteOnly|QIODevice::NewOnly)){c.message=f.errorString();return;}
-    auto evidence=c.result;evidence["design_sha256"]=c.hash;evidence["run_project"]=c.sessions.project;f.write(QJsonDocument(evidence).toJson());f.close();
+    auto evidence=c.result;evidence["design_sha256"]=c.hash;evidence["run_project"]=c.sessions.project;
     for(auto &t:p->targets)if(t.id==id){auto a=t.original["evidence"].toArray();a.append(relative);t.original["evidence"]=a;}
-    if(!Research::saveProject(*p,&why))c.message=why;else c.message="Evidence attached to "+id+"; target status unchanged";
+    const auto manifest=QDir(p->directory).filePath("research.json");QFile current(manifest);if(!current.open(QIODevice::ReadOnly)||current.readAll()!=p->originalBytes){c.message="Project changed; reload before attaching";return;}
+    c.policy.addRoot(p->directory,true);const double before=c.policy.budget.diskGb;c.policy.budget.diskGb=std::min(before,p->budget.value("disk_gb").toDouble(before));
+    const bool saved=Mcp::writeStudyFile(c.sessions,path,QJsonDocument(evidence).toJson(),false,&why,p->directory)&&Mcp::writeStudyFile(c.sessions,manifest,Research::projectBytes(*p),true,&why,p->directory);c.policy.budget.diskGb=before;
+    c.message=saved?"Evidence attached to "+id+"; target status unchanged":why;
+
 }
 }
 QJsonObject criticalFillResult(Shell &s) {auto c=search(s);c->refresh();return c->result;}
