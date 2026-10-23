@@ -15,3 +15,28 @@ Capsule/vane outputs NOT BUILT; material edit gap recorded,no silent physics gue
 Native/Qt rebuild NOT RUN for research-data-only work;unchanged binaries validatedTask45.
 SELF-REVIEW partial artifact scope/units/source metadata;independent review pending.
 Task43 isolation deferred nextsession byuser;checkpointCnotapproved/notwaived.
+
+Resume 2026-10-23, BASE1cec248da4aa0b51bd10d474f7ca22fbb757bb1e:
+Supersedes historical missingPDF/MATLAB/Task43 blockers above.
+CheckpointC explicitly userAPPROVED; Task43 isolation resolved1cec248.
+User-supplied PDF (1) and unnumbered copy identicalSHA256
+358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c.
+Sections3.3-3.5 read,Fig3.9-3.14 pageimages43-47 inspected;PDF remainsignored.
+NewcapsuleR4.5/straightlength2R/hemispheres authoredviaactualMCP;
+generator0errors,1meshwarning(0.4R->1.78583);sandboxvalidation/liveapplyPASS.
+All4preliminarydesigns nativeCLIloadPASSexit0/noERROR;notconvergence/replication.
+OfficialMathWorksMCPv0.15.0download digestMATCH;actualinitialize/catalog and
+MATLAB_RELEASE=2025b environmentcallPASS. No persistentconfig/toolboxinstall.
+CTest: gui-unit1/1PASS82.33s;existingbinaryunchanged.
+ActualunequalsecondPlate capabilityprobe rejected: Zero (vane): Unequal second vane: use one fixed-volume Gas Extrude, one DomedTank and one Zero obstacle; suppress other physical features
+D-05 records boundedblade/curvedopening/unequalprofile productfollowup.
+Task46 NEEDS_CONTEXT/incomplete;Task47-50notstartedthisresume;no gatewaived.
+assumption_addA05/discrepancy_addD05PASS;target_evaluateR3.1ERROR Cannot read bounded JSON file (no result),NOTPASS;remainingevaluationsNOTRUN.
+Builds/physicssolves/meshconvergence/CLIenergyreplay/MATLABcampaignNOTRUN.
+SELF-REVIEW and semantic/diffchecks recorded in resume report;independentpending.
+Final semantic check PASS: sourceSHA/ignore;27targets and priorassumptions/
+discrepancies unchanged;othermanifestkeys unchanged;3sphereGitblobsunchanged
+withcheckoutEOLfilters;capsuleidentity/metres/Npermetre/gradient/length2R and
+explicitrecipehydrostatic/radialz;inputJSONvalid. Initialhelperchecksfailed
+onGitvscheckoutCRLFanddefaultomission;correctedhelper,notproductdata.
+git diff --checkPASS. SourcePDFanddownloadedserverremainignored/untracked.

@@ -3,10 +3,18 @@
 D.-T. Veal Jr., *Gravity Gradient Effects on Propellant Control in Large
 Orbiting Tanks*, MS thesis, Purdue University, May 2026.
 
-Place the PDF locally at `source/REV-Don-Terry_Veal_Thesis.pdf`. It is ignored
-and must never be committed. The manifest's source SHA-256 stays null until
-the actual PDF is supplied and hashed. Published values in `research.json`
-are reference targets; all target results are initially absent.
+The supplied PDF is stored locally at `source/REV-Don-Terry_Veal_Thesis.pdf`.
+It is ignored and must never be committed. Its verified SHA-256 is
+`358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c`, also recorded
+in the manifest. Published values are references, not measured results.
+
+Task 46 has three preliminary spherical designs and `capsule-R4.5.fe`.
+The required vane variants remain incomplete because their geometry exceeds
+the current zero-vane generator; see [VANES.md](designs/VANES.md). Capsule
+generation, engine apply and CLI loading passed, without a convergence or
+replication claim. Checkpoint C was approved on 2026-10-23; checkpoint D
+remains blocked. The source PDF and MATLAB MCP availability blockers have
+been resolved; the geometry limitation remains.
 
 - Chapter 2 and Appendix A.5: MATLAB orbital rates, gravity-gradient
   acceleration, pressure, Bond number and barbell tension; cross-check

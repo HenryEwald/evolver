@@ -5,7 +5,7 @@
   "title": "Replication: Veal 2026 gravity-gradient thesis",
   "source": {
     "file": "source/REV-Don-Terry_Veal_Thesis.pdf",
-    "sha256": null
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c"
   },
   "budget": {
     "engines": 4,
@@ -59,10 +59,11 @@
         "R3.9"
       ]
     },
-{"affects":["R3.1","R3.2","R3.3","R3.4","R3.5","R3.6","R3.7","R3.8","R3.9"],"id":"A-04","text":"Task46 preliminary spherical design inputs use a centred spherical gas seed and liquid fill 0.5 solely as a starting document, not a critical fill result. Units are SI metres/N per metre/kg per cubic metre; LOX density1141 and tension0.0132 follow A-01,gas density0. Base coefficient hydrostatic; campaign must run both coefficients. Mesh length0.4R,one refinement,2000 iterations and1e-7 absolute energy-change tolerance are initial schedules,not certified mesh convergence. Thesis PDF still required for capsule/vane reconstruction."}
+{"affects":["R3.1","R3.2","R3.3","R3.4","R3.5","R3.6","R3.7","R3.8","R3.9"],"id":"A-04","text":"Task46 preliminary spherical design inputs use a centred spherical gas seed and liquid fill 0.5 solely as a starting document, not a critical fill result. Units are SI metres/N per metre/kg per cubic metre; LOX density1141 and tension0.0132 follow A-01,gas density0. Base coefficient hydrostatic; campaign must run both coefficients. Mesh length0.4R,one refinement,2000 iterations and1e-7 absolute energy-change tolerance are initial schedules,not certified mesh convergence. Thesis PDF still required for capsule/vane reconstruction."},
+{"affects":["R3.3","R3.4","R3.5","R3.7","R3.8","R3.9"],"id":"A-05","text":"Task46 capsule-R4.5 uses R=4.5 m and straight length 2R with hemispherical ends, from Veal section3.3.4 p37/Fig3.4. Its centred spherical seed, liquid fill0.5, mesh0.4R, one refinement,2000 iterations and1e-7 tolerance are inherited preliminary authoring choices from A-04, not thesis equilibrium values or mesh certification. For horizontal targets the tank must be rotated relative to the fixed radial z field before solving; this vertical base document is not that run. Missing vane dimensions are not guessed into result-producing models."}
 ],
   "discrepancies": [
-    {
+{
       "id": "D-01",
       "title": "Gravity-gradient energy coefficient",
       "finding": "Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.",
@@ -72,7 +73,7 @@
         "G-GG2 real engine, Task29: B=1.5588457268119895, L=1; hydrostatic rise 0.20110808086205512 vs oracle 0.20111774791850137; published rise 0.45093248315396384 vs oracle 0.45104087280627464. Both converged without degenerate facets and replayed exactly in fresh CLI at 1e-12. Hydrostatic follows B and published follows 2B. See planning/agent/validation/checkpoint-B/checks.txt. G-GG0 and all four required G-GG1 wall cases also pass after D-218/D-219, with maximum wall parity relative error 9.822690645101072e-16 at fixed 1e-10. Checkpoint B awaits user approval; no Chapter3 replication claimed."
       ]
     },
-    {
+{
       "id": "D-02",
       "title": "Vane cross-sectional area",
       "finding": "Listing A.1 uses quarter-circle area (pi/4)*R^2; Eqs. 4.2-4.3 use spandrel area R^2*(1-pi/4).",
@@ -80,7 +81,7 @@
       "status": "open",
       "evidence": []
     },
-    {
+{
       "id": "D-03",
       "title": "Gas volume and liquid fill",
       "finding": "Table 3.1 gas volume 206.12 m^3 in a 4.5 m sphere (381.70 m^3) is 54.0% gas and 46.0% liquid, rather than 45% liquid.",
@@ -88,15 +89,16 @@
       "status": "open",
       "evidence": []
     },
-    {
+{
       "id": "D-04",
       "title": "Missing Chapter 3 parameters",
       "finding": "Chapter 3 does not state density, surface tension, mesh size or tolerances.",
       "plan": "Use assumptions A-01 to A-03 and run surface-tension and density sensitivity sweeps.",
       "status": "open",
       "evidence": []
-    }
-  ],
+    },
+{"evidence":["source/REV-Don-Terry_Veal_Thesis.pdf SHA256 358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c pp43-47 page images inspected","gui/fluid/zerovanegen.cpp:280-288; gui/fluid/vaneset.h VaneWindow; gui/fluid/vaneset.cpp:300","build-mcp-gui/task-46-resume/unsupported.txt; calls.jsonl"],"finding":"Thesis section3.5, Figs3.10-3.14 pp44-47 requires finite-length simple vanes, curved full-height outline (bottom0.9R), and different X-Z/Y-Z profiles. Existing zero-vane route accepts one repeated profile and a single rectangular opening clipped by the tank. A second unequal Plate returns: Zero (vane): Unequal second vane: use one fixed-volume Gas Extrude, one DomedTank and one Zero obstacle; suppress other physical features. No unsupported shape has been substituted or production code patched.","id":"D-05","plan":"Separate product follow-up with known-solution geometry/physics gates for bounded axial blades, curved openings, unequal per-plane profiles and authoring operations. Then reconstruct Figs3.10-3.14 with explicit dimensional assumptions and replay every campaign run. Keep Task46 incomplete and vane-dependent Task47 targets blocked until supported, without relaxing gates.","status":"open","title":"Vane reconstruction exceeds existing zero-vane capability"}
+],
   "targets": [
     {
       "id": "R2.1",

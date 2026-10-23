@@ -16,3 +16,14 @@ D-01 conclusion pending both-variant evidence and fixed G-GG2 interpretation.
 User decides any communication to thesis author; no message sent.
 Reports: research/veal-2026/reports/replication.md and replication.html.
 SELF-REVIEW; independent review and checkpoint approval pending.
+
+Resume2026-10-23: checkpointC explicitlyAPPROVED byuser;Task43resolved1cec248.
+SourcePDF nowprovided/hashed/read;MathWorksMCPv0.15.0actualMATLAB2025bcallPASS.
+These historical blockers above are superseded,not current diagnostics.
+Current firstincompletetask46: zero-vane productcapabilityD-05;onecommon
+rectangularopening/repeatedprofilecannotrepresentrequiredcurved/unequalvanes.
+Newcapsuleauthored/validated;all4CLIloadsPASS;fullunitCTest1/1PASS82.33s.
+Task46 remainsNEEDS_CONTEXT;47-50notstartedthisresume;all27targetsnot_started.
+CheckpointD remainsBLOCKED/NOTAPPROVED. No replication or tolerance claim.
+Smallestnextstep: separateproducttask forboundedblades/curvedopenings/
+independentprofileswithgeometryandphysicsgates,thenreconstructTask46.
