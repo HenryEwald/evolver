@@ -1,0 +1,18 @@
+Checkpoint D BLOCKED / NOT APPROVED, 2026-10-23.
+Partial report built through actual MCP report_build (Markdown + HTML).
+Target states read from manifest: {"not_started": 27}
+All targets have report status and explicit NOT RUN evidence; no replicated values.
+Required both-coefficient Chapter3 comparisons NOT RUN; no side-by-side result claimed.
+RA_6.m / RA_7.m and campaign46-50 NOT COMPLETE: source PDF/pages missing;
+MATLAB MCP Core Server unavailable (R2025b executable alone is insufficient).
+Task43 user-engine isolation FAIL deferred nextsession at user request.
+Source PDF SHA remains null. No source PDF or cropped figure committed.
+Open discrepancies follow (manifest records, without invented conclusions):
+{"evidence": ["G-GG2 real engine, Task29: B=1.5588457268119895, L=1; hydrostatic rise 0.20110808086205512 vs oracle 0.20111774791850137; published rise 0.45093248315396384 vs oracle 0.45104087280627464. Both converged without degenerate facets and replayed exactly in fresh CLI at 1e-12. Hydrostatic follows B and published follows 2B. See planning/agent/validation/checkpoint-B/checks.txt. G-GG0 and all four required G-GG1 wall cases also pass after D-218/D-219, with maximum wall parity relative error 9.822690645101072e-16 at fixed 1e-10. Checkpoint B awaits user approval; no Chapter3 replication claimed."], "finding": "Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.", "id": "D-01", "plan": "G-GG2 determines the pressure law for each coefficient; run and report every Chapter 3 target with published and hydrostatic coefficients.", "status": "open", "title": "Gravity-gradient energy coefficient"}
+{"evidence": [], "finding": "Listing A.1 uses quarter-circle area (pi/4)*R^2; Eqs. 4.2-4.3 use spandrel area R^2*(1-pi/4).", "id": "D-02", "plan": "Run both and record which reproduces Table 4.2.", "status": "open", "title": "Vane cross-sectional area"}
+{"evidence": [], "finding": "Table 3.1 gas volume 206.12 m^3 in a 4.5 m sphere (381.70 m^3) is 54.0% gas and 46.0% liquid, rather than 45% liquid.", "id": "D-03", "plan": "Check tank discretization and the fill definition.", "status": "open", "title": "Gas volume and liquid fill"}
+{"evidence": [], "finding": "Chapter 3 does not state density, surface tension, mesh size or tolerances.", "id": "D-04", "plan": "Use assumptions A-01 to A-03 and run surface-tension and density sensitivity sweeps.", "status": "open", "title": "Missing Chapter 3 parameters"}
+D-01 conclusion pending both-variant evidence and fixed G-GG2 interpretation.
+User decides any communication to thesis author; no message sent.
+Reports: research/veal-2026/reports/replication.md and replication.html.
+SELF-REVIEW; independent review and checkpoint approval pending.
