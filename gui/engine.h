@@ -102,6 +102,9 @@ public:
     std::function<void(const Diagnostic &)> diagnostic;
     QString boundary,session;
     QStringList records;
+    // Optional observation of frames already queued to the transport. Verifiers
+    // use this to distinguish background GUI commands from private worker input.
+    std::function<void(const QJsonObject &)> controlSent;
     // Headless consumers may release already consumed event evidence between
     // reads. Desktop verification retains its existing bounded history.
     void releaseEventRecords();

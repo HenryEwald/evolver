@@ -1945,6 +1945,9 @@ MCP/research Task43 adds the Study Sweep mode selector and Critical fill panel.
 sphere tank with a centred gas bubble and gradient field, checks the fixed fill
 bracket tolerance and probe records, and captures the native window. Run at actual
 DPR1,1.5,2 with QT_ENABLE_HIGHDPI_SCALING=0 and QT_SCALE_FACTOR.
+The route temporarily suspends background autosave, retains exact user-engine
+state comparison and verifies that the private job sends it no control requests.
+Production autosave is exercised separately by `--verify-checkpoints`.
 Catalog1.17 adds optional critical-fill `require_convergence` (default false) and
 `contact_tolerance` (positive model length; omitted keeps the topology default).
 The desktop panel defaults to requiring convergence. The Results cards show

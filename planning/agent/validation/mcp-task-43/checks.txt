@@ -1,3 +1,60 @@
+Task43 DONE after explicitly authorized revision round6, 2026-10-23.
+Original BASE a9490cb571868ec71ef279f354b944962976510a; round6 BASE 8b95daefbc06a71493b4bbc69ef25b95b95bc082.
+Assessment BEFORE fix reproduced14PASS/1FAIL, nativeNVIDIA5070Laptop, DPR1.
+Outgoing submit_input request3 was Autosave dump auto-20261023-153706623.
+Incoming command_started/finished request3 execution3 publishes revision3;
+History identifies Autosave/outcome ok. Exact original PID/generation remained,
+revision2->3 and element_page/values_stale changed. This identifies the writer.
+Fix: scoped autosave suspension in this verification fixture; original exact
+PID/generation/revision/full-state comparison retained. Added zero user-engine
+control-request assertion plus raw outgoing/incoming/History evidence. Callback
+and autosave setting restored on exit. Production autosave is unchanged.
+No C-engine/bridge/wire-protocol/numerical/default JSON/generated-byte/tolerance changes.
+Pinned native+Qt all-target builds exit0; CLI smoke6->4.90465376266204 exit0.
+Focused mcpCriticalFill32/32; final198suites7663checks, CTest1/1 exit0,86.48s.
+Official MCP SDK1.27.1 conformance10/10 exit0.
+All three critical-fill runs retain8converged probes and the same bracket
+[0.3888888888888889,0.4111111111111111], width0.0222222222222222<=fixed0.05.
+Unchanged schedule1e-7,gas-volume1e-8 thresholds; max volume relative error
+1.1927080055488188e-15. Corrected DPR1 has8freshCLI replays, exact decimal
+energy for each (relativeerror0 vs fixed1e-12); diagnostic run also8/8 exact.
+Replay helper initially attempted cancelled restart records without final energy
+after all8 successful comparisons, then failed (NoneType energy). Corrected
+summary selects the completed result's8probe IDs and validates saved CLI
+transcripts and recorded exit0/PASS lines; summary exits0, no physics rerun.
+First summary retry decoded PowerShell UTF16 as UTF8; corrected BOM detection.
+critical-fill actualDPR1: 16/16 PASS, exit0 (324.51s).
+critical-fill actualDPR1.5: 16/16 PASS, exit0 (309.42s).
+critical-fill actualDPR2: 16/16 PASS, exit0 (308.13s).
+checkpoints actualDPR1: 113/113 PASS, exit0 (12.84s).
+actions actualDPR1: 70/70 PASS, exit0 (3.45s).
+bridge actualDPR1: 48/48 PASS, exit0 (3.17s).
+fluid-results actualDPR1: 207/207 PASS, exit0 (52.47s).
+fluid-sweep actualDPR1: 49/49 PASS, exit0 (26.64s).
+agent actualDPR1: 40/40 PASS, exit0 (4.53s).
+agent actualDPR1.5: 40/40 PASS, exit0 (4.57s).
+agent actualDPR2: 40/40 PASS, exit0 (4.58s).
+acceleration-ui actualDPR1: 26/26 PASS, exit0 (6.84s).
+acceleration-ui actualDPR1.5: 26/26 PASS, exit0 (7.01s).
+acceleration-ui actualDPR2: 26/26 PASS, exit0 (7.42s).
+research-ui actualDPR1: 27/27 PASS, exit0 (4.32s).
+research-ui actualDPR1.5: 27/27 PASS, exit0 (4.34s).
+research-ui actualDPR2: 27/27 PASS, exit0 (4.35s).
+Portable package22/22 exit0, Windows-onlyPATH/noEVOLVERPATH; no install.
+Package build exit0;194files88197025bytes; all194 manifest hashes verified.
+GUI d2786d0c77696228966c7365425b9602875489f1cd182bd783b27c435f5c7612
+Engine 0a6a8a4b4f80aac6901643eb539e2e9eaae08d7194a8d0313e301ed3337adc14
+CLI c0dc865a85d468fed1b4c40c97f1c54a58ede5071672c01be77e2bf0aeedc84d
+Installer b5983f5776948a7004d206f6954ca413f1eacd05056faf6cbe2ce4b7dcecdf6a
+Raw logs/captures: build-mcp-gui/task-43-r6-*; package build-package-mcp-task43-r6.
+Original failure retained below; diagnostic reproduction and fixed routes separate.
+SELF-REVIEW fix diff: specPASS/qualityAPPROVED; Important isolation finding
+resolved; openCritical/Important none; independent review PENDING.
+Five earlier rounds retained; user explicitly authorized further assessment/fix.
+CheckpointC packet refreshed; user approval PENDING. No later task started.
+No subagents, merge, push, publish, install or uninstall.
+
+--- Historical failure record (superseded by the verified revision above) ---
 Task43 INCOMPLETE / BLOCKED after the user's maximum five SELF-REVIEW fix rounds.
 Original task BASE a9490cb5; resume/fix BASE f72262108626156ed335793d9d87a5dc32d69837.
 Existing implementation commits5a6f8cda/f7226210 retained; no new commit made.

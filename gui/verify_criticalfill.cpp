@@ -16,12 +16,21 @@
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTextStream>
+#include <QScopedValueRollback>
 #include <QtTest/QTest>
 #include <cmath>
 int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
 {
     using namespace Fluid;QDir().mkpath(directory);QFile file(directory+"/checks.txt");if(!file.open(QIODevice::WriteOnly|QIODevice::Text))return 2;QTextStream log(&file);bool pass=true;
     auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();pass&=ok;};
+    // The ordinary two-minute autosave deliberately submits dump to the user
+    // engine and advances its revision. Isolate this private-job gate from
+    // that independent writer, as the checkpoint and other isolation routes do.
+    QScopedValueRollback<bool> autosave(shell.autosaveEnabled,false);
+    QFile controls(directory+"/user-controls.jsonl");controls.open(QIODevice::WriteOnly|QIODevice::Text);
+    int userRequests=0;
+    QScopedValueRollback<std::function<void(const QJsonObject &)>> observer(engine.controlSent);
+    engine.controlSent=[&](const QJsonObject &frame){++userRequests;controls.write(QJsonDocument(frame).toJson(QJsonDocument::Compact)+'\n');controls.flush();};
     shell.setProperty("criticalFillDirectory",directory);shell.setProperty("researchProject",QString());
     check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software"),"native hardware OpenGL");log<<"renderer "<<shell.viewport->renderer<<" DPR "<<shell.devicePixelRatioF()<<'\n';
     QElapsedTimer startup,settled;startup.start();settled.start();auto initialRevision=engine.stateRevision;
@@ -39,6 +48,7 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     auto copy=shell.findChild<QPushButton *>("criticalCopy");if(copy)copy->click();auto spec=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object();check(spec["design"].toObject()==d.toJson()&&spec["gas"]==QJsonValue("gas")&&spec["tolerance"].toDouble()==.05,"Copy as JSON preserves exact shared job spec");
     QTest::qWait(500);
     const auto pid=engine.childProcessId();const auto generation=engine.stateGeneration,revision=engine.stateRevision;const auto state=engine.stateValues;
+    userRequests=0;controls.write("{\"marker\":\"isolation baseline\"}\n");controls.flush();
     auto run=shell.findChild<QPushButton *>("criticalRun");if(run)run->click();QElapsedTimer timer;timer.start();QJsonObject result;
     while(timer.elapsed()<900000){QTest::qWait(100);result=criticalFillResult(shell);if(!result.isEmpty())break;}
     QTest::qWait(250);QFile artifact(directory+"/result.json");if(artifact.open(QIODevice::WriteOnly))artifact.write(QJsonDocument(result).toJson());
@@ -52,6 +62,9 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     for(auto v:probes){auto p=v.toObject();QFile runFile(root+"/runs/"+p["run_id"].toString()+"/results.json");const auto record=runFile.open(QIODevice::ReadOnly)?QJsonDocument::fromJson(runFile.readAll()).object():QJsonObject();persisted&=record["engine_energy"]==p["energy"]&&ledgerBytes.contains(p["run_id"].toString().toUtf8());lastState=record["engine_state"].toObject();}
     check(persisted,"probe table matches persisted run energies and sweep ledger IDs");if(table&&!probes.isEmpty())table->setCurrentCell(probes.size()-1,0);
     log<<"user engine before "<<pid<<"/"<<generation<<"/"<<revision<<" after "<<engine.childProcessId()<<"/"<<engine.stateGeneration<<"/"<<engine.stateRevision<<'\n';for(auto it=state.begin();it!=state.end();++it)if(engine.stateValues.value(it.key())!=it.value())log<<"changed key "<<it.key()<<'\n';
+    QFile events(directory+"/user-events.jsonl");if(events.open(QIODevice::WriteOnly|QIODevice::Text))for(const auto &event:engine.records)events.write(event.toUtf8()+'\n');
+    for(const auto &record:shell.historyRecords)log<<"history "<<record.origin<<": "<<record.command<<" -> "<<record.outcome<<'\n';
+    check(userRequests==0,"private job sends no control requests to user engine");
     check(engine.childProcessId()==pid&&engine.stateGeneration==generation&&engine.stateRevision==revision&&engine.stateValues==state,"private job leaves user engine identity and state unchanged");
     shell.resize(1200,720);shell.runDesignAction("design.critical_fill");QTest::qWait(150);if(auto panel=shell.findChild<QWidget *>("criticalFillPanel"))panel->grab().save(directory+"/panel.png");shell.grab().save(directory+"/window.png");shell.runDesignAction("design.topology");QTest::qWait(600);check(shell.findChild<QWidget *>("criticalTopologyCard")&&shell.findChild<QWidget *>("criticalMomentsCard"),"Results Topology and Volume moments cards");shell.grab().save(directory+"/results.png");
     auto moments=shell.findChild<QLabel *>("criticalMomentsValues");bool exact=false;for(auto v:lastState["quantities"].toArray()){auto q=v.toObject();if(q["name"].toString().startsWith("moment_")&&!q["stale"].toBool())exact|=moments&&moments->text().contains(q["name"].toString()+": "+q["value"].toString());}check(exact,"Volume moments displays retained authoritative engine decimal");

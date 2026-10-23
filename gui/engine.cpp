@@ -127,6 +127,7 @@ void Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
     // D-156: start the small request's write before refreshing GUI controls.
     // flush is nonblocking; any unsent suffix remains in Qt's bounded queue.
     socket->flush();
+    if(controlSent) controlSent(fields);
 }
 bool Engine::submit(const QString &text)
 {

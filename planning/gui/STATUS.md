@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+Task43 revision6 (2026-10-23): traced Autosave request3/dump as the owner of
+revision3. Scoped fixture autosave suspension resolves the false isolation
+failure; production autosave unchanged, separate checkpoints route passes.
+Exact PID/generation/revision/full-state equality and zero outgoing controls
+pass16checks at actualDPR1/1.5/2;8freshCLI energies identical, unchanged physics
+tolerances. Native/Qtbuilds,198suites7663checks,SDK10,affected regressions,
+194packagehashes and portable22checks pass. CheckpointC refreshed with30current
+native captures, validationPASS/userapprovalPENDING; SELF-REVIEW,independent
+reviewpending. Earlier failures retained in mcp-task-43/checks.txt. No campaign
+or release approval, install or publication is implied. Historical status follows.
+
 MCP release work (2026-10-23): Task51 actual stdio attachment passes38checks,
 including18/18 exact generated outputs and Stop cleanup of an executing private
 worker. D-223/D-224 fix generated identity and caller arithmetic differences;

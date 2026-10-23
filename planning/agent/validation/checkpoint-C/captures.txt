@@ -1,48 +1,30 @@
-Task 41 requested 1; PASS 40/40; window DPR 1 viewport DPR 1
-build-mcp-gui/task-45-final-agent-dpr1/agent-dock.png 438x324 SHA256 a9f146715529de4e5dbe741bac80283a9a462205575431155c92ca05193cc532
-Task 42 requested 1; PASS 26/26; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-45-diag-acceleration-ui-dpr1/acceleration-panel.png 283x3261 SHA256 1561825bb201838a8db0cdfaad01a78c2a320ea44af34c4c103af64e03b42f44
-Task 42 requested 1; PASS 26/26; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-45-diag-acceleration-ui-dpr1/window.png 1200x720 SHA256 b99c412f47e3b02ebaf67983e3d3d8adbd4b53a860e28cb45336019ca0105df5
-Task 44 requested 1; PASS 14/14; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-44-fix2-research-ui-dpr1/scoreboard.png 629x879 SHA256 6b4b392bdf588f8724438053e96076a425f5b23cc99301df7f6bb735a58bd51d
-Task 44 requested 1; PASS 14/14; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-44-fix2-research-ui-dpr1/window.png 1400x900 SHA256 139c861ee8f51f461791e84490684f7b282357c8349d5a46f28630b26ab2d295
-Task 45 requested 1; PASS 27/27; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-45-final-research-ui-dpr1/figures.png 1100x760 SHA256 c99824338711f96e941f8b6fe8c65f5a755080962823dfe35a9e1644d5961d73
-Task 45 requested 1; PASS 27/27; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-45-final-research-ui-dpr1/connect.png 680x620 SHA256 1605a498bca79c4bfbb25d775a8c52ef4efef16306257330d3e67ad4963e4ab0
-Task 41 requested 1.5; PASS 40/40; window DPR 1.5 viewport DPR 1.5
-build-mcp-gui/task-45-final-agent-dpr15/agent-dock.png 657x486 SHA256 edaeffff8cbe62b2fa704c7de909188d88b91a1bcc16058b652a399943d3a452
-Task 42 requested 1.5; PASS 26/26; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1.5
-build-mcp-gui/task-45-diag-acceleration-ui-dpr15/acceleration-panel.png 425x4892 SHA256 783a7f6d1527c7a2cc9e964dad872d5f38cf05657ddc23319362cace25d2ab16
-Task 42 requested 1.5; PASS 26/26; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1.5
-build-mcp-gui/task-45-diag-acceleration-ui-dpr15/window.png 1800x1080 SHA256 947f23af0e710a43e868aa78b9bfe7f6ade2d0c444c7e5f010d8a9cd7a7a8ab3
-Task 44 requested 1.5; PASS 14/14; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1.5
-build-mcp-gui/task-44-fix2-research-ui-dpr15/scoreboard.png 944x1319 SHA256 79e665ce9447f5472ce4e1b8d92a54eafe7eeb5f9f87672d6e3da17dc75e49fc
-Task 44 requested 1.5; PASS 14/14; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1.5
-build-mcp-gui/task-44-fix2-research-ui-dpr15/window.png 2100x1350 SHA256 8775d7ed4d92a80a7846645a64b22896570132094214f930dafc54ddbb871c8b
-Task 45 requested 1.5; PASS 27/27; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1.5
-build-mcp-gui/task-45-final-research-ui-dpr15/figures.png 1650x1140 SHA256 75b8d5731257269ecbb9ce2749ac1efef1007b0d8eef4b0693bac0c9b8c367f3
-Task 45 requested 1.5; PASS 27/27; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1.5
-build-mcp-gui/task-45-final-research-ui-dpr15/connect.png 1020x930 SHA256 4f0d4ee5e7304964a2eb20e70bf1a3a55fa25b03bceb19822699ecafc040504e
-Task 41 requested 2; PASS 40/40; window DPR 2 viewport DPR 2
-build-mcp-gui/task-45-final-agent-dpr2/agent-dock.png 876x648 SHA256 88f30c5d19003ac133be9c86db1b2051395a067a48b1ecba6322d7252525bb4e
-Task 42 requested 2; PASS 26/26; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 2
-build-mcp-gui/task-45-diag-acceleration-ui-dpr2/acceleration-panel.png 566x6522 SHA256 dea109753d00d8a4ca9f75996d5f96dee6c2b20531a28341ee4aa5878198d25a
-Task 42 requested 2; PASS 26/26; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 2
-build-mcp-gui/task-45-diag-acceleration-ui-dpr2/window.png 2400x1440 SHA256 a82528d97f00a1f32e98cc82721024015fa7265f0db74527cbd50d35fa2eb653
-Task 44 requested 2; PASS 14/14; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 2
-build-mcp-gui/task-44-fix2-research-ui-dpr2/scoreboard.png 1258x1758 SHA256 81a9ab97736f87f873285a10bb6fac5481604845240faa163d130dbf110c5c69
-Task 44 requested 2; PASS 14/14; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 2
-build-mcp-gui/task-44-fix2-research-ui-dpr2/window.png 2800x1800 SHA256 c44322bf6b490338829801dfeaa4b2c8c96c33d406f8b748999682c1da078bc5
-Task 45 requested 2; PASS 27/27; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 2
-build-mcp-gui/task-45-final-research-ui-dpr2/figures.png 2200x1520 SHA256 6efd7cbb1957e61fa9e2398b38b3e8917b437e71a2475a68b24afa9ccdd768fe
-Task 45 requested 2; PASS 27/27; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 2
-build-mcp-gui/task-45-final-research-ui-dpr2/connect.png 1360x1240 SHA256 a341bbf387152db162c4351dab196fe8192b547a15057312a2b4af414313633f
-Task 43 requested 1; FAIL isolation 14/15, historical retained; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-43-final-dpr1/panel.png 283x1708 SHA256 4e0f3907d5d380094514bddb8671d33a3de0c1451f62a87c5a08e1e24b22b30d
-Task 43 requested 1; FAIL isolation 14/15, historical retained; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-43-final-dpr1/results.png 1200x720 SHA256 4281da006d9b6037cad1b4910e203a1a56830cfe1cea3f443a0593ea612080c0
-Task 43 requested 1; FAIL isolation 14/15, historical retained; renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
-build-mcp-gui/task-43-final-dpr1/window.png 1200x720 SHA256 fdd94ed4969d5491f869abba563df5b3c11ee358be8abf24694914b8bd7363ee
+critical-fill actualDPR1: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr1/panel.png 283x1708 SHA256 4e0f3907d5d380094514bddb8671d33a3de0c1451f62a87c5a08e1e24b22b30d
+critical-fill actualDPR1: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr1/results.png 1200x720 SHA256 455d7ce3310bb254a6987c5bffa217d23ce99112f261322b2937c66d49f004c2
+critical-fill actualDPR1: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr1/window.png 1200x720 SHA256 aef9023c29092b711e771b93f032e1dac76ec2f97d229c3597150b73cb2f3916
+critical-fill actualDPR1.5: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr15/panel.png 425x2598 SHA256 b748968a9edc041c733174a0599ad5f9881f8eefebf070e9afd0ac10913cacbf
+critical-fill actualDPR1.5: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr15/results.png 1800x1080 SHA256 a76af6b8c41a3da9571c309ed27004d2a8129794d1fc6417e2c311663e7175fb
+critical-fill actualDPR1.5: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr15/window.png 1800x1080 SHA256 e2df546edb1d5dfdc89b0f9c2f1ad0b570c1fee8a8461319d05f4ad7fdec69fb
+critical-fill actualDPR2: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr2/panel.png 566x3464 SHA256 101e2cfa964adc815ac55b3e81af4586b91f5251cb336626e93aed199cf29b71
+critical-fill actualDPR2: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr2/results.png 2400x1440 SHA256 ca0bac347246a44c0a078d265a502ea352b1de30757a384082edf85e521bf9c5
+critical-fill actualDPR2: build-mcp-gui/task-43-r6-fixed-critical-fill-dpr2/window.png 2400x1440 SHA256 ac5a86ce72b35f862b905ae7d04453c3c5b635757f352c121647be5022cfe513
+agent actualDPR1: build-mcp-gui/task-43-r6-fixed-agent-dpr1/agent-dock.png 438x324 SHA256 39b64d618eca2c4e0bc1810ee220ef9ccce175cf2c030542b14247a487012c99
+agent actualDPR1.5: build-mcp-gui/task-43-r6-fixed-agent-dpr15/agent-dock.png 657x486 SHA256 234453bfc2064aa201afdcaecef54ebf5a7a498754c6737fee4fed8f89c4f8e8
+agent actualDPR2: build-mcp-gui/task-43-r6-fixed-agent-dpr2/agent-dock.png 876x648 SHA256 3b63ccf6fc9117bb0d11043f847d64550f7dd171b11134410650c9443454bcba
+acceleration-ui actualDPR1: build-mcp-gui/task-43-r6-fixed-acceleration-ui-dpr1/acceleration-panel.png 283x3261 SHA256 a9c4af4a0212882671d820f7842b5f2b109ea29476cd48888eccedb8e9b9f141
+acceleration-ui actualDPR1: build-mcp-gui/task-43-r6-fixed-acceleration-ui-dpr1/window.png 1200x720 SHA256 7cf4b9541ba521584b68eab9b6a2d286a430380471be1488aca2f4b3fff45347
+acceleration-ui actualDPR1.5: build-mcp-gui/task-43-r6-fixed-acceleration-ui-dpr15/acceleration-panel.png 425x4892 SHA256 930eb2835a00e978a7a26fd04b459e5dd2ff72d673e08f799ed1d874ef97aad1
+acceleration-ui actualDPR1.5: build-mcp-gui/task-43-r6-fixed-acceleration-ui-dpr15/window.png 1800x1080 SHA256 947f23af0e710a43e868aa78b9bfe7f6ade2d0c444c7e5f010d8a9cd7a7a8ab3
+acceleration-ui actualDPR2: build-mcp-gui/task-43-r6-fixed-acceleration-ui-dpr2/acceleration-panel.png 566x6522 SHA256 f02fed5b2643b08112444b4a0b51bb8ac69e1ecb417f70671390832596e91f08
+acceleration-ui actualDPR2: build-mcp-gui/task-43-r6-fixed-acceleration-ui-dpr2/window.png 2400x1440 SHA256 2242fc69b04bef284a742c7b17ac9c687e8095fac912bf00cc273eb54123b540
+research-ui actualDPR1: build-mcp-gui/task-43-r6-fixed-research-ui-dpr1/scoreboard.png 629x879 SHA256 f5917794c9e02e68e7b0ccee495ba95c9ee9993ea40b5a487fbe81b1ce8d25cf
+research-ui actualDPR1: build-mcp-gui/task-43-r6-fixed-research-ui-dpr1/window.png 1400x900 SHA256 ce03abf99d1f96814ea5683a0845ef064c48ca1f85b170a8350faa592109e8ee
+research-ui actualDPR1: build-mcp-gui/task-43-r6-fixed-research-ui-dpr1/figures.png 1100x760 SHA256 c99824338711f96e941f8b6fe8c65f5a755080962823dfe35a9e1644d5961d73
+research-ui actualDPR1: build-mcp-gui/task-43-r6-fixed-research-ui-dpr1/connect.png 680x636 SHA256 6971c11d8e00c2f1b03813a2464fcf7b770d6a22e80ad63509bc5b2390474c17
+research-ui actualDPR1.5: build-mcp-gui/task-43-r6-fixed-research-ui-dpr15/scoreboard.png 944x1319 SHA256 d6d399b77f2eb651e38e6ae317cd2f77289d73e0393015c8b221ad8833af2af6
+research-ui actualDPR1.5: build-mcp-gui/task-43-r6-fixed-research-ui-dpr15/window.png 2100x1350 SHA256 bb72f3a80624c678f809e67230f92203b9d668452898113e6cc51cdd20da2758
+research-ui actualDPR1.5: build-mcp-gui/task-43-r6-fixed-research-ui-dpr15/figures.png 1650x1140 SHA256 75b8d5731257269ecbb9ce2749ac1efef1007b0d8eef4b0693bac0c9b8c367f3
+research-ui actualDPR1.5: build-mcp-gui/task-43-r6-fixed-research-ui-dpr15/connect.png 1020x954 SHA256 f043541c77722af1aac5b099e387e04f21b18c7397dc9a3bd474e6fb020c4a70
+research-ui actualDPR2: build-mcp-gui/task-43-r6-fixed-research-ui-dpr2/scoreboard.png 1258x1758 SHA256 cf0ecd76a359fc2eaafcd7d9aea1485621b0672b018193577e44751c7d4e636d
+research-ui actualDPR2: build-mcp-gui/task-43-r6-fixed-research-ui-dpr2/window.png 2564x1570 SHA256 6edf922c68ce1244163be6bab7e4d3e3719e06b376359dff0f7e2bf6d103166d
+research-ui actualDPR2: build-mcp-gui/task-43-r6-fixed-research-ui-dpr2/figures.png 2200x1520 SHA256 fc908bb26e82197fea5142692b891753b8ee277697cb0cca49a0e081f94add83
+research-ui actualDPR2: build-mcp-gui/task-43-r6-fixed-research-ui-dpr2/connect.png 1360x1272 SHA256 70d8c8bce2f72b8739aed458750d1ffcb9d403b0fa2a83a1010ea9a5f53898df
