@@ -12,7 +12,7 @@ UNIT_SUITE(ribbonModel)
     QStringList names;
     for (const RibbonTab &tab : tabs)
         names << tab.name;
-    u.check(names == QStringList({"DESIGN", "FLUID", "MESH", "STUDY", "RESULTS", "SKETCH"}), "tab order");
+    u.check(names == QStringList({"DESIGN", "FLUID", "MESH", "STUDY", "RESULTS", "RESEARCH", "SKETCH"}), "tab order");
 
     QSet<QString> seen;
     bool unique = true;
@@ -36,7 +36,9 @@ UNIT_SUITE(ribbonModel)
         designGroups << group.name;
     u.check(designGroups == QStringList({"CREATE", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}), "DESIGN groups in order");
     u.check(tabs[0].groups[0].actionIds.value(0) == "design.sketch_new", "Create sketch leads CREATE");
-    u.check(tabs[5].contextual && !tabs[0].contextual, "only SKETCH is contextual");
+    u.check(tabs[6].contextual && !tabs[5].contextual && !tabs[0].contextual, "only SKETCH is contextual");
+    QStringList researchGroups;for(const auto &group:tabs[5].groups)researchGroups<<group.name;
+    u.check(researchGroups==QStringList({"PROJECT","REPLICATION","AGENT","REPORT"}),"RESEARCH task groups");
 
     bool run = false;
     for (const RibbonGroup &group : tabs[3].groups)
@@ -47,7 +49,7 @@ UNIT_SUITE(ribbonModel)
     // R4 (Task 40): every sketch tool and the curvature constraint is a
     // SKETCH ribbon action on the design.sketch coverage row with a real icon.
     QHash<QString, QString> sketchGroup;
-    for (const RibbonGroup &group : tabs[5].groups)
+    for (const RibbonGroup &group : tabs[6].groups)
         for (const QString &id : group.actionIds)
             sketchGroup.insert(id, group.name);
     const QStringList createTools = {"select", "line", "rectangle", "circle", "arc", "centre_rectangle", "circle_2point",

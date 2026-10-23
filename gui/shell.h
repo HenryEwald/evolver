@@ -119,6 +119,7 @@ public:
     QDockWidget *designMeshDock = nullptr;
     QDockWidget *designStudyDock = nullptr;
     QDockWidget *designResultsDock = nullptr;
+    QDockWidget *designResearchDock = nullptr;
     // Task 27: the Datafile dock shows the whole .fe file; generated blocks are locked.
     QDockWidget *designDatafileDock = nullptr;
     DatafilePanel *datafilePanel = nullptr;

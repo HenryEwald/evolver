@@ -8,6 +8,7 @@
 #include "theme.h"
 #include "engine.h"
 #include "shell.h"
+#include "researchpanel.h"
 #include "constraintview.h"
 #include "viewport.h"
 #include <QAction>
@@ -272,6 +273,7 @@ QString Shell::operandCurrentValue(const ActionSpec &action,const QMap<QString,Q
 bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &values,
                       const QString &origin,bool useLetterDefinition)
 {
+    if(runResearchAction(*this,action.id)) return true;
     if(action.id.startsWith("agent.")) { if(auto control=registryActions.value(action.id)) { control->trigger(); return true; } return false; }
     if(action.id=="automation.preferences") { showAutomationPreferences();return true; }
     if(action.id.startsWith("design."))return runDesignAction(action.id);
@@ -420,6 +422,7 @@ bool Shell::runAction(const QString &id,const QMap<QString,QString> &values,
 
 ActionForm *Shell::openActionForm(const QString &id)
 {
+    if(runResearchAction(*this,id)) return nullptr;
     if(id.startsWith("agent.")) { runAction(id,{},"Agent"); return nullptr; }
     if(id=="display.constraints"){showConstraintView(*this);return nullptr;}
     if(id.startsWith("design.")) {runDesignAction(id);return nullptr;}

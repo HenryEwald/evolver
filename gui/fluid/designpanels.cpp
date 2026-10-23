@@ -91,6 +91,8 @@ bool Shell::showDesignPanel(const QString &name)
     dock = designStudyDock;
     else if (name == "Results")
     dock = designResultsDock;
+    else if (name == "Research")
+    dock = designResearchDock;
     if (!dock)
     return false;
     dock->show();

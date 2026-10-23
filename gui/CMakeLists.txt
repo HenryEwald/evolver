@@ -390,3 +390,6 @@ target_sources(evolver-gui PRIVATE fluid/accelerationpanel.cpp fluid/acceleratio
 target_sources(evolver-gui-unit PRIVATE fluid/accelerationreference.cpp tests/test_accelerationreference.cpp)
 
 target_sources(evolver-gui PRIVATE fluid/criticalfillpanel.cpp verify_criticalfill.cpp)
+target_sources(evolver-gui PRIVATE researchpanel.cpp verify_researchui.cpp)
+set_source_files_properties(verify_researchui.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")

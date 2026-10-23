@@ -2703,6 +2703,12 @@ QList<ActionSpec> build()
                        "agent MCP pause stop revoke","../gui/user-guide.html","agent-dock","","","",{},false);
         spec.coverageRow="automation.agent"; list.append(spec);
     }
+    struct ResearchAction { const char *id,*title,*group; };
+    for(const auto &entry:QVector<ResearchAction>{{"research.new","New","PROJECT"},{"research.open","Open","PROJECT"},{"research.manifest","Manifest","PROJECT"},{"research.workspace","Scoreboard","REPLICATION"},{"research.figures","Figures","REPLICATION"},{"research.discrepancies","Discrepancies","REPLICATION"},{"help.connect_agent","Connect an agent…","AGENT"},{"research.report","Build report","REPORT"}}) {
+        auto spec=make(entry.id,entry.title,"Research","Open research project records and review evidence.","research project scoreboard figures agent","../gui/user-guide.html","research-workspace","","","",{},false);
+        spec.coverageRow="research.workspace";spec.ribbonTab="RESEARCH";spec.ribbonGroup=entry.group;spec.ribbonOrder=list.size();spec.icon="ev-results";list.append(spec);
+    }
+    for(auto &spec:list)if(spec.id=="agent.dock"){spec.ribbonTab="RESEARCH";spec.ribbonGroup="AGENT";spec.icon="ev-settings";}
     return list;
 }
 

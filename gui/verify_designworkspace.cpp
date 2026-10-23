@@ -59,6 +59,10 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     const int history=shell.historyRecords.size(),commits=v.commits;
     const auto engineCamera=v.camera;
     const auto author=shell.authorDocument->model().toJson();
+    // This legacy fixture's geometry and independent oracles are in mm.
+    // New documents remain dimensionless; choose SI explicitly for this test.
+    auto fixture=shell.design;fixture.units.system="si";fixture.gravity.bond.clear();
+    shell.applyDesignEdit(fixture,"SI millimetre verification fixture");shell.designUndo.clear();shell.designUndo.setClean();
     const auto empty=shell.design.serialize();const auto initial=shell.design;
     auto mode=shell.findChild<QComboBox *>("workspaceMode");check(mode&&mode->count()==3,"three workspace modes");if(!mode)return 1;
     mode->setCurrentIndex(2);QTest::qWait(100);
@@ -69,8 +73,8 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     if (tabs)
         for (int i = 0; i < tabs->count(); ++i)
             tabNames.append(tabs->tabText(i));
-    check(shell.ribbon && tabNames == QStringList{"DESIGN", "FLUID", "MESH", "STUDY", "RESULTS"} &&
-          shell.designFluidDock && shell.designMeshDock && shell.designStudyDock && shell.designResultsDock,
+    check(shell.ribbon && tabNames == QStringList{"DESIGN", "FLUID", "MESH", "STUDY", "RESULTS", "RESEARCH"} &&
+          shell.designFluidDock && shell.designMeshDock && shell.designStudyDock && shell.designResultsDock && shell.designResearchDock,
           "ribbon tabs and Design docks replace the FM2 tool tabs");
     if (!shell.ribbon || !tabs)
         return 1;

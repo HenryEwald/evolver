@@ -1,5 +1,13 @@
 # Integrated GUI implementation status
 
+MCP Task44 (2026-10-23): RESEARCH task tab and file-watched project dock,
+producer filters, reviews/discrepancies, Agent prompt and shared report build.
+Native Research14eachDPR1/1.5/2,Design127,Actions70,Agent40,portable22 PASS;
+full195suites7650checks PASS. Evidence planning/agent/validation/mcp-task-44/.
+SELF-REVIEW; independent pending. Task43 isolation gate still BLOCKED.
+Task45 Figures/Connect next; checkpoint C incomplete.
+
+
 MCP Task42 (2026-10-22): FLUID > Acceleration replaces the gravity section
 with uniform/orbital controls, SI orbit inputs, orientation/CM, coefficient
 and tidal model. Advisory references use shared orbit helpers; energy text

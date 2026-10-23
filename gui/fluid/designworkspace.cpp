@@ -1,6 +1,7 @@
 #include "../shell.h"
 #include "../actions.h"
 #include "../ribbon.h"
+#include "../researchpanel.h"
 #include "../docktitle.h"
 #include "../responsive.h"
 #include "designcommands.h"
@@ -63,7 +64,8 @@ const DesignTask designTasks[] = {
     {"FLUID", "Fluid setup", &Shell::designFluidDock},
     {"MESH", "Mesh", &Shell::designMeshDock},
     {"STUDY", "Study", &Shell::designStudyDock},
-    {"RESULTS", "Results", &Shell::designResultsDock}
+    {"RESULTS", "Results", &Shell::designResultsDock},
+    {"RESEARCH", "Research", &Shell::designResearchDock}
 };
 struct SketchConstraintAction {
     const char *name;
@@ -622,6 +624,7 @@ void Shell::buildDesignWorkspace()
     designMeshDock = designPanelDock("Mesh", "designMeshDock");
     designStudyDock = designPanelDock("Study", "designStudyDock");
     designResultsDock = designPanelDock("Results", "designResultsDock");
+    buildResearchDock(*this);
     buildDatafileDock();
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
@@ -907,7 +910,7 @@ void Shell::setDesignMode(bool on)
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
-            dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock)
+            dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock || dock == designResearchDock)
             continue;
         if(on) {
             dock->setProperty("beforeDesignVisible",dock->isVisible());
@@ -937,7 +940,7 @@ void Shell::setDesignMode(bool on)
     if(on)
         historyBar->refresh();
     propertiesDock->setVisible(on);
-    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock})
+    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock, designResearchDock})
         dock->hide();
     if (on) {
         const bool restored = QSettings().contains("layout/design") &&
@@ -965,6 +968,11 @@ void Shell::setDesignMode(bool on)
 
 bool Shell::runRibbonAction(const QString &id)
 {
+    if (runResearchAction(*this,id)) return true;
+    if (id == "agent.dock") {
+        if (auto dock=findChild<QDockWidget *>("agentDock")) { dock->show(); dock->raise(); }
+        return true;
+    }
     if (id == "evolve.go")
         return runAction("evolve.go", {{"count", QString::number(designRunCount->value())}}, "Design ribbon");
     if (id == "design.undo") {

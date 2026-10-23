@@ -1949,3 +1949,10 @@ Catalog1.17 adds optional critical-fill `require_convergence` (default false) an
 `contact_tolerance` (positive model length; omitted keeps the topology default).
 The desktop panel defaults to requiring convergence. The Results cards show
 retained engine records and advisory topology; no new result comes from a snapshot.
+RESEARCH (Task44) is the sixth Design task tab. Open a project folder to view
+its scoreboard, producer filters, assumptions and discrepancy log. File watching
+reloads atomic manifest replacements and result edits. Review approvals record
+the current user and UTC time; they do not fabricate numerical matches. Run
+selected with agent copies the target prompt and shows it in the Agent dock.
+Build report uses the same report_build tool and asks before replacement.
+`--verify-research-ui DIR` uses an isolated copy of the Veal project.

@@ -11,6 +11,7 @@ const QList<QPair<QString, QStringList>> &order()
         {"MESH", {"SIZING", "PREVIEW"}},
         {"STUDY", {"GENERATE", "RUN", "CHECK", "EXPORT"}},
         {"RESULTS", {"REPORT"}},
+        {"RESEARCH", {"PROJECT", "REPLICATION", "AGENT", "REPORT"}},
         {"SKETCH", {"CREATE", "MODIFY", "CONSTRAINTS", "DIMENSION", "FINISH"}},
     };
     return tabs;
