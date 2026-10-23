@@ -19,6 +19,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
+#include <QElapsedTimer>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -67,6 +68,9 @@ QDockWidget *Shell::designPanelDock(const QString &title, const QString &objectN
     tabifyDockWidget(propertiesDock, dock);
     dock->hide();
     connect(dock, &QDockWidget::visibilityChanged, this, [this,dock](bool visible) {
+        // QWidget::isVisible() also holds for a covered dock tab. Qt's dock
+        // visibility signal identifies the tab whose controls are exposed.
+        dock->setProperty("designPanelExposed",visible);
         if (visible) {
             syncDesignTask(dock);
             const auto revision=dock->property("designPanelRenderRevision").toULongLong();
@@ -103,13 +107,15 @@ bool Shell::showDesignPanel(const QString &name)
 
 void Shell::renderDesignPanels()
 {
+    QElapsedTimer renderClock;renderClock.start();QStringList renderTimings;
     if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
     // Hidden docks retain their controls while their form rebuild is deferred.
     // Keep cancellation available across workspace changes as activity changes.
     if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(designFacts().running);
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock}) {
-        if (!dock || !dock->isVisible())
+        if (!dock || !dock->isVisible() || !dock->property("designPanelExposed").toBool())
         continue;
+        const auto start=renderClock.elapsed();
         auto scroll = static_cast<QScrollArea *>(dock->widget());
         // A rebuild replaces every control; keep the reader's place and focus.
         const auto view = Responsive::saveView(scroll);
@@ -124,7 +130,6 @@ void Shell::renderDesignPanels()
         }
         auto page = new QWidget;
         auto form = new QFormLayout(page);
-        scroll->setWidget(page);
         if (dock == designFluidDock)
         buildFluidSetupForm(form);
         else if (dock == designMeshDock)
@@ -135,9 +140,14 @@ void Shell::renderDesignPanels()
             form->addRow(buildFluidResults());
         }
         Responsive::tame(page,scroll->viewport());
+        // Attach the finished form once, rather than laying out the visible
+        // scroll area again for each control added during a sweep refresh.
+        scroll->setWidget(page);
         Responsive::restoreView(scroll, view);
+        renderTimings<<QString("%1 %2 ms exposed %3").arg(dock->objectName()).arg(renderClock.elapsed()-start).arg(!dock->visibleRegion().isEmpty());
         dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
+    setProperty("fluidPanelRenderTimings",renderTimings.join("; "));
     if(designMeshPreview && designMode) {
         const auto hash=design.sha256Hex();
         const auto colour=Theme::tokens(Theme::current()).accent.name(QColor::HexArgb);

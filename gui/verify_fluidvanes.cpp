@@ -943,16 +943,27 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         beforeCapture=[&]{partialLoop.pause();renderTimings("before capture");};afterCapture=[&]{resizeMax=composeMax=0;partialLoop.resume();};
         capture("zv3-live-progress");
         beforeCapture=nullptr;afterCapture=nullptr;
+        const auto studyRenderRevision=shell.designStudyDock->property("designPanelRenderRevision").toULongLong();
         partialLoop.stage="stream/stop completion";
         check(wait([&]{return !partial->active();},180000), "ZV3 Stop during stdout drain settles");
         if(partial->active()){partial->cancel();wait([&]{return !partial->active();},10000);}
         const auto partialGap=partialLoop.finish();log<<"partial Stop max event-loop gap "<<partialGap<<" ms stage "<<partialLoop.worstStage<<"\n";
+        log<<"partial Stop completion "<<shell.property("fluidSweepCompletionTimings").toString()<<'\n';
+        log<<"partial Stop panels "<<shell.property("fluidPanelRenderTimings").toString()<<'\n';
         renderTimings("after Stop");
         QObject::disconnect(resizeBegin);QObject::disconnect(resizeEnd);QObject::disconnect(composeBegin);QObject::disconnect(composeEnd);
         check(partialGap<=100,"ZV3 partial Stop event-loop maximum100ms");
+        check(shell.designStudyDock->property("designPanelRenderRevision").toULongLong()==studyRenderRevision,
+              "ZV3 inactive Study form retained during Stop completion");
         partial->rowAdded=onRow; partial->historyCommand=history;partial->finished=onFinished;
         check(partial->records().size()==1 && !shell.fluidSweepRows.isEmpty(), "ZV3 finalized partial rows retained; no next seed after Stop");
         retired(partial->records(),false,"partial Stop");
+        shell.showDesignPanel("Study");
+        auto runAgain=shell.findChild<QPushButton *>("designStudyRunSweep");
+        auto stopAgain=shell.findChild<QPushButton *>("designStudy_stop");
+        check(runAgain&&runAgain->isEnabled()==shell.canRunSweep()&&stopAgain&&!stopAgain->isEnabled()&&
+              shell.designStudyDock->property("designPanelRenderRevision").toULongLong()>studyRenderRevision,
+              "ZV3 returning to Study rebuilds finished sweep controls");
         shell.showDesignPanel("Results"); capture("zv3-partial-stop");
         check(shell.exportFluidSweep(out.filePath("zv3-partial.csv")), "ZV3 partial CSV retains finalized rows");
         }

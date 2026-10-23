@@ -1,5 +1,9 @@
 # D-225 vane extension evidence
 
+Resume evidence: [Stop gate diagnosis and partial correction](../stop-gate-2026-10-23/checks.txt).
+The final timing check passes, but a private-engine control-frame failure leaves
+the required Stop route blocked. Task46 remains incomplete.
+
 Implementation baseline: `2241bbf21b6c96f3d9dd94a257c19e15f8556767`.
 Branch: `mcp-research`. User authorized product features, then requested stopping
 after this task. No campaign card after this prerequisite was started.

@@ -6,6 +6,7 @@
 #include "seedvariants.h"
 #include "../theme.h"
 #include <QComboBox>
+#include <QElapsedTimer>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QLabel>
@@ -219,6 +220,7 @@ bool Shell::runFluidSweep()
             }
         });
         runner->finished=[this,applied,pid,session,generation,revision,state,modelBytes,loadedHash,refresh,watch,snapshot=design](const QString &summary) {
+            QElapsedTimer completionClock;completionClock.start();
             refresh->stop();watch->stop();fluidSweepActive=false;
             for(const auto &seed:seedSweepRunner->records())for(int i=0;i<historyRecords.size();++i) {
                 auto &h=historyRecords[i];
@@ -236,7 +238,11 @@ bool Shell::runFluidSweep()
             fluidSweepStatus=summary+(unchanged?"; applied PID/session/generation/revision/state/model unchanged.":
                 "; applied model changed during run; seed results remain historical.");
             if(property("fluidSeedSweepHistorical").toBool()||!design.sameDocument(snapshot))fluidSweepStatus+=" Historical design snapshot.";
-            renderDesignPanels();updateWorkflow();
+            const auto historyMs=completionClock.elapsed();
+            renderDesignPanels();const auto panelsMs=completionClock.elapsed();
+            updateWorkflow();
+            setProperty("fluidSweepCompletionTimings",QString("history %1 panels %2 workflow %3 ms")
+                .arg(historyMs).arg(panelsMs-historyMs).arg(completionClock.elapsed()-panelsMs));
         };
         fluidResultsTab=1;fluidSweepStatus="Private seed sweep running; Stop cancels only its owned child.";
         watch->start();runner->start(request);renderDesignPanels();updateWorkflow();return true;

@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP resume (2026-10-23): traced the Stop stall to rebuilding a covered Study
+tab; refresh now retains inactive forms and attaches completed forms once.
+The unchanged100ms timing gate passes at actualDPR1/1.5/2 and the finalDPR3
+diagnostic, but acceptance remains BLOCKED: the first private seed closes a
+truncated control frame before Stop, causing the one-seed assertion to fail.
+Its retained input completes in fresh CLI; root cause is unproven. Source PDF
+restored and hash verified; Task46 stays partial and checkpointD unapproved.
+Builds,201suites7725checks,SDK10 and portable22 pass. SELF-REVIEW; independent
+review pending. [Current evidence](../agent/validation/stop-gate-2026-10-23/checks.txt).
+
 D-225 vane extension (2026-10-23): polygon/finite/unequal coaxial profiles and
 MCP polygon authoring implemented in fbf65e55/dc81868e. Final201unit suites,
 7725checks,SDK10,15unchanged template files and74native checks at each actual
