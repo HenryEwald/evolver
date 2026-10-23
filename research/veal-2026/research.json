@@ -14,7 +14,7 @@
     "sweep_points": 200
   },
   "assumptions": [
-    {
+{
       "id": "A-01",
       "text": "The fluid is LOX at 320 km: density 1141 kg/m^3 (thesis section 2.3.2), surface tension 0.0132 N/m (Table 5.3); gas density 0.",
       "affects": [
@@ -29,7 +29,7 @@
         "R3.9"
       ]
     },
-    {
+{
       "id": "A-02",
       "text": "Contact angle 0 on the tank wall; the gas is the evolved body; the tank wall is a one-sided constraint (the zero-vane conventions).",
       "affects": [
@@ -44,7 +44,7 @@
         "R3.9"
       ]
     },
-    {
+{
       "id": "A-03",
       "text": "Mesh refined until the critical fill moves less than its tolerance between two refinement levels.",
       "affects": [
@@ -58,8 +58,9 @@
         "R3.8",
         "R3.9"
       ]
-    }
-  ],
+    },
+{"affects":["R3.1","R3.2","R3.3","R3.4","R3.5","R3.6","R3.7","R3.8","R3.9"],"id":"A-04","text":"Task46 preliminary spherical design inputs use a centred spherical gas seed and liquid fill 0.5 solely as a starting document, not a critical fill result. Units are SI metres/N per metre/kg per cubic metre; LOX density1141 and tension0.0132 follow A-01,gas density0. Base coefficient hydrostatic; campaign must run both coefficients. Mesh length0.4R,one refinement,2000 iterations and1e-7 absolute energy-change tolerance are initial schedules,not certified mesh convergence. Thesis PDF still required for capsule/vane reconstruction."}
+],
   "discrepancies": [
     {
       "id": "D-01",

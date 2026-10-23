@@ -1,0 +1,17 @@
+Task46 PARTIAL / NEEDS_CONTEXT; BASE2f2560232925d34861ef35e31f16c31fda3478d0.
+Source PDF absent at expected path and filename searches of checkout/Documents/Downloads.
+Public exact-title/Purdue searches found advisor project listing,not the source PDF.
+User asked for PDF path/download link; required sections/page images NOT READ.
+Prepared3preliminaryspheres R0.1/4.5/9m through actualMCPcatalog1.17.0.
+Each:generator diagnosticsPASS,sandbox disposable validationPASS,realapplyPASS,
+independentnativeCLIload exit0/noERROR. No solve,criticalfill,replication or mesh gate claimed.
+Initial driver failed locale cp1252 decode before any manifest/model write;
+explicitUTF8 rerunPASS. Raw logs build-mcp-gui/task-46-inspect*,task-46-spheres*.
+Only manifest deltaA-04,verified JSON comparison;all27targetsnot_started.
+Existing session_open(JSON design) used for explicit ambientLOX/Gas material bootstrap;
+all geometry/units/field/contact/schedule/save through MCP. No productpatch.
+VANES.md lists existingtemplate features and exact missing reconstruction evidence.
+Capsule/vane outputs NOT BUILT; material edit gap recorded,no silent physics guess.
+Native/Qt rebuild NOT RUN for research-data-only work;unchanged binaries validatedTask45.
+SELF-REVIEW partial artifact scope/units/source metadata;independent review pending.
+Task43 isolation deferred nextsession byuser;checkpointCnotapproved/notwaived.
