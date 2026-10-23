@@ -55,14 +55,14 @@ public:
     bool busy() const { auto r=jobs.status(job);return preparing||(r&&!Mcp::jobTerminal(r->state)); }
     void run() {
         if(busy())return;
-        result={};live.clear();started=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);selected.clear();hash=shell.design.sha256Hex();preparing=true;cancelPreparation=false;message="Preparing immutable design; Stop remains available";
+        result={};job.clear();folder.clear();live.clear();started=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);selected.clear();hash=shell.design.sha256Hex();preparing=true;cancelPreparation=false;message="Preparing immutable design; Stop remains available";
         auto args=spec;args["design"]=shell.design.toJson();Mcp::ToolContext ctx;ctx.cancelled=[this]{return cancelPreparation;};
         Mcp::findCriticalFill(tools,sessions,pool,jobs,args,ctx,[this](Mcp::ToolResult r) {preparing=false;job=r.structured.value("id").toString();message=r.summary;if(r.isError)result=r.structured;});
     }
     void refresh() {
         auto r=jobs.status(job);if(!r)return;message=r->state+": "+r->message;
         if(!Mcp::jobTerminal(r->state)) {
-            Mcp::RunStore store(sessions.project);for(const auto &row:store.query({},"critical_fill_probe",policy.budget.sweepPoints))if(row.time>=started&&!live.contains(row.id))if(auto data=store.readJson(row.id,"results.json")){data->remove("engine_state");(*data)["energy"]=row.energy;const auto params=QJsonDocument::fromJson(row.paramsJson.toUtf8()).object();(*data)["fill"]=params.value("fill");live[row.id]=*data;}
+            Mcp::RunStore store(sessions.project);for(const auto &row:store.query({},"critical_fill_probe",policy.budget.sweepPoints))if(row.time>=started&&!live.contains(row.id))if(auto data=store.readJson(row.id,"results.json")){data->remove("engine_state");(*data)["run_id"]=row.id;(*data)["energy"]=row.energy;const auto params=QJsonDocument::fromJson(row.paramsJson.toUtf8()).object();(*data)["fill"]=params.value("fill");live[row.id]=*data;}
             return;
         }
         if(!result.isEmpty())return;
@@ -88,6 +88,7 @@ void attach(Search &c) {
     auto evidence=c.result;evidence["design_sha256"]=c.hash;evidence["run_project"]=c.sessions.project;
     for(auto &t:p->targets)if(t.id==id){auto a=t.original["evidence"].toArray();a.append(relative);t.original["evidence"]=a;}
     const auto manifest=QDir(p->directory).filePath("research.json");QFile current(manifest);if(!current.open(QIODevice::ReadOnly)||current.readAll()!=p->originalBytes){c.message="Project changed; reload before attaching";return;}
+    current.close();
     c.policy.addRoot(p->directory,true);const double before=c.policy.budget.diskGb;c.policy.budget.diskGb=std::min(before,p->budget.value("disk_gb").toDouble(before));
     const bool saved=Mcp::writeStudyFile(c.sessions,path,QJsonDocument(evidence).toJson(),false,&why,p->directory)&&Mcp::writeStudyFile(c.sessions,manifest,Research::projectBytes(*p),true,&why,p->directory);c.policy.budget.diskGb=before;
     c.message=saved?"Evidence attached to "+id+"; target status unchanged":why;

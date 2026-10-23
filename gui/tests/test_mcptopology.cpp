@@ -10,7 +10,7 @@ namespace {
 class TopologyWorkspace:public Mcp::Workspace {
 public:
     Fluid::FluidDesign doc=Fluid::FluidDesign::empty(); qint64 rev=5,gen=2;
-    bool stale=false,badPage=false,missing=false,split=false,quadratic=false; int queries=0; bool bounded=true;
+    bool stale=false,badPage=false,missing=false,split=false,quadratic=false; int queries=0,delay=0; bool bounded=true;
     QString id() const override { return "topology"; }
     QString kind() const override { return "headless"; }
     bool busy() const override { return false; }
@@ -34,7 +34,8 @@ public:
         }
         const bool first=a["offset"]==QJsonValue("0"),more=split && first;
         if(split) { if(first) while(elements.size()>2) elements.removeLast(); else { elements.removeFirst(); elements.removeFirst(); } }
-        cb({{"type",a["type"]},{"elements",elements},{"more",badPage || more},{"next_offset",more?"2":"0"}},{});
+        const QJsonObject page{{"type",a["type"]},{"elements",elements},{"more",badPage || more},{"next_offset",more?"2":"0"}};
+        if(delay) QTimer::singleShot(delay,this,[cb,page] { cb(page,{}); }); else cb(page,{});
     }
     void cancel() override {}
     QJsonObject capabilities() const override { return {}; }
@@ -53,14 +54,18 @@ public:
 UNIT_SUITE(mcpTopology)
 {
     using namespace Mcp; TopologyWorkspace w;
-    auto acquire=[&](QString gas="",int voxels=24,ToolContext ctx={}) {
+    auto acquire=[&](QString gas="",int voxels=24,ToolContext ctx={},int timeoutMs=8000) {
         QString error; bool done=false; Fluid::TopologyInput input; QEventLoop loop;
-        acquireTopologyInput(w,w.doc,gas,voxels,ctx,[&](Fluid::TopologyInput i,QString why) { input=std::move(i); error=why; done=true; loop.quit(); });
+        acquireTopologyInput(w,w.doc,gas,voxels,ctx,[&](Fluid::TopologyInput i,QString why) { input=std::move(i); error=why; done=true; loop.quit(); },timeoutMs);
         if(!done) { QTimer::singleShot(2000,&loop,&QEventLoop::quit); loop.exec(); }
         u.check(done,"bounded acquisition completes"); return qMakePair(input,error);
     };
     auto r=acquire(); u.check(r.second.isEmpty() && r.first.gasVertices.size()==4 && r.first.gasFacets.size()==4,"body back side and packed corners acquired");
     u.check(w.queries==2 && r.first.voxels==24,"facet then vertex bounded page queries");
+    w.delay=10;
+    u.check(!acquire({},24,{},1).second.isEmpty(),"delayed pages respect the caller acquisition deadline");
+    u.check(acquire({},24,{},1000).second.isEmpty(),"job allowance permits delayed pages without dropping acquisition checks");
+    w.delay=0;
     u.check(r.first.insideTank({2,0,0}) && !r.first.insideTank({2,0,4}),"translated sphere containment and axial bounds");
     u.near(r.first.wallDistance({5,0,0}),0,1e-8,"analytic translated spherical wall");
     u.near(r.first.wallDistance({2,0,0}),3,1e-8,"centre distance from analytic meridian");

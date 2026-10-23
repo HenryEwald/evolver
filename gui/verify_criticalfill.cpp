@@ -24,7 +24,14 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();pass&=ok;};
     shell.setProperty("criticalFillDirectory",directory);shell.setProperty("researchProject",QString());
     check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software"),"native hardware OpenGL");log<<"renderer "<<shell.viewport->renderer<<" DPR "<<shell.devicePixelRatioF()<<'\n';
-    auto d=FluidDesign::empty();d.units.system="dimensionless";d.fluids[0].density="1";d.fluids[1].density="0";d.fluids[1].tension="1";d.gravity.enabled=false;d.acceleration.model="gradient";d.acceleration.omega="2";d.mesh.targetLength="0.4";d.study.refinements=1;d.study.iterations=100;d.study.tolerance="1e-7";
+    QElapsedTimer startup,settled;startup.start();settled.start();auto initialRevision=engine.stateRevision;
+    while(startup.elapsed()<15000) {
+        QTest::qWait(50);
+        if(initialRevision!=engine.stateRevision || !engine.ready || engine.busy() || engine.geometryGeneration!=engine.stateGeneration || engine.geometrySnapshot==0) { initialRevision=engine.stateRevision;settled.restart(); }
+        if(settled.elapsed()>=1000)break;
+    }
+    check(settled.elapsed()>=1000&&engine.ready&&!engine.busy(),"initial user model and automatic display settle before isolation baseline");
+    auto d=FluidDesign::empty();d.units.system="dimensionless";d.fluids[0].density="1";d.fluids[1].density="0";d.fluids[1].tension="1";d.gravity.enabled=false;d.acceleration.model="gradient";d.acceleration.omega="2";d.mesh.targetLength="0.4";d.study.refinements=1;d.study.iterations=2000;d.study.tolerance="1e-7";
     Feature tank;tank.id="tank";tank.name="Tank";tank.kind=FeatureKind::DomedTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
     Feature gas;gas.id="gas";gas.name="Gas";gas.kind=FeatureKind::Sphere;gas.role=Role::Gas;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.8"}};d.features={tank,gas};shell.applyDesignEdit(d,"Critical fill sphere fixture");shell.runDesignAction("design.critical_fill");QTest::qWait(100);
     auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");
@@ -54,7 +61,7 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     auto attach=shell.findChild<QPushButton *>("criticalAttach");QTimer::singleShot(50,&shell,[&shell]{if(auto dialog=shell.findChild<QInputDialog *>())dialog->accept();});if(attach)attach->click();
     QJsonObject changed;if(manifest.open(QIODevice::ReadOnly)){changed=QJsonDocument::fromJson(manifest.readAll()).object();manifest.close();}const auto target=changed["targets"].toArray().isEmpty()?QJsonObject():changed["targets"].toArray().first().toObject();
     check(attach&&target["status"]==QJsonValue("needs_review")&&target["evidence"].toArray().size()==1&&QFileInfo::exists(research+"/"+target["evidence"].toArray().first().toString()),"Attach writes unique evidence without approving the target");
-    shell.runDesignAction("design.critical_fill");QTest::qWait(100);run=shell.findChild<QPushButton *>("criticalRun");if(run)run->click();QTest::qWait(1500);auto stop=shell.findChild<QPushButton *>("criticalStop");if(stop)stop->click();QElapsedTimer cancelled;cancelled.start();QJsonObject stopped;while(cancelled.elapsed()<15000){QTest::qWait(50);stopped=criticalFillResult(shell);if(!stopped.isEmpty())break;}
+    shell.runDesignAction("design.critical_fill");QTest::qWait(100);run=shell.findChild<QPushButton *>("criticalRun");if(run)run->click();check(criticalFillResult(shell).isEmpty(),"restart clears previous result during asynchronous preparation");QTest::qWait(1500);auto stop=shell.findChild<QPushButton *>("criticalStop");if(stop)stop->click();QElapsedTimer cancelled;cancelled.start();QJsonObject stopped;while(cancelled.elapsed()<15000){QTest::qWait(50);stopped=criticalFillResult(shell);if(!stopped.isEmpty())break;}
     check(stop&&!stopped.isEmpty()&&(stopped["state"]==QJsonValue("cancelled")||stopped["error"].toString().contains("Cancel",Qt::CaseInsensitive)),"Stop cancels a real private run and retains its diagnostic");
     log<<"elapsed_ms "<<timer.elapsed()<<"\nRESULT "<<(pass?"PASS":"FAIL")<<'\n';return pass?0:1;
 }

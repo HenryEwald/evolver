@@ -5,3 +5,4 @@ Task44Research14eachPASS;Task45Research27eachPASS.
 Full195suites7650checks;Actions70;native/Qt/smoke;package/portable22PASS.
 Raw indexed captures README.md/captures.txt; no raster artifacts committed.
 SELF-REVIEW; independent review pending; no gate or tolerance dropped.
+Userreply2026-10-23: keepworking;Task43fixdeferrednextsession. No sixthround. Next: captureengineHistory/controlrequestsacrossbaseline,identifyrevision3owner.

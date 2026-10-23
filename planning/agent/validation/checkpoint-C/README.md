@@ -1,6 +1,6 @@
 # Checkpoint C: MCP and research UI
 
-**BLOCKED / NOT APPROVED.** Task 43 still fails the required user-engine isolation gate after five fix rounds. Its final DPR 1.5 and 2 captures are NOT RUN. No required gate or tolerance is dropped. The user has been asked whether further Task 43 fix rounds are authorized.
+**BLOCKED / NOT APPROVED.** Task 43 still fails the required user-engine isolation gate after five fix rounds. Its final DPR 1.5 and 2 captures are NOT RUN. No required gate or tolerance is dropped. The user directed continued independent work and deferred the Task 43 fix to the next session. Capture engine History/control requests across the isolation baseline and identify the owner of revision 3 before another fix.
 
 Tasks 44 and 45 UI features are implemented and reviewed as SELF-REVIEW; independent review remains pending. No actual thesis trace has been approved: the figure controls below use synthetic evidence in disposable project copies. Task 45 card completion remains pending this checkpoint.
 

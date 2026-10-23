@@ -263,7 +263,7 @@ void Execution::classify(std::shared_ptr<Probe> p)
             watch->stop(); watch->deleteLater(); thread->deleteLater(); if(!self->live()) return; p->result=*result;
             self->save(p,!w || w->generation()!=generation || w->revision()!=revision?"Probe source changed":*error);
         }); thread->start();
-    });
+    },60000); // A background job may page a refined mesh; interactive reads keep 8 s.
 }
 }
 std::optional<bool> criticalFillConvergence(const QJsonObject &state,const Fluid::FluidDesign &design,const QString &schedule)

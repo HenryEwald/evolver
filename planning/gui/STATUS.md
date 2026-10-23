@@ -1,5 +1,24 @@
 # Integrated GUI implementation status
 
+MCP release work (2026-10-23): Task51 actual stdio attachment passes38checks,
+including18/18 exact generated outputs and Stop cleanup of an executing private
+worker. D-223/D-224 fix generated identity and caller arithmetic differences;
+fixed physics gates and fresh CLI comparisons pass. Task52 guides, research
+skill and local MCP configuration are committed;198unit suites/7663checks pass.
+Task53 stages MCP and agent guides with194verified manifest hashes;portable
+GUI22checks and portable MCP/default engine/guides pass. Protocol2/2,
+real-engine57groups,SDK10groups and CLI smoke pass;coverage211/211 and80/80.
+The broad128-route batch is running. Full release validation remains incomplete:
+critical-fill was excluded under the user's next-session deferral of Task43.
+Checkpoint C stays BLOCKED by isolation revision2->3 and missing finalDPR1.5/2.
+Next session: capture user-engine History/control requests across the baseline
+and identify the revision3 owner before a further fix. The six existing Task43
+files remain uncommitted. Campaign46 is partial;47-50 need the source PDF and
+MATLAB MCP access. Checkpoint D report explicitly lists27targets NOT RUN.
+Optional54 is NOT RUN because client support for that revision is unestablished.
+All reviews are SELF-REVIEW; independent review pending. No release published
+or installed. Evidence:planning/agent/validation/P9/checks.txt and checkpoint-C/D.
+
 MCP Task45 (2026-10-23): Figures review and Connect dialog implemented.
 Native Research27eachDPR1/1.5/2,Agent40each,Acceleration26each,Actions70,
 full195suites7650checks,package/portable22 PASS. Trace approvals bind reviewed

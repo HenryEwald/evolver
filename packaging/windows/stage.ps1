@@ -28,10 +28,12 @@ $utf8=New-Object System.Text.UTF8Encoding($false)
 
 function Need($path,$what) { if(-not (Test-Path -LiteralPath $path)) { throw "$what not found: $path" } }
 $gui=Join-Path $repo "$GuiBuild\gui\bin\evolver-gui.exe"
+$mcp=Join-Path $repo "$GuiBuild\gui\bin\evolver-mcp.exe"
 $engine=Join-Path $repo "$EngineBuild\bin\evolver-engine.exe"
 $cli=Join-Path $repo "$EngineBuild\bin\evolver.exe"
 $deploy=Join-Path $Qt 'bin\windeployqt.exe'
 Need $gui 'GUI'; Need $engine 'engine'; Need $cli 'command-line program'
+Need $mcp 'MCP server (build with EVOLVER_BUILD_MCP=ON)'
 Need $deploy 'windeployqt'; Need $Iscc 'Inno Setup compiler'
 # ISCC.exe carries no version resource; evolver.iss enforces the pin with
 # ISPP's Ver, and the installed version is read back here for the record.
@@ -53,7 +55,7 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 # (main.cpp), so the software OpenGL and D3D compiler are not deployed. The
 # engine socket is loopback; only the optional console AI help (D-221) uses
 # HTTPS, through the Windows Schannel TLS plugin.
-Copy-Item -LiteralPath $gui -Destination $stage
+Copy-Item -LiteralPath $gui,$mcp -Destination $stage
 $env:PATH="$MinGW\bin;$Qt\bin;$env:PATH"
 & $deploy --release --no-translations --no-opengl-sw --no-system-d3d-compiler `
     --verbose 0 (Join-Path $stage 'evolver-gui.exe')
@@ -85,6 +87,7 @@ foreach($dir in 'fe','doc') {
         Where-Object { $_.Name -ne 'AGENTS.md' } |
         Copy-Item -Destination $target
 }
+Copy-Item -LiteralPath (Join-Path $repo 'doc\agent') -Destination (Join-Path $stage 'doc') -Recurse
 
 # License notices.
 $licenses=Join-Path $stage 'licenses'
@@ -106,7 +109,7 @@ foreach($name in $notices.Keys) {
 }
 
 # Every staged file must be found here: nothing may come from PATH at run time.
-foreach($exe in 'evolver-gui.exe','evolver-engine.exe','evolver.exe') {
+foreach($exe in 'evolver-gui.exe','evolver-mcp.exe','evolver-engine.exe','evolver.exe') {
     $objdump="$MinGW\bin\objdump.exe"
     $dlls=& $objdump -p (Join-Path $stage $exe) | Select-String 'DLL Name: (.+)$' |
           ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }

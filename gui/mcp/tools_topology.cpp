@@ -48,13 +48,13 @@ double wallDistance(const Containment &c,Vec3 p)
 }
 struct Acquisition:std::enable_shared_from_this<Acquisition> {
     QPointer<Workspace> w; FluidDesign design; TopologyInput input; ToolContext ctx; TopologyReply reply;
-    qint64 generation=-1,revision=-1; QString body,phase="facet"; int offset=0,scanned=0;
+    qint64 generation=-1,revision=-1; QString body,phase="facet"; int offset=0,scanned=0,timeoutMs=8000;
     QMap<QString,int> vertices; QVector<std::array<QString,3>> faces; QElapsedTimer clock;
     bool current() const { return w && w->generation()==generation && w->revision()==revision && w->design() && w->design()->sameDocument(design); }
     void fail(const QString &why) { auto cb=std::move(reply); if(cb) cb({},why); }
     void page() {
         if(!reply) return;
-        if(ctx.cancelled() || !current() || clock.elapsed()>8000) { fail(ctx.cancelled()?"Cancelled":"Topology acquisition stale or timed out"); return; }
+        if(ctx.cancelled() || !current() || clock.elapsed()>timeoutMs) { fail(ctx.cancelled()?"Cancelled":"Topology acquisition stale or timed out"); return; }
         auto self=shared_from_this();
         w->queryElements({{"type",phase},{"offset",QString::number(offset)},{"limit","200"}},[self](QJsonObject page,QString why) { self->accept(page,why); });
     }
@@ -112,9 +112,10 @@ QJsonObject resultJson(const TopologyResult &r,const TopologyInput &in,qint64 ge
         {"convergence","not_established"}};
 }
 }
-void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString &gas,int voxels,ToolContext ctx,TopologyReply reply)
+void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString &gas,int voxels,ToolContext ctx,TopologyReply reply,int timeoutMs)
 {
     const auto fail=[&](const QString &why) { reply({},why); };
+    if(timeoutMs<1 || timeoutMs>60000) { fail("Topology acquisition timeout must be 1..60000 ms"); return; }
     if(w.busy()) { fail("busy"); return; }
     if(voxels<2 || voxels>256) { fail("voxels must be 2..256"); return; }
     if(!w.appliedStudy || !w.appliedDesign || w.appliedGeneration<0 || w.appliedGeneration!=w.generation() || !w.appliedDesign->sameDocument(d) || !w.design() || !w.design()->sameDocument(d)) { fail("Apply this design before topology acquisition"); return; }
@@ -134,8 +135,8 @@ void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString
     const auto c=study.containers[containers.first()];
     if(c.pieces.isEmpty() || !std::isfinite(c.R) || c.R<=0) { fail("Invalid analytic tank"); return; }
     auto a=std::make_shared<Acquisition>(); a->w=&w; a->design=d; a->ctx=ctx; a->reply=reply;
-    a->generation=w.generation(); a->revision=w.revision(); a->body=body; a->clock.start();
-    QTimer::singleShot(8000,QCoreApplication::instance(),[a] { a->fail(QString("Topology acquisition timed out or session closed: %1 offset %2 scanned %3 at %4 ms").arg(a->phase).arg(a->offset).arg(a->scanned).arg(a->clock.elapsed())); });
+    a->generation=w.generation(); a->revision=w.revision(); a->body=body; a->timeoutMs=timeoutMs; a->clock.start();
+    QTimer::singleShot(timeoutMs,QCoreApplication::instance(),[a] { a->fail(QString("Topology acquisition timed out or session closed: %1 offset %2 scanned %3 at %4 ms").arg(a->phase).arg(a->offset).arg(a->scanned).arg(a->clock.elapsed())); });
     auto &in=a->input; in.voxels=voxels; in.axis=c.axis; in.axisPoint=c.c0;
     const auto lo=c.c0+c.axis*c.pieces.first().sFrom,hi=c.c0+c.axis*c.pieces.last().sTo;
     const Vec3 radius{c.R,c.R,c.R};
