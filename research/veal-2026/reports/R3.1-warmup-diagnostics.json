@@ -1,0 +1,55 @@
+{
+  "kind": "evolver-research-failed-run-diagnostics",
+  "format_version": 1,
+  "target": "R3.1",
+  "status": "failed",
+  "original_plan_sha256": "eaad5bdd275ab387c947ff0c0f4d044f4ec2327ed414a9b37645aea0aa39fc9b",
+  "workload_amendment": "data/inputs/R3.1-warmup-20261024.json",
+  "study_iterations": 10000,
+  "absolute_energy_change_limit": "1e-10",
+  "runs": [
+    {
+      "run_id": "20261024-150507-2",
+      "fill": 0.45,
+      "variant": "published",
+      "radius_m": 0.1,
+      "refinements": 1,
+      "status": "failed",
+      "converged": false,
+      "convergence_known": true,
+      "previous_energy": "5.1576606866364401",
+      "engine_energy": "5.1576606860629965",
+      "convergence_steps": "2000",
+      "last_absolute_energy_change": "5.734436E-10",
+      "volume_relative_difference": "2.0185873175002848e-16",
+      "replay": "not_run",
+      "provenance": {
+        "commands_sha256": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+        "datafile_sha256": "00044fa823fdbef96b05635c24e4a4b5f6135b2eea5a88104883815a95aacec0",
+        "design_sha256": "c4892ccf35e12fa903f3285410de73d8c7770e46ddb8ad1445c4b318dc6e160d"
+      }
+    },
+    {
+      "run_id": "20261024-150508-1",
+      "fill": 0.451,
+      "variant": "published",
+      "radius_m": 0.1,
+      "refinements": 1,
+      "status": "failed",
+      "converged": false,
+      "convergence_known": true,
+      "previous_energy": "5.1514069623533789",
+      "engine_energy": "5.1514069617806291",
+      "convergence_steps": "2000",
+      "last_absolute_energy_change": "5.727498E-10",
+      "volume_relative_difference": "0",
+      "replay": "not_run",
+      "provenance": {
+        "commands_sha256": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+        "datafile_sha256": "00044fa823fdbef96b05635c24e4a4b5f6135b2eea5a88104883815a95aacec0",
+        "design_sha256": "c4892ccf35e12fa903f3285410de73d8c7770e46ddb8ad1445c4b318dc6e160d"
+      }
+    }
+  ],
+  "eligible_for_scientific_comparison": false
+}

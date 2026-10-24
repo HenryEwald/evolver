@@ -22,10 +22,20 @@ card. No MATLAB replication result is present.
 
 Task 47 is incomplete at its first R3.1 convergence gate. Two published-variant
 probes exhausted their convergence budget; neither is eligible for CLI replay.
-The required MCP viewport capture interface is also unavailable. See the
+The MCP viewport capture interface is now implemented and natively validated
+in commit `9de9f406`; actual campaign captures still require a consented GUI.
+See the
 [gate record](reports/R3.1-start-blocker.md). The partial result contains no
 qualified numerical metrics or figures, and its evaluated status is
 `needs_review`. Remaining Chapter 3 cases have not run; tolerances are unchanged.
+
+The [warmup amendment](data/inputs/R3.1-warmup-20261024.json) increased only
+pre-refinement iterations to 10,000. Both endpoints again exhausted the final
+2,000-step certification loop at the unchanged `1e-10` limit. Their
+[failure diagnostics](reports/R3.1-warmup-diagnostics.json) preserve full engine
+values and hashes; neither run qualifies for CLI replay or scientific comparison.
+The controller is addressing the missing final-loop workload setting separately
+from this research campaign.
 
 - Chapter 2 and Appendix A.5: MATLAB orbital rates, gravity-gradient
   acceleration, pressure, Bond number and barbell tension; cross-check
