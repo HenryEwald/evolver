@@ -38,7 +38,9 @@ No later-target run or result inferred from source text or image.
 Raw build-mcp-gui/task47-certification-20261024,calls.jsonl,percaseJSON;
 task47-certification-driver.log/task47-certification-matrix.log;
 task47-partial-evaluations/ and .log. Current active matrix ownership recorded
-in local progress; this commit journals completed evidence only.
+in local progress. Only the four published observations qualify as report evidence;
+the append-only raw ledger also contains the active hydrostatic pair's provisional
+ok/not_run records. Those rows are not reported as qualified scientific results.
 Data-only diff: no new build/native/smoke claimed; D227 binary evidence separate.
 gitdiffcheckPASS. SELF-REVIEWspecFAIL/qualityCHANGES for fullTask47;
 partial evidence acceptable,independentpending,no new correctness fixround.

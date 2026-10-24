@@ -21,7 +21,7 @@ verified in an earlier session; check its availability again before a MATLAB
 card. No MATLAB replication result is present.
 
 Task 47 is incomplete. The original two published-variant probes exhausted their
-convergence budget and remain ineligible for CLI replay. A later published
+convergence budget and remain ineligible for CLI replay. Later published
 0.1 m endpoint pairs at one and two refinements now pass the unchanged convergence and
 volume checks and fresh CLI replay; see the
 [verified partial observations](reports/R3.1-certified-probes.json). The remaining
