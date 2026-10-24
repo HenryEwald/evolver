@@ -1,0 +1,368 @@
+{
+  "kind": "evolver-research-authoring-recipe",
+  "format_version": 1,
+  "task": 46,
+  "source": {
+    "file": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c",
+    "citation": "sections3.3-3.5 pp33-47; Figs3.9-3.14; assumptions A-06..A-14"
+  },
+  "template": "15-zero-vane-tank",
+  "fixed_radius_m": 4.5,
+  "operations": [
+    {
+      "op": "set_units",
+      "system": "dimensionless",
+      "length": "m",
+      "length_scale": "RD",
+      "tension": "N/m",
+      "density": "kg/m^3",
+      "pressure": "Pa",
+      "force": "N"
+    },
+    {
+      "op": "set_parameter",
+      "name": "RD",
+      "value": "4.5",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "L",
+      "value": "2*RD",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "dome_aspect",
+      "value": "1",
+      "runtime": false
+    },
+    {
+      "op": "update_fluid",
+      "name": "Liquid",
+      "rename": "LOX",
+      "density": "1141",
+      "tension": "0",
+      "source": "Veal2026 A-01"
+    },
+    {
+      "op": "update_fluid",
+      "name": "Gas",
+      "density": "0",
+      "tension": "0.0132",
+      "source": "Veal2026 A-01"
+    },
+    {
+      "op": "set_tension",
+      "a": "LOX",
+      "b": "Gas",
+      "sigma": "0.0132"
+    },
+    {
+      "op": "set_contact_angle",
+      "fluid": "LOX",
+      "wall": "Tank",
+      "degrees": "0"
+    },
+    {
+      "op": "set_gravity",
+      "enabled": false,
+      "bond": ""
+    },
+    {
+      "op": "set_acceleration",
+      "model": "gradient",
+      "body": "Earth",
+      "altitude": "320e3",
+      "axis": {
+        "x": "0",
+        "y": "0",
+        "z": "1"
+      },
+      "normal": {
+        "x": "0",
+        "y": "1",
+        "z": "0"
+      },
+      "cm": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      },
+      "coefficient": "hydrostatic",
+      "tidal": "radial"
+    },
+    {
+      "op": "update_feature",
+      "name": "Tank",
+      "dims": {
+        "wall": "0"
+      }
+    },
+    {
+      "op": "update_sketch",
+      "name": "Sketch 1",
+      "plane": "xz",
+      "offset": "0",
+      "loops": [
+        [
+          [
+            0,
+            -8.549999999999999
+          ],
+          [
+            0.5873678649902327,
+            -8.515351688563932
+          ],
+          [
+            1.1646857029613433,
+            -8.411999596470727
+          ],
+          [
+            1.7220754456429042,
+            -8.241712106670711
+          ],
+          [
+            2.2499999999999996,
+            -8.007402885326977
+          ],
+          [
+            2.739426430539243,
+            -7.713081028179502
+          ],
+          [
+            3.1819805153394642,
+            -7.363782463805518
+          ],
+          [
+            3.570090031310558,
+            -6.965483787485319
+          ],
+          [
+            3.8971143170299736,
+            -6.5249999999999995
+          ],
+          [
+            4.15745789630079,
+            -6.049867901078614
+          ],
+          [
+            4.346666218300808,
+            -5.548217132665209
+          ],
+          [
+            4.4615018761821466,
+            -5.028631078491209
+          ],
+          [
+            4.5,
+            -4.5
+          ],
+          [
+            4.5,
+            4.5
+          ],
+          [
+            4.4615018761821466,
+            5.087367864990232
+          ],
+          [
+            4.346666218300808,
+            5.664685702961343
+          ],
+          [
+            4.15745789630079,
+            6.222075445642904
+          ],
+          [
+            3.897114317029974,
+            6.75
+          ],
+          [
+            3.570090031310558,
+            7.239426430539243
+          ],
+          [
+            3.1819805153394642,
+            7.681980515339464
+          ],
+          [
+            2.739426430539243,
+            8.070090031310558
+          ],
+          [
+            2.2500000000000004,
+            8.397114317029974
+          ],
+          [
+            1.7220754456429042,
+            8.65745789630079
+          ],
+          [
+            1.1646857029613433,
+            8.846666218300808
+          ],
+          [
+            0.5873678649902327,
+            8.961501876182147
+          ],
+          [
+            0,
+            9.0
+          ]
+        ]
+      ]
+    },
+    {
+      "op": "update_sketch",
+      "name": "Sketch 2",
+      "plane": "xy",
+      "offset": "0",
+      "loops": [
+        [
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.63639610306789,
+            0.63639610306789
+          ],
+          [
+            0.0,
+            0.9
+          ],
+          [
+            -0.63639610306789,
+            0.63639610306789
+          ],
+          [
+            -0.9,
+            0.0
+          ],
+          [
+            -0.63639610306789,
+            -0.63639610306789
+          ],
+          [
+            -0.0,
+            -0.9
+          ],
+          [
+            0.63639610306789,
+            -0.63639610306789
+          ]
+        ],
+        [
+          [
+            0.31819805153395,
+            -0.31819805153395
+          ],
+          [
+            -0.0,
+            -0.45
+          ],
+          [
+            -0.31819805153395,
+            -0.31819805153395
+          ],
+          [
+            -0.45,
+            0.0
+          ],
+          [
+            -0.31819805153395,
+            0.31819805153395
+          ],
+          [
+            0.0,
+            0.45
+          ],
+          [
+            0.31819805153395,
+            0.31819805153395
+          ],
+          [
+            0.45,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "op": "update_feature",
+      "name": "Gas",
+      "distance": "0.02*RD",
+      "symmetric": true,
+      "dims": {
+        "extent": "distance",
+        "seed_state": "keep=1111;open=1110",
+        "seed_variants": "Connected four-sector chain|keep=1111;open=1110|1"
+      }
+    },
+    {
+      "op": "set_mesh",
+      "target_length": "0.2*RD",
+      "order": "linear"
+    },
+    {
+      "op": "set_study",
+      "refinements": 1,
+      "iterations": 2000,
+      "tolerance": "1e-7"
+    },
+    {
+      "op": "move_seed",
+      "name": "Gas",
+      "origin": {
+        "x": "0",
+        "y": "0",
+        "z": "-1.95*RD"
+      }
+    },
+    {
+      "op": "set_parameter",
+      "name": "gas_outer",
+      "value": "0.2*RD",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "gas_inner",
+      "value": "0.1*RD",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "tip_radius",
+      "value": "0",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "vane_extent",
+      "value": "RD",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "window_top",
+      "value": "2*RD",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "Bo_input",
+      "value": "0",
+      "runtime": false
+    },
+    {
+      "op": "set_parameter",
+      "name": "fill_fraction",
+      "value": "1-(2*sqrt(2)*((0.2*RD)^2-(0.1*RD)^2)*(0.02*RD))/(10/3*pi*RD^3)",
+      "runtime": false
+    }
+  ],
+  "validation_is_not_replication": true
+}

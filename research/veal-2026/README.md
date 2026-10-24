@@ -8,13 +8,17 @@ It is ignored and must never be committed. Its verified SHA-256 is
 `358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c`, also recorded
 in the manifest. Published values are references, not measured results.
 
-Task 46 has three preliminary spherical designs and `capsule-R4.5.fe`.
-The required vane variants remain incomplete because their geometry exceeds
-the current zero-vane generator; see [VANES.md](designs/VANES.md). Capsule
-generation, engine apply and CLI loading passed, without a convergence or
-replication claim. Checkpoint C was approved on 2026-10-23; checkpoint D
-remains blocked. The source PDF and MATLAB MCP availability blockers have
-been resolved; the geometry limitation remains.
+Task 46 now has the three preliminary spheres, `capsule-R4.5.fe`, and simple,
+full and asymmetric horizontal vane drafts. The new models pass MCP generation,
+disposable validation, live Apply and fresh CLI loading. Undimensioned geometry
+and seed choices are explicit hypotheses in A-06–A-14; A-15 clarifies that the
+earlier capsule seed does not establish a 0.5 liquid fill. See
+[VANES.md](designs/VANES.md) and the committed authoring recipes. Loading does
+not establish convergence, critical fill or replication. The earlier capability
+limitation D-05 is resolved by the separate D-225 product work. Checkpoint C
+was approved on 2026-10-23; checkpoint D is not approved. MATLAB MCP was
+verified in an earlier session; check its availability again before a MATLAB
+card. No MATLAB replication result is present.
 
 - Chapter 2 and Appendix A.5: MATLAB orbital rates, gravity-gradient
   acceleration, pressure, Bond number and barbell tension; cross-check

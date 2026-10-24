@@ -1,89 +1,100 @@
-﻿# Chapter 3 vane reconstruction spike — incomplete
+# Chapter 3 vane geometry spike
 
-The supplied thesis has been hashed and sections 3.3–3.5 read. Figures
-3.9–3.14 were inspected as page images (printed/PDF pages 43–47). The source
-SHA-256 is `358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c`.
-Page renders and source PDF remain untracked. No vane-dependent result,
-critical fill or convergence certification is claimed.
+The three vane drafts below were authored through Evolver MCP using existing
+zero-vane features. They pass generator diagnostics, disposable validation,
+live Apply and fresh CLI loading. These checks establish starting documents,
+not equilibrium, mesh independence, critical fill or agreement with the thesis.
 
-Four preliminary documents are available: `sphere-R0.1.fe`,
-`sphere-R4.5.fe`, `sphere-R9.fe` and `capsule-R4.5.fe`. Their radii and material inputs
-come from the task card and A-01. Each contains an embedded Design document;
-open it with MCP `design_open` to inspect or change it. Initial liquid fill,
-seed, mesh and schedule choices are recorded in A-04, not inferred from a plot.
-The capsule has straight length 2R and hemispherical ends, as specified in
-§3.3.4 p37/Fig. 3.4. Its separate bootstrap input and exact MCP operations
-are in `data/inputs/task46-capsule-*`; A-05 records inherited seed/schedule
-choices. Horizontal cases must rotate the tank relative to the radial field.
-Both coefficient variants remain required in the campaign. No solve or
-critical-fill result has been entered in the target results or run ledger.
+Sections 3.3–3.5 were read and Figures 3.9–3.14 inspected as page images
+(pp. 43–47). The local source SHA-256 is
+`358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c`.
+The PDF and page images remain untracked. Published fills are references.
 
-## Existing feature evidence
+The four earlier documents are unchanged: `sphere-R0.1.fe`, `sphere-R4.5.fe`,
+`sphere-R9.fe` and `capsule-R4.5.fe`. The capsule has a 2R barrel and
+hemispherical ends (§3.3.4, p. 37/Fig. 3.4). Their preliminary seed/schedule
+choices remain recorded in A-04/A-05.
+Fresh MCP reads clarify that the capsule's `R*(1-0.5)^(1/3)` seed radius
+does not establish a capsule liquid fill of 0.5 (A-15). Its intended campaign
+fill must be set explicitly and verified in the engine. The four earlier
+documents also retain coarse-mesh warnings; they are not certified meshes.
 
-The live MCP template `15-zero-vane-tank` reports:
+## New documents and source choices
 
-- `Tank`: DomedTank wall; radius RD, cylindrical length L, two dome aspects
-  `dome_aspect`, display wall `0.05*RD`.
-- `Vanes`: Plate obstacle, `thickness: zero`, `copies: 4`, `profile_index: 0`.
-- `Gas`: Extrude gas feature using the existing sketch/zero-vane machinery.
-
-These are existing template capabilities, not a reconstruction of the thesis.
-The generated `.fe` header is authoring output, not a source for thesis dimensions.
-The live template inspection is retained in
-`build-mcp-gui/task-46-inspect/design_get.json`.
-
-## Required reconstructions still open
-
-| Requested variant | Existing feature to investigate | Missing evidence |
+| Document | Existing features | Source and explicit hypotheses |
 | --- | --- | --- |
-| Four simple vanes over 70% length | Zero-thickness Plate obstacle, four copies | §3.5.1 p44/Fig. 3.10 shows finite straight outlines. Exact tips and centering are undimensioned. Current generator requires one rectangular opening clipped by the tank; arbitrary finite axial blades with passages beyond both ends are unsupported. |
-| Full vane at 0.9R bottom offset | DomedTank, zero-contact-angle wall handling | §3.5.2 pp44–45/Fig. 3.11 shows curved upper and inset lower ends; prose calls the offset axial. Curved openings exceed the rectangular-window restriction; interpolation is undimensioned. No rectangular substitute is called a replica. |
-| Asymmetric horizontal capsule vanes | DomedTank and radial zero Plate | §3.5.3 pp46–47/Figs. 3.12–3.14 show unequal X-Z/Y-Z profiles with curved ends. Generator accepts one obstacle and repeats one profile; unequal profiles are unsupported. Exact offsets and curvature need assumptions when reconstructible. |
+| [Simple vanes](capsule-R4.5-simple-vanes.fe) | DomedTank; one zero Plate group with four radial copies; annular fixed-volume Gas Extrude | §3.5.1, p. 44/Fig. 3.10 supplies 70% span. A-06 interprets this as 70% of full 4R length, centred: −1.4R to +1.4R. A-07 assumes radial material from the axis to R; the tank guard bounds portions beyond the caps. Exact tips, centering and radial reach are undimensioned. |
+| [Full vanes](capsule-R4.5-full-vanes.fe) | DomedTank; four zero Plate copies with a polygonal curved outline; annular Gas Extrude | §3.5.2, pp. 44–45/Fig. 3.11 states an axial 0.1R inset and bottom radius 0.9R. A-08 uses a lower half-ellipse with radial semiaxis R and axial semiaxis 0.9R, a 2R barrel and an upper hemisphere. Tips are −1.9R and +2R. The ellipse interpretation is a hypothesis. |
+| [Asymmetric horizontal vanes](capsule-R4.5-asymmetric-horizontal-vanes.fe) | DomedTank; two coaxial zero Plate groups with two opposite copies each, rotated 90° relative to one another; annular Gas Extrude | §3.5.3, pp. 46–47/Figs. 3.12–3.14 supplies unequal X-Z/Y-Z outlines. A-09 chooses widths 0.70R/0.45R; A-10 chooses axial cap semiaxes 0.70R, a 2R middle and axial centre −0.30R. Tips are −2R and +1.4R. These are qualitative choices, not calibrated dimensions. |
 
-The template requires dimensionless units, one fixed-volume annular Gas
-Extrude, one DomedTank and one zero Plate, with one common rectangular
-opening. See `gui/fluid/zerovanegen.cpp` feature-count checks and
-`gui/fluid/vaneset.cpp` rectangular-opening validation. A private MCP
-capability probe adding an unequal second zero Plate returned:
+R is fixed at 4.5 m in these files. Curved radial half-profiles use 12 angular
+chords per quarter-ellipse (A-11). They are polygons, not analytic arcs or
+approved traces. The asymmetric groups give four distinct uniformly spaced
+rays rather than repeating one profile. Vanes have zero thickness; tank
+contact-angle inputs are zero.
 
-> Zero (vane): Unequal second vane: use one fixed-volume Gas Extrude, one DomedTank and one Zero obstacle; suppress other physical features
+The exact MCP operation lists are committed as authoring recipes:
 
-The exact call/response is in `build-mcp-gui/task-46-resume/calls.jsonl`
-and `unsupported.txt`. The failing draft was not saved as a usable model.
-Discrepancy D-05 records the limitation. The smallest next step is a separate
-product task adding bounded axial blades, curved openings and independently
-specified profiles, with authoring interfaces and real-engine geometry and
-physics gates. The campaign card forbids implementing those features here.
+- [Simple recipe](../data/inputs/task46-capsule-R4.5-simple-vanes-recipe.json)
+- [Full recipe](../data/inputs/task46-capsule-R4.5-full-vanes-recipe.json)
+- [Asymmetric recipe](../data/inputs/task46-capsule-R4.5-asymmetric-horizontal-vanes-recipe.json)
 
-No missing product feature is silently implemented in this campaign. If the
-figures require unsupported intersections or vane connectivity, record a follow-up
-with the precise figure evidence before modeling it.
+They use `update_fluid` for LOX/Gas, `update_sketch`/`add_sketch` for loops,
+and feature operations for attachment. No campaign product code was patched.
+Sketch coordinates are fixed numeric inputs in metres. Template parameters
+are reference values; editing R or a reference parameter alone does not resize
+the loops. Rebuild the loops from the recipe when changing their dimensions.
 
-## Authoring interface ruling
+## Units, orientation and starting seeds
 
-`design_edit` can add a material but cannot change the existing ambient material.
-The spherical bootstrap inputs therefore use the existing
-`session_open({design: <JSON path>})` reader to import explicit LOX/Gas material
-inputs. All geometry, units, acceleration, contact angle and schedule changes,
-and the generated `.fe` saves, were then made through MCP tools. This changes
-research data only; no product code was patched. The input documents and exact
-MCP operations are recorded under `data/inputs/task46-*`.
+The zero-vane route uses dimensionless solver coordinates. Geometry is entered
+in metres with length scale `RD = 4.5`, so one solver length unit is one tank
+radius. LOX density 1141 kg/m³, gas density zero and tension 0.0132 N/m follow
+A-01. The generated scale dictionary reports `L0 = 4.5` and `sigma0 = 1`.
+Model outputs require this normalization before physical comparison. Loading
+does not certify units, convergence or physical agreement.
 
-## Validation limits and next step
+All files use Earth at 320 km, CM at the tank centre, hydrostatic coefficient
+and radial tidal terms as their base setup. The four non-vane files and the
+vertical vanes use radial +z. The horizontal case keeps the tank on local +z
+and uses radial +y, orbit normal +x (A-14). This follows the transverse
+`gy`/`gz` convention in §3.3.5, p. 38, equivalent to rotating a horizontal
+tank under a global +z field. X-Z/Y-Z labels above are tank-local. Both
+coefficient variants remain mandatory for campaign results.
 
-The three spheres previously passed generator diagnostics, disposable validation
-and live apply. This resume's new capsule passes those checks, and all four
-files pass fresh native CLI loading. Capsule generation warns that `0.4*R`
-exceeds the smallest face and uses 1.78583 instead; this is not a certified
-campaign mesh. Loading a file does not
-establish convergence, mesh independence, numerical agreement with the thesis,
-or a passing replication gate. Task 46 remains incomplete until the missing
-variants can be built. No gate is relaxed to work around D-05.
+A-12 records the starting Gas seed: two regular octagons of radii 0.20R/0.10R,
+height 0.02R and connected chain `keep=1111;open=1110`. The simple/full seeds
+start at z = −1.95R and the asymmetric seed at +1.70R, beyond vane material.
+These are admissible initial guesses, not published fills, centred equilibria
+or demonstrated stable topologies. The generator computes initial fill from
+the seed. Campaigns must set intended fills and test competing starts.
 
-The PDF blocker is resolved. MathWorks MATLAB MCP Server v0.15.0 was
-downloaded from the official repository and its release digest verified.
-A real MCP environment call returned MATLAB release2025b; both required
-file/test tool interfaces are available. No persistent client configuration
-or toolbox installation was performed. No MATLAB replication script was run.
-The Task 43 isolation finding is resolved and checkpoint C was approved;
-checkpoint D is not approved.
+A-13 records initial mesh/schedule inputs: target length 0.2R, linear elements,
+one refinement, 2000 iterations and energy-change tolerance 1e-7. No solve was
+run. This tolerance is not a target acceptance tolerance.
+
+## Capability evidence and limits
+
+The earlier second-Plate rejection remains in D-05 and historical Task 46
+evidence. Separate D-225 product work added polygon profiles, curved
+approximations, unequal coaxial groups and MCP authoring. Its Stop prerequisite
+was corrected and validated in `8208021c`, preserving the 100 ms gate. D-05
+is resolved for capability; its original finding remains. This approves no
+reconstructed geometry or scientific result.
+
+Initial probes rejected disconnected kept sectors and rotations away from the
+supported copy axis. The final inputs use a connected chain and transverse
+field, without changing validation. All three have zero generator errors and
+warnings, and pass disposable validation, live Apply and fresh CLI loading.
+Calls and failed probes remain under the build tree; compact evidence lives
+under `planning/agent/validation/mcp-task-46-resume/`.
+
+Exact tips, offsets and curvature remain unverified because the figures give
+no full dimensions or original datafiles. Geometry sensitivity, mesh
+convergence, drainage searches, multi-start stability, both coefficients and
+fresh CLI replay of every actual solve remain required. No trace overlay or
+geometry review is approved.
+
+`target_evaluate` was attempted for R3.1–R3.9. Each reports missing result
+evidence; all targets remain `not_started`. No run-ledger entry or numerical
+result was fabricated. Checkpoint D is not approved.

@@ -1,0 +1,90 @@
+Task46 Chapter3 vane authoring resume, 2026-10-23
+BASE8208021c7f9e2eb0e7d5399129f9567a04fefd57; clean mcp-research baseline.
+Historical original Task46 BASE2f256023 retained. Brief freshly extracted with
+scripts/sdd/task-brief.ps1 -Task 46 -Plan planning/agent/2026-10-20-mcp-research-tasks.md.
+No subagents. Campaign edits only research files; no product patch.
+
+Required context read: research/README.md, research/veal-2026/README.md,
+live MCP evolver://guide/research, template15 header, thesis sections3.3-3.5.
+Source figures3.9-3.14 rendered/inspected on PDF pages43-47; source/page images
+remain ignored. Verified sourceSHA256
+358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c.
+Initial source text print hit Windows cp1252; rerun existing Python with UTF8.
+No dependency download/installation. Toolchain/SDK unchanged from prerequisite.
+
+Actual SDK MCP host catalog1.18.0. Scripts in ignored .sdd/mcp-research/:
+  task46-vane-inspect.py
+  task46-vane-probe.py
+  task46-vane-connected-probe.py
+  task46-author-vanes.py
+  task46-model-review.py
+  task46-clarify-fill.py
+Run with build-mcp-gui/mcp-sdk-venv/Scripts/python.exe -X utf8 <script>.
+Raw calls/diagnostics/outputs under build-mcp-gui/task46-*-current/.
+
+Initial disconnected four-sector inputs rejected for simple/full:
+"The kept sectors form 4 separate pieces. Open a crossing between them or drop one."
+Physical tank/Plate rotations for horizontal input rejected:
+"vane plane must contain the copy axis" and
+"vane outline must lie on one side of the copy axis".
+No rejected model saved as a usable design. Controller supplied exact existing
+seed_state and field-vector interfaces; no generator restriction was removed.
+Final connected seed keep=1111;open=1110 lies beyond material. Horizontal tank
+stays local+z, radial field+y/normal+x, following thesis p38 gy/gz convention;
+equivalent to a rotated tank under radial+z. Four non-vane base files retain+z.
+
+Created through MCP from template15 (generator errors0/warnings0 for all3):
+  capsule-R4.5-simple-vanes.fe
+  capsule-R4.5-full-vanes.fe
+  capsule-R4.5-asymmetric-horizontal-vanes.fe
+Each design_edit, design_generate, disposable validation/design_apply and
+design_save PASS; applied=true/model_generation1; fresh nativeCLIload exit0.
+No solve or numerical target run performed. Surface/volume convergence NOT RUN.
+Units: metre input geometry, dimensionless solver with L0=4.5; LOX1141kg/m^3,
+Gas0, tension0.0132N/m perA01. Hydrostatic/radial base; both coefficients remain
+required later. Input assumptions A06-A14 cite every undimensioned choice.
+Three JSON recipes retain exact operations and fixed-radius polygon coordinates.
+Changing a reference parameter alone does not parametrically resize those loops.
+
+Fresh MCP reads of all7saved files:0generatorerrors. New3 have0warnings;
+old4 retain coarse-mesh warnings. All7 freshCLIloads exit0/noERROR. Original4
+files have empty git diff. No claim of validated initial fill for the capsule:
+SELF-REVIEW Important finding: A05 calls the capsule a liquid-fill0.5 input,
+but Gas radius R*(1-0.5)^(1/3) does not establish that capsule fill. Preserve
+the file and qualify the statement before campaign use.
+Fixround1 appends A15 via assumption_add and clarifies README/VANES. A05 and
+the preliminary file remain historical inputs. No guessed engine volume/result.
+
+Manifest semantic checks: all27targets unchanged/not_started; A01-A05 unchanged;
+append A06-A15 only. D05 capability status resolved with appended product/model
+evidence; original finding/plan retained. All other discrepancies, source,
+budget and unknown project fields unchanged. No ledger/result file fabricated.
+target_evaluate R3.1-R3.9 actually attempted:9ERROR "Cannot read bounded JSON file"
+because their result files do not exist. These are not scientific PASS results.
+
+Required Task51 same-output gate rerun with actual stdio attached GUI and a
+separate headless server: mcp-equivalence PASS42/42,exit0,73s,Retry0.
+15templates+7Veal designs:22/22 strict byte equality, matching input headers,
+all tool calls ok. Consent, shared History, Undo, busy wait, Pause/Resume,
+private solve Stop/owned PID43032 exit, Revoke/Deny all PASS.
+Command: regressions.ps1 -Build build-mcp-gui/task-32-runtime -Engine
+build-native/bin/evolver-engine.exe -Routes mcp-equivalence -Parallel1 -Retry0
+-Out <absolute repo>/build-mcp-gui/task46-equivalence-current
+-Summary build-mcp-gui/task46-equivalence-current.txt.
+Outer wrapper session metadata was not retained; per-route recorded exit0 and
+completed summary establish its result. No blocked validation labelled PASS.
+
+New artifact hashes (also exactly match both GUI/headless generated outputs):
+simple459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688
+full8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658
+asymmetric e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5
+Default design_generate produced .generated.fe siblings byte-identical to saved
+files. These owned duplicates were retained under ignored raw output, not added
+as duplicate research designs. Recipe JSON and all6VANES links PASS.
+
+Research-data-only continuation: native/Qt build, units, SDK and package NOT
+RERUN here; current prerequisite8208021c already validated those unchanged
+executables. New data exercised through MCP validation,CLI and real-window gate.
+No full P9 matrix, scientific convergence, geometry review or MATLAB campaign.
+SELF-REVIEW specPASS/qualityAPPROVED after1metadata fixround; independent pending.
+Task46 authoring scope complete; no replication match or checkpointD approval.
