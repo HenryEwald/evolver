@@ -64,6 +64,8 @@ UNIT_SUITE(mcpDesignOps)
     u.check(d.mesh.targetLength == "radius/10" && d.mesh.order == "quadratic","mesh settings stored");
     run({{"op","set_study"},{"refinements",0},{"iterations",12},{"tolerance","eps/2"}});
     u.check(d.study.refinements == 0 && d.study.iterations == 12 && d.study.tolerance == "eps/2","study counts and expression stored");
+    run({{"op","set_study"},{"convergence_iterations",10000}});
+    u.check(d.study.convergenceIterations==10000 && d.study.tolerance=="eps/2","convergence workload changes without relaxing tolerance");
     const auto unchanged = d;
     r = applyDesignOps(d,{QJsonObject{{"op","set_mesh"}},QJsonObject{{"op","set_gravity"}},QJsonObject{{"op","set_units"}},QJsonObject{{"op","set_study"}}});
     u.check(r.ok && r.changed.isEmpty() && d.serialize() == unchanged.serialize(),"optional-only no-ops preserve bytes");
@@ -83,7 +85,9 @@ UNIT_SUITE(mcpDesignOps)
         QJsonObject{{"op","set_gravity"},{"direction",QJsonObject{{"x","0"}}}},
         QJsonObject{{"op","set_mesh"},{"order","cubic"}}, QJsonObject{{"op","set_mesh"},{"target_lenght","2"}},
         QJsonObject{{"op","set_study"},{"iterations",-1}}, QJsonObject{{"op","set_study"},{"iterations",1.5}},
-        QJsonObject{{"op","set_study"},{"refinements",1e30}}, QJsonObject{{"op","set_study"},{"tolerance",""}}
+        QJsonObject{{"op","set_study"},{"refinements",1e30}}, QJsonObject{{"op","set_study"},{"tolerance",""}},
+        QJsonObject{{"op","set_study"},{"convergence_iterations",0}}, QJsonObject{{"op","set_study"},{"convergence_iterations",1000001}},
+        QJsonObject{{"op","set_study"},{"convergence_iterations",1.5}}, QJsonObject{{"op","set_study"},{"convergence_iterations","5000"}}
     };
     for (const auto &bad : invalid) {
         r = applyDesignOps(d,{QJsonObject{{"op","set_parameter"},{"name","new_parameter"},{"value","1"}},bad});

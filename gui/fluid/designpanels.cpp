@@ -686,6 +686,10 @@ void Shell::buildStudyForm(QFormLayout *form)
         d.study.iterations=n;
         return true;
     });
+    setting("Maximum convergence iterations","studyConvergenceIterations",QString::number(design.study.convergenceIterations),[](auto &d,QString v) {
+        bool ok=false;const int n=v.toInt(&ok);if(!ok||n<1||n>1000000)return false;
+        d.study.convergenceIterations=n;return true;
+    });
     setting("Convergence tolerance","studyTolerance",design.study.tolerance,[](auto &d,QString v) {
         bool ok;
         const double t=v.toDouble(&ok);

@@ -70,6 +70,9 @@ QJsonObject FluidDesign::toJson() const {
       {"gravity",QJsonObject{{"enabled",gravity.enabled},{"magnitude",gravity.magnitude},{"direction",vec(gravity.direction)}}},
       {"mesh",QJsonObject{{"target_length",mesh.targetLength},{"order",mesh.order}}},
       {"study",QJsonObject{{"refinements",study.refinements},{"iterations",study.iterations},{"tolerance",study.tolerance}}}};
+    if(study.convergenceIterations!=2000) {
+        auto settings=out["study"].toObject();settings["convergence_iterations"]=study.convergenceIterations;out["study"]=settings;
+    }
     // D-186/D-188: defaults add no keys to existing documents or design blocks.
     QJsonObject unitsJson = out["units"].toObject();
     if (units.system != "si")
@@ -245,6 +248,12 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     }
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
     auto s=o["study"].toObject();d.study={s["refinements"].toInt(3),s["iterations"].toInt(20),s["tolerance"].toString("1e-7")};
+    if(s.contains("convergence_iterations")) {
+        const auto value=s["convergence_iterations"];const double n=value.toDouble(-1);
+        if(!value.isDouble()||!std::isfinite(n)||std::floor(n)!=n||n<1||n>1000000)
+            return fail("study convergence_iterations must be an integer in 1..1000000");
+        d.study.convergenceIterations=static_cast<int>(n);
+    }
     if (o.contains("sweep") && !o["sweep"].isObject())
         return fail("Malformed sweep: expected an object");
     const auto sweepJson = o["sweep"].toObject();

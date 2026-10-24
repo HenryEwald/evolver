@@ -449,6 +449,11 @@ geometry and mesh errors. Preview uses a disposable engine. Apply validates and
 explicitly loads the saved design document (see <a href="#design-datafiles">Datafiles
 in Design</a>). Solve runs through the Program dock. Stop requests safe cancellation.
 Detach copies the generated source into Author for element editing.</p>
+<p>Maximum convergence iterations sets the final loop's workload separately
+from iterations per refinement stage. Its default is 2,000, and its supported
+range is 1 through 1,000,000. Increasing it keeps the convergence tolerance
+unchanged; reaching the limit does not establish convergence. MCP
+<code>set_study</code> exposes the same <code>convergence_iterations</code> field.</p>
 <p>Study's status card offers one next action: Save, Apply, Solve, Stop or
 Update report. It hides the action while the design is empty. Below it,
 <strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>

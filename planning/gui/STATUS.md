@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+D-227 convergence workload prerequisite (2026-10-24): Study and MCP `set_study`
+now expose optional `convergence_iterations`, default2000, separately from
+pre-refinement warmup. The final energy criterion is unchanged; exhaustion does
+not certify convergence. Default JSON omits the key, and22pre-change/new template
+and research outputs match strictly. Pinned builds,202unit suites/7758checks,
+SDK10,critical-fill18,capture51,layout163 and portable22pass;195package hashes match.
+The compiled guide correction was rebuilt and rechecked. SELF-REVIEW, independent
+pending. Task47 still requires actual scientific convergence/replay/captures;
+checkpointD remains unapproved. [Evidence](validation/convergence-limit-2026-10-24/checks.txt).
+
 MCP capture prerequisite (2026-10-24, D-226): `viewport_capture` saves the actual
 attached viewport and named camera with PNG/sidecar hashes, output policy and
 explicit display-only provenance. Images are bounded to1024 and returned only

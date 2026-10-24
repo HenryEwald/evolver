@@ -41,8 +41,14 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     }
     check(settled.elapsed()>=1000&&engine.ready&&!engine.busy(),"initial user model and automatic display settle before isolation baseline");
     auto d=FluidDesign::empty();d.units.system="dimensionless";d.fluids[0].density="1";d.fluids[1].density="0";d.fluids[1].tension="1";d.gravity.enabled=false;d.acceleration.model="gradient";d.acceleration.omega="2";d.mesh.targetLength="0.4";d.study.refinements=1;d.study.iterations=2000;d.study.tolerance="1e-7";
+    d.study.convergenceIterations=5000;
     Feature tank;tank.id="tank";tank.name="Tank";tank.kind=FeatureKind::DomedTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
     Feature gas;gas.id="gas";gas.name="Gas";gas.kind=FeatureKind::Sphere;gas.role=Role::Gas;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.8"}};d.features={tank,gas};shell.applyDesignEdit(d,"Critical fill sphere fixture");shell.runDesignAction("design.critical_fill");QTest::qWait(100);
+    auto cap=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+    check(cap && cap->text()=="5000","Study exposes nondefault final convergence workload");
+    if(cap){cap->setText("6000");QMetaObject::invokeMethod(cap,"editingFinished",Qt::DirectConnection);}
+    d.study.convergenceIterations=6000;
+    check(shell.design.study.convergenceIterations==6000 && shell.design.study.tolerance==d.study.tolerance,"production Study edit changes cap through document dispatcher without changing tolerance");
     auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");
     auto tolerance=shell.findChild<QLineEdit *>("critical_tolerance");if(tolerance){tolerance->setText("0.05");QMetaObject::invokeMethod(tolerance,"editingFinished",Qt::DirectConnection);}
     auto copy=shell.findChild<QPushButton *>("criticalCopy");if(copy)copy->click();auto spec=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object();check(spec["design"].toObject()==d.toJson()&&spec["gas"]==QJsonValue("gas")&&spec["tolerance"].toDouble()==.05,"Copy as JSON preserves exact shared job spec");

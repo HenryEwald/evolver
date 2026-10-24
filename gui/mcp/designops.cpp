@@ -47,7 +47,7 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         {"set_tension", {"a","b","sigma"}}, {"set_contact_angle", {"fluid","wall","degrees"}},
         {"set_gravity", {"enabled","magnitude","direction","bond"}},
         {"set_acceleration", {"model","body","mu","body_radius","altitude","omega","axis","normal","cm","coefficient","tidal"}},
-        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance"}},
+        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance","convergence_iterations"}},
         {"add_sketch", {"name","plane","offset","loops"}}, {"update_sketch", {"name","plane","offset","loops"}},
         {"add_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
         {"update_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
@@ -312,7 +312,9 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         if (!text("target_length",d.mesh.targetLength) || !text("order",d.mesh.order)) return false;
         return QStringList{"linear","quadratic","lagrange"}.contains(d.mesh.order) || fail("Unknown mesh order");
     }
-    return count("refinements",d.study.refinements) && count("iterations",d.study.iterations) && text("tolerance",d.study.tolerance);
+    return count("refinements",d.study.refinements) && count("iterations",d.study.iterations) && text("tolerance",d.study.tolerance)
+        && count("convergence_iterations",d.study.convergenceIterations)
+        && ((d.study.convergenceIterations>=1 && d.study.convergenceIterations<=1000000) || fail("convergence_iterations must be in 1..1000000"));
 }
 }
 OpResult applyDesignOps(Fluid::FluidDesign &design, const QJsonArray &ops)

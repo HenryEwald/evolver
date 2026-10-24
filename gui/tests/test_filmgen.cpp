@@ -56,6 +56,11 @@ void saveSample(const QString &, const FluidDesign &, const GeneratedStudy &);
 
 UNIT_SUITE(filmReviewRegressions)
 {
+    auto longer=catenoid();longer.study.convergenceIterations=10000;
+    auto study=generate(longer);
+    u.check(study.errors.isEmpty() && emitDatafile(study).contains("gui_converge_steps < 10000"),"film schedule honors optional convergence workload");
+    longer.study.convergenceIterations=1000001;
+    u.check(!generate(longer).errors.isEmpty(),"film refuses cap outside supported range");
     auto d = catenoid();
     d.axes.clear();
     d.sketches[0].plane = SketchPlane::XY;

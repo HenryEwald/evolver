@@ -19,6 +19,14 @@ UNIT_SUITE(fluidDesignJson)
     const auto back = FluidDesign::fromJson(d.toJson(), &error);
     u.check(back.has_value() && error.isEmpty(), "round trip parses");
     u.check(back && back->serialize() == d.serialize(), "round trip is byte-identical");
+    u.check(!d.toJson()["study"].toObject().contains("convergence_iterations") && d.study.convergenceIterations==2000,"default convergence cap adds no JSON key");
+    auto longer=d;longer.study.convergenceIterations=10000;
+    auto longerBack=FluidDesign::fromJson(longer.toJson(),&error);
+    u.check(longerBack && longerBack->study.convergenceIterations==10000 && longerBack->serialize()==longer.serialize(),"nondefault convergence cap round trips");
+    for(const auto &bad:QVector<QJsonValue>{0,-1,1.5,1000001,"10000",QJsonValue::Null}) {
+        auto invalid=d.toJson();auto settings=invalid["study"].toObject();settings["convergence_iterations"]=bad;invalid["study"]=settings;
+        u.check(!FluidDesign::fromJson(invalid,&error) && error.contains("convergence_iterations"),"invalid convergence cap rejected on file load");
+    }
     u.check(d.toJson().value("kind").toString() == "evolver-fluid-design", "kind key");
     u.check(d.toJson().value("format_version").toInt() == 1, "format version 1");
     QJsonObject future = d.toJson(); future["format_version"] = 2;

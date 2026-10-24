@@ -45,6 +45,16 @@ UNIT_SUITE(mcpCriticalFill)
     u.check(criticalFillConvergence(unconverged,d,"fluid_solve")==std::optional<bool>(false),"iterations alone do not establish convergence");
     auto truncated=convergence;truncated["detail_truncated"]=true;
     u.check(!criticalFillConvergence(truncated,d,"fluid_solve").has_value(),"truncated state leaves convergence unknown");
+    auto extended=convergence;auto parameters=extended["parameters"].toArray();parameters[1]=QJsonObject{{"name","gui_converge_steps"},{"value","3000"}};extended["parameters"]=parameters;
+    u.check(!criticalFillConvergence(extended,d,"fluid_solve").has_value(),"default design refuses steps beyond recorded cap");
+    auto longer=d;longer.study.convergenceIterations=3000;
+    u.check(criticalFillConvergence(extended,longer,"fluid_solve")==std::optional<bool>(true),"longer recorded cap permits certified energy change at cap");
+    extended["total_energy"]="2";
+    u.check(criticalFillConvergence(extended,longer,"fluid_solve")==std::optional<bool>(false),"reaching longer cap never establishes convergence");
+    for(const QString steps:{"3001","1.5"}) {
+        auto invalid=convergence;auto p=invalid["parameters"].toArray();p[1]=QJsonObject{{"name","gui_converge_steps"},{"value",steps}};invalid["parameters"]=p;
+        u.check(!criticalFillConvergence(invalid,longer,"fluid_solve").has_value(),"out of range or fractional published step count refuses certification");
+    }
     QJsonObject args{{"design",d.toJson()},{"gas","Gas"},{"event","severed"},{"bracket",QJsonArray{0.2,0.8}},{"per_round",2}};
     for(const auto &bad:QVector<QJsonObject>{{{"contact_tolerance",0}},{{"contact_tolerance",-1}},{{"require_convergence","yes"}},{{"per_round",1.5}}}) {
         auto invalid=args;for(auto it=bad.begin();it!=bad.end();++it)invalid[it.key()]=it.value();

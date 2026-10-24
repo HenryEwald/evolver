@@ -901,9 +901,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             command.body.append(action("mesh.refine_selected", {{"selector", "edge where " + selectors.join(" or ")}}));
         }
     }
-    if(d.study.refinements<0||d.study.refinements>8||d.study.iterations<=0){out.errors.append("invalid study refinements or iterations");return out;}
+    if(d.study.refinements<0||d.study.refinements>8||d.study.iterations<=0||d.study.convergenceIterations<1||d.study.convergenceIterations>1000000){out.errors.append("invalid study refinements or iterations");return out;}
     for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate"),action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};}
-    command.body.append(action("evolve.go",{{"count","40"}}));command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit","2000"}}));out.program.statements.append(command);
+    command.body.append(action("evolve.go",{{"count","40"}}));command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));out.program.statements.append(command);
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     out.bodyNames["1"]=feature->name;

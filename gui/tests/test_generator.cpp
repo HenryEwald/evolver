@@ -4,6 +4,14 @@
 #include "fluid/freebody.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(studyConvergence) {
+    auto d=sessileDesign(90,false);d.study.tolerance="1e-10";
+    auto generated=generate(d);
+    u.check(generated.errors.isEmpty() && emitDatafile(generated).contains("gui_converge_steps < 2000"),"default generated convergence cap remains 2000");
+    d.study.convergenceIterations=10000;generated=generate(d);const auto text=emitDatafile(generated);
+    u.check(generated.errors.isEmpty() && text.contains("gui_converge_steps < 10000") && text.contains("> 1e-10"),"generated loop extends workload while preserving exact tolerance");
+    d.study.convergenceIterations=0;u.check(!generate(d).errors.isEmpty(),"invalid direct design cap refused before emission");
+}
 UNIT_SUITE(circularLiquidJoin) {
     auto d=siDesignFixture();d.gravity.enabled=false;d.units.system="dimensionless";
     Feature cap;cap.id=Authoring::newAuthorId();cap.name="Cap";cap.role=Role::Liquid;cap.fluid=d.fluids[1].id;

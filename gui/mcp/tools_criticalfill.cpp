@@ -273,7 +273,7 @@ std::optional<bool> criticalFillConvergence(const QJsonObject &state,const Fluid
     if(schedule!="fluid_solve"||state.value("detail_truncated").toBool())return {};
     bool a=false,b=false,c=false;const double previous=parameters.value("gui_converge_previous").toDouble(&a),steps=parameters.value("gui_converge_steps").toDouble(&b),energy=state.value("total_energy").toString().toDouble(&c);
     QString why;const double tolerance=Fluid::Evaluator(design).value(design.study.tolerance,&why).value_or(NAN);
-    if(!a||!b||!c||!why.isEmpty()||!std::isfinite(previous)||!std::isfinite(energy)||!std::isfinite(steps)||steps<1||steps>2000||!std::isfinite(tolerance)||tolerance<=0)return {};
+    if(!a||!b||!c||!why.isEmpty()||!std::isfinite(previous)||!std::isfinite(energy)||!std::isfinite(steps)||std::floor(steps)!=steps||steps<1||design.study.convergenceIterations<1||design.study.convergenceIterations>1000000||steps>design.study.convergenceIterations||!std::isfinite(tolerance)||tolerance<=0)return {};
     return std::abs(previous-energy)<=tolerance;
 }
 QJsonObject criticalFillSchema()
