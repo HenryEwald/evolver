@@ -99,8 +99,12 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     const auto listed=tool("session_list",{}).value("structuredContent").toObject().value("sessions").toArray();
     check(listed.size()==1 && listed[0].toObject().value("session")=="gui" && listed[0].toObject().value("kind")=="attached","shared catalog registers GUI workspace");
     auto *workspace=shell.automation->sessions().find("gui"); QString why;
-    const auto cube=QDir::current().absoluteFilePath("fe/cube.fe");
+    // The isolated runtime and installed kits discover different sample roots.
+    // Exercise the explicit project grant rather than depending on that layout.
+    const auto cube=QDir(project).filePath("cube.fe");
+    check(QFile::copy(QDir::current().absoluteFilePath("fe/cube.fe"),cube),"copy unchanged sample into the explicitly allowed project");
     check(workspace && wait([&] { return !workspace->busy(); }) && workspace->loadModel(cube,&why),"initial attached load uses shared workspace");
+    if(!why.isEmpty())log<<"initial load diagnostic "<<why<<'\n';
     check(workspace && wait([&] { return !workspace->busy() && engine.ready && engine.geometryGeneration==engine.stateGeneration && engine.geometrySnapshot>0; }),"initial model display resumes after owned stdout drain");
     const QJsonObject args{{"session","gui"},{"command","print 40"}};
     auto result=tool("engine_command",args); const auto pending=result.value("structuredContent").toObject();

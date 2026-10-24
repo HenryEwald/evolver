@@ -3,6 +3,12 @@
 #include "sessions.h"
 #include "schema.h"
 #include <QFileInfo>
+#include <QDirIterator>
+#include <QSaveFile>
+#include <QDateTime>
+#include <QJsonDocument>
+#include <QCryptographicHash>
+#include <QUrl>
 namespace Mcp {
 QJsonObject parameterSchema(const ParamSpec &p)
 {
@@ -106,5 +112,48 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
             runWorkspaceCommand(*owner,id,command,ctx,reply);
         });
     }; tools.add(s);
+    s=ToolSpec{};s.toolset="research";s.name="viewport_capture";s.title="Capture viewport";s.destructive=true;
+    s.description="Save the current attached viewport and named camera view as display-only PNG evidence. Images are bounded to 1024 pixels; headless sessions require an attached GUI.";
+    s.inputSchema=objectSchema({{"session",prop("string","Consented attached session")},{"path",prop("string","PNG output path")},
+        {"saved_view",prop("string","Name for the current settled camera")},{"overwrite",prop("boolean","User approved replacement of files and saved view")},
+        {"return_image",prop("boolean","Return the PNG image block, default false")}}, {"session","path","saved_view"});
+    s.outputSchema=objectSchema({{"path",prop("string",{})},{"sidecar",prop("string",{})},{"display_only",prop("boolean",{})},{"view",prop("object",{})}}, {"path","sidecar","display_only","view"});
+    s.handler=[&sessions](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
+        auto *w=sessions.find(a.value("session").toString());if(!w){reply(failure("Unknown session"));return;}
+        if(w->busy()){reply(failure("busy"));return;}
+        if(ctx.cancelled()){reply(failure("Cancelled"));return;}
+        const QString name=a.value("saved_view").toString().trimmed();
+        if(name.isEmpty()||name.size()>200){reply(failure("saved_view must contain 1..200 characters"));return;}
+        const QString path=sessions.policy.resolve(a.value("path").toString(),sessions.project),sidecar=path+".json";QString why;
+        if(!path.endsWith(".png",Qt::CaseInsensitive)){reply(failure("Expected a .png path"));return;}
+        if(!sessions.policy.canWrite(path,&why)||!sessions.policy.canWrite(sidecar,&why)){reply(failure(why));return;}
+        const bool overwrite=a.value("overwrite").toBool();
+        if(!overwrite&&(QFileInfo::exists(path)||QFileInfo::exists(sidecar))){reply({{{"needs_confirmation",true},{"kind","overwrite"}},"Capture output requires overwrite approval",{},true});return;}
+        // Capture is synchronous at an idle GUI boundary; no engine command or
+        // event pumping occurs between policy checks, framebuffer and file writes.
+        auto capture=w->captureView(name,overwrite);
+        if(!capture.error.isEmpty()||capture.png.isEmpty()){reply(failure(capture.error.isEmpty()?"Empty viewport image":capture.error));return;}
+        capture.metadata["captured_at"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        capture.metadata["engine_build"]=w->engineBuild();
+        capture.metadata["png_sha256"]=QString::fromLatin1(QCryptographicHash::hash(capture.png,QCryptographicHash::Sha256).toHex());
+        const auto metadata=QJsonDocument(capture.metadata).toJson();qint64 used=0;
+        QDirIterator files(sessions.project,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
+        while(files.hasNext()){files.next();used+=files.fileInfo().size();}
+        if(double(used)+capture.png.size()+metadata.size()-(overwrite?QFileInfo(path).size()+QFileInfo(sidecar).size():0)>sessions.policy.budget.diskGb*1024*1024*1024){
+            reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Capture exceeds project disk budget",{},true});return;
+        }
+        auto write=[overwrite](const QString &file,const QByteArray &data) {
+            if(overwrite){QSaveFile f(file);return f.open(QIODevice::WriteOnly)&&f.write(data)==data.size()&&f.commit();}
+            QFile f(file);if(!f.open(QIODevice::WriteOnly|QIODevice::NewOnly))return false;
+            if(f.write(data)!=data.size()||!f.flush()){f.close();f.remove();return false;}return true;
+        };
+        if(!write(path,capture.png)){reply(failure("Cannot write capture PNG"));return;}
+        if(!write(sidecar,metadata)){if(!overwrite)QFile::remove(path);reply(failure("Cannot write capture sidecar; capture is incomplete"));return;}
+        w->rememberCapturedView(capture.metadata);
+        auto resource=[](const QString &p,const QString &mime){return QJsonObject{{"type","resource_link"},{"uri",QUrl::fromLocalFile(p).toString()},{"name",QFileInfo(p).fileName()},{"mimeType",mime}};};
+        QJsonArray extra{resource(path,"image/png"),resource(sidecar,"application/json")};
+        if(a.value("return_image").toBool())extra.append(QJsonObject{{"type","image"},{"mimeType","image/png"},{"data",QString::fromLatin1(capture.png.toBase64())}});
+        reply({{{"path",path},{"sidecar",sidecar},{"display_only",true},{"view",capture.metadata}},"Viewport capture saved (display only)",extra,false});
+    };tools.add(s);
 }
 }

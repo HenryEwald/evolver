@@ -7,6 +7,8 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
+#include <QBuffer>
+#include <cmath>
 
 ShellWorkspace::ShellWorkspace(Shell &s,Mcp::SessionManager &manager,Mcp::McpServer &host,const QString &name)
     :Workspace(nullptr),shell(&s),sessions(&manager),server(&host),client(name)
@@ -80,6 +82,41 @@ bool ShellWorkspace::busy() const
 qint64 ShellWorkspace::revision() const { return shell && shell->engine?static_cast<qint64>(shell->engine->stateRevision):-1; }
 qint64 ShellWorkspace::generation() const { return shell && shell->engine?static_cast<qint64>(shell->engine->stateGeneration):-1; }
 QString ShellWorkspace::engineBuild() const { return buildHash; }
+Mcp::ViewCapture ShellWorkspace::captureView(const QString &name,bool overwrite)
+{
+    Mcp::ViewCapture result;
+    if(busy()) { result.error="busy"; return result; }
+    auto *v=shell->viewport;
+    if(!v || !v->isValid() || !v->context() || v->navigation.animating() || v->navigation.isDragging() ||
+       (v->previewing && (v->committed.isEmpty() || v->camera.differsFrom(v->committed,0)))) {
+        result.error="A settled viewport with a usable OpenGL context is required"; return result;
+    }
+    for(const auto &saved:v->presentation.views) if(saved.name==name && !overwrite) {
+        result.error="Saved view already exists; overwrite approval is required"; return result;
+    }
+    QJsonArray matrix;
+    for(double x:v->camera.view) { if(!std::isfinite(x)) { result.error="Nonfinite camera"; return result; } matrix.append(x); }
+    auto image=v->grabFramebuffer();
+    if(image.isNull()) { result.error="Viewport framebuffer unavailable"; return result; }
+    if(image.width()>1024 || image.height()>1024) image=image.scaled(1024,1024,Qt::KeepAspectRatio,Qt::SmoothTransformation);
+    QBuffer buffer(&result.png);buffer.open(QIODevice::WriteOnly);
+    if(!image.save(&buffer,"PNG")) { result.png.clear();result.error="PNG encoding failed";return result; }
+    result.metadata={{"saved_view",name},{"dimension",v->camera.dimension},{"matrix",matrix},
+        {"workspace",shell->designMode?"design":"simulation"},{"design_sha256",shell->design.sha256Hex()},
+        {"width",image.width()},{"height",image.height()},{"display_only",true},
+        {"revision",QString::number(revision())},{"generation",QString::number(generation())}};
+    return result;
+}
+void ShellWorkspace::rememberCapturedView(const QJsonObject &metadata)
+{
+    if(!shell || !shell->viewport)return;
+    auto *v=shell->viewport;NamedView saved;saved.name=metadata.value("saved_view").toString();
+    saved.dimension=metadata.value("dimension").toInt();for(auto x:metadata.value("matrix").toArray())saved.view.append(x.toDouble());
+    auto presentation=v->presentation;bool replaced=false;
+    for(auto &view:presentation.views)if(view.name==saved.name){view=saved;replaced=true;}
+    if(!replaced)presentation.views.append(saved);
+    v->setPresentation(presentation);
+}
 QString ShellWorkspace::error() const
 {
     if(!shell || !shell->engine || shell->engine->failed || shell->engine->hasExited()) return "Engine unavailable";

@@ -26,6 +26,8 @@ public:
     std::optional<Fluid::FluidDesign> design() const override;
     bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *) override;
     QString transcriptPath() const override { return {}; }
+    Mcp::ViewCapture captureView(const QString &,bool) override;
+    void rememberCapturedView(const QJsonObject &) override;
     void awaitAvailable(Mcp::ToolContext,std::function<void(QString)>);
 private:
     QPointer<Shell> shell;

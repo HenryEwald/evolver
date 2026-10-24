@@ -4819,3 +4819,18 @@ valence and a witness inside each convex material piece. Closed zero-vane Gas
 boundaries carry the existing cubic gravity-gradient integral (both coefficient
 variants), with no omitted wetted-wall term. Exact planar polygon Extrude cap
 centroids serve advisory containment selection; the solver mesh guard remains.
+
+### D-226: MCP viewport capture at the attached boundary (2026-10-24)
+
+Task47 found the MR-2 capture operation missing: the full MCP catalog had no
+image tool, and the screenshot ActionSpec correctly refused console preview.
+Add `Workspace::captureView`, implemented by ShellWorkspace against the actual
+viewport. Headless refuses; no renderer is added to the QtCore server. The
+`viewport_capture` research tool captures the current camera, saves a named
+view and a PNG/JSON pair, checks both output paths, overwrite and disk policy,
+and returns an image only on request, with maximum edge1024. Its sidecar labels
+all camera/render values display-only. Existing camera commands and controls
+remain the route for changing orientation; no new numerical input path exists.
+The research toolset is deliberate: attached hosts do not expose advanced
+tools by default, so putting capture there would leave the campaign blocked.
+No default design JSON, generated datafile, engine or protocol change.

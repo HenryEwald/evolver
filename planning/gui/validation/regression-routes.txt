@@ -133,3 +133,4 @@ critical-fill
 research-ui
 agent-attach
 vane-profiles
+mcp-capture

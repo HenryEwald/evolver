@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     // This route exercises persistent controls in a private settings store.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -227,7 +227,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-console") verifyConsoleDir=value;
             else if(option=="--verify-critical-fill") verifyCriticalFillDir=value;
             else if(option=="--verify-research-ui") verifyResearchUiDir=value;
-            else if(option=="--verify-agent-attach"||option=="--verify-mcp-attach"||option=="--verify-mcp-equivalence") verifyAgentAttachDir=value;
+            else if(option=="--verify-agent-attach"||option=="--verify-mcp-attach"||option=="--verify-mcp-equivalence"||option=="--verify-mcp-capture") verifyAgentAttachDir=value;
             else if(option=="--verify-acceleration-ui") verifyAccelerationUiDir=value;
             else if(option=="--verify-agent") verifyAgentDir=value;
             else if(option=="--verify-automation") verifyAutomationDir=value;

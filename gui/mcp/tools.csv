@@ -9,6 +9,7 @@ elements_query,core,Inspector element pages,gui/mcp/tools_core.cpp
 history_get,core,History,gui/mcp/tools_core.cpp
 actions_list,advanced,Action search,gui/mcp/tools_actions.cpp
 action_run,advanced,ActionForm,gui/mcp/tools_actions.cpp
+viewport_capture,research,View saved views and screenshot,gui/mcp/tools_actions.cpp
 design_new,design,Design templates,gui/mcp/tools_design.cpp
 design_open,design,Design Open,gui/mcp/tools_design.cpp
 design_get,design,Design document,gui/mcp/tools_design.cpp

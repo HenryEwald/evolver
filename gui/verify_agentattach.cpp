@@ -21,6 +21,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QImage>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QProcess>
@@ -70,6 +71,28 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     check(attached.initialize()&&labelled&&dialogs==2,"actual stdio relay accepts named OS-PID consent and initializes");consent.stop();consenting=nullptr;
     if(!shell.automation->server())return 1;
     auto result=attached.tool("engine_command",{{"session","gui"},{"command","print 41"}});check(!result["isError"].toBool()&&wait([&]{return !shell.historyRecords.isEmpty()&&shell.historyRecords.last().origin.contains("Agent (attach-route)");}),"stdio command uses shared History Agent origin");
+    shell.viewport->navigationActions[0]->trigger();QTest::qWait(600);
+    check(wait([&]{return engine.ready&&!engine.busy()&&!shell.viewport->navigation.animating();}),"production Front view settles before capture");
+    const auto captureHistory=shell.historyRecords.size();const auto captureDesign=shell.design.serialize();
+    const auto captureRevision=engine.stateRevision;const auto captureGeneration=engine.stateGeneration;
+    QJsonObject captureArgs{{"session","gui"},{"path",project+"/front.png"},{"saved_view","MCP front"},{"return_image",true}};
+    result=attached.tool("viewport_capture",captureArgs);const auto captureMeta=result["structuredContent"].toObject()["view"].toObject();
+    QImage captured(project+"/front.png");const auto captureSidecar=QJsonDocument::fromJson(bytes(project+"/front.png.json")).object();
+    bool imageBlock=false;for(auto v:result["content"].toArray())if(v.toObject()["type"]==QJsonValue("image"))imageBlock=true;
+    check(!result["isError"].toBool()&&!captured.isNull()&&captured.width()<=1024&&captured.height()<=1024&&imageBlock,"actual attached MCP returns bounded native PNG and requested image block");
+    check(captureSidecar["display_only"].toBool()&&captureMeta==captureSidecar&&captureSidecar["png_sha256"]==QJsonValue(hash(bytes(project+"/front.png"))),"capture sidecar matches response and PNG hash with display-only provenance");
+    bool named=false;for(const auto &v:shell.viewport->presentation.views)if(v.name=="MCP front")named=true;
+    check(named&&captureSidecar["matrix"].toArray().size()==shell.viewport->camera.view.size(),"capture saves actual named viewport matrix");
+    const auto preserved=bytes(project+"/front.png");result=attached.tool("viewport_capture",captureArgs);
+    check(result["isError"].toBool()&&result["structuredContent"].toObject()["needs_confirmation"].toBool()&&bytes(project+"/front.png")==preserved,"capture refuses unapproved overwrite and preserves PNG");
+    auto refused=captureArgs;refused["path"]=QDir(project).filePath("../outside.png");result=attached.tool("viewport_capture",refused);
+    check(result["isError"].toBool()&&!QFile::exists(QDir(project).filePath("../outside.png")),"attached capture enforces output roots");
+    check(engine.stateRevision==captureRevision&&engine.stateGeneration==captureGeneration&&shell.design.serialize()==captureDesign&&shell.historyRecords.size()==captureHistory,"display capture does not issue model commands or change engine/design state");
+    shell.viewport->navigationActions[6]->trigger();QTest::qWait(600);
+    check(wait([&]{return engine.ready&&!engine.busy()&&!shell.viewport->navigation.animating();}),"production Isometric view settles before capture");
+    captureArgs["path"]=project+"/isometric.png";captureArgs["saved_view"]="MCP isometric";captureArgs["return_image"]=false;
+    result=attached.tool("viewport_capture",captureArgs);
+    check(!result["isError"].toBool()&&!QImage(project+"/isometric.png").isNull()&&result["content"].toArray().size()==3,"Isometric capture links files without an unsolicited image block");
     shell.startUntitledDesign();const auto before=shell.design.serialize();const int undo=shell.designUndo.index();
     result=attached.tool("design_edit",{{"session","gui"},{"what","Attach verification parameter"},{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","attach_probe"},{"value","7"},{"runtime",false}}}}});
     check(!result["isError"].toBool()&&shell.designUndo.index()==undo+1,"stdio design edit creates one Undo entry");shell.designUndo.undo();check(shell.design.serialize()==before,"Undo restores exact Design bytes");

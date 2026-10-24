@@ -6,6 +6,7 @@
 namespace Fluid { struct GeneratedStudy; }
 namespace Mcp {
 struct CommandOutcome { bool ok=false; QString outcome,stdoutText,stderrText,error; qint64 revision=-1; };
+struct ViewCapture { QByteArray png; QJsonObject metadata; QString error; };
 class Workspace:public QObject {
     Q_OBJECT
 public:
@@ -26,6 +27,9 @@ public:
     virtual std::optional<Fluid::FluidDesign> design() const=0;
     virtual bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *)=0;
     virtual QString transcriptPath() const=0;
+    // Display evidence only. QtCore hosts never synthesize a renderer.
+    virtual ViewCapture captureView(const QString &,bool) { return {{},{},"Viewport capture requires a consented attached GUI session"}; }
+    virtual void rememberCapturedView(const QJsonObject &) {}
     // Metadata of the exact applied bytes; consumers must recheck generation
     // and document identity before combining analytic walls with engine pages.
     std::shared_ptr<const Fluid::GeneratedStudy> appliedStudy;

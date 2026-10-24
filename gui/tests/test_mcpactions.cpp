@@ -8,9 +8,15 @@ namespace {
 class ActionWorkspace:public Mcp::Workspace {
 public:
     QString command; int submitted=0;
+    bool capturing=false,occupied=false;int captures=0,remembered=0;
+    void rememberCapturedView(const QJsonObject &) override { ++remembered; }
+    Mcp::ViewCapture captureView(const QString &name,bool) override {
+        if(!capturing)return Workspace::captureView(name,false);
+        ++captures;return {QByteArray::fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1kAAAAASUVORK5CYII="),{{"saved_view",name},{"display_only",true},{"width",1},{"height",1}}, {}};
+    }
     QString id() const override { return "test"; }
     QString kind() const override { return "headless"; }
-    bool busy() const override { return false; }
+    bool busy() const override { return occupied; }
     void submit(const QString &text,const QString &,std::function<void(Mcp::CommandOutcome)> done) override { command=text; ++submitted; Mcp::CommandOutcome r; r.ok=true; r.outcome="ok"; done(r); }
     void queryState(std::function<void(QJsonObject,QString)> done) override { done({{"model_present",true},{"capabilities",capabilities()}},{}); }
     void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)> done) override { done({},"unused"); }
@@ -66,4 +72,21 @@ UNIT_SUITE(mcpActions)
     u.check(!listed.isError && !listed.structured["actions"].toArray().isEmpty(),"registry listing reads published state");
     tools.find("actions_list")->handler({{"available_only",true}}, {},[&](const ToolResult &r){listed=r;});
     u.check(listed.isError,"availability filtering requires explicit session");
+    tools.setEnabledToolsets({"advanced","research"});const auto *capture=tools.find("viewport_capture");
+    auto shot=[&](QJsonObject args,ToolContext ctx=ToolContext{}) { ToolResult r;capture->handler(args,ctx,[&](const ToolResult &v){r=v;});return r; };
+    QJsonObject args{{"session","test"},{"path","view.png"},{"saved_view","Front"}};
+    u.check(shot(args).isError&&!QFile::exists(tmp.path()+"/view.png"),"headless refuses capture without synthesizing an image");
+    workspace.capturing=true;
+    auto bad=args;bad["path"]="../outside.png";
+    u.check(shot(bad).isError&&workspace.captures==0,"capture root refusal precedes framebuffer access");
+    bad=args;bad["path"]="model.fe";u.check(shot(bad).isError&&workspace.captures==0,"capture cannot overwrite a model file");
+    workspace.occupied=true;u.check(shot(args).isError&&workspace.captures==0,"busy capture refuses without work");workspace.occupied=false;
+    ToolContext cancelled;cancelled.cancelled=[]{return true;};u.check(shot(args,cancelled).isError&&workspace.captures==0,"cancelled capture creates no file");
+    const auto saved=shot(args);u.check(!saved.isError&&QFile::exists(tmp.path()+"/view.png.json")&&saved.extraContent.size()==2,"capture writes linked PNG and view sidecar without unsolicited image");
+    QFile png(tmp.path()+"/view.png");png.open(QIODevice::ReadOnly);const auto original=png.readAll();png.close();
+    u.check(shot(args).structured["needs_confirmation"].toBool()&&workspace.captures==1,"existing output requires explicit overwrite before capture");
+    args["overwrite"]=true;args["return_image"]=true;
+    const auto imageReply=shot(args);u.check(!imageReply.isError&&imageReply.extraContent.last().toObject()["type"]==QJsonValue("image"),"explicit image request returns PNG image block");
+    policy.budget.diskGb=0;const int remembered=workspace.remembered;const auto over=shot(args);png.open(QIODevice::ReadOnly);
+    u.check(over.isError&&over.structured["kind"]==QJsonValue("over_budget")&&png.readAll()==original&&workspace.remembered==remembered,"disk-budget refusal preserves existing PNG and saved views");
 }

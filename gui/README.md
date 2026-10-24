@@ -1263,6 +1263,17 @@ or at a prompt), the status bar shows a Commit chip; nothing is sent
 automatically on the return to Ready, and the chip sends one explicit commit.
 The identity camera is Front: viewed from +X with +Z up.
 
+With a consented attached MCP session, `viewport_capture` saves the current
+settled viewport to a `.png` path and its camera to a `.png.json` sidecar. Set
+`saved_view` to name the current view; use the existing camera controls or
+`engine_command` camera assignments before capturing another orientation.
+Images have a maximum edge of 1024 pixels. An image block is returned only with
+`return_image: true`; otherwise the response links both files. Existing files
+or a saved view with the same name require explicit `overwrite: true` approval.
+The sidecar records the camera matrix, workspace, revision, generation and PNG
+hash as **display-only evidence**, never a numerical measurement. Headless
+sessions refuse capture and do not render substitute images.
+
 View > Mouse preset chooses one of three gesture maps. In every preset a left
 click selects, a right click opens the context menu (VP6, below) and the wheel
 zooms about the point under the cursor. Orbit pivots about the picked surface

@@ -1,5 +1,18 @@
 # Integrated GUI implementation status
 
+MCP capture prerequisite (2026-10-24, D-226): `viewport_capture` saves the actual
+attached viewport and named camera with PNG/sidecar hashes, output policy and
+explicit display-only provenance. Images are bounded to1024 and returned only
+on request; headless refuses. Native Front/Isometric actualDPR1 and2 routes pass
+51/51 each, including the complete attach/equivalence gate. Full201unit suites /
+7734checks,SDK10,smoke,Navigation142,ResearchUI27,Files84,Agent41,Automation30 and
+portable22 pass;195package hashes match. Initial long-path Files and Agent
+fixture failures are preserved; the latter now loads an unchanged sample from
+the explicitly granted project, without widening production policy. Task47
+remains incomplete at its fixed convergence gate; real research attachment
+still needs consent. SELF-REVIEW, independent pending.
+[Evidence](validation/mcp-capture-2026-10-24/checks.txt).
+
 Stop prerequisite correction (2026-10-23): visible form repaint batching and
 Sweep-only private progress refresh resolve the measured rebuild stalls. A
 controlled single700ms client stall reproduces the truncated-frame symptom:

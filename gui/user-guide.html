@@ -1088,6 +1088,13 @@ cancellation calls remain available. Stop job cancels the most recently submitte
 unfinished agent job. Revoke disconnects the client, removes discovery and cancels
 agent work while preserving the user engine.</p>
 <a name="automation"></a><h2 id="automation">Agent consent and Automation preferences</h2>
+<p>In a consented attached session, <code>viewport_capture</code> saves the
+current settled viewport as a PNG and a named camera view in a JSON sidecar.
+Choose the orientation with the existing camera controls before capturing.
+The longest image edge is at most 1024 pixels; an image block is returned only
+on request. Existing files and saved view names require overwrite approval.
+These pictures are display-only evidence. Headless sessions cannot capture a
+viewport.</p>
 <p>Open <b>Preferences &gt; Automation</b> to enable attachment. It is off by
 default. List existing absolute project folders, one per line: the first is
 writable and the others are read-only. Set private-engine, job-hour, disk and
