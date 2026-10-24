@@ -1,1 +1,3 @@
 run_id,time,target,kind,design_sha256,params,engine_build,schedule,coefficient,energy,converged,status,replay
+"20261024-040225-3","2026-10-24T04:02:25.672Z","","critical_fill_probe","2fb22044f3c6a6da970f57aaed5731158177bf9444761bbd96377d40c0864626","{""fill"":0.451}","954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97","fluid_solve","","5.1514069808077405","false","failed","not_run"
+"20261024-040225-2","2026-10-24T04:02:25.629Z","","critical_fill_probe","2fb22044f3c6a6da970f57aaed5731158177bf9444761bbd96377d40c0864626","{""fill"":0.45}","954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97","fluid_solve","","5.1576607051379604","false","failed","not_run"

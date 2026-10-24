@@ -70,7 +70,8 @@
 {"affects":["R3.8","R3.9"],"id":"A-12","text":"Initial Gas seed: two regular octagons of radii0.20R and0.10R, extrusion height0.02R, with connected four-sector chain keep=1111;open=1110. Place the simple/full seeds at z=-1.95R and the asymmetric seed at z=+1.70R, beyond vane material. These are deliberately small admissible starting seeds, not the published fill, centred equilibrium or a topology result. The generator computes its actual initial fill; every campaign must set its intended fill and test competing starts."},
 {"affects":["R3.8","R3.9"],"id":"A-13","text":"Vane draft schedules use target length0.2R, linear elements, one refinement,2000 iterations and1e-7 energy-change tolerance. They are initial authoring inputs, not certified convergence or fixed target-gate tolerances. Base files use hydrostatic/radial; both published and hydrostatic variants remain mandatory for campaign results."},
 {"affects":["R3.9"],"id":"A-14","text":"Horizontal coordinate convention: tank axis remains local+z and the radial gravity-gradient direction is+y, with orbit normal+x and CM0. This is the transverse convention explicitly used by gy/gz in section3.3.5 p38, equivalent to a globally rotated tank with radial field+z. The four non-vane base files retain radial+z. X-Z/Y-Z vane labels refer to this tank-local frame."},
-{"affects":["R3.4","R3.5","R3.8","R3.9"],"id":"A-15","text":"Clarification of historical A-05: capsule-R4.5.fe retains a centred spherical Gas seed with radius R*(1-0.5)^(1/3). The0.5 in this seed-radius expression is not the liquid fill fraction of the larger capsule. No validated capsule fill0.5 is claimed. Keep the preliminary file unchanged; campaign runs must set their intended capsule gas volume/fill explicitly and verify it from authoritative engine evidence. The equivalent transverse-field convention is recorded separately in A-14."}
+{"affects":["R3.4","R3.5","R3.8","R3.9"],"id":"A-15","text":"Clarification of historical A-05: capsule-R4.5.fe retains a centred spherical Gas seed with radius R*(1-0.5)^(1/3). The0.5 in this seed-radius expression is not the liquid fill fraction of the larger capsule. No validated capsule fill0.5 is claimed. Keep the preliminary file unchanged; campaign runs must set their intended capsule gas volume/fill explicitly and verify it from authoritative engine evidence. The equivalent transverse-field convention is recorded separately in A-14."},
+{"affects":["R3.1"],"id":"A-16","text":"R3.1 first-run controls are fixed in data/inputs/R3.1-campaign-plan.json before simulation: exact combined topology category, centred distance/R <=1e-3, schedule absolute energy change1e-10, fixed backend volume relative gate1e-8, contact tolerance1e-6 model length, one/two refinements, certified cold endpoint solves at fills0.45 and0.451. The extra endpoint is a control, not an asserted critical fill. Views and mesh comparison remain required; completed jobs alone do not establish a target match."}
 ],
   "discrepancies": [
 {
@@ -120,7 +121,9 @@
   "plan": "Separate product follow-up with known-solution geometry/physics gates for bounded axial blades, curved openings, unequal per-plane profiles and authoring operations. Then reconstruct Figs3.10-3.14 with explicit dimensional assumptions and replay every campaign run. Keep Task46 incomplete and vane-dependent Task47 targets blocked until supported, without relaxing gates.",
   "status": "resolved",
   "title": "Vane reconstruction exceeds existing zero-vane capability"
-}
+},
+{"evidence":["reports/R3.1-start-blocker.md","reports/R3.1-first-attempt-diagnostics.json","build-mcp-gui/task47-interface-current/calls.jsonl"],"finding":"The first0.1m published endpoint pair at fills0.45/0.451 exhausts2000convergence steps. Last energy changes5.817364e-10/5.810303e-10 exceed the fixed1e-10 criterion; volume checks pass. Records are failed and not eligible for replay_cli. This does not establish a discrepancy with the thesis physics.","id":"D-06","plan":"Inspect the supported convergence-loop budget/schedule controls and rerun the unchanged criterion. Preserve failures; require certified convergence and freshCLI replay before any target comparison.","status":"open","title":"R3.1 first convergence gate not met"},
+{"evidence":["reports/R3.1-start-blocker.md","reports/R3.1-first-attempt-diagnostics.json","build-mcp-gui/task47-interface-current/calls.jsonl"],"finding":"Task47 requires MCP front/isometric viewport captures and saved views. The44-tool full catalog has no capture tool. actions_list offers viewport.screenshot, but actual action_run returns Use the View menu for viewport navigation. Workspace has no capture operation.","id":"D-07","plan":"Separate product follow-up for the planned view/capture interface and native-window validation. Respect roots,overwrite,1024px images and attached consent. Do not substitute a renderer or patch product code inside the campaign card.","status":"open","title":"Required MCP viewport capture interface unavailable"}
 ],
   "targets": [
     {
@@ -207,20 +210,22 @@
       "what": "0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed",
       "published": {
         "kind": "text",
-        "text": "0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed"
+        "text": "0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed",
+        "class": "R0.1:centered_connected;R4.5:severed"
       },
       "gate": {
         "kind": "topology_class",
-        "tolerance": null,
-        "fixed_at": null,
-        "criteria": "`topology_class`"
+        "tolerance": 0,
+        "fixed_at": "2026-10-23",
+        "criteria": "`topology_class`",
+        "rationale": "Exact categorical equality at both published radii; zero permits no different topology label. Centred means engine first-moment centroid distance <=1e-3 of tank radius, fixed before the first run and stricter than the source image resolution. View/morphology evidence and mesh comparison remain required; this is not a numerical energy tolerance."
       },
       "variants": [
         "published",
         "hydrostatic"
       ],
       "result": "data/results/R3.1.result.json",
-      "status": "not_started",
+      "status": "needs_review",
       "review": null,
       "trace": null
     },

@@ -1,0 +1,54 @@
+{
+  "kind": "evolver-research-campaign-plan",
+  "format_version": 1,
+  "target": "R3.1",
+  "fixed_at": "2026-10-23",
+  "source": "Veal2026 section3.3.1 p33-34/Fig3.1",
+  "source_sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c",
+  "variants": [
+    "published",
+    "hydrostatic"
+  ],
+  "radii_m": [
+    0.1,
+    4.5
+  ],
+  "designs": [
+    "designs/sphere-R0.1.fe",
+    "designs/sphere-R4.5.fe"
+  ],
+  "refinements": [
+    1,
+    2
+  ],
+  "study": {
+    "iterations": 2000,
+    "absolute_energy_change": "1e-10"
+  },
+  "point_fill": 0.45,
+  "probe_bracket": [
+    0.45,
+    0.451
+  ],
+  "bracket_width_tolerance": 0.0025,
+  "require_convergence": true,
+  "contact_tolerance_model_length": 1e-06,
+  "centred_distance_over_radius": 0.001,
+  "volume_relative_gate": 1e-08,
+  "categorical_reference": "R0.1:centered_connected;R4.5:severed",
+  "required_views": [
+    "front",
+    "isometric"
+  ],
+  "rationale": [
+    "Use certified critical-fill endpoint solves as point evidence. A not_bracketed interval is not a critical-fill measurement; the0.45 endpoint is the figure comparison and0.451 is a nearby control.",
+    "Require the existing backend volume gate1e-8 and generated schedule convergence evidence. The1e-10 absolute energy-change threshold tightens provisional authoring settings before any run; it is not mesh convergence.",
+    "Compare the same classification at one and two refinements before accepting it. No tolerance is widened after observing results.",
+    "Keep all probes and replay each reported run in freshCLI at1e-12. Voxel topology stays advisory and records its resolution.",
+    "Result stays partial until all cases,mesh comparison and required views exist. No qualitative disk-shape or target approval inferred from job completion."
+  ],
+  "design_sha256": {
+    "designs/sphere-R0.1.fe": "f1e2787539a323908dc742dc48d42c1c9572a8abcd7b2385d91639710b0ad07f",
+    "designs/sphere-R4.5.fe": "e1b2d73ad1c8f26367407e1271ae0296ff64a26fab204f586273cdd2c490b8e5"
+  }
+}

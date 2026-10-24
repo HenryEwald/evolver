@@ -1,0 +1,45 @@
+{
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "R3.1",
+  "created_at": "2026-10-24T04:22:41.254447+00:00",
+  "status": "partial",
+  "producer": {
+    "tool": "evolver",
+    "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+    "catalog_version": "1.18.0"
+  },
+  "inputs": [
+    "data/inputs/R3.1-campaign-plan.json"
+  ],
+  "metrics": {},
+  "figures": [],
+  "run_ids": [
+    "20261024-040225-2",
+    "20261024-040225-3"
+  ],
+  "evidence_status": "failed_not_replayed",
+  "variants": {
+    "published": {
+      "status": "partial",
+      "failed_run_ids": [
+        "20261024-040225-2",
+        "20261024-040225-3"
+      ],
+      "error": "First0.1m/refinement1 endpoint pair exhausted the convergence loop; no usable numerical result."
+    },
+    "hydrostatic": {
+      "status": "partial",
+      "run_ids": [],
+      "error": "Not run after required gate failure."
+    }
+  },
+  "diagnostics": "reports/R3.1-first-attempt-diagnostics.json",
+  "pending": [
+    "Certified convergence at unchanged first-run tolerances",
+    "FreshCLI replay of eligible successful runs",
+    "Remaining radii,coefficient variants and mesh comparison",
+    "MCP viewport capture and saved front/isometric views",
+    "All remaining Chapter3targets and sensitivity studies"
+  ]
+}

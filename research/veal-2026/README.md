@@ -20,6 +20,13 @@ was approved on 2026-10-23; checkpoint D is not approved. MATLAB MCP was
 verified in an earlier session; check its availability again before a MATLAB
 card. No MATLAB replication result is present.
 
+Task 47 is incomplete at its first R3.1 convergence gate. Two published-variant
+probes exhausted their convergence budget; neither is eligible for CLI replay.
+The required MCP viewport capture interface is also unavailable. See the
+[gate record](reports/R3.1-start-blocker.md). The partial result contains no
+qualified numerical metrics or figures, and its evaluated status is
+`needs_review`. Remaining Chapter 3 cases have not run; tolerances are unchanged.
+
 - Chapter 2 and Appendix A.5: MATLAB orbital rates, gravity-gradient
   acceleration, pressure, Bond number and barbell tension; cross-check
   orbital rates with Evolver's `acceleration_compute`.
