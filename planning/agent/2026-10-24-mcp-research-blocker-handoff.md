@@ -1,8 +1,10 @@
 # MCP/research blocker handoff, 2026-10-24
 
-Task 47 is incomplete. The immediate restart blocker is interrupted-run budget
-accounting. Behind it is an unresolved large-tank numerical failure. These are
-different problems; neither establishes a defect in the thesis physics.
+Task 47 is incomplete. Diagnostics established a source-preservation bug in
+`session_open(design=fe)` and an interrupted-run accounting block. Behind these
+is an unresolved large-tank numerical failure. None establishes a defect in the
+thesis physics. The attempted CG experiment was invalid because its settings
+were dropped; do not interpret its partial energy path as a CG result.
 
 Branch: `mcp-research`. Baseline for this diagnostic continuation:
 `425f9d6b842b6a85de77e82e1ba155556da18c6b`. Read the controller prompts in
@@ -13,30 +15,67 @@ ignored evidence; the compact records linked below are committed.
 
 ## Fix order
 
-1. Recover accounting for interrupted run `20261024-195911-1`, preserving its
+1. Fix `session_open` dropping parsed user text, or use the validated
+   `session_open({})` followed by `design_open` workaround described below.
+   Assert the actual applied source and body target before any new solve.
+2. Recover accounting for interrupted run `20261024-195911-1`, preserving its
    original status and artifacts and verifying that its owned children exited.
    Do not delete the folder, reset elapsed time to zero, increase the budget,
    or start a different project to evade accounting.
-2. Finish the prespecified conjugate-gradient diagnostic. It currently has no
+3. Finish the prespecified conjugate-gradient diagnostic. It currently has no
    final numerical result. Use its final full engine state to decide whether
    this solver change helps; do not infer success from the partial transcript.
-3. If it helps, provide a supported, provenance-preserving way to carry that
+4. If it helps, provide a supported, provenance-preserving way to carry that
    solver setting into `critical_fill_find`. If it does not, inspect mesh and
    constraint diagnostics before choosing another bounded schedule. Keep the
    physics and tolerances fixed.
-4. Complete the remaining radius/coefficient/mesh cases, standalone live
+5. Complete the remaining radius/coefficient/mesh cases, standalone live
    moments/topology, R3.2 sensitivity studies and the other Chapter 3 targets.
    Obtain GUI attachment consent for the required front/isometric captures.
-5. Connect the specified MATLAB MCP server for Tasks 48–50. Complete the
+6. Connect the specified MATLAB MCP server for Tasks 48–50. Complete the
    campaign/report before asking for checkpoint D approval.
 
-## 1. Immediate blocker: interrupted-run accounting
+## 1. Proven product defect: session_open loses research commands
+
+The input file contains `conj_grad on` and the intended body target assignment.
+The actual frozen `runs/20261024-195911-1/model.fe` contains neither command;
+its SHA exactly equals the original source without that initialization. The
+initial published target was `1.0000000000000002`, not the intended
+`1.0999999999999999`. This is an invalid experiment regardless of interruption.
+
+Exact root cause: `gui/mcp/sessions.cpp:45` sets `design=parsed.design` after
+`readDesignFile` but omits `parsed.userText`. `gui/mcp/tools_design.cpp:78`
+correctly copies both in `design_open`. `FluidDesign` keeps user text outside
+JSON, so assigning only the parsed JSON design discards the research commands.
+
+Smallest fix: preserve `parsed.userText` in `SessionManager::open` before
+`replaceDesign`, retaining existing parse-error and policy checks. Add a behavior
+test opening an embedded design with user-owned read commands through both
+paths; check generated/applied source, actual target and solver state, and
+unchanged default source bytes. This is a product prerequisite, not a change to
+the physical model or a reason to widen any gate.
+
+A no-solve MCP preflight confirmed an existing workaround:
+`session_open({})`, `design_open({session,path})`, Generate, Apply, then read
+state. The exported source preserves both commands, the target is restored to
+`1.0999999999999999`, and `engine_command` with `print conj_grad` returns1.
+No numerical solve was started. Evidence:
+`research/veal-2026/reports/R3.1-usertext-preflight.json` and raw
+`build-mcp-gui/task47-usertext-preflight-20261024/result.json`.
+
+The first diagnostic driver wrongly assumed the two open paths were equivalent
+and checked solver/target only after solving. Correct that driver to use the
+validated path and assert source/settings before dispatch. Do not rerun its
+current `session_open(design=...)` sequence unchanged.
+
+## 2. Immediate restart blocker: interrupted-run accounting
 
 The diagnostic used the real Evolver MCP server, `design_apply`, then
-`design_solve` as a job. The frozen source initializes `conj_grad on` and sets
-the intended body target. It retains published coefficient, R4.5, fill0.45,
-refinement1, 2000 warmup iterations, final cap10000, energy1e-10 and volume1e-8.
-The input and amendment are:
+`design_solve` as a job. The intended input initializes `conj_grad on` and sets
+the intended body target, but the session-open defect dropped those commands.
+The planned settings were published coefficient, R4.5, fill0.45, refinement1,
+2000 warmup iterations, final cap10000, energy1e-10 and volume1e-8.
+The preserved input and amendment are:
 
 - `research/veal-2026/data/inputs/R3.1-R4.5-published-cg-20261024.fe`
 - `research/veal-2026/data/inputs/R3.1-cg-diagnostic-20261024.json`
@@ -79,12 +118,13 @@ Determine the actual lifecycle/termination mechanism separately. The existing
 auto-mode MCP host observed as PID8412 belongs to another connection and was
 left alone; do not kill it as part of cleanup.
 
-After recovery, `.sdd/mcp-research/task47-cg-diagnostic.py` can repeat the
-prespecified cold experiment. It bounds each job to900s, uses `job_wait`, and
-requests CLI replay only after the observed energy and volume gates pass.
-The prior attempt remains interrupted, not failed-convergence or successful.
+After recovery and correction of the open path/pre-solve assertions,
+`.sdd/mcp-research/task47-cg-diagnostic.py` can repeat the prespecified cold
+experiment. It bounds each job to900s, uses `job_wait`, and requests CLI replay
+only after the observed energy and volume gates pass. The prior attempt remains
+interrupted and invalid, not a failed-CG or successful-CG result.
 
-## 2. Scientific blocker: large-tank solves do not meet fixed gates
+## 3. Scientific blocker: large-tank solves do not meet fixed gates
 
 There are eight qualified endpoint observations for the 0.1m sphere: both
 coefficients at refinements1/2. Their full engine values, hashes and passing
@@ -119,11 +159,11 @@ method hypothesis, not a proven fix. The Collicott mesh notes at
 edge/face quality checks. More iterations alone are not supported as a remedy
 by the30000-step outcome.
 
-## 3. Solver-setting transport is narrower than the diagnostic needs
+## 4. Solver-setting transport is narrower than the diagnostic needs
 
-`design_solve` preserves the applied datafile's user text and freezes its actual
-source/commands in the run folder. The diagnostic therefore carries its load-time
-solver initialization and explicit target without changing product code.
+`design_solve` freezes the applied datafile's actual source/commands in the run
+folder. It can preserve user text when the Design was loaded through the correct
+`design_open` path; `session_open(design=...)` currently loses that text first.
 
 `critical_fill_find` accepts a full Design JSON object and a generated schedule
 name. `FluidDesign::userText` is explicitly absent from `toJson()`;
@@ -142,7 +182,7 @@ prerequisite, not a campaign-side code patch or command-string injection.
 Preserve existing default JSON/generated bytes, exact source provenance,
 budget/cancellation behavior, native routes and CLI parity.
 
-## 4. Capture, MATLAB and remaining scientific evidence
+## 5. Capture, MATLAB and remaining scientific evidence
 
 The viewport interface is implemented: D226/commit9de9f406, native validation
 in `planning/gui/validation/mcp-capture-2026-10-24/checks.txt`. The current
@@ -165,7 +205,7 @@ D03 needs distinct zero-g and gradient input cases, as explained in
 and undimensioned vane geometry remain recorded assumptions. Required trace
 overlays/review approvals need a person. No gate or approval was advanced.
 
-## 5. Historical blockers that are already resolved
+## 6. Historical blockers that are already resolved
 
 - Task43 isolation: the revision2->3 change was traced to Autosave request3/dump.
   Scoped verifier autosave suspension fixed the false isolation failure, while

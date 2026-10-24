@@ -1,0 +1,27 @@
+{
+  "kind": "evolver-mcp-source-preservation-diagnostic",
+  "format_version": 1,
+  "target": "R3.1",
+  "run_id": "20261024-195911-1",
+  "experiment_valid": false,
+  "failure": "session_open(design=fe) discarded parsed userText; subsequent Apply/Solve omitted both research initialization commands.",
+  "intended_input_sha256": "6429d404b9c3c97d356b48f1e631b512ed631bf86c2d8a4ca25ec95185a6ed72",
+  "actual_run_source_sha256": "279ea51b2d69f30fad90a2ff77788b6837863b464841e70b3744edba2878ab1d",
+  "actual_source_equals_original_without_initialization": true,
+  "intended_target": "1.0999999999999999",
+  "observed_initial_target": "1.0000000000000002",
+  "root_cause": "gui/mcp/sessions.cpp:45 assigns parsed.design but omits parsed.userText. gui/mcp/tools_design.cpp:78 copies both in design_open.",
+  "smallest_fix": "Copy parsed.userText into the parsed design before replaceDesign in SessionManager::open, preserving parse errors and access checks; add behavior coverage comparing both open paths.",
+  "confirmed_workaround": {
+    "calls": "session_open({}); design_open({session,path}); design_generate; design_apply; state_get; engine_command(print conj_grad)",
+    "initial_target": "1.0999999999999999",
+    "conj_grad": "1",
+    "solve_started": false,
+    "raw_evidence": "build-mcp-gui/task47-usertext-preflight-20261024/result.json"
+  },
+  "scientific_verdict": "No CG solve was established by the interrupted run. The observed live energy path cannot be attributed to CG; its target was also wrong. No convergence/replay claim.",
+  "units": {
+    "intended_target": "model_length^3",
+    "observed_initial_target": "model_length^3"
+  }
+}

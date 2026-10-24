@@ -13,7 +13,7 @@ doc/iterate.htm144-179, doc/toggle.htm conj_grad/check_increase, Collicott mesh 
 Ordinary-gradient optimizing-scale cycles motivate CG as hypothesis only.
 Created separate original-source-plus-user-initialization research input and
 amendment; A20 recorded through actual Evolver MCP before the diagnostic.
-Original warmup2000/ref1/finalcap10000/published/R4.5/fill0.45 retained;
+Planned warmup2000/ref1/finalcap10000/published/R4.5/fill0.45;
 energy1e-10/volume1e-8 unchanged, per-job diagnostic timeout900s.
 
 SDK Python .sdd/mcp-research/task47-cg-diagnostic.py:
@@ -54,3 +54,25 @@ Current Task43 isolation/Stop/Task51 parity fixes are acknowledged, not reopened
 SELF-REVIEW fullcard specFAIL/qualityCHANGES; partial handoff acceptable,
 independent review pending. Existing numerical finding remains open; no new
 product fix round. Stop after handoff per user's explicit instruction.
+
+SELF-REVIEW correction round1, post-source audit:
+Independent input-prefix/suffix SHA check PASS, but frozen-run initialization
+assertion FAILED: actual model has neither conj_grad on nor body target command.
+Initial published target1.0000000000000002, not intended1.0999999999999999.
+Actual model SHA equals original source before research initialization.
+Root cause sessions.cpp45 takes parsed.design without parsed.userText;
+tools_design.cpp78 correctly preserves both in design_open.
+Therefore run195911-1 is INVALID as a CG/fill0.45 experiment, as well as interrupted.
+No conclusion about CG or its live energy path is supported. Initial narrative
+claiming frozen source retained the initialization corrected in handoff/report.
+
+SDK task47-usertext-preflight.py exit0: blank session then design_open,
+Generate/Apply preserve both commands; state target1.0999999999999999 and
+engine_command print conj_grad returns1. No solve started. Raw evidence in
+build-mcp-gui/task47-usertext-preflight-20261024/ and compact machine record
+research/veal-2026/reports/R3.1-usertext-preflight.json.
+Diagnostic driver corrected locally to that open sequence and pre-solve source,
+target and solver assertions; NO rerun after budget refusal.
+New product finding I47-3 OPEN for next session: preserve parsed.userText in
+session_open and add behavioral parity tests; no product source edited here.
+Only the correction diff is reviewed in round1; fullcard still incomplete.
