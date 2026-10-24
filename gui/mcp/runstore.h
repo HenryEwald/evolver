@@ -8,6 +8,8 @@ class RunStore {
 public:
     explicit RunStore(QString projectDirectory);
     QString create(const QString &kind,QString *folder);
+    void markReplayLive(const QString &id);
+    static void markLiveRunsInterrupted();
     static QString cacheKey(const QByteArray &datafile,const QJsonObject &params,const QString &engineBuild,const QString &schedule);
     std::optional<RunRecord> findCached(const QString &key) const;
     bool append(const RunRecord &,QString *error);

@@ -4847,3 +4847,18 @@ checks the engine's final energy change and a positive integer step count within
 the recorded design limit; exhausting the limit never implies convergence.
 Budgets, cancellation, physics tolerances, engine and protocol are unchanged.
 This is a separate product prerequisite, not a patch inside the research campaign.
+
+### D-228: Run ownership, shutdown marking and explicit interrupted-run recovery (2026-10-24)
+
+Runs record their owning host PID and executable. At normal shutdown the host
+marks its own unfinished runs interrupted with measured elapsed time, retaining
+any larger recorded time. Interrupted source replays keep their original solve
+time; the replay work run carries the interrupted replay time. Completed records
+are unchanged.
+
+A hard kill still leaves running records, and the project stays blocked until
+the user runs the explicit recovery command (Task 57). Recovery preserves the
+original status bytes and charges an upper bound: the end is the recovery time,
+or a user-attested end time no earlier than the last recorded activity. Unknown
+time never becomes zero. Recovery never creates numerical results. Hosts must
+restart after recovery because the durable total is read at startup.

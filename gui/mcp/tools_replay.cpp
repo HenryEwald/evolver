@@ -58,6 +58,7 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
             for(const auto &name:{"model.fe","run.cmd"}) if(!store->copyArtifact(work,name,store->artifactPath(run,name)) || store->artifactHash(work,name)!=status->value(QString(name)+"_sha256").toString()) { refuse("Cannot freeze intact replay evidence"); return; }
             (*status)["replay"]="running";
             if(!store->writeArtifact(run,"status.json",QJsonDocument(*status).toJson(),true)) { refuse(store->error()); return; }
+            store->markReplayLive(run);
             auto *process=new QProcess(&jobs); process->setWorkingDirectory(folder);
             QObject::connect(process,&QObject::destroyed,&pool,release);
             auto output=std::make_shared<QByteArray>(),errors=std::make_shared<QByteArray>();

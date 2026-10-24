@@ -1,8 +1,10 @@
 #include "runstore.h"
 #include "version.h"
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDirIterator>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -15,6 +17,19 @@
 #include <limits>
 namespace Mcp {
 namespace {
+// D-228: used only on the host event-loop thread, independently of store lifetimes.
+struct LiveRun { QString path,kind; QElapsedTimer timer; Policy paths; };
+QVector<LiveRun> liveRuns;
+void registerLive(const QString &path,const QString &kind,const Policy &paths)
+{
+    static bool connected=false;
+    if(!connected && QCoreApplication::instance()) {
+        QObject::connect(QCoreApplication::instance(),&QCoreApplication::aboutToQuit,[] { RunStore::markLiveRunsInterrupted(); });
+        connected=true;
+    }
+    for(const auto &entry:liveRuns) if(entry.path==path && entry.kind==kind) return;
+    LiveRun entry{path,kind,{},paths}; entry.timer.start(); liveRuns.append(entry);
+}
 const QByteArray header="run_id,time,target,kind,design_sha256,params,engine_build,schedule,coefficient,energy,converged,status,replay";
 QString digest(const QByteArray &bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()); }
 bool safeName(const QString &name) { return QRegularExpression("^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$").match(name).hasMatch(); }
@@ -119,13 +134,41 @@ QString RunStore::create(const QString &kind,QString *folder)
         const QString id=stamp+"-"+QString::number(n),path=QDir(root).filePath(id);
         if(!paths.canWrite(path,&diagnostic)) return {};
         if(QDir().mkdir(path)) {
-            const QJsonObject status{{"kind","evolver-mcp-run"},{"format_version",1},{"id",id},{"run_kind",kind},{"time",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},{"status","queued"}};
+            const QJsonObject status{{"kind","evolver-mcp-run"},{"format_version",1},{"id",id},{"run_kind",kind},{"time",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},{"status","queued"},{"owner",QJsonObject{{"pid",QCoreApplication::applicationPid()},{"host",QFileInfo(QCoreApplication::applicationFilePath()).fileName()}}}};
             if(!writeArtifact(id,"status.json",QJsonDocument(status).toJson())) return {};
+            registerLive(artifactPath(id,"status.json"),"run",paths);
             *folder=path; return id;
         }
         if(!QFileInfo(path).isDir()) { diagnostic="Cannot create run directory: "+path; return {}; }
     }
     diagnostic="Run id allocation exhausted"; return {};
+}
+void RunStore::markReplayLive(const QString &id)
+{ const auto path=artifactPath(id,"status.json"); if(!path.isEmpty()) registerLive(path,"replay",paths); }
+void RunStore::markLiveRunsInterrupted()
+{
+    for(const auto &entry:liveRuns) {
+        QString why;
+        if(!entry.paths.canRead(entry.path,&why) || !entry.paths.canWrite(entry.path,&why)) continue;
+        QFile input(entry.path); if(!input.open(QIODevice::ReadOnly) || input.size()>32*1024*1024) continue;
+        QJsonParseError error; const auto doc=QJsonDocument::fromJson(input.readAll(),&error); input.close();
+        if(error.error!=QJsonParseError::NoError || !doc.isObject()) continue;
+        auto status=doc.object();
+        if(entry.kind=="run") {
+            if(!QStringList{"queued","running"}.contains(status.value("status").toString())) continue;
+            double seconds=QString::number(entry.timer.elapsed()/1000.0,'f',3).toDouble();
+            const auto elapsed=status.value("elapsed_s");
+            if(elapsed.isDouble()) seconds=std::max(seconds,elapsed.toDouble());
+            status["status"]="interrupted"; status["elapsed_s"]=seconds;
+            status["interruption"]=QJsonObject{{"at",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},{"basis","host_shutdown"},{"host_pid",QCoreApplication::applicationPid()}};
+        } else {
+            if(status.value("replay")!="running") continue;
+            status["replay"]="interrupted";
+        }
+        const auto bytes=QJsonDocument(status).toJson(); QSaveFile output(entry.path);
+        if(output.open(QIODevice::WriteOnly) && output.write(bytes)==bytes.size()) output.commit();
+    }
+    liveRuns.clear();
 }
 QString RunStore::cacheKey(const QByteArray &datafile,const QJsonObject &params,const QString &build,const QString &schedule)
 { return digest(QJsonDocument(QJsonObject{{"datafile_sha256",digest(datafile)},{"params",params},{"engine_build",build},{"schedule",schedule},{"catalog_version",catalogVersion()}}).toJson(QJsonDocument::Compact)); }

@@ -1,6 +1,8 @@
 #include "unit.h"
 #include "mcp/runstore.h"
+#include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QFile>
 #include <QJsonDocument>
 #include <QTemporaryDir>
@@ -10,6 +12,8 @@ UNIT_SUITE(mcpRunStore)
     const auto first=store.create("solve",&folder),second=store.create("solve",&folder);
     u.check(!first.isEmpty() && first!=second && QFileInfo::exists(folder+"/status.json"),"unique run folders and queued status");
     u.check(!std::isfinite(store.recordedSeconds()),"unfinished run cannot silently reset a durable budget");
+    const auto owner=store.readJson(first,"status.json")->value("owner").toObject();
+    u.check(owner.value("pid").toInteger()==QCoreApplication::applicationPid() && owner.value("host")==QFileInfo(QCoreApplication::applicationFilePath()).fileName(),"new run records the owning host PID and executable");
     const QByteArray model="parameter v = 1\n",commands="printf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy\n";
     const QJsonObject params{{"v","1"}}; const auto key=RunStore::cacheKey(model,params,"build","fluid_solve");
     auto fixture=[&](const QString &id,const QString &target,const QString &kind,const QString &status) {
@@ -40,4 +44,32 @@ UNIT_SUITE(mcpRunStore)
     ledger.open(QIODevice::WriteOnly|QIODevice::Truncate); ledger.write("bad header\n"); ledger.close();
     store.diskGb=2; u.check(!store.append(a,&error) && error.contains("ledger"),"malformed existing ledger is refused without repair");
     ledger.open(QIODevice::ReadOnly); u.check(ledger.readAll()=="bad header\n","failed append preserves malformed user bytes");
+    ledger.close();
+
+    QTemporaryDir live; RunStore active(live.path());
+    const auto queued=active.create("solve",&folder),running=active.create("solve",&folder),terminal=active.create("solve",&folder),source=active.create("solve",&folder);
+    auto set=[&](const QString &id,const QString &state,double seconds) {
+        auto status=*active.readJson(id,"status.json"); status["status"]=state;
+        if(seconds>=0) status["elapsed_s"]=seconds;
+        u.check(active.writeArtifact(id,"status.json",QJsonDocument(status).toJson(),true),"prepare lifecycle status");
+    };
+    set(running,"running",60); set(terminal,"ok",2.5); set(source,"ok",3.25);
+    auto replay=*active.readJson(source,"status.json"); replay["replay"]="running";
+    u.check(active.writeArtifact(source,"status.json",QJsonDocument(replay).toJson(),true),"prepare running source replay");
+    active.markReplayLive(source);
+    auto statusBytes=[&](const QString &id) { QFile file(active.artifactPath(id,"status.json")); file.open(QIODevice::ReadOnly); return file.readAll(); };
+    const auto completed=statusBytes(terminal);
+    u.check(!std::isfinite(active.recordedSeconds()),"queued and running records block before shutdown marking");
+    RunStore::markLiveRunsInterrupted();
+    const auto pending=*active.readJson(queued,"status.json"),stopped=*active.readJson(running,"status.json"),replayed=*active.readJson(source,"status.json");
+    u.check(pending.value("status")=="interrupted" && pending.value("elapsed_s").isDouble() && std::isfinite(pending.value("elapsed_s").toDouble()) && pending.value("elapsed_s").toDouble()>=0,"queued run gets finite measured shutdown time");
+    u.check(stopped.value("status")=="interrupted" && stopped.value("elapsed_s").toDouble()>=60,"running run interruption keeps the larger recorded elapsed time");
+    const auto interruption=stopped.value("interruption").toObject();
+    u.check(interruption.value("basis")=="host_shutdown" && interruption.value("host_pid").toInteger()==QCoreApplication::applicationPid() && QDateTime::fromString(interruption.value("at").toString(),Qt::ISODateWithMs).isValid(),"interruption records UTC time, shutdown basis and host PID");
+    u.check(statusBytes(terminal)==completed,"completed run remains byte identical");
+    u.check(replayed.value("replay")=="interrupted" && replayed.value("elapsed_s")==replay.value("elapsed_s") && replayed.value("status")=="ok","interrupted source replay preserves solve status and elapsed time");
+    u.check(std::isfinite(active.recordedSeconds()),"interrupted runs and replays permit finite durable accounting");
+    u.near(active.recordedSeconds(),pending.value("elapsed_s").toDouble()+stopped.value("elapsed_s").toDouble()+5.75,0,"shutdown time is charged without changing recordedSeconds");
+    const auto once=statusBytes(running); RunStore::markLiveRunsInterrupted();
+    u.check(statusBytes(running)==once,"shutdown marking clears registry and is idempotent");
 }
