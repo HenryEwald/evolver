@@ -1,0 +1,11 @@
+{
+  "kind": "evolver-research-workload-amendment",
+  "target": "R3.1",
+  "original_plan_sha256": "eaad5bdd275ab387c947ff0c0f4d044f4ec2327ed414a9b37645aea0aa39fc9b",
+  "study_iterations": 2000,
+  "convergence_iterations": 30000,
+  "absolute_energy_change": "1e-10",
+  "require_convergence": true,
+  "reason": "Bounded large-tank final-loop workload retry after the recorded 10000-step failure; retain all physics/tolerances and original 2000 warmup.",
+  "prior_workload": "data/inputs/R3.1-certification-20261024.json"
+}

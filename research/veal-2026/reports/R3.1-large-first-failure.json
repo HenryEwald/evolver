@@ -1,0 +1,47 @@
+{
+  "kind": "evolver-research-failed-run-diagnostics",
+  "format_version": 1,
+  "target": "R3.1",
+  "status": "failed",
+  "radius_m": 4.5,
+  "variant": "published",
+  "refinements": 1,
+  "convergence_iterations": 10000,
+  "absolute_energy_change_limit": "1e-10",
+  "eligible_for_scientific_comparison": false,
+  "workload": "data/inputs/R3.1-certification-20261024.json",
+  "runs": [
+    {
+      "run_id": "20261024-164758-1",
+      "fill": 0.45,
+      "convergence_steps": "10000",
+      "previous_energy": "7.9892132687259929",
+      "engine_energy": "7.9892132660048505",
+      "last_absolute_energy_change": "2.7211424E-9",
+      "volume_relative_difference": "0",
+      "replay": "not_run",
+      "provenance": {
+        "commands_sha256": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+        "datafile_sha256": "279ea51b2d69f30fad90a2ff77788b6837863b464841e70b3744edba2878ab1d",
+        "design_sha256": "bb6bac2a9ab2a97a11583150ed5ecaac55fdb83b552ab744db8d0b173f3da72d"
+      },
+      "diagnostic_last50_stdout_energy_range": "0.00072703993702"
+    },
+    {
+      "run_id": "20261024-164758-2",
+      "fill": 0.451,
+      "convergence_steps": "10000",
+      "previous_energy": "7.9724480256548924",
+      "engine_energy": "7.9724480216885993",
+      "last_absolute_energy_change": "3.9662931E-9",
+      "volume_relative_difference": "1.0718000055579838e-14",
+      "replay": "not_run",
+      "provenance": {
+        "commands_sha256": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+        "datafile_sha256": "279ea51b2d69f30fad90a2ff77788b6837863b464841e70b3744edba2878ab1d",
+        "design_sha256": "bb6bac2a9ab2a97a11583150ed5ecaac55fdb83b552ab744db8d0b173f3da72d"
+      },
+      "diagnostic_last50_stdout_energy_range": "0.00068768441251"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+Task 47 large-case retry journal, 2026-10-24
+STATUS: NEEDS_CONTEXT / incomplete. Required numerical gate failed.
+Resume BASE: de76c01f56351f5e187ac4e1cc4cdf31f4b317b5; mcp-research.
+Scientific continuation BASE: 8a60b4ed0cc2626ecc61805a7c1abe5e05bab3e3.
+User said continue after disclosure of prior controller-owned campaign changes.
+No subagents, installation, push, merge, attachment or approval changes.
+
+Fresh brief: scripts/sdd/task-brief.ps1 -Task 47
+  -Plan planning/agent/2026-10-20-mcp-research-tasks.md
+  -Workspace .sdd/mcp-research -> PASS, 117 lines.
+Implementer: .sdd/mcp-research/task-47-brief.md
+Report: .sdd/mcp-research/task-47-large-retry-report.md
+
+Existing terminal matrix evidence inspected; no new solve was launched:
+  build-mcp-gui/task47-certification-matrix.log
+  build-mcp-gui/task47-large-retry-driver.log
+  build-mcp-gui/task47-certification-20261024/R4.5-published-ref1.json
+  build-mcp-gui/task47-certification-20261024/R4.5-published-ref1-cap30000.json
+Both drivers stop with RuntimeError: Required numerical/replay gate failed.
+Raw retry job started 17:11:37.855Z, finished 17:34:06.515Z, state failed.
+Original 2000 warmup; final cap30000; fixed energy1e-10 and volume1e-8.
+Run20261024-171138-1: steps30000; absolute energy change0.0005345613705057;
+  volume relative difference1.6127324485960448e-07; both exceed fixed gates.
+  MCP convergence_known false after volume validation failure; no certification.
+Run20261024-171138-2: steps30000; absolute energy change0.0000012757404831;
+  volume relative difference2.9525056756880309e-14; energy gate fails.
+Both failed/not_run ledger rows; no CLI replay attempted for failed probes.
+Full decimal values and five artifact hashes per run retained in
+  research/veal-2026/reports/R3.1-large-cap30000-failure.json.
+First10000 failure retained separately; immutable A19 workload amendment retained.
+
+Commands run with build-mcp-gui/mcp-sdk-venv/Scripts/python.exe:
+  .sdd/mcp-research/task47-retry-diagnostics.py -> exit0 PASS.
+  .sdd/mcp-research/task47-record-matrix.py -> exit0 PASS:
+    8 certified/replayed probes,4/8 planned cases, both coefficients atR0.1/ref1/ref2.
+  .sdd/mcp-research/task47-retry-evaluations.py -> exit0:
+    actual Evolver MCP discrepancy_update D06 and all9 target_evaluate calls;
+    R3.1 needs_review; R3.2-R3.9 ERROR missing result files, not passes.
+    Raw calls/results: build-mcp-gui/task47-retry-evaluations/.
+  .sdd/mcp-research/task47-check-certified.py -> exit0 PASS.
+  .sdd/mcp-research/task47-check-retry.py -> exit0 PASS.
+Verifier checks raw fullstate, artifact SHA, actual coefficient, CLI replay
+statuses, unchanged1e-10/1e-8 limits, ledger prefix and failed-run preservation,
+all27 target definitions/approval nulls, original plan/designs/source PDF hash,
+all9 actual evaluations, JSON parsing and local Markdown links.
+Initial retry verifier compared raw checkout CRLF to Git LF and failed;
+corrected to git diff for unchanged tracked files. Raw provenance SHA checks
+remain unchanged. This was a verifier error, not a relaxed numerical criterion.
+git diff --check -> PASS.
+Source PDF/crops remain ignored and unstaged.
+Owned Evolver/campaign processes: zero at resume and final audit.
+
+Toolchain executable presence checked: TDM10.3,Qt6.8.3/GCC13.1,isolated SDK Python,
+MATLAB R2025b. Versions retain existing pinned build evidence, not rebuilt here.
+New native/Qt builds, unit suites, smoke and GUI routes: NOT RUN;
+research-record-only continuation, no executable source changes.
+New CLI replay/solve: NOT RUN; prior passing replay artifacts verified.
+Campaign GUI captures: NOT RUN, explicit attachment consent still required.
+MATLAB MCP: not connected; MATLAB execution NOT RUN.
+
+SELF-REVIEW full Task47 specFAIL / qualityCHANGES; partial journal acceptable.
+Independent review pending. I47-1 remains open; I47-2 interface supplied but
+actual campaign captures pending. No new product fix round.
+Next: inspect retained transcript and constraint/mesh diagnostics, then choose
+a bounded corrective schedule without widening gates or assuming stability.
+Tasks48-50 not resumed; checkpointD not reached or approved.

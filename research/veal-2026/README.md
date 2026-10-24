@@ -21,11 +21,18 @@ verified in an earlier session; check its availability again before a MATLAB
 card. No MATLAB replication result is present.
 
 Task 47 is incomplete. The original two published-variant probes exhausted their
-convergence budget and remain ineligible for CLI replay. Later published
-0.1 m endpoint pairs at one and two refinements now pass the unchanged convergence and
-volume checks and fresh CLI replay; see the
+convergence budget and remain ineligible for CLI replay. Later 0.1 m endpoint
+pairs with both published and hydrostatic coefficients at one and two refinements
+pass the unchanged convergence and volume checks and fresh CLI replay; see the
 [verified partial observations](reports/R3.1-certified-probes.json). The remaining
 matrix and required captures are still pending; no target match is claimed.
+The 4.5 m published case failed at the original 10,000-step final cap and at a
+bounded 30,000-step retry. The retry also failed its volume gate at one endpoint;
+see the [first large-case failure](reports/R3.1-large-first-failure.json) and
+[retry diagnostics](reports/R3.1-large-cap30000-failure.json). Neither failed
+pair is eligible for replay or scientific comparison. The next step is to inspect
+the solver transcript and constraint/mesh diagnostics before choosing a bounded
+corrective schedule, with all numerical gates retained.
 The MCP viewport capture interface is now implemented and natively validated
 in commit `9de9f406`; actual campaign captures still require a consented GUI.
 See the

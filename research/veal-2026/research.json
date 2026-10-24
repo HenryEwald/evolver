@@ -73,19 +73,22 @@
 {"affects":["R3.4","R3.5","R3.8","R3.9"],"id":"A-15","text":"Clarification of historical A-05: capsule-R4.5.fe retains a centred spherical Gas seed with radius R*(1-0.5)^(1/3). The0.5 in this seed-radius expression is not the liquid fill fraction of the larger capsule. No validated capsule fill0.5 is claimed. Keep the preliminary file unchanged; campaign runs must set their intended capsule gas volume/fill explicitly and verify it from authoritative engine evidence. The equivalent transverse-field convention is recorded separately in A-14."},
 {"affects":["R3.1"],"id":"A-16","text":"R3.1 first-run controls are fixed in data/inputs/R3.1-campaign-plan.json before simulation: exact combined topology category, centred distance/R <=1e-3, schedule absolute energy change1e-10, fixed backend volume relative gate1e-8, contact tolerance1e-6 model length, one/two refinements, certified cold endpoint solves at fills0.45 and0.451. The extra endpoint is a control, not an asserted critical fill. Views and mesh comparison remain required; completed jobs alone do not establish a target match."},
 {"affects":["R3.1"],"id":"A-17","text":"Increase supported pre-refinement warmup only; certification loop remains capped at 2000. Preserve all original gate tolerances and failed runs. Workload amendment: data/inputs/R3.1-warmup-20261024.json; not evidence of convergence or mesh independence."},
-{"affects":["R3.1"],"id":"A-18","text":"Increase only the final standard convergence loop using validated D227; preserve all original tolerances, original warmup, input files and failed runs. Workload amendment data/inputs/R3.1-certification-20261024.json fixes final cap10000 and original2000 warmup before any new probe. This does not assert convergence,mesh independence or target approval."}
+{"affects":["R3.1"],"id":"A-18","text":"Increase only the final standard convergence loop using validated D227; preserve all original tolerances, original warmup, input files and failed runs. Workload amendment data/inputs/R3.1-certification-20261024.json fixes final cap10000 and original2000 warmup before any new probe. This does not assert convergence,mesh independence or target approval."},
+{"affects":["R3.1"],"id":"A-19","text":"Bounded large-tank final-loop workload retry after the recorded 10000-step failure; retain all physics/tolerances and original 2000 warmup. Before retry, data/inputs/R3.1-large-cap30000-20261024.json records final cap30000; prior failed probes/last50-step oscillation diagnostics remain in reports/R3.1-large-first-failure.json. No stability, convergence or target match is inferred from a longer cap."}
 ],
   "discrepancies": [
 {
-      "id": "D-01",
-      "title": "Gravity-gradient energy coefficient",
-      "finding": "Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.",
-      "plan": "G-GG2 determines the pressure law for each coefficient; run and report every Chapter 3 target with published and hydrostatic coefficients.",
-      "status": "open",
-      "evidence": [
-        "G-GG2 real engine, Task29: B=1.5588457268119895, L=1; hydrostatic rise 0.20110808086205512 vs oracle 0.20111774791850137; published rise 0.45093248315396384 vs oracle 0.45104087280627464. Both converged without degenerate facets and replayed exactly in fresh CLI at 1e-12. Hydrostatic follows B and published follows 2B. See planning/agent/validation/checkpoint-B/checks.txt. G-GG0 and all four required G-GG1 wall cases also pass after D-218/D-219, with maximum wall parity relative error 9.822690645101072e-16 at fixed 1e-10. Checkpoint B awaits user approval; no Chapter3 replication claimed."
-      ]
-    },
+  "id": "D-01",
+  "title": "Gravity-gradient energy coefficient",
+  "finding": "Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.",
+  "plan": "G-GG2 determines the pressure law for each coefficient; run and report every Chapter 3 target with published and hydrostatic coefficients.",
+  "status": "open",
+  "evidence": [
+"G-GG2 real engine, Task29: B=1.5588457268119895, L=1; hydrostatic rise 0.20110808086205512 vs oracle 0.20111774791850137; published rise 0.45093248315396384 vs oracle 0.45104087280627464. Both converged without degenerate facets and replayed exactly in fresh CLI at 1e-12. Hydrostatic follows B and published follows 2B. See planning/agent/validation/checkpoint-B/checks.txt. G-GG0 and all four required G-GG1 wall cases also pass after D-218/D-219, with maximum wall parity relative error 9.822690645101072e-16 at fixed 1e-10. Checkpoint B awaits user approval; no Chapter3 replication claimed.",
+"reports/chapter3-source-clarifications.md",
+"reports/R3.1-certified-probes.json"
+]
+},
 {
       "id": "D-02",
       "title": "Vane cross-sectional area",
@@ -95,13 +98,16 @@
       "evidence": []
     },
 {
-      "id": "D-03",
-      "title": "Gas volume and liquid fill",
-      "finding": "Table 3.1 gas volume 206.12 m^3 in a 4.5 m sphere (381.70 m^3) is 54.0% gas and 46.0% liquid, rather than 45% liquid.",
-      "plan": "Check tank discretization and the fill definition.",
-      "status": "open",
-      "evidence": []
-    },
+  "id": "D-03",
+  "title": "Gas volume and liquid fill",
+  "finding": "Table 3.1 gas volume 206.12 m^3 in a 4.5 m sphere (381.70 m^3) is 54.0% gas and 46.0% liquid, rather than 45% liquid.",
+  "plan": "Check tank discretization and the fill definition.",
+  "status": "open",
+  "evidence": [
+"reports/chapter3-source-clarifications.md",
+"reports/R3.1-certified-probes.json"
+]
+},
 {
       "id": "D-04",
       "title": "Missing Chapter 3 parameters",
@@ -130,7 +136,9 @@
 "reports/R3.1-first-attempt-diagnostics.json",
 "build-mcp-gui/task47-interface-current/calls.jsonl",
 "reports/R3.1-certified-probes.json",
-"../../planning/gui/validation/convergence-limit-2026-10-24/checks.txt"
+"../../planning/gui/validation/convergence-limit-2026-10-24/checks.txt",
+"reports/R3.1-large-first-failure.json",
+"reports/R3.1-large-cap30000-failure.json"
 ],
   "finding": "The first0.1m published endpoint pair at fills0.45/0.451 exhausts2000convergence steps. Last energy changes5.817364e-10/5.810303e-10 exceed the fixed1e-10 criterion; volume checks pass. Records are failed and not eligible for replay_cli. This does not establish a discrepancy with the thesis physics.",
   "id": "D-06",

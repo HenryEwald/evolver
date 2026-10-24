@@ -11,11 +11,18 @@
   },
   "inputs": [
     "data/inputs/R3.1-campaign-plan.json",
-    "data/inputs/R3.1-certification-20261024.json"
+    "data/inputs/R3.1-certification-20261024.json",
+    "data/inputs/R3.1-large-cap30000-20261024.json",
+    "reports/R3.1-large-first-failure.json",
+    "reports/R3.1-large-cap30000-failure.json"
   ],
   "metrics": {},
   "figures": [],
   "run_ids": [
+    "20261024-160949-2",
+    "20261024-160949-3",
+    "20261024-161620-2",
+    "20261024-161620-3",
     "20261024-152737-2",
     "20261024-152737-3",
     "20261024-153811-2",
@@ -29,7 +36,11 @@
         "20261024-040225-2",
         "20261024-040225-3",
         "20261024-150507-2",
-        "20261024-150508-1"
+        "20261024-150508-1",
+        "20261024-171138-1",
+        "20261024-171138-2",
+        "20261024-164758-1",
+        "20261024-164758-2"
       ],
       "error": "Full comparison remains incomplete; only certified and replayed probe observations qualify. Required live tools/captures and any remaining cases are pending.",
       "run_ids": [
@@ -41,7 +52,12 @@
     },
     "hydrostatic": {
       "status": "partial",
-      "run_ids": [],
+      "run_ids": [
+        "20261024-160949-2",
+        "20261024-160949-3",
+        "20261024-161620-2",
+        "20261024-161620-3"
+      ],
       "error": "Full comparison remains incomplete; only certified and replayed probe observations qualify. Required live tools/captures and any remaining cases are pending."
     }
   },
@@ -56,8 +72,12 @@
     "20261024-040225-2",
     "20261024-040225-3",
     "20261024-150507-2",
-    "20261024-150508-1"
+    "20261024-150508-1",
+    "20261024-171138-1",
+    "20261024-171138-2",
+    "20261024-164758-1",
+    "20261024-164758-2"
   ],
-  "updated_at": "2026-10-24T16:09:48.878Z",
+  "updated_at": "2026-10-24T17:34:06.515Z",
   "observations": "reports/R3.1-certified-probes.json"
 }
