@@ -1,0 +1,112 @@
+Stop prerequisite correction, 2026-10-23
+BASE e07ea4003cf60f1809732772c7e663e56e974a66; clean mcp-research baseline.
+Original prerequisite BASE8a3cdc0d retained; rounds1-2 historical,3-5 this resume.
+No subagents. SELF-REVIEW; independent review pending. No gate or tolerance waived.
+
+Inherited Important: "fixed100ms responsiveness gate is not passing, including baseline."
+Temporary notify/event/form observers reproduced actualDPR3 gaps138/98/108/166ms.
+The166ms gap ends1792808881416: main-window/button/label repaint events end
+1248/1293/1332/1351, then a58ms Results timer ends1414. Form cleanup3/build49/
+tame49/attach56ms. Observers saved in build-mcp-gui/resume-stop-event-observer.diff,
+then removed. First granular observer compile missed QApplication include;
+corrected and rebuilt. First qWarning observer did not reach redirected stderr;
+explicit retained records supplied the later timings. Prior evidence corrected.
+
+Round3 batches scroll-area repaints while replacing a form, immediately restoring
+updatesEnabled. Original actualDPR3 PASS88ms; DPR1/1.5/2 PASS83/95/80ms,153checks.
+ActualDPR2.25 FAIL121ms,152/153,exit1; remaining round3 scales stopped.
+Round4 retains the applied Report tab and replaces only Sweep during private
+progress. Uses the same buildSweepPanel, preserving tab,scroll,focus,fill and table
+horizontal scroll. Completion still rebuilds full Results. New native assertion
+observes Report-control identity throughout progress. Final actualDPR1/1.5/2/
+2.25/3 PASS154/154 each,70/73/60/77/67ms,all exit0.
+
+Separate inherited Important: the first private W4 engine closed a truncated
+control frame before a finalized row could invoke Stop, failing the one-seed gate.
+Standalone typed replay of exact retained W4 source passed, engine exit0,
+finalEnergy5.7336536853490347, exactly the prior freshCLI decimal.
+Typed replay with80ms pauses every100ms also exits0 at that exact energy.
+Raw: build-mcp-gui/resume-stop-typed-delayed/.
+
+Isolated diagnostic C build logs fail_locked's site/queue before shutdown.
+Source instrumented only temporarily; production bridge source restored exactly.
+First restore build did not recompile within timestamp resolution; explicitly
+removed the generated bridge object and rebuilt. Forced restore build exit0.
+An attempted git check inside the restricted compiler PATH could not find git;
+subsequent normal-PATH source diff check exit0. No C change in final commit.
+Diagnostic preparation initially omitted QThread include; corrected standalone
+client compile exit0. No dependency installation or toolchain change.
+
+700ms periodic and SINGLE pauses both reproduce the unexpected truncated frame.
+Single pause starts100ms after submit of fluid_sweep(), frozen W4 input SHA256
+18e48f4d826f31baeb1123afd113e716ad6582d7ee789940939152ec3f2e1fc4.
+First diagnostic bridge failure: emit queue capacity,128frames,48640bytes,
+out_sequence578 (instrumented line121; original emit_locked failure line114).
+Decoder kind1/header12/expected355/received0,448events,191186retained bytes;
+PRE-termination processState2,childExited0,OS exit259=STILL_ACTIVE.
+Client then terminates its owned process, exit62097; not a natural solver crash.
+Raw: build-mcp-gui/resume-stop-typed-once700/ and resume-stop-typed-delay700/;
+isolated executable/source/build logs build-native/stop-frame-diagnostic/.
+This directly establishes the starvation mechanism for the frozen input. The
+original historical process had no C trace, so its exact failure site is inferred,
+not directly observed. Original failure and raw evidence remain retained.
+
+Round5 (last allowed correction) moves only verifier PNG encoding to QThread,
+using immutable QImages. GUI image grabs stay on the GUI thread. The existing
+responsiveness probe resumes BEFORE product events are pumped during encoding;
+no product callback is hidden or moved outside the probe. Worker completion is
+joined before reading save results or releasing images. Native capture/assertion
+content remains checked. Original synchronous capture took587-710ms, sufficient
+to reproduce the observed queue closure. No bridge limit/solver/protocol change.
+Report-control observation starts before capture to include this event delivery.
+
+FINAL actual native route results (Windows/NVIDIA, opaque off-desktop window):
+  Name in build-mcp-gui/                       factor  actualDPR checks  max ms exit
+  resume-stop-fix5-final-dpr1                  2/3     1        154/154 63     0
+  resume-stop-fix5-final-dpr15                 1       1.5      154/154 53     0
+  resume-stop-fix5-final-dpr2                  4/3     2        154/154 76     0
+  resume-stop-fix5-final-original15            1.5     2.25     154/154 67     0
+  resume-stop-fix5-final-original2-repeat      2       3        154/154 52     0
+Each fixed100ms gate, one finalized seed/no next seed, Report identity, owned
+child/temp cleanup and exact applied PID/session/generation/revision/state/model
+isolation PASS. Initial round5 factor2 also PASS154/154,52ms,exit0.
+Run command: powershell -NoProfile -File .sdd/mcp-research/stop-gate.ps1
+  -Name <above> -Factor <factor>; final driver stop-fix5-scales.ps1.
+
+Other actual checks:
+- Pinned Qt6.8.3/GCC13.1 all-target build exit0, later GUI-only rebuilds exit0.
+- Native TDM10.3 diagnostic and forced production restoration builds exit0.
+- ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure:
+  exit0,201suites7725passed0failed,113.30s.
+- SDK Python -I gui/mcp/python/test_mcp.py --server
+  build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe --engine
+  build-native/bin/evolver-engine.exe --cli build-native/bin/evolver.exe:
+  exit0,10groups,officialmcp1.27.1; cube/CLI exact17-digit4.9046537626620408,
+  moment ratio5.55364872814285e-17 <fixed1e-10, cancellation/recovery/sandbox PASS.
+- cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe
+  -P scripts/smoke.cmake:exit0, energy6 ->4.90465376266204.
+- regressions.ps1 -Build build-mcp-gui/task-32-runtime -Engine
+  build-native/bin/evolver-engine.exe -Parallel1 -Retry0 -Out
+  <absolute repo>/build-mcp-gui/resume-stop-fix5-regressions:
+  design-layout163/workspace127/results207/fluid-sweep49/vane-profiles74/
+  actions70/bridge48 all PASS,7routes0FAIL,182s,each route exit0.
+  Wrapper LASTEXITCODE was empty; process exit0 and all per-route exits recorded.
+- Local package stage.ps1 -GuiBuild build-mcp-gui/task-32-runtime
+  -EngineBuild build-native -Out build-package-stop-fix5:exit0,Inno6.7.3.
+  195files88529662B;195/195manifest hashes and all4 executable identities PASS.
+  GUI d185d8d1af77c8fd661ee42253fdd32e9280572383089e1b96000bdafa04beb8
+  engine954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97
+  CLI12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+  installer c0550c1131a5773dd4d652a6ab701bf0d86f5ba570ee2e928ab466ac2e9eaf6e
+  Metadata records BASEe07ea400 plus dirty source correctly. Installer not run.
+- Portable --verify-package with Windows-only PATH/noEVOLVERPATH:
+  exit0,22checks; reload energy5.1124931277274044 within fixed1e-12;
+  window/engine exit0. Raw resume-stop-fix5-portable/, script stop-fix5-portable.ps1.
+
+SELF-REVIEW current bounded corrections: specPASS/qualityAPPROVED, five rounds
+total; no open Critical/Important finding for these gates. Historical frame
+failure's exact site is an inference, retained as an evidence limitation.
+Independent review PENDING. No scientific equilibrium/mesh/chord convergence,
+full frozen endpoint study, full P9 matrix, campaign results or checkpointD
+approval claimed. Task46 ready to resume;47-50 and release acceptance incomplete.
+No source PDF/crop, C change, install, uninstall, merge, push or publish.

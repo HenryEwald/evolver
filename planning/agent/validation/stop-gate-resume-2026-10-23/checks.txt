@@ -38,7 +38,11 @@ Hardware native window1600x960+-4000+-4000, framebuffer4800x2880.
 FAIL ZV3 partial Stop event-loop maximum100ms:
 maximum171ms, stage progress paint/wait; completion history0/panels50/workflow2ms;
 Results panel48ms; maximum measured composition39ms,190frames.
-No Engine::failure invoked; no ENGINE_PRETERMINATION/ENGINE_LAST_EVENT trace.
+CORRECTION from follow-up: the Windows GUI's qWarning observer did not reach
+redirected stderr. No captured ENGINE_PRETERMINATION/ENGINE_LAST_EVENT trace
+is not evidence that Engine::failure was never called. The expected forced
+Stop itself calls failure. Retained child diagnostics show no unexpected
+truncated-frame failure in this run; pretermination observation is NOT VALIDATED.
 PASS finalized partial rows retained; no next seed after Stop.
 Only W4 PID47584; Stop reached the existing5s deadline and forced termination,
 exit62097, recorded outcome stopped; force terminated after5s.

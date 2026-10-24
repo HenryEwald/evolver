@@ -5,7 +5,9 @@
 #include "seedsweeprunner.h"
 #include "seedvariants.h"
 #include "../theme.h"
+#include "../responsive.h"
 #include <QComboBox>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QHeaderView>
@@ -14,7 +16,10 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QScrollBar>
+#include <QScrollArea>
+#include <QSignalBlocker>
 #include <QTableWidget>
+#include <QTabWidget>
 #include <QTimer>
 #include <QUuid>
 #include <QVBoxLayout>
@@ -46,6 +51,27 @@ QString auditTip(const Fluid::SweepRow &r)
         <<"Area: "+n(a.area)+" [model length^2]; >= 0.998 * free-sphere area"
         <<"Energy: "+n(r.energy)+" [model energy]";
     return lines.join('\n');
+}
+bool refreshPrivateSweep(Shell &shell)
+{
+    auto dock=shell.designResultsDock;
+    if(!dock||!dock->isVisible()||!dock->property("designPanelExposed").toBool())return false;
+    auto tabs=dock->findChild<QTabWidget *>("fluidResultsTabs");
+    if(!tabs||tabs->count()!=2)return false;
+    auto scroll=static_cast<QScrollArea *>(dock->widget());
+    const auto view=Responsive::saveView(scroll);
+    const bool updates=scroll->updatesEnabled();scroll->setUpdatesEnabled(false);
+    const QSignalBlocker blocked(tabs);
+    const int current=tabs->currentIndex();
+    auto old=tabs->widget(1);
+    for(auto child:old->findChildren<QObject *>()) {
+        QObject::disconnect(child,nullptr,&shell,nullptr);child->setObjectName(QString());
+    }
+    tabs->removeTab(1);old->hide();old->deleteLater();
+    auto sweep=shell.buildSweepPanel();Responsive::tame(sweep,scroll->viewport());
+    tabs->addTab(sweep,"Sweep");tabs->setCurrentIndex(current);
+    Responsive::restoreView(scroll,view);scroll->setUpdatesEnabled(updates);
+    return true;
 }
 }
 
@@ -188,7 +214,9 @@ bool Shell::runFluidSweep()
         const auto state=engine->stateValues;const auto modelBytes=modelLoadBytes;
         const auto loadedHash=loadedDesignHash;
         auto refresh=new QTimer(runner);refresh->setSingleShot(true);refresh->setInterval(100);
-        connect(refresh,&QTimer::timeout,this,[this]{renderDesignPanels();});
+        // Private children cannot change the applied report. Retain its form,
+        // selection and controls while updating only the sweep's presentation.
+        connect(refresh,&QTimer::timeout,this,[this]{if(!refreshPrivateSweep(*this))renderDesignPanels();});
         runner->rowAdded=[this,refresh](const Fluid::SweepRow &row) {
             fluidSweepRows.append(row);if(!refresh->isActive())refresh->start();
         };

@@ -55,6 +55,7 @@
 #include <QTabBar>
 #include <QTableWidget>
 #include <QTextStream>
+#include <QThread>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QWindow>
@@ -252,20 +253,30 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         QTest::qWait(150);
         if(beforeCapture)beforeCapture();
         QElapsedTimer captureClock;captureClock.start();
-        const bool window = Verify::captureWindow(&shell, out, name);
+        const auto window = shell.grab().toImage();
         const auto windowMs=captureClock.elapsed();
         auto picture = shell.grab();
         QPainter painter(&picture);
         painter.drawImage(QRect(v.mapTo(&shell, QPoint()), v.size()), v.grabFramebuffer());
         painter.end();
-        const bool composited = picture.save(out.filePath(name + "-composited.png"));
-        const auto captureMs=captureClock.elapsed();
+        const auto composited=picture.toImage();
+        const auto grabMs=captureClock.elapsed();
         if(afterCapture)afterCapture();
-        log << "capture work " << name << " window save " << windowMs << " ms total " << captureMs
-            << " ms (synchronous verifier capture, measured separately from product UI)\n";
+        // PNG encoding is verifier I/O, not GUI work. A synchronous encode can
+        // starve a live child's bounded control queue for hundreds of ms.
+        // Resume the responsiveness probe before pumping product events while
+        // immutable QImages are saved; only GUI snapshot work is excluded.
+        bool windowSaved=false,compositedSaved=false;
+        const auto windowPath=out.filePath(name+".png"),compositedPath=out.filePath(name+"-composited.png");
+        auto writer=QThread::create([window,composited,windowPath,compositedPath,&windowSaved,&compositedSaved] {
+            windowSaved=window.save(windowPath);compositedSaved=composited.save(compositedPath);
+        });
+        writer->start();while(!writer->wait(0))QTest::qWait(5);delete writer;
+        log << "capture work " << name << " window grab " << windowMs << " ms snapshots " << grabMs
+            << " ms total " << captureClock.elapsed() << " ms (PNG worker; product events remain measured)\n";
         log << "capture " << name << " logical " << shell.width() << 'x' << shell.height() << " physical " << picture.width() << 'x' << picture.height()
             << " DPR " << picture.devicePixelRatio() << '\n';
-        check(window && composited, "whole-window capture " + name + " at scale " + scale);
+        check(windowSaved && compositedSaved, "whole-window capture " + name + " at scale " + scale);
     };
     auto crop = [&](QWidget *w, const QString &name) {
         if (!w) {
@@ -940,6 +951,16 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         partialLoop.stage="show Results";
         shell.showDesignPanel("Results");
         partialLoop.sample();partialLoop.stage="progress paint/wait";
+        const QPointer<QTableWidget> retainedReport=shell.findChild<QTableWidget *>("fluidResultsTable");
+        bool sameReport=bool(retainedReport);int reportSamples=0;
+        QTimer reportMonitor;
+        QObject::connect(&reportMonitor,&QTimer::timeout,&shell,[&] {
+            ++reportSamples;sameReport&=retainedReport&&shell.findChild<QTableWidget *>("fluidResultsTable")==retainedReport.data();
+        });reportMonitor.start(20);
+        const auto observedFinished=partial->finished;
+        partial->finished=[&,observedFinished](const QString &text) {
+            reportMonitor.stop();if(observedFinished)observedFinished(text);
+        };
         beforeCapture=[&]{partialLoop.pause();renderTimings("before capture");};afterCapture=[&]{resizeMax=composeMax=0;partialLoop.resume();};
         capture("zv3-live-progress");
         beforeCapture=nullptr;afterCapture=nullptr;
@@ -953,6 +974,7 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         renderTimings("after Stop");
         QObject::disconnect(resizeBegin);QObject::disconnect(resizeEnd);QObject::disconnect(composeBegin);QObject::disconnect(composeEnd);
         check(partialGap<=100,"ZV3 partial Stop event-loop maximum100ms");
+        check(sameReport&&reportSamples>0,"ZV3 private progress retains the applied Report controls until completion");
         check(shell.designStudyDock->property("designPanelRenderRevision").toULongLong()==studyRenderRevision,
               "ZV3 inactive Study form retained during Stop completion");
         partial->rowAdded=onRow; partial->historyCommand=history;partial->finished=onFinished;

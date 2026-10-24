@@ -1,5 +1,18 @@
 # Integrated GUI implementation status
 
+Stop prerequisite correction (2026-10-23): visible form repaint batching and
+Sweep-only private progress refresh resolve the measured rebuild stalls. A
+controlled single700ms client stall reproduces the truncated-frame symptom:
+the bridge fills its128-frame queue while the OS process is still alive.
+Verifier PNG encoding now runs on immutable images in a worker; engine events
+and the responsiveness probe resume before encoding. Bridge limits and all
+physics/assertions remain unchanged. Final native actualDPR1/1.5/2/2.25/3 routes
+pass154/154 each, maximum63/53/76/67/52ms against100ms; cleanup and exact applied
+isolation pass. Full201unit suites/7725checks,SDK10,smoke,seven affected native
+routes and portable22checks pass;195package hashes match. Five correction rounds
+total; SELF-REVIEW, independent pending. Task46 is ready to resume, not complete;
+checkpointD remains unapproved. [Evidence](../agent/validation/stop-gate-continue-2026-10-23/checks.txt).
+
 MCP diagnostic resume (2026-10-23): independent typed-Engine replay of the
 retained W4 source exits0, final energy5.7336536853490347 (same as the earlier
 fresh CLI). The original native factor2/actualDPR3 route now passes finalized

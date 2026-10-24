@@ -1684,6 +1684,7 @@ next seed; document edits cancel and mark results historical. Re-Apply after
 changing sweep configuration before Run. Inactive Design tabs retain their
 controls during progress updates and refresh when selected again, keeping
 Stop completion responsive.
+Sweep progress updates retain the Report tab and its selection.
 Only audited valid post-push members
 at one fill/Bond form the liquid centroid range; partial/failed rows remain
 visible and exportable. This does not establish every fill, vertical-push

@@ -117,6 +117,11 @@ void Shell::renderDesignPanels()
         continue;
         const auto start=renderClock.elapsed();
         auto scroll = static_cast<QScrollArea *>(dock->widget());
+        // Replacing a visible form otherwise queues separate repaints for its
+        // removed controls, new controls and layout. Paint the completed form
+        // together; re-enable immediately so normal event-loop timing includes it.
+        const bool updates=scroll->updatesEnabled();
+        scroll->setUpdatesEnabled(false);
         // A rebuild replaces every control; keep the reader's place and focus.
         const auto view = Responsive::saveView(scroll);
         auto old = scroll->takeWidget();
@@ -144,6 +149,7 @@ void Shell::renderDesignPanels()
         // scroll area again for each control added during a sweep refresh.
         scroll->setWidget(page);
         Responsive::restoreView(scroll, view);
+        scroll->setUpdatesEnabled(updates);
         renderTimings<<QString("%1 %2 ms exposed %3").arg(dock->objectName()).arg(renderClock.elapsed()-start).arg(!dock->visibleRegion().isEmpty());
         dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
