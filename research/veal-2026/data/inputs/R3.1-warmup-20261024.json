@@ -1,0 +1,10 @@
+{
+  "kind": "evolver-research-workload-amendment",
+  "status": "not_run",
+  "target": "R3.1",
+  "original_plan_sha256": "eaad5bdd275ab387c947ff0c0f4d044f4ec2327ed414a9b37645aea0aa39fc9b",
+  "study_iterations": 10000,
+  "absolute_energy_change": "1e-10",
+  "reason": "Increase supported pre-refinement warmup only; certification loop remains capped at 2000. Preserve all original gate tolerances and failed runs.",
+  "scope": "One cold published R0.1/refinement1 endpoint pair; stop on first failed required gate."
+}
