@@ -1,0 +1,49 @@
+Task47 partial certification journal; BASE8a60b4ed0cc2626ecc61805a7c1abe5e05bab3e3.
+No subagents; research-only campaign after separately reviewed D227 prerequisite.
+User continuation authorizes campaign metadata updates; no GUI attachment,
+trace/review/checkpoint or budget expansion inferred.
+
+SDK1.27.1 task47-certification-probes.py --limit1 PASS exit0.
+Original2000warmup,optional finalcap10000,unchanged energy1e-10/volume1e-8,
+same cold endpoint fills0.45/0.451/contact/voxel controls and source designs.
+PublishedR0.1/ref1 runs20261024-152737-2/-3 certify4305/4303steps;
+finalenergychanges9.99831E-11/9.99583E-11. BothfreshCLIreplayPASSfixed1e-12.
+SDK --limit8 matrix continuation ACTIVE at journal time; first case retained,
+publishedR0.1/ref2 runs20261024-153811-2/-3 certify5212/5209steps and
+bothfreshCLIreplaysPASS1e-12. Subsequent hydrostaticR0.1/ref1 currently running.
+Two independentCLIreplays in parallel respect existing pool reservations.
+No final Task47,mesh-convergence or full-target-match claim.
+
+task47-record-certified.py PASS firstpair fullstate/Decimal deltas/sourcehashes;
+task47-record-matrix.py PASS4certified/replayed probes from2/8plannedcases.
+task47-check-certified.py PASS actual publishedgg_k1,full engine decimals,
+source/command hashes,fixed criteria,latest passingledgerreplays,all4old failures,
+sourcePDF SHA,unchangedoriginalplan/designs/all27targets/approvalnulls.
+First successful preflight and frozen probe model SHA exactmatch:
+60c31e32e9682a3df08b45976369bb1bf2811da50d975133be2b5f2ef38281fe.
+All qualified probe observations are full strings from archived engine state;
+voxel classification/region counts remain explicitly advisory.
+
+task47-update-partial.py actualMCP discrepancy_update appends evidence to D06,
+keeps itOPEN for remaining campaign. All9target_evaluate calls completed:
+R3.1needs_review(detailresultincomplete),other8missingresultERROR/not_started.
+Partial target result has empty metrics/figures; no comparison/approval advanced.
+Old4failed runs and plans preserved; latest eligible run ids are distinct.
+
+SourcePDF SHA358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c
+matches manifest and remains gitignored. Sourcepages34-36 reread for later cards;
+initial cp1252 extraction failed,UTF8/PyMuPDF retryPASS. Render/excerpts stayignored.
+No later-target run or result inferred from source text or image.
+
+Raw build-mcp-gui/task47-certification-20261024,calls.jsonl,percaseJSON;
+task47-certification-driver.log/task47-certification-matrix.log;
+task47-partial-evaluations/ and .log. Current active matrix ownership recorded
+in local progress; this commit journals completed evidence only.
+Data-only diff: no new build/native/smoke claimed; D227 binary evidence separate.
+gitdiffcheckPASS. SELF-REVIEWspecFAIL/qualityCHANGES for fullTask47;
+partial evidence acceptable,independentpending,no new correctness fixround.
+Required campaign captures/live moments/topology pending GUIconsent; no real
+GUI window presently attached. MATLABR2025b present but CoreMCP tools unavailable;
+pluginsearchMATLAB returnednone; ignored/PATH/bin executable searches foundnone.
+Exact GUIconsent and existing MATLABserver command requested asynchronously,
+pending. Tasks48-50notstarted; checkpointD not assembled/approved as complete.

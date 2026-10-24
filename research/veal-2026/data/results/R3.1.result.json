@@ -7,39 +7,57 @@
   "producer": {
     "tool": "evolver",
     "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
-    "catalog_version": "1.18.0"
+    "catalog_version": "1.20.0"
   },
   "inputs": [
-    "data/inputs/R3.1-campaign-plan.json"
+    "data/inputs/R3.1-campaign-plan.json",
+    "data/inputs/R3.1-certification-20261024.json"
   ],
   "metrics": {},
   "figures": [],
   "run_ids": [
-    "20261024-040225-2",
-    "20261024-040225-3"
+    "20261024-152737-2",
+    "20261024-152737-3",
+    "20261024-153811-2",
+    "20261024-153811-3"
   ],
-  "evidence_status": "failed_not_replayed",
+  "evidence_status": "partial_certified_replayed",
   "variants": {
     "published": {
       "status": "partial",
       "failed_run_ids": [
         "20261024-040225-2",
-        "20261024-040225-3"
+        "20261024-040225-3",
+        "20261024-150507-2",
+        "20261024-150508-1"
       ],
-      "error": "First0.1m/refinement1 endpoint pair exhausted the convergence loop; no usable numerical result."
+      "error": "Full comparison remains incomplete; only certified and replayed probe observations qualify. Required live tools/captures and any remaining cases are pending.",
+      "run_ids": [
+        "20261024-152737-2",
+        "20261024-152737-3",
+        "20261024-153811-2",
+        "20261024-153811-3"
+      ]
     },
     "hydrostatic": {
       "status": "partial",
       "run_ids": [],
-      "error": "Not run after required gate failure."
+      "error": "Full comparison remains incomplete; only certified and replayed probe observations qualify. Required live tools/captures and any remaining cases are pending."
     }
   },
   "diagnostics": "reports/R3.1-first-attempt-diagnostics.json",
   "pending": [
-    "Certified convergence at unchanged first-run tolerances",
-    "FreshCLI replay of eligible successful runs",
-    "Remaining radii,coefficient variants and mesh comparison",
-    "MCP viewport capture and saved front/isometric views",
-    "All remaining Chapter3targets and sensitivity studies"
-  ]
+    "Remaining radius/coefficient/mesh cases or failed case gates",
+    "Standalone moments_get/topology_get on matching live replay",
+    "Consented GUI front/isometric captures",
+    "Remaining Chapter3 targets/sensitivity studies"
+  ],
+  "failed_run_ids": [
+    "20261024-040225-2",
+    "20261024-040225-3",
+    "20261024-150507-2",
+    "20261024-150508-1"
+  ],
+  "updated_at": "2026-10-24T16:09:48.878Z",
+  "observations": "reports/R3.1-certified-probes.json"
 }

@@ -20,8 +20,12 @@ was approved on 2026-10-23; checkpoint D is not approved. MATLAB MCP was
 verified in an earlier session; check its availability again before a MATLAB
 card. No MATLAB replication result is present.
 
-Task 47 is incomplete at its first R3.1 convergence gate. Two published-variant
-probes exhausted their convergence budget; neither is eligible for CLI replay.
+Task 47 is incomplete. The original two published-variant probes exhausted their
+convergence budget and remain ineligible for CLI replay. A later published
+0.1 m endpoint pairs at one and two refinements now pass the unchanged convergence and
+volume checks and fresh CLI replay; see the
+[verified partial observations](reports/R3.1-certified-probes.json). The remaining
+matrix and required captures are still pending; no target match is claimed.
 The MCP viewport capture interface is now implemented and natively validated
 in commit `9de9f406`; actual campaign captures still require a consented GUI.
 See the
@@ -34,8 +38,9 @@ pre-refinement iterations to 10,000. Both endpoints again exhausted the final
 2,000-step certification loop at the unchanged `1e-10` limit. Their
 [failure diagnostics](reports/R3.1-warmup-diagnostics.json) preserve full engine
 values and hashes; neither run qualifies for CLI replay or scientific comparison.
-The controller is addressing the missing final-loop workload setting separately
-from this research campaign.
+The separate D-227 product prerequisite (`8a60b4ed`) supplies an optional final
+convergence-loop limit. The [certification amendment](data/inputs/R3.1-certification-20261024.json)
+uses that limit with the original warmup and unchanged numerical tolerances.
 
 - Chapter 2 and Appendix A.5: MATLAB orbital rates, gravity-gradient
   acceleration, pressure, Bond number and barbell tension; cross-check
