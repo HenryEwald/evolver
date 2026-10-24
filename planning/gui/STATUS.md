@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP diagnostic resume (2026-10-23): independent typed-Engine replay of the
+retained W4 source exits0, final energy5.7336536853490347 (same as the earlier
+fresh CLI). The original native factor2/actualDPR3 route now passes finalized
+row retention, one-seed Stop, child cleanup and exact applied-state isolation;
+the control-frame failure did not recur. It still FAILS the fixed100ms gate:
+171ms in progress paint/wait,152/153checks. Temporary pretermination tracing
+was removed and the unchanged production GUI rebuilt. No correction or Task46
+completion claimed; both timing and the intermittent frame finding remain open.
+SELF-REVIEW; independent pending. [Evidence](../agent/validation/stop-gate-resume-2026-10-23/checks.txt).
+
 MCP resume (2026-10-23): traced the Stop stall to rebuilding a covered Study
 tab; refresh now retains inactive forms and attaches completed forms once.
 The unchanged100ms timing gate passes at actualDPR1/1.5/2 and the finalDPR3
