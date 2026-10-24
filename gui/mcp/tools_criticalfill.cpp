@@ -91,9 +91,11 @@ struct Execution:std::enable_shared_from_this<Execution> {
     ToolRegistry &tools; SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; FluidDesign design; QJsonObject spec; ToolContext ctx;
     QVector<Lane> lanes; std::shared_ptr<const GeneratedStudy> study; QByteArray model; QString root,body,command; double tankVolume=0,preparation=-1; Vec3 tankCentroid;
+    QVector<std::shared_ptr<Probe>> liveProbes; double savedSeconds=0;
+    std::shared_ptr<double> chargedSeconds=std::make_shared<double>(0);
     Execution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),store(s.project),owner(&s),manager(&j) {}
     bool live() const { return owner && manager; }
-    void failJob(const QString &why) { job.fail(why,failure(why).structured); }
+    void failJob(const QString &why) { if(job.engineSeconds) job.engineSeconds(); job.fail(why,failure(why).structured); }
     void call(const QString &name,QJsonObject args,ToolReply cb) { const auto *t=tools.find(name); if(!t) { cb(failure("Enable design/core toolsets")); return; } QString why; if(!validateArgs(t->inputSchema,args,&why)) cb(failure(why)); else t->handler(args,ctx,cb); }
     void close(int index,std::function<void()> cb) {
         if(!live()) return;
@@ -121,6 +123,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
             if(rows.size()>20) { result["probes"]=QJsonArray{}; result["probes_in_file"]=true; }
             else { QJsonArray compact; for(auto row:ordered) { const auto regions=row.value("regions").toArray(); if(regions.size()>200) { row["regions"]=QJsonArray{}; row["region_count"]=regions.size(); row["regions_in_file"]=true; } compact.append(compactProbe(row)); } result["probes"]=compact; }
             result["bracket"]=QJsonArray{compactNumber(QString::number(plan.lo,'g',17),false),compactNumber(QString::number(plan.hi,'g',17),false)};
+            self->job.engineSeconds(); // retain the final charge after Execution is released
             if(!error.isEmpty()) { auto details=failure(error).structured; for(auto i=details.begin();i!=details.end();++i) result[i.key()]=i.value(); self->job.fail(error,result); }
             else self->job.finish(result);
         };
@@ -128,6 +131,14 @@ struct Execution:std::enable_shared_from_this<Execution> {
         for(int i=0;i<lanes.size();++i) close(i,[pending,finish] { if(--*pending==0) finish(); });
     }
     void prepare(CriticalFillPlan plan) {
+        std::weak_ptr<Execution> weak=shared_from_this(); const auto total=chargedSeconds;
+        job.engineSeconds=[weak,total] {
+            if(const auto self=weak.lock()) {
+                *total=self->preparation<0?self->job.elapsedSeconds():self->preparation+self->savedSeconds;
+                for(const auto &p:self->liveProbes) *total+=self->job.elapsedSeconds()-p->began;
+            }
+            return *total;
+        };
         store.diskGb=sessions.policy.budget.diskGb; QString folder; root=store.create("critical_fill",&folder);
         if(root.isEmpty()) { failJob(store.error()); return; }
         lanes.resize(std::max(2,plan.perRound)); QString why; auto *w=pool.acquire(&why);
@@ -157,6 +168,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         QString folder; p->record.id=store.create("critical_fill_probe",&folder); p->record.kind="critical_fill_probe"; p->record.designSha256=design.sha256Hex();
         p->record.time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); p->record.paramsJson=QString::fromUtf8(QJsonDocument(QJsonObject{{"fill",fill}}).toJson(QJsonDocument::Compact)); p->record.schedule=command; p->record.replay="not_run";
         if(p->record.id.isEmpty()) { done({},store.error()); return; }
+        liveProbes.append(p);
         if(!store.writeArtifact(p->record.id,"model.fe",model)) { save(p,store.error()); return; }
         if(job.cancelled()) { save(p,"Cancelled"); return; }
         auto self=shared_from_this();
@@ -202,7 +214,9 @@ struct Execution:std::enable_shared_from_this<Execution> {
             result["cancelled"]=self->job.cancelled(); ToolResult output{result,error,{},!error.isEmpty()};
             // Retain failed setup records too, without pretending they replay.
             for(const auto &name:{"model.fe","run.cmd"}) if(!QFileInfo::exists(self->store.artifactPath(p->record.id,name))) self->store.writeArtifact(p->record.id,name,{});
-            auto recorded=recordStudyRun(self->sessions,self->store,p->record,{},transcript,p->state,output,self->job.elapsedSeconds()-p->began);
+            const double seconds=self->job.elapsedSeconds()-p->began;
+            auto recorded=recordStudyRun(self->sessions,self->store,p->record,{},transcript,p->state,output,seconds);
+            self->savedSeconds+=seconds; self->liveProbes.removeOne(p); self->job.engineSeconds();
             if(recorded.structured.value("run_id")!=p->record.id) { p->done(result,recorded.summary); return; }
             result["run_id"]=p->record.id; result["energy"]=p->state.value("total_energy"); p->done(result,error);
         };

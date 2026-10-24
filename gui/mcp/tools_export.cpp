@@ -175,6 +175,7 @@ void registerExportTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
         }
         const auto id=jobs.start("export_data",a.value("session").toString(),[&tools,&sessions,&pool,&jobs,a,tables,ctx](JobHandle &h) {
             auto run=std::make_shared<ExportExecution>(tools,sessions,pool,jobs,h); run->args=a; run->tables=tables; run->store.diskGb=sessions.policy.budget.diskGb; run->ctx=ctx; std::weak_ptr<ExportExecution> weak=run;
+            run->ctx.jobUsage=true;
             run->ctx.cancelled=[weak] { const auto r=weak.lock(); return !r || r->h.cancelled(); }; h.setCancelHandler([weak] { if(const auto r=weak.lock()) if(r->w && !r->ownedId.isEmpty()) r->w->cancel(); }); run->start();
         });
         jobs.wait(id,15000,[reply](JobRecord r) { if(jobTerminal(r.state)) reply({r.result,"Export "+r.state,r.result.value("artifacts").toArray(),r.state=="failed"}); else reply({jobJson(r,true),"Export running; use job_wait",{},false}); });

@@ -16,6 +16,9 @@ public:
     void record(const QString &id,const QJsonObject &entry);
     QJsonArray history(const QString &id,int last) const;
     Policy &policy; QString project,clientName="unknown";
+    std::function<void(const QString &tool,const QString &session,double seconds)> charge;
+    bool usageRecorded=true;
+    std::function<double()> remainingSeconds;
 private:
     EnginePool &pool; int next=1;
     QMap<QString,QPointer<Workspace>> workspaces;

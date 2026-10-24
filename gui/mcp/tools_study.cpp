@@ -180,7 +180,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         else {
             const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
             s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
-                {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})}},
+                {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})}},
                 {"bodies","walls","body_count","wall_count","tables_in_file","energy","energy_constant","bond","units","warnings","provenance"});
         }
         if(name=="design_solve") s.outputSchema=jobSchema();
@@ -210,7 +210,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                 const QString job=jobs.start("design_solve",id,[&tools,&sessions,&pool,manager,owner,w,id,source,command,ctx,target,runs,applied](JobHandle &h) {
                     if(!manager || !owner || !w) { h.fail("Session closed"); return; }
                     if(w->busy() || w->generation()!=source.generation || !w->design() || !w->design()->sameDocument(source.design)) { h.fail("Applied design changed or session busy"); return; }
-                    ToolContext run=ctx; run.cancelled=[manager,&h] { return !manager || h.cancelled(); };
+                    ToolContext run=ctx; run.jobUsage=true; run.cancelled=[manager,&h] { return !manager || h.cancelled(); };
                     w->queryState([&tools,&sessions,&pool,manager,owner,w,id,source,command,run,target,runs,applied,&h,ctx](QJsonObject inputs,QString error) {
                         if(!manager || !owner) return;
                         if(!error.isEmpty() || !w || run.cancelled()) { h.fail(error.isEmpty()?"Cancelled or closed session":error); return; }
@@ -300,8 +300,10 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                 const auto command="{ "+Actions::find("fluid.report")->commandTemplate+"; } >>> "+Actions::quoteString(path);
                 const bool full=a.value("precision")==QJsonValue("full");
                 QPointer<SessionManager> owner(&sessions);
-                runWorkspaceCommand(sessions,id,command,ctx,[&sessions,owner,w,source,path,full,reply,id,ctx](const ToolResult &run) {
+                runWorkspaceCommand(sessions,id,command,ctx,[&sessions,owner,w,source,path,full,reply,id,ctx](const ToolResult &run) mutable {
                     if(!owner) return;
+                    const auto originalReply=reply;
+                    reply=[originalReply,run](ToolResult result) { if(run.structured.value("usage_recorded")==QJsonValue(false)) result.structured["usage_recorded"]=false; originalReply(result); };
                     if(run.isError) { reply(run); return; }
                     if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
                     if(!w || w->generation()!=source.generation) { reply(failure("Model changed during report")); return; }
@@ -345,7 +347,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         auto compact=meta; compact.remove("state"); compact.remove("moments"); result["provenance"]=compact;
                         reply({result,"Generated fluid report",QJsonArray{link(csv,"text/csv"),link(sidecar,"application/json"),link(path,"text/plain")},false});
                     });
-                }); return;
+                },20,"results_get"); return;
             }
             if(!generated->contains(id) || !generated->value(id).design.sameDocument(*d)) {
                 (*generated)[id]={*d,toolStudy(*d,ctx),-1,{},{}};

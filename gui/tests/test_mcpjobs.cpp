@@ -7,6 +7,13 @@
 UNIT_SUITE(mcpJobs)
 {
     using namespace Mcp; JobManager jobs;
+    {
+        JobManager parallel;
+        const auto id=parallel.start("engine time",{},[](JobHandle &h) { h.engineSeconds=[] { return 100.; }; h.finish({}); });
+        QCoreApplication::processEvents();
+        u.check(parallel.status(id)->state=="done","engine charge fixture finishes");
+        u.near(parallel.runtimeSeconds(),100,0,"engine seconds replace wall time after completion");
+    }
     auto pump=[](auto predicate,int limit=1000) { QElapsedTimer clock; clock.start(); while(!predicate() && clock.elapsed()<limit) QCoreApplication::processEvents(QEventLoop::AllEvents,5); return predicate(); };
     const auto id=jobs.start("sync","s1",[](JobHandle &h) { h.setProgress(1,3,"boundary"); h.setProgress(4,3,"invalid"); h.finish({{"answer",42}}); h.fail("late"); });
     u.check(jobs.status(id)->state=="queued" && !jobs.status(id)->started.isValid(),"body queued without blocking start");

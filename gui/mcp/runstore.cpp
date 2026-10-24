@@ -313,6 +313,36 @@ std::optional<RunRecord> RunStore::findCached(const QString &key) const
     }
     diagnostic.clear(); return {};
 }
+double RunStore::usageSeconds() const
+{
+    const auto path=QDir(project).filePath("runs/usage.csv");
+    if(!paths.canRead(path,&diagnostic)) return std::numeric_limits<double>::infinity();
+    if(!QFileInfo::exists(path)) return 0;
+    const auto bytes=read(path); const auto parsed=bytes?rows(*bytes):std::nullopt;
+    auto invalid=[&] { diagnostic="Invalid usage ledger"; return std::numeric_limits<double>::infinity(); };
+    if(!parsed || parsed->isEmpty() || parsed->first()!=QStringList{"time","tool","session","elapsed_s"}) return invalid();
+    double seconds=0;
+    for(int i=1;i<parsed->size();++i) {
+        const auto &row=(*parsed)[i]; bool ok=false; const double value=row.value(3).toDouble(&ok);
+        if(row.size()!=4 || !QDateTime::fromString(row.value(0),Qt::ISODateWithMs).isValid() || row.value(1).isEmpty() || row.value(2).isEmpty() || !ok || !std::isfinite(value) || value<0) return invalid();
+        seconds+=value; if(!std::isfinite(seconds)) return invalid();
+    }
+    return seconds;
+}
+bool RunStore::appendUsage(const QString &tool,const QString &session,double seconds,QString *error)
+{
+    diagnostic.clear(); const auto path=QDir(project).filePath("runs/usage.csv");
+    auto refuse=[&](const QString &why) { diagnostic=why; if(error) *error=why; return false; };
+    if(tool.isEmpty() || session.isEmpty() || !std::isfinite(seconds) || seconds<0) return refuse("Invalid usage row");
+    if(!paths.canWrite(path,&diagnostic)) return refuse(diagnostic);
+    if(!QDir().mkpath(QFileInfo(path).absolutePath())) return refuse("Cannot create ledger directory");
+    QLockFile lock(path+".lock"); if(!lock.tryLock(0)) return refuse("Usage ledger lock unavailable");
+    if(!std::isfinite(usageSeconds())) return refuse(diagnostic);
+    QByteArray bytes="time,tool,session,elapsed_s\r\n";
+    if(QFileInfo::exists(path)) { const auto old=read(path); if(!old) return refuse(diagnostic); bytes=*old; if(!bytes.endsWith('\n')) bytes+="\r\n"; }
+    bytes+=rowBytes({QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs),tool,session,QString::number(seconds,'g',17)});
+    const bool ok=write(path,bytes,true); if(error) *error=diagnostic; return ok;
+}
 double RunStore::recordedSeconds() const
 {
     diagnostic.clear(); double seconds=0; const auto root=QDir(project).filePath("runs");
@@ -326,6 +356,6 @@ double RunStore::recordedSeconds() const
         if(!value.isDouble() || !std::isfinite(elapsed) || elapsed<0 || status->value("replay")=="running" || QStringList{"queued","running"}.contains(status->value("status").toString())) { diagnostic="Interrupted run has unknown elapsed time: "+id; return std::numeric_limits<double>::infinity(); }
         seconds+=elapsed;
     }
-    return seconds;
+    return seconds+usageSeconds();
 }
 }

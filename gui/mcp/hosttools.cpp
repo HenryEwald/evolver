@@ -14,11 +14,18 @@
 #include "tools_criticalfill.h"
 #include "tools_research.h"
 #include "version.h"
+#include "runstore.h"
 #include <QJsonDocument>
 #include <QFile>
 namespace Mcp {
 void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli)
 {
+    sessions.charge=[&sessions,&jobs](const QString &tool,const QString &id,double seconds) {
+        jobs.previousSeconds+=seconds;
+        RunStore store(sessions.project); store.diskGb=sessions.policy.budget.diskGb; QString why;
+        sessions.usageRecorded=store.appendUsage(tool,id,seconds,&why);
+    };
+    sessions.remainingSeconds=[&jobs] { return jobs.hourBudget*3600-jobs.runtimeSeconds(); };
     Mcp::registerSessionTools(tools,sessions);
     Mcp::registerCoreTools(tools,sessions);
     Mcp::registerActionTools(tools,sessions);

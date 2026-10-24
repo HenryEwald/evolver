@@ -10,25 +10,32 @@
 #include <QRegularExpression>
 #include <QUrl>
 #include <cmath>
+#include <algorithm>
 namespace Mcp {
 static ToolResult failure(const QString &error) { return {{{"error",error}},error,{},true}; }
 static QString tail(const QString &text)
 { auto lines=text.split('\n'); if(!lines.isEmpty() && lines.last().isEmpty()) lines.removeLast(); return lines.mid(qMax<qsizetype>(0,lines.size()-40)).join('\n'); }
 static QJsonObject link(const QString &file,const QString &mime)
 { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(file).toString()},{"name",QFileInfo(file).fileName()},{"mimeType",mime}}; }
-void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QString &command,ToolContext ctx,ToolReply reply,double timeout)
+void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QString &command,ToolContext ctx,ToolReply reply,double timeout,const QString &usageTool)
 {
     auto *workspace=sessions.find(id);
     if(!workspace) { reply(failure("Unknown session")); return; }
     if(workspace->busy()) { reply(failure("busy")); return; }
     if(!std::isfinite(timeout) || timeout<=0) { reply(failure("timeout_s must be positive")); return; }
     if(timeout>sessions.policy.budget.jobHours*3600) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Timeout exceeds project budget",{},true}); return; }
+    const double requestedTimeout=timeout;
+    if(!ctx.jobUsage && !usageTool.isEmpty() && sessions.remainingSeconds) {
+        const double remaining=sessions.remainingSeconds();
+        if(!(remaining>0)) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Project job-hour budget exhausted",{},true}); return; }
+        timeout=std::min(timeout,remaining);
+    }
     struct Pending { bool done=false,cancelled=false,timedOut=false; QElapsedTimer clock,cancelClock; };
     auto pending=std::make_shared<Pending>(); pending->clock.start();
     const QString origin="Agent ("+sessions.clientName+")";
     QPointer<QTimer> watch=new QTimer(&sessions); watch->setInterval(20);
     QPointer<SessionManager> owner(&sessions); QPointer<Workspace> w(workspace);
-    auto complete=[owner,w,watch,pending,id,command,origin,reply](CommandOutcome outcome) {
+    auto complete=[owner,w,watch,pending,id,command,origin,reply,usageTool,timeout,requestedTimeout,ctx](CommandOutcome outcome) {
         if(pending->done) return;
         pending->done=true; if(watch) { watch->stop(); watch->deleteLater(); }
         if(!owner) return;
@@ -40,6 +47,11 @@ void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QStrin
         QJsonObject result{{"ok",outcome.ok},{"outcome",outcome.outcome},{"stdout_tail",tail(outcome.stdoutText)},{"stderr_tail",tail(outcome.stderrText)},
             {"transcript",content.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(QUrl::fromLocalFile(file).toString())},{"revision",QString::number(outcome.revision)}};
         if(!outcome.error.isEmpty()) result["error"]=outcome.error;
+        if(pending->timedOut && timeout<requestedTimeout) { result["needs_confirmation"]=true; result["kind"]="over_budget"; }
+        if(!ctx.jobUsage && !usageTool.isEmpty() && owner->charge) {
+            owner->usageRecorded=true; owner->charge(usageTool,id,pending->clock.nsecsElapsed()/1e9);
+            if(!owner->usageRecorded) result["usage_recorded"]=false;
+        }
         reply({result,outcome.ok?"Command completed":"Command "+outcome.outcome,content,!outcome.ok});
     };
     QObject::connect(watch.data(),&QTimer::timeout,&sessions,[owner,w,pending,ctx,id,timeout,complete] {
@@ -113,9 +125,9 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
     s.name="engine_command"; s.title="Run command"; s.description="Run console text in the named engine session."; s.destructive=true;
     const QJsonObject nullableString{{"type",QJsonArray{"string","null"}}};
     s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},
-        {"transcript",nullableString},{"revision",prop("string",{})},{"error",prop("string",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});
+        {"transcript",nullableString},{"revision",prop("string",{})},{"error",prop("string",{})},{"usage_recorded",prop("boolean",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});
     s.inputSchema=objectSchema({{"session",session},{"command",prop("string","Evolver console source")},{"timeout_s",prop("number","Timeout in seconds")}}, {"session","command"});
-    s.handler=[&sessions](const QJsonObject &a,ToolContext c,ToolReply r) { runWorkspaceCommand(sessions,a.value("session").toString(),a.value("command").toString(),c,r,a.value("timeout_s").toDouble(20)); }; tools.add(s);
+    s.handler=[&sessions](const QJsonObject &a,ToolContext c,ToolReply r) { runWorkspaceCommand(sessions,a.value("session").toString(),a.value("command").toString(),c,r,a.value("timeout_s").toDouble(20),"engine_command"); }; tools.add(s);
     s.name="engine_cancel"; s.title="Cancel command"; s.description="Request cancellation of the session's running command."; s.idempotent=true; s.destructive=false;
     s.outputSchema=objectSchema({{"requested",prop("boolean",{})}}, {"requested"});
     s.inputSchema=objectSchema({{"session",session}}, {"session"});

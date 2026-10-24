@@ -212,7 +212,7 @@ void registerSweepTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             auto run=std::make_shared<SweepExecution>(tools,sessions,pool,jobs,h); run->original=*design; run->plan=*plan; run->spec=a; run->store.diskGb=sessions.policy.budget.diskGb;
             QString folder; run->sweepId=run->store.create("sweep",&folder); if(run->sweepId.isEmpty()) { h.fail(run->store.error()); return; }
             auto columns=plan->names; columns.append({"status","energy","body_volumes","body_pressures","converged","convergence_known","run_id"}); run->csv=csvRow(columns);
-            run->context=ctx; std::weak_ptr<SweepExecution> weak=run;
+            run->context=ctx; run->context.jobUsage=true; std::weak_ptr<SweepExecution> weak=run;
             run->context.cancelled=[weak] { const auto r=weak.lock(); return !r || r->cancelled(); };
             h.setCancelHandler([weak] { if(const auto r=weak.lock()) if(r->worker) r->worker->cancel(); });
             run->next();

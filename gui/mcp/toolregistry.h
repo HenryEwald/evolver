@@ -10,6 +10,7 @@ namespace Fluid { struct GeneratedStudy; struct FluidDesign; }
 namespace Mcp {
 struct ToolResult { QJsonObject structured; QString summary; QJsonArray extraContent; bool isError=false; };
 struct ToolContext {
+    bool jobUsage=false; // internal only: command time is already included by a server job
     QJsonValue requestId,progressToken;
     std::function<void(double,double,const QString &)> progress=[](double,double,const QString &) {};
     std::function<bool()> cancelled=[] { return false; };

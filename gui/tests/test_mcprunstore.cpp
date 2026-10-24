@@ -34,6 +34,22 @@ UNIT_SUITE(mcpRunStore)
     const auto cached=reopened.findCached(key); u.check(cached && cached->id==first,"cache selects only intact successful run");
     for(const auto &miss:{RunStore::cacheKey("different",params,"build","fluid_solve"),RunStore::cacheKey(model,{{"v","2"}},"build","fluid_solve"),RunStore::cacheKey(model,params,"other","fluid_solve"),RunStore::cacheKey(model,params,"build","other")}) u.check(!reopened.findCached(miss),"cache validity axis miss");
     u.near(reopened.recordedSeconds(),2.5,0,"durable elapsed time includes successful and failed runs");
+    {
+        QTemporaryDir usageTmp; RunStore usage(usageTmp.path());
+        u.near(usage.recordedSeconds(),0,0,"missing usage adds zero");
+        u.check(usage.appendUsage("engine,\"command\"\nline","session",1.25,&error) && usage.appendUsage("action_run","session",2,&error),"usage appends RFC quoted rows");
+        u.near(RunStore(usageTmp.path()).recordedSeconds(),3.25,0,"usage survives store restart");
+        QFile file(QDir(usageTmp.path()).filePath("runs/usage.csv")); file.open(QIODevice::ReadOnly); const auto original=file.readAll(); file.close();
+        u.check(original.contains("\"engine,\"\"command\"\"\nline\""),"usage quoting preserves commas quotes and newlines");
+        usage.diskGb=0; u.check(!usage.appendUsage("tool","s",1,&error) && error=="over_budget","usage enforces disk budget"); usage.diskGb=2;
+        for(const auto &bad:QList<QByteArray>{"bad header\n","time,tool,session,elapsed_s\r\nnow,tool,s,1\r\n","time,tool,session,elapsed_s\r\n2026-10-24T00:00:00.000Z,tool,s,-1\r\n","time,tool,session,elapsed_s\r\n\"unterminated"}) {
+            file.open(QIODevice::WriteOnly|QIODevice::Truncate); file.write(bad); file.close();
+            u.check(!std::isfinite(usage.recordedSeconds()) && usage.error()=="Invalid usage ledger","malformed usage conservatively blocks compute");
+            u.check(!usage.appendUsage("tool","s",1,&error) && error=="Invalid usage ledger","append refuses malformed usage");
+        }
+    }
+    u.check(store.appendUsage("results_get","s",0.5,&error),"usage beside run records");
+    u.near(reopened.recordedSeconds(),3,0,"durable total combines runs and usage");
     u.check(!store.writeArtifact(first,"model.fe","overwrite") && store.error()=="overwrite","owned artifacts still require explicit replacement");
     u.check(store.artifactPath("../escape","model.fe").isEmpty() && store.artifactPath(first,"../escape").isEmpty(),"run and artifact traversal refused");
     u.check(store.writeArtifact(first,"results.json","{}",true) && !store.findCached(key),"modified result invalidates cached numerical evidence");

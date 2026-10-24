@@ -78,7 +78,7 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
     s.name="action_run"; s.title="Run action"; s.description="Validate registry parameters and submit the shared form command."; s.readOnly=false; s.destructive=true; s.idempotent=false;
     s.inputSchema=objectSchema({{"session",prop("string","Session id")},{"id",prop("string","Action registry id")},{"params",prop("object","Typed action parameters")}}, {"session","id","params"});
     s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},
-        {"transcript",QJsonObject{{"type",QJsonArray{"string","null"}}}},{"revision",prop("string",{})},{"error",prop("string",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});
+        {"transcript",QJsonObject{{"type",QJsonArray{"string","null"}}}},{"revision",prop("string",{})},{"error",prop("string",{})},{"usage_recorded",prop("boolean",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});
     s.handler=[&sessions](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
         const QString id=a.value("session").toString(); auto *w=sessions.find(id);
         const auto *action=Actions::find(a.value("id").toString());
@@ -109,7 +109,7 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
             const auto available=Actions::availability(*action,state,true);
             if(!available.usable()) { reply(failure(available.explanation)); return; }
             if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
-            runWorkspaceCommand(*owner,id,command,ctx,reply);
+            runWorkspaceCommand(*owner,id,command,ctx,reply,20,"action_run");
         });
     }; tools.add(s);
     s=ToolSpec{};s.toolset="research";s.name="viewport_capture";s.title="Capture viewport";s.destructive=true;

@@ -10,6 +10,12 @@ Start with `project_open` and `target_get`. Supply `project` explicitly when
 using a project other than the fixed startup `--project`: opening a project
 does not change later calls or grant filesystem access. Allowed roots and
 private-engine, job-hour, disk and sweep-point budgets are enforced by the host.
+Job hours are engine-hours: each run's elapsed time counts, with parallel probes
+charged separately, plus interactive `engine_command`, `action_run` and report
+command time (including failed commands). Usage persists in run status files and
+`runs/usage.csv`; an invalid ledger blocks compute conservatively. A reply with
+`usage_recorded: false` means the host retained the charge in memory but could
+not persist it; preserve the evidence before restarting the host.
 The host configuration is the user's budget: headless launch options
 `--engines`, `--job-hours`, `--disk-gb` and `--sweep-points` (for example,
 the user's `.mcp.json` `args`). The `research.json` `budget` is informational,

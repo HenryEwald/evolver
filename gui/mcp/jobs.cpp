@@ -68,7 +68,7 @@ JobManager::~JobManager()
 double JobManager::runtimeSeconds() const
 {
     double seconds=previousSeconds;
-    for(const auto &h:records) seconds+=h->elapsedSeconds();
+    for(const auto &h:records) seconds+=h->engineSeconds?h->engineSeconds():h->elapsedSeconds();
     return seconds;
 }
 QString JobManager::start(const QString &kind,const QString &session,std::function<void(JobHandle &)> body)

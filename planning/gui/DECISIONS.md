@@ -4862,3 +4862,15 @@ original status bytes and charges an upper bound: the end is the recovery time,
 or a user-attested end time no earlier than the last recorded activity. Unknown
 time never becomes zero. Recovery never creates numerical results. Hosts must
 restart after recovery because the durable total is read at startup.
+
+### D-229: Job hours are engine-hours (2026-10-24)
+
+The budget counts each run's own elapsed time, parallel probes separately,
+plus interactive command time, including failures. Run status files and
+`runs/usage.csv` retain these charges across host restarts. The in-memory
+critical-fill total includes preparation, saved probes and every live probe.
+Interactive commands use the remaining cumulative budget and retain their
+in-memory charge when durable usage recording fails, reporting
+`usage_recorded: false`. Job commands do not also charge interactive usage.
+Headless budgets are host options owned by the user (Task 58); research.json
+does not authorize increases. The single-host-per-project campaign rule remains.

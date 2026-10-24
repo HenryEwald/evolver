@@ -18,6 +18,7 @@ public:
     static QString cacheKey(const QByteArray &datafile,const QJsonObject &params,const QString &engineBuild,const QString &schedule);
     std::optional<RunRecord> findCached(const QString &key) const;
     bool append(const RunRecord &,QString *error);
+    bool appendUsage(const QString &tool,const QString &session,double seconds,QString *error);
     QVector<RunRecord> query(const QString &target,const QString &kind,int last) const;
     QString artifactPath(const QString &id,const QString &name) const;
     bool writeArtifact(const QString &id,const QString &name,const QByteArray &,bool overwrite=false);
@@ -31,6 +32,7 @@ public:
 private:
     QString project; Policy paths; mutable QString diagnostic;
     QVector<RunRecord> readLedger() const;
+    double usageSeconds() const;
     std::optional<QByteArray> read(const QString &) const;
     bool write(const QString &,const QByteArray &,bool overwrite);
     bool room(const QString &,qint64 bytes) const;

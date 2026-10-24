@@ -7,13 +7,14 @@
 namespace {
 class FakeWorkspace:public Mcp::Workspace {
 public:
-    QString transcript,origin; int pages=0;
+    QString transcript,origin; int pages=0; bool fail=false;
     QString id() const override { return "fake"; }
     QString kind() const override { return "headless"; }
     bool busy() const override { return false; }
     qint64 revision() const override { return 9; }
     void submit(const QString &,const QString &who,std::function<void(Mcp::CommandOutcome)> done) override {
         origin=who; Mcp::CommandOutcome r; r.ok=true; r.outcome="ok"; r.revision=9;
+        if(fail) { r.ok=false; r.outcome="failed"; r.error="fixture failure"; }
         for(int i=0;i<45;++i) r.stdoutText+=QString::number(i)+'\n';
         r.stderrText=r.stdoutText; done(r);
     }
@@ -41,9 +42,29 @@ UNIT_SUITE(mcpCoreTools)
     SessionManager sessions(pool,policy,tmp.path()); sessions.clientName="test"; sessions.addWorkspace(&w,"fake");
     ToolRegistry tools; registerCoreTools(tools,sessions);
     auto call=[&](const QString &name,QJsonObject args) { args["session"]="fake"; ToolResult result; bool replied=false; tools.find(name)->handler(args,{},[&](const ToolResult &r) { result=r; replied=true; }); u.check(replied,"fake synchronous reply"); return result; };
+    int charges=0; double charged=-1; QString chargedTool,chargedSession;
+    sessions.charge=[&](const QString &tool,const QString &id,double seconds) { ++charges; charged=seconds; chargedTool=tool; chargedSession=id; };
     auto r=call("engine_command",{{"command","g 1"}});
+    u.check(charges==1 && charged>=0 && chargedTool=="engine_command" && chargedSession=="fake","interactive dispatch charges once with measured seconds");
     u.check(!r.isError && r.structured["ok"].toBool() && r.structured["stdout_tail"].toString().split('\n').size()==40 && r.structured["stdout_tail"].toString().startsWith("5\n"),"last forty lines");
     u.check(w.origin=="Agent (test)" && !r.extraContent.isEmpty(),"origin and transcript link");
+    sessions.usageRecorded=false;
+    sessions.charge=[&](const QString &,const QString &,double seconds) { ++charges; charged=seconds; sessions.usageRecorded=false; };
+    r=call("engine_command",{{"command","g 1"}});
+    u.check(charges==2 && r.structured.value("usage_recorded")==QJsonValue(false),"durability failure is visible without losing the charge");
+    const int beforeJob=charges; ToolResult jobReply;
+    runWorkspaceCommand(sessions,"fake","g 1",{},[&](ToolResult result) { jobReply=result; });
+    u.check(charges==beforeJob && !jobReply.isError,"job command helper does not charge interactive usage");
+    sessions.remainingSeconds=[] { return 0.; };
+    r=call("engine_command",{{"command","g 1"}});
+    u.check(r.isError && r.structured.value("needs_confirmation").toBool() && charges==beforeJob,"exhausted interactive budget refuses before dispatch and charge");
+    sessions.remainingSeconds={};
+    w.fail=true; const int beforeFailure=charges;
+    r=call("engine_command",{{"command","bad"}});
+    u.check(r.isError && charges==beforeFailure+1 && charged>=0,"failed dispatched command still charges once"); w.fail=false;
+    ToolContext jobContext; jobContext.jobUsage=true; const int beforeReport=charges;
+    runWorkspaceCommand(sessions,"fake","fluid_report()",jobContext,[&](ToolResult result) { jobReply=result; },20,"results_get");
+    u.check(!jobReply.isError && charges==beforeReport,"internal job report does not enter interactive ledger");
     r=call("history_get",{}); u.check(r.structured["history"].toArray()[0].toObject()["outcome"]=="ok","outcome in session history");
     r=call("state_get",{}); u.near(r.structured["energy"].toDouble(),1.23456789,1e-15,"compact state energy");
     u.check(r.structured["bodies"].toObject()["units"].toObject()["volume"]=="model_length^3" && r.structured["revision"]=="9","body column units and revision");
