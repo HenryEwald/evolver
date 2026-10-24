@@ -1,0 +1,73 @@
+{
+  "kind": "evolver-research-interrupted-diagnostic",
+  "format_version": 1,
+  "target": "R3.1",
+  "run_id": "20261024-195911-1",
+  "observation": "interrupted_before_terminal_publication",
+  "observed_at_utc": "2026-10-24T20:06:52.297357+00:00",
+  "input_amendment": "data/inputs/R3.1-cg-diagnostic-20261024.json",
+  "raw_status": {
+    "cache_key": "c70e0039b62de860459faf3f368b90c1a6fef87d3082277aafa523b30f30896a",
+    "format_version": 1,
+    "id": "20261024-195911-1",
+    "kind": "evolver-mcp-run",
+    "run_kind": "design_solve",
+    "status": "running",
+    "time": "2026-10-24T19:59:11.332Z"
+  },
+  "results_present": false,
+  "terminal_client_result_present": false,
+  "convergence_verdict": "unknown",
+  "replay": "not_run",
+  "matrix_qualified": false,
+  "elapsed_s": "unknown; no synthetic value written to raw status",
+  "process_observation": "Owned diagnostic Python/MCP/engine processes absent after tool interruption; separate existing auto-mode MCP host8412 preserved.",
+  "termination_cause": "Not established; tool wait was aborted when a new instruction arrived. Temporal correlation does not establish which process terminated first or why.",
+  "budget_refusal": {
+    "confirmation": {
+      "needs_confirmation": true,
+      "question": "Project job-hour budget exhausted or unknown\nTool: design_solve\nsession: h1\nBudget limits remain in force; only the user can change the configured budget.",
+      "question_id": "evolver-question-768f4eeef2574138b6f1aa34d4495d31",
+      "requested_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "description": "Approve this request",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "type": "object"
+      }
+    },
+    "error": "Interrupted run has unknown elapsed time: 20261024-195911-1",
+    "kind": "over_budget",
+    "needs_confirmation": true,
+    "question_id": "evolver-question-768f4eeef2574138b6f1aa34d4495d31"
+  },
+  "artifacts": [
+    {
+      "path": "research/veal-2026/runs/20261024-195911-1/model.fe",
+      "sha256": "279ea51b2d69f30fad90a2ff77788b6837863b464841e70b3744edba2878ab1d"
+    },
+    {
+      "path": "research/veal-2026/runs/20261024-195911-1/run.cmd",
+      "sha256": "ca579e058ab341a38431e06d4b26bd537b0b73a354d0360b265a6f8786efcca9"
+    },
+    {
+      "path": "research/veal-2026/runs/20261024-195911-1/status.json",
+      "sha256": "456ae3575a4e5f10c668806b8c0aa21cef445f7d86f96b75dd15c9baa4eb0817"
+    },
+    {
+      "path": "research/veal-2026/runs/mcp-eacc6e49cd984a6cb4eae408176497df/transcript.txt",
+      "sha256": "d0506a84e80c80cad13da2897ecac6a8e28de8760db6397799385daed53543b9"
+    },
+    {
+      "path": "build-mcp-gui/task47-cg-diagnostic-20261024/calls.jsonl",
+      "sha256": "53f07f33957c7b63027ccb19dbf6c46194df78b6a1d988457a8d4fc9dab6b6db"
+    }
+  ],
+  "next_step": "Recover interrupted-run accounting explicitly with preserved original metadata and verified child exit. Do not delete the row, zero elapsed, widen budgets or claim conjugate-gradient convergence."
+}
