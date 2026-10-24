@@ -32,7 +32,7 @@ desktop application with a C engine; this is not a web project.
   baseline: the controller never commits, stashes or reverts the user's
   changes. No merge, push, publish, install or uninstall.
 - Checkpoints after Tasks 34 (A: agent packet), 40 (B: authoring
-  screenshots), 44 (C: regime screenshots) and 50 (D: report) stop for user
+  screenshots), 44 (C: regime screenshots) and 51 (D: report) stop for user
   approval. Approval is never inferred from elapsed time.
 - Per-phase gates: only new or changed routes, plus the visual route with
   full-window captures for UI phases. The full regression batch, numerics
@@ -138,6 +138,10 @@ Rules:
   passing replay_cli) or from an oracle tool. Never type a result by hand.
 - Use the nondimensionalization of plan section 2.1: perimeter 2π,
   L_ref = sqrt(A_xsec/pi), V* = V/L_ref^3, E* = E/(sigma L_ref^2).
+- Sources are local and never committed: research/jaron-2008/source/
+  jaron-collicott-2008.pdf (the paper) and jaron-2007-ms-thesis.pdf (the
+  thesis; page offsets in plan section 0.1). Crop a figure that is in both
+  from the paper. Check each file's SHA-256 against research.json first.
 - Fix a target's tolerance at its first evaluation, and write why. Never
   widen one silently.
 - Record each guess as an assumption and each mismatch with the paper as a
@@ -182,7 +186,7 @@ Resume the capillary channels work. Read this prompt file,
 .sdd/capillary-channels/progress.md, git status, and git log since the
 recorded baseline. Completed tasks with commits and review evidence stay
 complete. Resume the first incomplete task or fix round with a freshly
-extracted brief. If the last completed task is 34, 40, 44 or 50, check for
+extracted brief. If the last completed task is 34, 40, 44 or 51, check for
 the user's checkpoint approval first; without it, the checkpoint stays
 pending.
 ```

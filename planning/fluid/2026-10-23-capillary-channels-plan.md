@@ -4,6 +4,15 @@ Status: approved by the user 2026-10-23 (plan and mockups). Not started.
 Task 1 records decision D-223 (or the next free number) adopting CC-1 to
 CC-20, the way D-143 adopted MD-n.
 
+Revised 2026-10-24: the user supplied Jaron's MS thesis. Both sources are now
+in `research/jaron-2008/source/` (section 0.1). Changed: U-2 (update note),
+section 2.3 (D-04 and D-05 settled, D-08 to D-11 new), new section 2.4,
+CC-15 (prism plug law), CC-17, section 4.5 (a Blob is the side-drop seed;
+a Drop that large is refused), G-CC2, section 7 (A-09, thesis targets T-1 to
+T-11), section 8 (Tasks 50 and 51 swapped so the thesis targets run before
+the report) and section 9 (low-angle convergence). The task cards changed to
+match: Tasks 1, 12, 13, 15, 45 and 47-51.
+
 Companion files:
 
 - [Task cards](2026-10-23-capillary-channels-tasks.md): Global Constraints and
@@ -34,16 +43,33 @@ will not hold the fluid.
    bridge, end-cap drop, flat-plate drop, side drop), their existence and
    stability, and the minimum-energy maps in the V-θ plane at aspect ratios
    1.1, 1.5 and 3.0 (Figs. 10-17).
-2. Answer the course problem: "5. Elliptic tube: droplet vs. plug vs. sleeve.
+2. Reproduce the results that only Jaron's thesis has (section 2.4): the
+   AR 2.0 and 5.0 maps, the plug and bridge studies, the mesh-convergence
+   points, and a cross-check against the thesis's own Evolver datafiles.
+3. Answer the course problem: "5. Elliptic tube: droplet vs. plug vs. sleeve.
    Compare to Jaron's thesis. (a) Ranges of existence for each shape. (b)
    Which shape is minimum energy where there are multiple solutions?"
+
+### 0.1 Sources
+
+Both PDFs are local copies in `research/jaron-2008/source/`. They are not
+committed: `research/.gitignore` ignores `*/source/` (MR-17). Cite them by
+these paths and hashes.
+
+| File | Document | SHA-256 |
+| --- | --- | --- |
+| `source/jaron-collicott-2008.pdf` | J. M. Jaron and S. H. Collicott, *Two-phase Static Capillary Phenomena in Flattened Tubes*, 46th AIAA Aerospace Sciences Meeting, AIAA 2008-826, DOI 10.2514/6.2008-826. 18 pages. The downloaded file was named `jaron-collicott-2012-…`; it is the 2008 paper. | `c77e6ae6e6baff1c567f40df2d4475ade4fcb17779dc76204cad3d81855ef008` |
+| `source/jaron-2007-ms-thesis.pdf` | J. M. Jaron, *Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity*, M.S. thesis, Purdue University, August 2007 (paper ref. 24). 135 PDF pages with a text layer. Unnumbered divider pages shift the page numbers: thesis pages 1-70 (main text) are PDF page n + 12, the references (71-72) n + 13, and Appendix A (73-121) n + 14. | `5b21af429409215283a9de7bf7994923e98229edad9dea4807207eb524b57940` |
+
+Trace a figure that appears in both from the paper (the published
+reference). Trace thesis-only figures from the thesis.
 
 **The user's choices (2026-10-23):**
 
 | ID | Choice |
 | --- | --- |
 | U-1 | Both cross-sections: the stadium reproduces the paper exactly; a true ellipse answers Problem 5. The ellipse is matched to Jaron by aspect ratio at constant perimeter 2π. |
-| U-2 | Try to get Jaron's MS thesis. It is not online: Collicott's student list names it (August 2008) with no PDF, and no repository holds it. Plan the paper targets now and keep thesis target slots (T-1 to T-3) that unblock when the PDF is placed in `research/jaron-2008/source/`. |
+| U-2 | Try to get Jaron's MS thesis. It is not online: Collicott's student list names it (August 2008) with no PDF, and no repository holds it. Plan the paper targets now and keep thesis target slots (T-1 to T-3) that unblock when the PDF is placed in `research/jaron-2008/source/`. **Update 2026-10-24:** the user supplied the thesis (section 0.1). The slots became thesis targets T-1 to T-11 (section 7), and none is blocked. |
 | U-3 | All six shapes. The Problem 5 answer groups the drop subtypes. |
 | U-4 | Physics first: walls, starting shapes, classifier, stability and the existence finder are validated against known answers (and usable by agents over MCP) before the user-facing UI is built on them. |
 | U-5 | Everything must be generic (any sketch profile, any starting shape, any study), not tube-specific, and user friendly, with warnings when walls will not constrain the fluid. |
@@ -111,7 +137,7 @@ used as they are, 11 exist and need changes, 12 are new.**
 | N9 | Regime-map plot and results view | Regions by minimum-energy shape, existence boundaries labelled by cause, E-V curves, point inspector. |
 | N10 | Oracles | Plug minimum volume and energy (paper Eqs. 1-4), plug energy at any volume, axisymmetric meniscus shooting for plate bridges and sleeves. |
 | N11 | MCP tools | `checks_get`, `stability_check`, `existence_find`, `regime_map_run`; `design_edit` operations; `topology_get` interface mode. |
-| N12 | Content | `research/jaron-2008` (paper targets, Problem 5 targets, thesis slots), templates 16 and 17, user-guide sections. |
+| N12 | Content | `research/jaron-2008` (paper targets, Problem 5 targets, thesis targets), templates 16 and 17, user-guide sections. |
 
 ## 2. What the paper and the problem need
 
@@ -123,7 +149,10 @@ at 2π (a unit circle). With the flat half-length L_F and cap radius R_E:
 - AR = (L_F + R_E)/R_E, perimeter 4L_F + 2πR_E = 2π
 - R_E = π / (2(AR − 1) + π), L_F = (π − πR_E)/2 (paper Eqs. 7-8, checked)
 - A_xsec = 4 L_F R_E + π R_E²; L_ref = √(A_xsec/π)
-- V* = V / L_ref³ (Eq. 15), E* = E / (σ L_ref²) (Eq. 16), constant dropped
+- V* = V / L_ref³ (Eq. 15), E* = E / (σ L_ref²) (Eq. 16), constant dropped.
+  The thesis datafiles define the same length as `Lc` (Appendix A).
+- For a plug well above its minimum, dE*/dV* = −2 cos θ / L_ref, because
+  P = 2π and A_xsec = π L_ref² (the prism plug law, CC-15).
 
 Problem 5 ellipse (U-1): semi-axes a ≥ b, AR = a/b, perimeter 4a·E(m) = 2π
 with m = 1 − 1/AR² and E the complete elliptic integral of the second kind,
@@ -160,10 +189,65 @@ settles each one with evidence.
 | D-01 | Eq. 13 writes E_T = σ(A_FS + A_WS cos θ) + C. Eqs. 12 and 16 have the minus sign. | Use the minus sign (the engine's wetting energy is −cos θ·A_WS); G-CC1 checks the sign at load. |
 | D-02 | Eqs. 1 and 4 print "0° ≤ θ ≥ 90°" and "≤ 90° ≤ θ ≥ 180°". | Read as 0° ≤ θ ≤ 90° and 90° ≤ θ ≤ 180°. Rederived from spherical caps (cap radius R/cos θ, height R(1 − sin θ)/cos θ, valid on both sides of 90°); Task 12 tests both branches and continuity at 90°. |
 | D-03 | Section I.B.1 calls the dimensional volume V* (V = V*/R³); Eq. 15 calls the nondimensional volume V*. | The product and this project use V* for the nondimensional volume (Eq. 15). |
-| D-04 | Reference 24 dates the thesis August 2007; Collicott's student list says August 2008 and the plural "Cylinders" in the title. | Citation only. Use the paper's reference text and note both. |
-| D-05 | "Capillary pressure non-dimensionalized by L_C/σ": L_C is not defined. | Assume L_C = L_ref (assumption A-05); report pressure with that scale. |
+| D-04 | Reference 24 dates the thesis August 2007; Collicott's student list says August 2008 and the plural "Cylinders" in the title. | **Settled by the thesis title page:** "Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity", August 2007 (singular "Cylinder"). Reference 24 is correct. Status `resolved`. |
+| D-05 | "Capillary pressure non-dimensionalized by L_C/σ": L_C is not defined. | **Settled by the thesis:** Appendix A defines `Lc = sqrt((4*Lf*re + pi*re^2)/pi)`, which is L_ref. A-05 is now sourced. Status `resolved`. |
 | D-06 | Problem 5 says "elliptic tube"; Jaron's tube is a stadium. | Resolved by U-1: run both at equal AR and perimeter. |
-| D-07 | Section IV.C.1: at AR 1.1 "the annulus does not exist for volumes below approximately one". In Fig. 15, the annulus region starts near V* ≈ 1.6 (point G). | Compare with the AR 1.1 sleeve existence run (target J-05). |
+| D-07 | Section IV.C.1: at AR 1.1 "the annulus does not exist for volumes below approximately one". In Fig. 15, the annulus region starts near V* ≈ 1.6 (point G). The thesis (section 5.4.1, Fig. 5.12) has the same text and figure. | Compare with the AR 1.1 sleeve existence run (target J-05). |
+| D-08 | Thesis Fig. 5.9 shows the minimum plug energy E* = π at θ = 90° for every AR, and section 5.4 says it equals "the area of a circle with a radius of unity". A full plug has two menisci: Fig. 5.10's θ = 90° line is near 2π, and Eq. 3 gives A_FS = 2πR² at 90°. Fig. 5.9 seems to plot one meniscus of the plug model, which has a z = 0 symmetry plane (section 4.4.2). | The product reports full-plug energies. T-4 compares E*/2 with Fig. 5.9 and E* with Fig. 5.10, and records which convention fits. |
+| D-09 | Thesis Eq. 4.18 is garbled: "E_plug = A_FS − (P_TUBE z_add) + (A1s + A1c + A2s + A2c) cos θ". | Read it as E = E_min − cos θ · P · z_add with z_add = (V − V_min)/A_xsec: the menisci stay the same and the wetted band grows. Task 12 implements this as the prism plug law; T-5 tests it against Fig. 5.10. |
+| D-10 | The published energies include a gap-energy term with a per-case factor `ec` (thesis section 4.2.2): raised until the surface converges, then lowered. The plug datafile uses ec = 10 for θ < 15° and ec = 4 for θ > 154°; the side-drop datafile uses 100 and 10. The paper does not mention the term, and its size is not reported. | The product has no such term (CC-4 fields). T-9 and T-11 compare energies at fixed points. Offsets at extreme angles are recorded, not tuned away. |
+| D-11 | The thesis solved the plug and annulus with symmetry planes (section 4.3). A half or quarter model cannot show an antisymmetric unstable mode, so the published annulus limits (GHI) can be wider than full-model limits. | The product solves full models (CC-9). In J-04 and J-05, a sleeve boundary that differs from the trace is rerun with a symmetric model before it is called a mismatch. |
+
+### 2.4 What the thesis adds
+
+Figure and equation map (paper → thesis): Fig. 4 → 2.3, Fig. 6 → 2.5,
+Fig. 8 → 3.1, Fig. 10 → 5.3, Fig. 11 → 5.4, Fig. 12 → 5.5, Fig. 13 → 5.6,
+Fig. 14 → 5.7, Fig. 15 → 5.12, Fig. 16 → 5.13, Fig. 17 → 5.14;
+Eqs. 1-4 → 2.1-2.4, Eqs. 5-8 → 3.1-3.4, Eqs. 9-13 → 3.5-3.9,
+Eqs. 14-16 → 3.10-3.12.
+
+Content only in the thesis:
+
+| Thesis item | Content | Used by |
+| --- | --- | --- |
+| Figs. 5.18, 5.19 | Minimum-energy maps at AR 2.0 and 5.0 | T-1, T-2, P5-4 |
+| Figs. 5.8, 5.9, 5.10 | Plug minimum volume and minimum energy against θ (AR 1.0, 1.1, 1.5, 3.0, 5.0); plug E-V lines (AR 1.1, 1.5, 3.0, 5.0) | T-3, T-4, T-5 |
+| Fig. 5.2, section 5.1.2 | Bridge E-V at AR 3.0 and 5.0; no bridge at AR 1.1 or 1.5; the first bridge near AR 1.7 | T-6, T-8 |
+| Fig. 5.1, Eqs. 4.19-4.23 | Minimum stable bridge between plates against Langbein (1992): volume limit below about 31°, bifurcation limit above; Evolver within 4 % (mostly below 1 %) | T-7 |
+| Figs. 4.16, 4.17, Table 4.1 | Raw energy and free-surface area against average facet area at four points: annulus (AR 1.5, V 2.25, θ 15°), plug (AR 2.0, V 0, θ 45°), bridge (AR 5.0, V 1.5, θ 50°), side drop (AR 5.0, V 0.5, θ 45°) | T-9 |
+| Figs. 5.15-5.17 | The AR 1.1, 1.5 and 3.0 maps in dimensional volume (V = V*·L_ref³) | T-10 |
+| Appendix A | Jaron's four Evolver datafiles: annulus, liquid bridge, plug and side droplet | T-11 |
+
+Method details that confirm or inform this plan:
+
+- **Rigid-mode pins.** The bridge datafile holds the z centroid fixed
+  (`quantity zcm fixed = 0`). The side-drop datafile holds the z and y
+  centroids. This is the CC-9 pin approach.
+- **Stability.** `hessian_seek`, `ritz(0,1)` and `eigenneg`. A state counts
+  as stable when `eigenneg = 0` and `last_hessian_scale` is near 1. There is
+  no neutral-mode handling apart from the pins.
+- **Starting shapes.** The side drop starts as one face that wets both flats
+  and one cap (section 4.4.3). Starts that wet two caps and one flat, one
+  cap and part of one flat, or both flats and both caps migrate to one side
+  or split (Fig. 4.12). A Drop that large is refused (its radius exceeds
+  the inradius, section 4.5), so the side-drop seed is a Blob centred on
+  the cap's centre point with a radius a little above R_E (Task 15 test,
+  template 16).
+- **Angle ramp.** In the plug and side-drop datafiles, an extreme θ (below
+  15°, or above about 155°) is first converged 5° closer to 90° and then
+  stepped to θ in 1° steps.
+- **Mesh.** The target average facet area is about 2e-4 (model units),
+  ±10 %. Table 4.1 gives errors of at most 0.11 % in energy.
+- **Published grid.** The runs used steps of 0.1 in V and 1° in θ on the
+  µFluids volunteer grid. Lost cases were filled by interpolation
+  (section 4.1). See A-09.
+- **Plug post-processing.** The thesis solved one plug interface per θ and
+  added volume analytically (Eqs. 4.16-4.18; D-09). The product solves each
+  plug volume directly; the prism plug law is the check.
+- **Datafile edits needed.** The Appendix A files are µFluids templates.
+  `%var1%`-`%var4%` stand for θ, AR, the goal facet area and the volume.
+  `BOINCsave` and `boinc_percent` are not plain Evolver. T-11 records every
+  edit.
 
 ## 3. Decisions
 
@@ -183,9 +267,9 @@ settles each one with evidence.
 | CC-12 | **Regime map.** Settings: families (FluidShape feature ids), contact angles (list or `from:step:to`), V* range and step, an optional geometry parameter with values (each value regenerates the design), event switches, a tie tolerance. Jobs run per (geometry value, family, θ) in parallel `-p1` worker engines inside the MR-7 budget. Outputs: `points.csv`, `boundaries.csv`, `winners.csv`, each with a JSON sidecar and provenance. The winner at a grid point is the existing class with the least energy, by linear interpolation along each branch; energies within the tie tolerance (1e-6 relative + 1e-9 absolute) are a tie. |
 | CC-13 | **Report scales.** Optional design block `report_scales` with `length` (expression) and `label`. The advisory evaluator gains `ellipticE(m)` and `ellipticK(m)` with the engine's names and parameter convention (m = k², `src/userfunc.c`). A report-scale expression may also use the measure names `area_<sketch>` and `perimeter_<sketch>` (the sketch name made an identifier) of every closed sketch profile; they exist only there, so sketch dimensions cannot depend on them. Results and studies show V*, E*, A* beside physical values, and volume inputs accept V*. |
 | CC-14 | **Runtime contact angle.** When a contact-angle expression is exactly the name of a runtime design parameter, the generated wetting integrand uses that parameter directly, so sweeps and regime runs set θ with `name := value`. Otherwise the generated bytes are unchanged. |
-| CC-15 | **Oracles.** `plugMinimum(θ, R)` (Eqs. 1-4), `plugEnergy(V, θ, R)` (E = E_min − 2 cos θ (V − V_min)/R in a circular tube), and an axisymmetric meniscus integrator for a bridge between parallel plates and a sleeve in a circular tube (Collicott guide App. E form). The existing `sphericalCap` covers a drop on a flat. |
+| CC-15 | **Oracles.** `plugMinimum(θ, R)` (Eqs. 1-4), `plugEnergy(V, θ, R)` (E = E_min − 2 cos θ (V − V_min)/R in a circular tube), the prism plug law `plugEnergyPrism(V, θ, P, A, V_min, E_min)` (E = E_min − cos θ · P (V − V_min)/A in any prism tube; thesis Eqs. 4.17-4.18 as read in D-09), and an axisymmetric meniscus integrator for a bridge between parallel plates and a sleeve in a circular tube (Collicott guide App. E form). The existing `sphericalCap` covers a drop on a flat. |
 | CC-16 | **MCP.** New curated tools `checks_get`, `stability_check`, `existence_find` (job) and `regime_map_run` (job). `design_edit` gains operations `tube_wall`, `place_fluid`, `report_scales` and `regime_settings`; `topology_get` gains `mode: "interface"`. Catalog minor version bump (AG-15). Upkeep follows `gui/mcp/AGENTS.md`. |
-| CC-17 | **Research project.** `research/jaron-2008` holds paper targets J-01 to J-16, Problem 5 targets P5-1 to P5-4 and thesis slots T-1 to T-3 (status `blocked_source` until the PDF exists). PDFs and published crops are never committed (MR-17). |
+| CC-17 | **Research project.** `research/jaron-2008` holds paper targets J-01 to J-16, Problem 5 targets P5-1 to P5-4 and thesis targets T-1 to T-11. `research.json` keeps the paper as `source` and lists both PDFs with their hashes in an added `sources` array (section 0.1). PDFs, published crops and datafiles extracted from the thesis stay in the ignored `source/` folder and are never committed (MR-17); the committed record is the extraction recipe and the hashes. |
 | CC-18 | **Order and checkpoints (U-4).** Physics and MCP first (CC1-CC6), then checkpoint A: an agent reproduces Eq. 1, the plug energy law and one Fig. 12 point over MCP. Checkpoint B after the authoring UI (screenshots), C after the study UI (screenshots), D after the campaign report. Approval is never inferred. |
 | CC-19 | **Ellipse entity.** `EntityKind::Ellipse` (JSON `"ellipse"`): `centre` (point id), `a` (point id at the end of the major semi-axis; it sets the major radius and the rotation), `radius` (the minor semi-axis b). A Radius dimension on an ellipse sets b; a Distance from the centre to the axis point sets a. Elliptical arcs are deferred. |
 | CC-20 | **One active starting shape.** Several FluidShapes may share a host. Ordinary Generate uses the unsuppressed ones; Place fluid suppresses other shapes on the same host and says so. The regime map uses every listed family regardless of suppression. Overlapping unsuppressed shapes are a Checks error. |
@@ -269,7 +353,7 @@ f < 0.25 h).
 | Plug | `anchor_w`, `volume` | Two planar cross-section disks at w = anchor_w ± ℓ/2 with ℓ = V/A_xsec; contact face is the wall band between them (one `Prism` face with two loops). Exact. |
 | Sleeve | `anchor_w`, `volume`, `thickness` (0.15 × inradius) | Inner surface is the profile offset inward by the thickness, between two annular end rings; contact face is the band. ℓ = V/(A_xsec − A_inner). Exact. |
 | Bridge | `anchor_s`, `anchor_w`, `volume` | Cylinder along −n̂(P) from P to the opposite wall point P′ (ray against the profile), radius from V, clipped at both walls. Refused if the ray leaves the profile or |PP′| < 4h. |
-| Blob | `centre` (Vec3 expression), `radius` | Sphere clipped by f ≥ 0; contact loops wherever it leaves the domain (zero or more). The general case. |
+| Blob | `centre` (Vec3 expression), `radius` | Sphere clipped by f ≥ 0; contact loops wherever it leaves the domain (zero or more). The general case, and the side-drop seed (section 2.4). |
 
 Drop and Blob use the clip mesher (Task 13); Plug, Sleeve and Bridge build
 `Solid` faces and use `meshFaces`. All return a `ShapeMesh`: the free-surface
@@ -438,7 +522,7 @@ UI never blocks.
 | Gate | Case | Reference | Initial tolerance proposal |
 | --- | --- | --- | --- |
 | G-CC1 | Plug seed in circular and AR 1.5 tubes, energy at load, no iteration | 2·A_disk − cos θ·P·ℓ | 1e-3 relative at refine 0, falling as h² |
-| G-CC2 | Circular tube plug, θ = 30°, 60°, 120°, 150°, V = V_min + 1 and + 2 | `plugEnergy` | 1e-3 relative at refine 3 |
+| G-CC2 | Circular tube plug, θ = 30°, 60°, 120°, 150°, V = V_min + 1 and + 2; AR 1.5 slot plug, θ = 60° and 120°, V = 4 and 5 | `plugEnergy`; for the slot, E(5) − E(4) against the prism plug law slope −cos θ · P/A | 1e-3 relative at refine 3 |
 | G-CC3 | Drop on the flat of an AR 5 tube, small V | `sphericalCap` energy and contact radius | 1e-3 and 1e-2 relative |
 | G-CC4 | Plug minimum volume by `existence_find`, circular tube, same angles | `plugMinimum` (Eq. 1) | 0.05 absolute in V* |
 | G-CC5 | Sleeve in a circular tube, θ = 10°, V* = 3 | meniscus oracle | 2e-3 relative energy |
@@ -469,14 +553,27 @@ UI never blocks.
 | P5-1 | Ellipse geometry table: a, b, A_xsec, L_ref at AR 1.01, 1.1, 1.5, 2.0, 3.0, 5.0 | computed | evaluator |
 | P5-2 | Existence ranges per shape per θ per AR (ellipse) | none (original) | regime map |
 | P5-3 | Minimum-energy maps per AR (ellipse) | none (original) | regime map |
-| P5-4 | Ellipse vs stadium boundary shifts | J-09 to J-11 and own stadium runs | report |
-| T-1 to T-3 | Thesis figures: AR 2.0 and 5.0 maps, plug and bridge detail | thesis (blocked until the PDF is placed) | regime map |
+| P5-4 | Ellipse vs stadium boundary shifts | J-09 to J-11, T-1, T-2 and own stadium runs | report |
+| T-1 | AR 2.0 map | thesis Fig. 5.18 (trace) | regime map |
+| T-2 | AR 5.0 map | thesis Fig. 5.19 (trace) | regime map |
+| T-3 | Plug minimum volume vs θ at AR 1.0, 1.1, 1.5, 3.0, 5.0 | thesis Fig. 5.8 (trace); section 5.4: at AR 5 and high θ, "almost 300% larger" than at AR 1 | existence finder |
+| T-4 | Minimum plug energy vs θ, same aspect ratios | thesis Fig. 5.9 (trace); E* equal for every AR at 90° (D-08) | existence finder |
+| T-5 | Plug E-V lines at AR 1.1, 1.5, 3.0, 5.0 | thesis Fig. 5.10 (trace); slope −2 cos θ / L_ref (section 2.1) | regime map, prism plug law |
+| T-6 | Bridge E-V at AR 3.0 and 5.0 | thesis Fig. 5.2 (trace) | regime map |
+| T-7 | Minimum stable bridge between the flats of an AR 5 tube against Langbein | thesis Fig. 5.1, Eqs. 4.19-4.23; limits cross near 31°; Evolver within 4 % | existence finder, MATLAB (`matlab/T-7.m`) |
+| T-8 | No bridge at AR 1.1 or 1.5; the first bridge near AR 1.7 | thesis section 5.1.2 (claim) | existence finder over AR |
+| T-9 | Mesh-convergence points (four shapes, section 2.4) | thesis Figs. 4.16, 4.17 (trace), Table 4.1 | evolver |
+| T-10 | Dimensional maps at AR 1.1, 1.5, 3.0 | thesis Figs. 5.15-5.17 (trace) | report from J-09 to J-11 results |
+| T-11 | Jaron's own datafiles against the product at the T-9 points | thesis Appendix A | plain CLI and evolver |
 
 Assumptions: A-01 zero gravity, σ = 1, perimeter 2π; A-02 θ grid 10°-170°
 step 10°; A-03 V* step 0.1, boundaries bisected to 0.01; A-04 infinite tube;
-A-05 pressure scale L_ref; A-06 mesh refined until boundary V* moves less than
-0.02; A-07 "sleeve" = annulus, "droplet" = any wall-bound drop; A-08 ellipse
-compared at equal AR and perimeter.
+A-05 pressure scale L_ref (sourced by D-05); A-06 mesh refined until boundary
+V* moves less than 0.02; A-07 "sleeve" = annulus, "droplet" = any wall-bound
+drop; A-08 ellipse compared at equal AR and perimeter; A-09 the published
+maps come from a 0.1 × 1° (V, θ) grid with lost cases interpolated (thesis
+section 4.1), so a trace gate on a published boundary is never tighter than
+0.1 in V* or 1° in θ.
 
 ## 8. Phases
 
@@ -492,7 +589,7 @@ compared at equal AR and perimeter.
 | CC7 | 35-40 | Ellipse tool, Extrude as Tube wall, Place fluid, Checks, Browser/Properties/Results, authoring route | **checkpoint B** (screenshots) |
 | CC8 | 41-44 | Regime setup, map plot, map results view, map route | **checkpoint C** (screenshots) |
 | CC9 | 45-46 | Templates 16 and 17, docs, coverage, status | Template route |
-| CC10 | 47-51 | Campaign (agents with tools; no product code); Task 51 waits for the thesis | **checkpoint D** (report) |
+| CC10 | 47-51 | Campaign (agents with tools; no product code); Task 50 runs the thesis targets, Task 51 writes the report | **checkpoint D** (report) |
 | CC11 | 52 | Full regression batch, numerics, package hashes | All pass |
 
 Branching: CC1-CC5 touch `gui/fluid/`, `gui/tests/` and new files only, so
@@ -511,3 +608,4 @@ user's uncommitted Task 43 work is committed. CC6 and later wait for
 | States lost by restarting cold (HW3 lesson) | Warm continuation with dump/restore (CC-11). |
 | Long regime runs | Parallel workers, run cache (MR-4h), budget prompts (MR-7), per-job resume from the last dump. |
 | Event thresholds misplace boundaries | Thresholds are settings; G-CC4 fixes them against Eq. 1 at the first run. |
+| Slow or failed convergence at extreme angles on curved walls. The thesis needed a scaled gap-energy term there (D-10), and some low-angle, high-AR runs took about a day (thesis section 6.2). | Seed extreme angles as the thesis did: converge 5° closer to 90°, then continue in θ (N7). G-CC5 (θ = 10°) shows the problem early. If it fails, a gap-area correction for prism contact edges becomes a separate card, recorded as a ruling. |

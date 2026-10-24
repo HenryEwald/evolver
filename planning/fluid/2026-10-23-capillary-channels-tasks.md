@@ -134,7 +134,7 @@ reference datafile.
 all suites and the builds. Per phase: only the new or changed routes, plus
 for UI phases a visual route with full-window captures, then stop for the
 user's screenshot approval. The full regression batch, numerics and the
-package run once, in Task 50.
+package run once, in Task 52.
 
 ## Phase CC0: scaffold
 
@@ -142,38 +142,53 @@ package run once, in Task 50.
 
 Tier B. Size: about 6 files, no code.
 
-Read: plan sections 0, 2.3, 3 and 7; `research/README.md`;
+Read: plan sections 0 (with 0.1), 2.3, 2.4, 3 and 7; `research/README.md`;
 `research/veal-2026/research.json` lines 1-160 (format only);
 `planning/gui/DECISIONS.md` (the last 40 lines);
 `planning/gui/STATUS.md` (the first 20 lines).
 
+The two source PDFs are already in `research/jaron-2008/source/` (ignored by
+`research/.gitignore`). Check their SHA-256 against plan section 0.1 with
+`Get-FileHash`. Never stage them.
+
 Create:
 
-- `research/jaron-2008/README.md`: citation (J. M. Jaron and S. H.
-  Collicott, "Two-phase Static Capillary Phenomena in Flattened Tubes", 46th
-  AIAA Aerospace Sciences Meeting, AIAA 2008-826, DOI 10.2514/6.2008-826);
-  the course problem text (Problem 5 verbatim from plan section 0); where to
-  place the paper PDF and, when obtained, the thesis PDF (`source/`, never
-  committed); thesis status (U-2); the run order (Tasks 47-51).
+- `research/jaron-2008/README.md`: both citations (the paper: J. M. Jaron
+  and S. H. Collicott, "Two-phase Static Capillary Phenomena in Flattened
+  Tubes", 46th AIAA Aerospace Sciences Meeting, AIAA 2008-826, DOI
+  10.2514/6.2008-826; the thesis: J. M. Jaron, "Static Two-Phase Solutions
+  in a Laterally-Compressed Circular Cylinder in Zero Gravity", M.S. thesis,
+  Purdue University, August 2007); the course problem text (Problem 5
+  verbatim from plan section 0); the local file names and hashes from plan
+  section 0.1, with the note that `source/` is never committed; the thesis
+  page offsets (PDF page = thesis page + 12 for pages 1-70, + 13 for 71-72,
+  + 14 for Appendix A, 73-121); the paper-to-thesis figure map
+  (plan 2.4); the run order (Tasks 47-51).
 - `research/jaron-2008/research.json`: `kind` `evolver-research-project`,
   `format_version` 1, `id` `jaron-2008`, `title`, `source`
-  (`{"file": "source/jaron-collicott-2008.pdf", "sha256": null}`), `budget`
+  (`{"file": "source/jaron-collicott-2008.pdf", "sha256": "<paper hash>"}`),
+  an added `sources` array with one object per PDF (`role` `paper` or
+  `thesis`, `file`, `sha256`, `citation`; the thesis also has
+  `page_offsets` `[[1, 70, 12], [71, 72, 13], [73, 121, 14]]`), `budget`
   (engines 6, job_hours 24, disk_gb 8, sweep_points 20000; a full stadium
   map is about 300 jobs of 40-60 points), assumptions A-01
-  to A-08 (plan section 7, with `affects` lists), discrepancies D-01 to D-07
-  (plan 2.3, `status` `open`), and one target per row of plan section 7
-  (J-01 to J-16, P5-1 to P5-4, T-1, T-2, T-3) with `id`, `section`,
-  `figures`, `tool` (`evolver`), `what`, `published`
+  to A-09 (plan section 7, with `affects` lists), discrepancies D-01 to D-11
+  (plan 2.3; `status` `resolved` for D-04 and D-05 with the thesis evidence
+  as text, `open` for the rest), and one target per row of plan section 7
+  (J-01 to J-16, P5-1 to P5-4, T-1 to T-11) with `id`, `section`,
+  `figures` (thesis figures written "thesis Fig. 5.18"), `tool`
+  (`evolver`), `what`, `published`
   (`{"kind": "text", "text": "..."}`; for J-01 and J-02 the formulas as
   text: "V_min = 2πR³(1−sinθ)/cosθ − (2π/3)R³(2−3sinθ+sin³θ)/cos³θ for
   θ ≤ 90°; V_min = −(2π/3)R³(2−3sinθ+sin³θ)/cos³θ for θ ≥ 90°" and
   "E = A_FS − A_WS cosθ, A_FS = 4πR²/(1+sinθ), A_WS = 4πR²(1−sinθ)/cosθ for
-  θ ≤ 90°, else 0"),
-  `gate` (`kind` `trace` for figure targets, `numeric` for J-01, J-02,
-  `claim` for J-12 to J-16, `review` for P5 targets; `tolerance` null;
+  θ ≤ 90°, else 0"; for T-targets the plan section 7 reference text),
+  `gate` (`kind` `trace` for figure targets including T-1 to T-6, T-9 and
+  T-10, `numeric` for J-01, J-02, T-7 and T-11, `claim` for J-12 to J-16
+  and T-8, `review` for P5 targets; `tolerance` null;
   `fixed_at` null), `variants` `[]`, `result`
-  `data/results/<id>.result.json`, `status` `not_started` (`blocked_source`
-  for T-1 to T-3), `review` null, `trace` null.
+  `data/results/<id>.result.json`, `status` `not_started`, `review` null,
+  `trace` null.
 - Empty folders with `.gitkeep`: `designs/`, `data/inputs/`,
   `data/results/`, `data/tables/`, `figures/`, `reports/`; and
   `runs/ledger.csv` with the header line of `research/veal-2026/runs/ledger.csv`.
@@ -181,12 +196,15 @@ Create:
 Modify:
 
 - `planning/gui/DECISIONS.md`: append D-223 "Capillary channels" adopting
-  CC-1 to CC-20 by reference to the plan, with the user's choices U-1 to U-6.
+  CC-1 to CC-20 by reference to the plan, with the user's choices U-1 to U-6
+  (U-2 with its 2026-10-24 update).
 - `planning/gui/STATUS.md`: one short paragraph at the top: plan approved,
   Task 1 done, Task 2 next.
 
-Check: `py -3 -I -c "import json;d=json.load(open('research/jaron-2008/research.json',encoding='utf-8'));print(len(d['targets']),len(d['assumptions']),len(d['discrepancies']))"`
-prints `23 8 7`. `git diff --check`. `git status` shows no ignored file staged.
+Check: `py -3 -I -c "import json;d=json.load(open('research/jaron-2008/research.json',encoding='utf-8'));print(len(d['targets']),len(d['assumptions']),len(d['discrepancies']),len(d['sources']))"`
+prints `31 9 11 2`. Open the project once with the MCP `project_open` tool
+(or the RESEARCH tab) to show that format 1 loads with the added `sources`
+key. `git diff --check`. `git status` shows no ignored file staged.
 
 Commit: `docs(research): scaffold the Jaron 2008 replication and adopt D-223`
 
@@ -820,10 +838,10 @@ Commit: `feat(fluid): bind contact angles to runtime parameters`
 
 ### Task 12: Plug oracles
 
-Tier A. Size: 3 files, about 90 lines.
+Tier A. Size: 3 files, about 110 lines.
 
-Read: plan CC-15; `gui/fluid/oracles.h` (whole) and the `sphericalCap`
-definition in `oracles.cpp`.
+Read: plan CC-15 and D-09; `gui/fluid/oracles.h` (whole) and the
+`sphericalCap` definition in `oracles.cpp`.
 
 Implement in `oracles.h/.cpp`:
 
@@ -835,6 +853,11 @@ PlugSolution plugMinimum(double thetaDegrees, double R);
 // A plug of volume V >= Vmin in a circular tube: the caps are unchanged and the
 // wetted band grows, so E = Emin - 2 cos(theta) (V - Vmin) / R. NaN below Vmin.
 double plugEnergy(double volume, double thetaDegrees, double R);
+// The prism plug law (Jaron 2007 thesis Eqs. 4.17-4.18, read as in D-09): in
+// any prism tube with cross-section area A and perimeter P, a plug above its
+// minimum keeps its menisci and the wetted band grows, so
+// E = Emin - cos(theta) P (V - Vmin) / A. NaN below Vmin or for A <= 0.
+double plugEnergyPrism(double volume, double thetaDegrees, double perimeter, double area, double vMin, double eMin);
 ```
 
   With s = sin θ, c = cos θ: for θ < 90°, V_min = 2πR³(1 − s)/c −
@@ -847,7 +870,10 @@ A_FS = 4πR²; θ = 90° gives V = 0, E = 2πR²; θ = 60°, R = 1 against value
 computed independently from caps: h = (1 − s)/c, Rc = 1/c, V = π·2h −
 2·πh²(3Rc − h)/3, to 1e-12; `plugEnergy` at V_min equals E_min and is linear
 in V with slope −2c/R; continuity of V_min across 90° (89.999° vs 90.001°
-within 1e-6).
+within 1e-6); `plugEnergyPrism` with P = 2πR, A = πR² and `plugMinimum`'s
+V_min and E_min equals `plugEnergy` to 1e-12 (θ = 30°, 120°); its slope is
+−c·P/A for a slot (P = 2π, A = 4L_F R_E + πR_E² at AR 1.5); it is flat at
+θ = 90°.
 
 Check: the suite; all suites.
 
@@ -875,7 +901,9 @@ Cases:
   2·A_disk − cos θ·P·ℓ computed from the generated loop polygons. Record the
   relative error at mesh length 0.1 and 0.05 (h² falloff).
 - G-CC2: circular tube, θ = 30°, 60°, 120°, 150°, V = V_min + 1 and + 2
-  (`plugMinimum`); run `fluid_solve`; energy against `plugEnergy`.
+  (`plugMinimum`); run `fluid_solve`; energy against `plugEnergy`. AR 1.5
+  slot (perimeter 2π), θ = 60° and 120°, V = 4 and 5: E(5) − E(4) against
+  `plugEnergyPrism`'s slope −cos θ · P/A, with P and A from the profile.
 - G-CC7: each case's applied datafile replays in a fresh CLI to 1e-12
   relative total energy (copy the replay helper pattern from
   `verify_fluidwalls.cpp`).
@@ -976,7 +1004,10 @@ slot (perimeter 2π) has one loop on the flat (all loop vertices in patch
 `flat -v`), `seedVolume` within 2% of V; a drop of V = 0.5 on a cap has loop
 patches within the caps or reaching the flats; a drop bigger than the
 inradius fails with the message; a blob centred at the axis with radius
-smaller than the inradius has no loops; a blob outside fails.
+smaller than the inradius has no loops; a blob outside fails; a blob
+centred on the cap centre (L_F, 0) of an AR 3 slot with radius 1.2·R_E has
+one loop whose patches include `flat +v`, `flat -v` and `cap +u` (the
+thesis side-drop seed, plan 2.4).
 
 Check: `fluidshape`, `clipmesh` suites; all suites.
 
@@ -2159,11 +2190,13 @@ Author through `--author-fluid-templates`:
   profile" with centres (±LF, 0) and radius RE, an infinite Tube wall, a
   runtime parameter `th = 30` as the contact angle, report scale
   `sqrt(area_tube_profile/pi)` labelled "√(A/π)", FluidShapes End-cap drop
-  (drop on `cap +u`), Side drop (drop on the cap with V* = 2), Flat drop
+  (drop on `cap +u`), Side drop (blob centred at `(LF, 0, 0)` with radius
+  `1.2*RE`, plan 2.4; a drop this large is refused), Flat drop
   (drop on `flat -v`), Plug, Sleeve, Bridge (the last four suppressed), and a
   regime block for Fig. 16 (angles 10:10:170, V* 0.2:0.1:7).
 - `17-elliptic-tube.fe`: the same with an Ellipse sketch, `a =
-  pi/(2*ellipticE(1-1/AR^2))`, `b = a/AR`.
+  pi/(2*ellipticE(1-1/AR^2))`, `b = a/AR`; its side-drop blob is centred at
+  `(a - b, 0, 0)` with radius `1.2*b`.
 
 Update the template list, the template route's expected count and the
 user-guide template table.
@@ -2194,16 +2227,21 @@ Commit: `docs(fluid): document capillary channels`
 Every number comes from an Evolver run with a passing `replay_cli`, or from
 the oracles. Fix each target's tolerance at its first evaluation and write
 why. Traces of published figures need the user's approval in RESEARCH ›
-Figures before a `trace` gate can pass.
+Figures before a `trace` gate can pass. Crop a figure that is in both
+sources from the paper (`source/jaron-collicott-2008.pdf`); crop thesis-only
+figures from `source/jaron-2007-ms-thesis.pdf` (PDF page = thesis page + 12 in the main text;
+see plan 0.1).
+Trace tolerances follow A-09.
 
 ### Task 47: Figures and the circular baseline
 
-Register and trace Figs. 4, 6, 10, 11, 12, 13, 15, 16, 17 (`figure_register`,
-`research/tools/pdf_figure.py`, `digitize_curve.m`; one trace per boundary
-line or curve, named after the paper's letters where given, for example
-`fig16-DEF`). Ask the user to approve the overlays. Then J-01, J-02 (plug
-limits and energies, θ = 10°-170°) and J-03 (AR 1.0 regime map with drop,
-plug and sleeve families). Mesh check (A-06) at two mesh lengths for J-03.
+Register and trace paper Figs. 4, 6, 10, 11, 12, 13, 15, 16, 17
+(`figure_register`, `research/tools/pdf_figure.py`, `digitize_curve.m`; one
+trace per boundary line or curve, named after the paper's letters where
+given, for example `fig16-DEF`). Ask the user to approve the overlays. Then
+J-01, J-02 (plug limits and energies, θ = 10°-170°) and J-03 (AR 1.0 regime
+map with drop, plug and sleeve families). Mesh check (A-06) at two mesh
+lengths for J-03.
 
 Commit: `docs(research): circular baseline and figure traces`
 
@@ -2212,39 +2250,67 @@ Commit: `docs(research): circular baseline and figure traces`
 J-04 (AR 1.01 sleeve region vs Fig. 12 and Fig. 4), J-05 (sleeve E-V at AR
 1.01, 1.1, 1.5 vs Fig. 13), J-06 (`existence_find` for the sleeve over AR
 1.5, 1.6, 1.7, 1.8, 2.0, 3.0 at θ = 10°, 20°: largest AR with a stable
-sleeve). Settle D-07.
+sleeve). Settle D-07. Apply D-11 before calling a sleeve boundary a
+mismatch.
 
 Commit: `docs(research): sleeve existence across aspect ratios`
 
 ### Task 49: Stadium maps
 
-Regime maps at AR 1.1, 1.5, 3.0 (and AR 2.0, 5.0 as original results) with
-all six families; targets J-07 to J-16; discrepancy entries for every
-boundary that misses its trace beyond tolerance, with the run evidence.
+Regime maps at AR 1.1, 1.5, 3.0, 2.0 and 5.0 with all six families (the
+AR 2.0 and 5.0 runs serve T-1 and T-2 in Task 50); targets J-07 to J-16;
+discrepancy entries for every boundary that misses its trace beyond
+tolerance, with the run evidence.
 
 Commit: `docs(research): stadium regime maps`
 
-### Task 50: Problem 5 and the report (checkpoint D)
+### Task 50: Thesis targets
+
+Targets T-1 to T-11 (plan section 7). Split at the numbered steps if the
+session grows too long; each step commits on its own.
+
+1. Register and trace thesis Figs. 5.18, 5.19, 5.8, 5.9, 5.10, 5.2, 5.1,
+   4.16, 4.17 and 5.15-5.17 (names like `thesis-fig5.18-DEF`). Ask the user
+   to approve the overlays.
+2. T-1, T-2: compare Task 49's AR 2.0 and 5.0 maps with the traces.
+3. T-3, T-4: plug `existence_find` downward at AR 1.0, 1.1, 1.5, 3.0, 5.0,
+   θ = 10°-170° step 10°; minimum volume and minimum energy. Settle D-08.
+4. T-5: plug energies at two volumes per θ and AR; slope against
+   −2 cos θ / L_ref and the traces. Settle D-09.
+5. T-6, T-8: bridge branches at AR 3.0 and 5.0; bridge `existence_find`
+   over AR 1.1, 1.5, 1.6, 1.7, 1.8, 2.0 at θ = 60° and 120°.
+6. T-7: write `matlab/T-7.m` for Langbein's Eqs. 4.19-4.23 (minimum stable
+   bridge volume and pressure against θ); compare the bridge lower limits
+   found at AR 5 in step 5.
+7. T-9: the four convergence points, each at three average facet areas
+   bracketing 2e-4; raw energy and free-surface area against the traces;
+   record whether the captions' V is V or V*.
+8. T-11: extract Appendix A (thesis pages 73-121, PDF pages 87-135) from the thesis text
+   layer with PyMuPDF into `source/appendix-a/{annulus,bridge,plug,sidedrop}.fe`
+   (ignored, never committed). Substitute `%var1%`-`%var4%` with the T-9
+   values, remove `BOINCsave` and `boinc_percent` lines, and fix only
+   extraction damage (broken lines, lost characters). Write every edit and
+   each file's SHA-256 to `data/inputs/T-11.json` (committed). Run each
+   file in the plain CLI with a timeout and compare the total energy with
+   the product's T-9 run. Settle D-10.
+9. T-10: dimensional maps from the J-09 to J-11 results (V = V*·L_ref³)
+   against the traces.
+
+Commit: `docs(research): thesis targets`
+
+### Task 51: Problem 5 and the report (checkpoint D)
 
 P5-1 (ellipse geometry table from the evaluator), P5-2 and P5-3 (ellipse
 regime maps at AR 1.01, 1.1, 1.5, 2.0, 3.0, 5.0), P5-4 (boundary shift table
-ellipse vs stadium). `report_build` writes `reports/replication.html` with:
-the paper replication by target; the Problem 5 answer: (a) a table of
+ellipse vs stadium, using J-09 to J-11, T-1 and T-2). `report_build` writes
+`reports/replication.html` with:
+the paper and thesis replication by target; the Problem 5 answer: (a) a table of
 existence ranges [V*_low, V*_high] per shape (drops grouped and by subtype)
 per θ per AR with the cause at each end, and (b) the minimum-energy maps with
 a short statement per AR of which shape wins where several exist; and the
-comparison with Jaron. Stop for the user (checkpoint D).
+comparison with Jaron's thesis. Stop for the user (checkpoint D).
 
 Commit: `docs(research): Problem 5 answer and replication report`
-
-### Task 51: Thesis targets (blocked until the PDF exists)
-
-When `research/jaron-2008/source/` holds the thesis, add its figure targets
-(T-1 to T-3: AR 2.0 and 5.0 maps, plug and bridge detail), trace them, run
-the matching maps (reuse Task 49's AR 2.0 and 5.0 runs) and extend the
-report. Otherwise leave the targets `blocked_source` and report NOT RUN.
-
-Commit: `docs(research): thesis targets`
 
 ## Phase CC11: release
 
