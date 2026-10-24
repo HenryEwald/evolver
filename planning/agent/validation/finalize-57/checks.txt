@@ -1,0 +1,66 @@
+Task 57: explicit interrupted-run recovery, 2026-10-24.
+Original BASE92364c603c709ea55109c574473b8520ad2688e5; mcp-research.
+User committed disclosed planning/fluid edits concurrently as963bcfb8;
+those three files are outside this card. Commit/completion recorded in progress.md.
+
+RunRecovery/recoverInterrupted, conservative processAlive, user command mode,
+research guide and D228 upkeep rule implemented. Required optional metadata
+bumps catalog1.21.0->1.22.0 (necessary extra version.cpp file).
+No default design JSON/generator/protocol/source/research.json changes.
+recordedSeconds unchanged. No actual campaign record recovered.
+
+Pinned Qt6.8.3/GCC13.1 configure PASSexit0; final all-target build PASSexit0.
+Global Constraints configure command; cmake --build build-mcp-gui --parallel4.
+Logs: build-mcp-gui/finalize-57-configure.log, finalize-57-build-final.log.
+Initial build log retained; final build exit0 is authoritative (initial exit
+value not retained). Final app-only order correction rebuilt evolver-mcp;
+unit sources/binary unchanged, final command/SDK gates rerun.
+Cache outputs task-32-runtime/gui/bin; all checks use the built binaries.
+
+Focused mcpRunStore PASS140/140, exit0. All units PASS202suites/7886checks/
+0failures, CTest1/1,81.50s,exit0. Commands:
+build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe mcpRunStore
+ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure
+Logs: finalize-57-runstore-final.log, finalize-57-units.log;
+full details build-mcp-gui/Testing/Temporary/LastTest.log.
+
+SDK PASS11/11 official1.27.1,exit0. Command:
+build-mcp-gui/mcp-sdk-venv/Scripts/python.exe gui/mcp/python/test_mcp.py
+  --server build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe
+Cube engine/freshCLI both4.9046537626620408, exact17digits;
+moment gate5.55364872814285e-17<fixed1e-10. Raw finalize-57-sdk.log.
+
+Pinned TDM-GCC10.3 native configure/build PASSexit0. CLI smoke PASSexit0,
+energy6->4.90465376266204, unchanged from Task56.
+cmake --build build-native --parallel2
+cmake -DEVOLVER_EXECUTABLE=C:/Users/Henry/Documents/evolver/build-native/bin/evolver.exe
+  -P scripts/smoke.cmake
+Raw build-native/finalize-57-{configure,build,smoke}.log.
+
+Command check PASS8/8 exit0 driver. Copied fixture project under TEMP only;
+valid recovery exit0; repeat/live-owner/no-legacy-attestation/missing-reason/
+future-time/non-UTC/outside-evidence refusals exit3. Explicit nonexistent engine
+proves engine resolution is skipped; default auto emits no attachment output.
+Valid fixture charge50s, exact original backup and protected artifacts unchanged.
+Raw build-mcp-gui/finalize-57-command/summary.json includes args, all stdout,
+stderr, exit values, project path and final server SHA256; raw command.log retained.
+Driver: .sdd/mcp-research/task57-command-check.py (local).
+
+Strict default-byte comparison PASS22/22,exit0,final executable.
+15templates+7research designs, no normalization, --engines1, fresh sequential
+hosts, no solves. SHAverified D227 baseline MCP:
+f638fde2336a7e41b3d0f4f2d603e2a99de149a4f1afea49447641b8104dceca.
+Driver .sdd/mcp-research/finalize-57-default-bytes-final.py (local).
+Raw build-mcp-gui/finalize-57-default-bytes-final/hashes.json SHA256:
+fd1dc0ca4c769bdb7e22274bcf02fa695f497e83ab0df9dfaec320ceacaa3535.
+Final evolver-mcp.exe SHA256:
+889233a8200ec9021a064e91707d12c9f2612412449c77f3d11e8193083931ec.
+Command summary.json SHA256:
+6e33395fb408b4cb411eb3b6df220fb51d53fd2c2894222d96a1f104d0873bfb.
+
+Four existing user hosts untouched: PIDs27912,22992,46212,4048; no engines
+observed after executable/SDK checks. No actual scientific campaign solve,
+real recovery, budget/tolerance/config edit, attach, install, push or merge.
+Full regressions/native GUI routes/numerics/package NOT RUN perTask83;
+POSIX processAlive NOT RUN on Windows. SELF-REVIEW specPASS/qualityAPPROVED;
+no open Critical/Important findings, fixrounds0, independentreviewpending.

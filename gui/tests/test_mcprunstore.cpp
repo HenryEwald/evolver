@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QFile>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QTemporaryDir>
 UNIT_SUITE(mcpRunStore)
 {
@@ -72,4 +73,78 @@ UNIT_SUITE(mcpRunStore)
     u.near(active.recordedSeconds(),pending.value("elapsed_s").toDouble()+stopped.value("elapsed_s").toDouble()+5.75,0,"shutdown time is charged without changing recordedSeconds");
     const auto once=statusBytes(running); RunStore::markLiveRunsInterrupted();
     u.check(statusBytes(running)==once,"shutdown marking clears registry and is idempotent");
+
+    QTemporaryDir recovery; RunStore repair(recovery.path());
+    const auto start=QDateTime::fromString("2030-01-01T00:00:00.000Z",Qt::ISODateWithMs);
+    RunRecovery request; request.reason="Observed host exit"; request.now=start.addSecs(60); request.endedBefore=start.addMSecs(30123);
+    bool alive=true; request.alive=[&](qint64 pid) { u.check(pid==123,"recovery checks recorded owner"); return alive; };
+    auto readBytes=[&](const QString &id,const QString &name) { QFile file(repair.artifactPath(id,name)); file.open(QIODevice::ReadOnly); return file.readAll(); };
+    auto prepare=[&](const QString &id,bool owner=true,const QString &state="running",const QString &replayState="not_run") {
+        QJsonObject meta{{"kind","evolver-mcp-run"},{"id",id},{"run_kind","solve"},{"time",start.toString(Qt::ISODateWithMs)},
+            {"status",state},{"replay",replayState},{"target","R-test"},{"design_sha256","sha"},{"engine_build","engine"},{"schedule","fluid_solve"}};
+        if(owner) meta["owner"]=QJsonObject{{"pid",123}};
+        if(state=="ok") meta["elapsed_s"]=2.5;
+        u.check(repair.writeArtifact(id,"status.json",QJsonDocument(meta).toJson()),"prepare recovery fixture");
+        for(const auto &name:{"status.json","model.fe","run.cmd","transcript.txt","results.json"}) {
+            if(QString(name)!="status.json") u.check(repair.writeArtifact(id,name,"untouched\n"),"prepare protected artifact");
+            QFile file(repair.artifactPath(id,name));
+            u.check(file.open(QIODevice::ReadWrite) && file.setFileTime(start.addSecs(5),QFileDevice::FileModificationTime),"fix fixture activity timestamp");
+        }
+        return readBytes(id,"status.json");
+    };
+    prepare("previous",true,"ok"); const double previous=repair.recordedSeconds();
+    const auto original=prepare("dead");
+    u.check(!repair.recoverInterrupted("dead",request,&error) && error=="Owning host 123 is still running","live owner refused");
+    u.check(!QFileInfo::exists(repair.artifactPath("dead","status.original.json")),"refusal does not create backup");
+    alive=false; request.evidence={"runs/dead/model.fe"};
+    const auto recovered=repair.recoverInterrupted("dead",request,&error);
+    u.check(recovered && error.isEmpty(),"dead owner recovers");
+    const auto audit=recovered?recovered->value("recovery").toObject():QJsonObject();
+    u.near(audit.value("charged_s").toDouble(-1),30.123,0,"dead owner charges millisecond upper bound");
+    u.near(repair.recordedSeconds(),previous+30.123,0,"durable time equals previous finite total plus charge");
+    u.check(audit.value("owner_check")=="recorded_owner_exited" && audit.value("end_basis")=="ended_before" && audit.value("activity").toArray().size()==5,"recovery provenance and complete run activity");
+    const auto originalSha=QString::fromLatin1(QCryptographicHash::hash(original,QCryptographicHash::Sha256).toHex());
+    u.check(readBytes("dead","status.original.json")==original && audit.value("original_status_sha256")==originalSha,"original status preserved byte for byte and hashed");
+    const auto evidence=audit.value("evidence").toArray();
+    const auto protectedSha=QString::fromLatin1(QCryptographicHash::hash("untouched\n",QCryptographicHash::Sha256).toHex());
+    u.check(evidence.size()==1 && evidence[0].toObject().value("path")=="runs/dead/model.fe" && evidence[0].toObject().value("sha256")==protectedSha,"project evidence has path and SHA256");
+    for(const auto &name:{"model.fe","run.cmd","transcript.txt","results.json"}) u.check(readBytes("dead",name)=="untouched\n","recovery preserves scientific artifacts");
+    const auto recoveryRows=repair.query({},{},10);
+    u.check(recoveryRows.size()==1 && recoveryRows[0].id=="dead" && recoveryRows[0].status=="interrupted" && recoveryRows[0].target=="R-test" && recoveryRows[0].kind=="solve" && recoveryRows[0].energy.isEmpty() && !recoveryRows[0].converged,"fallback ledger records interruption without result");
+    u.check(!repair.recoverInterrupted("dead",request,&error) && readBytes("dead","status.original.json")==original,"second recovery refused with original backup intact");
+    request.evidence.clear(); const auto legacy=prepare("legacy",false);
+    u.check(!repair.recoverInterrupted("legacy",request,&error) && error.contains("--legacy-owner-exited"),"legacy owner requires explicit attestation");
+    request.legacyOwnerExited=true; request.endedBefore={};
+    const auto legacyRecovered=repair.recoverInterrupted("legacy",request,&error);
+    u.check(legacyRecovered && legacyRecovered->value("elapsed_s")==60 && legacyRecovered->value("recovery").toObject().value("owner_check")=="legacy_owner_attested" && legacyRecovered->value("recovery").toObject().value("end_basis")=="recovery_time","attested legacy run charges through recovery time");
+    u.check(readBytes("legacy","status.original.json")==legacy,"legacy status bytes preserved");
+    prepare("bounds"); request.endedBefore=start.addSecs(4); request.activity={"runs/bounds/transcript.txt"};
+    u.check(!repair.recoverInterrupted("bounds",request,&error) && error.startsWith("ended-before precedes recorded activity"),"end before file modification refused");
+    request.endedBefore=start.addSecs(62);
+    u.check(!repair.recoverInterrupted("bounds",request,&error) && error=="Invalid recovery interval","future upper bound refused");
+    request.endedBefore=start.addSecs(-1);
+    u.check(!repair.recoverInterrupted("bounds",request,&error) && error=="Invalid recovery interval","end before start refused");
+    QFile extraActivity(QDir(recovery.path()).filePath("worker.txt"));
+    u.check(extraActivity.open(QIODevice::ReadWrite) && extraActivity.write("worker activity")==15 && extraActivity.flush() && extraActivity.setFileTime(start.addSecs(40),QFileDevice::FileModificationTime),"prepare additional project activity"); extraActivity.close();
+    request.endedBefore=start.addSecs(30); request.activity={"worker.txt"};
+    u.check(!repair.recoverInterrupted("bounds",request,&error) && error.contains("worker.txt"),"additional activity sets the end lower bound");
+    request.endedBefore=start.addSecs(30); request.activity={"../escape"};
+    u.check(!repair.recoverInterrupted("bounds",request,&error) && error.contains("inside the project"),"activity escape refused");
+    request.activity={"missing.txt"};
+    u.check(!repair.recoverInterrupted("bounds",request,&error),"missing activity refused");
+    request.activity.clear(); request.evidence={"../escape"};
+    u.check(!repair.recoverInterrupted("bounds",request,&error),"evidence escape refused");
+    request.evidence.clear(); request.reason=QString(1001,'x');
+    u.check(!repair.recoverInterrupted("bounds",request,&error),"oversized reason refused");
+    request.reason=" "; u.check(!repair.recoverInterrupted("bounds",request,&error),"blank reason refused"); request.reason="Observed exit";
+    u.check(repair.writeArtifact("bounds","status.original.json","existing"),"prepare prior recovery attempt");
+    u.check(!repair.recoverInterrupted("bounds",request,&error) && error=="Recovery already attempted for bounds" && readBytes("bounds","status.original.json")=="existing","existing backup is never replaced");
+    prepare("replay",true,"ok","running");
+    RunRecord oldRow; oldRow.id="replay"; oldRow.time="original ledger time"; oldRow.target="old target"; oldRow.kind="solve"; oldRow.paramsJson="{\"p\":1}"; oldRow.status="ok";
+    u.check(repair.append(oldRow,&error),"prepare existing ledger row");
+    const auto replayRecovered=repair.recoverInterrupted("replay",request,&error);
+    u.check(replayRecovered && replayRecovered->value("status")=="ok" && replayRecovered->value("replay")=="interrupted" && replayRecovered->value("elapsed_s")==2.5 && replayRecovered->value("recovery").toObject().value("charged_s")==0,"replay-only recovery keeps solve time and charges zero");
+    const auto latest=repair.query("old target",{},1);
+    u.check(latest.size()==1 && latest[0].time==oldRow.time && latest[0].paramsJson==oldRow.paramsJson && latest[0].status=="interrupted" && latest[0].replay=="interrupted","recovery uses latest ledger provenance");
+    u.check(processAlive(QCoreApplication::applicationPid()),"real process check recognizes current host");
 }

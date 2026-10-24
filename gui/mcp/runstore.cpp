@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QLockFile>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -15,6 +16,15 @@
 #include <QStringDecoder>
 #include <cmath>
 #include <limits>
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cerrno>
+#include <csignal>
+#endif
 namespace Mcp {
 namespace {
 // D-228: used only on the host event-loop thread, independently of store lifetimes.
@@ -66,6 +76,82 @@ RunStore::RunStore(QString directory):project(QFileInfo(directory).canonicalFile
 #endif
     if(QFileInfo(root).exists() && QFileInfo(root).canonicalFilePath().compare(root,sensitivity)!=0) { diagnostic="Runs directory must not redirect outside its project location"; return; }
     paths.addRoot(root,true);
+}
+bool processAlive(qint64 pid)
+{
+    if(pid<=0) return true;
+#ifdef Q_OS_WIN
+    if(pid>0xffffffffLL) return true;
+    HANDLE handle=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,DWORD(pid));
+    if(!handle) return GetLastError()!=ERROR_INVALID_PARAMETER;
+    DWORD code=0; const bool alive=!GetExitCodeProcess(handle,&code) || code==STILL_ACTIVE;
+    CloseHandle(handle); return alive;
+#else
+    return kill(pid,0)==0 || errno==EPERM;
+#endif
+}
+std::optional<QJsonObject> RunStore::recoverInterrupted(const QString &id,const RunRecovery &request,QString *error)
+{
+    auto refuse=[&](const QString &why)->std::optional<QJsonObject> { diagnostic=why; if(error) *error=why; return {}; };
+    const auto original=read(artifactPath(id,"status.json"));
+    const auto document=original?QJsonDocument::fromJson(*original):QJsonDocument(); auto status=document.object();
+    const bool unfinished=QStringList{"queued","running"}.contains(status.value("status").toString());
+    if(!original || !document.isObject() || status.value("kind")!="evolver-mcp-run" || status.value("id")!=id || (!unfinished && status.value("replay")!="running")) return refuse("Run is not interrupted");
+    const bool recordedOwner=status.contains("owner");
+    if(recordedOwner) {
+        const auto pid=status.value("owner").toObject().value("pid").toInteger(-1);
+        if(pid<=0 || !request.alive || request.alive(pid)) return refuse("Owning host "+QString::number(pid)+" is still running");
+    } else if(!request.legacyOwnerExited) return refuse("Run has no recorded owner; verify that no host owns it and pass --legacy-owner-exited");
+    const auto start=QDateTime::fromString(status.value("time").toString(),Qt::ISODateWithMs).toUTC();
+    const auto now=request.now.toUTC(),end=request.endedBefore.isValid()?request.endedBefore.toUTC():now;
+    if(!start.isValid() || !now.isValid() || end<start || end>now.addSecs(1)) return refuse("Invalid recovery interval");
+    if(request.reason.trimmed().isEmpty() || request.reason.size()>1000) return refuse("Recovery reason is required and must be at most 1000 characters");
+    Policy projectPaths; projectPaths.addRoot(project,false);
+    auto projectFile=[&](const QString &path)->QString {
+        const auto resolved=projectPaths.resolve(path,project);
+        if(!projectPaths.canRead(resolved,&diagnostic) || !QFileInfo(resolved).isFile()) { diagnostic="Recovery file must exist inside the project: "+path; return {}; }
+        return QFileInfo(resolved).canonicalFilePath();
+    };
+    QJsonArray activity,evidence; QSet<QString> seen;
+    auto addActivity=[&](const QString &path)->bool {
+        const auto resolved=projectFile(path); if(resolved.isEmpty()) return false;
+        if(seen.contains(resolved)) return true;
+        seen.insert(resolved); const auto modified=QFileInfo(resolved).lastModified().toUTC();
+        const auto relative=QDir(project).relativeFilePath(resolved);
+        if(!modified.isValid() || end<modified) { diagnostic="ended-before precedes recorded activity "+relative+" "+modified.toString(Qt::ISODateWithMs); return false; }
+        activity.append(QJsonObject{{"path",relative},{"modified_at",modified.toString(Qt::ISODateWithMs)}}); return true;
+    };
+    QDirIterator entries(QFileInfo(artifactPath(id,"status.json")).absolutePath(),QDir::Files|QDir::Hidden,QDirIterator::Subdirectories);
+    while(entries.hasNext()) if(!addActivity(entries.next())) return refuse(diagnostic);
+    for(const auto &path:request.activity) if(!addActivity(path)) return refuse(diagnostic);
+    for(const auto &path:request.evidence) {
+        const auto resolved=projectFile(path); if(resolved.isEmpty()) return refuse(diagnostic);
+        QFile file(resolved); QCryptographicHash hash(QCryptographicHash::Sha256);
+        if(!file.open(QIODevice::ReadOnly) || !hash.addData(&file)) return refuse("Cannot read recovery evidence: "+path);
+        evidence.append(QJsonObject{{"path",QDir(project).relativeFilePath(resolved)},{"sha256",QString::fromLatin1(hash.result().toHex())}});
+    }
+    const auto backup=artifactPath(id,"status.original.json");
+    if(backup.isEmpty()) return refuse(diagnostic);
+    if(QFileInfo::exists(backup)) return refuse("Recovery already attempted for "+id);
+    if(!write(backup,*original,false)) return refuse(diagnostic);
+    const double charged=unfinished?start.msecsTo(end)/1000.0:0;
+    if(unfinished) { status["status"]="interrupted"; status["elapsed_s"]=charged; }
+    if(status.value("replay")=="running") status["replay"]="interrupted";
+    status["recovery"]=QJsonObject{{"recovered_at",now.toString(Qt::ISODateWithMs)},{"reason",request.reason},
+        {"end_basis",request.endedBefore.isValid()?"ended_before":"recovery_time"},{"ended_before",end.toString(Qt::ISODateWithMs)},
+        {"charged_s",charged},{"owner_check",recordedOwner?"recorded_owner_exited":"legacy_owner_attested"},
+        {"activity",activity},{"evidence",evidence},{"original_status_sha256",digest(*original)}};
+    if(!writeArtifact(id,"status.json",QJsonDocument(status).toJson(),true)) return refuse(diagnostic);
+    RunRecord row; bool found=false;
+    const auto records=readLedger(); if(!diagnostic.isEmpty()) return refuse(diagnostic);
+    for(auto it=records.crbegin();it!=records.crend();++it) if(it->id==id) { row=*it; found=true; break; }
+    if(!found) {
+        row.id=id; row.time=status.value("time").toString(); row.target=status.value("target").toString(); row.kind=status.value("run_kind").toString();
+        row.designSha256=status.value("design_sha256").toString(); row.engineBuild=status.value("engine_build").toString(); row.schedule=status.value("schedule").toString();
+    }
+    row.energy.clear(); row.converged=false; row.status="interrupted"; row.replay=status.value("replay").toString();
+    QString why; if(!append(row,&why)) return refuse(why);
+    diagnostic.clear(); if(error) error->clear(); return status;
 }
 QString RunStore::artifactPath(const QString &id,const QString &name) const
 {

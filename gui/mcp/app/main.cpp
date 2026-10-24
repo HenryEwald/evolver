@@ -15,6 +15,7 @@
 #include "mcp/tools_criticalfill.h"
 #include "mcp/tools_research.h"
 #include "mcp/relay.h"
+#include "mcp/runstore.h"
 #include "install.h"
 #include <QCoreApplication>
 #include <QCommandLineParser>
@@ -36,9 +37,27 @@ int main(int argc,char **argv)
     option("cli","CLI executable for fresh replay","path");
     option("root","Additional read-only root (repeatable)","directory"); option("toolsets","Enabled comma-separated toolsets","sets");
     option("engines","Maximum engines","count"); option("allow-external","Allow external processes in owned engines"); option("log","Append server events to a project log","file");
+    option("recover-run","Recover an interrupted run without starting a server","id"); option("reason","Required recovery reason (at most 1000 characters)","text");
+    option("ended-before","User-attested upper bound on the end time (ISO UTC)","time");
+    option("activity","Additional project activity file (repeatable)","path"); option("evidence","Project evidence file (repeatable)","path");
+    option("legacy-owner-exited","Attest that no host owns a run with no recorded owner");
     parser.process(app);
     if(parser.isSet("version")) { QTextStream(stdout)<<"evolver-mcp "<<Mcp::serverVersion()<<" catalog "<<Mcp::catalogVersion()<<'\n'; return 0; }
     auto fail=[](const QString &why) { QTextStream(stderr)<<why<<'\n'; return 2; };
+    const QString project=QFileInfo(parser.value("project")).absoluteFilePath();
+    if(parser.isSet("recover-run")) {
+        auto refused=[](const QString &why) { QTextStream(stderr)<<why<<'\n'; return 3; };
+        if(!QFileInfo(project).isDir()) return refused("Project must be an existing directory");
+        Mcp::RunRecovery request; request.reason=parser.value("reason"); request.now=QDateTime::currentDateTimeUtc(); request.alive=Mcp::processAlive;
+        request.activity=parser.values("activity"); request.evidence=parser.values("evidence"); request.legacyOwnerExited=parser.isSet("legacy-owner-exited");
+        if(parser.isSet("ended-before")) {
+            const auto text=parser.value("ended-before"); request.endedBefore=QDateTime::fromString(text,Qt::ISODateWithMs);
+            if(!request.endedBefore.isValid() || !(text.endsWith('Z') || text.endsWith("+00:00"))) return refused("Invalid --ended-before; use ISO UTC");
+        }
+        Mcp::RunStore runs(project); QString why; const auto status=runs.recoverInterrupted(parser.value("recover-run"),request,&why);
+        if(!status) return refused(why);
+        QTextStream(stdout)<<QJsonDocument(*status).toJson(QJsonDocument::Compact)<<'\n'; return 0;
+    }
     if(!QStringList{"headless","auto","attach"}.contains(parser.value("mode"))) return fail("Invalid --mode");
     const auto mode=parser.isSet("attach")?QString("attach"):parser.value("mode");
     if(parser.isSet("attach") && parser.value("mode")=="headless") return fail("--attach conflicts with headless mode");
@@ -53,7 +72,6 @@ int main(int argc,char **argv)
     } else QTextStream(stderr)<<"MCP mode: headless\n";
     Mcp::Policy policy; policy.sandbox=!parser.isSet("allow-external");
     if(parser.isSet("engines")) { bool ok; const int n=parser.value("engines").toInt(&ok); if(!ok || n<1) return fail("Invalid --engines"); policy.budget.engines=n; }
-    const QString project=QFileInfo(parser.value("project")).absoluteFilePath();
     if(!QFileInfo(project).isDir()) return fail("Project must be an existing directory");
     policy.addRoot(project,true);
     const QDir binary(QCoreApplication::applicationDirPath()); const QDir repo(binary.absoluteFilePath("../../.."));

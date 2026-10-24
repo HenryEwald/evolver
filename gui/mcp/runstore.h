@@ -1,9 +1,14 @@
 #pragma once
 #include "policy.h"
 #include <QJsonObject>
+#include <QDateTime>
+#include <QStringList>
+#include <functional>
 #include <optional>
 namespace Mcp {
 struct RunRecord { QString id,time,target,kind,designSha256,paramsJson,engineBuild,schedule,coefficient,energy,status,replay; bool converged=false; };
+struct RunRecovery { QString reason; QDateTime now,endedBefore; QStringList activity,evidence; bool legacyOwnerExited=false; std::function<bool(qint64)> alive; };
+bool processAlive(qint64 pid);
 class RunStore {
 public:
     explicit RunStore(QString projectDirectory);
@@ -20,6 +25,7 @@ public:
     QString artifactHash(const QString &id,const QString &name) const;
     bool copyArtifact(const QString &id,const QString &name,const QString &source);
     double recordedSeconds() const;
+    std::optional<QJsonObject> recoverInterrupted(const QString &id,const RunRecovery &,QString *error);
     QString error() const { return diagnostic; }
     double diskGb=2;
 private:

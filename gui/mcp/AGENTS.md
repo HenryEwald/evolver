@@ -7,6 +7,8 @@ repository-relative) and `gui/AGENTS.md`. The engine remains the numerical
 authority. Use Workspace submission and design replacement, with policy
 checks on every path touched by a tool.
 
+- Interrupted-run recovery is a user action under D-228; preserve original status bytes and restart every project host afterwards.
+
 ## Tool efficiency checklist (MR-4)
 
 - Keep the default catalog to about 40 curated tools; expose other actions

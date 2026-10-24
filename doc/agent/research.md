@@ -34,6 +34,33 @@ The read-only `evolver://project/{path}` resource uses a percent-encoded relativ
 startup-project path. Never commit source PDFs, published crops or page renders.
 Commit citations, scripts, assumptions, calibration, traces and approvals.
 
+## Interrupted runs
+
+An unfinished run with unknown elapsed time locks the project's compute budget.
+Normal host shutdown records measured time; a hard kill can leave a queued or
+running status, including a running replay. Recovery is a user action (D-228).
+First verify that the owning host has exited. The command refuses a live owner
+and preserves the exact original status in `status.original.json`.
+
+Run `evolver-mcp --project <directory> --recover-run <id> --reason <text>`.
+No engine or server starts. Without `--ended-before`, recovery charges the time
+from the run's start to recovery. An optional ISO UTC upper bound must be no
+earlier than any recorded activity. Paths for repeatable `--activity` and
+`--evidence` options resolve inside the project; evidence hashes are recorded.
+For example, after verifying the host has exited:
+
+```powershell
+evolver-mcp --project C:/research/example --recover-run 20261024-120000-1 --reason "Host exited; end observed in reports/absence.json" --ended-before 2026-10-24T12:10:00.000Z --activity runs/worker/transcript.txt --evidence reports/absence.json
+```
+
+For an old run without an owner record, the user must also pass
+`--legacy-owner-exited` after verifying that no host owns it. A replay-only
+recovery preserves the source solve time; the work run carries replay time.
+Recovery records an interruption, never a numerical result. It prints compact
+status JSON and exits 0, or a refusal on stderr and exits 3. A second recovery
+is refused. Restart every MCP host for the project afterwards so each host
+reloads the durable budget total. Recovery does not raise the budget.
+
 ## Run and verify
 
 Use an explicit session and preserve the Design, units, mesh, schedule, engine
