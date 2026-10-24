@@ -5,6 +5,19 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 namespace Mcp {
+std::optional<Fluid::FluidDesign> readDesignDocument(const QString &path,const QByteArray &bytes,QString *error)
+{
+    if(path.endsWith(".fe",Qt::CaseInsensitive)) {
+        const auto parsed=Fluid::readDesignFile(bytes);
+        if(!parsed.design || !parsed.problems.isEmpty()) { if(error) *error="Invalid embedded design: "+parsed.problems.join("; "); return {}; }
+        auto design=*parsed.design; design.userText=parsed.userText; return design;
+    }
+    const auto json=QJsonDocument::fromJson(bytes);
+    QString why; std::optional<Fluid::FluidDesign> design;
+    if(json.isObject()) design=Fluid::FluidDesign::fromJson(json.object(),&why);
+    if(!design && error) *error=why.isEmpty()?"Invalid design document":why;
+    return design;
+}
 SessionManager::SessionManager(EnginePool &engines,Policy &p,QString directory,QObject *parent):QObject(parent),policy(p),project(std::move(directory)),pool(engines) {}
 Workspace *SessionManager::find(const QString &id) const { return workspaces.value(id).data(); }
 QString SessionManager::addWorkspace(Workspace *w,const QString &name)
@@ -41,9 +54,7 @@ void SessionManager::open(const QJsonObject &args,ToolContext ctx,ToolReply repl
         if(!policy.canRead(path,&error)) { reply(failure(error)); return; }
         QFile file(path);
         if(!file.open(QIODevice::ReadOnly) || file.size()>16*1024*1024) { reply(failure("Cannot read design or design exceeds 16 MiB")); return; }
-        const auto bytes=file.readAll();
-        if(path.endsWith(".fe",Qt::CaseInsensitive)) { const auto parsed=Fluid::readDesignFile(bytes); design=parsed.design; error=parsed.problems.join("; "); }
-        else { const auto json=QJsonDocument::fromJson(bytes); if(json.isObject()) design=Fluid::FluidDesign::fromJson(json.object(),&error); }
+        design=readDesignDocument(path,file.readAll(),&error);
         if(!design) { reply(failure(error.isEmpty()?"Invalid design document":error)); return; }
     }
     auto *w=pool.acquire(&error);

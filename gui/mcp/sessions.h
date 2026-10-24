@@ -4,6 +4,7 @@
 #include <QMap>
 #include <QPointer>
 namespace Mcp {
+std::optional<Fluid::FluidDesign> readDesignDocument(const QString &path,const QByteArray &bytes,QString *error);
 class SessionManager:public QObject {
 public:
     SessionManager(EnginePool &pool,Policy &policy,QString project,QObject *parent=nullptr);

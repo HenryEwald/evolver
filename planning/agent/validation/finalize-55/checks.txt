@@ -1,0 +1,118 @@
+Task 55 DONE (checks complete; final commit recorded in progress.md), 2026-10-24.
+BASE 1049139768e7e35284a7a6ca9fc6f8d6e871040f, branch mcp-research.
+Shared design reader preserves userText and rejects embedded parse problems;
+session_open and design_open retain their policy/size/replacement boundaries.
+Qt/native builds PASS. Focused mcpDesignTools94 PASS (all15template invariants).
+All units PASS202suites/7776checks/0failures; CTest1/1,80.34s.
+SDK PASS11/11 official1.27.1, real engine + fresh CLI parity unchanged.
+CLI smoke PASS6->4.90465376266204. git diff --check PASS.
+
+Required research parity resumed after user said continue: PASS7/7 exit0.
+Both open routes produce equal design_get outlines and strictly byte-equal
+outputs; no solve. Raw build-mcp-gui/finalize-55-research-resume.log and
+finalize-55-research-resume/results.json, per-route stderr files.
+Local driver now exits each stdio host before the next route, --engines1.
+EnginePool keeps a released workspace in closing until shutdown completes;
+session_close replies before that. The original immediate-reopen assumption
+was invalid. Original refusal preserved below and in its original raw directory.
+No EnginePool or lifecycle product change; no budget increase or tolerance edit.
+
+Global default preservation: PASS22/22 strict old/new bytes, exit0;
+15template+7research inputs, no normalization. Old packaged MCP SHA256
+f638fde2336a7e41b3d0f4f2d603e2a99de149a4f1afea49447641b8104dceca
+matches the pre-Task55 D227 final-package evidence. Raw hashes/files under
+build-mcp-gui/finalize-55-default-bytes/{before,after,hashes.json};
+log build-mcp-gui/finalize-55-default-bytes.log. Same --engines1 both sides.
+New MCP SHA2562997027841aaa0662abcb8f9cd659554d20f1730eb2d25d3f7952cb35cbac041.
+Product/test diff unchanged since the successful builds/unit/SDK/smoke checks;
+no unnecessary repeat of those checks. Only local validation lifecycle corrected.
+
+SELF-REVIEW specPASS / qualityAPPROVED. Independent review pending.
+Final EOF whitespace corrected after user requested Task55 completion; final diff checked before commit.
+Prior Important incomplete7designgate resolved by local-driver correction and
+full7design passing rerun; local correction round1, no open findings.
+No research solve, MCP client/config/Automation edits, attachment, install,
+push or merge. Native routes/package refresh NOT RUN, deferred to Task83.
+Task56 NOT STARTED (one card per session).
+
+Seven research design route/source hashes:
+{"path":"research/veal-2026/designs/capsule-R4.5-asymmetric-horizontal-vanes.fe","source_sha256":"e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5","route_a_sha256":"e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5","route_b_sha256":"e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5","outline_equal":true,"generated_bytes_equal":true}
+{"path":"research/veal-2026/designs/capsule-R4.5-full-vanes.fe","source_sha256":"8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658","route_a_sha256":"8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658","route_b_sha256":"8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658","outline_equal":true,"generated_bytes_equal":true}
+{"path":"research/veal-2026/designs/capsule-R4.5-simple-vanes.fe","source_sha256":"459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688","route_a_sha256":"459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688","route_b_sha256":"459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688","outline_equal":true,"generated_bytes_equal":true}
+{"path":"research/veal-2026/designs/capsule-R4.5.fe","source_sha256":"4c8e824e68d2b8bac474f212ba05279c8ae44c2bd2ded94797bfb92cce8cb10e","route_a_sha256":"cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c","route_b_sha256":"cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c","outline_equal":true,"generated_bytes_equal":true}
+{"path":"research/veal-2026/designs/sphere-R0.1.fe","source_sha256":"f1e2787539a323908dc742dc48d42c1c9572a8abcd7b2385d91639710b0ad07f","route_a_sha256":"64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4","route_b_sha256":"64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4","outline_equal":true,"generated_bytes_equal":true}
+{"path":"research/veal-2026/designs/sphere-R4.5.fe","source_sha256":"e1b2d73ad1c8f26367407e1271ae0296ff64a26fab204f586273cdd2c490b8e5","route_a_sha256":"608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096","route_b_sha256":"608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096","outline_equal":true,"generated_bytes_equal":true}
+{"path":"research/veal-2026/designs/sphere-R9.fe","source_sha256":"7a2ad38194c0f9d7d5057673f62aa34ca82be2d13d957c490346d83b14afb345","route_a_sha256":"5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2","route_b_sha256":"5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2","outline_equal":true,"generated_bytes_equal":true}
+
+22 strict old/new input and generated hashes:
+{"input":"gui/fluid/templates/01-sessile-drop.fe","source_sha256":"de4f4c017909513413b2a133f80b8618637881b3377cf2ce6ef707c92c96d4bc","before_sha256":"52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886","after_sha256":"52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886"}
+{"input":"gui/fluid/templates/02-pendant-drop.fe","source_sha256":"e1dfe3c0b54513eda0c70a8782262cdbdf36f968b95cfa60f92497b437af5d36","before_sha256":"54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7","after_sha256":"54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7"}
+{"input":"gui/fluid/templates/03-inclined-drop.fe","source_sha256":"d4294cbad692b4e4af41bc8a323dc11cbac5b2fc0d004f5cc86fded393d6c9bb","before_sha256":"87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46","after_sha256":"87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46"}
+{"input":"gui/fluid/templates/04-sphere-drop.fe","source_sha256":"2b929f1bc1dc5a33a2e0840af3080a7736cff0bf28e3fca52ccf2ff03727db73","before_sha256":"7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970","after_sha256":"7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970"}
+{"input":"gui/fluid/templates/05-plate-bridge.fe","source_sha256":"3dfb1233c08b8a363ba24b406e8e400f30d54b39f56231b2ba63b6f1f8a1af90","before_sha256":"3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4","after_sha256":"3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4"}
+{"input":"gui/fluid/templates/06-rod-bridge.fe","source_sha256":"c7d57f9ae1e3c0ade10d5d8a43ceb6b3d492e75803a1893641f19857048e31d8","before_sha256":"13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7","after_sha256":"13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7"}
+{"input":"gui/fluid/templates/07-sphere-bridge.fe","source_sha256":"52de0da8f486a75e59cef9409ce30645717c8052765fdd9e51a5f97538df65f1","before_sha256":"69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1","after_sha256":"69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1"}
+{"input":"gui/fluid/templates/08-solder-column.fe","source_sha256":"d0ad849550e5eb579839f33c71c65476a11fe333b199d9f107c273acad6e8ee7","before_sha256":"cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54","after_sha256":"cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54"}
+{"input":"gui/fluid/templates/09-tank-ring.fe","source_sha256":"b8fd45b48bb99a5a5e7f54f16f82721631d937791a68dfd1dab23e4a5adf91fa","before_sha256":"c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9","after_sha256":"c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9"}
+{"input":"gui/fluid/templates/10-two-layer.fe","source_sha256":"910297063d703a15906c28cbcf5e632c40eedf861d58605541966e6d917ac984","before_sha256":"1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f","after_sha256":"1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f"}
+{"input":"gui/fluid/templates/11-bubble-in-drop.fe","source_sha256":"14f7d81aaaf5b977a85a44b5ea3e041712845e62b8309ee4b773d3af70f5e021","before_sha256":"9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52","after_sha256":"9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52"}
+{"input":"gui/fluid/templates/12-double-bubble.fe","source_sha256":"9a85549c7f158ac74cde3f7893be4d38b6a665f50b3cd956db7e730f43efc3ed","before_sha256":"b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9","after_sha256":"b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9"}
+{"input":"gui/fluid/templates/13-spline-tank.fe","source_sha256":"4405be648c0c4e52cd395382995fece6b1098cb22c29b938e3cd05088d47746a","before_sha256":"fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce","after_sha256":"fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce"}
+{"input":"gui/fluid/templates/14-catenoid-film.fe","source_sha256":"4dc2b7f461620096e6112e49a4919832394b7039aea1f71256964f3d0963c657","before_sha256":"3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356","after_sha256":"3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356"}
+{"input":"gui/fluid/templates/15-zero-vane-tank.fe","source_sha256":"67329b80213b00f0124d78b9516ec101cc6c3336c7a16b8bfa6576e92eec39ca","before_sha256":"e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db","after_sha256":"e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db"}
+{"input":"research/veal-2026/designs/capsule-R4.5-asymmetric-horizontal-vanes.fe","source_sha256":"e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5","before_sha256":"e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5","after_sha256":"e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5"}
+{"input":"research/veal-2026/designs/capsule-R4.5-full-vanes.fe","source_sha256":"8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658","before_sha256":"8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658","after_sha256":"8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658"}
+{"input":"research/veal-2026/designs/capsule-R4.5-simple-vanes.fe","source_sha256":"459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688","before_sha256":"459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688","after_sha256":"459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688"}
+{"input":"research/veal-2026/designs/capsule-R4.5.fe","source_sha256":"4c8e824e68d2b8bac474f212ba05279c8ae44c2bd2ded94797bfb92cce8cb10e","before_sha256":"cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c","after_sha256":"cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c"}
+{"input":"research/veal-2026/designs/sphere-R0.1.fe","source_sha256":"f1e2787539a323908dc742dc48d42c1c9572a8abcd7b2385d91639710b0ad07f","before_sha256":"64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4","after_sha256":"64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4"}
+{"input":"research/veal-2026/designs/sphere-R4.5.fe","source_sha256":"e1b2d73ad1c8f26367407e1271ae0296ff64a26fab204f586273cdd2c490b8e5","before_sha256":"608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096","after_sha256":"608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096"}
+{"input":"research/veal-2026/designs/sphere-R9.fe","source_sha256":"7a2ad38194c0f9d7d5057673f62aa34ca82be2d13d957c490346d83b14afb345","before_sha256":"5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2","after_sha256":"5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2"}
+
+Superseded initial blocked attempt (2026-10-24; retained verbatim):
+Task 55 BLOCKED, 2026-10-24. No commit; implementation remains uncommitted.
+BASE 1049139768e7e35284a7a6ca9fc6f8d6e871040f, branch mcp-research.
+Plan: planning/agent/2026-10-24-mcp-research-finalization-plan.md, Task 55.
+
+Pinned TDM-GCC 10.3 / Qt 6.8.3 + GCC 13.1.0, isolated SDK Python present.
+cmake --build build-mcp-gui --parallel 4: PASS exit0.
+cmake --build build-native --parallel 2: PASS exit0.
+Qt cache output directory: build-mcp-gui/task-32-runtime/gui/bin.
+All executables exercised below use that rebuilt directory explicitly.
+
+evolver-gui-unit.exe mcpDesignTools: PASS exit0, 1 suite / 94 checks.
+Includes saved user text, .FE case handling, corrupt embedded block rejection,
+JSON with empty userText, all 15 template resources with empty trimmed userText,
+existing design_open round trip/policy/busy/refusal checks.
+SDK test_mcp.py --server build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe:
+PASS exit0, 11/11 groups, official SDK1.27.1.
+New group11: real engine, no solve, saved/appended marker survives both open
+routes and generated a.fe/b.fe are byte-equal.
+Existing cube fresh CLI parity exact: 4.9046537626620408 (17 significant digits).
+cmake -DEVOLVER_EXECUTABLE=C:/Users/Henry/Documents/evolver/build-native/bin/evolver.exe
+ -P scripts/smoke.cmake: PASS exit0, energy6 ->4.90465376266204.
+
+Required research check FAIL exit1; stopped at this gate with no retry.
+Local script .sdd/mcp-research/finalize-55-research.py, --engines1;
+session_close after each route, no solves. Two of seven research designs passed
+outline equality and strict generated-byte equality. Subsequent session_open
+returned isError:true, structuredContent {"error":"budget: engines"}.
+Cause not established. Remaining five designs NOT VERIFIED.
+Smallest next step: inspect retained call sequence and engine-pool release
+accounting; no budget increase authorized or attempted.
+
+Raw logs: build-mcp-gui/finalize-55-{build,focused,units,sdk,research}.log,
+ build-mcp-gui/finalize-55-research/stderr.txt,
+ build-native/finalize-55-{build,smoke}.log.
+Local report .sdd/mcp-research/task-55-report.md;
+review package .sdd/mcp-research/finalize-55-uncommitted-review.diff.
+SELF-REVIEW spec FAIL / quality CHANGES for incomplete required gate;
+independent review pending. No correctness fix rounds.
+git diff --check PASS. No numerical tolerance, model, template, budget, client
+configuration, protocol or engine-source changes. No new research solve.
+Native routes/package refresh NOT RUN (Task83 pending). No install/push/merge.
+
+Successful research comparisons (source and both generated-file SHA-256):
+{"path": "research/veal-2026/designs/capsule-R4.5-asymmetric-horizontal-vanes.fe", "source_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5", "route_a_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5", "route_b_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5", "outline_equal": true, "generated_bytes_equal": true}
+{"path": "research/veal-2026/designs/capsule-R4.5-full-vanes.fe", "source_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658", "route_a_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658", "route_b_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658", "outline_equal": true, "generated_bytes_equal": true}
+
+Full unit check (already started before failed gate): ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure PASS exit0, 1/1 CTest, 202 suites / 7776 checks / 0 failures, 80.34s test / 80.35s total.

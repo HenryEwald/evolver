@@ -4,6 +4,9 @@
 #include "mcp/schema.h"
 #include "mcp/designops.h"
 #include "mcp/interactive.h"
+#include "fluid/datafiledoc.h"
+#include "fluid/templates.h"
+#include <QJsonDocument>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -71,6 +74,17 @@ UNIT_SUITE(mcpDesignTools)
     r=call("design_save",{{"path",path}}); u.check(!r.isError && QFileInfo::exists(path),"save generated embedded design");
     QFile f(path); f.open(QIODevice::ReadOnly); const auto bytes=f.readAll(); f.close();
     u.check(bytes.contains("preserved user text") && bytes.contains("evolver-design 1") && bytes.contains("vertices"),"save user text, design and generated mesh");
+    QString why;
+    const auto read=readDesignDocument("drop.FE",bytes,&why);
+    u.check(read && read->sameDocument(saved) && read->userText==saved.userText,"shared reader preserves saved user text with case-insensitive extension");
+    const auto corrupt=readDesignDocument("broken.fe","/* evolver-design 1\n{broken}\n*/\n",&why);
+    u.check(!corrupt && why.startsWith("Invalid embedded design"),"shared reader refuses corrupt embedded design");
+    const auto json=readDesignDocument("drop.json",QJsonDocument(saved.toJson()).toJson(),&why);
+    u.check(json && json->userText.isEmpty(),"JSON design has no user text");
+    for(const auto &t:Fluid::templateLibrary()) {
+        QFile resource(t.resource); const bool opened=resource.open(QIODevice::ReadOnly);
+        u.check(opened && Fluid::readDesignFile(resource.readAll()).userText.trimmed().isEmpty(),"template has no user text: "+t.resource);
+    }
     r=call("design_save",{{"path",path}});
     u.check(r.isError && r.structured["needs_confirmation"].toBool(),"save refuses implicit overwrite");
     f.open(QIODevice::ReadOnly); u.check(f.readAll()==bytes,"refusal preserves file bytes"); f.close();

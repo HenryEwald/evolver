@@ -73,10 +73,9 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
                 QFile f(path);
                 if(!path.endsWith(".fe",Qt::CaseInsensitive) || !f.open(QIODevice::ReadOnly)) { reply(failure("Cannot read design .fe file")); return; }
                 if(f.size()>16*1024*1024) { reply(failure("Design file exceeds 16 MiB")); return; }
-                const auto read=Fluid::readDesignFile(f.readAll());
-                if(!read.design || !read.problems.isEmpty()) { reply(failure("Invalid embedded design: "+read.problems.join("; "))); return; }
-                auto d=*read.design; d.userText=read.userText;
-                replace(d,"Open design",{{"changed",true}}); return;
+                const auto d=readDesignDocument(path,f.readAll(),&why);
+                if(!d) { reply(failure(why)); return; }
+                replace(*d,"Open design",{{"changed",true}}); return;
             }
             auto d=w->design();
             if(!d) { reply(failure("Session has no design")); return; }
