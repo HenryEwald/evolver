@@ -10,6 +10,11 @@ Start with `project_open` and `target_get`. Supply `project` explicitly when
 using a project other than the fixed startup `--project`: opening a project
 does not change later calls or grant filesystem access. Allowed roots and
 private-engine, job-hour, disk and sweep-point budgets are enforced by the host.
+The host configuration is the user's budget: headless launch options
+`--engines`, `--job-hours`, `--disk-gb` and `--sweep-points` (for example,
+the user's `.mcp.json` `args`). The `research.json` `budget` is informational,
+not an authorization to compute. Agents must never edit client configuration
+to raise a budget. Attached hosts use the user's Automation preferences.
 A refusal with `needs_confirmation` needs a user decision; repeating a call
 cannot raise the limit. A headless host can be restarted with an authorized
 `--project`. Existing-file writes require an explicitly authorized

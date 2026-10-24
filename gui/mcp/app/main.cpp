@@ -37,6 +37,7 @@ int main(int argc,char **argv)
     option("cli","CLI executable for fresh replay","path");
     option("root","Additional read-only root (repeatable)","directory"); option("toolsets","Enabled comma-separated toolsets","sets");
     option("engines","Maximum engines","count"); option("allow-external","Allow external processes in owned engines"); option("log","Append server events to a project log","file");
+    option("job-hours","Maximum project job hours","hours"); option("disk-gb","Maximum project disk GB","gb"); option("sweep-points","Maximum sweep points","count");
     option("recover-run","Recover an interrupted run without starting a server","id"); option("reason","Required recovery reason (at most 1000 characters)","text");
     option("ended-before","User-attested upper bound on the end time (ISO UTC)","time");
     option("activity","Additional project activity file (repeatable)","path"); option("evidence","Project evidence file (repeatable)","path");
@@ -71,7 +72,9 @@ int main(int argc,char **argv)
         QTextStream(stderr)<<"MCP mode: headless (auto fallback: "<<why<<")\n";
     } else QTextStream(stderr)<<"MCP mode: headless\n";
     Mcp::Policy policy; policy.sandbox=!parser.isSet("allow-external");
-    if(parser.isSet("engines")) { bool ok; const int n=parser.value("engines").toInt(&ok); if(!ok || n<1) return fail("Invalid --engines"); policy.budget.engines=n; }
+    for(const auto &name:QStringList{"engines","job-hours","disk-gb","sweep-points"}) if(parser.isSet(name)) {
+        QString why; if(!Mcp::applyBudgetOption(policy.budget,name,parser.value(name),&why)) return fail(why);
+    }
     if(!QFileInfo(project).isDir()) return fail("Project must be an existing directory");
     policy.addRoot(project,true);
     const QDir binary(QCoreApplication::applicationDirPath()); const QDir repo(binary.absoluteFilePath("../../.."));

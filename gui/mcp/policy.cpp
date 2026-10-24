@@ -3,8 +3,23 @@
 #include <QFileInfo>
 #include <QThread>
 #include <algorithm>
+#include <cmath>
 namespace Mcp {
 Budget defaultBudget() { Budget b; b.engines=std::clamp(QThread::idealThreadCount()-1,1,4); return b; }
+bool applyBudgetOption(Budget &budget,const QString &name,const QString &value,QString *error)
+{
+    if(error) error->clear();
+    bool ok=false;
+    if(name=="engines" || name=="sweep-points") {
+        const int n=value.toInt(&ok),limit=name=="engines"?64:100000;
+        if(ok && n>=1 && n<=limit) { if(name=="engines") budget.engines=n; else budget.sweepPoints=n; return true; }
+    } else if(name=="job-hours" || name=="disk-gb") {
+        const double n=value.toDouble(&ok),limit=name=="job-hours"?10000:1000;
+        if(ok && std::isfinite(n) && n>0 && n<=limit) { if(name=="job-hours") budget.jobHours=n; else budget.diskGb=n; return true; }
+    }
+    if(error) *error="Invalid --"+name;
+    return false;
+}
 static QString canonical(const QString &path)
 {
     if(path.isEmpty() || path.contains(QChar::Null)) return {};

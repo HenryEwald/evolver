@@ -1,0 +1,69 @@
+Task 58: user-owned headless budgets, 2026-10-24
+BASE 84f5cc8444bc6a68184e39dc8fc12c1053635f9b; clean branch mcp-research.
+One card, no subagents. Six card-listed product/test/doc files.
+
+Implementation
+applyBudgetOption validates engines integer1..64, finite hours>0..10000,
+finite diskGB>0..1000, sweep-points integer1..100000. Refusals preserve values
+and return Invalid --<name>. Headless host applies all four options before
+creating the pool and JobManager; jobs.hourBudget uses the resulting budget.
+Defaults unchanged. README and compiled research guide explain user ownership,
+informational research.json budget and prohibition on agent client-config edits.
+No tool schema/resource/protocol/design/generator changes; no catalog bump needed.
+
+Validation (all exit0; no required failure or retry)
+Qt6.8.3/MinGW-w64 GCC13.1.0: configure with Global Constraints command;
+cmake --build build-mcp-gui --parallel4: PASS.
+Actual cached output build-mcp-gui/task-32-runtime/gui/bin used explicitly.
+evolver-gui-unit.exe mcpPolicy: 1suite/105checks/0failures.
+ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure:
+1/1PASS,80.29s; 202suites/7980checks/0failures in LastTest.log.
+Official MCP SDK1.27.1 harness, --server <actual cached output>/evolver-mcp.exe:
+11/11groups PASS, including default session budgets and user-text route parity.
+SDK engine/CLI energy both4.9046537626620408 at17digits; fixed tolerances retained.
+TDM-GCC10.3: native configure with Global Constraints command;
+cmake --build build-native --parallel2: CLI and engine PASS.
+cmake -DEVOLVER_EXECUTABLE=<root>/build-native/bin/evolver.exe -P scripts/smoke.cmake:
+PASS,energy6 ->4.90465376266204.
+
+Manual budget gate
+SDK starts current evolver-mcp.exe --mode headless --project <temporary directory>
+--engine <root>/build-native/bin/evolver-engine.exe --job-hours12.
+session_open({}) -> budget {"disk_gb":2,"engines":4,"job_hours":12,"sweep_points":200}.
+session_close({"session":"h1"}) -> {"closed":true}; host exits via clean stdin EOF.
+Only the isolated temporary host receives12hours, as the card requires; no solve.
+Temporary directory removed on completion. No real-project budget changed.
+Before/after user MCP PIDs identical:27912,22992,46212,4048; no engines remain.
+
+Strict defaults
+22/22 byte-identical old/new outputs:15templates and7research designs.
+Old packaged D227 server SHA256:
+f638fde2336a7e41b3d0f4f2d603e2a99de149a4f1afea49447641b8104dceca.
+Fresh sequential stdio hosts, --engines1, no solves; no normalization.
+Local driver adapted only its output folder from the Task57 driver.
+Per-input/source/output hashes: build-mcp-gui/finalize-58-default-bytes/hashes.json.
+
+Raw logs retained locally
+build-mcp-gui/finalize-58/{configure,build,mcpPolicy,all-units,sdk,budget,default-bytes}.log
+build-mcp-gui/finalize-58/{budget.json,budget.stderr.txt,processes-before.json,processes-after.json}
+build-native/finalize-58-{configure,build,smoke}.log
+build-mcp-gui/Testing/Temporary/LastTest.log
+No failing required gates. An optional read of a guessed CTest live-log filename
+failed (absent file); completed LastTest.log supplies the full-suite totals.
+
+Review
+SELF-REVIEW specPASS/qualityAPPROVED; no open Critical/Important findings.
+Bounds, finite checks, integer parsing, mutation-on-success only, defaults,
+headless-only wiring, jobs.hourBudget order and documentation reviewed.
+Correctness fix rounds0. Independent review pending (Task84).
+Native GUI routes, full regressions, numerics and packaging NOT RUN (Task83).
+No subagents, campaign solve, recovery, real budget/tolerance/config edit,
+installation, push, merge or next card.
+
+SHA256 (raw evidence; paths relative to repository)
+28907fb3a15a8a73cdb73333d164522df42443a3f16d45ab4ebbe2a4a2e74070 build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe
+5d1758b4e10eed0bf0ab971044da00f575cc03d15eab8ff567d2940c65762db7 build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe
+cd47814f01aa9535b4ea7280627c913deeebbb455cbd049de369b3f3162cde0b build-mcp-gui/finalize-58/budget.json
+83692c42924f07197db0f203ffa5566fc1a7b73c6bf2dd314785a11307f0773d build-mcp-gui/finalize-58/all-units.log
+4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b build-mcp-gui/finalize-58/sdk.log
+fd1dc0ca4c769bdb7e22274bcf02fa695f497e83ab0df9dfaec320ceacaa3535 build-mcp-gui/finalize-58-default-bytes/hashes.json

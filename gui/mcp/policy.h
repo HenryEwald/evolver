@@ -4,6 +4,7 @@
 namespace Mcp {
 struct Budget { int engines=4; double jobHours=6; double diskGb=2; int sweepPoints=200; };
 Budget defaultBudget();
+bool applyBudgetOption(Budget &,const QString &name,const QString &value,QString *error);
 class Policy {
 public:
     void addRoot(const QString &directory,bool writable);

@@ -2009,6 +2009,12 @@ with `--mode auto --project research/veal-2026`. Launch the client from the
 checkout root, or replace these paths with absolute paths. Native dependencies
 must be available on PATH (the Qt kit for development, packaged DLLs for release).
 Use `--engine` and `--cli` for explicit executable paths when using another layout.
+Headless budgets accept `--engines` (integer 1..64), `--job-hours` (greater
+than 0, at most 10000), `--disk-gb` (greater than 0, at most 1000), and
+`--sweep-points` (integer 1..100000). Hours and GB must be finite. Defaults
+remain min(4, cores minus 1), bounded below by 1 engine; 6 hours; 2 GB; and
+200 points. The user sets these launch options; agents must not edit client
+configuration to raise a budget. Attached mode uses the window's preferences.
 Headless mode owns private engines; attach requires an enabled window and user
 consent; auto tries attachment before private-engine fallback. `--toolsets`
 selects a smaller catalog. Test connection in RESEARCH checks server/catalog
