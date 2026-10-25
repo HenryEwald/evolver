@@ -49,7 +49,7 @@ bool linear(Matrix a,Vector b,Vector *x) {
 QString sketchStatusName(SketchStatus s) {
     switch(s){case SketchStatus::UnderConstrained:return "Under-constrained";case SketchStatus::FullyConstrained:return "Fully constrained";case SketchStatus::Conflicting:return "Conflicting";case SketchStatus::Redundant:return "Redundant";}return {};
 }
-SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
+static SolveResult solveWithDamping(Sketch &s, const Evaluator &e, const SolveOptions &options, bool uniformDamping) {
     SolveResult result;Vector x;QMap<int,int> points,radii;QMap<int,SketchEntity> entities;
     for(const auto &p:s.points){if(points.contains(p.id)){result.status=SketchStatus::Conflicting;return result;}points[p.id]=x.size();x<<p.x<<p.y;}
     for(const auto &en:s.entities){entities[en.id]=en;if(en.kind==EntityKind::Arc||en.kind==EntityKind::Circle){radii[en.id]=x.size();x<<en.radius;}}
@@ -241,7 +241,9 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
         result.iterations = iteration + 1;
         Matrix a(n,Vector(n,0));Vector b(n,0);
         for(int r=0;r<current.r.size();++r)for(int i=0;i<n;++i){b[i]-=current.j[r][i]*current.r[r];for(int j=0;j<n;++j)a[i][j]+=current.j[r][i]*current.j[r][j];}
-        for(int i=0;i<n;++i)a[i][i]+=lambda*qMax(a[i][i],1e-12);
+        double dampingScale=1e-12;
+        for(int i=0;i<n;++i)dampingScale=qMax(dampingScale,a[i][i]);
+        for(int i=0;i<n;++i)a[i][i]+=lambda*(uniformDamping?dampingScale:qMax(a[i][i],1e-12));
         Vector delta;if(!linear(a,b,&delta)){lambda*=10;continue;}Vector trial=x;for(int i=0;i<n;++i)trial[i]+=delta[i];
         bool positive=true;for(int i:radii)positive&=trial[i]>0;
         try {auto next=rows(trial);if(positive&&norm2(next.r)<norm2(current.r)){x=trial;current=next;lambda=qMax(1e-15,lambda/10);}else lambda*=10;}catch(const std::exception &){lambda*=10;}
@@ -257,6 +259,9 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
     for(auto &p:s.points){int i=points[p.id];p.x=x[i];p.y=x[i+1];if(free[i]>1e-9||free[i+1]>1e-9)result.freePoints.append(p.id);}
     for(auto &en:s.entities)if(radii.contains(en.id))en.radius=x[radii[en.id]];
     return result;
+}
+SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
+    return solveWithDamping(s,e,options,false);
 }
 // RD-8: hold the dragged point at the cursor with a temporary Fixed row and
 // solve; when that is impossible, start from the cursor and let the
@@ -282,7 +287,7 @@ SolveResult solveDrag(Sketch &s, const Evaluator &e, int pointId, QPointF target
     Sketch held = trial;
     held.constraints.append({next, ConstraintKind::Fixed, {pointId},
                              QString::number(target.x(), 'g', 17) + "," + QString::number(target.y(), 'g', 17)});
-    const SolveResult heldResult = solve(held, e);
+    const SolveResult heldResult = solveWithDamping(held,e,{},true);
     if (heldResult.status != SketchStatus::Conflicting) {
         held.constraints.removeLast();
         result = solve(held, e);

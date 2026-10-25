@@ -4874,3 +4874,22 @@ in-memory charge when durable usage recording fails, reporting
 `usage_recorded: false`. Job commands do not also charge interactive usage.
 Headless budgets are host options owned by the user (Task 58); research.json
 does not authorize increases. The single-host-per-project campaign rule remains.
+
+### D-231: Stabilize the cursor-held sketch drag solve (2026-10-25)
+
+The 150-point constrained-chain gate reproduced a deferred drag stopping at
+its first move. A direct solver test reproduced the failure without a viewport:
+the release hit the existing 100-iteration cap, and the endpoint stayed two
+sketch units short of the cursor. Weak coordinate derivatives made per-column
+damping ineffective during the temporary cursor hold.
+
+Use a common normal-matrix diagonal scale only for that temporary Fixed-point
+solve in `solveDrag`. Ordinary `solve` calls, final classification and the
+fallback retain their existing damping. An initially broader candidate was
+rejected after spline-tangency and perpendicular-line unit failures. The
+iteration cap, stopping tolerances, constraint rows, pivoted QR, public API
+and Surface Evolver engine remain unchanged. The regression checks both
+constraint satisfaction and the endpoint reaching the release position.
+
+D-230 remains reserved for the optional study conjugate-gradient setting in
+finalization Tasks 64-65. [Evidence](../agent/validation/finalize-83-fix4/checks.txt).

@@ -667,7 +667,8 @@ when its references are complete. Escape cancels pending picks. Selecting
 geometry first and then choosing a constraint also works. The completed constraint is
 one Design Undo; Undo restores the geometry and constraint together. Drag a free
 point to
-move it; the sketch re-solves live, and a slow solve is deferred to release. White is
+move it; the sketch re-solves live, and a slow solve is deferred to release.
+On release, the solver holds the point at the cursor where its constraints allow it. White is
 fully constrained, blue shows free degrees of freedom, red is conflicting.</p>
 <p><b>Keys.</b> L, R, C, A, D choose a tool; X toggles Construction; Delete or Backspace
 removes the selection and constraints that refer to it; Escape cancels a gesture, then

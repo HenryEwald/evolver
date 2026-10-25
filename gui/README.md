@@ -99,7 +99,8 @@ Preview and Escape create no document edit.
 Make driven validates the current value, including text not yet submitted
 with Enter, and creates a reference dimension with one Design Undo.
 A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
-release beyond it. `--verify-sketch DIR` drives it with real input and counts every
+release beyond it. On release, the solver holds the dragged point at the cursor
+where its constraints allow it. `--verify-sketch DIR` drives it with real input and counts every
 click, move and key against a budget (461 checks).
 
 The create and edit sketch tools are one ribbon `ActionSpec` each (row
