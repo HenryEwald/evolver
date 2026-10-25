@@ -45,6 +45,7 @@ struct ResourceSpec {
     QString uri,name,title,description,mimeType;
     std::function<std::optional<QByteArray>(const QString &)> read;
     bool isTemplate=false;
+    std::function<QString(const QString &)> mimeTypeForUri={};
 };
 class ResourceRegistry {
 public:

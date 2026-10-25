@@ -78,7 +78,8 @@ int main(int argc,char **argv)
     if(!QFileInfo(project).isDir()) return fail("Project must be an existing directory");
     policy.addRoot(project,true);
     const QDir binary(QCoreApplication::applicationDirPath()); const QDir repo(binary.absoluteFilePath("../../.."));
-    for(const auto &root:QStringList{repo.filePath("fe"),repo.filePath("doc"),repo.filePath("gui/fluid/templates")}) if(QFileInfo(root).isDir()) policy.addRoot(root,false);
+    const QDir root(Install::root().isEmpty()?repo.path():Install::root());
+    for(const auto &path:QStringList{root.filePath("fe"),root.filePath("doc"),root.filePath("gui/fluid/templates")}) if(QFileInfo(path).isDir()) policy.addRoot(path,false);
     for(const auto &root:parser.values("root")) { if(!QFileInfo(root).isDir()) return fail("Read root does not exist"); policy.addRoot(root,false); }
     QString engine=parser.value("engine");
     if(engine.isEmpty()) {
@@ -95,7 +96,8 @@ int main(int argc,char **argv)
     Mcp::ResourceRegistry resources; Mcp::PromptRegistry prompts;
     Mcp::EnginePool pool(engine,project,policy); Mcp::SessionManager sessions(pool,policy,project);
     Mcp::JobManager jobs; jobs.hourBudget=policy.budget.jobHours;
-    Mcp::registerHostTools(tools,resources,sessions,pool,jobs,cli);
+    Mcp::registerHostTools(tools,resources,sessions,pool,jobs,cli,root.filePath("doc"));
+    Mcp::registerPrompts(prompts);
     QFile log; if(parser.isSet("log")) { QString why; log.setFileName(policy.resolve(parser.value("log"),project)); if(!policy.canWrite(log.fileName(),&why) || !log.open(QIODevice::WriteOnly|QIODevice::Append)) return fail("Cannot open project log: "+why); }
     Mcp::StdioTransport transport; Mcp::McpServer server(tools,resources,prompts,transport);
     QObject::connect(&server,&Mcp::McpServer::initialized,&app,[&](const QString &client,const QString &) { sessions.clientName=client; });

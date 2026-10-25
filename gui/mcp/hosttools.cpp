@@ -17,8 +17,28 @@
 #include "runstore.h"
 #include <QJsonDocument>
 #include <QFile>
+#include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
 namespace Mcp {
-void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli)
+void registerPrompts(PromptRegistry &prompts)
+{
+    auto add=[&](const QString &name,const QStringList &required,const QStringList &optional,const QString &text) {
+        QJsonArray arguments;
+        for(const auto &key:required) arguments.append(QJsonObject{{"name",key},{"required",true}});
+        for(const auto &key:optional) arguments.append(QJsonObject{{"name",key},{"required",false}});
+        prompts.add({name,name,text,arguments,[text](const QJsonObject &args)->QJsonArray {
+            QString message=text;
+            for(auto it=args.begin();it!=args.end();++it) message+="\n"+it.key()+": "+it.value().toString();
+            return {QJsonObject{{"role","user"},{"content",QJsonObject{{"type","text"},{"text",message}}}}};
+        }});
+    };
+    add("replicate-target",{"target"},{},"Read evolver://guide/research. Use target_get to inspect the target and its fixed gates, record assumptions with assumption_add and discrepancies with discrepancy_add, retain run evidence and replay_cli verdicts, then call target_evaluate. Respect the user's budget and leave human approvals pending.");
+    add("critical-fill-study",{},{"design","gas"},"Read evolver://guide/critical-fill and evolver://guide/study. Inspect the design with design_get, then use critical_fill_find, job_wait, moments_get and topology_get. Preserve fixed tolerances, check convergence and replay qualified evidence with replay_cli; stop for budget or user approval gates.");
+    add("gg-tank-setup",{},{"radius","body"},"Read evolver://guide/fluid-statics and evolver://guide/physics. Use acceleration_compute and scales_compute for references, design_new and design_edit for the tank, then design_generate and design_apply. Use engine results through results_get; record coefficient assumptions and respect the user's budget.");
+    add("matlab-handoff",{},{"target"},"Read evolver://guide/research and evolver://guide/matlab-contract. Use target_get for fixed gates and MATLAB MCP run_matlab_file or run_matlab_test_file for execution. Keep scripts and result files in the research project, use figure_register for evidence and target_evaluate for status; leave overlay and review approvals to the user.");
+}
+void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli,const QString &docRoot)
 {
     sessions.charge=[&sessions,&jobs](const QString &tool,const QString &id,double seconds) {
         jobs.previousSeconds+=seconds;
@@ -39,6 +59,24 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerTopologyTools(tools,sessions);
     Mcp::registerCriticalFillTools(tools,sessions,pool,jobs);
     Mcp::registerResearchTools(tools,resources,sessions);
+    Policy manualPolicy; manualPolicy.addRoot(docRoot,false);
+    resources.add({"evolver://manual/{page}","manual","Manual page","Allowed repository manual HTML page","text/html",[&sessions,docRoot,manualPolicy](const QString &uri)->std::optional<QByteArray> {
+        const auto page=uri.mid(QString("evolver://manual/").size());
+        if(docRoot.isEmpty() || !QRegularExpression("\\A[A-Za-z0-9_-]+\\.htm\\z").match(page).hasMatch()) return {};
+        const auto path=QDir(docRoot).filePath(page); QString why;
+        if(!manualPolicy.canRead(path,&why) || !sessions.policy.canRead(path,&why)) return {};
+        QFile file(path); if(!file.open(QIODevice::ReadOnly)) return {}; return file.readAll();
+    },true});
+    resources.add({"evolver://run/{id}/{file}","run","Run artifact","Policy-checked run artifact, at most 16 MiB","application/octet-stream",[&sessions](const QString &uri)->std::optional<QByteArray> {
+        const auto parts=uri.mid(QString("evolver://run/").size()).split('/'); if(parts.size()!=2) return {};
+        const auto path=RunStore(sessions.project).artifactPath(parts[0],parts[1]); QString why;
+        if(path.isEmpty() || !sessions.policy.canRead(path,&why)) return {};
+        QFile file(path); if(!file.open(QIODevice::ReadOnly) || file.size()>16*1024*1024) return {};
+        const auto bytes=file.read(16*1024*1024); if(!file.atEnd() || file.error()!=QFile::NoError) return {}; return bytes;
+    },true,[](const QString &uri) {
+        const QMap<QString,QString> types{{"json","application/json"},{"txt","text/plain"},{"fe","text/plain"},{"cmd","text/plain"},{"csv","text/csv"}};
+        return types.value(QFileInfo(uri).suffix(),"application/octet-stream");
+    }});
     resources.add({"evolver://catalog","catalog","Tool catalog","Enabled tools and catalog version","application/json",[&tools](const QString &)->std::optional<QByteArray> {
         QJsonArray entries; for(const auto &v:tools.listJson()) { const auto name=v.toObject().value("name").toString(); entries.append(QJsonObject{{"name",name},{"toolset",tools.find(name)->toolset}}); }
         return QJsonDocument(QJsonObject{{"catalog_version",Mcp::catalogVersion()},{"tools",entries}}).toJson(QJsonDocument::Compact);

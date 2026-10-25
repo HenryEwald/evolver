@@ -2,6 +2,13 @@
 #include "mcp/mcpserver.h"
 #include "mcp/jsonrpc.h"
 #include "mcp/schema.h"
+#include "mcp/hosttools.h"
+#include "mcp/sessions.h"
+#include "mcp/jobs.h"
+#include <QTemporaryDir>
+#include <QDir>
+#include <QFile>
+#include <QRegularExpression>
 #include <stdexcept>
 UNIT_SUITE(mcpServer)
 {
@@ -76,4 +83,53 @@ UNIT_SUITE(mcpServer)
     replies[0]({{},"ok",{},false});
     u.check(observed.size()==2 && observed[0].value("tag")=="second" && observed[1].value("tag")=="first","out-of-order same-tool completions retain exact arguments");
     u.check(outcomes==QStringList{"done","cancelled"},"cancelled calls have explicit log outcome");
+    {
+        QTemporaryDir tmp; const auto doc=tmp.filePath("doc"); QDir().mkpath(doc);
+        auto write=[&](const QString &path,const QByteArray &bytes) { QFile file(path); return file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size(); };
+        u.check(write(doc+"/iterate.htm","<html>Manual</html>"),"manual fixture");
+        Policy policy; policy.addRoot(tmp.path(),true);
+        EnginePool pool(policy,[]()->HeadlessWorkspace * { return nullptr; });
+        SessionManager sessions(pool,policy,tmp.path()); JobManager jobs;
+        ToolRegistry hostTools; ResourceRegistry hostResources; PromptRegistry hostPrompts;
+        registerHostTools(hostTools,hostResources,sessions,pool,jobs,{},doc); registerPrompts(hostPrompts);
+        Out hostOut; McpServer host(hostTools,hostResources,hostPrompts,hostOut);
+        auto request=[&](const QString &method,const QJsonObject &params=QJsonObject{}) { host.receive(encodeRequest(200,method,params)); return parseMessage(hostOut.lines.last()); };
+        request("initialize",{{"protocolVersion","2025-11-25"}});
+        const auto entries=request("prompts/list").result.toObject()["prompts"].toArray();
+        u.check(entries.size()==4,"host exposes four research prompts");
+        u.check(request("prompts/get",{{"name","replicate-target"}}).kind==RpcMessage::Error,"required target argument refused");
+        for(const auto &v:entries) {
+            const auto name=v.toObject()["name"].toString();
+            const auto messages=request("prompts/get",{{"name",name},{"arguments",name=="replicate-target"?QJsonObject{{"target","sample"}}:QJsonObject{}}}).result.toObject()["messages"].toArray();
+            const auto message=messages.isEmpty()?QJsonObject{}:messages[0].toObject();
+            const auto text=message["content"].toObject()["text"].toString();
+            u.check(messages.size()==1 && message["role"]=="user" && text.contains("evolver://guide/") && !text.contains(QRegularExpression("[0-9]")),"prompt has one user message with guide and no fixed numbers: "+name);
+        }
+        u.check(request("prompts/get",{{"name","replicate-target"},{"arguments",QJsonObject{{"target",true}}}}).kind==RpcMessage::Error,"non-text target refused");
+        auto read=[&](const QString &uri) { return request("resources/read",{{"uri",uri}}); };
+        auto page=read("evolver://manual/iterate.htm").result.toObject()["contents"].toArray();
+        u.check(page.size()==1 && page[0].toObject()["mimeType"]=="text/html" && page[0].toObject()["text"]=="<html>Manual</html>","manual reads HTML bytes and MIME");
+        for(const auto &bad:QStringList{"../iterate.htm","sub/iterate.htm","iterate.txt","%2e%2e%2fiterate.htm","iterate.htm%00"})
+            u.check(read("evolver://manual/"+bad).kind==RpcMessage::Error,"unsafe manual refused: "+bad);
+        QDir().mkpath(tmp.filePath("runs/test"));
+        const QMap<QString,QString> types{{"json","application/json"},{"txt","text/plain"},{"fe","text/plain"},{"cmd","text/plain"},{"csv","text/csv"}};
+        for(auto it=types.begin();it!=types.end();++it) {
+            u.check(write(tmp.filePath("runs/test/result."+it.key()),"artifact"),"artifact fixture: "+it.key());
+            const auto contents=read("evolver://run/test/result."+it.key()).result.toObject()["contents"].toArray();
+            u.check(contents.size()==1 && contents[0].toObject()["mimeType"]==it.value() && contents[0].toObject()["text"]=="artifact","run bytes and MIME: "+it.key());
+        }
+        for(const auto &bad:QStringList{"../result.txt","test/../result.txt","test/..","test/%2e%2e","test/result.txt%00","test/a\\b.txt"})
+            u.check(read("evolver://run/"+bad).kind==RpcMessage::Error,"unsafe artifact refused: "+bad);
+        QFile large(tmp.filePath("runs/test/large.txt"));
+        u.check(write(large.fileName(),QByteArray(16*1024*1024,'x')),"size boundary fixture");
+        u.check(read("evolver://run/test/large.txt").kind==RpcMessage::Response,"artifact size limit accepted");
+        u.check(large.open(QIODevice::WriteOnly|QIODevice::Append) && large.write("x")==1,"oversize fixture"); large.close();
+        u.check(read("evolver://run/test/large.txt").kind==RpcMessage::Error,"oversize artifact refused");
+        ToolRegistry internalTools; ResourceRegistry internalResources;
+        registerHostTools(internalTools,internalResources,sessions,pool,jobs,{});
+        QString why;
+        u.check(!internalResources.read("evolver://manual/iterate.htm",&why),"internal caller without manual root refuses manual access");
+        policy=Policy{};
+        u.check(read("evolver://manual/iterate.htm").kind==RpcMessage::Error && read("evolver://run/test/result.json").kind==RpcMessage::Error,"session policy required for manual and run resources");
+    }
 }

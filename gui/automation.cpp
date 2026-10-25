@@ -45,7 +45,8 @@ struct AutomationRuntime::State {
         jobs.hourBudget=p.budget.jobHours;
         sessions.setProperty("mcpInteractiveHost",true);
         const auto cli=QDir(QFileInfo(s.engine?s.engine->executablePath():QString()).absolutePath()).filePath("evolver.exe");
-        Mcp::registerHostTools(tools,resources,sessions,pool,jobs,cli);
+        Mcp::registerHostTools(tools,resources,sessions,pool,jobs,cli,root.filePath("doc"));
+        Mcp::registerPrompts(prompts);
     }
     QString key(const QString &tool,const QJsonObject &args) const {
         auto *w=sessions.find(args.value("session").toString());

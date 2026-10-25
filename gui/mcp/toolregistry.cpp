@@ -53,8 +53,9 @@ std::optional<QJsonObject> ResourceRegistry::read(const QString &uri,QString *er
     for(const auto &s:specs) if(s.isTemplate?matches(s.uri,uri):s.uri==uri) {
         const auto data=s.read(uri);
         if(!data) { *error="Resource unavailable"; return {}; }
-        QJsonObject item{{"uri",uri},{"mimeType",s.mimeType}};
-        if(s.mimeType.startsWith("text/") || s.mimeType=="application/json" || s.mimeType=="application/xml") item["text"]=QString::fromUtf8(*data);
+        const auto mime=s.mimeTypeForUri?s.mimeTypeForUri(uri):s.mimeType;
+        QJsonObject item{{"uri",uri},{"mimeType",mime}};
+        if(mime.startsWith("text/") || mime=="application/json" || mime=="application/xml") item["text"]=QString::fromUtf8(*data);
         else item["blob"]=QString::fromLatin1(data->toBase64());
         return QJsonObject{{"contents",QJsonArray{item}}};
     }
