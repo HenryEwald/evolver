@@ -1,0 +1,108 @@
+{
+  "kind": "evolver-research-matlab-mcp-server",
+  "format_version": 1,
+  "task": 75,
+  "baseline": "bdffdf6c",
+  "status": "DONE",
+  "authorization": "U3 official release download authorized in prior chat; continued work explicitly requested.",
+  "upstream_original": "https://github.com/matlab/matlab-mcp-core-server",
+  "upstream_resolved": "https://github.com/matlab/matlab-mcp-server",
+  "release": "v0.15.0",
+  "release_published_at": "2026-10-15T18:25:29Z",
+  "release_url": "https://github.com/matlab/matlab-mcp-server/releases/tag/v0.15.0",
+  "download_url": "https://github.com/matlab/matlab-mcp-server/releases/download/v0.15.0/matlab-mcp-server-windows-x64.exe",
+  "server_path": "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task75\\matlab-mcp-server-windows-x64.exe",
+  "server_sha256": "a1f67dd917c5731f88399e1671ebe4f6959d2fd520c78dcaa1faf3ad37ea9518",
+  "published_digest": "sha256:a1f67dd917c5731f88399e1671ebe4f6959d2fd520c78dcaa1faf3ad37ea9518",
+  "digest_matches": true,
+  "version_output": "github.com/matlab/matlab-mcp-server v0.15.0",
+  "matlab_release": "2025b",
+  "client": {
+    "command": "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task75\\matlab-mcp-server-windows-x64.exe",
+    "args": [
+      "--matlab-root=C:\\Program Files\\MATLAB\\R2025b",
+      "--initial-working-folder=C:\\Users\\Henry\\Documents\\evolver\\research\\veal-2026",
+      "--matlab-display-mode=nodesktop",
+      "--matlab-session-mode=new",
+      "--disable-telemetry=true",
+      "--log-folder=C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task75\\server-logs"
+    ],
+    "WINDIR_present": true,
+    "client": "official Python MCP SDK stdio campaign client; no Codex/Claude configuration edited"
+  },
+  "registration_ruling_R75_1": "Use the owned official Python SDK stdio campaign client for Tasks75-81, as used for Evolver automation. It actually initialized/listed/called the official server; persistent Codex/Claude client configuration is deliberately unmodified under the user prohibition. No claim that a native Codex MATLAB connector was registered.",
+  "server_initialize": {
+    "meta": null,
+    "protocolVersion": "2025-11-25",
+    "capabilities": {
+      "experimental": null,
+      "logging": {},
+      "prompts": null,
+      "resources": {
+        "subscribe": null,
+        "listChanged": true
+      },
+      "tools": {
+        "listChanged": true
+      },
+      "completions": null,
+      "tasks": null
+    },
+    "serverInfo": {
+      "name": "matlab-mcp-server",
+      "title": "MATLAB MCP Server",
+      "version": "github.com/matlab/matlab-mcp-server v0.15.0",
+      "websiteUrl": null,
+      "icons": null
+    },
+    "instructions": "This server provides tools to inspect, analyze, run, and test MATLAB code using a locally installed MATLAB instance. The MATLAB desktop is visible to the user. Graphical output appears within the MATLAB UI.\n\nAvailable tools:\n\n- List installed MATLAB toolboxes and versions.\n- Statically analyze a MATLAB .m script.\n- Execute inline MATLAB commands.\n- Execute a MATLAB script file (.m or .p).\n- Run a MATLAB test script.\n\nAvailable resources:\n\n- guidelines://coding. Provides comprehensive MATLAB coding standards for improving code readability, maintainability, and collaboration. The guidelines encompass naming conventions, formatting, commenting, performance optimization, and error handling.\n- guidelines://plain-text-live-code. Provides rules and guidelines for generating MATLAB Live Scripts using using plain text Live Code .m format, suitable for version control and AI-assisted development. Requires MATLAB R2025a or newer.\n\nBest practices and safety:\n\n- Always inspect tool outputs and catch errors. If execution fails, ask the user for clarification.\n- Do not run untrusted code that could alter the file system or environment settings, without explicit consent from the user.\n- Do not use commands that reset MATLAB's search path (e.g. `restoredefaultpath`) as they remove the MCP server functions from the path and permanently break communication with the MATLAB session.\n"
+  },
+  "tests": [
+    {
+      "file": "C:\\Users\\Henry\\Documents\\evolver\\research\\lib\\matlab\\tests\\test_ev_io.m",
+      "passed": 5,
+      "failed": 0,
+      "incomplete": 0,
+      "reported_seconds": "4.8475"
+    },
+    {
+      "file": "C:\\Users\\Henry\\Documents\\evolver\\research\\lib\\matlab\\tests\\test_digitize.m",
+      "passed": 2,
+      "failed": 0,
+      "incomplete": 0,
+      "reported_seconds": "10.4092",
+      "maximum_digitization_error": "0.0023437500000000888",
+      "unchanged_limit": "0.005"
+    }
+  ],
+  "totals": {
+    "passed": 7,
+    "failed": 0,
+    "incomplete": 0
+  },
+  "execution": "run_matlab_test_file for both library files; evaluate_matlab_code only for addpath and release identification. No direct MATLAB batch or Python model substitution.",
+  "lifecycle": "New owned nodesktop MATLAB session and MCP host closed after smoke. Shared MathWorks service helpers preserved.",
+  "client_configuration_edits": false,
+  "budget_or_tolerance_changes": false,
+  "scientific_results": "None. These are library fixture tests, not replication target results.",
+  "review": "SELF-REVIEW spec PASS / quality APPROVED; independent review pending",
+  "raw_evidence_repository_relative": {
+    "build-mcp-gui/task75/calls.json": "36780315e976c559f262cb7f98d2d4e982e9ad2cee82789f4f2801f865201ef5",
+    "build-mcp-gui/task75/help.txt": "368eb0b0d5c8de9dd3b9811c87929e562f4284ec53045d42a2d7c39960e3b828",
+    "build-mcp-gui/task75/initialize.json": "dee8e6550371961d2af157fad812a049d68d1618e264ac5db4554b13911a5973",
+    "build-mcp-gui/task75/launch.json": "27ed78590ec474df1484eb00d1b077a70b79d1e7f915cccdee790a5b8d80db91",
+    "build-mcp-gui/task75/processes-before.txt": "9ae5344bfd1c1a13ae9b3e7e9b1fe8a2ab1c98990473c8121220159b463991c5",
+    "build-mcp-gui/task75/processes-live.json": "8fea9cbdcac8e0090992656cbdc172cd715791d8ea6303b1be63d6ac6cc8d522",
+    "build-mcp-gui/task75/README-v0.15.0.md": "98e42f5b8795913cb3e3225b3a83a75f20709192601ad1c7c158cd38fea6c2f5",
+    "build-mcp-gui/task75/release.json": "3f6206e2af672142a3dc191ee03f6c2740aab5225e9a992fbdb949a350b8b364",
+    "build-mcp-gui/task75/server.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task75/smoke-returned.json": "cbbc37b2f06df7aa2dbddf5b7ddb369f1cd75cb1698dca01ba0bb0357d134eb2",
+    "build-mcp-gui/task75/smoke.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task75/smoke.stdout.txt": "b78df0bdd181783f5b290232a4658b512a11ef4d902de835ee722e94557db2d4",
+    "build-mcp-gui/task75/state.json": "a0a4c988723fa8705ffe9125ad1a0f7a90b59664f088ce09f37d9ea2e0926cfc",
+    "build-mcp-gui/task75/test-responses.json": "91e6f5292d0dc9613582d1c5742d5ee0aadb6fc695a63cd804ea7ed9a7e8529d",
+    "build-mcp-gui/task75/tools.json": "0504c83c4bfbf994ca4d18c7fd87ec8495a0619e45d4ce08dac5679a64c32b7e",
+    "build-mcp-gui/task75/version.txt": "afc12b59d0c478c74f8f1cfd4c314a2181390fb171d280818477364fa913f44e",
+    ".sdd/mcp-research/task75-smoke.py": "ece79163713f1154b72b2cdf5fe962dde12cd1e284b051c8a4f680f926699621"
+  }
+}
