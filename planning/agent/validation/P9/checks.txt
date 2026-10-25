@@ -1,3 +1,82 @@
+P9 / Task83 COMPLETE, 2026-10-25; local release refresh, no install or publish.
+OriginalBASE5802dcac6eae16085c93cdda09497f0f9cdcd11e; branch mcp-research.
+Product fixes through ea791622 (F1-F5); last production behavior a48a1385.
+Exact commands: .sdd/mcp-research/task83-refresh2.ps1 (local raw driver).
+Both pinned configure/builds PASS: TDM-GCC10.3; Qt6.8.3/GCC13.1.
+Current Qt output cache: build-mcp-gui/task-32-runtime/gui/bin;
+regressions/staging use that build root, preserving locked user hosts.
+All202 unit suites/8047 checks/0fail; CTest1/1,80.25s PASS.
+Protocol CTest2/2 PASS; Python adversarial22 PASS; real-engine Python PASS.
+Official MCP SDK11/11 PASS, including fresh CLI parity and cancellation.
+Nine numerical fixtures PASS: all authoritative report lines exactly equal
+at17 digits, tolerance0; temporary bin replacement restored original SHA256.
+CLI CMake smoke PASS:6 ->4.90465376266204.
+Full131 real-window routes PASS, including critical-fill18/18,research-ui27/27,
+serial Parallel1 Retry0,6298s; every process exit0. Native Windows hardware GL,
+off-desktop windows; route-specific DPR children included.
+V14 PASS: operational211/211,authoring80/80,disjoint inventories.
+stage.ps1 PASS, fresh workspace-contained stage, installer built locally.
+All195 manifest files match SHA256; payload coverage exact; all four
+staged executables match current built outputs. Portable MCP catalog1.24.0:
+packaged engine, research/fluid-statics raw guide bytes, existing inline MATLAB
+contract, manual iterate.htm and all four prompts PASS; exact cube energy
+4.9046537626620408. Windows-only PATH,noEVOLVERPATH,privateLOCALAPPDATA.
+Portable GUI22/22 PASS, native hardware, engine exit0, final process exit0
+captured by Start-Process -Wait -PassThru (portable-gui-exit).
+First two portable MCP harness attempts failed due to incorrect expectations:
+read_text newline normalization, then expecting the full MATLAB contract
+instead of the existing inline summary. Both retained; corrected harness
+compares raw decoded bytes and exact current inline source. No product change.
+Earlier GUI process launch recorded blank exit; checks22/22 passed; final
+repeat using -Wait captured exit0. Both earlier runs retained, no claims of
+process exit0 for those blank recordings.
+Failed initial batches and correction evidence preserved; final refresh2
+supersedes them. Run1 research-ui Access is denied failure retained verbatim
+in finalize-83-fix5; fixed only disposable verifier preparation with bounded
+retry, unchanged2000ms production assertions and all physics tolerances.
+D228 recovery,D229 engine-hour accounting,D231 cursor hold included;
+D230 study option NOT BUILT, reserved for conditional Tasks64-65.
+No actual research recovery or campaign solve in this card. CheckpointD,
+human reviews and Task84 independent review remain pending.
+SELF-REVIEW specPASS/qualityAPPROVED; independent review pending.
+No configuration/budget/tolerance edits, subagents,install/uninstall,push/merge.
+Developer-machine portable precheck only; clean-machine install gate NOT RUN.
+Any later product change requires another Task83 refresh.
+evolver-gui.exe SHA256 2a1e5e8c8d7ea5b0f2aab398fd3b76a7b83e5386f9a1077a5683d88903a6efeb
+evolver-mcp.exe SHA256 e8979f2e5e454b152d529fcce556b9b9598bee6b80689f34e35260247c4ad158
+evolver-engine.exe SHA256 954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97
+evolver.exe SHA256 12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+Installer SHA256 f833eda0db8549c7c9514736cc35dce6ce139ef0f38b86035e0687f788655f30
+
+Raw evidence SHA256 (paths relative to repository):
+74188597824d6b14a5ca78eb9fed4b3bc52d77b560868308b24190bc65eb5884  build-mcp-gui/p9-final/package/stage/MANIFEST.sha256
+0891ce2579ed7c15b2fc8f1effbe9d88a2c5fc2a67f71703f414500e7eff8b79  build-mcp-gui/p9-final/portable-gui-exit/checks.txt
+03266a5245e8997bda7019c6f87808244c45496e145aa782417e715ec3c8ac8d  build-mcp-gui/p9-final/portable-mcp-final/summary.json
+c84d2adc72952eac7531670a87fb3504923e53cf0e70b26750276e5c81e8f0c7  build-mcp-gui/p9-final/refresh2/coverage.log
+05a75e59ee967657d232cc79e1037826335966a6396575d296729195db421105  build-mcp-gui/p9-final/refresh2/exits.txt
+d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a  build-mcp-gui/p9-final/refresh2/native-build.log
+79522d37be3e8d58508943e4d6ff31dc08abe03c2b73d118f5f509b8361c4295  build-mcp-gui/p9-final/refresh2/native-configure.log
+4a04ca1a44d15a0f79a5df807d0fc63ef8379222f1684742918071e47e3c62cb  build-mcp-gui/p9-final/refresh2/numerical.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/p9-final/refresh2/portable-gui-final.log
+e3743ec33aaa7f6e230d7b7b4e35e15a0489741e46daee2f175ef703dd3f96c9  build-mcp-gui/p9-final/refresh2/portable-mcp-check2.log
+c9e8547b7b8c619272fdfb554b24029bf2a2fe40872c40390c1d50ba6260738f  build-mcp-gui/p9-final/refresh2/portable-mcp-final.log
+2e10fc0758fe75b510e88ace4662e0d0f094f2872674a1ca312ae5ac0cf856b0  build-mcp-gui/p9-final/refresh2/portable-mcp.log
+c3a167871156f8ab7dca25d9fcd09bedcdb050aae75ef137518867da6f875201  build-mcp-gui/p9-final/refresh2/protocol-build.log
+7f5b3b380b23ca723058d437b7f6f46570ac74b4154c09cb0056bbf8e6268424  build-mcp-gui/p9-final/refresh2/protocol-configure.log
+85f8ee4696e6f07130c45582b5812eea2e3e680d931607e5858a32b89aefa9b2  build-mcp-gui/p9-final/refresh2/protocol-ctest.log
+28f871225f7f353499e85c9226ed455ec762c19a0e17605548a7cbeea0840fe6  build-mcp-gui/p9-final/refresh2/protocol-python.log
+bbab7072a74e095e8956c66dd5289705874f5a74163edf3c9f6ed75aac63717a  build-mcp-gui/p9-final/refresh2/protocol-real-engine.log
+f003664ac70da39a32fec6848783de7d516e0d74678becb16cee7eb39f7243a3  build-mcp-gui/p9-final/refresh2/qt-build.log
+f5b2b0ebca0a2925367ba102c1d8f5d64d0dffe331cc960dba6f6589e2d73d75  build-mcp-gui/p9-final/refresh2/qt-configure.log
+f7dd2bea3cccf530646504635397050f2f746e1a9336f0e91bf6e0c67d88adff  build-mcp-gui/p9-final/refresh2/regressions-summary.txt
+8bd36922369e41ca6e20d764589488ce407e472d69ae22f1ca3e5834caaece5e  build-mcp-gui/p9-final/refresh2/regressions.log
+4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b  build-mcp-gui/p9-final/refresh2/sdk.log
+afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03  build-mcp-gui/p9-final/refresh2/smoke.log
+2453442c775d72a91118a2100be34fb5d3b4fd26333dedc629d31dd79baee95d  build-mcp-gui/p9-final/refresh2/stage.log
+21f9cae461f2d20b654af7af45cff30d6c76e0ada01c71f2160ce4b632dc51b1  build-mcp-gui/p9-final/refresh2/unit-full.log
+4b6574bf15f9cc5cee770ee8f64bfd9f7dfced079c07a52161650fcf2d5a45ba  build-mcp-gui/p9-final/refresh2/unit.log
+
+SUPERSEDED: prior Task53 evidence retained, originally 2026-10-23.
 P9 / Task53 IN PROGRESS, 2026-10-23; required release gates NOT COMPLETE.
 OriginalBASE3870be44580f7ae5af7d66fe1123dfc3b36d1af4;branchmcp-research.
 Packaging implementation stagesMCP+doc/agentandchecksallfourPEimports.

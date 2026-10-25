@@ -1,5 +1,18 @@
 # Integrated GUI implementation status
 
+MCP finalization release refresh (2026-10-25): both pinned builds, all202
+unit suites/8047checks, protocol CTest and Python harnesses, SDK11, nine exact
+numerical fixtures and CLI smoke pass. The full131-route native matrix passes
+serially with Retry0, including critical-fill. V14 reports211/211 operational
+and80/80 visual rows; all195 package manifest hashes and current executable
+identities match. Portable GUI22/22 and MCP pass with Windows-only PATH.
+D-228 interrupted-run recovery and D-229 engine-hour accounting are included,
+as is D-231 cursor-held drag stabilization. D-230 is reserved, not built.
+Earlier failures remain recorded, including the transient research-ui fixture
+save repaired in a separate verifier-only card. No install or publication.
+SELF-REVIEW; independent review and scientific campaign completion pending.
+[Evidence](../agent/validation/P9/checks.txt). Later product changes require refresh.
+
 D-227 convergence workload prerequisite (2026-10-24): Study and MCP `set_study`
 now expose optional `convergence_iterations`, default2000, separately from
 pre-refinement warmup. The final energy criterion is unchanged; exhaustion does
@@ -397,9 +410,9 @@ pass. The full regression matrix was not run, by user instruction, and no
 package was rebuilt. Evidence: [checks](validation/D-204-live-geometry/checks.txt).
 
 Vane-tank Phase A accepted (2026-10-16, D-205/D-206): the user accepted
-`fe/vanetank-zero-thickness.fe` (V25c) with the ring W4 and open seeds W1–W3
-as the hand reference. Twelve valid states (Bo 0: ring at fills 0.25–0.40,
-two-window W2 at 0.65–0.80; Bo 0.3: ring 0.30–0.35, W2 0.75–0.80) pass the
+`fe/vanetank-zero-thickness.fe` (V25c) with the ring W4 and open seeds W1â€“W3
+as the hand reference. Twelve valid states (Bo 0: ring at fills 0.25â€“0.40,
+two-window W2 at 0.65â€“0.80; Bo 0.3: ring 0.30â€“0.35, W2 0.75â€“0.80) pass the
 frozen row checks and the independent audit. The V25/V25c launches stopped early, so mid fills remain unresolved and
 the vertical pushes and mesh study did not run. Zero-thickness axial vanes
 replace thick plates for vanes through the axis (D-206). Records only; no
@@ -408,7 +421,7 @@ continue with the [zero-vane plan](../fluid/2026-10-16-zero-thickness-vanes-plan
 through the [ring handoff](../fluid/validation/PT2-ring-handoff.md).
 Evidence: [V25 results](../fluid/validation/PT2-ring-phaseA-V25-results.md).
 
-Vane-tank physics continuation (2026-10-15, superseded by D-205): CLI-only V18–V24 diagnostics
+Vane-tank physics continuation (2026-10-15, superseded by D-205): CLI-only V18â€“V24 diagnostics
 remain **FAIL / NOT ACCEPTED**. A separately settled Bo0/fill0.8 mesh meets
 the local quality bounds; Bo0.3 still collapses. Unfiltered trimming loses
 the torus handle, so further work must independently audit topology and
