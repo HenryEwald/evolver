@@ -19,6 +19,17 @@ UNIT_SUITE(fluidDesignJson)
     const auto back = FluidDesign::fromJson(d.toJson(), &error);
     u.check(back.has_value() && error.isEmpty(), "round trip parses");
     u.check(back && back->serialize() == d.serialize(), "round trip is byte-identical");
+    u.check(!d.study.conjugateGradient&&!d.toJson()["study"].toObject().contains("conjugate_gradient"),"default conjugate approach adds no JSON key");
+    auto approach=d;approach.study.conjugateGradient=true;
+    const auto approachBack=FluidDesign::fromJson(approach.toJson(),&error);
+    u.check(approachBack&&approachBack->study.conjugateGradient&&approachBack->serialize()==approach.serialize(),"conjugate approach true round trips");
+    auto disabled=d.toJson();auto settings=disabled["study"].toObject();settings["conjugate_gradient"]=false;disabled["study"]=settings;
+    const auto disabledBack=FluidDesign::fromJson(disabled,&error);
+    u.check(disabledBack&&!disabledBack->study.conjugateGradient&&!disabledBack->toJson()["study"].toObject().contains("conjugate_gradient"),"explicit false returns to omitted default");
+    for(const auto &bad:QVector<QJsonValue>{0,1,"true",QJsonValue::Null,QJsonArray{},QJsonObject{}}) {
+        auto invalid=d.toJson();auto study=invalid["study"].toObject();study["conjugate_gradient"]=bad;invalid["study"]=study;
+        u.check(!FluidDesign::fromJson(invalid,&error)&&error=="study conjugate_gradient must be a boolean","nonboolean conjugate approach refused");
+    }
     u.check(!d.toJson()["study"].toObject().contains("convergence_iterations") && d.study.convergenceIterations==2000,"default convergence cap adds no JSON key");
     auto longer=d;longer.study.convergenceIterations=10000;
     auto longerBack=FluidDesign::fromJson(longer.toJson(),&error);

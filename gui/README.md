@@ -1658,6 +1658,13 @@ its separate limit accepts 1 through 1,000,000. Reaching the limit does not
 certify convergence. MCP `set_study` exposes the same optional
 `convergence_iterations` field; the default adds no document JSON key.
 
+Design files can also request `study.conjugate_gradient: true` for a
+conjugate-gradient approach. It defaults to false and adds no JSON key when
+disabled. Supported volume schedules switch back to plain gradient before the
+final 40 steps and convergence loop; the tolerance and iteration limit stay
+unchanged. The option does not certify equilibrium. Cylinder and box tank
+contacts, film studies and the specialized Zero (vane) schedule refuse it.
+
 The templates are authored by `--author-fluid-templates DIR`, which drives
 the command model (`commandFields`/`applyCommand`), the `SketchController`
 (tools, dimensions with parameter expressions) and the Properties, Fluid, Mesh

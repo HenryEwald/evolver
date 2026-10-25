@@ -2,8 +2,40 @@
 #include "fluid/generator.h"
 #include "fluid/geometry.h"
 #include "fluid/freebody.h"
+#include "fluid/templates.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(studyConjugateGradient) {
+    auto checkSchedule=[&](const GeneratedStudy &s,const QString &context) {
+        u.check(s.errors.isEmpty(),context+": "+s.errors.join("; "));if(!s.errors.isEmpty())return;
+        const auto &body=s.program.statements[0].body;
+        u.check(body.size()>=4,context+" schedule has approach and certification");if(body.size()<4)return;
+        u.check(body.first().actionId=="evolve.conjugate_gradient"&&body.first().arguments.value("state")=="on",context+" enables conjugate gradients first");
+        u.check(body[body.size()-3].actionId=="evolve.conjugate_gradient"&&body[body.size()-3].arguments.value("state")=="off"&&body[body.size()-2].actionId=="evolve.go"&&body[body.size()-2].arguments.value("count")=="40",context+" final40 steps are plain gradient");
+        u.check(body.last().actionId=="evolve.converge"&&body.last().arguments.value("tolerance")=="1e-10"&&body.last().arguments.value("limit")=="10000",context+" final convergence keeps tolerance and cap");
+    };
+    auto d=sessileDesign(90,false);d.study.conjugateGradient=true;d.study.tolerance="1e-10";d.study.convergenceIterations=10000;
+    checkSchedule(generate(d),"single body");
+    auto fluid=d.fluids[1];fluid.id=Authoring::newAuthorId();fluid.name="Oil";d.fluids.append(fluid);
+    auto a=d.features[1];auto b=a;b.id=Authoring::newAuthorId();b.name="Right";b.fluid=fluid.id;b.origin.x="1";
+    d.features={a,b};d.angles.clear();d.tensions={{a.fluid,b.fluid,"30"}};
+    const auto merged=generate(d);u.check(merged.model.bodies.size()==2,"conjugate approach fixture has two bodies");checkSchedule(merged,"merged bodies");
+    QString why;auto zeroVane=loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);
+    u.check(zeroVane.has_value(),"Zero (vane) refusal fixture loads: "+why);
+    if(zeroVane){zeroVane->study.conjugateGradient=true;const auto refused=generate(*zeroVane);u.check(refused.errors.contains("conjugate_gradient is not available for Zero (vane) studies")&&emitDatafile(refused).isEmpty(),"specialized seam program refuses an unsupported approach instead of ignoring it");}
+    for(const auto kind:{FeatureKind::CylinderTank,FeatureKind::BoxTank}) {
+        auto tankDesign=siDesignFixture();tankDesign.gravity.enabled=false;tankDesign.units.length="m";tankDesign.mesh.targetLength="0.2";
+        Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=kind;tank.role=Role::Wall;
+        tank.dims=kind==FeatureKind::CylinderTank?QMap<QString,QString>{{"radius","1"},{"height","3"},{"wall","0.1"}}:QMap<QString,QString>{{"width","2"},{"depth","2"},{"height","3"},{"wall","0.1"}};
+        tankDesign.features={tank};auto fill=tankFill(tankDesign,tank.id,tankDesign.fluids[1].id,"1/3",true,nullptr);
+        u.check(fill.has_value(),"tank refusal fixture has a valid fill");if(!fill)continue;
+        if(kind==FeatureKind::BoxTank){fill->dims["width"]="1";fill->dims["depth"]="1";}
+        tankDesign.features.append(*fill);tankDesign.angles={{fill->fluid,tank.id,"60"}};
+        const auto baseline=generate(tankDesign);u.check(baseline.errors.isEmpty(),"tank contact is valid without conjugate approach: "+baseline.errors.join("; "));
+        tankDesign.study.conjugateGradient=true;const auto refused=generate(tankDesign);
+        u.check(refused.errors.contains("conjugate_gradient is not available for cylinder or box tank contacts (D-165)")&&emitDatafile(refused).isEmpty(),"D-165 tank contact refuses conjugate approach without emission: "+refused.errors.join("; "));
+    }
+}
 UNIT_SUITE(studyConvergence) {
     auto d=sessileDesign(90,false);d.study.tolerance="1e-10";
     auto generated=generate(d);

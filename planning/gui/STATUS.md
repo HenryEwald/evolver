@@ -1,5 +1,17 @@
 # Integrated GUI implementation status
 
+Study conjugate-gradient document/generator option (2026-10-25, D-230):
+`study.conjugate_gradient` is default-off and omitted when false. Supported
+volume schedules enable it during approach, then use plain gradient for the
+final40steps and unchanged convergence loop. Cylinder/box contacts, films and
+specialized Zero(vane) schedules refuse it. Both pinned builds,203unit suites/
+8076checks,SDK11,CLI smoke and strict22old/new default outputs pass. The initial
+BoxTank fixture corner-contact failure is preserved with its correction.
+SELF-REVIEW,independent pending. Task65 controls and Task66 real-engine
+certification remain pending; no research result is certified by this option.
+The preceding Task83 package must be refreshed after final product changes.
+[Evidence](../agent/validation/finalize-64/checks.txt).
+
 MCP finalization release refresh (2026-10-25): both pinned builds, all202
 unit suites/8047checks, protocol CTest and Python harnesses, SDK11, nine exact
 numerical fixtures and CLI smoke pass. The full131-route native matrix passes

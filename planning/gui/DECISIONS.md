@@ -4891,5 +4891,27 @@ iteration cap, stopping tolerances, constraint rows, pivoted QR, public API
 and Surface Evolver engine remain unchanged. The regression checks both
 constraint satisfaction and the endpoint reaching the release position.
 
-D-230 remains reserved for the optional study conjugate-gradient setting in
-finalization Tasks 64-65. [Evidence](../agent/validation/finalize-83-fix4/checks.txt).
+D-230 records the separate study conjugate-gradient setting in finalization
+Tasks 64-65. [Evidence](../agent/validation/finalize-83-fix4/checks.txt).
+
+### D-230: Optional conjugate-gradient approach with plain-gradient certification (2026-10-25)
+
+Task 62's bounded R4.5 diagnostic passed the fixed energy-change and volume
+gates and fresh CLI replay. This establishes the energy-change criterion only;
+D-165 and the manual's stall warning still preclude an equilibrium claim.
+[Diagnostic evidence](../../research/veal-2026/reports/R3.1-cg-diagnostic-result.json).
+
+Add `study.conjugate_gradient`, a boolean defaulting to false and omitted from
+default JSON. Supported single-body and merged volume schedules enable the
+registered conjugate-gradient operation first and disable it immediately before
+the final 40 gradient steps. The final convergence loop, tolerance, iteration
+limit and critical-fill certification remain unchanged. Nested components leave
+the option's toggles to the merged schedule so their final off operation cannot
+be confused with the existing D-165 container reset.
+
+Cylinder and box tank contacts refuse the option under D-165. Film studies also
+refuse it. The specialized Zero (vane) generator uses its own seam procedures
+instead of the shared solve command, so it explicitly refuses the option rather
+than silently ignoring it. Its existing default schedule remains unchanged.
+The option itself never certifies a result. Task 65 adds MCP and GUI controls;
+Task 66 must establish a qualifying schedule before a campaign uses it.

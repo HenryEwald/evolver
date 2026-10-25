@@ -454,6 +454,12 @@ from iterations per refinement stage. Its default is 2,000, and its supported
 range is 1 through 1,000,000. Increasing it keeps the convergence tolerance
 unchanged; reaching the limit does not establish convergence. MCP
 <code>set_study</code> exposes the same <code>convergence_iterations</code> field.</p>
+<p>A design file can request <code>study.conjugate_gradient: true</code> for a
+conjugate-gradient approach. The default is false. Supported volume schedules
+return to plain gradient before the final 40 steps and convergence loop,
+keeping the tolerance and iteration limit unchanged. This option does not
+certify equilibrium. Cylinder and box tank contacts, film studies and the
+specialized Zero (vane) schedule refuse it.</p>
 <p>Study's status card offers one next action: Save, Apply, Solve, Stop or
 Update report. It hides the action while the design is empty. Below it,
 <strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>

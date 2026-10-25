@@ -889,6 +889,11 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     // The FM4 tank gate reproduces an incorrect equilibrium with inherited
     // conjugate gradients. Keep the known-solution plain-gradient schedule
     // explicit in the editable Program, through the registered operation.
+    if(d.study.conjugateGradient&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.wall->kind==FeatureKind::CylinderTank||c.wall->kind==FeatureKind::BoxTank;})) {
+        out.errors.append("conjugate_gradient is not available for cylinder or box tank contacts (D-165)");return out;
+    }
+    if(d.study.conjugateGradient&&!nested)
+        command.body.append(action("evolve.conjugate_gradient",{{"state","on"}}));
     if(std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.wall->kind==FeatureKind::CylinderTank||c.wall->kind==FeatureKind::BoxTank;}))
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     for (const auto &c : contacts) {
@@ -903,6 +908,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(d.study.refinements<0||d.study.refinements>8||d.study.iterations<=0||d.study.convergenceIterations<1||d.study.convergenceIterations>1000000){out.errors.append("invalid study refinements or iterations");return out;}
     for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate"),action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};}
+    if(d.study.conjugateGradient&&!nested)
+        command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     command.body.append(action("evolve.go",{{"count","40"}}));command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));out.program.statements.append(command);
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
@@ -1130,12 +1137,21 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(const auto &program:programs)for(const auto &statement:program.statements)for(const auto &operation:statement.body)if(operation.actionId=="mesh.refine_selected"&&!selectors.contains(operation.arguments.value("selector"))){selectors.insert(operation.arguments.value("selector"));contactRefinements.append(operation);}
     for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="mesh.refine_selected";});statement.body=contactRefinements+statement.body;}
     if(containerSolver)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="evolve.conjugate_gradient";});statement.body.prepend(*containerSolver);}
+    // Nested generators leave approach toggles to this merged schedule, so
+    // the certification toggle cannot be mistaken for the D-165 container reset.
+    if(d.study.conjugateGradient)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {
+        auto toggle=[](const QString &state){Authoring::Statement op;op.authorId=Authoring::newAuthorId();op.kind=Authoring::Statement::Kind::Action;op.actionId="evolve.conjugate_gradient";op.arguments={{"state",state}};return op;};
+        statement.body.prepend(toggle("on"));statement.body.insert(statement.body.size()-2,toggle("off"));
+    }
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     return out;
 }
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
     if (zeroVaneDesign(d)) {
+        if(d.study.conjugateGradient) {
+            GeneratedStudy refused;refused.errors.append("conjugate_gradient is not available for Zero (vane) studies");return refused;
+        }
         auto study = generateZeroVanes(d, options);
         study.warnings += experimentalWallWarnings(d);
         return study;

@@ -249,6 +249,8 @@ GeneratedStudy generateFilms(const FluidDesign &design)
             && !feature.profileOpen)
             out.errors.append(feature.name + ": Film sweeps need an open profile");
     }
+    if (design.study.conjugateGradient)
+        out.errors.append("conjugate_gradient is not available for film studies");
     if (design.study.refinements < 0 || design.study.refinements > 8 || design.study.iterations <= 0 || design.study.convergenceIterations < 1 || design.study.convergenceIterations > 1000000)
         out.errors.append("invalid film study refinements or iterations");
     if (!QStringList{"linear", "quadratic", "lagrange"}.contains(design.mesh.order))

@@ -73,6 +73,9 @@ QJsonObject FluidDesign::toJson() const {
     if(study.convergenceIterations!=2000) {
         auto settings=out["study"].toObject();settings["convergence_iterations"]=study.convergenceIterations;out["study"]=settings;
     }
+    if(study.conjugateGradient) {
+        auto settings=out["study"].toObject();settings["conjugate_gradient"]=true;out["study"]=settings;
+    }
     // D-186/D-188: defaults add no keys to existing documents or design blocks.
     QJsonObject unitsJson = out["units"].toObject();
     if (units.system != "si")
@@ -253,6 +256,10 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         if(!value.isDouble()||!std::isfinite(n)||std::floor(n)!=n||n<1||n>1000000)
             return fail("study convergence_iterations must be an integer in 1..1000000");
         d.study.convergenceIterations=static_cast<int>(n);
+    }
+    if(s.contains("conjugate_gradient")) {
+        if(!s["conjugate_gradient"].isBool())return fail("study conjugate_gradient must be a boolean");
+        d.study.conjugateGradient=s["conjugate_gradient"].toBool();
     }
     if (o.contains("sweep") && !o["sweep"].isObject())
         return fail("Malformed sweep: expected an object");
