@@ -355,7 +355,7 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
         if (open("design.create_10", "Revolve")) {
             frame();
             dialogButton("commandField_axis");
-            const double unit = toSI(Quantity::Length, shell.design.units.length, 1);
+            const double unit = toSI(Quantity::Length, effectiveUnits(shell.design.units).length, 1);
             const double point[3] = {-4 * unit, 1.5 * unit, 0};
             QPointF pixel;
             check(v.projectPoint(point, &pixel), "non-first construction line projects into viewport");
@@ -560,7 +560,7 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(200);
     {
         const auto b = baseline();
-        const QString unit = shell.design.units.length;
+        const QString unit = effectiveUnits(shell.design.units).length;
         const double metres = toSI(Quantity::Length, unit, 1);
         check(open("design.measure", "Measure"), "Measure dialog open");
         for (const auto &f : shell.design.features)

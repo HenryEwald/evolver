@@ -141,7 +141,7 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
         if (index < 0)
             return;
         const auto handle = view.commandHandles[index];
-        const double metres = toSI(Quantity::Length, shell.design.units.length, units);
+        const double metres = toSI(Quantity::Length, effectiveUnits(shell.design.units).length, units);
         const auto point = handle.anchor + handle.direction * (handle.value * handle.factor + metres);
         const double xyz[] = {point.x, point.y, point.z};
         QPointF target;
@@ -170,7 +170,7 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     shell.designMovingFace = {};
     action("design.sketch_new", "DESIGN");
     check(view.designPlanePick, "Create Sketch waits for a support pick");
-    const double unit = toSI(Quantity::Length, shell.design.units.length, 1);
+    const double unit = toSI(Quantity::Length, effectiveUnits(shell.design.units).length, 1);
     const double top[] = {0, 0, unit};
     QPointF topPixel;
     check(view.projectPoint(top, &topPixel), "box top projects");
