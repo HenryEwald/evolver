@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
+#include <QCheckBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -17,6 +18,7 @@
 #include <QTableWidget>
 #include <QTextStream>
 #include <QScopedValueRollback>
+#include <QScrollArea>
 #include <QtTest/QTest>
 #include <cmath>
 int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
@@ -49,6 +51,20 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     if(cap){cap->setText("6000");QMetaObject::invokeMethod(cap,"editingFinished",Qt::DirectConnection);}
     d.study.convergenceIterations=6000;
     check(shell.design.study.convergenceIterations==6000 && shell.design.study.tolerance==d.study.tolerance,"production Study edit changes cap through document dispatcher without changing tolerance");
+    const auto beforeApproach=shell.design.serialize();
+    if(auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient"))approach->click();
+    QTest::qWait(100);auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient");
+    const bool approachWritten=approach&&approach->isChecked()&&shell.design.toJson()["study"].toObject()["conjugate_gradient"].toBool();
+    shell.resize(1400,900);
+    if(approach)for(auto parent=approach->parentWidget();parent;parent=parent->parentWidget())if(auto scroll=qobject_cast<QScrollArea *>(parent)){scroll->ensureWidgetVisible(approach);break;}
+    QTest::qWait(150);const auto image=shell.grab();const auto dpr=shell.devicePixelRatioF();
+    check(approach&&approach->isVisible()&&image.width()==qRound(shell.width()*dpr)&&image.save(directory+"/study-window.png"),"full-window Study capture at actual DPR "+QString::number(dpr));
+    QFile capture(directory+"/study-capture.json");const auto metadata=QJsonDocument(QJsonObject{{"actual_dpr",dpr},{"logical_width",shell.width()},{"logical_height",shell.height()},{"pixel_width",image.width()},{"pixel_height",image.height()}}).toJson();
+    const bool metadataSaved=capture.open(QIODevice::WriteOnly)&&capture.write(metadata)==metadata.size();capture.close();check(metadataSaved,"Study capture metadata saved");
+    shell.designUndo.undo();QTest::qWait(100);
+    check(approachWritten&&shell.design.serialize()==beforeApproach,"conjugate checkbox writes optional JSON through dispatcher and Undo restores exact prior bytes");
+    const auto expectedDpr=qEnvironmentVariable("EVOLVER_VERIFY_EXPECTED_DPR");
+    if(!expectedDpr.isEmpty()&&dpr!=expectedDpr.toDouble()){check(false,"requested actual Study capture DPR "+expectedDpr+" differs from "+QString::number(dpr));return 1;}
     auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");
     auto tolerance=shell.findChild<QLineEdit *>("critical_tolerance");if(tolerance){tolerance->setText("0.05");QMetaObject::invokeMethod(tolerance,"editingFinished",Qt::DirectConnection);}
     auto copy=shell.findChild<QPushButton *>("criticalCopy");if(copy)copy->click();auto spec=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object();check(spec["design"].toObject()==d.toJson()&&spec["gas"]==QJsonValue("gas")&&spec["tolerance"].toDouble()==.05,"Copy as JSON preserves exact shared job spec");

@@ -1,0 +1,87 @@
+Task65 DONE / automated checks PASS / screenshot approval recorded, 2026-10-25.
+BASEbdffdf6c. Task65 finalization after the required screenshot review.
+MCPset_study accepts optional strictbool conjugate_gradient; true/false and
+invalidstring/number atomic refusal tests. design_get already copies toJson.study;
+realSDK verifies nondefaulttrue and defaultfalse omission in the outline.
+Catalog1.25.0; study guide covers defaultoff, finalplain certification, supported
+volume schedules, D165 cylinder/box refusal, film/Zero(vane) refusal, no
+equilibrium claim. Native checkbox studyConjugateGradient uses existing setting
+lambda and applyDesignEdit; unchanged lineedit validation shares that callback.
+Label/tooltip and README/userguide document it. Verification toggles checkbox,
+checks JSON and exact Undo bytes, then restores existing fixture before jobs.
+
+Both pinned builds PASS, nativeCLI smoke unchanged PASS.
+McpDesignOps71/71 PASS; all203suites8082checks0fail PASS, CTest1/1.
+OfficialSDK11/11 PASS; extraSDK realtrue/falseoutline/atomicbadtypes/guide PASS.
+Strict22/22 preTask64/current defaultbytes PASS, no normalization or solve.
+Current MCP binary identity unchanged by subsequent verifier-only GUI rebuild.
+NativeWindows real-window routes offdesktop, Parallel1 Retry0:
+DPR1 critical-fill21/21 PASS327s exit0; agent-attach51/51 PASS73s exit0.
+DPR2 critical-fill21/21 PASS511s exit0. ExactactualDPR metadata verified:
+fullwindow1400x900 at1;2800x1800 at2. Both screenshots inspected by implementer;
+checkbox/maximumconvergencefield legible and placed together. User screenshot approval is recorded below. This is UI layout review, not scientific figure approval.
+
+Preserved failures/corrections:
+Round1: extraSDK helper omitted required what, officialSDK already passed;
+corrected only localcall arguments. Original failure/calls retained.
+Round2: factor1 yielded actualDPR1.5 dueWindows150percent. Owned initial route
+interrupted, no fullroutePASS claimed; rawimage/checks/attemptstatus retained.
+Existing Verify.systemScale documents factor*displayScale. Corrected launcher
+to requested/1.5, with exactactualDPR failfast check before private job. Capture
+metadata explicitly closed/flushed and checked. No physics threshold/budget
+increased. Stopped only owned drivers/GUI; ownedengine cleanup verified.
+
+No C engine/protocol, clientconfiguration/preferences, budget, tolerance edits;
+no subagents/install/publish/push/merge. No actual research campaign solve.
+README/userguide/STATUS and compact evidence are documentation extras required
+by GUI guidance. Source tests and both routes otherwise retain all assertions.
+Task83 new release refresh still required after product finalization.
+SELF-REVIEW specification PASS; quality APPROVED; required user screenshot decision recorded. Independent review pending.
+
+Required review: User screenshot approval recorded 2026-10-25: after both actual-DPR captures were displayed and the final question asked "Do you approve both Task 65 screenshots shown above?", the user replied "continue, don't stop". Recorded as authorization to proceed with these two captures and finish Task65. Scientific review, trace overlays and separate existing-file writes are outside this screenshot decision.
+
+Raw evidence SHA256 (repository-relative paths):
+0cfd30bfe6bc411c99d1b2290c1c9c68c734cc8110b27a58f8c03bc173b2d0f9  build-mcp-gui/finalize-65/all-unit.log
+8734924a87720fa4ed316080efc043203356e9c783e9c1f6f1a1dfb334ca955c  build-mcp-gui/finalize-65/default-bytes.log
+be7c7792444e2c0a1db6851ea1e013eb7a9f5f220b8a3466d11163f7f2b4581c  build-mcp-gui/finalize-65/dpr1/attempt-status.json
+867214eb005005b7dd0fbde54fa024eaa1eb97ff7e8553178aaa8fafe221e499  build-mcp-gui/finalize-65/dpr1/routes/critical-fill/checks.txt
+4d6a3a67169062b5a378350ec3b9b6bc2ec7bd0b7c789566f948cb9c8d08fef8  build-mcp-gui/finalize-65/dpr1/routes/critical-fill/study-window.png
+d102a9e15f91143cd28586c409cf2630ce15c2072e67c0abff031a5fae130933  build-mcp-gui/finalize-65/dpr1-round2/driver-checks.txt
+5f2e1ddb80d1a910faa08e50b6eb585b4e0fcea454122c28c8a75716e8e23473  build-mcp-gui/finalize-65/dpr1-round2/routes/agent-attach/checks.txt
+613a45aa167b2a2a53a55c553afd4adbee44fe587ffe0b0c2e99938d44a10a7b  build-mcp-gui/finalize-65/dpr1-round2/routes/critical-fill/checks.txt
+d466e5d1cc17788639cfe9b42ce8d0e771040e35b08bb7f35d9312bb0b51dc7e  build-mcp-gui/finalize-65/dpr1-round2/routes/critical-fill/study-capture.json
+007cf1aa89344d2351630e28e26a0e4698e6bebbb4ec9d8c7110cc2ffd797615  build-mcp-gui/finalize-65/dpr1-round2/routes/critical-fill/study-window.png
+d00b299da3ab16a1968ce6047c99785d9b3b8521589faafc44dae474d234a86a  build-mcp-gui/finalize-65/dpr1-round2/summary.txt
+fe2b3a4ce5ab8eb4122744f7097e55222e874d1268bd8ccd8dae3231e4787094  build-mcp-gui/finalize-65/dpr2-round2/driver-checks.txt
+e423ef66e2794a5da3b06bb397d77de83a08f229fe584efbf242be20198c493c  build-mcp-gui/finalize-65/dpr2-round2/routes/critical-fill/checks.txt
+de8dcf52896812f8f2c3679c0928b673248ceaf508c9154b6060a836898a0c4e  build-mcp-gui/finalize-65/dpr2-round2/routes/critical-fill/study-capture.json
+6d8618a83074cbf43d0c673433bb4ad284e2867029627c01f7582c44d627ed07  build-mcp-gui/finalize-65/dpr2-round2/routes/critical-fill/study-window.png
+ec41b8eec452a45aea4336ce3cf678c7016fdf830b7d6ab59cdc7461fe1b5a96  build-mcp-gui/finalize-65/dpr2-round2/summary.txt
+d20b59e9c7c9e2f96ab9c61db2ce7eb8c366938219d8fd2dad673399291035bd  build-mcp-gui/finalize-65/driver-error.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/driver.stderr.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/driver.stdout.txt
+8e177e33e9c5edd24f93c5521886188ad1bd9c0c94fb1d225d31649c619e69cf  build-mcp-gui/finalize-65/exits.txt
+63b67d57f6a9ced8ba1dde59c4647b0cfb00e0ed35193091d62153f07f385ad9  build-mcp-gui/finalize-65/mcp-design-ops.log
+d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a  build-mcp-gui/finalize-65/native-build.log
+b6b241631d393e89fbfc43ea26697bfbf61532f721b007e30863140f834f995b  build-mcp-gui/finalize-65/native-exits.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/processes-before-round2.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/processes-before-routes.txt
+78c8d5abc73c70ec3b32ebbb79cc21d2fc836392ec2376b3d3900dc7b7cc2325  build-mcp-gui/finalize-65/qt-build-final.log
+153d10f2712c92f8115bfdfe1cc84bdff08e7aa2875a961de01fa2330cd94916  build-mcp-gui/finalize-65/qt-build-round2.log
+7ba0d2bc31ed2fdcc243f13672de690cddcc0ec0351090669e781db74d7fd877  build-mcp-gui/finalize-65/qt-build.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/route-driver-round2.stderr.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/route-driver-round2.stdout.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/route-driver.stderr.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/route-driver.stdout.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/routes-dpr1-driver.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/routes-dpr1-round2-driver.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/finalize-65/routes-dpr2-round2-driver.log
+418e650e4e16f99d771a35d3d2723c0667ea8192e7b3570d066ba1a354ddb78f  build-mcp-gui/finalize-65/sdk-study-corrected/summary.json
+bfe2951fb05ce2bb63efc23848954373d6a4b0a6c207b5768cf0f58bc96019c2  build-mcp-gui/finalize-65/sdk-study-round1.log
+52bd0f99b8bf42ea2eaae00268721c3846e4353deaf845862d67f908037e0897  build-mcp-gui/finalize-65/sdk-study.log
+4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b  build-mcp-gui/finalize-65/sdk.log
+afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03  build-mcp-gui/finalize-65/smoke.log
+663d8349762f565a4e2df21536f67b2278eb1ecfd1d680453635a0bffec99485  build-mcp-gui/finalize-65/unit-full.log
+fd1dc0ca4c769bdb7e22274bcf02fa695f497e83ab0df9dfaec320ceacaa3535  build-mcp-gui/finalize-65-default-bytes/hashes.json
+
+Finalization checks: current candidate diff reverse-check PASS; all42retained raw evidence SHA-256 values PASS; current MCP binary identity PASS; git diff --check PASS. No product source changed since the passing validation. Builds/routes were not repeated during this documentation-only close-out.

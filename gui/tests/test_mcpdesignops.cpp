@@ -66,6 +66,10 @@ UNIT_SUITE(mcpDesignOps)
     u.check(d.study.refinements == 0 && d.study.iterations == 12 && d.study.tolerance == "eps/2","study counts and expression stored");
     run({{"op","set_study"},{"convergence_iterations",10000}});
     u.check(d.study.convergenceIterations==10000 && d.study.tolerance=="eps/2","convergence workload changes without relaxing tolerance");
+    run({{"op","set_study"},{"conjugate_gradient",true}});
+    u.check(d.study.conjugateGradient&&d.toJson()["study"].toObject()["conjugate_gradient"].toBool(),"conjugate approach true retained in design outline");
+    run({{"op","set_study"},{"conjugate_gradient",false}});
+    u.check(!d.study.conjugateGradient&&!d.toJson()["study"].toObject().contains("conjugate_gradient"),"conjugate approach false restores omitted default");
     const auto unchanged = d;
     r = applyDesignOps(d,{QJsonObject{{"op","set_mesh"}},QJsonObject{{"op","set_gravity"}},QJsonObject{{"op","set_units"}},QJsonObject{{"op","set_study"}}});
     u.check(r.ok && r.changed.isEmpty() && d.serialize() == unchanged.serialize(),"optional-only no-ops preserve bytes");
@@ -87,7 +91,8 @@ UNIT_SUITE(mcpDesignOps)
         QJsonObject{{"op","set_study"},{"iterations",-1}}, QJsonObject{{"op","set_study"},{"iterations",1.5}},
         QJsonObject{{"op","set_study"},{"refinements",1e30}}, QJsonObject{{"op","set_study"},{"tolerance",""}},
         QJsonObject{{"op","set_study"},{"convergence_iterations",0}}, QJsonObject{{"op","set_study"},{"convergence_iterations",1000001}},
-        QJsonObject{{"op","set_study"},{"convergence_iterations",1.5}}, QJsonObject{{"op","set_study"},{"convergence_iterations","5000"}}
+        QJsonObject{{"op","set_study"},{"convergence_iterations",1.5}}, QJsonObject{{"op","set_study"},{"convergence_iterations","5000"}},
+        QJsonObject{{"op","set_study"},{"conjugate_gradient","true"}}, QJsonObject{{"op","set_study"},{"conjugate_gradient",1}}
     };
     for (const auto &bad : invalid) {
         r = applyDesignOps(d,{QJsonObject{{"op","set_parameter"},{"name","new_parameter"},{"value","1"}},bad});

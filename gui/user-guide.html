@@ -454,6 +454,7 @@ from iterations per refinement stage. Its default is 2,000, and its supported
 range is 1 through 1,000,000. Increasing it keeps the convergence tolerance
 unchanged; reaching the limit does not establish convergence. MCP
 <code>set_study</code> exposes the same <code>convergence_iterations</code> field.</p>
+<p>Study's <strong>Conjugate-gradient approach</strong> checkbox and MCP <code>set_study</code>'s boolean <code>conjugate_gradient</code> field control the same optional setting.</p>
 <p>A design file can request <code>study.conjugate_gradient: true</code> for a
 conjugate-gradient approach. The default is false. Supported volume schedules
 return to plain gradient before the final 40 steps and convergence loop,

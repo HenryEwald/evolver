@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+Study conjugate-gradient controls complete (2026-10-25, D-230): checkbox
+and MCP set_study boolean are implemented, catalog1.25.0. Both pinned builds,
+203unit suites/8082checks,SDK11,strict22defaultbytes and CLI smoke pass.
+Critical-fill21/21 passes at actualDPR1 and2; same-output agent-attach51/51
+passes. Both displayed full-window captures received the user's go-ahead in
+response to the screenshot approval question; Task65 is complete. Early
+helper/DPR configuration failures are preserved. SELF-REVIEW; independent
+pending. Task66 certification and a
+fresh Task83 release refresh remain required.
+[Evidence](../agent/validation/finalize-65/checks.txt).
+
 Study conjugate-gradient document/generator option (2026-10-25, D-230):
 `study.conjugate_gradient` is default-off and omitted when false. Supported
 volume schedules enable it during approach, then use plain gradient for the

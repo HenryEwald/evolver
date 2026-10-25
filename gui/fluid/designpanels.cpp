@@ -658,19 +658,24 @@ void Shell::buildStudyForm(QFormLayout *form)
     if(!runSweep->isEnabled()&&!reason.isEmpty())runSweep->setToolTip(reason);
     header("Solver settings");
     // Study settings (design section 5) are part of the document and its Undo.
-    auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter) {
-        auto input=new QLineEdit(value);
-        input->setObjectName("design_"+key);
-        form->addRow(label,input);
-        connect(input,&QLineEdit::editingFinished,this,[this,input,key,setter] {
+    auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter,bool checkbox=false) {
+        auto update=[this,key,setter](QString value) {
             auto after=design;
-            if(!setter(after,input->text().trimmed())) {
+            if(!setter(after,value)) {
                 statusBar()->showMessage("Invalid "+key);
                 renderDesignPanels();
                 return;
             }
             applyDesignEdit(after,"Edit "+key,designFieldId(design.id,key));
-        });
+        };
+        if(checkbox) {
+            auto input=new QCheckBox(label);input->setObjectName(key);input->setChecked(value=="true");
+            input->setToolTip("Default off. Approach with conjugate gradients, then use plain gradient for final 40 steps and the unchanged convergence loop. Unavailable for cylinder/box tank contacts, films and Zero (vane) studies; not proof of equilibrium.");
+            form->addRow(input);connect(input,&QCheckBox::toggled,this,[update](bool checked){update(checked?"true":"false");});
+        } else {
+            auto input=new QLineEdit(value);input->setObjectName("design_"+key);form->addRow(label,input);
+            connect(input,&QLineEdit::editingFinished,this,[input,update]{update(input->text().trimmed());});
+        }
     };
     setting("Refinements (0-8)","studyRefinements",QString::number(design.study.refinements),[](auto &d,QString v) {
         bool ok;
@@ -690,6 +695,7 @@ void Shell::buildStudyForm(QFormLayout *form)
         bool ok=false;const int n=v.toInt(&ok);if(!ok||n<1||n>1000000)return false;
         d.study.convergenceIterations=n;return true;
     });
+    setting("Conjugate-gradient approach","studyConjugateGradient",design.study.conjugateGradient?"true":"false",[](auto &d,QString v){d.study.conjugateGradient=v=="true";return true;},true);
     setting("Convergence tolerance","studyTolerance",design.study.tolerance,[](auto &d,QString v) {
         bool ok;
         const double t=v.toDouble(&ok);

@@ -1658,6 +1658,7 @@ its separate limit accepts 1 through 1,000,000. Reaching the limit does not
 certify convergence. MCP `set_study` exposes the same optional
 `convergence_iterations` field; the default adds no document JSON key.
 
+Study's **Conjugate-gradient approach** checkbox and MCP `set_study`'s boolean `conjugate_gradient` field control the same optional setting.
 Design files can also request `study.conjugate_gradient: true` for a
 conjugate-gradient approach. It defaults to false and adds no JSON key when
 disabled. Supported volume schedules switch back to plain gradient before the
