@@ -39,11 +39,7 @@ planning/agent/2026-10-24-mcp-research-finalization-plan.md (sections 1-4 and
 the current card) and planning/agent/mcp-research-prompts.md (execution
 contract, implementer, campaign and reviewer prompts). No subagents.
 Setup: git status; read .sdd/mcp-research/progress.md tail (last 30 lines).
-If the tree has user changes, ask the user. Record BASE and the card start in
-progress.md. Run the first open card in numeric order whose dependencies and
-user gates are satisfied. Stop at every user gate and at every failed
-required gate. Never widen a tolerance, never raise a budget yourself and
-never edit .mcp.json or client MCP configuration.
+progress.md. Run the first open card in numeric order whose dependencies and user gates are satisfied. Never widen a tolerance, never raise a budget yourself and never edit .mcp.json or client MCP configuration.
 ```
 
 ## 1. Review findings

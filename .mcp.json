@@ -2,7 +2,7 @@
   "mcpServers": {
     "evolver": {
       "command": "build-mcp-gui/gui/bin/evolver-mcp.exe",
-      "args": ["--mode", "auto", "--project", "research/veal-2026"]
+      "args": ["--mode", "auto", "--project", "research/veal-2026", "--job-hours", "12"]
     }
   }
 }
