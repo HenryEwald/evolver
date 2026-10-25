@@ -1,0 +1,282 @@
+{
+  "kind": "evolver-research-conjugate-gradient-diagnostic",
+  "format_version": 1,
+  "task": 62,
+  "baseline": "90def09b",
+  "status": "DONE",
+  "run_id": "20261025-161505-1",
+  "new_run_ids": [
+    "20261025-161505-1",
+    "20261025-161643-1",
+    "mcp-2cea1e3b01bd4711a49fe73122298009",
+    "mcp-62de295fe11b407897507f59040ae3da",
+    "mcp-931f2b11e2874a59a66fb144a2dc6d7a",
+    "mcp-9943cfd2e45c47c384fa926f9fe9d927",
+    "mcp-f9bb3e0a795e427d99672ce264f598f6"
+  ],
+  "matrix_probe": false,
+  "equilibrium_established": false,
+  "source_amendment": "data/inputs/R3.1-cg-diagnostic-20261024.json",
+  "interpretation": "data/inputs/R3.1-cg-diagnostic-interpretation-20261024.json",
+  "worker_assertions": {
+    "frozen_initialization_counts": [
+      1,
+      1
+    ],
+    "target_volume": "1.0999999999999999",
+    "conjugate_gradient": true,
+    "gg_k": "1"
+  },
+  "engine": {
+    "total_energy": "7.9889766920068643",
+    "body": {
+      "fixed_volume": true,
+      "id": "1879048192",
+      "ordinal": "1",
+      "prescribed_pressure": false,
+      "pressure": "8.3932639719409288",
+      "target_volume": "1.0999999999999999",
+      "volconst": "0",
+      "volume": "1.1000000000000005"
+    },
+    "solver": {
+      "area_normalization": false,
+      "check_increase": false,
+      "conjugate_gradient": true,
+      "diffusion": false,
+      "diffusion_coefficient": "0",
+      "homothety": false,
+      "jiggle": false,
+      "jiggle_temperature": "0.050000000000000003",
+      "ribiere": true,
+      "runge_kutta": false,
+      "scale": "0.009320908467551842",
+      "scale_limit": "1",
+      "scale_mode": "optimizing",
+      "scale_scale": "1",
+      "total_time": "285.74165727700159"
+    },
+    "parameters": {
+      "gui_converge_previous": "7.9889766921051946",
+      "gui_converge_steps": "901",
+      "gg_k": "1"
+    },
+    "raw_full_state": "build-mcp-gui/task62/diagnostic-v3/terminal.json"
+  },
+  "observed_gates": {
+    "run_id": "20261025-161505-1",
+    "absolute_energy_change": "9.83303E-11",
+    "volume_relative_difference": "5.454545454545455041322314050E-16",
+    "steps": "901",
+    "energy_pass": true,
+    "volume_pass": true
+  },
+  "replay": {
+    "finished": "2026-10-25T16:18:21.008Z",
+    "id": "j2",
+    "kind": "replay_cli",
+    "message": "",
+    "progress": 0,
+    "ready": true,
+    "result": {
+      "evidence": "C:/Users/Henry/Documents/evolver/research/veal-2026/runs/20261025-161643-1/transcript.txt",
+      "replay": "pass",
+      "run": "20261025-161505-1"
+    },
+    "session": "",
+    "started": "2026-10-25T16:16:43.575Z",
+    "state": "done",
+    "total": 0
+  },
+  "diagnostic_seconds": 98.07505729998229,
+  "replay_seconds": 97.46394339995459,
+  "bound_exceeded": null,
+  "cancellation_at_seconds": null,
+  "decision_table_outcome": "energy_volume_and_fresh_cli_replay_pass",
+  "meaning": "Conjugate gradients reach the energy-change gate; equilibrium not established (D-165)",
+  "next": "Tasks64-66; Task63 optional",
+  "error": null,
+  "target_evaluations": {
+    "R3.1": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Research record updated",
+          "annotations": null,
+          "meta": null
+        },
+        {
+          "name": "research.json",
+          "title": null,
+          "uri": "file:///C:/Users/Henry/Documents/evolver/research/veal-2026/research.json",
+          "description": null,
+          "mimeType": "application/json",
+          "size": null,
+          "icons": null,
+          "annotations": null,
+          "meta": null,
+          "type": "resource_link"
+        }
+      ],
+      "structuredContent": {
+        "detail": "result did not complete successfully",
+        "id": "R3.1",
+        "project": "C:/Users/Henry/Documents/evolver/research/veal-2026",
+        "status": "needs_review"
+      },
+      "isError": false
+    },
+    "R3.2": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    },
+    "R3.3": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    },
+    "R3.4": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    },
+    "R3.5": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    },
+    "R3.6": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    },
+    "R3.7": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    },
+    "R3.8": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    },
+    "R3.9": {
+      "meta": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Cannot read bounded JSON file",
+          "annotations": null,
+          "meta": null
+        }
+      ],
+      "structuredContent": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "isError": true
+    }
+  },
+  "target_evaluation_note": "R3.2-R3.9 have no result files and remain not_started; expected missing-evidence refusals are retained rather than called successful evaluations.",
+  "hashes": {
+    "runs/20261025-161505-1/model.fe": "19ec94f4cf9e4fae534f37fe9ec6fd834dd83f9931e938a77c28165ef87a4cc4",
+    "runs/20261025-161505-1/report.txt": "fb17abbe8afcde550f725f73db875379590e5f4ca810ea485d619fd60117a9ca",
+    "runs/20261025-161505-1/report.txt.csv": "58550709a246fd3de172a7787927c45732d014bef62f53710546ab7212f24923",
+    "runs/20261025-161505-1/report.txt.csv.json": "726b8a859d1457a99e854459e7dec508d706a90cd424dfe5a20ee6a6998cfdf0",
+    "runs/20261025-161505-1/results.json": "7520ea6c0ae47886842b6f5807c4ea3a4b7a2ccc6547a49c3ec417f707397820",
+    "runs/20261025-161505-1/run.cmd": "ca579e058ab341a38431e06d4b26bd537b0b73a354d0360b265a6f8786efcca9",
+    "runs/20261025-161505-1/status.json": "69b62c9db3aef013184f62e6ac5ccec70aa557885c8361396d77a75ec7b10a0b",
+    "runs/20261025-161505-1/transcript.txt": "5a5d1db0281c949c2ccb885547b189b659130caf59ef5ed3aacd4d50ba34534a",
+    "runs/20261025-161643-1/model.fe": "19ec94f4cf9e4fae534f37fe9ec6fd834dd83f9931e938a77c28165ef87a4cc4",
+    "runs/20261025-161643-1/run.cmd": "ca579e058ab341a38431e06d4b26bd537b0b73a354d0360b265a6f8786efcca9",
+    "runs/20261025-161643-1/status.json": "2ad94c57ab7e1d0ca3d6a7dff2a5f7adcdbe2eab2f229ef7cfd6738ee9f0171f",
+    "runs/20261025-161643-1/transcript.txt": "d75a9b4d746349e763b30bdd05601cabb99e97ba4b21ee022cf65ea4fafb405f",
+    "runs/mcp-2cea1e3b01bd4711a49fe73122298009/transcript.txt": "ac3119b1fd0c954c2efd6a4b5188e9a3c768427da659eb348877356739d9d27a",
+    "runs/mcp-62de295fe11b407897507f59040ae3da/transcript.txt": "1e96b4e30d41f1018af14d86fad06f8fc4d71af58a801776d7bf486d321152f3",
+    "runs/mcp-931f2b11e2874a59a66fb144a2dc6d7a/report.txt": "fb17abbe8afcde550f725f73db875379590e5f4ca810ea485d619fd60117a9ca",
+    "runs/mcp-931f2b11e2874a59a66fb144a2dc6d7a/report.txt.csv": "58550709a246fd3de172a7787927c45732d014bef62f53710546ab7212f24923",
+    "runs/mcp-931f2b11e2874a59a66fb144a2dc6d7a/report.txt.csv.json": "726b8a859d1457a99e854459e7dec508d706a90cd424dfe5a20ee6a6998cfdf0",
+    "runs/mcp-9943cfd2e45c47c384fa926f9fe9d927/model.fe": "19ec94f4cf9e4fae534f37fe9ec6fd834dd83f9931e938a77c28165ef87a4cc4",
+    "runs/mcp-f9bb3e0a795e427d99672ce264f598f6/transcript.txt": "5a5d1db0281c949c2ccb885547b189b659130caf59ef5ed3aacd4d50ba34534a",
+    "build-mcp-gui/task62/diagnostic-v3/terminal.json": "5883627b2c233f093b7652fa7a9148b081f32f4dceb70a14f5550031d67fdef3",
+    "build-mcp-gui/task62/diagnostic-v3/calls.jsonl": "1c42b904e2729d69ecb9d0274ef47815e61bceec245e61029c9ebcd584e40af3",
+    ".sdd/mcp-research/task47-cg-diagnostic-v3.py": "212f58a8e918d5a247a1dc0a44447b9a6ebe2f8bae20e6ba3b17a5788e668ce8",
+    "research/veal-2026/data/inputs/R3.1-cg-diagnostic-interpretation-20261024.json": "12153b68d18ceb8b5fbcffb73ed2d7f518e2283ed09af81d2175ce6fd74262a8"
+  },
+  "scope": "Separate diagnostic; no target match, matrix evidence or equilibrium claim.",
+  "manifest_update_approval": "User instructed keep working after pending exact-manifest approval was presented; recorded as approval for A-21 and nine evaluations.",
+  "deviations": [
+    "Required assumption_add(overwrite:false) returned needs_confirmation(kind overwrite); exact call retained, then approved overwrite:true appended A-21 before any solve."
+  ]
+}

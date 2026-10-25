@@ -1,0 +1,49 @@
+{
+  "kind": "evolver-research-diagnostic-interpretation",
+  "format_version": 1,
+  "assumption": "A-21",
+  "target": "R3.1",
+  "baseline": "90def09b",
+  "source_amendment": "data/inputs/R3.1-cg-diagnostic-20261024.json",
+  "source_amendment_sha256": "2e3818502db13c45646bb266d422ac6f5fffbfd8f0cba4b965487f2ca3434c18",
+  "physics_workload_and_gates": "unchanged from source amendment",
+  "reason": {
+    "decision": "D-165",
+    "manual": "doc/iterate.htm#conjugate gradient",
+    "warning": "Conjugate gradients may stall; a small energy change alone does not establish equilibrium.",
+    "prior_attempt": "Invalid interrupted diagnostic; initialization settings were dropped by the old session_open reader."
+  },
+  "maximum_job_seconds": 900,
+  "maximum_replay_seconds": 900,
+  "absolute_energy_change_limit": "1e-10",
+  "volume_relative_tolerance": "1e-8",
+  "maximum_convergence_steps": 10000,
+  "fresh_cli_relative_energy_tolerance": "1e-12",
+  "worker_assertions": {
+    "frozen_initialization_lines_exactly_once": [
+      "conj_grad on;",
+      "body[1].target := 1.0999999999999999;"
+    ],
+    "target_volume": "1.0999999999999999",
+    "solver.conjugate_gradient": true,
+    "gg_k": "1"
+  },
+  "decision_table": [
+    {
+      "outcome": "energy or volume gate fails",
+      "meaning": "Conjugate gradients do not resolve the large-tank failure",
+      "next": "No replay; Task63, then Task66 on the schedule branch"
+    },
+    {
+      "outcome": "both gates pass and fresh CLI replay passes at1e-12",
+      "meaning": "Conjugate gradients reach the energy-change gate; equilibrium not established (D-165)",
+      "next": "Tasks64-66; Task63 optional"
+    },
+    {
+      "outcome": "assertion fails, job error or900s bound",
+      "meaning": "Invalid or incomplete diagnostic",
+      "next": "NEEDS_CONTEXT with call and result"
+    }
+  ],
+  "scope": "One diagnostic, never a matrix probe or equilibrium claim"
+}
