@@ -1,0 +1,32 @@
+# Task 61 recovery accounting
+
+BASE10072b16; current user commit8d2fb4e4 already includes the appended ledger
+row together with unrelated user work. Preserve that commit and its other files.
+Run20261024-195911-1 recovered with approved U1a end20:06:52.298Z; exit0,
+status interrupted, charged460.966s. Original status SHA256 matches the brief:
+456ae3575a4e5f10c668806b8c0aa21cef445f7d86f96b75dd15c9baa4eb0817.
+Original interruption report unchanged. No numerical result; invalid diagnostic.
+All five live old hosts started after19:59:11Z, so none could own this run.
+User explicitly authorized agent host restart; identity-checked five stale PIDs
+stopped, current single host launched with approved --job-hours12, explicit
+current engine/CLI paths, no client configuration edits. Replacement PIDs49760
+and7820 recorded; each closed normally. Client stdio reconnections cannot be
+transplanted; disclosed to user. No campaign compute performed.
+Durable accounting33runs,0usage rows:14249.237s =13788.271+460.966.
+Exact double comparison to expected decimal14249.237 PASS; serialized decimal
+sum14249.23699999999998 retained, difference-2e-14s disclosed. Initial exact
+decimal assertion failed due to legacy double representations; corrected to
+the actual RunStore double-addition rules, no tolerance introduced.
+Nine target_evaluate calls made with explicit user overwrite approval solely
+for research.json. R3.1 needs_review unchanged. R3.2-R3.9 return exact error
+Cannot read bounded JSON file because no result files exist; their statuses
+remain not_started. Manifest JSON content and result files unchanged; no
+numeric evidence fabricated. User continued on 2026-10-25 after the explicit ruling request; accepted as the expected missing-evidence outcome. Eight refusals remain disclosed.
+Initial driver UTF8 decoding failure and missing-result assertion retained.
+Product builds and numerical tests NOT RUN: campaign accounting/evidence only;
+current binaries already validated by Task83. No code, budget or tolerance edits.
+No install,publish,push,merge,subagents. Independent review pending.
+
+STATUS DONE. SELF-REVIEW spec PASS / quality APPROVED; independent pending.
+
+Report SHA256 4003a2a668b212b44857929e72ca3668ca1c8d9ec3f2f5f9e05af34d24f038f1
