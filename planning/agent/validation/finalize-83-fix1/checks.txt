@@ -1,0 +1,41 @@
+Task83 correction1 DONE, 2026-10-24: canonical regression output directory.
+BASE5802dcac6eae16085c93cdda09497f0f9cdcd11e; mcp-research.
+User explicitly permits continued work and multiple tasks. No subagents.
+
+Initial full release batch retained under build-mcp-gui/p9-final/routes:
+131 routes,126PASS,5FAIL,6878s,Parallel1,Retry0,exit1.
+automation and agent each failed: FAIL production preferences enable listener
+Diagnostic: Invalid discovery record or directory
+verifyAutomation concatenated the relative route directory with /agents;
+writeDiscovery correctly refuses a nonabsolute discovery directory.
+
+Change only planning/gui/validation/regressions.ps1: after existing workspace
+containment validation, carry the computed absolute output directory in Out.
+All route arguments, checks, retry directories and summaries use that path.
+Production discovery validation, policy, preferences and tests unchanged.
+
+Command (PowerShell at repository root):
+planning/gui/validation/regressions.ps1 -Build build-mcp-gui/task-32-runtime
+ -Engine build-native/bin/evolver-engine.exe -Routes automation,agent
+ -Out build-mcp-gui/p9-final/fix1-routes
+ -Summary build-mcp-gui/p9-final/fix1-summary.txt -Parallel 1 -Retry 0
+Exit0: automation30/30,agent41/41,TOTAL2routes0FAIL8s.
+Relative -Out now reaches all production listener/consent/isolated-settings
+checks in real native windows at actualDPR1.5,hardwareNVIDIA.
+Four user MCP hosts27912/22992/46212/4048 preserved; no user process stopped.
+No C++ rebuild: runner-only correction, product executable bytes unchanged.
+
+SELF-REVIEW specPASS/qualityAPPROVED; I83-1 resolved; independent pending.
+Containment remains checked before normalization is used; fresh output kept
+inside workspace; failed initial evidence retained; no retries/whitelisting.
+Task83 still BLOCKED by sketch,design-commands,design-interaction failures.
+No numerical result, tolerance/budget/config change, install/publish/push/merge.
+Diff checks, commit identity and raw hashes recorded with completion.
+
+Raw log SHA256:
+FDBEB0D8476F72C538B25F352DD7FD73AB5079B5C44F5CDE1F7C1337091FCDDD build-mcp-gui\p9-final\fix1.log
+CEDBCE6FE2D44E3D39D722B17D1E5719D5DBFC93E5F6093A413DE7A0C26B0A56 build-mcp-gui\p9-final\fix1-summary.txt
+706C7B0E18605AA09C381D0055F7BAB992B314F5767D36D11C366B08F215F123 build-mcp-gui\p9-final\routes\automation\checks.txt
+706C7B0E18605AA09C381D0055F7BAB992B314F5767D36D11C366B08F215F123 build-mcp-gui\p9-final\routes\agent\checks.txt
+47C9EA3B36422C5D010A98B06DAE2BF1A7C119D1B632B7943F9AFAB6636B61D5 build-mcp-gui\p9-final\fix1-routes\automation\checks.txt
+7F12E98BEB23D1914ECAA9EA3ADA1F485415EF141C0F65F77741E253BF90C11E build-mcp-gui\p9-final\fix1-routes\agent\checks.txt

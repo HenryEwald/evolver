@@ -56,6 +56,7 @@ $workspacePath=[IO.Path]::GetFullPath("$PWD")
 $outputPath=[IO.Path]::GetFullPath($Out)
 if(-not $outputPath.StartsWith($workspacePath+[IO.Path]::DirectorySeparatorChar,
     [StringComparison]::OrdinalIgnoreCase)){ throw "Out must be inside the repository" }
+$Out=$outputPath
 
 function Start-Route($route){
     $dir="$Out/$route"
