@@ -1,5 +1,19 @@
 # Integrated GUI implementation status
 
+Release refresh after Task65 (2026-10-26): D-228 recovery, D-229 engine-hour
+accounting and D-230 conjugate-gradient controls included. Both pinned builds,
+203suites/8082checks, protocol/SDK11, nine exact numerical fixtures, CLI smoke
+and all131native routes pass with Parallel1/Retry0, critical-fill21/21 included.
+V14 is211/211 operational and80/80 authoring. All195fresh package hashes
+and current executable identities match; portable MCP1.25.0 and GUI22/22 pass.
+Earlier107ms Stop failure and two loaded-GPU reproductions are preserved.
+Private completion retains Report controls, and hidden auxiliary Report
+controls are built on first selection. Targeted61ms and full ordered checks
+pass with unchanged100ms assertions; all earlier failures are preserved.
+No numerical/model/protocol/default output changes. No install/publication. SELF-REVIEW;
+independent review and scientific campaigns remain pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
 Post-Task65 Stop responsiveness correction: private sweep completion retains
 the applied Report controls, while hidden auxiliary Report controls are built
 on first Report selection. The unchanged100ms gate passes at61ms in the
