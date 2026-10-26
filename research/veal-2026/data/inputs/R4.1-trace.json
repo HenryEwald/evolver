@@ -1,0 +1,44 @@
+{
+  "source": {
+    "path": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c"
+  },
+  "purpose": "Advisory digitization only. No MAPE or RMSE before human overlay approval.",
+  "sampling": "Four-pixel column spacing is an analysis choice; the thesis WebPlotDigitizer samples are unavailable. Calibrations use visible linear axes, with approximately one-pixel reading uncertainty. These are not approved scientific reference data.",
+  "figures": [
+    {
+      "label": "4.2",
+      "pdf_page": 50,
+      "crop_bbox_points": [165.599,214.396,446.423,449.716],
+      "dpi": 300,
+      "image": "figures/R4.1-4.2/published.png",
+      "outDir": "figures/R4.1-4.2",
+      "color": [60,60,60],
+      "tolerance": 105,
+      "columnStep": 4,
+      "xRange": [0.455,1.18],
+      "calibration": {
+        "x": {"pixels": [[152,847],[1127,847]],"values": [0,1.4],"scale": "linear","unit": "in"},
+        "y": {"pixels": [[152,628.84],[152,47.08]],"values": [2.7,9.9],"scale": "linear","unit": "in"},
+        "text_reference": {"x": 1,"y": 4.76,"citation": "Chapter 4.4, explicit Jaekle reference point"},
+        "bounds_reason": "Full y-axis anchors are zero at row847 and ten at row39. Interpolated y2.7..9.9 bounds exclude the black choking annotation and top border without modifying source pixels. Curve selection and calibration require human review."
+      }
+    },
+    {
+      "label": "4.3",
+      "pdf_page": 52,
+      "crop_bbox_points": [165.599,430.863,446.409,647.552],
+      "dpi": 300,
+      "image": "figures/R4.1-4.3/published.png",
+      "outDir": "figures/R4.1-4.3",
+      "color": [0,0,255],
+      "tolerance": 90,
+      "columnStep": 4,
+      "xRange": [0.46,1.15],
+      "calibration": {
+        "x": {"pixels": [[79,831],[1157,831]],"values": [0,1.4],"scale": "linear","unit": "in"},
+        "y": {"pixels": [[79,831],[79,49]],"values": [0,10],"scale": "linear","unit": "in"}
+      }
+    }
+  ]
+}
