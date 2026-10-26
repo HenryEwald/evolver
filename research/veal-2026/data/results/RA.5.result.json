@@ -1,0 +1,31 @@
+{
+  "metrics": {
+    "tension": {
+      "value": 0.019153499999999997,
+      "reference": 0.019,
+      "unit": "N",
+      "reference_unit": "N"
+    }
+  },
+  "orbital_omega_rad_s": 0.0011331552793256065,
+  "orbital_linearized_tension_N": 0.0192606133059524,
+  "printed_omega_relative_error": 0.0027845074573402363,
+  "citation": "Appendix A.5, Eqs. A.14-A.16",
+  "method": "Primary metric repeats A.16 using its printed rounded angular rate; exact circular-orbit approximation is separate diagnostic evidence.",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "RA.5",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/RA_5.m",
+    "script_sha256": "f1ca68aba2681c843b9b6be79d47de53c177ccb21aff0655d7af0d7d3f5d6d5c",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-10-25T20:43:16.641Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/RA.5.json",
+    "sha256": "80b43f6eae4eee35fea20bfad3d9d251ebe2b4d4c093e9b95fafb67be4ab6102"
+  }
+}

@@ -76,7 +76,8 @@
 {"affects":["R3.1"],"id":"A-18","text":"Increase only the final standard convergence loop using validated D227; preserve all original tolerances, original warmup, input files and failed runs. Workload amendment data/inputs/R3.1-certification-20261024.json fixes final cap10000 and original2000 warmup before any new probe. This does not assert convergence,mesh independence or target approval."},
 {"affects":["R3.1"],"id":"A-19","text":"Bounded large-tank final-loop workload retry after the recorded 10000-step failure; retain all physics/tolerances and original 2000 warmup. Before retry, data/inputs/R3.1-large-cap30000-20261024.json records final cap30000; prior failed probes/last50-step oscillation diagnostics remain in reports/R3.1-large-first-failure.json. No stability, convergence or target match is inferred from a longer cap."},
 {"affects":["R3.1"],"id":"A-20","text":"Retained ordinary-gradient optimizing-scale run cycles. Test the documented conj_grad toggle on one cold endpoint without changing model physics, mesh or gates. Prespecified data/inputs/R3.1-cg-diagnostic-20261024.json records one900s bounded diagnostic through design_solve and unchanged1e-10/1e-8 gates. UserText initialization is local to this research input, not a product generator modification or full critical-fill matrix result."},
-{"affects":["R3.1"],"id":"A-21","text":"Prespecified A-21: this single bounded conjugate-gradient diagnostic uses the unchanged physics, workload and 1e-10 absolute energy-change / 1e-8 relative-volume gates in data/inputs/R3.1-cg-diagnostic-20261024.json. D-165 documents false tank convergence and doc/iterate.htm warns of stalling. The earlier interrupted attempt is invalid because initialization was dropped. Energy or volume gate failure: no replay, then Tasks63 and66 schedule branch. Both gates plus fresh CLI replay at1e-12: energy-change gate reached, equilibrium not established, then Tasks64-66. Assertion/job error or900s bound: invalid/incomplete diagnostic, NEEDS_CONTEXT. One job <=900s plus one replay <=900s only after gates pass; never a matrix probe. Decision table: data/inputs/R3.1-cg-diagnostic-interpretation-20261024.json."}
+{"affects":["R3.1"],"id":"A-21","text":"Prespecified A-21: this single bounded conjugate-gradient diagnostic uses the unchanged physics, workload and 1e-10 absolute energy-change / 1e-8 relative-volume gates in data/inputs/R3.1-cg-diagnostic-20261024.json. D-165 documents false tank convergence and doc/iterate.htm warns of stalling. The earlier interrupted attempt is invalid because initialization was dropped. Energy or volume gate failure: no replay, then Tasks63 and66 schedule branch. Both gates plus fresh CLI replay at1e-12: energy-change gate reached, equilibrium not established, then Tasks64-66. Assertion/job error or900s bound: invalid/incomplete diagnostic, NEEDS_CONTEXT. One job <=900s plus one replay <=900s only after gates pass; never a matrix probe. Decision table: data/inputs/R3.1-cg-diagnostic-interpretation-20261024.json."},
+{"affects":["R2.1","R2.2","RA.5"],"id":"A-22","text":"Task76 interpretation: R2.1 uses LOX density1141kg/m^3 and tension0.010775N/m from section2.3.2 adjacent to Fig2.2, with Eq2.20 pressure-ratio Bond number; figure-specific material inputs are inferred, no digitized/overlay claim. R2.2 uses the literal mu printed in Eqs3.11/5.22-5.24, with Chapter2 Earth mu for3.11 and explicit Mars radius3390km; canonical product mu is reported separately. RA.5 primary comparison repeats EqA.16 with its printed rounded omega1.13e-3; full circular-orbit linearized tension is separate context, not a replacement of the published example. The121-point log grid from0.01to100m is an analysis sampling choice. acceleration_compute cross-checks use exact10significant digit equality because the tool has compact output only; no full-precision1e-12 agreement claimed. Inputs and source citations: data/inputs/R2.1.json, R2.2.json, RA.5.json. All existing scientific gates unchanged."}
 ],
   "discrepancies": [
 {
@@ -160,83 +161,84 @@
   "plan": "Separate product follow-up for the planned view/capture interface and native-window validation. Respect roots,overwrite,1024px images and attached consent. Do not substitute a renderer or patch product code inside the campaign card.",
   "status": "resolved",
   "title": "Required MCP viewport capture interface unavailable"
-}
+},
+{"evidence":["data/inputs/R2.2.json","data/results/R2.2.result.json","data/tables/R2.2.csv","reports/task76-matlab.json"],"finding":"R2.2 literal-equation orbital rates for Earth320km and Earth80km exceed the existing relative1e-3 published-rounding gate. Moon50km and Mars125km pass. data/results/R2.2.result.json records every computed value and relative error from MATLAB; data/tables/R2.2.csv retains full precision. Eq5.22 prints Earth mu3.9e5km^3/s^2 while Chapter2 prints3.986e14m^3/s^2; canonical product-constant calculations are retained alongside literal results. Exact10digit equality holds for all8literal/canonical acceleration_compute references; raw full-precision1e-12 comparisons fail due compact serialization and are not claimed to pass.","id":"D-08","plan":"Retain the discrepancy and both constant conventions; do not widen the gate or change the published references. No author communication is authorized.","status":"open","title":"Rounded Chapter2 orbital rates exceed the fixed R2.2 gate"}
 ],
   "targets": [
-    {
-      "id": "R2.1",
-      "chapter": "2",
-      "figures": [
+{
+  "id": "R2.1",
+  "chapter": "2",
+  "figures": [
         "2.2"
       ],
-      "citation": "Fig. 2.2",
-      "tool": "matlab",
-      "what": "Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1",
-      "published": {
+  "citation": "Fig. 2.2",
+  "tool": "matlab",
+  "what": "Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1",
+  "published": {
         "kind": "text",
         "text": "Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1"
       },
-      "gate": {
+  "gate": {
         "kind": "rel",
         "tolerance": 1e-09,
         "fixed_at": null,
         "criteria": "`rel` 1e-9 against the closed form"
       },
-      "variants": [],
-      "result": "data/results/R2.1.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "R2.2",
-      "chapter": "2",
-      "figures": [],
-      "citation": "Eqs. 3.11, 5.22-5.24",
-      "tool": "matlab",
-      "what": "ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s",
-      "published": {
+  "variants": [],
+  "result": "data/results/R2.1.result.json",
+  "status": "matched",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "R2.2",
+  "chapter": "2",
+  "figures": [],
+  "citation": "Eqs. 3.11, 5.22-5.24",
+  "tool": "matlab",
+  "what": "ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s",
+  "published": {
         "kind": "text",
         "text": "ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s"
       },
-      "gate": {
+  "gate": {
         "kind": "rel",
         "tolerance": 0.001,
         "fixed_at": null,
         "criteria": "`rel` 1e-3 (thesis rounding)"
       },
-      "variants": [],
-      "result": "data/results/R2.2.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "RA.5",
-      "chapter": "A.5",
-      "figures": [],
-      "citation": "App. A.5",
-      "tool": "matlab",
-      "what": "T ≈ 0.019 N",
-      "published": {
+  "variants": [],
+  "result": "data/results/R2.2.result.json",
+  "status": "discrepancy",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "RA.5",
+  "chapter": "A.5",
+  "figures": [],
+  "citation": "App. A.5",
+  "tool": "matlab",
+  "what": "T ≈ 0.019 N",
+  "published": {
         "kind": "value",
         "value": 0.019,
         "unit": "N",
         "text": "T ≈ 0.019 N"
       },
-      "gate": {
+  "gate": {
         "kind": "rel",
         "tolerance": 0.01,
         "fixed_at": null,
         "criteria": "`rel` 1e-2"
       },
-      "variants": [],
-      "result": "data/results/RA.5.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
+  "variants": [],
+  "result": "data/results/RA.5.result.json",
+  "status": "matched",
+  "review": null,
+  "trace": null
+},
+{
       "id": "R3.1",
       "chapter": "3",
       "figures": [
@@ -266,7 +268,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.2",
       "chapter": "3",
       "figures": [
@@ -297,7 +299,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.3",
       "chapter": "3",
       "figures": [],
@@ -325,7 +327,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.4",
       "chapter": "3",
       "figures": [
@@ -353,7 +355,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.5",
       "chapter": "3",
       "figures": [
@@ -388,7 +390,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.6",
       "chapter": "3",
       "figures": [],
@@ -414,7 +416,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.7",
       "chapter": "3",
       "figures": [
@@ -444,7 +446,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.8",
       "chapter": "3",
       "figures": [
@@ -481,7 +483,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R3.9",
       "chapter": "3",
       "figures": [
@@ -511,7 +513,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R4.1",
       "chapter": "4",
       "figures": [
@@ -540,7 +542,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R4.2",
       "chapter": "4",
       "figures": [
@@ -565,7 +567,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R4.3",
       "chapter": "4",
       "figures": [
@@ -590,7 +592,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R4.4",
       "chapter": "4",
       "figures": [
@@ -618,7 +620,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R4.5",
       "chapter": "4",
       "figures": [
@@ -643,7 +645,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R4.6",
       "chapter": "4",
       "figures": [
@@ -669,7 +671,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R5.1",
       "chapter": "5",
       "figures": [
@@ -695,7 +697,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R5.2",
       "chapter": "5",
       "figures": [
@@ -722,7 +724,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R5.3",
       "chapter": "5",
       "figures": [
@@ -749,7 +751,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R5.4",
       "chapter": "5",
       "figures": [
@@ -775,7 +777,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R5.5",
       "chapter": "5",
       "figures": [
@@ -801,7 +803,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R5.6",
       "chapter": "5",
       "figures": [
@@ -826,7 +828,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "R5.7",
       "chapter": "5",
       "figures": [
@@ -853,7 +855,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "RA.6",
       "chapter": "A.6",
       "figures": [
@@ -878,7 +880,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "RA.7",
       "chapter": "A.7-A.8",
       "figures": [
@@ -904,5 +906,5 @@
       "review": null,
       "trace": null
     }
-  ]
+]
 }

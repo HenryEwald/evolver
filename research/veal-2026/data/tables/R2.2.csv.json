@@ -1,0 +1,22 @@
+{
+  "columns": [
+    "id",
+    "omega_rad_s",
+    "published_omega_rad_s",
+    "relative_published_error",
+    "canonical_omega_rad_s",
+    "literal_mcp_relative_error",
+    "canonical_mcp_relative_error"
+  ],
+  "units": {
+    "id": "1",
+    "omega_rad_s": "rad/s",
+    "published_omega_rad_s": "rad/s",
+    "relative_published_error": "1",
+    "canonical_omega_rad_s": "rad/s",
+    "literal_mcp_relative_error": "1",
+    "canonical_mcp_relative_error": "1"
+  },
+  "rows": 4,
+  "csv_sha256": "58696065fbbc7f6bae8469d1c3c61481881afb3e68f8fd16717726469f154333"
+}

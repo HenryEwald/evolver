@@ -18,7 +18,11 @@ not establish convergence, critical fill or replication. The earlier capability
 limitation D-05 is resolved by the separate D-225 product work. Checkpoint C
 was approved on 2026-10-23; checkpoint D is not approved. MATLAB MCP was
 verified in an earlier session; check its availability again before a MATLAB
-card. No MATLAB replication result is present.
+card. Task 76 has evaluated Chapter 2 and Appendix A.5 results: R2.1 and
+RA.5 match their existing gates; R2.2 retains a discrepancy for the rounded
+Earth orbital rates. See [the MATLAB evidence](reports/task76-matlab.json).
+The eight orbital-rate cross-checks agree at the MCP tool's ten-digit output
+precision; full-precision agreement and digitized figure agreement are not claimed.
 
 Task 47 is incomplete. The original two published-variant probes exhausted their
 convergence budget and remain ineligible for CLI replay. Later 0.1 m endpoint
