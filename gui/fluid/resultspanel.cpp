@@ -24,8 +24,27 @@
 #include <QRegularExpression>
 #include <QTabWidget>
 #include <QFrame>
+#include <QEvent>
+#include <functional>
 
 namespace {
+class ReportControlsOnShow : public QObject {
+public:
+    ReportControlsOnShow(QWidget *page,std::function<void()> build):QObject(page),page(page),build(std::move(build)) {
+        page->installEventFilter(this);
+    }
+    bool eventFilter(QObject *,QEvent *event) override {
+        if(event->type()==QEvent::Show) {
+            page->removeEventFilter(this);
+            build();
+            deleteLater();
+        }
+        return false;
+    }
+private:
+    QWidget *page;
+    std::function<void()> build;
+};
 class ResultsTable : public QTableWidget {
 public:
     using QTableWidget::QTableWidget;
@@ -119,40 +138,46 @@ QWidget *Shell::buildFluidResults() {
     table->setContextMenuPolicy(Qt::ActionsContextMenu);
     table->formatValues();QTimer::singleShot(0,table,[table]{table->formatValues();});
     layout->addWidget(table);
-    layout->addWidget(criticalFillResults(*this));
-    const QString reportStatus=fluidResults&&fluidResultsSource?
-        QString::fromUtf8("Explicit report \xc2\xb7 ")+Fluid::provenanceLine(*fluidResultsSource):fluidResultsStatus;
-    auto label=new QLabel(reportStatus+(fluidResults?"\n"+fluidResults->warnings.join('\n'):QString()));label->setObjectName("fluidResultsStatus");label->setWordWrap(true);layout->addWidget(label);
-    const auto capability=Actions::availability(*Actions::find("fluid.report"),publishedValues(),haveEngineState());
-    const auto facts=designFacts();
-    const bool unknown=capability.state==Actions::Availability::Unknown;
-    const QString unknownReason="Engine capability not yet published";
-    bool threaded=false;if(engine)for(const auto &option:engine->options)threaded|=option.startsWith("-p");
-    const QString threadReason="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";
-    const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
-    auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");layout->addWidget(update);update->setEnabled(!historical&&capability.usable()&&matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
-    auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidResultsCsv");layout->addWidget(csv);csv->setEnabled((fluidResults&&fluidResultsSource)||historical);connect(csv,&QPushButton::clicked,this,[this]{
-        const Fluid::ReportSource *source = fluidResults && fluidResultsSource ? &*fluidResultsSource : fluidHistoricalReport ? &fluidHistoricalReport->source : nullptr;
-        const QString suggested = source ? source->designName + "-report-" + source->made.toString("yyyyMMdd-HHmm") + ".csv" : QString();
-        const auto file=QFileDialog::getSaveFileName(this,"Export fluid results",suggested,"CSV (*.csv)");if(!file.isEmpty())exportFluidResults(file);
-    });
-    auto walls=new QComboBox;walls->setObjectName("fluidResultsWall");if(generatedStudy){QSet<QString> offsets;for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()&&!offsets.contains(w.offset)){offsets.insert(w.offset);walls->addItem(w.name,w.offset);}}layout->addWidget(walls);walls->setVisible(walls->count()>0);
-    auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");layout->addWidget(vw);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
-    vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
-    connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
-    auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled()&&!threaded);stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":threaded?threadReason:"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
-    const QString reportReason=unknown?unknownReason:Fluid::reportPrerequisite(facts);
-    const QString workReason=unknown?unknownReason:Fluid::virtualWorkPrerequisite(facts);
-    const QString stabilityReason=unknown?unknownReason:Fluid::stabilityPrerequisite(facts);
-    if(!update->isEnabled()&&!reportReason.isEmpty())update->setToolTip(reportReason);
-    if(!vw->isEnabled()&&!workReason.isEmpty())vw->setToolTip(workReason);
-    if(!stability->isEnabled()&&!stabilityReason.isEmpty())stability->setToolTip(stabilityReason);
-    QString reason=historical?QString("Historical report: Apply the open design to get its own results."):
-        !reportReason.isEmpty()?reportReason:!workReason.isEmpty()?workReason:stabilityReason;
-    auto next=new QLabel(reason);next->setObjectName("fluidResultsNextStep");next->setWordWrap(true);
-    next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
-    next->setVisible(!reason.isEmpty());layout->addWidget(next);
-    Responsive::tame(widget,widget);
+    // Sweep is selected during a private run. Keep the report's value table,
+    // and build its auxiliary controls only when the Report page is exposed.
+    auto buildControls=[this,widget,layout,historical] {
+        layout->addWidget(criticalFillResults(*this));
+        const QString reportStatus=fluidResults&&fluidResultsSource?
+            QString::fromUtf8("Explicit report \xc2\xb7 ")+Fluid::provenanceLine(*fluidResultsSource):fluidResultsStatus;
+        auto label=new QLabel(reportStatus+(fluidResults?"\n"+fluidResults->warnings.join('\n'):QString()));label->setObjectName("fluidResultsStatus");label->setWordWrap(true);layout->addWidget(label);
+        const auto capability=Actions::availability(*Actions::find("fluid.report"),publishedValues(),haveEngineState());
+        const auto facts=designFacts();
+        const bool unknown=capability.state==Actions::Availability::Unknown;
+        const QString unknownReason="Engine capability not yet published";
+        bool threaded=false;if(engine)for(const auto &option:engine->options)threaded|=option.startsWith("-p");
+        const QString threadReason="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";
+        const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
+        auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");layout->addWidget(update);update->setEnabled(!historical&&capability.usable()&&matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
+        auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidResultsCsv");layout->addWidget(csv);csv->setEnabled((fluidResults&&fluidResultsSource)||historical);connect(csv,&QPushButton::clicked,this,[this]{
+            const Fluid::ReportSource *source = fluidResults && fluidResultsSource ? &*fluidResultsSource : fluidHistoricalReport ? &fluidHistoricalReport->source : nullptr;
+            const QString suggested = source ? source->designName + "-report-" + source->made.toString("yyyyMMdd-HHmm") + ".csv" : QString();
+            const auto file=QFileDialog::getSaveFileName(this,"Export fluid results",suggested,"CSV (*.csv)");if(!file.isEmpty())exportFluidResults(file);
+        });
+        auto walls=new QComboBox;walls->setObjectName("fluidResultsWall");if(generatedStudy){QSet<QString> offsets;for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()&&!offsets.contains(w.offset)){offsets.insert(w.offset);walls->addItem(w.name,w.offset);}}layout->addWidget(walls);walls->setVisible(walls->count()>0);
+        auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");layout->addWidget(vw);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
+        vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
+        connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
+        auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled()&&!threaded);stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":threaded?threadReason:"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
+        const QString reportReason=unknown?unknownReason:Fluid::reportPrerequisite(facts);
+        const QString workReason=unknown?unknownReason:Fluid::virtualWorkPrerequisite(facts);
+        const QString stabilityReason=unknown?unknownReason:Fluid::stabilityPrerequisite(facts);
+        if(!update->isEnabled()&&!reportReason.isEmpty())update->setToolTip(reportReason);
+        if(!vw->isEnabled()&&!workReason.isEmpty())vw->setToolTip(workReason);
+        if(!stability->isEnabled()&&!stabilityReason.isEmpty())stability->setToolTip(stabilityReason);
+        QString reason=historical?QString("Historical report: Apply the open design to get its own results."):
+            !reportReason.isEmpty()?reportReason:!workReason.isEmpty()?workReason:stabilityReason;
+        auto next=new QLabel(reason);next->setObjectName("fluidResultsNextStep");next->setWordWrap(true);
+        next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
+        next->setVisible(!reason.isEmpty());layout->addWidget(next);
+        Responsive::tame(widget,widget);
+    };
+    if(fluidResultsTab==1)new ReportControlsOnShow(widget,buildControls);
+    else buildControls();
     auto tabs=new QTabWidget;tabs->setObjectName("fluidResultsTabs");
     tabs->addTab(widget,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
     tabs->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);

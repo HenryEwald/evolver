@@ -1,5 +1,63 @@
 # Integrated GUI implementation status
 
+Post-Task65 Stop responsiveness correction: private sweep completion retains
+the applied Report controls, while hidden auxiliary Report controls are built
+on first Report selection. The unchanged100ms gate passes at61ms in the
+targeted actualDPR3 child, completion33ms. Both pinned builds,203/8082unit
+checks, protocol/SDK11, strict22default bytes, numerical9exact, CLI smoke and
+all131native regression routes pass on the same frozen candidate. Initial
+107/106/108ms and loaded-GPU/diagnostic failures remain retained. No numerical,
+model, protocol or default output changes. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/finalize-83-post65-stop/checks.txt).
+
+Release refresh incomplete (2026-10-26): p65h stopped after129started route
+directories because the factor1.5 Design-layout child failed three Esc/focus
+checks, reporting focus none. Source/binary provenance and pre-matrix checks
+pass; no complete131summary or package. A separate validation controller
+overlapped the batch; exact focus owner/cause is unestablished. Only our owned
+processes stopped. Wait for that controller, then original isolated layout
+verification before any new full run or code fix. No assertions or tolerances
+changed. Earlier p65f144ms and invalid-p65g evidence remain preserved.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Release-validation continuation (2026-10-26): p65g was interrupted after
+69started route directories because a source-restoration timestamp left the
+GUI binary instrumented. Invalid artifacts are preserved. A forced verifier
+compile/relink and positive/negative binary-marker checks now prove the actual
+candidate is restored. Fresh p65h validation is RUNNING; the last complete
+matrix still failed144ms against100ms. No release or correction commit yet.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Post-Task65 correction release refresh incomplete (2026-10-26): both pinned
+builds,203unit suites/8082checks, protocol/SDK11, nine exact numerical fixtures,
+CLI smoke and strict22default bytes pass. All131 native routes completed with
+Parallel1/Retry0:130PASS,1FAIL. Fluid-vanes259/260 fails its original active-run
+100ms gate at144ms; cause unestablished. Physical acceptance, independent
+engine/CLI comparisons and all scale children pass, including Stop maxima
+44/58/62ms. The candidate retains the Report on private completion and builds
+hidden auxiliary controls on first selection; it remains uncommitted.
+Coverage/staging/portable checks NOT RUN; strict finalizer refused completion.
+Task76's approved research-only commit087f0e03 did not alter this frozen GUI
+candidate. Earlier failure records and superseded release evidence are retained.
+No release PASS, install or publication. SELF-REVIEW incomplete; independent pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Post-Task65 release refresh incomplete (2026-10-25): D-228 recovery,
+D-229 engine-hour accounting and D-230 conjugate-gradient controls included.
+Both pinned builds,203unit suites/8082checks, protocol/SDK11, nine exact
+numerical fixtures and CLI smoke pass. Full131-route native matrix has
+130PASS and1FAIL with Parallel1/Retry0; critical-fill21/21 passes.
+Fluid-vanes259/260 fails: scale2 child reports partial Stop event-loop107ms
+against unchanged100ms limit (actualDPR3). Root cause remains unestablished;
+a bounded investigation reproduced GPU/frame stalls under99% GPU load.
+Diagnostic-only code was reverted; product source remains unchanged. An
+unchanged child is now running after removing an agent-added readiness
+heuristic that delayed testing after the saturated GPU workload ended. A
+fresh ordered refresh remains gated on its actual unchanged assertions. Coverage, fresh staging and portable
+checks NOT RUN. Earlier completed package evidence below is superseded.
+No install/publication. SELF-REVIEW incomplete; independent pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
 Study conjugate-gradient controls complete (2026-10-25, D-230): checkbox
 and MCP set_study boolean are implemented, catalog1.25.0. Both pinned builds,
 203unit suites/8082checks,SDK11,strict22defaultbytes and CLI smoke pass.

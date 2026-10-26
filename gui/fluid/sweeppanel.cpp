@@ -6,6 +6,8 @@
 #include "seedvariants.h"
 #include "../theme.h"
 #include "../responsive.h"
+#include "../ribbon.h"
+#include "lifecycle.h"
 #include <QComboBox>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -58,6 +60,7 @@ bool refreshPrivateSweep(Shell &shell)
     if(!dock||!dock->isVisible()||!dock->property("designPanelExposed").toBool())return false;
     auto tabs=dock->findChild<QTabWidget *>("fluidResultsTabs");
     if(!tabs||tabs->count()!=2)return false;
+    QElapsedTimer refreshClock;refreshClock.start();
     auto scroll=static_cast<QScrollArea *>(dock->widget());
     const auto view=Responsive::saveView(scroll);
     const bool updates=scroll->updatesEnabled();scroll->setUpdatesEnabled(false);
@@ -71,6 +74,7 @@ bool refreshPrivateSweep(Shell &shell)
     auto sweep=shell.buildSweepPanel();Responsive::tame(sweep,scroll->viewport());
     tabs->addTab(sweep,"Sweep");tabs->setCurrentIndex(current);
     Responsive::restoreView(scroll,view);scroll->setUpdatesEnabled(updates);
+    shell.setProperty("fluidPanelRenderTimings",QString("designResultsDock Sweep %1 ms; Report retained").arg(refreshClock.elapsed()));
     return true;
 }
 }
@@ -267,7 +271,13 @@ bool Shell::runFluidSweep()
                 "; applied model changed during run; seed results remain historical.");
             if(property("fluidSeedSweepHistorical").toBool()||!design.sameDocument(snapshot))fluidSweepStatus+=" Historical design snapshot.";
             const auto historyMs=completionClock.elapsed();
-            renderDesignPanels();const auto panelsMs=completionClock.elapsed();
+            // A private child's completion cannot change the applied report.
+            // Keep its controls just as during progress; refresh the final rows.
+            if(refreshPrivateSweep(*this)) {
+                if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
+                if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(designFacts().running);
+            } else renderDesignPanels();
+            const auto panelsMs=completionClock.elapsed();
             updateWorkflow();
             setProperty("fluidSweepCompletionTimings",QString("history %1 panels %2 workflow %3 ms")
                 .arg(historyMs).arg(panelsMs-historyMs).arg(completionClock.elapsed()-panelsMs));

@@ -1,0 +1,421 @@
+Post-Task65 Stop responsiveness correction; BASE 087f0e03.
+Candidate rounds2/5. No subagents, install, publication or client config edits.
+
+The unchanged actualDPR3/factor2 child failed106ms against the fixed100ms
+event-loop limit after the saturated GPU workload ended. Completion rebuilt
+the unchanged applied Report for102ms. A new Report-lifetime assertion failed
+against original production code, together with108ms responsiveness.
+First correction reused the Sweep-only refresh at private completion, retaining
+the Report and reducing completion to49ms, but still failed108ms opening Results.
+Detailed timing showed36ms creating hidden Report auxiliary controls plus39ms
+creating Sweep. Temporary instrumentation and its131/132ms failures are retained.
+The final correction also defers auxiliary Report controls until its first Show
+when Sweep is initially selected; the real value table/copy actions remain
+present. Normal Report-first construction is unchanged. The one-shot event
+filter is owned by the Report page and removes itself before calling its builder.
+Run/Stop availability uses existing canRunSweep/designFacts; no engine command
+or second dispatcher is introduced. Refresh debug timing describes actual work.
+
+New checks retain the Report after private completion and construct controls on
+first Report selection without replacing values. Targeted native factor2/
+actualDPR3 PASS:61ms maximum event-loop gap; completion33ms. All original
+assertions, physics tolerances, datasets, schedules and iteration limits retained.
+Earlier GPU99% reproductions792/1322ms, truncated-frame/no-next-seed failure,
+original p65 matrix107ms and all diagnostic/candidate failures are preserved.
+The agent-added idle heuristic delayed testing unnecessarily and was removed;
+it is not a release gate. No user process was stopped. A repeated successful
+restoration build reused its stdout path; that earlier successful stdout log
+was superseded, not retained separately. Failed logs remain intact.
+
+Required validation PASS on the frozen candidate: both pinned builds;
+203unit suites/8082checks/0fail; protocol CTest2/2/Python22/real engine;
+official SDK11; strict22default generated-byte equality; nine exact17digit
+numerical fixtures/tolerance0; CLI smoke; all131native routes Parallel1 Retry0,
+including full fluid-vanes (physics/independent engine/CLI and all scale children),
+fluid-results, fluid-sweep, design-workspace, critical-fill and agent-attach.
+Coverage, fresh stage, complete manifest/current executables and portable
+MCP/GUI also pass, as independently checked by task83-p65i-check.py.
+The same frozen-source ordered run serves this correction and the Task83
+refresh; no product file changed between build, package checks and commit.
+Stage build.txt records original HEAD 087f0e03 and dirty candidate honestly;
+source hashes below identify exactly the product recorded by this fix commit.
+No redundant second full matrix is substituted or claimed.
+
+Scope:3GUI C++ files, README/user guide, GUI STATUS and this compact packet.
+No C/bridge/protocol/MCP catalog/default JSON/generated source/numerics changes.
+No new visible layout, field, button or option; existing native route captures
+remain evidence. No new human screenshot approval inferred for this performance
+and control-lifetime correction, consistent with earlier performance fix cards.
+Accepted engine ownership and report provenance remain D-003/D-211.
+SELF-REVIEW specification PASS; quality APPROVED; independent review pending.
+Task83 release evidence gets its own commit; scientific/user gates stay pending.
+
+Exact orchestration: .sdd/mcp-research/task83-stop-round2.ps1 (targeted gate),
+task83-p65i.ps1 (ordered build/unit/harness/numerical/smoke/default-byte/matrix/
+coverage/stage), task83-p65i-portable.ps1 and task83-p65i-package.py (portable),
+task83-p65i-check.py (strict frozen-candidate/evidence guards).
+
+Raw matrix summary:
+bridge PASS 48/48 3s exit=0
+
+state PASS 36/36 4s exit=0
+
+geometry PASS 28/28 3s exit=0
+
+viewport PASS 59/59 4s exit=0
+
+actions PASS 70/70 3s exit=0
+
+selection PASS 84/84 9s exit=0
+
+evolution PASS 97/97 11s exit=0
+
+mesh PASS 101/101 13s exit=0
+
+model PASS 100/100 13s exit=0
+
+analysis PASS 40/40 6s exit=0
+
+display PASS 74/74 12s exit=0
+
+source PASS 27/27 2s exit=0
+
+files PASS 84/84 3s exit=0
+
+checkpoints PASS 113/113 13s exit=0
+
+authoring PASS 99/99 4s exit=0
+
+expressions PASS 72/72 7s exit=0
+
+constraints PASS 74/74 9s exit=0
+
+quantities PASS 62/62 8s exit=0
+
+models PASS 86/86 10s exit=0
+
+periodic PASS 79/79 14s exit=0
+
+simplex PASS 51/51 7s exit=0
+
+programs PASS 42/42 6s exit=0
+
+control PASS 57/57 10s exit=0
+
+procedures PASS 63/63 11s exit=0
+
+roundtrip PASS 72/72 20s exit=0
+
+integration PASS 52/52 18s exit=0
+
+acceptance PASS 48/48 9s exit=0
+
+model-text PASS 63/63 5s exit=0
+
+binding PASS 25/25 4s exit=0
+
+lexical PASS 55/55 5s exit=0
+
+aliases PASS 54/54 4s exit=0
+
+macros PASS 49/49 9s exit=0
+
+internals PASS 18/18 5s exit=0
+
+special PASS 19/19 9s exit=0
+
+strings PASS 17/17 21s exit=0
+
+references PASS 21/21 15s exit=0
+
+integrands PASS 32/32 8s exit=0
+
+element-values PASS 27/27 15s exit=0
+
+element-flags PASS 19/19 6s exit=0
+
+attributes PASS 20/20 7s exit=0
+
+tolerances PASS 17/17 6s exit=0
+
+evolution-settings PASS 16/16 10s exit=0
+
+quantity-methods PASS 20/20 29s exit=0
+
+torus-display PASS 52/52 6s exit=0
+
+view-transforms PASS 27/27 4s exit=0
+
+metric-view PASS 39/39 3s exit=0
+
+selectors PASS 31/31 6s exit=0
+
+element-ops PASS 29/29 7s exit=0
+
+variables PASS 15/15 2s exit=0
+
+arrays PASS 27/27 2s exit=0
+
+targets PASS 21/21 13s exit=0
+
+definitions PASS 27/27 2s exit=0
+
+output PASS 35/35 8s exit=0
+
+file-commands PASS 41/41 6s exit=0
+
+startup PASS 169/169 19s exit=0
+
+session PASS 77/77 22s exit=0
+
+session-files PASS 70/70 17s exit=0
+
+runtime-commands PASS 24/24 5s exit=0
+
+geometry-calls PASS 29/29 7s exit=0
+
+transform-definitions PASS 24/24 6s exit=0
+
+workflow PASS 63/63 4s exit=0
+
+shell PASS 25/25 3s exit=0
+
+external-io PASS 50/50 5s exit=0
+
+display-entry PASS 91/91 10s exit=0
+
+display-text PASS 82/82 11s exit=0
+
+display-backend PASS 67/67 9s exit=0
+
+camera-commands PASS 180/180 20s exit=0
+
+jiggle PASS 135/135 20s exit=0
+
+gravity PASS 272/272 24s exit=0
+
+optimization PASS 230/230 23s exit=0
+
+topology-settings PASS 275/275 28s exit=0
+
+topology-toggles PASS 770/770 65s exit=0
+
+torus-duplicate PASS 137/137 17s exit=0
+
+merge-rebody PASS 185/185 23s exit=0
+
+delete-dissolve PASS 156/156 18s exit=0
+
+model-order PASS 329/329 25s exit=0
+
+runtime-attributes PASS 231/231 26s exit=0
+
+element-creation PASS 219/219 20s exit=0
+
+element-orientation PASS 306/306 28s exit=0
+
+quantity-tools PASS 161/161 15s exit=0
+
+element-reports PASS 187/187 23s exit=0
+
+energy-force PASS 167/167 16s exit=0
+
+info-queries PASS 291/291 24s exit=0
+
+geometry-queries PASS 330/330 24s exit=0
+
+curvature-settings PASS 403/403 60s exit=0
+
+second-order PASS 344/344 39s exit=0
+
+flow-models PASS 269/269 36s exit=0
+
+numeric-settings PASS 218/218 26s exit=0
+
+output-settings PASS 197/197 34s exit=0
+
+debugger PASS 93/93 11s exit=0
+
+memory-diagnostics PASS 109/109 14s exit=0
+
+platform-toggles PASS 144/144 17s exit=0
+
+optional-builds PASS 58/58 6s exit=0
+
+usability PASS 68/68 27s exit=0
+
+presentation PASS 937/937 9s exit=0
+
+fluid-core PASS 102/102 122s exit=0
+
+navigation PASS 142/142 28s exit=0
+
+design-workspace PASS 127/127 8s exit=0
+
+visual-styles PASS 115/115 23s exit=0
+
+fluid-physics PASS 170/170 246s exit=0
+
+section PASS 60/60 7s exit=0
+
+fluid-multiphase PASS 71/71 122s exit=0
+
+chrome PASS 199/199 14s exit=0
+
+sketch PASS 461/461 103s exit=0
+
+model-tree PASS 61/61 9s exit=0
+
+fluid-results PASS 207/207 51s exit=0
+
+fluid-templates PASS 294/294 867s exit=0
+
+design-layout PASS 163/163 34s exit=0
+
+design-start PASS 10/10 2s exit=0
+
+design-datafile PASS 70/70 8s exit=0
+
+sketch-tools PASS 179/179 50s exit=0
+
+design-commands PASS 305/305 76s exit=0
+
+design-interaction PASS 120/120 12s exit=0
+
+fluid-walls PASS 159/159 345s exit=0
+
+design-save-follow PASS 29/29 6s exit=0
+
+tank-reference PASS 31/31 22s exit=0
+
+constraint-surfaces PASS 54/54 39s exit=0
+
+fluid-sweep PASS 49/49 25s exit=0
+
+live-geometry PASS 24/24 7s exit=0
+
+fluid-vanes PASS 260/260 1712s exit=0
+
+visual-fixes PASS 486/486 79s exit=0
+
+fluid-gg PASS 109/109 54s exit=0
+
+console PASS 32/32 4s exit=0
+
+automation PASS 30/30 3s exit=0
+
+agent PASS 41/41 4s exit=0
+
+acceleration-ui PASS 26/26 6s exit=0
+
+critical-fill PASS 21/21 448s exit=0
+
+research-ui PASS 27/27 4s exit=0
+
+agent-attach PASS 51/51 71s exit=0
+
+vane-profiles PASS 74/74 23s exit=0
+
+mcp-capture PASS 51/51 72s exit=0
+
+TOTAL 131 routes, 0 FAIL, 5994s, parallel 1, evidence C:\Users\Henry\Documents\evolver\build-mcp-gui\p9-final\p65i\routes (not committed)
+
+
+Source SHA256:
+39af4b65b3ecd562d0c3137830e40b6716cd0274a49196fe90f461a904fca460  gui/fluid/resultspanel.cpp
+02a96422b784b49c16e1dcf958f1c79dec490a90b85fcdd19aec5a610a8e8518  gui/fluid/sweeppanel.cpp
+4c317b33b7b41ebcd72d519ae89ae2650ea28a8c26dfd5baa5ea1a024e67e43c  gui/verify_fluidvanes.cpp
+65f480409b4170ba6e57d803323e67e8bbb88e17f36325a1613e693a04749d5a  gui/README.md
+1a6ede2d0318675fe873624959076e0d4692b35e79d90129aafcf127c6a74767  gui/user-guide.html
+
+Raw evidence SHA256:
+c7cfcd9defd84f71eff9b75d9387008ba1c4e9066e707485011fd17b5b92699f  build-mcp-gui/p9-final/p65-stop/build-diagnostic/checks.txt
+f899722e83a053859757043fb63b3e3febd0b82f63fa8c075c7b31ddd82cfc7e  build-mcp-gui/p9-final/p65-stop/green-report-retention/checks.txt
+6206a49e23711ad120af573c0329d28f0556eef353eb9c2fb042e7dc5b1c99ed  build-mcp-gui/p9-final/p65-stop/idle-scale2/checks.txt
+9f3f1f4a95c31e4947f7eac425eda89792948b1fdab52313014edd7de2a13108  build-mcp-gui/p9-final/p65-stop/open-diagnostic/checks.txt
+b45577ba6fbdd0b5cb5332143ba0f5b53ff2043e7c142279154383bc316ed591  build-mcp-gui/p9-final/p65-stop/panel-phase-diagnostic.diff
+e26445df24ae0ab061887977375d757996ca5319875fc8db77608f187722031f  build-mcp-gui/p9-final/p65-stop/red-report-retention/checks.txt
+3fa6c7e5d6cee9dc77270ee4c18bb4262adaed2ef16f10b22edcdd147b2766ea  build-mcp-gui/p9-final/p65-stop/round2-candidate.diff
+efe5e8abb4e61532253d6c47d6357d1de19c35fdef222567eec9947e341f990e  build-mcp-gui/p9-final/p65-stop/round2-report-controls/checks.txt
+c0e210b2fbdd5ef94fec83588f414007b2b345f91ee11603392a9471423c7940  build-mcp-gui/p9-final/p65i/binary-provenance.log
+c84d2adc72952eac7531670a87fb3504923e53cf0e70b26750276e5c81e8f0c7  build-mcp-gui/p9-final/p65i/coverage.log
+d31cf2c638d4dc79b0b2e65bb2b62e958181b131494b948efcf3aecf43c75624  build-mcp-gui/p9-final/p65i/default-bytes.log
+3a8261770a605f856ad91c7005bbc0c1fb2ef0fcdaa5da22e98d1672c30e0c3b  build-mcp-gui/p9-final/p65i/exits.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/p9-final/p65i/finalize.log
+d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a  build-mcp-gui/p9-final/p65i/native-build.log
+c505d3c86251492ae083e8efc64392b2e52f845c0b5c77700d0dda3427ac0422  build-mcp-gui/p9-final/p65i/native-configure.log
+4a04ca1a44d15a0f79a5df807d0fc63ef8379222f1684742918071e47e3c62cb  build-mcp-gui/p9-final/p65i/numerical.log
+8c3b22decf6ac1e8d8eedc1053e7f76644e1aa4e1b61b7add70106a43a391b77  build-mcp-gui/p9-final/p65i/package/stage/MANIFEST.sha256
+e3a0633dcc016c295b37782ae273440c7bd9a534a05979eb34a737bdc9bb24c9  build-mcp-gui/p9-final/p65i/portable-gui/checks.txt
+8b912b8323de06f781d62ca0ef6a6ec123fe19ba3cc9ddc1afaa19f6e80f57ff  build-mcp-gui/p9-final/p65i/portable-mcp/summary.json
+c9e8547b7b8c619272fdfb554b24029bf2a2fe40872c40390c1d50ba6260738f  build-mcp-gui/p9-final/p65i/portable-mcp.log
+c3a167871156f8ab7dca25d9fcd09bedcdb050aae75ef137518867da6f875201  build-mcp-gui/p9-final/p65i/protocol-build.log
+7f5b3b380b23ca723058d437b7f6f46570ac74b4154c09cb0056bbf8e6268424  build-mcp-gui/p9-final/p65i/protocol-configure.log
+43b01952cee7cd4c4c25b69826b82532625bb56648e991b1e789994f197f9716  build-mcp-gui/p9-final/p65i/protocol-ctest.log
+82b3200b37fef3cdad41f1a47ade4c10c4a39bbfaf42cc0c3b3cab9c1b9dbc9e  build-mcp-gui/p9-final/p65i/protocol-python.log
+bbab7072a74e095e8956c66dd5289705874f5a74163edf3c9f6ed75aac63717a  build-mcp-gui/p9-final/p65i/protocol-real-engine.log
+53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65  build-mcp-gui/p9-final/p65i/qt-build.log
+090440cc6c6861633539a34b57e67c8d95bb0b4fe1e9b44d1ea8456f3bd71ac3  build-mcp-gui/p9-final/p65i/qt-configure.log
+3698355d53aab4b20ae335bd370fd4dabe00848b82f85198c917b78354df332e  build-mcp-gui/p9-final/p65i/regressions-summary.txt
+504506b348cc0be5c78bdfe3f8ed6f220c235ff2f5c39c78ea34f18da616ad5d  build-mcp-gui/p9-final/p65i/regressions.log
+4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b  build-mcp-gui/p9-final/p65i/sdk.log
+afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03  build-mcp-gui/p9-final/p65i/smoke.log
+4e47e3bbb935a10d6d73618e7412926822a10a154766762d90eef3ac27e16809  build-mcp-gui/p9-final/p65i/stage.log
+145c51779614fc3e109ebcba0d4b619c98a220d695901027606b64074246e4f4  build-mcp-gui/p9-final/p65i/unit-full.log
+fe9fcc5989ce03b69440370785587b94e9243362001a87ba412712695c975f33  build-mcp-gui/p9-final/p65i/unit.log
+
+Earlier full p65f retained a144ms active-run event-loop failure at actualDPR1.5;
+physical acceptance, fresh typed/CLI comparisons and all scale children passed.
+Three180s diagnostic profiles were intentionally incomplete, exit2: actualDPR1
+maximum78ms; actualDPR1.5 maximum104ms; event-level actualDPR1.5 maximum98ms.
+Each diagnostic restored the source bytes; the earlier build-exit0 binary claims are superseded by the explicit restoration-provenance correction below.
+The later event-level probe waited for a separate checkout's GUI verification
+to end. That separate run began after the first two probes and cannot explain
+their results. No user process was stopped and no GPU-utilization heuristic used.
+The144ms cause remains unestablished; these short profiles do not certify its
+absence. No additional production fix was guessed. This is a fresh full ordered
+validation of the same candidate, with original assertions and Retry0, under the
+current display context recorded below. Historical timing failures are retained
+as a limitation, never relabelled PASS or claimed solved by this correction.
+
+Current native root display: requested QT_SCALE_FACTOR 1 display scale 1 actual DPR 1
+c2f5b7bac8dd3375afe37186b13ca85d8986f3867bd37f040d9bd882b5240a27  build-mcp-gui/p9-final/p65-stop/active-profile/checks.txt
+b9b82588ca5a8b8a1f58a665dd344de82e994471a15a6a901273f80324c4e364  build-mcp-gui/p9-final/p65-stop/active-profile/state.json
+53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65  build-mcp-gui/p9-final/p65-stop/active-profile/restored-build.log
+e12328458d73ded34549434c2b4b32fa7134810da95baba9cc97c163a4a84bbb  build-mcp-gui/p9-final/p65-stop/active-profile-dpr1p5/checks.txt
+e06227ff08583ed0e4263d01209d971b62778af6b3eadf9346ad2ddd86547ab0  build-mcp-gui/p9-final/p65-stop/active-profile-dpr1p5/state.json
+53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65  build-mcp-gui/p9-final/p65-stop/active-profile-dpr1p5/restored-build.log
+36b3f4ad6918e460eadd14af89af1c2f8cca9cbb64b55593c88561d90f68f8c0  build-mcp-gui/p9-final/p65-stop/active-profile-event-dpr1p5/checks.txt
+605fc1a71338a9b716515961c0dc6a6339a8fbbdcc7c44fc671e859765c6b833  build-mcp-gui/p9-final/p65-stop/active-profile-event-dpr1p5/state.json
+53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65  build-mcp-gui/p9-final/p65-stop/active-profile-event-dpr1p5/restored-build.log
+
+Restoration-provenance correction, 2026-10-26: attempt p65g was interrupted
+after69started route directories. Copying the saved source retained its old
+mtime, so CMake's successful exit did not mean the verifier was recompiled.
+A binary audit found the temporary profile marker still present. Only the
+identity-checked owned controllers/descendants were stopped; invalid GUI/object
+and all partial logs remain in p65g. No result from that attempt certifies this
+release. The source bytes were correct; advancing its mtime forced an actual
+verifier compilation and GUI relink. The restored-binary receipt verifies the
+frozen source hash, object hash, absent diagnostic marker and positive genuine
+route marker. These checks are repeated below against the current artifact.
+The earlier diagnostic measurements remain intentionally incomplete; old
+restored-build exit0 statements did not establish restored binary provenance
+and are superseded by this explicit correction. No source tolerance, budget,
+configuration, compiler option or product behavior was changed to repair this.
+7cd84157d51997934f7a2c16f4434325c3e4e6a672e4613fa9b25911af55e47f  build-mcp-gui/p9-final/p65-stop/restoration-provenance-fix/restored-binary.json
+
+Prior p65h was interrupted after129started route directories, with its required
+factor1.5 layout child failing Esc/focus checks and reporting focus none.
+Its genuinely restored binary/provenance and partial checks were preserved;
+no completed131summary, package or release PASS was claimed. A peer validation
+controller overlapped that batch, but the specifically observed peer vane GUI
+started AFTER the failed child ended. The exact prior focus owner/cause remains
+unestablished. Only our own identity-checked processes were stopped.
+After waiting for that controller to exit and observing no competing GUI
+verification, the unchanged original isolated layout route passed163/163,
+exit0, Parallel1 Retry0, including all three previously failed child assertions.
+No source fix, assertion removal or tolerance change was made for this issue.
+This supports serializing GUI validation; it does not relabel the prior failure
+or prove its cause. The current full run repeats every required gate; no partial
+run or isolated result substitutes for its131-route summary and package checks.

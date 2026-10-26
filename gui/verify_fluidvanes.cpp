@@ -975,11 +975,19 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         QObject::disconnect(resizeBegin);QObject::disconnect(resizeEnd);QObject::disconnect(composeBegin);QObject::disconnect(composeEnd);
         check(partialGap<=100,"ZV3 partial Stop event-loop maximum100ms");
         check(sameReport&&reportSamples>0,"ZV3 private progress retains the applied Report controls until completion");
+        check(retainedReport&&shell.findChild<QTableWidget *>("fluidResultsTable")==retainedReport.data(),
+              "ZV3 private completion retains the applied Report controls");
         check(shell.designStudyDock->property("designPanelRenderRevision").toULongLong()==studyRenderRevision,
               "ZV3 inactive Study form retained during Stop completion");
         partial->rowAdded=onRow; partial->historyCommand=history;partial->finished=onFinished;
         check(partial->records().size()==1 && !shell.fluidSweepRows.isEmpty(), "ZV3 finalized partial rows retained; no next seed after Stop");
         retired(partial->records(),false,"partial Stop");
+        auto reportTabs=shell.findChild<QTabWidget *>("fluidResultsTabs");
+        if(reportTabs)reportTabs->setCurrentIndex(0);
+        check(reportTabs&&shell.findChild<QPushButton *>("fluidResultsUpdate")&&
+              shell.findChild<QTableWidget *>("fluidResultsTable")==retainedReport.data(),
+              "ZV3 first Report selection builds controls and retains values");
+        if(reportTabs)reportTabs->setCurrentIndex(1);
         shell.showDesignPanel("Study");
         auto runAgain=shell.findChild<QPushButton *>("designStudyRunSweep");
         auto stopAgain=shell.findChild<QPushButton *>("designStudy_stop");
