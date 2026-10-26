@@ -470,8 +470,12 @@ both dome aspects 1, without an explicit nonspherical seed, other active
 geometry, a variable wall offset or a sweep. After the existing approach it adds ten cycles of four plain-gradient
 steps and one Hessian seek with maximum scale 1. The final 40 plain-gradient
 steps, convergence tolerance and iteration limit stay unchanged. H1 has not
-been scientifically qualified and does not establish equilibrium. MCP editing
-and the GUI control are a separate prerequisite.</p>
+been scientifically qualified and does not establish equilibrium. Study's
+<strong>Hessian interleaving (experimental)</strong> checkbox and MCP
+<code>set_study</code>'s boolean <code>hessian_interleave</code> field edit the
+same setting. Enabling either approach while the other is enabled is refused;
+disable it first, or explicitly switch both fields in one MCP operation.
+Undo restores the exact previous document.</p>
 <p>Study's status card offers one next action: Save, Apply, Solve, Stop or
 Update report. It hides the action while the design is empty. Below it,
 <strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>

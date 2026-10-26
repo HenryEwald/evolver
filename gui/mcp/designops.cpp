@@ -47,7 +47,7 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         {"set_tension", {"a","b","sigma"}}, {"set_contact_angle", {"fluid","wall","degrees"}},
         {"set_gravity", {"enabled","magnitude","direction","bond"}},
         {"set_acceleration", {"model","body","mu","body_radius","altitude","omega","axis","normal","cm","coefficient","tidal"}},
-        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance","convergence_iterations","conjugate_gradient"}},
+        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance","convergence_iterations","conjugate_gradient","hessian_interleave"}},
         {"add_sketch", {"name","plane","offset","loops"}}, {"update_sketch", {"name","plane","offset","loops"}},
         {"add_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
         {"update_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
@@ -315,6 +315,8 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
     return count("refinements",d.study.refinements) && count("iterations",d.study.iterations) && text("tolerance",d.study.tolerance)
         && count("convergence_iterations",d.study.convergenceIterations)
         && boolean("conjugate_gradient",d.study.conjugateGradient)
+        && boolean("hessian_interleave",d.study.hessianInterleave)
+        && (!(d.study.hessianInterleave&&d.study.conjugateGradient) || fail("study hessian_interleave cannot be combined with conjugate_gradient"))
         && ((d.study.convergenceIterations>=1 && d.study.convergenceIterations<=1000000) || fail("convergence_iterations must be in 1..1000000"));
 }
 }

@@ -70,6 +70,21 @@ UNIT_SUITE(mcpDesignOps)
     u.check(d.study.conjugateGradient&&d.toJson()["study"].toObject()["conjugate_gradient"].toBool(),"conjugate approach true retained in design outline");
     run({{"op","set_study"},{"conjugate_gradient",false}});
     u.check(!d.study.conjugateGradient&&!d.toJson()["study"].toObject().contains("conjugate_gradient"),"conjugate approach false restores omitted default");
+    const auto beforeHessian=d.serialize();
+    run({{"op","set_study"},{"hessian_interleave",true}});
+    u.check(d.study.hessianInterleave&&d.toJson()["study"].toObject()["hessian_interleave"].toBool(),"experimental Hessian approach true retained in outline");
+    const auto hessianBytes=d.serialize();
+    r=applyDesignOps(d,{QJsonObject{{"op","set_parameter"},{"name","rollback_h1"},{"value","1"}},QJsonObject{{"op","set_study"},{"conjugate_gradient",true}}});
+    u.check(!r.ok&&r.failedIndex==1&&r.changed.isEmpty()&&d.serialize()==hessianBytes,"CG enable against H1 rolls back the complete atomic operation list");
+    run({{"op","set_study"},{"hessian_interleave",false},{"conjugate_gradient",true}});
+    u.check(!d.study.hessianInterleave&&d.study.conjugateGradient,"one operation can explicitly switch from H1 to CG");
+    const auto cgBytes=d.serialize();
+    r=applyDesignOps(d,{QJsonObject{{"op","set_study"},{"hessian_interleave",true}}});
+    u.check(!r.ok&&r.changed.isEmpty()&&d.serialize()==cgBytes,"H1 enable against CG is refused without mutation");
+    run({{"op","set_study"},{"conjugate_gradient",false},{"hessian_interleave",true}});
+    u.check(d.study.hessianInterleave&&!d.study.conjugateGradient,"one operation can explicitly switch from CG to H1");
+    run({{"op","set_study"},{"hessian_interleave",false}});
+    u.check(!d.study.hessianInterleave&&!d.toJson()["study"].toObject().contains("hessian_interleave")&&d.serialize()==beforeHessian,"H1 false restores exact omitted-default bytes");
     const auto unchanged = d;
     r = applyDesignOps(d,{QJsonObject{{"op","set_mesh"}},QJsonObject{{"op","set_gravity"}},QJsonObject{{"op","set_units"}},QJsonObject{{"op","set_study"}}});
     u.check(r.ok && r.changed.isEmpty() && d.serialize() == unchanged.serialize(),"optional-only no-ops preserve bytes");
@@ -92,7 +107,11 @@ UNIT_SUITE(mcpDesignOps)
         QJsonObject{{"op","set_study"},{"refinements",1e30}}, QJsonObject{{"op","set_study"},{"tolerance",""}},
         QJsonObject{{"op","set_study"},{"convergence_iterations",0}}, QJsonObject{{"op","set_study"},{"convergence_iterations",1000001}},
         QJsonObject{{"op","set_study"},{"convergence_iterations",1.5}}, QJsonObject{{"op","set_study"},{"convergence_iterations","5000"}},
-        QJsonObject{{"op","set_study"},{"conjugate_gradient","true"}}, QJsonObject{{"op","set_study"},{"conjugate_gradient",1}}
+        QJsonObject{{"op","set_study"},{"conjugate_gradient","true"}}, QJsonObject{{"op","set_study"},{"conjugate_gradient",1}},
+        QJsonObject{{"op","set_study"},{"hessian_interleave","true"}}, QJsonObject{{"op","set_study"},{"hessian_interleave",1}},
+        QJsonObject{{"op","set_study"},{"hessian_interleave",QJsonValue::Null}}, QJsonObject{{"op","set_study"},{"hessian_interleave",QJsonArray{}}},
+        QJsonObject{{"op","set_study"},{"hessian_interleave",QJsonObject{}}},
+        QJsonObject{{"op","set_study"},{"hessian_interleave",true},{"conjugate_gradient",true}}
     };
     for (const auto &bad : invalid) {
         r = applyDesignOps(d,{QJsonObject{{"op","set_parameter"},{"name","new_parameter"},{"value","1"}},bad});

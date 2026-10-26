@@ -55,14 +55,38 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     if(auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient"))approach->click();
     QTest::qWait(100);auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient");
     const bool approachWritten=approach&&approach->isChecked()&&shell.design.toJson()["study"].toObject()["conjugate_gradient"].toBool();
+    shell.designUndo.undo();QTest::qWait(100);
+    check(approachWritten&&shell.design.serialize()==beforeApproach,"conjugate checkbox writes optional JSON through dispatcher and Undo restores exact prior bytes");
+    const auto beforeHessian=shell.design.serialize();
+    auto hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    check(hessian&&!hessian->isChecked()&&hessian->text().contains("experimental")&&hessian->toolTip().contains("not scientifically qualified"),"Study exposes default-off experimental Hessian control and qualification warning");
+    if(hessian)hessian->click();
+    QTest::qWait(100);
+    hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    const bool hessianWritten=hessian&&hessian->isChecked()&&shell.design.toJson()["study"].toObject()["hessian_interleave"].toBool();
+    const auto hessianBytes=shell.design.serialize();
+    if(auto conflicting=shell.findChild<QCheckBox *>("studyConjugateGradient"))conflicting->click();
+    QTest::qWait(100);
+    approach=shell.findChild<QCheckBox *>("studyConjugateGradient");hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    check(hessianWritten&&approach&&!approach->isChecked()&&shell.design.serialize()==hessianBytes,"GUI refuses conjugate enable against Hessian without changing document bytes");
     shell.resize(1400,900);
-    if(approach)for(auto parent=approach->parentWidget();parent;parent=parent->parentWidget())if(auto scroll=qobject_cast<QScrollArea *>(parent)){scroll->ensureWidgetVisible(approach);break;}
+    if(hessian)for(auto parent=hessian->parentWidget();parent;parent=parent->parentWidget())if(auto scroll=qobject_cast<QScrollArea *>(parent)){scroll->ensureWidgetVisible(hessian);break;}
     QTest::qWait(150);const auto image=shell.grab();const auto dpr=shell.devicePixelRatioF();
-    check(approach&&approach->isVisible()&&image.width()==qRound(shell.width()*dpr)&&image.save(directory+"/study-window.png"),"full-window Study capture at actual DPR "+QString::number(dpr));
+    check(hessian&&hessian->isVisible()&&image.width()==qRound(shell.width()*dpr)&&image.save(directory+"/study-window.png"),"full-window Study capture at actual DPR "+QString::number(dpr));
     QFile capture(directory+"/study-capture.json");const auto metadata=QJsonDocument(QJsonObject{{"actual_dpr",dpr},{"logical_width",shell.width()},{"logical_height",shell.height()},{"pixel_width",image.width()},{"pixel_height",image.height()}}).toJson();
     const bool metadataSaved=capture.open(QIODevice::WriteOnly)&&capture.write(metadata)==metadata.size();capture.close();check(metadataSaved,"Study capture metadata saved");
     shell.designUndo.undo();QTest::qWait(100);
-    check(approachWritten&&shell.design.serialize()==beforeApproach,"conjugate checkbox writes optional JSON through dispatcher and Undo restores exact prior bytes");
+    check(hessianWritten&&shell.design.serialize()==beforeHessian&&!shell.design.toJson()["study"].toObject().contains("hessian_interleave"),"Hessian checkbox writes optional JSON through dispatcher and Undo restores exact omitted-default bytes");
+    if(auto conjugate=shell.findChild<QCheckBox *>("studyConjugateGradient"))conjugate->click();
+    QTest::qWait(100);
+    const auto conjugateBytes=shell.design.serialize();
+    if(auto conflicting=shell.findChild<QCheckBox *>("studyHessianInterleave"))conflicting->click();
+    QTest::qWait(100);
+    hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    check(shell.design.study.conjugateGradient&&hessian&&!hessian->isChecked()&&shell.design.serialize()==conjugateBytes,"GUI refuses Hessian enable against conjugate gradients without changing document bytes");
+    shell.designUndo.undo();QTest::qWait(100);
+    check(shell.design.serialize()==beforeHessian,"conflict refusal adds no Undo entry and original critical-fill fixture is restored");
+    if(shell.design.serialize()!=beforeHessian||shell.design.study.hessianInterleave||shell.design.study.conjugateGradient){check(false,"refuse private physics job unless original default-off solver fixture is restored");return 1;}
     const auto expectedDpr=qEnvironmentVariable("EVOLVER_VERIFY_EXPECTED_DPR");
     if(!expectedDpr.isEmpty()&&dpr!=expectedDpr.toDouble()){check(false,"requested actual Study capture DPR "+expectedDpr+" differs from "+QString::number(dpr));return 1;}
     auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");

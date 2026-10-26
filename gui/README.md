@@ -1675,8 +1675,11 @@ variable wall offset or a sweep.
 After the existing approach, it adds ten cycles of four plain-gradient steps
 and one Hessian seek with maximum scale 1. The final 40 plain-gradient steps,
 convergence tolerance and iteration limit stay unchanged. H1 has not been
-scientifically qualified; this setting does not establish equilibrium. MCP
-editing and the GUI control are a separate prerequisite.
+scientifically qualified; this setting does not establish equilibrium. Study's
+**Hessian interleaving (experimental)** checkbox and MCP `set_study`'s boolean
+`hessian_interleave` field edit the same setting. Enabling either approach
+while the other is enabled is refused; disable it first, or explicitly switch
+both fields in one MCP operation. Undo restores the exact previous document.
 
 The templates are authored by `--author-fluid-templates DIR`, which drives
 the command model (`commandFields`/`applyCommand`), the `SketchController`

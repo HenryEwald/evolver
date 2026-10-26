@@ -1,5 +1,18 @@
 # Integrated GUI implementation status
 
+Task66 H1 prerequisite B (2026-10-26, D-232): shared MCP set_study and
+experimental Study checkbox complete; exact DPR1/2 screenshots approved.
+Catalog1.26 and the guide document the bounded unqualified schedule and atomic
+conflict refusals. Both pinned builds,205suites/8146checks,SDK11+real outline,
+strict22 defaultbytes and CLI smoke pass. Native actualDPR1/2 critical-fill26/26
+and DPR1 attach51/51 pass with Retry0. The original null-exit wrapper failure
+is retained; audited DPR1 passes were preserved and only pending DPR2 used
+corrected native shell exit capture. No product correction or assertion change.
+H1 scientific execution is unrun and needs later exact-packet approval.
+Task83 remains stale; its full refresh is next after these final product edits.
+SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/task66-h1b/checks.txt).
+
 Task66 H1 prerequisite A (2026-10-26, D-232): optional document setting and
 bounded generated Hessian approach implemented for spherical gas/DomedTank.
 Unsupported geometry and conflicting conjugate-gradient settings refuse

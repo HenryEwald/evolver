@@ -658,7 +658,7 @@ void Shell::buildStudyForm(QFormLayout *form)
     if(!runSweep->isEnabled()&&!reason.isEmpty())runSweep->setToolTip(reason);
     header("Solver settings");
     // Study settings (design section 5) are part of the document and its Undo.
-    auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter,bool checkbox=false) {
+    auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter,bool checkbox=false,QString tooltip={}) {
         auto update=[this,key,setter](QString value) {
             auto after=design;
             if(!setter(after,value)) {
@@ -670,7 +670,7 @@ void Shell::buildStudyForm(QFormLayout *form)
         };
         if(checkbox) {
             auto input=new QCheckBox(label);input->setObjectName(key);input->setChecked(value=="true");
-            input->setToolTip("Default off. Approach with conjugate gradients, then use plain gradient for final 40 steps and the unchanged convergence loop. Unavailable for cylinder/box tank contacts, films and Zero (vane) studies; not proof of equilibrium.");
+            input->setToolTip(tooltip);
             form->addRow(input);connect(input,&QCheckBox::toggled,this,[update](bool checked){update(checked?"true":"false");});
         } else {
             auto input=new QLineEdit(value);input->setObjectName("design_"+key);form->addRow(label,input);
@@ -695,7 +695,10 @@ void Shell::buildStudyForm(QFormLayout *form)
         bool ok=false;const int n=v.toInt(&ok);if(!ok||n<1||n>1000000)return false;
         d.study.convergenceIterations=n;return true;
     });
-    setting("Conjugate-gradient approach","studyConjugateGradient",design.study.conjugateGradient?"true":"false",[](auto &d,QString v){d.study.conjugateGradient=v=="true";return true;},true);
+    setting("Conjugate-gradient approach","studyConjugateGradient",design.study.conjugateGradient?"true":"false",[](auto &d,QString v){if(v=="true"&&d.study.hessianInterleave)return false;d.study.conjugateGradient=v=="true";return true;},true,
+        "Default off. Approach with conjugate gradients, then use plain gradient for final 40 steps and the unchanged convergence loop. Unavailable for cylinder/box tank contacts, films and Zero (vane) studies; not proof of equilibrium. Cannot be combined with Hessian interleaving.");
+    setting("Hessian interleaving (experimental)","studyHessianInterleave",design.study.hessianInterleave?"true":"false",[](auto &d,QString v){if(v=="true"&&d.study.conjugateGradient)return false;d.study.hessianInterleave=v=="true";return true;},true,
+        "Default off. Experimental, not scientifically qualified. Only one fixed-volume spherical gas feature and one spherical DomedTank wall (zero length, both dome aspects 1), without explicit nonspherical seeds, other active geometry, a variable wall offset or a sweep. Adds ten cycles of four plain-gradient steps and one Hessian seek with maximum scale 1 after the existing approach. Final 40 steps and convergence remain plain with unchanged tolerance and limit. Cannot be combined with conjugate gradients; not proof of equilibrium.");
     setting("Convergence tolerance","studyTolerance",design.study.tolerance,[](auto &d,QString v) {
         bool ok;
         const double t=v.toDouble(&ok);
