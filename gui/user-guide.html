@@ -461,6 +461,17 @@ return to plain gradient before the final 40 steps and convergence loop,
 keeping the tolerance and iteration limit unchanged. This option does not
 certify equilibrium. Cylinder and box tank contacts, film studies and the
 specialized Zero (vane) schedule refuse it.</p>
+<p>A design file may request the experimental
+<code>study.hessian_interleave: true</code> approach (D-232). The default is
+false and adds no JSON key. It cannot be combined with
+<code>conjugate_gradient</code>. Support is limited to one fixed-volume
+spherical gas feature and one spherical DomedTank wall with zero length and
+both dome aspects 1, without an explicit nonspherical seed, other active
+geometry, a variable wall offset or a sweep. After the existing approach it adds ten cycles of four plain-gradient
+steps and one Hessian seek with maximum scale 1. The final 40 plain-gradient
+steps, convergence tolerance and iteration limit stay unchanged. H1 has not
+been scientifically qualified and does not establish equilibrium. MCP editing
+and the GUI control are a separate prerequisite.</p>
 <p>Study's status card offers one next action: Save, Apply, Solve, Stop or
 Update report. It hides the action while the design is empty. Below it,
 <strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>

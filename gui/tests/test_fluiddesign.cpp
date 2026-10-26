@@ -7,6 +7,25 @@
 #include <QDir>
 #include <QFile>
 using namespace Fluid;
+UNIT_SUITE(studyHessianJson)
+{
+    auto d=siDesignFixture();QString error;
+    u.check(!d.study.hessianInterleave&&!d.toJson()["study"].toObject().contains("hessian_interleave"),"H1 is off and omitted by default");
+    d.study.hessianInterleave=true;const auto enabled=FluidDesign::fromJson(d.toJson(),&error);
+    u.check(enabled&&enabled->study.hessianInterleave&&enabled->serialize()==d.serialize(),"H1 true round trips byte-identically");
+    auto json=d.toJson();auto settings=json["study"].toObject();settings["hessian_interleave"]=false;json["study"]=settings;
+    const auto disabled=FluidDesign::fromJson(json,&error);
+    u.check(disabled&&!disabled->study.hessianInterleave&&!disabled->toJson()["study"].toObject().contains("hessian_interleave"),"explicit H1 false returns to omitted default");
+    for(const auto &bad:QVector<QJsonValue>{0,1,"true",QJsonValue::Null,QJsonArray{},QJsonObject{}}) {
+        auto invalid=d.toJson();auto study=invalid["study"].toObject();study["hessian_interleave"]=bad;invalid["study"]=study;
+        u.check(!FluidDesign::fromJson(invalid,&error)&&error=="study hessian_interleave must be a boolean","nonboolean H1 refused on load");
+    }
+    d.study.conjugateGradient=true;
+    u.check(!FluidDesign::fromJson(d.toJson(),&error)&&error=="study hessian_interleave cannot be combined with conjugate_gradient","H1 plus conjugate gradients refused on load");
+    d.study.hessianInterleave=false;
+    const auto cg=FluidDesign::fromJson(d.toJson(),&error);
+    u.check(cg&&cg->study.conjugateGradient&&!cg->study.hessianInterleave,"existing conjugate option remains independently usable");
+}
 UNIT_SUITE(fluidDesignJson)
 {
     FluidDesign d = siDesignFixture();

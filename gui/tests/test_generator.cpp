@@ -5,6 +5,63 @@
 #include "fluid/templates.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(studyHessianInterleave) {
+    auto d=siDesignFixture();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.4";
+    Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.role=Role::Wall;tank.kind=FeatureKind::DomedTank;
+    tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
+    Feature gas;gas.id=Authoring::newAuthorId();gas.name="Gas";gas.role=Role::Gas;gas.kind=FeatureKind::Sphere;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.7"}};
+    d.features={tank,gas};d.angles={{gas.fluid,tank.id,"0"}};d.study.tolerance="1e-10";d.study.convergenceIterations=10000;
+    for(const int refinements:{0,1}) {
+        d.study.refinements=refinements;d.study.hessianInterleave=false;const auto plain=generate(d);
+        d.study.hessianInterleave=true;const auto h1=generate(d);
+        u.check(plain.errors.isEmpty()&&h1.errors.isEmpty(),"spherical gas/tank generates with and without H1: "+h1.errors.join("; "));
+        if(!plain.errors.isEmpty()||!h1.errors.isEmpty())continue;
+        const auto &before=plain.program.statements[0].body,&after=h1.program.statements[0].body;
+        u.check(after.size()==before.size()+22,"H1 adds exactly two plain-gradient resets and twenty approach operations");
+        if(after.size()!=before.size()+22)continue;
+        u.check(after[0].actionId=="evolve.conjugate_gradient"&&after[0].arguments.value("state")=="off","H1 resets inherited conjugate gradients before all approach operations");
+        bool unchanged=true;
+        for(int i=0;i<before.size()-2;++i)unchanged&=after[i+1].actionId==before[i].actionId&&after[i+1].arguments==before[i].arguments;
+        u.check(unchanged,"original contact refinement and approach operations retain order and arguments");
+        const int begin=before.size()-1;bool cycles=true;
+        for(int i=0;i<10;++i)cycles&=after[begin+2*i].actionId=="evolve.go"&&after[begin+2*i].arguments.value("count")=="4"
+            &&after[begin+2*i+1].actionId=="analysis.hessian_seek"&&after[begin+2*i+1].arguments.value("maxscale")=="1";
+        u.check(cycles,"exactly ten g4/Hessian-seek1 cycles follow the complete original approach");
+        const int final=after.size()-3;
+        u.check(after[final].actionId=="evolve.conjugate_gradient"&&after[final].arguments.value("state")=="off"
+            &&after[final+1].actionId=="evolve.go"&&after[final+1].arguments.value("count")=="40"
+            &&after.last().actionId=="evolve.converge"&&after.last().arguments.value("tolerance")=="1e-10"&&after.last().arguments.value("limit")=="10000","final40 and convergence remain plain with the exact existing tolerance and cap");
+        const auto text=emitDatafile(h1);
+        u.check(text.count("hessian_seek 1")==10&&text.contains("gui_converge_steps < 10000")&&text.contains("> 1e-10"),"structured H1 emits the bounded commands and unchanged convergence loop");
+    }
+    auto refused=[&](const FluidDesign &other,const QString &why) {
+        const auto s=generate(other);u.check(!s.errors.isEmpty()&&s.errors.join("; ").contains("hessian_interleave")&&emitDatafile(s).isEmpty(),why+" refuses H1 without emission");
+    };
+    auto other=d;other.study.conjugateGradient=true;refused(other,"direct C++ conflicting options");
+    other=d;other.features[0].dims["length"]="1e-12";refused(other,"nonzero capsule length (no proximity tolerance)");
+    other=d;other.features[0].dims["low_aspect"]="0.5";refused(other,"nonspherical low dome");
+    other=d;other.features[0].dims["high_aspect"]="1.000000000001";refused(other,"nonspherical high dome");
+    other=d;other.features[0].dims["length"]="undefined_length";refused(other,"unresolved geometry expression");
+    other=d;other.features[0].variableOffset="shift";refused(other,"variable-offset wall");
+    for(const auto kind:{FeatureKind::CylinderTank,FeatureKind::BoxTank,FeatureKind::Sphere}) {
+        other=d;other.features[0].kind=kind;refused(other,"other wall kind");
+    }
+    other=d;other.features[1].role=Role::Liquid;refused(other,"liquid body");
+    other=d;other.features[1].kind=FeatureKind::SphericalCap;refused(other,"nonspherical gas feature");
+    other=d;other.features[1].gasModel="ideal_gas";refused(other,"prescribed-pressure gas");
+    for(const auto &seed:{"cube","box","ring"}) {
+        other=d;other.features[1].dims["seed_mesh"]=seed;refused(other,"Sphere proxy with a nonspherical explicit seed");
+    }
+    other=d;auto second=gas;second.id=Authoring::newAuthorId();other.features.append(second);refused(other,"multiple or joined bodies");
+    other=d;other.features[0].suppressed=true;refused(other,"missing active wall");
+    other=d;other.sweep.body=gas.id;refused(other,"sweep procedure");
+    QString why;auto zeroVane=loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);
+    u.check(zeroVane.has_value(),"Zero vane refusal fixture loads: "+why);
+    if(zeroVane){zeroVane->study.hessianInterleave=true;refused(*zeroVane,"specialized Zero vane generator");}
+    other=d;other.features[0].dims["length"]="1-1";other.features[0].dims["low_aspect"]="2/2";other.features[0].dims["high_aspect"]="sqrt(1)";
+    second.suppressed=true;other.features.append(second);
+    u.check(generate(other).errors.isEmpty(),"equivalent evaluated dimensions and suppressed extra features are supported");
+}
 UNIT_SUITE(studyConjugateGradient) {
     auto checkSchedule=[&](const GeneratedStudy &s,const QString &context) {
         u.check(s.errors.isEmpty(),context+": "+s.errors.join("; "));if(!s.errors.isEmpty())return;

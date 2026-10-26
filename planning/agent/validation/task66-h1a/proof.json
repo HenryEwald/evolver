@@ -1,0 +1,329 @@
+{
+  "task": "Task66 H1 prerequisite A",
+  "date": "2026-10-26",
+  "base": "db93313a4d2d2e38d70340ff2942b45c333b7429",
+  "spec": "PASS",
+  "quality": "APPROVED",
+  "review": "SELF-REVIEW",
+  "independent_review": "pending",
+  "units": {
+    "hessian-approach.log": {
+      "suites": 1,
+      "passed": 35,
+      "failed": 0
+    },
+    "hessian-json.log": {
+      "suites": 1,
+      "passed": 11,
+      "failed": 0
+    },
+    "film.log": {
+      "suites": 1,
+      "passed": 16,
+      "failed": 0
+    },
+    "unit-full.log": {
+      "suites": 205,
+      "passed": 8130,
+      "failed": 0
+    }
+  },
+  "default_bytes": [
+    {
+      "input": "gui/fluid/templates/01-sessile-drop.fe",
+      "source_sha256": "de4f4c017909513413b2a133f80b8618637881b3377cf2ce6ef707c92c96d4bc",
+      "before_sha256": "52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886",
+      "after_sha256": "52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886"
+    },
+    {
+      "input": "gui/fluid/templates/02-pendant-drop.fe",
+      "source_sha256": "e1dfe3c0b54513eda0c70a8782262cdbdf36f968b95cfa60f92497b437af5d36",
+      "before_sha256": "54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7",
+      "after_sha256": "54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7"
+    },
+    {
+      "input": "gui/fluid/templates/03-inclined-drop.fe",
+      "source_sha256": "d4294cbad692b4e4af41bc8a323dc11cbac5b2fc0d004f5cc86fded393d6c9bb",
+      "before_sha256": "87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46",
+      "after_sha256": "87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46"
+    },
+    {
+      "input": "gui/fluid/templates/04-sphere-drop.fe",
+      "source_sha256": "2b929f1bc1dc5a33a2e0840af3080a7736cff0bf28e3fca52ccf2ff03727db73",
+      "before_sha256": "7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970",
+      "after_sha256": "7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970"
+    },
+    {
+      "input": "gui/fluid/templates/05-plate-bridge.fe",
+      "source_sha256": "3dfb1233c08b8a363ba24b406e8e400f30d54b39f56231b2ba63b6f1f8a1af90",
+      "before_sha256": "3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4",
+      "after_sha256": "3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4"
+    },
+    {
+      "input": "gui/fluid/templates/06-rod-bridge.fe",
+      "source_sha256": "c7d57f9ae1e3c0ade10d5d8a43ceb6b3d492e75803a1893641f19857048e31d8",
+      "before_sha256": "13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7",
+      "after_sha256": "13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7"
+    },
+    {
+      "input": "gui/fluid/templates/07-sphere-bridge.fe",
+      "source_sha256": "52de0da8f486a75e59cef9409ce30645717c8052765fdd9e51a5f97538df65f1",
+      "before_sha256": "69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1",
+      "after_sha256": "69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1"
+    },
+    {
+      "input": "gui/fluid/templates/08-solder-column.fe",
+      "source_sha256": "d0ad849550e5eb579839f33c71c65476a11fe333b199d9f107c273acad6e8ee7",
+      "before_sha256": "cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54",
+      "after_sha256": "cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54"
+    },
+    {
+      "input": "gui/fluid/templates/09-tank-ring.fe",
+      "source_sha256": "b8fd45b48bb99a5a5e7f54f16f82721631d937791a68dfd1dab23e4a5adf91fa",
+      "before_sha256": "c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9",
+      "after_sha256": "c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9"
+    },
+    {
+      "input": "gui/fluid/templates/10-two-layer.fe",
+      "source_sha256": "910297063d703a15906c28cbcf5e632c40eedf861d58605541966e6d917ac984",
+      "before_sha256": "1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f",
+      "after_sha256": "1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f"
+    },
+    {
+      "input": "gui/fluid/templates/11-bubble-in-drop.fe",
+      "source_sha256": "14f7d81aaaf5b977a85a44b5ea3e041712845e62b8309ee4b773d3af70f5e021",
+      "before_sha256": "9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52",
+      "after_sha256": "9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52"
+    },
+    {
+      "input": "gui/fluid/templates/12-double-bubble.fe",
+      "source_sha256": "9a85549c7f158ac74cde3f7893be4d38b6a665f50b3cd956db7e730f43efc3ed",
+      "before_sha256": "b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9",
+      "after_sha256": "b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9"
+    },
+    {
+      "input": "gui/fluid/templates/13-spline-tank.fe",
+      "source_sha256": "4405be648c0c4e52cd395382995fece6b1098cb22c29b938e3cd05088d47746a",
+      "before_sha256": "fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce",
+      "after_sha256": "fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce"
+    },
+    {
+      "input": "gui/fluid/templates/14-catenoid-film.fe",
+      "source_sha256": "4dc2b7f461620096e6112e49a4919832394b7039aea1f71256964f3d0963c657",
+      "before_sha256": "3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356",
+      "after_sha256": "3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356"
+    },
+    {
+      "input": "gui/fluid/templates/15-zero-vane-tank.fe",
+      "source_sha256": "67329b80213b00f0124d78b9516ec101cc6c3336c7a16b8bfa6576e92eec39ca",
+      "before_sha256": "e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db",
+      "after_sha256": "e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db"
+    },
+    {
+      "input": "research/veal-2026/designs/capsule-R4.5-asymmetric-horizontal-vanes.fe",
+      "source_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5",
+      "before_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5",
+      "after_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5"
+    },
+    {
+      "input": "research/veal-2026/designs/capsule-R4.5-full-vanes.fe",
+      "source_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658",
+      "before_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658",
+      "after_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658"
+    },
+    {
+      "input": "research/veal-2026/designs/capsule-R4.5-simple-vanes.fe",
+      "source_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688",
+      "before_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688",
+      "after_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688"
+    },
+    {
+      "input": "research/veal-2026/designs/capsule-R4.5.fe",
+      "source_sha256": "4c8e824e68d2b8bac474f212ba05279c8ae44c2bd2ded94797bfb92cce8cb10e",
+      "before_sha256": "cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c",
+      "after_sha256": "cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c"
+    },
+    {
+      "input": "research/veal-2026/designs/sphere-R0.1.fe",
+      "source_sha256": "f1e2787539a323908dc742dc48d42c1c9572a8abcd7b2385d91639710b0ad07f",
+      "before_sha256": "64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4",
+      "after_sha256": "64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4"
+    },
+    {
+      "input": "research/veal-2026/designs/sphere-R4.5.fe",
+      "source_sha256": "e1b2d73ad1c8f26367407e1271ae0296ff64a26fab204f586273cdd2c490b8e5",
+      "before_sha256": "608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096",
+      "after_sha256": "608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096"
+    },
+    {
+      "input": "research/veal-2026/designs/sphere-R9.fe",
+      "source_sha256": "7a2ad38194c0f9d7d5057673f62aa34ca82be2d13d957c490346d83b14afb345",
+      "before_sha256": "5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2",
+      "after_sha256": "5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2"
+    }
+  ],
+  "compiled_and_protected_hashes": {
+    "gui/fluid/fluiddesign.h": "23bf5f6210c7ecc0b295ad128daa4a5eb781f8f778b2dcb93a2ef0b0f7a48b01",
+    "gui/fluid/fluiddesign.cpp": "055980c70175bd1908c0b647ddfc479a6349394007b7ea9f9d90f16284f2f564",
+    "gui/fluid/generator.cpp": "80fd110337effbd0bf2c6f98557e04d09b66672b5fca94069fb166313fa6b64a",
+    "gui/fluid/filmgen.cpp": "6a51aa03643094de5e4d2751f6d30c2a8b7519aa2bd81430ce2fe5a12ff10be1",
+    "gui/tests/test_generator.cpp": "54046720c624f147c2bcd1d9fa218a0548167ac8abea01bb09c01632a2d6016b",
+    "gui/tests/test_fluiddesign.cpp": "729c0f18f487f961ea4017749510bc5b556ba7f6e04d60769255e8dfd3f7610e",
+    "gui/tests/test_filmgen.cpp": "2edf1e2189ff658469c528512d9467e5b659b7555e3c982ea1da1ceea61f0e9a",
+    "research/veal-2026/research.json": "4074e0b727cd474a060161b73620ccab78e10d0754a6a5eab8a2f6e2553883e0",
+    "research/veal-2026/runs/ledger.csv": "9b4903907e64c67b68c6bd8e3383ccba6a5731628bad99a5e887d024279bb2ab",
+    ".mcp.json": "cfe6f79721753e00a4b50d20403af86f900f93458169580918c4a5f543c386a5"
+  },
+  "executables": {
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe": "82cb9fdf067ce7b50438da865be711670b004cc3f8f7f4c4207a851af9b29917",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe": "5db861cdac8f91aa625c7ce4dd0d57ba4702927a4e5d7636f736f5f345aae1a2",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe": "cf8895d11aea3d4f8d93825dcb2b40dac16e7d2347bc3c1414aa0416bf75508a",
+    "build-native/bin/evolver-engine.exe": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+    "build-native/bin/evolver.exe": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f"
+  },
+  "approval": {
+    "date": "2026-10-26",
+    "base": "db93313a4d2d2e38d70340ff2942b45c333b7429",
+    "user_reply": "Yes, continue",
+    "question": "Do you approve the Hessian schedule branch and implementing its two prerequisite product cards in the proposal? Scientific execution would require a later exact-packet approval.",
+    "proposal": "planning/agent/2026-10-26-task66-hessian-proposal.md",
+    "proposal_sha256": "dc2aa97d501906ae8ff5cbd7520a84815ee60274dda33e151191de7fa8e1ed16",
+    "authorized": [
+      "H1 schedule branch",
+      "prerequisite A document/generator",
+      "prerequisite B shared editing/validation"
+    ],
+    "scientific_execution_authorized": false,
+    "old_mcp_sha256": "11ce3cd04ccb9100b7c2a20c83e65c2f0907b9a359e37084c27c0159630f8bf9",
+    "user_staged_paths": 65
+  },
+  "preserved_user_staged_paths": 65,
+  "h1_scientific_execution": "NOT RUN; later exact-packet approval required",
+  "native_integration": "NOT RUN in A; prerequisite B",
+  "release_refresh": "STALE after product changes; Task83 after final product change",
+  "raw_sha256": {
+    "build-mcp-gui/task66-h1a/all-unit.log": "efa7c41933d1d26bd9bc21f72bd32810d5b2d0b0fa6f7a90cd1e67628fce093b",
+    "build-mcp-gui/task66-h1a/default-bytes/after/0.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/1.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/10.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/11.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/12.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/13.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/14.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/15.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/16.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/17.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/18.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/19.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/2.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/20.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/21.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/3.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/4.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/5.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/6.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/7.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/8.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/9.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-07a40722be744c1c9b06c8a3aab4b2ff/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-14c683378ea7430d8ac0b39e43ac10f2/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-1a4d782467944c01a302b3596f32d07b/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-1e30ff3faa764634beeea681bcf50a60/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-2060af9f5fcf4999893ffa48f3662e12/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-367325bf403446f694c5c380df349dbe/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-40823b8bcf754e0aae47b9820126a878/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-42e6192578f84069bb0f696e3e544dd4/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-504f63ef67ba4de28f3bed68e68d31b9/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-59d3253c64554a188d5bf9deeb1ad961/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-7595bebd21d14b239a37efbd1413edff/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-8525063f4af34444b318246e6b81accc/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-9456258293dc4e1a889bc690dfba329a/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-94769d545b1d4bfa93180508f65d9fae/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-95742239c2dc4399acef1a4cede080cb/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-a46b57ecb66d43b981d7daaf34674148/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-ad8552b48c6a462ba27a2f8229bb22c1/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-be29a2678459445ea2827de3dbf5bf07/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-ca9f278c9b194e6cb5e2b9ec35a6c7eb/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-d2ccbc850817470082b001ab4e0e43b7/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-df7b3e2dc7984220a0991576d2bd2ce9/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/after/runs/mcp-ea17fcef96e841d3b5ffe42bb92ebd71/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/0.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/1.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/10.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/11.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/12.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/13.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/14.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/15.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/16.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/17.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/18.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/19.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/2.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/20.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/21.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/3.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/4.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/5.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/6.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/7.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/8.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/9.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-00355ce3b1184023b683cd938dbfab03/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-015bc5b41da94af9a23ae2815207d703/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-06cc2366ddd149448fc21cddcd7f8a9f/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-0b9f0c142d87404c958b8ea5562cb200/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-0dbda32573284c17805739af89b77b02/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-0e298402ff574bf7ad365d8d2aff9bb6/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-15cb911a70a949b7bf4409ad413ee506/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-21180b41e3bf414b905d46367f37cae4/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-222fa294c92c4077b9136d38467f3944/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-28971567e22440349484ea79f1f611cc/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-3c7be4ce01d24f13a11565016f48b36d/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-56610026d8474cb0a2cd77bebcbc4e55/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-62452b48c4914f76bbc5790c24a6c817/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-6fdac8fedde747939412c886bb86add8/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-76fdf8368db84cc1a049ab9a8f3db019/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-7f8dd7cd7f8c47ae95c1f6545a605ac1/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-9ee3fad5148e4ec190cd89977a5f74d0/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-dfedd34df5034ec4a35a40834adef262/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-ebfd90e01bb04e8cb5dbb363ac07b219/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-ec5f7740585a49009c307b434e0c78bd/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-f104b11d5fc14c6989021c7b096aaeb4/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/before/runs/mcp-f187127cc7f44e83acd3c103706c393b/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/H1/project/0.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1a/default-bytes/H1/project/runs/mcp-c44c98cdaaf24f2a9a0232d3296ac11f/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1a/default-bytes/H1-generation.json": "8bcc49c4155d3d10adfb5a4dd2b4754442f0568b31b2e16146669e9707d5ca04",
+    "build-mcp-gui/task66-h1a/default-bytes/hashes.json": "fd1dc0ca4c769bdb7e22274bcf02fa695f497e83ab0df9dfaec320ceacaa3535",
+    "build-mcp-gui/task66-h1a/default-bytes.log": "8cfe8ec59ea1a944843944d70a0c5e7100643ca6fd245f979dfcecf62756561e",
+    "build-mcp-gui/task66-h1a/driver.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-h1a/driver.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-h1a/exits.txt": "1316b24abf6251ba8e1e1a7586260c0d962fce69d9403cf2494acffb9a5f1a68",
+    "build-mcp-gui/task66-h1a/film.log": "34eda6ee78fddfdc3d8c574848404bad3f706191c0e260ec22a0c199546d3a1f",
+    "build-mcp-gui/task66-h1a/hessian-approach-initial.log": "e4ea7e686f6d116e1955c6c505eb3764ee584047b7357c7fcb4ef0bccdfeed24",
+    "build-mcp-gui/task66-h1a/hessian-approach.log": "b0fd5163fa022144bbe8812f13e61acecbb197275849fb83203e01a03490bb73",
+    "build-mcp-gui/task66-h1a/hessian-json.log": "21196ff4c0f7a28d489261b60e2ab8d4eb3a3c81847720e0e573909947b5cb25",
+    "build-mcp-gui/task66-h1a/native-build.log": "17ab5e7ac74f08f6570bff2e8922a3787f4ba1b75c9a70ca8bc9039b8a811ead",
+    "build-mcp-gui/task66-h1a/native-exits.txt": "0c1195237725fa0c1bca305c1da139b8af63b44c713fb34ee90c6d676094e426",
+    "build-mcp-gui/task66-h1a/processes-observed.json": "285386bcbda5b2338822b19266a2b90c6d87e9da18401f9148c69e469c11bcb7",
+    "build-mcp-gui/task66-h1a/qt-build-final.log": "993f8647bc778e20a3a622cd351ad10fd610b1c65575b5a4dfca2c5b02c78e0e",
+    "build-mcp-gui/task66-h1a/qt-build.log": "a1ba048e5d7b3c86c96daec5ec0299c22bbab1a3b5ea108132aa4a7030382952",
+    "build-mcp-gui/task66-h1a/sdk.log": "4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b",
+    "build-mcp-gui/task66-h1a/setup-diagnostics.txt": "37071177f60598d95990a0f81294e6db728355b3c1455b30e8f602cef84812f4",
+    "build-mcp-gui/task66-h1a/smoke.log": "afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03",
+    "build-mcp-gui/task66-h1a/state.json": "3a349a77131a39ad52e50c1e573580eae5943560a82f66b4d15ad598d4de8299",
+    "build-mcp-gui/task66-h1a/unit-full.log": "1c36bf4ff7ab2c7884d6edf526f71f0ae55856ba8e5c110669d22f5c7e79fbf5",
+    "build-mcp-gui/task66-h1a/user-staged-hashes.json": "62e79ccd8b0c8cedff03213ff5bb323cafd4d4f5017bb58c552467620cc20532",
+    "build-mcp-gui/task66-h1a/validation-frozen-hashes.json": "a3273881afcf43756df574bf2b4febfa87d1d177f1371a03ceb74cfe70b05b80"
+  },
+  "local_workflow_sha256": {
+    ".sdd/mcp-research/task66-h1a-brief.md": "33b796144db6c580140f95e8f51ba9b0861cb645fec8b1e2216b53f6cc5847ec",
+    ".sdd/mcp-research/task66-h1a-default-bytes.py": "edfc5c2795ebcfe27d65632e35609af16ec1656ca5bf14c246dd66ed5fce3c8e",
+    ".sdd/mcp-research/task66-h1a-validate.ps1": "0b31503bf6a69752c2ee7164a6c61dd4af49563ef1f649940d81836203298bcc",
+    ".sdd/mcp-research/task66-h1a-snapshot.py": "a078da79d18c5bbec74ca4c47ee46201433a2f2281ee2ae66197c254a2ef533a",
+    ".sdd/mcp-research/task66-h1-approval-20261026.json": "a2a20a7b4fbfaaadf790ca9ffe6b418c82bc139faf9561d761a0adca073a498d",
+    ".sdd/mcp-research/task66-h1a-prepare.py": "68796ca64e298dd6adc90f7a667043e227f931b5a215e6351cdb52d3b3b23a38",
+    ".sdd/mcp-research/task66-h1a-evidence.py": "fbdb7975c9b60328cd037385cfc20677288605615f8a98fca5e64c99bd48017c",
+    ".sdd/mcp-research/task66-h1a-finish.py": "09299f3fb1052e392dd18040b15af3005d9148a8d8ade66c63ee8f044a7885fe"
+  }
+}

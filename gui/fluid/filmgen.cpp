@@ -251,6 +251,8 @@ GeneratedStudy generateFilms(const FluidDesign &design)
     }
     if (design.study.conjugateGradient)
         out.errors.append("conjugate_gradient is not available for film studies");
+    if (design.study.hessianInterleave)
+        out.errors.append("hessian_interleave is not available for film studies");
     if (design.study.refinements < 0 || design.study.refinements > 8 || design.study.iterations <= 0 || design.study.convergenceIterations < 1 || design.study.convergenceIterations > 1000000)
         out.errors.append("invalid film study refinements or iterations");
     if (!QStringList{"linear", "quadratic", "lagrange"}.contains(design.mesh.order))

@@ -1,5 +1,17 @@
 # Integrated GUI implementation status
 
+Task66 H1 prerequisite A (2026-10-26, D-232): optional document setting and
+bounded generated Hessian approach implemented for spherical gas/DomedTank.
+Unsupported geometry and conflicting conjugate-gradient settings refuse
+emission. Both pinned builds, 205suites/8130checks, focused H1/JSON/film,
+SDK11, CLI smoke and strict22 default bytes pass. A disposable actual R3.1 H1
+design generates; no H1 solve or physics qualification is claimed.
+Prerequisite B (MCP/GUI editing and native integration) is next, already
+authorized. The Task83 release package is stale and requires the full refresh
+after the final product change. Scientific execution still needs the later
+exact-packet approval. SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/task66-h1a/checks.txt).
+
 Release refresh after Task65 (2026-10-26): D-228 recovery, D-229 engine-hour
 accounting and D-230 conjugate-gradient controls included. Both pinned builds,
 203suites/8082checks, protocol/SDK11, nine exact numerical fixtures, CLI smoke

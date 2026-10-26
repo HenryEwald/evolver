@@ -76,6 +76,9 @@ QJsonObject FluidDesign::toJson() const {
     if(study.conjugateGradient) {
         auto settings=out["study"].toObject();settings["conjugate_gradient"]=true;out["study"]=settings;
     }
+    if(study.hessianInterleave) {
+        auto settings=out["study"].toObject();settings["hessian_interleave"]=true;out["study"]=settings;
+    }
     // D-186/D-188: defaults add no keys to existing documents or design blocks.
     QJsonObject unitsJson = out["units"].toObject();
     if (units.system != "si")
@@ -261,6 +264,12 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         if(!s["conjugate_gradient"].isBool())return fail("study conjugate_gradient must be a boolean");
         d.study.conjugateGradient=s["conjugate_gradient"].toBool();
     }
+    if(s.contains("hessian_interleave")) {
+        if(!s["hessian_interleave"].isBool())return fail("study hessian_interleave must be a boolean");
+        d.study.hessianInterleave=s["hessian_interleave"].toBool();
+    }
+    if(d.study.hessianInterleave&&d.study.conjugateGradient)
+        return fail("study hessian_interleave cannot be combined with conjugate_gradient");
     if (o.contains("sweep") && !o["sweep"].isObject())
         return fail("Malformed sweep: expected an object");
     const auto sweepJson = o["sweep"].toObject();

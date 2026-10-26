@@ -894,6 +894,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(d.study.conjugateGradient&&!nested)
         command.body.append(action("evolve.conjugate_gradient",{{"state","on"}}));
+    if(d.study.hessianInterleave)
+        command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     if(std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.wall->kind==FeatureKind::CylinderTank||c.wall->kind==FeatureKind::BoxTank;}))
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     for (const auto &c : contacts) {
@@ -908,7 +910,13 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(d.study.refinements<0||d.study.refinements>8||d.study.iterations<=0||d.study.convergenceIterations<1||d.study.convergenceIterations>1000000){out.errors.append("invalid study refinements or iterations");return out;}
     for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate"),action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};}
-    if(d.study.conjugateGradient&&!nested)
+    // D-232: bounded experimental approach; plain-gradient certification is
+    // unchanged and never contains a Hessian step.
+    if(d.study.hessianInterleave)for(int cycle=0;cycle<10;++cycle) {
+        command.body.append(action("evolve.go",{{"count","4"}}));
+        command.body.append(action("analysis.hessian_seek",{{"maxscale","1"}}));
+    }
+    if((d.study.conjugateGradient&&!nested)||d.study.hessianInterleave)
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     command.body.append(action("evolve.go",{{"count","40"}}));command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));out.program.statements.append(command);
     freeBodyBudget(out);
@@ -1148,6 +1156,28 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     return out;
 }
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
+    if(d.study.hessianInterleave) {
+        GeneratedStudy refused;
+        if(d.study.conjugateGradient) {
+            refused.errors.append("study hessian_interleave cannot be combined with conjugate_gradient");return refused;
+        }
+        // Check the feature graph before joins or specialized generators can
+        // silently ignore the option. Expressions use the same evaluator as
+        // geometry; spherical support is exact, not a proximity tolerance.
+        const Feature *gas=nullptr,*wall=nullptr;int active=0;
+        for(const auto &f:d.features)if(!f.suppressed) {
+            ++active;
+            if(f.role==Role::Gas&&f.kind==FeatureKind::Sphere&&f.gasModel=="fixed_volume"&&f.dims.value("seed_mesh").isEmpty())gas=&f;
+            if(f.role==Role::Wall&&f.kind==FeatureKind::DomedTank&&f.variableOffset.isEmpty())wall=&f;
+        }
+        Evaluator evaluator(d);
+        const bool spherical=wall&&evaluator.length(wall->dims.value("length"),nullptr)==std::optional<double>(0)
+            &&evaluator.value(wall->dims.value("low_aspect"),nullptr)==std::optional<double>(1)
+            &&evaluator.value(wall->dims.value("high_aspect"),nullptr)==std::optional<double>(1);
+        if(active!=2||!gas||!spherical||!d.sweep.body.isEmpty()) {
+            refused.errors.append("hessian_interleave requires one fixed-volume spherical gas body and one spherical zero-length DomedTank wall without a sweep or variable offset");return refused;
+        }
+    }
     if (zeroVaneDesign(d)) {
         if(d.study.conjugateGradient) {
             GeneratedStudy refused;refused.errors.append("conjugate_gradient is not available for Zero (vane) studies");return refused;
