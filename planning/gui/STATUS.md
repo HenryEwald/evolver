@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+Task66 F1 prerequisite A (2026-10-27,D-233): experimental fixed-scale
+window document/generator/backend and shared MCP editing complete. Catalog1.27;
+strict/default/conflict/refusal checks, real-engine window fixtures and disposable
+F1 backend/CLI integration pass. Both builds,208suites/8252checks,SDK11,strict22,
+native agent41/41+attach51/51 and smoke pass. Initial fixture-only invalid-source
+failure retained and corrected without product change. Scientific usage unchanged;
+no F1 scientific qualification. GUI integration B remains next; full Task83 release
+refresh is stale after this product change. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/task66-f1a/checks.txt).
+
 Release refresh after H1A/H1B (2026-10-27): D-228 recovery, D-229
 engine-hours, D-230 conjugate gradients and D-232 experimental Hessian controls
 included. Both pinned builds,205suites/8146checks,protocol/SDK11,nine exact

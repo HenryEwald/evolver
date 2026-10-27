@@ -7,6 +7,22 @@
 #include <QDir>
 #include <QFile>
 using namespace Fluid;
+UNIT_SUITE(studyWindowJson) {
+    auto d=siDesignFixture();QString error;
+    u.check(!d.study.fixedScaleWindow&&!d.toJson()["study"].toObject().contains("fixed_scale_window"),"F1 default is off and omitted");
+    d.study.fixedScaleWindow=true;const auto back=FluidDesign::fromJson(d.toJson(),&error);
+    u.check(back&&back->study.fixedScaleWindow&&back->serialize()==d.serialize(),"F1 round trips exactly");
+    auto json=d.toJson();auto settings=json["study"].toObject();settings["fixed_scale_window"]=false;json["study"]=settings;
+    const auto off=FluidDesign::fromJson(json,&error);u.check(off&&!off->study.fixedScaleWindow&&!off->toJson()["study"].toObject().contains("fixed_scale_window"),"explicit false restores omitted default");
+    for(const auto &bad:QVector<QJsonValue>{0,1,"true",QJsonValue::Null,QJsonArray{},QJsonObject{}}) {
+        json=d.toJson();settings=json["study"].toObject();settings["fixed_scale_window"]=bad;json["study"]=settings;
+        u.check(!FluidDesign::fromJson(json,&error)&&error=="study fixed_scale_window must be a boolean","F1 rejects nonboolean values");
+    }
+    for(int which=0;which<2;++which) {
+        auto conflict=d;conflict.study.conjugateGradient=which==0;conflict.study.hessianInterleave=which==1;
+        u.check(!FluidDesign::fromJson(conflict.toJson(),&error)&&error.contains("fixed_scale_window cannot be combined"),"F1 refuses either alternative solver on read");
+    }
+}
 UNIT_SUITE(studyHessianJson)
 {
     auto d=siDesignFixture();QString error;

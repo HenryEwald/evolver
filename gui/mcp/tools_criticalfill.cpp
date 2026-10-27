@@ -233,10 +233,10 @@ void Execution::classify(std::shared_ptr<Probe> p)
         {"volume_relative_difference",QString::number(relative,'g',17)},{"converged",false},{"convergence_known",false}};
     if(!energyOk || !std::isfinite(energy) || !std::isfinite(volume) || volume<=0 || relative>1e-8) { save(p,"Probe energy/volume invalid or target relative difference exceeds fixed 1e-8"); return; }
     for(const auto &v:p->state.value("parameters").toArray()) { const auto q=v.toObject(); if(q.value("name")==QJsonValue("fluid_relax_converged")) { const auto x=q.value("value").toString(); if(x=="0" || x=="1") { p->result["converged"]=x=="1"; p->result["convergence_known"]=true; } } }
-    if(spec.value("require_convergence").toBool()) {
+    if(spec.value("require_convergence").toBool() || design.study.fixedScaleWindow) {
         const auto convergence=criticalFillConvergence(p->state,design,spec.value("schedule").toString("fluid_solve"));
         p->result["convergence_known"]=convergence.has_value();p->result["converged"]=convergence.value_or(false);
-        p->result["convergence_criterion"]="generated schedule flag or fluid_solve absolute energy change; not mesh convergence";
+        p->result["convergence_criterion"]=design.study.fixedScaleWindow?"F1 full 11-energy window at fixed scale 0.001; not mesh convergence":"generated schedule flag or fluid_solve absolute energy change; not mesh convergence";
     }
     if(spec.value("require_convergence").toBool() && (!p->result.value("convergence_known").toBool() || !p->result.value("converged").toBool())) { save(p,"Probe convergence not certified"); return; }
     Vec3 centroid{NAN,NAN,NAN}; const auto names=study->bodyMomentQuantities.value(body);
@@ -283,6 +283,31 @@ void Execution::classify(std::shared_ptr<Probe> p)
 std::optional<bool> criticalFillConvergence(const QJsonObject &state,const Fluid::FluidDesign &design,const QString &schedule)
 {
     QMap<QString,QString> parameters;for(auto v:state.value("parameters").toArray()){auto p=v.toObject();parameters[p.value("name").toString()]=p.value("value").toString();}
+    if(design.study.fixedScaleWindow) {
+        // D-233: never allow a missing F1 certificate to inherit the legacy
+        // single-step criterion, or trust a flag contradicted by its history.
+        if(schedule!="fluid_solve"||state.value("detail_truncated").toBool()||design.study.conjugateGradient||design.study.hessianInterleave)return {};
+        const auto solver=state.value("solver").toObject();
+        if(!solver.value("conjugate_gradient").isBool()||solver.value("conjugate_gradient").toBool()||solver.value("scale_mode").toString()!="fixed")return {};
+        bool ok=false;const double scale=solver.value("scale").toString().toDouble(&ok);if(!ok||scale!=0.001)return {};
+        auto number=[&](const QString &n)->std::optional<double> {
+            bool valid=false;const double x=parameters.value(n).toDouble(&valid);return valid&&std::isfinite(x)?std::optional<double>(x):std::nullopt;
+        };
+        const auto count=number("fluid_window_count"),steps=number("fluid_window_steps"),span=number("fluid_window_span");
+        const auto flag=parameters.value("fluid_relax_converged");
+        if((flag!="0"&&flag!="1")||!count||!steps||!span||*span<0||std::floor(*count)!=*count||*count<0||*count>11||std::floor(*steps)!=*steps||*steps<0||design.study.convergenceIterations<1||design.study.convergenceIterations>1000000||*steps>design.study.convergenceIterations)return {};
+        if(flag=="0")return false;
+        if(*count!=11||*steps<10)return false;
+        double low=0,high=0;
+        for(int i=0;i<11;++i) {
+            const auto e=number("fluid_window_e"+QString::number(i));if(!e)return {};
+            if(i==0)low=high=*e;else { low=std::min(low,*e);high=std::max(high,*e); }
+        }
+        bool energyOk=false;const double energy=state.value("total_energy").toString().toDouble(&energyOk);
+        QString why;const double tolerance=Fluid::Evaluator(design).value(design.study.tolerance,&why).value_or(NAN);
+        if(!energyOk||!std::isfinite(energy)||!why.isEmpty()||!std::isfinite(tolerance)||tolerance<=0)return {};
+        return energy==*number("fluid_window_e0")&&*span==high-low&&*span<=tolerance;
+    }
     const auto flag=parameters.value("fluid_relax_converged");if(flag=="0"||flag=="1")return flag=="1";
     if(schedule!="fluid_solve"||state.value("detail_truncated").toBool())return {};
     bool a=false,b=false,c=false;const double previous=parameters.value("gui_converge_previous").toDouble(&a),steps=parameters.value("gui_converge_steps").toDouble(&b),energy=state.value("total_energy").toString().toDouble(&c);

@@ -6,6 +6,32 @@
 #include <QEventLoop>
 #include <QTimer>
 #include <QTemporaryDir>
+UNIT_SUITE(mcpWindowConvergence) {
+    using namespace Mcp;using namespace Fluid;
+    auto d=FluidDesign::empty();d.study.fixedScaleWindow=true;d.study.tolerance="0.5";d.study.convergenceIterations=20;
+    QJsonArray parameters;for(const auto &p:QVector<QPair<QString,QString>>{{"fluid_relax_converged","1"},{"fluid_window_count","11"},{"fluid_window_steps","10"},{"fluid_window_span","0.5"},{"gui_converge_previous","2"},{"gui_converge_steps","10"}})parameters.append(QJsonObject{{"name",p.first},{"value",p.second}});
+    for(int i=0;i<11;++i)parameters.append(QJsonObject{{"name","fluid_window_e"+QString::number(i)},{"value",i==5?"2.5":"2"}});
+    QJsonObject state{{"total_energy","2"},{"solver",QJsonObject{{"conjugate_gradient",false},{"scale_mode","fixed"},{"scale","0.001"}}},{"parameters",parameters}};
+    auto changed=[&](const QString &name,const QJsonValue &value){auto copy=state;auto ps=copy["parameters"].toArray();for(int i=0;i<ps.size();++i){auto p=ps[i].toObject();if(p["name"]==name){p["value"]=value;ps[i]=p;}}copy["parameters"]=ps;return copy;};
+    u.check(criticalFillConvergence(state,d,"fluid_solve")==std::optional<bool>(true),"full eleven-state window accepts exact numeric boundary at ten transitions");
+    u.check(!criticalFillConvergence(state,d,"custom").has_value(),"F1 does not inherit a certificate for a custom schedule");
+    for(int i=0;i<parameters.size();++i) {
+        if(parameters[i].toObject()["name"].toString().startsWith("gui_"))continue;
+        auto copy=state;auto ps=parameters;ps.removeAt(i);copy["parameters"]=ps;
+        u.check(!criticalFillConvergence(copy,d,"fluid_solve").has_value(),"every certificate/history value is required; legacy single-step match cannot substitute");
+    }
+    u.check(criticalFillConvergence(changed("fluid_window_e5","3"),d,"fluid_solve")==std::optional<bool>(false),"history contradicting a small published span cannot certify");
+    u.check(criticalFillConvergence(changed("fluid_window_span","0"),d,"fluid_solve")==std::optional<bool>(false),"a forged zero span cannot conceal dips");
+    u.check(criticalFillConvergence(changed("fluid_window_count","10"),d,"fluid_solve")==std::optional<bool>(false),"partial window cannot pass");
+    u.check(criticalFillConvergence(changed("fluid_window_steps","9"),d,"fluid_solve")==std::optional<bool>(false),"full stale history before ten new steps cannot pass");
+    u.check(!criticalFillConvergence(changed("fluid_window_steps","21"),d,"fluid_solve").has_value(),"steps beyond recorded cap are refused");
+    for(const auto &bad:QStringList{"nan","inf","no"})u.check(!criticalFillConvergence(changed("fluid_window_e4",bad),d,"fluid_solve").has_value(),"nonfinite or invalid energy cannot certify");
+    u.check(criticalFillConvergence(changed("fluid_relax_converged","0"),d,"fluid_solve")==std::optional<bool>(false),"explicit failed flag stays failed");
+    for(const auto &mode:QStringList{"optimizing",""}){auto copy=state;auto solver=copy["solver"].toObject();solver["scale_mode"]=mode;copy["solver"]=solver;u.check(!criticalFillConvergence(copy,d,"fluid_solve").has_value(),"F1 requires fixed scale mode");}
+    auto copy=state;auto solver=copy["solver"].toObject();solver["scale"]="0.01";copy["solver"]=solver;u.check(!criticalFillConvergence(copy,d,"fluid_solve").has_value(),"F1 requires its exact fixed scale");
+    copy=state;solver=copy["solver"].toObject();solver["conjugate_gradient"]=true;copy["solver"]=solver;u.check(!criticalFillConvergence(copy,d,"fluid_solve").has_value(),"F1 refuses conjugate final state");
+    copy=state;copy["detail_truncated"]=true;u.check(!criticalFillConvergence(copy,d,"fluid_solve").has_value(),"truncated history never falls back");
+}
 UNIT_SUITE(mcpCriticalFill)
 {
     using namespace Mcp; using namespace Fluid;

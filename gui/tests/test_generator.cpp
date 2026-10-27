@@ -5,6 +5,31 @@
 #include "fluid/templates.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(studyFixedScaleWindow) {
+    auto d=siDesignFixture();d.gravity.enabled=false;d.mesh.targetLength="0.4";
+    Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.role=Role::Wall;tank.kind=FeatureKind::DomedTank;
+    tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
+    Feature gas;gas.id=Authoring::newAuthorId();gas.name="Gas";gas.role=Role::Gas;gas.kind=FeatureKind::Sphere;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.7"}};
+    d.features={tank,gas};d.angles={{gas.fluid,tank.id,"0"}};d.study.fixedScaleWindow=true;d.study.tolerance="1e-10";d.study.convergenceIterations=10000;
+    for(const int refinements:{0,1}) {
+        d.study.refinements=refinements;const auto g=generate(d);u.check(g.errors.isEmpty(),"F1 spherical schedule generates: "+g.errors.join("; "));if(!g.errors.isEmpty())continue;
+        const auto text=emitDatafile(g);const auto start=text.indexOf("fluid_solve :=");const auto solve=text.mid(start,text.indexOf("procedure fluid_report",start)-start);
+        u.check(solve.indexOf("conj_grad off")<solve.indexOf("fluid_relax_converged := 0")&&solve.indexOf("fluid_window_count := 0")<solve.indexOf("go "),"F1 clears certificate/history before any approach motion");
+        u.check(solve.indexOf("set scale 0.001")<solve.indexOf("optimize off")&&solve.indexOf("optimize off")<solve.indexOf("go 40"),"fixed mode and scale precede final forty steps");
+        u.check(!solve.contains("hessian_seek")&&!solve.contains("conj_grad on")&&!solve.contains("gui_converge_previous"),"F1 has no Hessian/conjugate or old single-step stop");
+        u.check(solve.contains("fluid_window_steps < 10000")&&solve.contains("fluid_window_count == 11")&&solve.contains("fluid_window_span <= (1e-10)")&&solve.contains("breakflag == 0"),"full window, original tolerance/cap and cancellation guard are explicit");
+        u.check(solve.indexOf("fluid_window_e10 := fluid_window_e9")<solve.indexOf("fluid_window_e1 := fluid_window_e0"),"rolling history evicts oldest before replacing newest");
+        for(int i=0;i<11;++i)u.check(g.program.variableNamed("fluid_window_e"+QString::number(i))!=nullptr,"each authoritative energy sample is published");
+    }
+    auto refused=[&](const FluidDesign &other,const QString &why){const auto g=generate(other);u.check(!g.errors.isEmpty()&&emitDatafile(g).isEmpty(),why+" refuses before emission");};
+    auto other=d;other.study.conjugateGradient=true;refused(other,"CG conflict");other=d;other.study.hessianInterleave=true;refused(other,"H1 conflict");
+    other=d;other.parameters.append({Authoring::newAuthorId(),"fluid_window_e0","1",true});refused(other,"reserved history parameter");
+    other=d;other.features[0].dims["length"]="1e-12";refused(other,"nonzero tank length");
+    other=d;other.features[0].dims["high_aspect"]="1.000000000001";refused(other,"nonspherical dome");
+    for(const auto &seed:{"cube","box","ring"}){other=d;other.features[1].dims["seed_mesh"]=seed;refused(other,"explicit seed");}
+    other=d;other.features.append(gas);refused(other,"multiple active gas bodies");other=d;other.sweep.body=gas.id;refused(other,"sweep");
+    QString why;auto vane=loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);u.check(vane.has_value(),"vane fixture loads");if(vane){vane->study.fixedScaleWindow=true;refused(*vane,"Zero vanes");}
+}
 UNIT_SUITE(studyHessianInterleave) {
     auto d=siDesignFixture();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.4";
     Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.role=Role::Wall;tank.kind=FeatureKind::DomedTank;

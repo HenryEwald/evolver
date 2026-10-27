@@ -1,0 +1,37 @@
+Task66 F1 prerequisite A PASS,2026-10-27; BASE1fb6613228e50030dc984e56af208190fb82a460.
+D-233 default-off strictboolean fixed_scale_window, exact D232 spherical support,
+CG/H1 conflicts and reserved-name refusals. Shared generated structured Program:
+CGoff/reset all history before approach; unchanged approach; fixed0.001 before
+finalgo40; rolling11energy samples/fullwindow span<=existing tolerance and final
+cap. No raw commands/C/protocol or default JSON/generated-byte change.
+Backend checks flag, full history/count/span/steps/currentenergy/fixedscale/plain
+solver; no legacy fallback, including convergence reporting without require flag.
+MR15 ruling: MCP set_study/outline, catalog1.27 and study guide ship with the
+generator/validator to avoid an unsafe intermediate acceptance path. GUI is B.
+
+Pinned native build PASS; final Qt actual recompilation PASS. Focused JSON,
+generator,backend31,film,MCPops PASS; all208suites/8252checks/0fail. SDK11 PASS;
+strict22 old/new generated-byte checks PASS; native agent41/41+attach51/51 PASS,
+Parallel1 Retry0 individualexit0,77s; CLI smoke PASS.
+Real engine11 window algorithm fixtures PASS: full/partial/boundary/cap/range,
+single-step false pass, monotone, rolling eviction, break, invalid-energy guard,
+repeated invocation reset. Only motion actions substituted with prescribed cube
+facet-energy stimuli; production window/control logic unchanged. No physics claim.
+Disposable zero-gravity full F1 actual motion/backend2probes+freshCLI2replays PASS.
+Its tolerance0.5 was fixed at fixture creation to exercise behavior, not a change
+to any research tolerance or a scientific qualification.
+
+Preserved initial fixture harness failure: nine cases passed, then a constant
+sqrt(-1) was rejected before executing the invalid fixture. No product bug/fix
+was inferred. Corrected harness uses actual out-of-guard energies; identical
+generated production bytes v1/v2. Original logs/script/outputs retained. Completed
+build/focused gates were not repeated when remaining validation resumed.
+
+Frozen compiled source/five binary hashes, all307 scientific run files, all
+unrelated tracked bytes and config preserved; baseline index preserved before
+owned-only commit. No research manifest/amendment/ledger/result change or charge.
+No scientific F1 schedule is qualified. B GUI/native DPI checks and screenshot
+approval are still required, then full Task83 refresh; release is currently stale.
+No scientific run, tolerance/budget/config change, subagents, install, publish,
+push or merge. SELF-REVIEW specPASSqualityAPPROVED; independent pending.
+Raw build-mcp-gui/task66-f1a. Commands are the hash-bound local workflows below.

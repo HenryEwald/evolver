@@ -57,6 +57,8 @@ void saveSample(const QString &, const FluidDesign &, const GeneratedStudy &);
 
 UNIT_SUITE(filmReviewRegressions)
 {
+    auto window=catenoid();window.study.fixedScaleWindow=true;
+    u.check(!generate(window).errors.isEmpty()&&!generateFilms(window).errors.isEmpty(),"F1 refuses both main and public film entry points");
     auto hessian=catenoid();hessian.study.hessianInterleave=true;
     for(const auto &s:{generate(hessian),generateFilms(hessian)})
         u.check(!s.errors.isEmpty()&&s.errors.join("; ").contains("hessian_interleave")&&emitDatafile(s).isEmpty(),"film entry points refuse Hessian approach without emission");

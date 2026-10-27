@@ -476,6 +476,19 @@ been scientifically qualified and does not establish equilibrium. Study's
 same setting. Enabling either approach while the other is enabled is refused;
 disable it first, or explicitly switch both fields in one MCP operation.
 Undo restores the exact previous document.</p>
+<p>Design files and MCP <code>set_study</code> may request experimental
+<code>study.fixed_scale_window: true</code> (F1, D-233). The default is false
+and adds no JSON key. It supports the same exact spherical gas/DomedTank
+geometry as H1 and refuses H1 or conjugate gradients. After unchanged approach,
+it fixes scale at 0.001 before the final 40 plain-gradient steps. Certification
+requires a full rolling window of 11 engine energies with max minus min at
+or below the existing tolerance, within the existing final step cap. Every
+solve resets history and certificates. Missing or contradictory engine
+history, count, span, flag or final fixed scale/plain solver cannot use the
+old single-step fallback. F1 reserves the <code>fluid_window_*</code> and
+<code>fluid_relax_converged</code> parameter names. It is not scientifically
+qualified and does not establish equilibrium. Its GUI control is pending
+separate integration; default schedules stay unchanged.</p>
 <p>Study's status card offers one next action: Save, Apply, Solve, Stop or
 Update report. It hides the action while the design is empty. Below it,
 <strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>

@@ -886,6 +886,22 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     auto action=[&](const QString &id,const QMap<QString,QString> &args=QMap<QString,QString>{}){Authoring::Statement s;s.authorId=Authoring::newAuthorId();s.kind=Authoring::Statement::Kind::Action;s.actionId=id;s.arguments=args;return s;};
     Authoring::ProgramVariable solve;solve.authorId=Authoring::newAuthorId();solve.name="fluid_solve";solve.role="command";out.program.variables.append(solve);
     Authoring::Statement command;command.authorId=Authoring::newAuthorId();command.kind=Authoring::Statement::Kind::Command;command.variable=solve.authorId;
+    QMap<QString,Authoring::AuthorId> windowVariables;
+    auto windowAssign=[&](const QString &n,const QString &expression) {
+        Authoring::Statement s;s.authorId=Authoring::newAuthorId();s.kind=Authoring::Statement::Kind::Assignment;
+        s.variable=windowVariables.value(n);s.expression=expression;return s;
+    };
+    if(d.study.fixedScaleWindow) {
+        command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
+        QStringList names{"fluid_relax_converged","fluid_window_count","fluid_window_span","fluid_window_steps","fluid_window_min","fluid_window_max"};
+        for(int i=0;i<11;++i)names.append("fluid_window_e"+QString::number(i));
+        for(const auto &n:names) {
+            Authoring::ProgramVariable v;v.authorId=Authoring::newAuthorId();v.name=n;out.program.variables.append(v);windowVariables[n]=v.authorId;
+            out.program.statements.append(windowAssign(n,"0"));
+            // Reset before any motion, including approach and repeated solves.
+            command.body.append(windowAssign(n,"0"));
+        }
+    }
     // The FM4 tank gate reproduces an incorrect equilibrium with inherited
     // conjugate gradients. Keep the known-solution plain-gradient schedule
     // explicit in the editable Program, through the registered operation.
@@ -918,7 +934,37 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if((d.study.conjugateGradient&&!nested)||d.study.hessianInterleave)
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
-    command.body.append(action("evolve.go",{{"count","40"}}));command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));out.program.statements.append(command);
+    if(d.study.fixedScaleWindow) {
+        command.body.append(action("evolve.scale",{{"value","0.001"}}));
+        command.body.append(action("evolve.fix_scale"));
+    }
+    command.body.append(action("evolve.go",{{"count","40"}}));
+    if(d.study.fixedScaleWindow) {
+        using Statement=Authoring::Statement;
+        auto block=[](Statement::Kind kind,const QString &condition) {
+            Statement s;s.authorId=Authoring::newAuthorId();s.kind=kind;s.condition=condition;return s;
+        };
+        auto initial=block(Statement::Kind::If,"abs(total_energy) < 1e300");
+        initial.body={windowAssign("fluid_window_e0","total_energy"),windowAssign("fluid_window_count","1")};command.body.append(initial);
+        auto loop=block(Statement::Kind::While,"fluid_window_count > 0 and fluid_window_steps < "+QString::number(d.study.convergenceIterations)+" and fluid_relax_converged == 0 and breakflag == 0 and abs(total_energy) < 1e300");
+        loop.body={action("evolve.go",{{"count","1"}}),windowAssign("fluid_window_steps","fluid_window_steps + 1")};
+        auto valid=block(Statement::Kind::If,"abs(total_energy) < 1e300");
+        for(int i=10;i>0;--i)valid.body.append(windowAssign("fluid_window_e"+QString::number(i),"fluid_window_e"+QString::number(i-1)));
+        valid.body.append(windowAssign("fluid_window_e0","total_energy"));
+        auto count=block(Statement::Kind::If,"fluid_window_count < 11");count.body.append(windowAssign("fluid_window_count","fluid_window_count + 1"));valid.body.append(count);
+        auto full=block(Statement::Kind::If,"fluid_window_count == 11");
+        full.body={windowAssign("fluid_window_min","fluid_window_e0"),windowAssign("fluid_window_max","fluid_window_e0")};
+        for(int i=1;i<11;++i) {
+            const auto n="fluid_window_e"+QString::number(i);
+            auto low=block(Statement::Kind::If,n+" < fluid_window_min");low.body.append(windowAssign("fluid_window_min",n));full.body.append(low);
+            auto high=block(Statement::Kind::If,n+" > fluid_window_max");high.body.append(windowAssign("fluid_window_max",n));full.body.append(high);
+        }
+        full.body.append(windowAssign("fluid_window_span","fluid_window_max - fluid_window_min"));
+        auto pass=block(Statement::Kind::If,"fluid_window_span <= ("+d.study.tolerance+") and breakflag == 0");pass.body.append(windowAssign("fluid_relax_converged","1"));full.body.append(pass);
+        valid.body.append(full);valid.hasElse=true;
+        auto stop=block(Statement::Kind::Break,{});valid.elseBody.append(stop);loop.body.append(valid);command.body.append(loop);
+    } else command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));
+    out.program.statements.append(command);
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     out.bodyNames["1"]=feature->name;
@@ -1156,8 +1202,14 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     return out;
 }
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
-    if(d.study.hessianInterleave) {
+    if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave)) {
+        GeneratedStudy refused;refused.errors.append("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");return refused;
+    }
+    if(d.study.hessianInterleave||d.study.fixedScaleWindow) {
         GeneratedStudy refused;
+        if(d.study.fixedScaleWindow)for(const auto &p:d.parameters)if(p.name.startsWith("fluid_window_",Qt::CaseInsensitive)||p.name.compare("fluid_relax_converged",Qt::CaseInsensitive)==0) {
+            refused.errors.append("fixed_scale_window reserves fluid_window_* and fluid_relax_converged parameters");return refused;
+        }
         if(d.study.conjugateGradient) {
             refused.errors.append("study hessian_interleave cannot be combined with conjugate_gradient");return refused;
         }
@@ -1175,7 +1227,7 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
             &&evaluator.value(wall->dims.value("low_aspect"),nullptr)==std::optional<double>(1)
             &&evaluator.value(wall->dims.value("high_aspect"),nullptr)==std::optional<double>(1);
         if(active!=2||!gas||!spherical||!d.sweep.body.isEmpty()) {
-            refused.errors.append("hessian_interleave requires one fixed-volume spherical gas body and one spherical zero-length DomedTank wall without a sweep or variable offset");return refused;
+            refused.errors.append(QString(d.study.fixedScaleWindow?"fixed_scale_window":"hessian_interleave")+" requires one fixed-volume spherical gas body and one spherical zero-length DomedTank wall without a sweep or variable offset");return refused;
         }
     }
     if (zeroVaneDesign(d)) {

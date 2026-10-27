@@ -85,6 +85,26 @@ UNIT_SUITE(mcpDesignOps)
     u.check(d.study.hessianInterleave&&!d.study.conjugateGradient,"one operation can explicitly switch from CG to H1");
     run({{"op","set_study"},{"hessian_interleave",false}});
     u.check(!d.study.hessianInterleave&&!d.toJson()["study"].toObject().contains("hessian_interleave")&&d.serialize()==beforeHessian,"H1 false restores exact omitted-default bytes");
+    const auto beforeWindow=d.serialize();
+    run({{"op","set_study"},{"fixed_scale_window",true}});
+    u.check(d.study.fixedScaleWindow&&d.toJson()["study"].toObject()["fixed_scale_window"].toBool(),"F1 outline retains true");
+    const auto windowBytes=d.serialize();
+    for(const auto &alternative:QStringList{"conjugate_gradient","hessian_interleave"}) {
+        r=applyDesignOps(d,{QJsonObject{{"op","set_parameter"},{"name","rollback_f1"},{"value","1"}},QJsonObject{{"op","set_study"},{alternative,true}}});
+        u.check(!r.ok&&r.failedIndex==1&&r.changed.isEmpty()&&d.serialize()==windowBytes,"F1 conflict rolls back complete edit list");
+    }
+    for(const auto &bad:QVector<QJsonValue>{1,"true",QJsonValue::Null,QJsonArray{},QJsonObject{}}) {
+        r=applyDesignOps(d,{QJsonObject{{"op","set_study"},{"fixed_scale_window",bad}}});
+        u.check(!r.ok&&d.serialize()==windowBytes,"F1 edit rejects nonboolean atomically");
+    }
+    for(const auto &alternative:QStringList{"conjugate_gradient","hessian_interleave"}) {
+        run({{"op","set_study"},{"fixed_scale_window",false},{alternative,true}});
+        const auto otherBytes=d.serialize();r=applyDesignOps(d,{QJsonObject{{"op","set_study"},{"fixed_scale_window",true}}});
+        u.check(!r.ok&&d.serialize()==otherBytes,"alternative approach refuses F1 without explicit switch");
+        run({{"op","set_study"},{alternative,false},{"fixed_scale_window",true}});
+    }
+    run({{"op","set_study"},{"fixed_scale_window",false}});
+    u.check(d.serialize()==beforeWindow,"F1 false restores exact default bytes");
     const auto unchanged = d;
     r = applyDesignOps(d,{QJsonObject{{"op","set_mesh"}},QJsonObject{{"op","set_gravity"}},QJsonObject{{"op","set_units"}},QJsonObject{{"op","set_study"}}});
     u.check(r.ok && r.changed.isEmpty() && d.serialize() == unchanged.serialize(),"optional-only no-ops preserve bytes");
