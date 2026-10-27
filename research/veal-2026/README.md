@@ -24,6 +24,15 @@ Earth orbital rates. See [the MATLAB evidence](reports/task76-matlab.json).
 The eight orbital-rate cross-checks agree at the MCP tool's ten-digit output
 precision; full-precision agreement and digitized figure agreement are not claimed.
 
+Convergence qualification update (2026-10-27, D-09): H1 fill 0.451 passed the
+implemented single-step test while its energy still chattered; do not use
+that run as a qualified scientific reference. The [transcript audit](reports/R3.1-convergence-diagnosis-20261027.md)
+covers all 20 stored primary probes and all 8 earlier certified small-sphere
+observations. The latter show no large dip chatter in the audited tails;
+their original single-step meaning is preserved, without equilibrium or
+window certification. A windowed/fixed-scale proposal is prepared; no new
+recipe, criterion or solve has been approved or implemented.
+
 Task 47 is incomplete. The original two published-variant probes exhausted their
 convergence budget and remain ineligible for CLI replay. Later 0.1 m endpoint
 pairs with both published and hydrostatic coefficients at one and two refinements

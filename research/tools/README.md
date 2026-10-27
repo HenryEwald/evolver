@@ -1,4 +1,11 @@
-# Figure preparation
+# Research tools
+
+`audit_r31_convergence.py` reads existing Veal primary-probe transcripts and
+engine state files without starting Evolver. Run it with the existing venv
+interpreter, `--project research/veal-2026 --out <fresh-output.json>`.
+It reports final energy-window ranges with printed-precision bounds and
+counts large dip/rebound patterns. These are diagnostic statistics, not a new
+convergence gate or equilibrium certificate. Output replacement is refused.
 
 `pdf_figure.py` uses the development dependency PyMuPDF. Run with the existing
 Python launcher: `py -3 -I research/tools/pdf_figure.py --help`. Crop a region
