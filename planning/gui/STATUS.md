@@ -1,5 +1,18 @@
 # Integrated GUI implementation status
 
+Release refresh after H1A/H1B (2026-10-27): D-228 recovery, D-229
+engine-hours, D-230 conjugate gradients and D-232 experimental Hessian controls
+included. Both pinned builds,205suites/8146checks,protocol/SDK11,nine exact
+numerical fixtures,strict22default bytes and CLI smoke pass. All131 native
+routes pass,Parallel1/Retry0,critical-fill26/26,individual exits0. V14 80/80
+authoring and211/211 operational; fresh package and195manifest
+hashes/executable identities; portable MCP1.26.0 and GUI22/22 pass. Initial
+overlong evidence path was corrected before the completed full matrix; original
+partial attempt retained. No product/assertion/tolerance/budget change.
+H1 scientific execution remains unrun and needs later exact-packet approval.
+No install/publication. SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
 Task66 H1 prerequisite B (2026-10-26, D-232): shared MCP set_study and
 experimental Study checkbox complete; exact DPR1/2 screenshots approved.
 Catalog1.26 and the guide document the bounded unqualified schedule and atomic

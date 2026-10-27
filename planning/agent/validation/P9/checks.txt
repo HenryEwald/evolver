@@ -1,3 +1,56 @@
+P9 / Task83 release refresh after H1A/H1B: PASS, 2026-10-27.
+BASE db9e00571056a0dc20a8562d4b216270dd19cf1e, branch mcp-research; validation-only card.
+D-228 recovery, D-229 engine-hours, D-230 conjugate gradients and D-232
+experimental default-off Hessian controls are included in the current builds.
+No scientific qualification of H1 is claimed. Exact scientific packet approval
+is still required; the H1 campaign is NOT RUN.
+
+Prescribed order PASS: native TDM-GCC10.3 and Qt6.8.3/GCC13.1 builds;
+205 unit suites / 8146 passed / 0 failed; protocol CTest2/2, Python22 and
+real-engine harness; official SDK11; nine exact numerical fixtures at17digits
+with tolerance0; CLI smoke; strict22 default generated-byte comparisons.
+Original bin executables restored with SHA256 equality.
+Full131 native real-window routes PASS, 6426s, Parallel1,
+Retry0, every route process exit0; critical-fill26/26 included.
+V14 authoring80/80 and operational211/211 pass. Fresh package/installer build,
+all195 manifest hashes, exact payload coverage and four
+current executable identities pass. Portable MCP1.26.0, packaged guides,
+manual and four prompts, exact cube energy4.9046537626620408 and GUI22/22
+pass; both portable process exits0. Windows-only PATH, no EVOLVERPATH,
+private LOCALAPPDATA. Install/clean-machine validation/publication NOT RUN.
+
+Validation setup correction retained: the initial evidence location made the
+Softimage basename101bytes versus its unchanged95byte limit. The controller
+stopped only its recorded owned tree after six route directories had started,
+preserved that incomplete attempt, and restarted the full matrix at h1r/routes
+(basename85bytes). All15 completed pre-matrix gates were preserved without
+repetition. No product failure or completed matrix was claimed for the partial
+attempt. No source fix, tolerance, assertion or budget changed. Prior failed
+attempts remain preserved; none is relabelled as passing.
+
+The user independently committed the former65staged research files in
+db9e0057 during setup. Their bytes, the new full baseline index, all protected
+manifest/ledger/config bytes, all other tracked source and five validated
+binaries were preserved. Qt cache output remains task-32-runtime/gui/bin;
+regressions and staging consume that actual output. Only generated coverage
+and compact release/status evidence change in this validation card.
+
+Commands (exact arguments in hash-bound local workflows below):
+.sdd/mcp-research/task83-h1.ps1: ordered builds and pre-matrix gates.
+.sdd/mcp-research/task83-h1-resume.ps1: short-path full matrix, V14 and stage.
+.sdd/mcp-research/task83-h1-portable.ps1: portable MCP then native GUI.
+.sdd/mcp-research/task83-h1-package.py: exact manifest/payload/executable audit.
+.sdd/mcp-research/task83-h1-audit.py: evidence and preservation checks.
+Raw logs: build-mcp-gui/p9-final/h1-refresh-20261026/.
+Completed raw routes: build-mcp-gui/p9-final/h1r/routes/.
+Compact hash inventory: planning/agent/validation/finalize-83-h1/proof.json.
+
+SELF-REVIEW specification PASS; quality APPROVED; independent review pending.
+No product/C/protocol/default-byte change, campaign solve, config/budget/
+tolerance change, subagents, install, publish, push or merge.
+
+Superseded 2026-10-27: previous complete evidence retained verbatim below.
+
 P9 / Task83 COMPLETE after Task65, 2026-10-26. No install or publication.
 Product BASE 94ec064fd359c526644742d6f912ea52a9335593; branch mcp-research. Validated product source matches this fix commit.
 D-228 recovery, D-229 engine-hour accounting and D-230 conjugate-gradient
