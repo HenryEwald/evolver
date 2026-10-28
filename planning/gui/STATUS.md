@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+Task66 F1 prerequisite B (2026-10-27,D-233): Study experimental fixed-scale
+window control complete, with three-way conflict refusals and exact Undo.
+Both actual-DPR1/2 screenshots explicitly approved. Both builds,208suites/
+8252checks,SDK11,strict22 and CLI smoke pass. Native DPR1critical37/37+
+attach51/51,DPR2critical37/37 pass,Retry0/individualexit0. All new controls
+restore the original default-off physics fixture before its unchanged job.
+Research files/budget unchanged; F1 remains scientifically unqualified.
+Full ordered Task83 refresh is next after these final product changes.
+SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/task66-f1b/checks.txt).
+
 Task66 F1 prerequisite A (2026-10-27,D-233): experimental fixed-scale
 window document/generator/backend and shared MCP editing complete. Catalog1.27;
 strict/default/conflict/refusal checks, real-engine window fixtures and disposable

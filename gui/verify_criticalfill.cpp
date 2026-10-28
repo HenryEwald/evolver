@@ -86,7 +86,37 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     check(shell.design.study.conjugateGradient&&hessian&&!hessian->isChecked()&&shell.design.serialize()==conjugateBytes,"GUI refuses Hessian enable against conjugate gradients without changing document bytes");
     shell.designUndo.undo();QTest::qWait(100);
     check(shell.design.serialize()==beforeHessian,"conflict refusal adds no Undo entry and original critical-fill fixture is restored");
-    if(shell.design.serialize()!=beforeHessian||shell.design.study.hessianInterleave||shell.design.study.conjugateGradient){check(false,"refuse private physics job unless original default-off solver fixture is restored");return 1;}
+    auto window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+    check(window&&!window->isChecked()&&window->text().contains("experimental")&&window->toolTip().contains("not scientifically qualified"),"Study exposes default-off experimental fixed-scale window control and qualification warning");
+    if(window)window->click();
+    QTest::qWait(100);
+    window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+    const bool windowWritten=window&&window->isChecked()&&shell.design.toJson()["study"].toObject()["fixed_scale_window"].toBool();
+    check(windowWritten,"F1 checkbox writes optional true through the shared document dispatcher");
+    const auto windowBytes=shell.design.serialize();
+    for(const auto &name:QStringList{"studyConjugateGradient","studyHessianInterleave"}) {
+        if(auto other=shell.findChild<QCheckBox *>(name))other->click();
+        QTest::qWait(100);
+        auto other=shell.findChild<QCheckBox *>(name);
+        check(other&&!other->isChecked()&&shell.design.serialize()==windowBytes,"GUI refuses "+name+" against F1 without a document or Undo change");
+    }
+    window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+    if(window)for(auto parent=window->parentWidget();parent;parent=parent->parentWidget())if(auto scroll=qobject_cast<QScrollArea *>(parent)){scroll->ensureWidgetVisible(window);break;}
+    QTest::qWait(150);const auto windowImage=shell.grab();const auto windowDpr=shell.devicePixelRatioF();
+    check(window&&window->isVisible()&&windowDpr==dpr&&windowImage.width()==qRound(shell.width()*windowDpr)&&windowImage.height()==qRound(shell.height()*windowDpr)&&windowImage.save(directory+"/f1-study-window.png"),"F1 full-window capture at actual DPR "+QString::number(windowDpr));
+    QFile windowCapture(directory+"/f1-study-capture.json");const auto windowMetadata=QJsonDocument(QJsonObject{{"actual_dpr",windowDpr},{"logical_width",shell.width()},{"logical_height",shell.height()},{"pixel_width",windowImage.width()},{"pixel_height",windowImage.height()}}).toJson();
+    const bool windowMetadataSaved=windowCapture.open(QIODevice::WriteOnly)&&windowCapture.write(windowMetadata)==windowMetadata.size();windowCapture.close();check(windowMetadataSaved,"F1 capture metadata saved");
+    shell.designUndo.undo();QTest::qWait(100);
+    check(shell.design.serialize()==beforeHessian&&!shell.design.toJson()["study"].toObject().contains("fixed_scale_window"),"F1 Undo restores exact omitted-default bytes with no conflict Undo entries");
+    for(const auto &name:QStringList{"studyConjugateGradient","studyHessianInterleave"}) {
+        if(auto other=shell.findChild<QCheckBox *>(name))other->click();
+        QTest::qWait(100);
+        const auto otherBytes=shell.design.serialize();if(auto conflicting=shell.findChild<QCheckBox *>("studyFixedScaleWindow"))conflicting->click();QTest::qWait(100);
+        window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+        check(window&&!window->isChecked()&&shell.design.serialize()==otherBytes,"GUI refuses F1 against "+name+" without changing document bytes");
+        shell.designUndo.undo();QTest::qWait(100);check(shell.design.serialize()==beforeHessian,"F1 refusal adds no Undo entry; original fixture restored after "+name);
+    }
+    if(shell.design.serialize()!=beforeHessian||shell.design.study.hessianInterleave||shell.design.study.conjugateGradient||shell.design.study.fixedScaleWindow){check(false,"refuse private physics job unless original default-off solver fixture is restored");return 1;}
     const auto expectedDpr=qEnvironmentVariable("EVOLVER_VERIFY_EXPECTED_DPR");
     if(!expectedDpr.isEmpty()&&dpr!=expectedDpr.toDouble()){check(false,"requested actual Study capture DPR "+expectedDpr+" differs from "+QString::number(dpr));return 1;}
     auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");

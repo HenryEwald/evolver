@@ -1,0 +1,441 @@
+{
+  "status": "DONE",
+  "base": "e0dbf4925e8bb1fafaf8cd070db6f0e75486294c",
+  "captures": [
+    {
+      "path": "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/f1-study-window.png",
+      "sha256": "5016b509d6b0cb5d3497f3b331185a8dc1068412273737dd7755887660faba05",
+      "metadata": {
+        "actual_dpr": 1,
+        "logical_height": 900,
+        "logical_width": 1400,
+        "pixel_height": 900,
+        "pixel_width": 1400
+      },
+      "metadata_path": "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/f1-study-capture.json"
+    },
+    {
+      "path": "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/f1-study-window.png",
+      "sha256": "a36a9a5f1b2bccdda19f69b1d62da3331a608c7ac476bd892782229244f60b6c",
+      "metadata": {
+        "actual_dpr": 2,
+        "logical_height": 531,
+        "logical_width": 962,
+        "pixel_height": 1062,
+        "pixel_width": 1924
+      },
+      "metadata_path": "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/f1-study-capture.json"
+    }
+  ],
+  "source": {
+    "gui/fluid/designpanels.cpp": "d10f0f8b4a9311c0dff36f15a9a2a6fbd0c20f52eea213082fa5837e174a0274",
+    "gui/mcp/hosttools.cpp": "3c62fce109c703ba0222ad16d59edd0678c6d1544f523e4562f222271ebb7706",
+    "gui/verify_criticalfill.cpp": "1c908458916602c670eeca5631c8d99b275a8836a8d1f514e3a10a1af70b9dc7"
+  },
+  "binaries": {
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe": "d0c7874cf941711bf1e9b9d51fae2528e41249976a82f39ea1d55f5e37766c6b",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe": "6c5fa390a0644f23c015502f22e7ce01a9b9b67ec4b9f2e8113e6485fd8267bc",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe": "a5f66e1d4c9d2cb46535b25e9ec2da4f414c73bb38d9d468e34ebee2472a40ef",
+    "build-native/bin/evolver.exe": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+    "build-native/bin/evolver-engine.exe": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97"
+  },
+  "approval_required": "Explicit human review of both new F1 full-window screenshots; continuation/product authorization is not substituted for screenshot review.",
+  "default_outputs": [
+    {
+      "source": "gui/fluid/templates/01-sessile-drop.fe",
+      "source_sha256": "de4f4c017909513413b2a133f80b8618637881b3377cf2ce6ef707c92c96d4bc",
+      "before_sha256": "52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886",
+      "after_sha256": "52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886"
+    },
+    {
+      "source": "gui/fluid/templates/02-pendant-drop.fe",
+      "source_sha256": "e1dfe3c0b54513eda0c70a8782262cdbdf36f968b95cfa60f92497b437af5d36",
+      "before_sha256": "54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7",
+      "after_sha256": "54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7"
+    },
+    {
+      "source": "gui/fluid/templates/03-inclined-drop.fe",
+      "source_sha256": "d4294cbad692b4e4af41bc8a323dc11cbac5b2fc0d004f5cc86fded393d6c9bb",
+      "before_sha256": "87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46",
+      "after_sha256": "87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46"
+    },
+    {
+      "source": "gui/fluid/templates/04-sphere-drop.fe",
+      "source_sha256": "2b929f1bc1dc5a33a2e0840af3080a7736cff0bf28e3fca52ccf2ff03727db73",
+      "before_sha256": "7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970",
+      "after_sha256": "7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970"
+    },
+    {
+      "source": "gui/fluid/templates/05-plate-bridge.fe",
+      "source_sha256": "3dfb1233c08b8a363ba24b406e8e400f30d54b39f56231b2ba63b6f1f8a1af90",
+      "before_sha256": "3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4",
+      "after_sha256": "3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4"
+    },
+    {
+      "source": "gui/fluid/templates/06-rod-bridge.fe",
+      "source_sha256": "c7d57f9ae1e3c0ade10d5d8a43ceb6b3d492e75803a1893641f19857048e31d8",
+      "before_sha256": "13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7",
+      "after_sha256": "13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7"
+    },
+    {
+      "source": "gui/fluid/templates/07-sphere-bridge.fe",
+      "source_sha256": "52de0da8f486a75e59cef9409ce30645717c8052765fdd9e51a5f97538df65f1",
+      "before_sha256": "69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1",
+      "after_sha256": "69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1"
+    },
+    {
+      "source": "gui/fluid/templates/08-solder-column.fe",
+      "source_sha256": "d0ad849550e5eb579839f33c71c65476a11fe333b199d9f107c273acad6e8ee7",
+      "before_sha256": "cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54",
+      "after_sha256": "cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54"
+    },
+    {
+      "source": "gui/fluid/templates/09-tank-ring.fe",
+      "source_sha256": "b8fd45b48bb99a5a5e7f54f16f82721631d937791a68dfd1dab23e4a5adf91fa",
+      "before_sha256": "c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9",
+      "after_sha256": "c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9"
+    },
+    {
+      "source": "gui/fluid/templates/10-two-layer.fe",
+      "source_sha256": "910297063d703a15906c28cbcf5e632c40eedf861d58605541966e6d917ac984",
+      "before_sha256": "1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f",
+      "after_sha256": "1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f"
+    },
+    {
+      "source": "gui/fluid/templates/11-bubble-in-drop.fe",
+      "source_sha256": "14f7d81aaaf5b977a85a44b5ea3e041712845e62b8309ee4b773d3af70f5e021",
+      "before_sha256": "9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52",
+      "after_sha256": "9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52"
+    },
+    {
+      "source": "gui/fluid/templates/12-double-bubble.fe",
+      "source_sha256": "9a85549c7f158ac74cde3f7893be4d38b6a665f50b3cd956db7e730f43efc3ed",
+      "before_sha256": "b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9",
+      "after_sha256": "b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9"
+    },
+    {
+      "source": "gui/fluid/templates/13-spline-tank.fe",
+      "source_sha256": "4405be648c0c4e52cd395382995fece6b1098cb22c29b938e3cd05088d47746a",
+      "before_sha256": "fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce",
+      "after_sha256": "fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce"
+    },
+    {
+      "source": "gui/fluid/templates/14-catenoid-film.fe",
+      "source_sha256": "4dc2b7f461620096e6112e49a4919832394b7039aea1f71256964f3d0963c657",
+      "before_sha256": "3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356",
+      "after_sha256": "3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356"
+    },
+    {
+      "source": "gui/fluid/templates/15-zero-vane-tank.fe",
+      "source_sha256": "67329b80213b00f0124d78b9516ec101cc6c3336c7a16b8bfa6576e92eec39ca",
+      "before_sha256": "e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db",
+      "after_sha256": "e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5-asymmetric-horizontal-vanes.fe",
+      "source_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5",
+      "before_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5",
+      "after_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5-full-vanes.fe",
+      "source_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658",
+      "before_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658",
+      "after_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5-simple-vanes.fe",
+      "source_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688",
+      "before_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688",
+      "after_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5.fe",
+      "source_sha256": "4c8e824e68d2b8bac474f212ba05279c8ae44c2bd2ded94797bfb92cce8cb10e",
+      "before_sha256": "cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c",
+      "after_sha256": "cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c"
+    },
+    {
+      "source": "research/veal-2026/designs/sphere-R0.1.fe",
+      "source_sha256": "f1e2787539a323908dc742dc48d42c1c9572a8abcd7b2385d91639710b0ad07f",
+      "before_sha256": "64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4",
+      "after_sha256": "64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4"
+    },
+    {
+      "source": "research/veal-2026/designs/sphere-R4.5.fe",
+      "source_sha256": "e1b2d73ad1c8f26367407e1271ae0296ff64a26fab204f586273cdd2c490b8e5",
+      "before_sha256": "608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096",
+      "after_sha256": "608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096"
+    },
+    {
+      "source": "research/veal-2026/designs/sphere-R9.fe",
+      "source_sha256": "7a2ad38194c0f9d7d5057673f62aa34ca82be2d13d957c490346d83b14afb345",
+      "before_sha256": "5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2",
+      "after_sha256": "5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2"
+    }
+  ],
+  "summaries": {
+    "1": "critical-fill PASS 37/37 325s exit=0\nagent-attach PASS 51/51 71s exit=0\nTOTAL 2 routes, 0 FAIL, 396s, parallel 1, evidence C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task66-f1b\\dpr1\\routes (not committed)\n",
+    "2": "critical-fill PASS 37/37 324s exit=0\nTOTAL 1 routes, 0 FAIL, 324s, parallel 1, evidence C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task66-f1b\\dpr2\\routes (not committed)\n"
+  },
+  "exits": [
+    {
+      "gate": "native-build",
+      "exit": 0,
+      "seconds": 0.4834203999489546,
+      "args": [
+        "cmake",
+        "--build",
+        "build-native",
+        "--parallel",
+        "2"
+      ]
+    },
+    {
+      "gate": "qt-build",
+      "exit": 0,
+      "seconds": 9.01302830001805,
+      "args": [
+        "cmake",
+        "--build",
+        "build-mcp-gui",
+        "--parallel",
+        "4"
+      ]
+    },
+    {
+      "gate": "all-unit",
+      "exit": 0,
+      "seconds": 80.76678419997916,
+      "args": [
+        "ctest",
+        "--test-dir",
+        "build-mcp-gui",
+        "-R",
+        "gui-unit",
+        "--output-on-failure"
+      ]
+    },
+    {
+      "gate": "sdk",
+      "exit": 0,
+      "seconds": 4.592398700013291,
+      "args": [
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\mcp-sdk-venv\\Scripts\\python.exe",
+        "gui/mcp/python/test_mcp.py",
+        "--server",
+        "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe"
+      ]
+    },
+    {
+      "gate": "default-bytes",
+      "exit": 0,
+      "seconds": 14.78090680000605,
+      "args": [
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\mcp-sdk-venv\\Scripts\\python.exe",
+        ".sdd/mcp-research/task66-f1b-defaults.py"
+      ]
+    },
+    {
+      "gate": "smoke",
+      "exit": 0,
+      "seconds": 0.034920900012366474,
+      "args": [
+        "cmake",
+        "-DEVOLVER_EXECUTABLE=C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver.exe",
+        "-P",
+        "scripts/smoke.cmake"
+      ]
+    },
+    {
+      "gate": "qtdiag",
+      "exit": 0,
+      "seconds": 0.7583087999955751,
+      "args": [
+        "C:/Qt/6.8.3/mingw_64/bin/qtdiag.exe"
+      ]
+    },
+    {
+      "gate": "routes-dpr1",
+      "exit": 0,
+      "seconds": 396.3540802000207,
+      "args": [
+        "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        ".sdd/mcp-research/task66-f1b-routes.ps1",
+        "-Scale",
+        "1",
+        "-NativeScale",
+        "1.0"
+      ]
+    },
+    {
+      "gate": "routes-dpr2",
+      "exit": 0,
+      "seconds": 324.73627549997764,
+      "args": [
+        "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        ".sdd/mcp-research/task66-f1b-routes.ps1",
+        "-Scale",
+        "2",
+        "-NativeScale",
+        "1.0"
+      ]
+    }
+  ],
+  "spec": "PASS",
+  "quality": "APPROVED",
+  "review": "SELF-REVIEW; independent pending",
+  "scientific_execution": "NOT RUN; later exact packet approval",
+  "release": "Task83 stale; full ordered refresh after final product card",
+  "raw_evidence_sha256": {
+    "build-mcp-gui/task66-f1b/active-child.json": "0fc29faf64229487256dc19e14ff17a86a333fdd27c8e4e186f38377d286e566",
+    "build-mcp-gui/task66-f1b/all-unit.log": "adb51f4a46a6ef6b28ca81d35dc704366c294413e95b380226ea5c4c473282ce",
+    "build-mcp-gui/task66-f1b/baseline.json": "66596ecc6d512296ac20034f6d058bfb46f5e7c0d13d8626656119265400b274",
+    "build-mcp-gui/task66-f1b/default-bytes.log": "d8edd86afaaab23f4001ef498130aec8c1e6b2009d5d6e05bd066fb214bbbad3",
+    "build-mcp-gui/task66-f1b/exits.json": "8f485df4dde14eb5233be8f05813c78ccff5a0d91064de1ed84e20fc2c2671a9",
+    "build-mcp-gui/task66-f1b/frozen-binaries.json": "3970449ee1cdde5e607d8b72649da6360a49ae401c97d01999407baf58eeed07",
+    "build-mcp-gui/task66-f1b/frozen-source.json": "47086723469d176200a64fca4313dd7f231772d21e800c35a9339f04c07009fa",
+    "build-mcp-gui/task66-f1b/native-build.log": "23749890b84a1ca9f0c90a4e31a3537250a9a56d57bc6bd93976e7c66fe47191",
+    "build-mcp-gui/task66-f1b/qt-build.log": "193f4f79e64e71f60d133b012e4c570fe0d6877f487b510a81788841bf44cfae",
+    "build-mcp-gui/task66-f1b/qtdiag.log": "7a874bff5cf4fd72f88d6914b0a091e0b3a788fd92968f068a6e2cd4a8514cb0",
+    "build-mcp-gui/task66-f1b/routes-dpr1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-f1b/routes-dpr2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-f1b/sdk.log": "9f571992d27a6b2cebe96a74d9cfcc062b8ec1620e455406b5446950eeb30bbb",
+    "build-mcp-gui/task66-f1b/smoke.log": "59d768b6c5213b1a00f88ed7927565a408c3e385b8254b5efd8c74197d53b020",
+    "build-mcp-gui/task66-f1b/state.json": "09719f969419683bef478471a55ae9d3ada77e01c7d64af1270ec63fa9879e4f",
+    "build-mcp-gui/task66-f1b/unit-full.log": "2cecbf1d59fbab2a654dab322195e92faad00e16b180d355a3ed67345b8fee9b",
+    "build-mcp-gui/task66-f1b/default-bytes/hashes.json": "1f9dbc0ea06d6b8087c59b1e79c5d671c74542c6071f4b7d05877ba2e1a2907c",
+    "build-mcp-gui/task66-f1b/dpr1/foreign-gui-before.json": "285386bcbda5b2338822b19266a2b90c6d87e9da18401f9148c69e469c11bcb7",
+    "build-mcp-gui/task66-f1b/dpr1/regressions.log": "0d20b65d9760f36ddd872587db27afa5bea440071bce654ffa86a76e0fda92c0",
+    "build-mcp-gui/task66-f1b/dpr2/foreign-gui-before.json": "285386bcbda5b2338822b19266a2b90c6d87e9da18401f9148c69e469c11bcb7",
+    "build-mcp-gui/task66-f1b/dpr2/regressions.log": "7b4e843aabe6d4a7d8180740139cbbe355cc62d9c5744abd610e8b119776d559",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/f1-study-capture.json": "875fca8dbf2aee019de98ccfa0308440d2eda255304de4fd9f108e7575f07900",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/result.json": "c6297517645b41c4d570bc1157d37a7340ce530ac274d66f4b7d2b4b43e67426",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/study-capture.json": "875fca8dbf2aee019de98ccfa0308440d2eda255304de4fd9f108e7575f07900",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/research/research.json": "e3e4c5790b2d0540d2aebac57535411f9fc2941e8d44fe4cee4214635282f6c0",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/research/evidence/critical-fill-e16f54ee2b8545619f378c0ab6d19143.json": "02df1a98b1db01af31f01c5389f812c10bf05ad87d4368d4e0b7643d86750b64",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162234-1/critical-fill.json": "c6297517645b41c4d570bc1157d37a7340ce530ac274d66f4b7d2b4b43e67426",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162234-1/status.json": "164ec66aa89376605ab9bdd33ec46ed06913cb3ca7a18362b37fe2fb87c37a18",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162235-1/results.json": "d52e415f9007372d6a62d51837bd50644596337245f045bdad2b20166bc890b1",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162235-1/status.json": "2b6f50fc9d5927568f5ec0b236df0495dcbcba92988e67645123559eb30d82d9",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162235-2/results.json": "180638c0da106dbd609eb8f0095826688a5747e6afb5c03b7eff94953dc83657",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162235-2/status.json": "cc8db4dbb0682df9f938271ddd8d9d9a6617fb70b95882eed91aa9d3856bf5b0",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162353-1/results.json": "afec4347fde5ab625db21ce35eb9c2d54c77a99e3201a70d7cb3944a0d5c7340",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162353-1/status.json": "c4facd05422fd06e6bebe52adf81ac4c408ab7ea0b4fc2b384423181f2b3cd50",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162353-2/results.json": "31a671d7e63f8300e3042f6a2e1810f123cc27efc6b45b5949e15c1e3919ce98",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162353-2/status.json": "3943bddfe8826026e6c58f24cd762bca724e84322aa551eeb863778ca8174bf5",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162501-1/results.json": "8bd3a2fae700be775eeaf578ae3cc3b51d7bb72ab334dbd33377304e0e5b64b3",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162501-1/status.json": "af8e00ad93b4e4576cdd2bdfd103a8786a26e0dbebb2a2ef18260216e2dfc338",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162501-2/results.json": "2ab0ad843d5a6370cb109c409f4705df3599a302c10f1b09f53f5784fd7d5e90",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162501-2/status.json": "c459295b2416feb9c15b155df41a149ea21ee62a168c9bd7a97084e9cac58a96",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162621-1/results.json": "dab23ef5f31de691eb50723441a6adda783fc81898e75f5c908144be788e17d1",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162621-1/status.json": "6fe6bfa85e93b6fefe17f37926f0dda0dcc8a039f08994ad23dc73bfdb8831b3",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162621-2/results.json": "832124d2517e650ee403bc227a31957ecb601d55fe1641369b6e431ee82f4cc4",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162621-2/status.json": "82417710f6530b0238ed6a0874cd3f6b764e14b4e34c89e6e9978bb7d3570059",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162739-1/critical-fill.json": "3f7ee60e655a263cd5af64498a264804ce467096df239e19fc920a880121f58c",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162739-1/status.json": "20fde780eeff3fe7e8fcc71c5975a01d635917a5c32684d6efc56f3da85177bd",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162739-2/results.json": "1e2412eb2ade70c5cc2ac377900db905630a037ed089da9bd979f65495c2780c",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162739-2/status.json": "e8224c2c9f272bf5889eb8b6926e1e7b8081efee926535bec2c57c20f1682a75",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162739-3/results.json": "cea47f136c154eda347a4613d59321a467b61bcdfc23aa4b0b63afe311dd7279",
+    "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/critical-fill-2522cd07924244e1b20267cd878f16e3/runs/20261027-162739-3/status.json": "428a24c89ee3c22587ce43bf87aaaaa5a0ed770c9b336c094d1eb1099bd63561",
+    "build-mcp-gui/task66-f1b/dpr1/routes/agent-attach/equivalence.json": "44f6e3f79f00e9855f4ff60b65520dddd023922544c5e0f56b6e23b2c51e12f3",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/f1-study-capture.json": "d466e5d1cc17788639cfe9b42ce8d0e771040e35b08bb7f35d9312bb0b51dc7e",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/result.json": "1ad3a0b0b1b9de4bccf87c80fa022cfb3a9127a6dedcc641c7866854b003c9e1",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/study-capture.json": "d466e5d1cc17788639cfe9b42ce8d0e771040e35b08bb7f35d9312bb0b51dc7e",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/research/research.json": "b7f4fe43cd41234309a9f9a7a3f87b6e6032fbe738b25a63d256e3bad5df509a",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/research/evidence/critical-fill-b9c4b7e07bda494f99716e0c3b6ce5f4.json": "bb22fd3077520a59c04f7c2514dbcabf92061c4b47bb22b2e19be6754535c34e",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161558-1/critical-fill.json": "1ad3a0b0b1b9de4bccf87c80fa022cfb3a9127a6dedcc641c7866854b003c9e1",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161558-1/status.json": "5b3433de0c09b3795675e98da0b81cefab136a5f17b8e400ad6d3bf23dcaf960",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161558-2/results.json": "5d5154d046034379a6fed05f09345b71c805d655acc8f388e9177de7311c11be",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161558-2/status.json": "56d40498ad10ae5f27ac3970494deefca2b3cb6a367fa45c6030b9548c1ae4d9",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161558-3/results.json": "7d96313f31c8eca2ca92bdd70d6489d81ab81766315ddc88bc415e0f4724cd29",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161558-3/status.json": "38f7e0875f5e18da79b3e7379783b103f1e1f45e8ce17acea95681f7b2050a8f",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161717-1/results.json": "8503d0ca1ea68903572ba0e5c1688ec2cf2b9a2bba3dd386fa606fe0b4581202",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161717-1/status.json": "0c31d7db3fd860f109aaf5680bdc422ca400a34f1e6a0d3ac40940a00d3b8f7d",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161717-2/results.json": "80461b8b0797515798ca5ec40880d8bf7beed037f2956ab09405b04ca20a13f6",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161717-2/status.json": "cf4d165e4982696302487dffc2410688a26b1fd764e4fc25a33ae1b0405fe8f9",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161825-1/results.json": "992c29d633c32606abdf343298efec42eb7172ffb5a3d3488d2402d8b14443dc",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161825-1/status.json": "08ab9fc10ea0a9dbb9906ca5320d210894e692aeef018c719955b88d006e8c16",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161825-2/results.json": "623827ddf352081c17581a07ae07bf654e1e8d4f4ea9f74c0a9c5821494cbc82",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161825-2/status.json": "acb0d125fb3cf81604dd4d960b685ed9322ce27c7d563165105d1b841d31e622",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161945-1/results.json": "3e53b76e726f443eb615ac815205ef8c6588043cabb61dab9ec5e036ddc9c7f8",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161945-1/status.json": "32f4b1fa35ec356c56f0f69aeda75717c380823e789de2d0317a7beb296e095c",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161945-2/results.json": "a709bae830b8fe2ad5da6623781bac30c3356e7328984a332df6ab921f71a4c1",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-161945-2/status.json": "2f4f3d4bea4ad2eb446f496165157aef9fea75ff9fc97e419db32984360fd12f",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-162103-1/critical-fill.json": "894ac045d4548c4da2d423a3aa235c0cc660220e9fb7095417d4168a25202f4b",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-162103-1/status.json": "0144eda22aa51fe9b3d4ca3d889fed0b4ee2b4ef6a3db1b6cec26117e8b620e2",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-162104-1/results.json": "88525fdfecc65477812a4f892c03350b647472afa1fd9ff6f556b017cb68bc1b",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-162104-1/status.json": "9f97a7ab2fa2edf2b9e307591570a7dfdc08dd10d6455d6e1bd74ea9e56e8c4e",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-162104-2/results.json": "1ff95bda45fb6ac8ab2e294122f4d96ab6588330ffd36a3bc43584d46345c02a",
+    "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/critical-fill-b4c5ca8176fc4262b3e3dd20f23fa83f/runs/20261027-162104-2/status.json": "07ce4d0162eb88e18d4f5181dcf359f78de17044ecabda6291700f0bcad8a779",
+    "build-mcp-gui/task66-f1b/dpr1/routes/agent-attach/project/front.png.json": "46cfbfc52e41703124c6d5725939dd3ec175ff802383ea9b1a5ed46a62d836cf",
+    "build-mcp-gui/task66-f1b/dpr1/routes/agent-attach/project/isometric.png.json": "ed9aed917ad9ddb69029b5993afceff39a51120780542a49af35780d14a66510",
+    "build-mcp-gui/task66-f1b/dpr1/routes/agent-attach/project/runs/20261027-162210-1/results.json": "0da5d08c3de77cf539d3189543b03f28a1003373e9b9c3298c88e164a08e53a6",
+    "build-mcp-gui/task66-f1b/dpr1/routes/agent-attach/project/runs/20261027-162210-1/status.json": "11d3d0dad63e89f7713df16c56c7925838309f9483f0109c1db84c36abec5a08"
+  },
+  "workflow_sha256": {
+    ".sdd/mcp-research/task66-f1b-brief.md": "4ec8238ae9c557370d26ababd7247810b5a0e10f06ac7d808c04b28d40770544",
+    ".sdd/mcp-research/task66-f1b-defaults.py": "2b5cc5d4f3e0a7a7e3996a7ba972dde57456b3e37de90c99b8a269fa1129fc6d",
+    ".sdd/mcp-research/task66-f1b-finish.py": "af6c6b1c03db2b9db898474f26d8ee6528ffbf702f543977b4c5d6b3cc39b76b",
+    ".sdd/mcp-research/task66-f1b-prepare-validation.py": "696ba77b80523470e2b7c858ee057d592e1e155d48de0d8fadca1047a903704a",
+    ".sdd/mcp-research/task66-f1b-prepare.py": "61b772b564bfa6449b89012cdb802201eb42f4ddd0c51dfcd34fc8697ae1930f",
+    ".sdd/mcp-research/task66-f1b-report.py": "9f61bd4e996089957b05948d52b77171333fd8187967d0641abd8c303f5216a9",
+    ".sdd/mcp-research/task66-f1b-routes.ps1": "817c350267086eb64aea9cc6fde14935d0123084e910f4590bec133e02647f2f",
+    ".sdd/mcp-research/task66-f1b-run-regressions.ps1": "c6b783c50cfc68938eb10349f49a0c2bde8ed38cc3253f2a10ff1de4675ddd54",
+    ".sdd/mcp-research/task66-f1b-validate.py": "2d8f0b47b01ccdc8c6331339488724269b6c9815b4e49ebd48cf84379de6991f"
+  },
+  "human_ui_approval": {
+    "status": "APPROVED_BOTH_F1_CAPTURES",
+    "user_reply": "looks good, continue",
+    "date": "2026-10-27",
+    "approval_context": "Direct reply to the sole pending prompt for both displayed F1 Study-panel captures at actual DPR 1 and DPR 2; UI gate closure and F1B commit authorized.",
+    "base": "e0dbf4925e8bb1fafaf8cd070db6f0e75486294c",
+    "captures": [
+      {
+        "path": "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/f1-study-window.png",
+        "sha256": "5016b509d6b0cb5d3497f3b331185a8dc1068412273737dd7755887660faba05",
+        "metadata": {
+          "actual_dpr": 1,
+          "logical_height": 900,
+          "logical_width": 1400,
+          "pixel_height": 900,
+          "pixel_width": 1400
+        },
+        "metadata_path": "build-mcp-gui/task66-f1b/dpr1/routes/critical-fill/f1-study-capture.json"
+      },
+      {
+        "path": "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/f1-study-window.png",
+        "sha256": "a36a9a5f1b2bccdda19f69b1d62da3331a608c7ac476bd892782229244f60b6c",
+        "metadata": {
+          "actual_dpr": 2,
+          "logical_height": 531,
+          "logical_width": 962,
+          "pixel_height": 1062,
+          "pixel_width": 1924
+        },
+        "metadata_path": "build-mcp-gui/task66-f1b/dpr2/routes/critical-fill/f1-study-capture.json"
+      }
+    ],
+    "source": {
+      "gui/fluid/designpanels.cpp": "d10f0f8b4a9311c0dff36f15a9a2a6fbd0c20f52eea213082fa5837e174a0274",
+      "gui/mcp/hosttools.cpp": "3c62fce109c703ba0222ad16d59edd0678c6d1544f523e4562f222271ebb7706",
+      "gui/verify_criticalfill.cpp": "1c908458916602c670eeca5631c8d99b275a8836a8d1f514e3a10a1af70b9dc7"
+    },
+    "binaries": {
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe": "d0c7874cf941711bf1e9b9d51fae2528e41249976a82f39ea1d55f5e37766c6b",
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe": "6c5fa390a0644f23c015502f22e7ce01a9b9b67ec4b9f2e8113e6485fd8267bc",
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe": "a5f66e1d4c9d2cb46535b25e9ec2da4f414c73bb38d9d468e34ebee2472a40ef",
+      "build-native/bin/evolver.exe": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "build-native/bin/evolver-engine.exe": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97"
+    },
+    "scientific_execution_authorized": false
+  }
+}

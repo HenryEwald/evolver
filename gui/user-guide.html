@@ -487,8 +487,11 @@ solve resets history and certificates. Missing or contradictory engine
 history, count, span, flag or final fixed scale/plain solver cannot use the
 old single-step fallback. F1 reserves the <code>fluid_window_*</code> and
 <code>fluid_relax_converged</code> parameter names. It is not scientifically
-qualified and does not establish equilibrium. Its GUI control is pending
-separate integration; default schedules stay unchanged.</p>
+qualified and does not establish equilibrium. Study's <strong>Fixed-scale window
+(experimental)</strong> checkbox edits the same setting through the shared
+document dispatcher. Conflicting enables in either direction are refused
+without an Undo entry; Undo restores the exact previous document. Default
+schedules stay unchanged.</p>
 <p>Study's status card offers one next action: Save, Apply, Solve, Stop or
 Update report. It hides the action while the design is empty. Below it,
 <strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>
