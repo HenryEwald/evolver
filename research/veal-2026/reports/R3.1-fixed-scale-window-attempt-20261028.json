@@ -1,0 +1,336 @@
+{
+  "kind": "evolver-research-bounded-attempt",
+  "format_version": 1,
+  "task": 66,
+  "base": "353d00217776f4b2bf1d9ce2736b2f5476286171",
+  "status": "stopped_failed_gate",
+  "controller_status": "NEEDS_CONTEXT",
+  "amendment": "research/veal-2026/data/inputs/R3.1-fixed-scale-window-20261027.json",
+  "amendment_sha256": "99518b779f034030602d66457721fde22dfa0b8705c4afac4c316e6cfb20a254",
+  "packet_sha256": "6c55b7b863a35065db577ac25c3968c79a8890bc73f76ba6a32ace9c31b5c845",
+  "authorization": {
+    "status": "APPROVED_EXACT_PACKET",
+    "user_reply": "yes , continue",
+    "date": "2026-10-28",
+    "base": "353d00217776f4b2bf1d9ce2736b2f5476286171",
+    "packet_sha256": "6c55b7b863a35065db577ac25c3968c79a8890bc73f76ba6a32ace9c31b5c845",
+    "amendment_sha256": "99518b779f034030602d66457721fde22dfa0b8705c4afac4c316e6cfb20a254",
+    "scope": "Exact two conditional F1 stages, conditional replays, immutable amendment, A-26 assumption and existing R3.1 evaluation; unchanged budget and fixed gates.",
+    "supersedes": "Packet/candidate preparation-time pending labels only; frozen bytes remain verbatim."
+  },
+  "preparation_label_note": "Frozen amendment/packet preparation-time pending labels are superseded by the explicit 2026-10-28 approval receipt; source bytes were kept verbatim.",
+  "stages": [
+    {
+      "name": "known-R0.1-published",
+      "qualified": false,
+      "job_state": "failed",
+      "job_error": null,
+      "job_message": "Critical-fill probes recorded",
+      "deadline_exceeded": false,
+      "wall_seconds": 287.3512708999915,
+      "gates": [
+        {
+          "run": "20261028-081335-2",
+          "fill": 0.45,
+          "pass": false,
+          "status": "failed",
+          "converged": false,
+          "convergence_known": false,
+          "energy": "5.157847981371452",
+          "volume_relative_difference": null,
+          "event": null,
+          "region_count": null,
+          "solver": {
+            "area_normalization": false,
+            "check_increase": false,
+            "conjugate_gradient": false,
+            "diffusion": false,
+            "diffusion_coefficient": "0",
+            "homothety": false,
+            "jiggle": false,
+            "jiggle_temperature": "0.050000000000000003",
+            "ribiere": true,
+            "runge_kutta": false,
+            "scale": "0.001",
+            "scale_limit": "1",
+            "scale_mode": "fixed",
+            "scale_scale": "1",
+            "total_time": "1035.5311425594484"
+          },
+          "certificate": {
+            "fluid_relax_converged": "0",
+            "fluid_window_count": "11",
+            "fluid_window_span": "5.3947791123221123e-08",
+            "fluid_window_steps": "10000",
+            "fluid_window_min": "5.157847981371452",
+            "fluid_window_max": "5.1578480353192431",
+            "fluid_window_e0": "5.157847981371452",
+            "fluid_window_e1": "5.1578479867653826",
+            "fluid_window_e2": "5.1578479921594997",
+            "fluid_window_e3": "5.157847997553807",
+            "fluid_window_e4": "5.1578480029483043",
+            "fluid_window_e5": "5.1578480083429872",
+            "fluid_window_e6": "5.1578480137378602",
+            "fluid_window_e7": "5.1578480191329232",
+            "fluid_window_e8": "5.1578480245281737",
+            "fluid_window_e9": "5.1578480299236134",
+            "fluid_window_e10": "5.1578480353192431"
+          },
+          "certificate_error": "KeyError('volume_relative_difference')",
+          "backend_refusal": "Stale/truncated probe state",
+          "detail_truncated": true,
+          "final_window_span": "5.3947791123221123e-08",
+          "final_steps": "10000",
+          "full_window_samples": "11",
+          "raw_window_diagnostic": "Recorded span exceeds1e-10 at10000 steps; not an accepted complete certificate.",
+          "volume_gate": "NOT EVALUATED: backend refused incomplete state",
+          "topology_gate": "NOT EVALUATED: backend refused before classification",
+          "known_energy_equivalence_gate": "NOT EVALUATED: known pair did not qualify",
+          "driver_formatting_note": "Original gate collector retained KeyError for absent volume field; refusal remained a failed gate. No retry or raw-record correction.",
+          "diagnostic_only_until_replay": true,
+          "initial_collector_region_count_default": 0,
+          "classification_note": "Not computed: initial collector default0 was a missing-array length, not an engine topology result."
+        },
+        {
+          "run": "20261028-081335-3",
+          "fill": 0.451,
+          "pass": false,
+          "status": "failed",
+          "converged": false,
+          "convergence_known": false,
+          "energy": "5.1515940299641665",
+          "volume_relative_difference": null,
+          "event": null,
+          "region_count": null,
+          "solver": {
+            "area_normalization": false,
+            "check_increase": false,
+            "conjugate_gradient": false,
+            "diffusion": false,
+            "diffusion_coefficient": "0",
+            "homothety": false,
+            "jiggle": false,
+            "jiggle_temperature": "0.050000000000000003",
+            "ribiere": true,
+            "runge_kutta": false,
+            "scale": "0.001",
+            "scale_limit": "1",
+            "scale_mode": "fixed",
+            "scale_scale": "1",
+            "total_time": "1035.551254642161"
+          },
+          "certificate": {
+            "fluid_relax_converged": "0",
+            "fluid_window_count": "11",
+            "fluid_window_span": "5.3882375894431789e-08",
+            "fluid_window_steps": "10000",
+            "fluid_window_min": "5.1515940299641665",
+            "fluid_window_max": "5.1515940838465424",
+            "fluid_window_e0": "5.1515940299641665",
+            "fluid_window_e1": "5.1515940353515557",
+            "fluid_window_e2": "5.1515940407391341",
+            "fluid_window_e3": "5.1515940461268999",
+            "fluid_window_e4": "5.1515940515148557",
+            "fluid_window_e5": "5.1515940569029981",
+            "fluid_window_e6": "5.1515940622913305",
+            "fluid_window_e7": "5.1515940676798504",
+            "fluid_window_e8": "5.1515940730685594",
+            "fluid_window_e9": "5.1515940784574568",
+            "fluid_window_e10": "5.1515940838465424"
+          },
+          "certificate_error": "KeyError('volume_relative_difference')",
+          "backend_refusal": "Stale/truncated probe state",
+          "detail_truncated": true,
+          "final_window_span": "5.3882375894431789e-08",
+          "final_steps": "10000",
+          "full_window_samples": "11",
+          "raw_window_diagnostic": "Recorded span exceeds1e-10 at10000 steps; not an accepted complete certificate.",
+          "volume_gate": "NOT EVALUATED: backend refused incomplete state",
+          "topology_gate": "NOT EVALUATED: backend refused before classification",
+          "known_energy_equivalence_gate": "NOT EVALUATED: known pair did not qualify",
+          "driver_formatting_note": "Original gate collector retained KeyError for absent volume field; refusal remained a failed gate. No retry or raw-record correction.",
+          "diagnostic_only_until_replay": true,
+          "initial_collector_region_count_default": 0,
+          "classification_note": "Not computed: initial collector default0 was a missing-array length, not an engine topology result."
+        }
+      ],
+      "replays": [],
+      "probe_refusals": [
+        {
+          "run": "20261028-081335-2",
+          "error": "Stale/truncated probe state"
+        },
+        {
+          "run": "20261028-081335-3",
+          "error": "Stale/truncated probe state"
+        }
+      ]
+    }
+  ],
+  "target_evaluations": [
+    {
+      "id": "R3.1",
+      "result": {
+        "detail": "result did not complete successfully",
+        "id": "R3.1",
+        "project": "C:/Users/Henry/Documents/evolver/research/veal-2026",
+        "status": "needs_review"
+      }
+    }
+  ],
+  "all_nine_targets_accounted_for": [
+    {
+      "target": "R3.1",
+      "action": "target_evaluate"
+    },
+    {
+      "target": "R3.2",
+      "action": "SKIP: result absent; no invented evidence"
+    },
+    {
+      "target": "R3.3",
+      "action": "SKIP: result absent; no invented evidence"
+    },
+    {
+      "target": "R3.4",
+      "action": "SKIP: result absent; no invented evidence"
+    },
+    {
+      "target": "R3.5",
+      "action": "SKIP: result absent; no invented evidence"
+    },
+    {
+      "target": "R3.6",
+      "action": "SKIP: result absent; no invented evidence"
+    },
+    {
+      "target": "R3.7",
+      "action": "SKIP: result absent; no invented evidence"
+    },
+    {
+      "target": "R3.8",
+      "action": "SKIP: result absent; no invented evidence"
+    },
+    {
+      "target": "R3.9",
+      "action": "SKIP: result absent; no invented evidence"
+    }
+  ],
+  "accounting": {
+    "policy_seconds": 43200,
+    "reserve_seconds": 9200,
+    "used_before_seconds": 17104.8369521,
+    "used_after_seconds": 17677.3059521,
+    "added_seconds": 572.469000000001,
+    "remaining_seconds": 25522.6940479
+  },
+  "gates": {
+    "window_samples": 11,
+    "window_span_absolute": "1e-10",
+    "fixed_scale": "0.001",
+    "final_steps_cap": 10000,
+    "volume_relative": "1e-8",
+    "known_case_energy_relative": "1e-9",
+    "known_case_topology": "same event and region count",
+    "cli_energy_relative": "1e-12",
+    "final_conjugate_gradient": false,
+    "final_optimizing": false
+  },
+  "run_evidence_sha256": {
+    "20261028-081335-1": {
+      "critical-fill.json": "f75bd42f19d916ca1978fda4518913cbee28f51c0a7a2948788d4e02b2470a6b",
+      "model.fe": "e9a2cc030622c94f58771c7a651fd9f222ceaf45f3deea554f46ce2eab89a11f",
+      "status.json": "8190d618a5f030895dfaaad1abe514573b6bbdfd4e0c2d4b640e42a516b08ddd"
+    },
+    "20261028-081335-2": {
+      "model.fe": "e9a2cc030622c94f58771c7a651fd9f222ceaf45f3deea554f46ce2eab89a11f",
+      "results.json": "69424026ba07c536d3c33d1f8c4722f34a2e565598857d5c3689997241307831",
+      "run.cmd": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+      "status.json": "f8eacbc80fe790d7fb64b07b4e1267eb4da596cc80542ff19cad44277fecf185",
+      "transcript.txt": "42281c91ce59c4f7a4bc017c2517f49e20a0225ae418970004a9d21c7eb85190"
+    },
+    "20261028-081335-3": {
+      "model.fe": "e9a2cc030622c94f58771c7a651fd9f222ceaf45f3deea554f46ce2eab89a11f",
+      "results.json": "72f56e6d6190655560924ed2f1d42daba41abd372606d373a4f7c4bd000e54fe",
+      "run.cmd": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+      "status.json": "dd8cf83d89faf4384c83336477969cc0167db743d97494a20572ae37caa85fe1",
+      "transcript.txt": "a837f0fdb2ebb4e9de9d39bc4ed96b2e3a520ea13d2fe5d5e4ae3a9f7dc06e00"
+    }
+  },
+  "reference_chatter_audit": {
+    "source": "research/veal-2026/reports/R3.1-convergence-transcript-audit-20261027.json",
+    "sha256": "8fbfb7ae782601034f895a8ddc0630f4dd88432bc95e18047269c2fae6a5eb20",
+    "both_original_references": "no_large_dip_chatter_observed",
+    "qualification": "Original single-step meaning only; no retrospective window/equilibrium claim."
+  },
+  "raw_evidence_sha256": {
+    "build-mcp-gui/task66-f1-science/amendment-candidate.json": "99518b779f034030602d66457721fde22dfa0b8705c4afac4c316e6cfb20a254",
+    "build-mcp-gui/task66-f1-science/authorization-20261028.json": "1b387959d910dfeb22f1503ca34dd1bb5d10190be39a0d23c605d7d713bf4f3c",
+    "build-mcp-gui/task66-f1-science/baseline-index.z": "eaa42e704349ed9ebd5c9f79071233fe95c22143df5f2b42a5c86e3aa401465d",
+    "build-mcp-gui/task66-f1-science/baseline-tracked.json": "7248a567f391f90677d143b155d2c48325426f0c88f757ff853b22b94b93080d",
+    "build-mcp-gui/task66-f1-science/calls.json": "62df361b7cafe1e1f4eab8648675c0b4c4b1d360716750cbea791f34b604cc87",
+    "build-mcp-gui/task66-f1-science/cleanup-check.json": "e5a060cd47193c4d78acc21104dce05a3474836ad5d2d46b2d025328232bd063",
+    "build-mcp-gui/task66-f1-science/compact-before-review-clarification.json": "69c0fc3967e1a14f9c2e1d6bf6b3582da20b425664cabd1c3c95f424384308fc",
+    "build-mcp-gui/task66-f1-science/driver.pid": "23b35444d9e17eb1c7ad406f825db7a815afa369eeedc2e46aa06638db45a1b0",
+    "build-mcp-gui/task66-f1-science/driver.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-f1-science/driver.stdout.txt": "c28a942cf00708b81c28cbdbeb4b230bd1113c3a42feef0cc4003810fda0c847",
+    "build-mcp-gui/task66-f1-science/final-audit.json": "219c80adb46c5c439d61b2ec8b8bab3a815deadada578d62542544fa293e6832",
+    "build-mcp-gui/task66-f1-science/full-report.json": "def36f857fd29019c52569f81bc4eee9bbebf3305a81bb17fce0225c1876779d",
+    "build-mcp-gui/task66-f1-science/generation-calls.json": "bcad7ca8ac19562ad108374204e947b6a497b48df815746561fa91f18ceafed7",
+    "build-mcp-gui/task66-f1-science/generation-project/known-R0.1-published.fe": "e9a2cc030622c94f58771c7a651fd9f222ceaf45f3deea554f46ce2eab89a11f",
+    "build-mcp-gui/task66-f1-science/generation-project/large-R4.5-published.fe": "5935a6ecf597333839a72a4dc8f639e5808f5c513840879f36cfb32282afa106",
+    "build-mcp-gui/task66-f1-science/generation-project/runs/mcp-7253ffa097e44feca43531ae25c75e69/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-f1-science/generation-project/runs/mcp-f4f1f7b7d9c24336af47786b466a9011/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-f1-science/generation.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-f1-science/known-R0.1-published-request.json": "779dfda6bd9b6efc9eef0f074a15c38982e41c46427667e7c1bbe8f4c4a149d3",
+    "build-mcp-gui/task66-f1-science/known-R0.1-published.evfd": "956b50fd18bb408bd9841c94862c73bc6702bd31278391efc41fd723e1958f5e",
+    "build-mcp-gui/task66-f1-science/large-R4.5-published-request.json": "6fc6d737948ea1e9296bd3ea43c2cad40c19374ddd3efacd38be34f63eb7e8fa",
+    "build-mcp-gui/task66-f1-science/large-R4.5-published.evfd": "7ff5360895db626e384fa673517efa3707f2b76ce1963e3a322b01a4f4b59889",
+    "build-mcp-gui/task66-f1-science/packet.json": "6c55b7b863a35065db577ac25c3968c79a8890bc73f76ba6a32ace9c31b5c845",
+    "build-mcp-gui/task66-f1-science/preparation-checks.json": "7928d3c3af1be5f58ea04d5fca767d9635ff6a377708f4813816161f4e9841b3",
+    "build-mcp-gui/task66-f1-science/prior-run-hashes.json": "8ab5e6d27558cedd06f3b3dca3010f6ac75a3e1e50a3052c9ab05bbc57342cf4",
+    "build-mcp-gui/task66-f1-science/processes-before-run.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-f1-science/protected.json": "7f4195d93c7c97bd91ade3e4f654ff3efeeb7b184ea4bc67003c1653ebb25a23",
+    "build-mcp-gui/task66-f1-science/research-guide.json": "8eede7c44862225d2c1dbea980f70ef778dff94d8ef0d37197902f2e84a8f26e",
+    "build-mcp-gui/task66-f1-science/review-clarification.json": "e4cb2d57b307818999fc93238cbd95017b57ef88cbd73369105930cf405f971a",
+    "build-mcp-gui/task66-f1-science/server.json": "65957c95200b37e2bf238fc3fcc67c72c214d6c08f4ca84385f6b0bd1aee5e91",
+    "build-mcp-gui/task66-f1-science/server.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-f1-science/state.json": "669d835f8005ead4056e10a4473982d4b01d7f596215fe695127f9d4f63a7ff4",
+    "build-mcp-gui/task66-f1-science/tools.json": "c48accc3b475babe0bda29a0b2e6f4537dc634bdf46ecb4ed066d1c154762363",
+    "build-mcp-gui/task66-f1-science/validated-binaries.json": "3970449ee1cdde5e607d8b72649da6360a49ae401c97d01999407baf58eeed07"
+  },
+  "workflow_sha256": {
+    ".sdd/mcp-research/f1-science/authorize.py": "51b79e1a013014d6a1efcb65f50a5f3bb9d75ffeea5701f48ec46334d0fc3ff1",
+    ".sdd/mcp-research/f1-science/finalize.py": "91ea209d7446671c929477996b44aa0181f4da0f2aac695abcd84ce47b211dae",
+    ".sdd/mcp-research/f1-science/prepare.py": "e872b2a0dd53652501cbc4a529d44033ca3719194552492417cebef3a2afd0b6",
+    ".sdd/mcp-research/f1-science/review-and-handoff.py": "98dd1404bc024860a5a63f35f66a60929bc3efaf4cd1149362440f99dea6d910",
+    ".sdd/mcp-research/f1-science/review-correction.py": "a1e301e3cd423191b5b181c3195fcde19921d77b01c42af9bca3f574d34b0968",
+    ".sdd/mcp-research/f1-science/run.py": "9b6d1da4106076861d40bb4137ea35543e59cf878ba7655f1170cddd0ab17907"
+  },
+  "preservation": {
+    "prior_run_files_except_append_only_ledger": true,
+    "reference_bytes": true,
+    "unrelated_tracked_files": true,
+    "index_before_commit": true,
+    "five_binaries": true,
+    "config": true,
+    "existing_result_metrics_and_qualification": "unchanged"
+  },
+  "limitations": [
+    "Failed/unreplayed values are diagnostics only, not scientific result comparisons.",
+    "Both terminal states were refused as Stale/truncated probe state before classification. Recorded window spans also exceed1e-10 at the cap; repairing state collection alone would not make these runs pass.",
+    "Volume, topology and reference-energy gates were not evaluated after the backend refusal. The original driver formatting KeyError is retained; no raw data or gate result was repaired.",
+    "A full window and a fixed small scale do not prove equilibrium, stability or mesh convergence.",
+    "Historical reference probes retain their original single-step meaning and are not retrospectively window-certified.",
+    "No automatic retry, scale tuning, hydrostatic pair or additional refinement is authorized.",
+    "No target match, figure approval or campaign completion inferred."
+  ],
+  "product_checks": "NOT RUN: no product change; Task83 F1 release checks remain current.",
+  "review": {
+    "label": "SELF-REVIEW",
+    "specification": "PASS for bounded execution and stop rules",
+    "quality": "APPROVED",
+    "independent": "pending"
+  },
+  "review_clarification": "build-mcp-gui/task66-f1-science/review-clarification.json"
+}

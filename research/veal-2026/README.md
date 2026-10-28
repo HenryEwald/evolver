@@ -30,8 +30,12 @@ that run as a qualified scientific reference. The [transcript audit](reports/R3.
 covers all 20 stored primary probes and all 8 earlier certified small-sphere
 observations. The latter show no large dip chatter in the audited tails;
 their original single-step meaning is preserved, without equilibrium or
-window certification. A windowed/fixed-scale proposal is prepared; no new
-recipe, criterion or solve has been approved or implemented.
+window certification. The F1 product prerequisites and release checks are
+complete. The approved scientific attempt stopped at the known-case pair:
+MCP refused truncated terminal states, and the recorded windows also exceeded
+the energy limit at the step cap;
+see [the F1 attempt](reports/R3.1-fixed-scale-window-attempt-20261028.json).
+No additional recipe, retry or target match is authorized by that attempt.
 
 Task 47 is incomplete. The original two published-variant probes exhausted their
 convergence budget and remain ineligible for CLI replay. Later 0.1 m endpoint
