@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+Release refresh after F1A/F1B (2026-10-27): D-228 recovery, D-229
+engine-hours, D-230 conjugate gradients, D-232 Hessian and D-233 fixed-scale
+window included. Both pinned builds,208suites/8252checks,protocol/SDK11,
+nine exact numerical fixtures,strict22default bytes and CLI smoke PASS.
+All131 native routes PASS,Parallel1/Retry0,critical-fill37/37,everyexit0.
+V14 80/80authoring,211/211operational; fresh package/all195
+manifest hashes/fourcurrentexes and portable MCP1.27/GUI22 PASS. No install
+or publication. F1 scientific execution NOT RUN, exact packet approval still
+required. SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
 Task66 F1 prerequisite B (2026-10-27,D-233): Study experimental fixed-scale
 window control complete, with three-way conflict refusals and exact Undo.
 Both actual-DPR1/2 screenshots explicitly approved. Both builds,208suites/

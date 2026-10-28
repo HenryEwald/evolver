@@ -1,3 +1,52 @@
+P9 / Task83 release refresh after F1A/F1B: PASS, 2026-10-27.
+BASE 6d0fbb28b007158c2106c934223a1bc80eb528b3; branch mcp-research; validation-only card.
+D-228 recovery, D-229 engine-hours, D-230 conjugate gradients, D-232
+experimental Hessian interleaving and D-233 experimental fixed-scale window
+are included. Both F1 UI captures were approved before the product commit.
+F1 remains scientifically unqualified; scientific execution NOT RUN and
+requires separate exact-packet approval. No scientific budget was charged.
+
+Prescribed ordered checks PASS: native TDM-GCC10.3 and Qt6.8.3/GCC13.1
+configure/build; 208 unit suites/8252 passed/0 failed; protocol CTest2/2,
+Python22 and real-engine harness; SDK11; nine exact numerical fixtures
+at17digits/tolerance0; CLI smoke; strict22 default generated-byte comparisons
+against the frozen pre-Task55 MCP executable. Original bin executables
+restored with SHA256 equality. Product sources were unchanged.
+Full131 native real-window routes PASS, 6700s,
+Parallel1/Retry0, every route exit0, critical-fill37/37 included.
+V14 authoring80/80 and operational211/211 PASS. Fresh package/installer,
+all195 manifest hashes, exact payload coverage and four
+current executable identities PASS. Portable MCP1.27.0 with packaged engine,
+three guides, manual, four prompts and exact cube energy4.9046537626620408;
+portable GUI22/22; both process exits0. Windows-only PATH, no EVOLVERPATH,
+private LOCALAPPDATA. Install/clean-machine validation/publication NOT RUN.
+
+Fresh short evidence path f1r chosen before launch; no prior output reused.
+All307 scientific run files, manifest/config, full baseline index, unrelated
+tracked files and five validated binaries preserved. Prior numerical output
+archived inside the workspace. Qt cache emits to task-32-runtime/gui/bin;
+SDK, regressions and staging use that actual build output. Only generated
+coverage links and compact release/status evidence change in this card.
+User "continue here" authorizes continuing Task83 in this session.
+
+Exact commands/exits are hash-bound in proof.json and local workflows:
+.sdd/mcp-research/task83-f1.ps1: ordered builds through V14/staging.
+.sdd/mcp-research/task83-f1-portable.ps1: portable MCP then native GUI.
+.sdd/mcp-research/task83-f1-package.py: manifest/payload/executable audit.
+.sdd/mcp-research/task83-f1-audit.py: all evidence/preservation gates.
+Raw logs and route evidence: build-mcp-gui/p9-final/f1r/.
+Compact proof: planning/agent/validation/finalize-83-f1/proof.json.
+Release-record writer correction: original LF-only header search stopped on
+STATUS.md CRLF after writing the compact packet/P9. Partial bytes and exact
+ValueError are preserved under report-line-ending-correction.json. Only the
+writer resumed with explicit CRLF support; no validation was repeated.
+
+SELF-REVIEW specification PASS; quality APPROVED; independent review pending.
+No product/C/protocol/default-byte/tolerance/budget/config change, scientific
+solve/replay, subagents, install, publish, push or merge.
+
+Superseded 2026-10-27: previous complete evidence retained verbatim below.
+
 P9 / Task83 release refresh after H1A/H1B: PASS, 2026-10-27.
 BASE db9e00571056a0dc20a8562d4b216270dd19cf1e, branch mcp-research; validation-only card.
 D-228 recovery, D-229 engine-hours, D-230 conjugate gradients and D-232
