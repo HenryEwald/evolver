@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP product release refresh blocked (2026-10-29): D-228/D-229/D-230
+and D-234 included. Both pinned builds,209suites/8270checks,protocol/SDK11,
+numerical9 exact/strict22/smoke PASS. Full131 native routes,Parallel1/Retry0:
+130 PASS; fluid-vanes258/260 FAIL at unchanged100ms event-loop gates
+(active530ms,stdout-drain112ms). Critical37/agent41/attach55 PASS. Coverage,
+staging and portable checks NOT RUN after the failure; no current release
+qualification. Separate bounded correction required before fresh Task83.
+Science/config/budgets/tolerances preserved. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/mcp-product-release-blocked/checks.txt).
+
 MCP product review correction C (2026-10-29,D-234): numerical query
 replies no longer accumulate in ordinary desktop event retention. Native
 baseline reproduced the issue;25 repeated attached reads now retain no extra

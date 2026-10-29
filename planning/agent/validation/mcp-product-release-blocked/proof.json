@@ -1,0 +1,1365 @@
+{
+  "task": 83,
+  "date": "2026-10-29",
+  "base": "bba177d600a81019d233fe37e663f884f79e30bc",
+  "branch": "mcp-research",
+  "status": "BLOCKED",
+  "release_ready": false,
+  "catalog": "1.28.0",
+  "exits": [
+    [
+      "native-configure",
+      "0"
+    ],
+    [
+      "native-build",
+      "0"
+    ],
+    [
+      "qt-configure",
+      "0"
+    ],
+    [
+      "qt-build",
+      "0"
+    ],
+    [
+      "configured-runtime",
+      "0"
+    ],
+    [
+      "binary-provenance",
+      "0"
+    ],
+    [
+      "unit",
+      "0"
+    ],
+    [
+      "protocol-configure",
+      "0"
+    ],
+    [
+      "protocol-build",
+      "0"
+    ],
+    [
+      "protocol-ctest",
+      "0"
+    ],
+    [
+      "protocol-python",
+      "0"
+    ],
+    [
+      "protocol-real-engine",
+      "0"
+    ],
+    [
+      "sdk",
+      "0"
+    ],
+    [
+      "numerical",
+      "0"
+    ],
+    [
+      "smoke",
+      "0"
+    ],
+    [
+      "default-bytes",
+      "0"
+    ],
+    [
+      "regressions",
+      "1"
+    ]
+  ],
+  "routes": [
+    [
+      "bridge",
+      "PASS",
+      "48",
+      "48",
+      "3",
+      "0"
+    ],
+    [
+      "state",
+      "PASS",
+      "36",
+      "36",
+      "4",
+      "0"
+    ],
+    [
+      "geometry",
+      "PASS",
+      "28",
+      "28",
+      "3",
+      "0"
+    ],
+    [
+      "viewport",
+      "PASS",
+      "59",
+      "59",
+      "4",
+      "0"
+    ],
+    [
+      "actions",
+      "PASS",
+      "70",
+      "70",
+      "4",
+      "0"
+    ],
+    [
+      "selection",
+      "PASS",
+      "84",
+      "84",
+      "9",
+      "0"
+    ],
+    [
+      "evolution",
+      "PASS",
+      "97",
+      "97",
+      "12",
+      "0"
+    ],
+    [
+      "mesh",
+      "PASS",
+      "101",
+      "101",
+      "13",
+      "0"
+    ],
+    [
+      "model",
+      "PASS",
+      "100",
+      "100",
+      "14",
+      "0"
+    ],
+    [
+      "analysis",
+      "PASS",
+      "40",
+      "40",
+      "6",
+      "0"
+    ],
+    [
+      "display",
+      "PASS",
+      "74",
+      "74",
+      "12",
+      "0"
+    ],
+    [
+      "source",
+      "PASS",
+      "27",
+      "27",
+      "2",
+      "0"
+    ],
+    [
+      "files",
+      "PASS",
+      "84",
+      "84",
+      "3",
+      "0"
+    ],
+    [
+      "checkpoints",
+      "PASS",
+      "113",
+      "113",
+      "13",
+      "0"
+    ],
+    [
+      "authoring",
+      "PASS",
+      "99",
+      "99",
+      "4",
+      "0"
+    ],
+    [
+      "expressions",
+      "PASS",
+      "72",
+      "72",
+      "8",
+      "0"
+    ],
+    [
+      "constraints",
+      "PASS",
+      "74",
+      "74",
+      "9",
+      "0"
+    ],
+    [
+      "quantities",
+      "PASS",
+      "62",
+      "62",
+      "8",
+      "0"
+    ],
+    [
+      "models",
+      "PASS",
+      "86",
+      "86",
+      "9",
+      "0"
+    ],
+    [
+      "periodic",
+      "PASS",
+      "79",
+      "79",
+      "14",
+      "0"
+    ],
+    [
+      "simplex",
+      "PASS",
+      "51",
+      "51",
+      "7",
+      "0"
+    ],
+    [
+      "programs",
+      "PASS",
+      "42",
+      "42",
+      "6",
+      "0"
+    ],
+    [
+      "control",
+      "PASS",
+      "57",
+      "57",
+      "10",
+      "0"
+    ],
+    [
+      "procedures",
+      "PASS",
+      "63",
+      "63",
+      "11",
+      "0"
+    ],
+    [
+      "roundtrip",
+      "PASS",
+      "72",
+      "72",
+      "20",
+      "0"
+    ],
+    [
+      "integration",
+      "PASS",
+      "52",
+      "52",
+      "18",
+      "0"
+    ],
+    [
+      "acceptance",
+      "PASS",
+      "48",
+      "48",
+      "9",
+      "0"
+    ],
+    [
+      "model-text",
+      "PASS",
+      "63",
+      "63",
+      "5",
+      "0"
+    ],
+    [
+      "binding",
+      "PASS",
+      "25",
+      "25",
+      "4",
+      "0"
+    ],
+    [
+      "lexical",
+      "PASS",
+      "55",
+      "55",
+      "5",
+      "0"
+    ],
+    [
+      "aliases",
+      "PASS",
+      "54",
+      "54",
+      "4",
+      "0"
+    ],
+    [
+      "macros",
+      "PASS",
+      "49",
+      "49",
+      "9",
+      "0"
+    ],
+    [
+      "internals",
+      "PASS",
+      "18",
+      "18",
+      "5",
+      "0"
+    ],
+    [
+      "special",
+      "PASS",
+      "19",
+      "19",
+      "9",
+      "0"
+    ],
+    [
+      "strings",
+      "PASS",
+      "17",
+      "17",
+      "21",
+      "0"
+    ],
+    [
+      "references",
+      "PASS",
+      "21",
+      "21",
+      "15",
+      "0"
+    ],
+    [
+      "integrands",
+      "PASS",
+      "32",
+      "32",
+      "8",
+      "0"
+    ],
+    [
+      "element-values",
+      "PASS",
+      "27",
+      "27",
+      "15",
+      "0"
+    ],
+    [
+      "element-flags",
+      "PASS",
+      "19",
+      "19",
+      "6",
+      "0"
+    ],
+    [
+      "attributes",
+      "PASS",
+      "20",
+      "20",
+      "7",
+      "0"
+    ],
+    [
+      "tolerances",
+      "PASS",
+      "17",
+      "17",
+      "5",
+      "0"
+    ],
+    [
+      "evolution-settings",
+      "PASS",
+      "16",
+      "16",
+      "9",
+      "0"
+    ],
+    [
+      "quantity-methods",
+      "PASS",
+      "20",
+      "20",
+      "28",
+      "0"
+    ],
+    [
+      "torus-display",
+      "PASS",
+      "52",
+      "52",
+      "6",
+      "0"
+    ],
+    [
+      "view-transforms",
+      "PASS",
+      "27",
+      "27",
+      "3",
+      "0"
+    ],
+    [
+      "metric-view",
+      "PASS",
+      "39",
+      "39",
+      "3",
+      "0"
+    ],
+    [
+      "selectors",
+      "PASS",
+      "31",
+      "31",
+      "6",
+      "0"
+    ],
+    [
+      "element-ops",
+      "PASS",
+      "29",
+      "29",
+      "7",
+      "0"
+    ],
+    [
+      "variables",
+      "PASS",
+      "15",
+      "15",
+      "2",
+      "0"
+    ],
+    [
+      "arrays",
+      "PASS",
+      "27",
+      "27",
+      "2",
+      "0"
+    ],
+    [
+      "targets",
+      "PASS",
+      "21",
+      "21",
+      "13",
+      "0"
+    ],
+    [
+      "definitions",
+      "PASS",
+      "27",
+      "27",
+      "2",
+      "0"
+    ],
+    [
+      "output",
+      "PASS",
+      "35",
+      "35",
+      "8",
+      "0"
+    ],
+    [
+      "file-commands",
+      "PASS",
+      "41",
+      "41",
+      "6",
+      "0"
+    ],
+    [
+      "startup",
+      "PASS",
+      "169",
+      "169",
+      "18",
+      "0"
+    ],
+    [
+      "session",
+      "PASS",
+      "77",
+      "77",
+      "23",
+      "0"
+    ],
+    [
+      "session-files",
+      "PASS",
+      "70",
+      "70",
+      "17",
+      "0"
+    ],
+    [
+      "runtime-commands",
+      "PASS",
+      "24",
+      "24",
+      "5",
+      "0"
+    ],
+    [
+      "geometry-calls",
+      "PASS",
+      "29",
+      "29",
+      "7",
+      "0"
+    ],
+    [
+      "transform-definitions",
+      "PASS",
+      "24",
+      "24",
+      "6",
+      "0"
+    ],
+    [
+      "workflow",
+      "PASS",
+      "63",
+      "63",
+      "4",
+      "0"
+    ],
+    [
+      "shell",
+      "PASS",
+      "25",
+      "25",
+      "3",
+      "0"
+    ],
+    [
+      "external-io",
+      "PASS",
+      "50",
+      "50",
+      "5",
+      "0"
+    ],
+    [
+      "display-entry",
+      "PASS",
+      "91",
+      "91",
+      "10",
+      "0"
+    ],
+    [
+      "display-text",
+      "PASS",
+      "82",
+      "82",
+      "11",
+      "0"
+    ],
+    [
+      "display-backend",
+      "PASS",
+      "67",
+      "67",
+      "9",
+      "0"
+    ],
+    [
+      "camera-commands",
+      "PASS",
+      "180",
+      "180",
+      "19",
+      "0"
+    ],
+    [
+      "jiggle",
+      "PASS",
+      "135",
+      "135",
+      "19",
+      "0"
+    ],
+    [
+      "gravity",
+      "PASS",
+      "272",
+      "272",
+      "24",
+      "0"
+    ],
+    [
+      "optimization",
+      "PASS",
+      "230",
+      "230",
+      "23",
+      "0"
+    ],
+    [
+      "topology-settings",
+      "PASS",
+      "275",
+      "275",
+      "28",
+      "0"
+    ],
+    [
+      "topology-toggles",
+      "PASS",
+      "770",
+      "770",
+      "66",
+      "0"
+    ],
+    [
+      "torus-duplicate",
+      "PASS",
+      "137",
+      "137",
+      "17",
+      "0"
+    ],
+    [
+      "merge-rebody",
+      "PASS",
+      "185",
+      "185",
+      "24",
+      "0"
+    ],
+    [
+      "delete-dissolve",
+      "PASS",
+      "156",
+      "156",
+      "18",
+      "0"
+    ],
+    [
+      "model-order",
+      "PASS",
+      "329",
+      "329",
+      "26",
+      "0"
+    ],
+    [
+      "runtime-attributes",
+      "PASS",
+      "231",
+      "231",
+      "26",
+      "0"
+    ],
+    [
+      "element-creation",
+      "PASS",
+      "219",
+      "219",
+      "20",
+      "0"
+    ],
+    [
+      "element-orientation",
+      "PASS",
+      "306",
+      "306",
+      "28",
+      "0"
+    ],
+    [
+      "quantity-tools",
+      "PASS",
+      "161",
+      "161",
+      "16",
+      "0"
+    ],
+    [
+      "element-reports",
+      "PASS",
+      "187",
+      "187",
+      "24",
+      "0"
+    ],
+    [
+      "energy-force",
+      "PASS",
+      "167",
+      "167",
+      "16",
+      "0"
+    ],
+    [
+      "info-queries",
+      "PASS",
+      "291",
+      "291",
+      "24",
+      "0"
+    ],
+    [
+      "geometry-queries",
+      "PASS",
+      "330",
+      "330",
+      "25",
+      "0"
+    ],
+    [
+      "curvature-settings",
+      "PASS",
+      "403",
+      "403",
+      "61",
+      "0"
+    ],
+    [
+      "second-order",
+      "PASS",
+      "344",
+      "344",
+      "40",
+      "0"
+    ],
+    [
+      "flow-models",
+      "PASS",
+      "269",
+      "269",
+      "36",
+      "0"
+    ],
+    [
+      "numeric-settings",
+      "PASS",
+      "218",
+      "218",
+      "27",
+      "0"
+    ],
+    [
+      "output-settings",
+      "PASS",
+      "197",
+      "197",
+      "35",
+      "0"
+    ],
+    [
+      "debugger",
+      "PASS",
+      "93",
+      "93",
+      "11",
+      "0"
+    ],
+    [
+      "memory-diagnostics",
+      "PASS",
+      "109",
+      "109",
+      "15",
+      "0"
+    ],
+    [
+      "platform-toggles",
+      "PASS",
+      "144",
+      "144",
+      "17",
+      "0"
+    ],
+    [
+      "optional-builds",
+      "PASS",
+      "58",
+      "58",
+      "6",
+      "0"
+    ],
+    [
+      "usability",
+      "PASS",
+      "68",
+      "68",
+      "28",
+      "0"
+    ],
+    [
+      "presentation",
+      "PASS",
+      "937",
+      "937",
+      "9",
+      "0"
+    ],
+    [
+      "fluid-core",
+      "PASS",
+      "102",
+      "102",
+      "126",
+      "0"
+    ],
+    [
+      "navigation",
+      "PASS",
+      "142",
+      "142",
+      "29",
+      "0"
+    ],
+    [
+      "design-workspace",
+      "PASS",
+      "127",
+      "127",
+      "9",
+      "0"
+    ],
+    [
+      "visual-styles",
+      "PASS",
+      "115",
+      "115",
+      "23",
+      "0"
+    ],
+    [
+      "fluid-physics",
+      "PASS",
+      "170",
+      "170",
+      "253",
+      "0"
+    ],
+    [
+      "section",
+      "PASS",
+      "60",
+      "60",
+      "8",
+      "0"
+    ],
+    [
+      "fluid-multiphase",
+      "PASS",
+      "71",
+      "71",
+      "126",
+      "0"
+    ],
+    [
+      "chrome",
+      "PASS",
+      "199",
+      "199",
+      "15",
+      "0"
+    ],
+    [
+      "sketch",
+      "PASS",
+      "461",
+      "461",
+      "106",
+      "0"
+    ],
+    [
+      "model-tree",
+      "PASS",
+      "61",
+      "61",
+      "9",
+      "0"
+    ],
+    [
+      "fluid-results",
+      "PASS",
+      "207",
+      "207",
+      "51",
+      "0"
+    ],
+    [
+      "fluid-templates",
+      "PASS",
+      "294",
+      "294",
+      "729",
+      "0"
+    ],
+    [
+      "design-layout",
+      "PASS",
+      "163",
+      "163",
+      "43",
+      "0"
+    ],
+    [
+      "design-start",
+      "PASS",
+      "10",
+      "10",
+      "3",
+      "0"
+    ],
+    [
+      "design-datafile",
+      "PASS",
+      "70",
+      "70",
+      "8",
+      "0"
+    ],
+    [
+      "sketch-tools",
+      "PASS",
+      "179",
+      "179",
+      "57",
+      "0"
+    ],
+    [
+      "design-commands",
+      "PASS",
+      "305",
+      "305",
+      "84",
+      "0"
+    ],
+    [
+      "design-interaction",
+      "PASS",
+      "120",
+      "120",
+      "13",
+      "0"
+    ],
+    [
+      "fluid-walls",
+      "PASS",
+      "159",
+      "159",
+      "358",
+      "0"
+    ],
+    [
+      "design-save-follow",
+      "PASS",
+      "29",
+      "29",
+      "7",
+      "0"
+    ],
+    [
+      "tank-reference",
+      "PASS",
+      "31",
+      "31",
+      "23",
+      "0"
+    ],
+    [
+      "constraint-surfaces",
+      "PASS",
+      "54",
+      "54",
+      "40",
+      "0"
+    ],
+    [
+      "fluid-sweep",
+      "PASS",
+      "49",
+      "49",
+      "26",
+      "0"
+    ],
+    [
+      "live-geometry",
+      "PASS",
+      "24",
+      "24",
+      "7",
+      "0"
+    ],
+    [
+      "fluid-vanes",
+      "FAIL",
+      "258",
+      "260",
+      "1950",
+      "1"
+    ],
+    [
+      "visual-fixes",
+      "PASS",
+      "486",
+      "486",
+      "99",
+      "0"
+    ],
+    [
+      "fluid-gg",
+      "PASS",
+      "109",
+      "109",
+      "53",
+      "0"
+    ],
+    [
+      "console",
+      "PASS",
+      "32",
+      "32",
+      "4",
+      "0"
+    ],
+    [
+      "automation",
+      "PASS",
+      "30",
+      "30",
+      "3",
+      "0"
+    ],
+    [
+      "agent",
+      "PASS",
+      "41",
+      "41",
+      "4",
+      "0"
+    ],
+    [
+      "acceleration-ui",
+      "PASS",
+      "26",
+      "26",
+      "6",
+      "0"
+    ],
+    [
+      "critical-fill",
+      "PASS",
+      "37",
+      "37",
+      "471",
+      "0"
+    ],
+    [
+      "research-ui",
+      "PASS",
+      "27",
+      "27",
+      "4",
+      "0"
+    ],
+    [
+      "agent-attach",
+      "PASS",
+      "55",
+      "55",
+      "73",
+      "0"
+    ],
+    [
+      "vane-profiles",
+      "PASS",
+      "74",
+      "74",
+      "24",
+      "0"
+    ],
+    [
+      "mcp-capture",
+      "PASS",
+      "55",
+      "55",
+      "73",
+      "0"
+    ]
+  ],
+  "matrix_seconds": 6210,
+  "parallel": 1,
+  "retry": 0,
+  "route_pass_count": 130,
+  "route_fail_count": 1,
+  "failures_verbatim": [
+    "FAIL ZV3 active-run event-loop maximum100ms",
+    "FAIL ZV3 lifecycle event-loop maximum100ms stdout drain"
+  ],
+  "observed_event_loop_gaps_ms": {
+    "active_run": 530,
+    "stdout_drain": 112
+  },
+  "unchanged_event_loop_limit_ms": 100,
+  "root_cause": "UNDETERMINED; no product diagnosis or correction in this validation card",
+  "not_run": [
+    "V14 coverage",
+    "package staging",
+    "manifest verification",
+    "portable MCP",
+    "portable GUI",
+    "independent review",
+    "scientific jobs/replays",
+    "installation/publication"
+  ],
+  "preservation": {
+    "tracked_files": 2073,
+    "index_exact": true,
+    "scientific_files": 465,
+    "client_configuration_exact": true,
+    "validated_binaries": {
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe": "e206f9293a46fab06f12c843dc9b7901f2d7cad10cfc1ca237683c5be5ba9724",
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe": "deff5504cf3417b84942ab1b833f1c24d710a0c079bd17e28105dbc4e02ee051",
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe": "01f53d2421ca395eec872e7c191b314fc633aaf5657de5f138435b3bb3d63dd8",
+      "build-native/bin/evolver.exe": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "build-native/bin/evolver-engine.exe": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03"
+    },
+    "configured_runtime_exact": true,
+    "no_evolver_processes_observed": true
+  },
+  "raw_inventory": {
+    "path": ".sdd/mcp-research/product-finalization/release2-failure-raw-inventory.json",
+    "files": 7138,
+    "sha256": "96358549cb43ca649d3340be09aba732efca49e38285d0fb08fd84afc3dfaf00"
+  },
+  "evidence_sha256": {
+    "build-mcp-gui/p9-final/mc2/active-wrapper.json": "1ae4256ffe9991c37168e6d952adaac99b21838cbc8ff00d4d440d3b487990c0",
+    "build-mcp-gui/p9-final/mc2/baseline-index.z": "b70261872a246a6dfba24fece3beeb95c227c9363be2f3cc6e97130bef69d511",
+    "build-mcp-gui/p9-final/mc2/baseline-tracked-hashes.json": "3632e7b29895230dfe82cea66080a188fe31994459bdd080fe60c451b672b9a4",
+    "build-mcp-gui/p9-final/mc2/baseline.json": "528ae7487ae06aa72afe3bf17de82322e1213caa2e6a3c74a0091e172292fc47",
+    "build-mcp-gui/p9-final/mc2/bin-restored.txt": "caa0a223fd2577b8566b8a77eba3897dd48ae079fe5e3868d254c201a1861917",
+    "build-mcp-gui/p9-final/mc2/binary-provenance.log": "83e3832b2f402c23d33671f0f29232a734d86db3ebb5ac7ca23e0c6641086b15",
+    "build-mcp-gui/p9-final/mc2/configured-runtime.log": "80e71da327232eeac469b48aca6b5eff40c96643982471b1134e9f0e044461f6",
+    "build-mcp-gui/p9-final/mc2/default-bytes.log": "bd67bdf07860ff4f9b8e635a5459694d99a122e66d0e455906eb60ddc196c11a",
+    "build-mcp-gui/p9-final/mc2/driver-error.txt": "ceb14254042746057532643a662228cb1c0baeb3b4f7e70e2033eee6afa1762a",
+    "build-mcp-gui/p9-final/mc2/driver.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/p9-final/mc2/driver.stdout.txt": "96e971ad24110ca59540d732b5b0325f5bf0a62c6240077d44ad8a3a5dd86ed0",
+    "build-mcp-gui/p9-final/mc2/exits.txt": "20fc3e58808443e9b42ba8c408fa4e72da8b40c9e57e2333dc6ff1809d49bc92",
+    "build-mcp-gui/p9-final/mc2/native-build.log": "d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a",
+    "build-mcp-gui/p9-final/mc2/native-configure.log": "c3ad369acd1c81dcfe217297e7487bde3cff37175bd0f9304a396ee956792fd5",
+    "build-mcp-gui/p9-final/mc2/numerical.log": "4a04ca1a44d15a0f79a5df807d0fc63ef8379222f1684742918071e47e3c62cb",
+    "build-mcp-gui/p9-final/mc2/ordered-wrapper-exit.json": "f6b537bb6519bfb4e769994a66facb2d4c894d74cb1ccb8a63146f67da234f67",
+    "build-mcp-gui/p9-final/mc2/ordered-wrapper.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/p9-final/mc2/ordered-wrapper.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/p9-final/mc2/processes-before.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/p9-final/mc2/protected-hashes.json": "c468ae5430889d7b130ac462b4ee3a1ccba0f2df9b56ba8cc64f12ae24ead025",
+    "build-mcp-gui/p9-final/mc2/protocol-build.log": "c3a167871156f8ab7dca25d9fcd09bedcdb050aae75ef137518867da6f875201",
+    "build-mcp-gui/p9-final/mc2/protocol-configure.log": "7f5b3b380b23ca723058d437b7f6f46570ac74b4154c09cb0056bbf8e6268424",
+    "build-mcp-gui/p9-final/mc2/protocol-ctest.log": "ba19bf2b6b2bd97d8f8c2d42694c9364d7d819408195013915ddb0a7846b3245",
+    "build-mcp-gui/p9-final/mc2/protocol-python.log": "c26d16c9dac1b2c6c92439412a142b53375677200a629d7625ffbe25a214cfea",
+    "build-mcp-gui/p9-final/mc2/protocol-real-engine.log": "4cede4c3b6e7da12cf442c44b26125e034129a0c4ef9b3324c90adf9ec8834b6",
+    "build-mcp-gui/p9-final/mc2/qt-build.log": "53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65",
+    "build-mcp-gui/p9-final/mc2/qt-configure.log": "17a41b77daf5952969e46f40117dbc86a9ca24404e880c90c2209af0153e4ff9",
+    "build-mcp-gui/p9-final/mc2/regressions-summary.txt": "a896e629c909c6b2a49d0252a9c215e9405b0ca5245cf1b64cf08a71c005d9b2",
+    "build-mcp-gui/p9-final/mc2/regressions.log": "a5460ea2574839ca8bc7c6a932fb39e35e1710e102b076ee096054cd4cc03a68",
+    "build-mcp-gui/p9-final/mc2/scientific-hashes.json": "46f05318d7429a7874e36875f02bf6c6222e77d7a292de08659acb3f61b907bd",
+    "build-mcp-gui/p9-final/mc2/sdk.log": "c9e38aed5d276aea342b801987cbd06d863c5e1c14062f8b0f56b7524e356130",
+    "build-mcp-gui/p9-final/mc2/smoke.log": "afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03",
+    "build-mcp-gui/p9-final/mc2/state.json": "fbf578c164288382096422276d836e3632a367e04ebcab8dfe9491e03c78889f",
+    "build-mcp-gui/p9-final/mc2/unit-full.log": "36ec85d5891ab5735ff53d9155f02f9c11e7468960a980ab7a906d153342052c",
+    "build-mcp-gui/p9-final/mc2/unit.log": "0f81f6df722a5ca83d10a4d3ce9adca6399389efc4b922fe399717a5f852b449",
+    "build-mcp-gui/p9-final/mc2/validated-binary-hashes.json": "32ea3c66497977d51d4363b1123b94b03fec124a1de2c8f7bc757a829bc2138d",
+    "build-mcp-gui/p9-final/mc2/configured-runtime/summary.json": "9e0342bad1d3f68d3095fe7ef079f3d7243ea179cf03de59e7d75a7f1e047a2c",
+    "build-mcp-gui/p9-final/mc2/default-bytes/hashes.json": "4c5cc565acad5251ca0631293b176cc1970c92c7c65be20635c4e5781b8cc332",
+    "build-mcp-gui/p9-final/mc2/routes/acceleration-ui/checks.txt": "9af8f1acbdb93be0cb8978b6487860ea2ad70879b39b6d498afc23d8cf287b9d",
+    "build-mcp-gui/p9-final/mc2/routes/acceptance/checks.txt": "93d03d8cfe569ac4126dcdc789aa1099aeb7bec9d1b6ebff50230159a9c20feb",
+    "build-mcp-gui/p9-final/mc2/routes/actions/checks.txt": "5b731bc3017908af0b34563692dd6d4d91775d5fd26f60e86a83ac33c28f9c4a",
+    "build-mcp-gui/p9-final/mc2/routes/agent/checks.txt": "7f12e98beb23d1914ecaa9ea3ada1f485415ef141c0f65f77741e253bf90c11e",
+    "build-mcp-gui/p9-final/mc2/routes/agent-attach/checks.txt": "5c955b1c0f00f659b01111c93c2fc05238fe605f879dde124b4e0ba5aa586c86",
+    "build-mcp-gui/p9-final/mc2/routes/aliases/checks.txt": "8104365877c2ebf854c25f2f1da45b85750b897dea60097e4524622ca89fb747",
+    "build-mcp-gui/p9-final/mc2/routes/analysis/checks.txt": "81ccbc9f14876ef31119bb810d01f077ae1d3b9e9ca1b1cd33a6c44e203d82ec",
+    "build-mcp-gui/p9-final/mc2/routes/arrays/checks.txt": "2d3e7e2ef63bd35843ab0614d251064658a6b757a530fdb8b5cad3a417974e8d",
+    "build-mcp-gui/p9-final/mc2/routes/attributes/checks.txt": "c4b755fe55d837ba59aecc048f33883903b9c56d8a99ab0ac1faf643e79b5fc0",
+    "build-mcp-gui/p9-final/mc2/routes/authoring/checks.txt": "2d6dc3e3082610e9c3cc70400d6d4e7397a1cb066da53e8e53e00969326bdf58",
+    "build-mcp-gui/p9-final/mc2/routes/automation/checks.txt": "47c9ea3b36422c5d010a98b06dae2bf1a7c119d1b632b7943f9afab6636b61d5",
+    "build-mcp-gui/p9-final/mc2/routes/binding/checks.txt": "01ad91f6ad4b78927f0eb2136fd97f5098f947cc70edfdc1f98057ca12a6d32f",
+    "build-mcp-gui/p9-final/mc2/routes/bridge/checks.txt": "7192ca8c326461a16e1752814bd0ee2b982d1a9303d32630afd9efd822d3895a",
+    "build-mcp-gui/p9-final/mc2/routes/camera-commands/checks.txt": "79cc1f72593347254dfc3b12d4209637f357ea14a21aed4fce2d04732327d450",
+    "build-mcp-gui/p9-final/mc2/routes/checkpoints/checks.txt": "38a8596f2856970d3e5b75d92f5bc5e7d50017f7aa2c0309c1e7eb6d13ae7b51",
+    "build-mcp-gui/p9-final/mc2/routes/chrome/checks.txt": "8e2a7403c1030a83071702ea05809a3f640ae2efb77188333e9878f95f759581",
+    "build-mcp-gui/p9-final/mc2/routes/console/checks.txt": "b7c1bd1fb88b431208f2de8cbc8b53013c42fea00e759a92682ebbf515ac8927",
+    "build-mcp-gui/p9-final/mc2/routes/constraint-surfaces/checks.txt": "1b5a093ccc7f684f633ec6361e4a5ade5060dcefba8d55d4e92cd7b6fabd9ff8",
+    "build-mcp-gui/p9-final/mc2/routes/constraints/checks.txt": "38dda458ff4b49c8e4ccfcc1b4367d58fe25536c352b4204ae2c969a11a7d43b",
+    "build-mcp-gui/p9-final/mc2/routes/control/checks.txt": "3b650170d07a20477ecfbfe832c22f1432511f9defd53db08eb831069ed7ec74",
+    "build-mcp-gui/p9-final/mc2/routes/critical-fill/checks.txt": "ddd219ebb9dd1e5c8d4ab73b7ab795dd4bfd0e5c0a706ff830a0dd4a10e945d8",
+    "build-mcp-gui/p9-final/mc2/routes/curvature-settings/checks.txt": "4a19a4e0b4b74bdca33081f952896b81f4115500f8dd737d21c8689b2cda9ad2",
+    "build-mcp-gui/p9-final/mc2/routes/debugger/checks.txt": "2750880fc07f54760ae58591729bed23469f4dca486e333e525ae273d009c824",
+    "build-mcp-gui/p9-final/mc2/routes/definitions/checks.txt": "43521c8db475736e560ed04b27b8644f798132e89630b6c87cd726e9932beeba",
+    "build-mcp-gui/p9-final/mc2/routes/delete-dissolve/checks.txt": "d1fbbc3f42d4fb997eb012a4a71ba6552d1ea63f63d2ebdd8199da5bebebd671",
+    "build-mcp-gui/p9-final/mc2/routes/design-commands/checks.txt": "02e1a905a6dc8663c4c8ceac1ae36d59a2d16fd56795589709a413223670e82a",
+    "build-mcp-gui/p9-final/mc2/routes/design-datafile/checks.txt": "4e8b03f75cec8962079e9489a5a6e2e0d28f6791e0859bf507ebdf360ab0af88",
+    "build-mcp-gui/p9-final/mc2/routes/design-interaction/checks.txt": "d453f364ad6bcdcf69bb8f64bdd846a208732821f1acdc9514543fe26d56ed0e",
+    "build-mcp-gui/p9-final/mc2/routes/design-layout/checks.txt": "860ff770f31a9f4bd0c5506d738977d41ed7d31bc8f327809af8eceacdd61301",
+    "build-mcp-gui/p9-final/mc2/routes/design-save-follow/checks.txt": "7e9483b6e852ec33f3f92a4530e9c88204cac885a8d8c31572479e4d9c8d81d5",
+    "build-mcp-gui/p9-final/mc2/routes/design-start/checks.txt": "47369598b15f7602b78d7e8ffe4da6eaaef37ec3c859df6cfc0b5865208d734d",
+    "build-mcp-gui/p9-final/mc2/routes/design-workspace/checks.txt": "24688c476e8b1cd9161e4e9c4762486109a761614745b2962ea42503beecdf8c",
+    "build-mcp-gui/p9-final/mc2/routes/display/checks.txt": "dcf196e4bd6e4b53cdf3e8e30f124e2ff5fde96d5e10e8bdfec7b57f8cdba5c2",
+    "build-mcp-gui/p9-final/mc2/routes/display-backend/checks.txt": "9a100a15f310e679edb26bfdb3e2d520c91163f75b182bcaf961c20a3c40a0f3",
+    "build-mcp-gui/p9-final/mc2/routes/display-entry/checks.txt": "5b2a02fbc70eadb44b8e2cc6f2d3fd59cdf673ad3b361513a0a7e166bef7b8b3",
+    "build-mcp-gui/p9-final/mc2/routes/display-text/checks.txt": "a00222eeb4a0ae37eb9e7aecade50fb155c13820e63f0624b8387bd2c839bfd2",
+    "build-mcp-gui/p9-final/mc2/routes/element-creation/checks.txt": "c77c43a8b25dc827f4b2f7860cf32d6d0c0d2e396a2f6788bf1e8b90020c3db9",
+    "build-mcp-gui/p9-final/mc2/routes/element-flags/checks.txt": "cd550376a12cf1d462b4ce289d76d8390c3728e5ddfee9949b50b7eb8a71f817",
+    "build-mcp-gui/p9-final/mc2/routes/element-ops/checks.txt": "bece2e8e7e61bd95f180ddc58ba55dd3869096aa4d870fec9cc7d84df6606c53",
+    "build-mcp-gui/p9-final/mc2/routes/element-orientation/checks.txt": "ea9b2dfae3f128a8cd65bbd64a5fb75757df98bd98f4f7d9ba748d799d1b58c0",
+    "build-mcp-gui/p9-final/mc2/routes/element-reports/checks.txt": "d645a3124cb436e924c409321a4d0ac3edff50e9419e40823a169752d92f5272",
+    "build-mcp-gui/p9-final/mc2/routes/element-values/checks.txt": "1c6223389ec34269630ae72b1464364d0eed882ec238156d472273fa0bbe171e",
+    "build-mcp-gui/p9-final/mc2/routes/energy-force/checks.txt": "7db26c08cb036718385bc98ce5ee4c3294b9dc7f5d829ab49dc1182076801758",
+    "build-mcp-gui/p9-final/mc2/routes/evolution/checks.txt": "763a52251d0d9c0b82e994a14b435a9f5bcb15183798b19f1be42c07964935bf",
+    "build-mcp-gui/p9-final/mc2/routes/evolution-settings/checks.txt": "e29c5f86467f3ea552c1cb4a837415e7581dd38cac1acabc4035c09407449afa",
+    "build-mcp-gui/p9-final/mc2/routes/expressions/checks.txt": "81fcbc55a24c9ad171dbe53d0b1269612dd513a0efa7cd8631094ee21da5bd39",
+    "build-mcp-gui/p9-final/mc2/routes/external-io/checks.txt": "6ff79a47537eaf6119d7ec5e10c51a1420af02fbd3b58bd5816f756528ccfab9",
+    "build-mcp-gui/p9-final/mc2/routes/file-commands/checks.txt": "b7f2b4e37c870d1534a2069ef2a5db9758bd4e5f861c61801bc572b498655bb5",
+    "build-mcp-gui/p9-final/mc2/routes/files/checks.txt": "010f748af03f0abb2aed6d2477f9ca0fae5a7ae416488698810ac1ab7097ae6c",
+    "build-mcp-gui/p9-final/mc2/routes/flow-models/checks.txt": "7e558c632f9f593e3b1ace509b15ffecd0c8d71f498497ff4b71f0ff3d7cce96",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-core/checks.txt": "e80453557be6ede414e1393f3aeb5d14ba91649fbd4c43417b3b9dc4791f17e8",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-gg/checks.txt": "d1892e452c37d25e278476f90806270e6b0ef1e43048b5d3e17367e43ca468e5",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-multiphase/checks.txt": "68608f955c5587b4b0381d660698fee0714ba9fc783d364ab289d849a2bd94b8",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-physics/checks.txt": "5a4399b60fc81a401bbbb75b205a71b299583123bdfb1cf46372f2caee8d0f32",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-results/checks.txt": "717dfb02b0cec857bb4f8e8903c9977959e3ccb72581918335cadc68a401eb69",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-sweep/checks.txt": "e5976520003b17eb0e2e0a6dd682301b62d1faebd2dcaab4b62ac038707b5d42",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-templates/checks.txt": "56443ac5a20918e4591648b21304ec7a192ee5545aa279acb709ddc3b5fee094",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-vanes/checks.txt": "76834ab8f57d79d6038261eba1398a0598d902996b55cc18172d926ea0c96b2c",
+    "build-mcp-gui/p9-final/mc2/routes/fluid-walls/checks.txt": "3e1e023378df1860f8eec0c40760fbc96c2969e1de424c020b62a6367ec1f41e",
+    "build-mcp-gui/p9-final/mc2/routes/geometry/checks.txt": "74491d6ebdabdbec3dc0c4d6de81355b2e5571276b20cd281be370bd29d06d8e",
+    "build-mcp-gui/p9-final/mc2/routes/geometry-calls/checks.txt": "ffe15bb19c93eb3acbb84ced272e0fe2272c8c0bb8211985230fdef88a8760dc",
+    "build-mcp-gui/p9-final/mc2/routes/geometry-queries/checks.txt": "7853a743a5280941ea2db042217acee4ba08b8c8fce28cf9f3a0d242bfc4e480",
+    "build-mcp-gui/p9-final/mc2/routes/gravity/checks.txt": "66ef7bceb976c226759c1f5ad06de9fd5b8ff3232bb35deec184b7a82f54baf5",
+    "build-mcp-gui/p9-final/mc2/routes/info-queries/checks.txt": "50c04c79d53a0c8afafb9ac875c279d783d8b96ef2efd7ff1392eb6b49d9dfef",
+    "build-mcp-gui/p9-final/mc2/routes/integrands/checks.txt": "82c664363789f861b0efacce286bc1e20ca7c9a60c7fc7af66af48009c6abd66",
+    "build-mcp-gui/p9-final/mc2/routes/integration/checks.txt": "2cccc6a65938b18e526b7e98d4b413eda73aeb9631c8f37999b2bdbcb97b8a67",
+    "build-mcp-gui/p9-final/mc2/routes/internals/checks.txt": "2fac3ffe69e6f520aa7d5ec67514949b756a6b724b4ae058034527e7eca94fa4",
+    "build-mcp-gui/p9-final/mc2/routes/jiggle/checks.txt": "f9bce98e235cd1e1fcde14608294733090ebbfaa46e35f5c92a026bd9a5a08cf",
+    "build-mcp-gui/p9-final/mc2/routes/lexical/checks.txt": "8e24e5a661b8951ff3f87f45675e33b8409639b6dbc18bad8ac99e8de19c9608",
+    "build-mcp-gui/p9-final/mc2/routes/live-geometry/checks.txt": "e39b742298a294513e808895bf03744717f9c67f482ff17eec8694ed52a190ad",
+    "build-mcp-gui/p9-final/mc2/routes/macros/checks.txt": "4547182bba15f8f7b6ecc964a2043a82cd2f91ee22787964c2ddcb7237f4253e",
+    "build-mcp-gui/p9-final/mc2/routes/mcp-capture/checks.txt": "953ef91cf8514d299fe3cbdd3d0ba7ac99aad9769ea83ffc99b74ac8610a1583",
+    "build-mcp-gui/p9-final/mc2/routes/memory-diagnostics/checks.txt": "09371775cfe908e73897062aff891a6f4d0924481341148011ee06f1f361bf09",
+    "build-mcp-gui/p9-final/mc2/routes/merge-rebody/checks.txt": "53751321140f1b46a1da4a4f0d534a124b5acf6fecda9940cd2134980aadf65d",
+    "build-mcp-gui/p9-final/mc2/routes/mesh/checks.txt": "075cdef1b45c53b8336420a4afec10cac7ad7fc8d8d1d76fabe91e632c4badf7",
+    "build-mcp-gui/p9-final/mc2/routes/metric-view/checks.txt": "7e461fc2b395a6abbc2111984207773d21c402b9eff329f98671ad4a75b06ce0",
+    "build-mcp-gui/p9-final/mc2/routes/model/checks.txt": "e7a859bd631f94f4de51dac74eda35cda4f9bf3128cf4f089bb212b4b36e70bf",
+    "build-mcp-gui/p9-final/mc2/routes/model-order/checks.txt": "0c2c8c3c855cfb0ba1dd5b04de1b92489483f3e7ef7bbdbc2a50e14d7f9e6d46",
+    "build-mcp-gui/p9-final/mc2/routes/model-text/checks.txt": "75c0e94791fdeb64d2648d0d5b03e01e37fa8b02f6d5474a3eaf9c40afc6ebdd",
+    "build-mcp-gui/p9-final/mc2/routes/model-tree/checks.txt": "787282ee07cd68efbc3c0f30ccbec568570e232bdeea2d1dddb3223d8524e834",
+    "build-mcp-gui/p9-final/mc2/routes/models/checks.txt": "ca1316602d2c6a5d7da853f77140ae38f2d514e7e8945562f395d7239899d495",
+    "build-mcp-gui/p9-final/mc2/routes/navigation/checks.txt": "6dea3ffe5efe1d5f38f6700b6f2b8d2d6f804cd566bedb2ad1c5cc3cb0ba36a7",
+    "build-mcp-gui/p9-final/mc2/routes/numeric-settings/checks.txt": "41ce6c87b91879dd3e44cf9ae51bdbc56eb7a50ddbcaa1924bb89eb4ea184d74",
+    "build-mcp-gui/p9-final/mc2/routes/optimization/checks.txt": "52ed488a5df291df859cd7bb98de5134492a1f301cee71a944a4284e5eea896e",
+    "build-mcp-gui/p9-final/mc2/routes/optional-builds/checks.txt": "4e1a4586eefd533c61a09b6e96700957880a35d012ff273094ee5840e1ca4bc3",
+    "build-mcp-gui/p9-final/mc2/routes/output/checks.txt": "5e6cf8ba1e38d1c080d18721bf99f40b4d812a2a2b0420e5fec16b96975c4179",
+    "build-mcp-gui/p9-final/mc2/routes/output-settings/checks.txt": "32abaa9dcc34a5cb0c5ec4c946ad8409c38357bacf038d00fb59d21f83b06760",
+    "build-mcp-gui/p9-final/mc2/routes/periodic/checks.txt": "7e4933a59e22c4735e685f7745c81a992b84a609bf80e9f05e3738c5022947d6",
+    "build-mcp-gui/p9-final/mc2/routes/platform-toggles/checks.txt": "98608520fc077dde4d51205c210c73273bea03c4c4b5ec535920fc6c3c177f2b",
+    "build-mcp-gui/p9-final/mc2/routes/presentation/checks.txt": "be588920a327a77d8f2a873ed5f672ccb04375ba3c2b3d793958d587682db461",
+    "build-mcp-gui/p9-final/mc2/routes/procedures/checks.txt": "0c8a2f579657b54f3223aacd6bdb056220b84e1285557d4071daf80b9eb156e0",
+    "build-mcp-gui/p9-final/mc2/routes/programs/checks.txt": "430d41086abd2974c5c0b2b19798e31636b25eb14b71291a6979ebbf958d356b",
+    "build-mcp-gui/p9-final/mc2/routes/quantities/checks.txt": "b0058d83c2f2e9cbca8e5dc9b5d030cc1c3a99598f540278e73445573716b2f4",
+    "build-mcp-gui/p9-final/mc2/routes/quantity-methods/checks.txt": "ed5dd19be8727249692dd04acfd8324544067f1fc567ae720927dbb2b8a9a5c6",
+    "build-mcp-gui/p9-final/mc2/routes/quantity-tools/checks.txt": "4785dad64f1473bfb3052314132e7cca378059d61d501e7b960e3c5be1b119fe",
+    "build-mcp-gui/p9-final/mc2/routes/references/checks.txt": "3d30025aab2c88b9382218144585938eb614405baa13229148c5ca27ee6a0cec",
+    "build-mcp-gui/p9-final/mc2/routes/research-ui/checks.txt": "8bdf756a11dfdb3a14bb82de6f8fbe1e75b425a2761802017a909c1e49778666",
+    "build-mcp-gui/p9-final/mc2/routes/roundtrip/checks.txt": "181903e97b2ff47718962b0ffa52974ee7da5a0278a0300a1058738cc9a456e0",
+    "build-mcp-gui/p9-final/mc2/routes/runtime-attributes/checks.txt": "cd0dce64fc65f84b75a1619fe76778598253e19f114e8e40e5922e095adf9d62",
+    "build-mcp-gui/p9-final/mc2/routes/runtime-commands/checks.txt": "e4215738d2f8bdd389295e55667840f4bd82350ecc2b1be9c9f5a43464e985ed",
+    "build-mcp-gui/p9-final/mc2/routes/second-order/checks.txt": "de8e926f0f6cb1e57965d7f6cbd300cceb8d531613f314e3b935dac46b89a783",
+    "build-mcp-gui/p9-final/mc2/routes/section/checks.txt": "3607120df2dc9da26f4a0e6661db8693c5bdb01c58c7e9e09d185eb60f442c69",
+    "build-mcp-gui/p9-final/mc2/routes/selection/checks.txt": "02c2191487a11010eca27e6e0cfa5fa32ca89570595bcfa62579bc04e043511d",
+    "build-mcp-gui/p9-final/mc2/routes/selectors/checks.txt": "56e0b946a5e874468568dabc2809d162a45fd55bd5a9c1618652351635836b12",
+    "build-mcp-gui/p9-final/mc2/routes/session/checks.txt": "31d9db46333026ca87f223cb6d6cfc039d9d1910426f737d85ca3baae5cd8692",
+    "build-mcp-gui/p9-final/mc2/routes/session-files/checks.txt": "18c1a7a00ccd7cd6b1d1487917eb2c7635f66a5b5206b848df7eaea37f5d20af",
+    "build-mcp-gui/p9-final/mc2/routes/shell/checks.txt": "6206ef11335018c668c9f680d075950153a78ee1922839769af92fa8576cb8d9",
+    "build-mcp-gui/p9-final/mc2/routes/simplex/checks.txt": "71d9c452e5738d926b7ff4af15160fcb127254bbcaf09c403f58b1eecc8103c7",
+    "build-mcp-gui/p9-final/mc2/routes/sketch/checks.txt": "f0b83015072adea8d2a27cced802dc0cb9d6572e76f2676d6fb6b96321afffa5",
+    "build-mcp-gui/p9-final/mc2/routes/sketch-tools/checks.txt": "7a022bc39132d606a9f717d1caa327f92bee4e9c91c757c1bea5331ea8b8fafa",
+    "build-mcp-gui/p9-final/mc2/routes/source/checks.txt": "d27e6a42d5d4e0a80cfdad4d7bc5aaf5bd5338feefbc5370b848a901fe1fdd4f",
+    "build-mcp-gui/p9-final/mc2/routes/special/checks.txt": "2eaa0350885dba9d99e249e636a95789920d7b0f457aa31d6b5004487eb86212",
+    "build-mcp-gui/p9-final/mc2/routes/startup/checks.txt": "a068c1c13cbf17678c0e58a48dd742954bf47113f39f11494b50fea384e599eb",
+    "build-mcp-gui/p9-final/mc2/routes/state/checks.txt": "8b1001949ded95109f30e16294a8e42453d47c2c3e5e2b2f08513f72467475d8",
+    "build-mcp-gui/p9-final/mc2/routes/strings/checks.txt": "d6c07928d1410d560f39c70283279f0813f02e3edf08fcc81a93cf88120f2fdf",
+    "build-mcp-gui/p9-final/mc2/routes/tank-reference/checks.txt": "08d8cadfc86c9dd2aabc5f8ada5fe9a806bea0b24f37217da7cf576710ab3e55",
+    "build-mcp-gui/p9-final/mc2/routes/targets/checks.txt": "b9f4232ced07ff8d046ebbc732bdb019491a49470d439c101c5e634a5c4beeeb",
+    "build-mcp-gui/p9-final/mc2/routes/tolerances/checks.txt": "7409646e23d3f7d776710b66db87a43b5ed9cd545d6d5ae8b6dfd6eff5b8da6e",
+    "build-mcp-gui/p9-final/mc2/routes/topology-settings/checks.txt": "09a9ac468583034ed08b5f32e3d294b15a66e203db1d2f83f0e162ffb0d1ac91",
+    "build-mcp-gui/p9-final/mc2/routes/topology-toggles/checks.txt": "e95ff45df6a7116530ea25fe983860d246d8abea857678dda61579b854acbc3f",
+    "build-mcp-gui/p9-final/mc2/routes/torus-display/checks.txt": "20275281372e83df67de44fc14d6ebcd62829e2035b4928a215fb97ba84628be",
+    "build-mcp-gui/p9-final/mc2/routes/torus-duplicate/checks.txt": "e658ca174603b839233d0c46560e4af1f4f203682815fc31471ee7369c82a18f",
+    "build-mcp-gui/p9-final/mc2/routes/transform-definitions/checks.txt": "3959a52ef435cd596949d12aee1842439f5899029d980e89757d99f76a56b027",
+    "build-mcp-gui/p9-final/mc2/routes/usability/checks.txt": "10f2b2f9906fe96e28767b39a27aba372aaa68301fa2e029e3494c33675811ec",
+    "build-mcp-gui/p9-final/mc2/routes/vane-profiles/checks.txt": "14f351b1e484e1a84d1c02a74bb2e85a9f7f65e7c9701af42174579c74d29516",
+    "build-mcp-gui/p9-final/mc2/routes/variables/checks.txt": "ab92e6fa427a488311109ad44fddea975fd91c1a86cdc0b72c43a66f498691e4",
+    "build-mcp-gui/p9-final/mc2/routes/view-transforms/checks.txt": "cd744f0fa834bd1011ac570f05d0cb352e957a4d3ac4175e42234d44016e5f3e",
+    "build-mcp-gui/p9-final/mc2/routes/viewport/checks.txt": "51777f246e4e939d015d858728bed38e17024b3fd2f104485875e576f25dc57e",
+    "build-mcp-gui/p9-final/mc2/routes/visual-fixes/checks.txt": "1c0f25c5820bc26a0a36ffb5d52ab5c5baf82da83194fc8a7fd8e352671ec490",
+    "build-mcp-gui/p9-final/mc2/routes/visual-styles/checks.txt": "b5dbe4726b96e7c89271bd780f1ca75e618dea3444f8bebc8bdf5e0ceb496f62",
+    "build-mcp-gui/p9-final/mc2/routes/workflow/checks.txt": "e888ccdeeade2817fca2dcf0a97b76c9b866e910adbc404046c6c9276ba8a5d9"
+  },
+  "workflow_sha256": {
+    ".sdd/mcp-research/product-finalization/release2-audit.py": "523c863a764fd6321c754ad134e05cc2352f2839bfbad1a0ee0d929e2cfb68e7",
+    ".sdd/mcp-research/product-finalization/release2-defaults.py": "252bbcc422df5457f5a478f317d416ea0ec6d6907ed6353581da5af7537b551a",
+    ".sdd/mcp-research/product-finalization/release2-driver.py": "7016c3e30db6ed4547174aa27b5f98c023eefcf113cb8f99424a723a90936a79",
+    ".sdd/mcp-research/product-finalization/release2-failure-record.py": "0200ea4c5e9defe3ede823e632f762b5f26a8a84e71b808e5a6b409a450a130e",
+    ".sdd/mcp-research/product-finalization/release2-finish.py": "90a1430dfe90c7ec2852e209356137c287f6bef46e1e491abf893e6eedaef9c0",
+    ".sdd/mcp-research/product-finalization/release2-freeze.py": "ef70c2b03c95a0e4e696178f624181ca118829852233c2da9cea9e751641b416",
+    ".sdd/mcp-research/product-finalization/release2-ordered.ps1": "7abbd591ba492e92c21c18448ec27eee509462106b94a4564cc07f3d1ed7f795",
+    ".sdd/mcp-research/product-finalization/release2-package.py": "8d74c52a21effd07b78691a30f9617f9907229f561381610f26343a341fa3d6b",
+    ".sdd/mcp-research/product-finalization/release2-portable.ps1": "f441afeba6d73b0ca9eeb0b42c7d8dd3b71f527456f55add77f1b8fdef7c1bce",
+    ".sdd/mcp-research/product-finalization/release2-prepare.py": "3abe99ce831c3bba4eca71bc94ddc556411ed22b5466fb7d07232275de504324",
+    ".sdd/mcp-research/product-finalization/release2-report.py": "ed82e0ce87b01bc374b2b86f86c93f67b96a7f6b47d1b3298fab38d169a68ed5"
+  },
+  "review": {
+    "label": "SELF-REVIEW",
+    "spec": "FAIL release acceptance; PASS preservation and required stop",
+    "quality": "CHANGES release blocked",
+    "independent": "pending"
+  },
+  "next": "Separate bounded product correction card; preserve 100 ms gates, diagnose before fixing, then fresh full ordered Task83"
+}
