@@ -1,5 +1,16 @@
 # Integrated GUI implementation status
 
+MCP product correction D (2026-10-29,D-149): unchanged workflow styles
+are no longer repolished; phase-only private-sweep updates retain Sweep widgets
+and current status/selection. Same-source nativeDPR1.5 probe:20->0 style events,
+3->0 unchanged-row widget replacements,101->59ms heartbeat gap. Both
+pinned builds,209suites/8270checks, four new native regressions,workflow/
+fluid-sweep/fluid-vanes Parallel1/Retry0 and exact CLI smoke PASS. Active gap
+48ms/stdout-drain24ms against unchanged100ms. No engine/numerical/
+science/config changes. Original failed release retained; fresh full Task83
+required. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/mcp-product-d/checks.txt).
+
 MCP product release refresh blocked (2026-10-29): D-228/D-229/D-230
 and D-234 included. Both pinned builds,209suites/8270checks,protocol/SDK11,
 numerical9 exact/strict22/smoke PASS. Full131 native routes,Parallel1/Retry0:

@@ -405,7 +405,8 @@ void Shell::refreshDesignStatus()
     const auto stage = Fluid::stageOf(facts);
     const auto &tokens = Theme::tokens(Theme::current());
     appliedModelLabel->setText("Applied: " + (loadedModelPath.isEmpty() ? QString("none") : QFileInfo(loadedModelPath).fileName()));
-    appliedModelLabel->setStyleSheet(QString("color: %1;").arg(tokens.mutedText.name()));
+    const auto appliedStyle=QString("color: %1;").arg(tokens.mutedText.name());
+    if(appliedModelLabel->styleSheet()!=appliedStyle)appliedModelLabel->setStyleSheet(appliedStyle);
     designLifecycleChip->setText(Fluid::stageLabel(stage));
     designLifecycleChip->setToolTip(Fluid::nextStep(facts).reason);
     QColor colour = tokens.warning;
@@ -415,7 +416,8 @@ void Shell::refreshDesignStatus()
         colour = tokens.mutedText;
     else if (stage == Fluid::DesignStage::Running)
         colour = tokens.accent;
-    designLifecycleChip->setStyleSheet(QString("color: %1;").arg(colour.name()));
+    const auto lifecycleStyle=QString("color: %1;").arg(colour.name());
+    if(designLifecycleChip->styleSheet()!=lifecycleStyle)designLifecycleChip->setStyleSheet(lifecycleStyle);
     const QString prefix = designMode && !facts.appliedMatches ? QString("Applied model, not the open design.\n") : QString();
     const QString exact = engine && engine->haveState ? engine->stateValues.value("total_energy").toString() : QString();
     if (energyLabel) {

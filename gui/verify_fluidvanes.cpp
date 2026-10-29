@@ -120,6 +120,13 @@ struct EventLoopProbe {
     void resume() { last=clock.elapsed();timer.start(5); }
     qint64 finish() { sample();timer.stop();return gap; }
 };
+struct StatusStyleProbe : QObject {
+    int changes=0;
+    bool eventFilter(QObject *,QEvent *event) override {
+        if(event->type()==QEvent::StyleChange)++changes;
+        return false;
+    }
+};
 }
 
 int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
@@ -810,6 +817,14 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
             isolated(label);
         };
         if(full) {
+            StatusStyleProbe styles;
+            shell.appliedModelLabel->installEventFilter(&styles);
+            shell.designLifecycleChip->installEventFilter(&styles);
+            for(int i=0;i<10;++i)shell.updateWorkflow();
+            shell.appliedModelLabel->removeEventFilter(&styles);
+            shell.designLifecycleChip->removeEventFilter(&styles);
+            log<<"ZV3 unchanged workflow status StyleChange events "<<styles.changes<<'\n';
+            check(styles.changes==0,"ZV3 unchanged workflow status does not repolish labels");
             shell.showDesignPanel("Study"); click("designStudyRunSweep");
             auto runner=shell.seedSweepRunner;
             check(runner && shell.seedSweepRunning(), "ZV3 production Run starts disposable engines");
@@ -817,10 +832,15 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
             const auto history=runner->historyCommand;
             runner->historyCommand=[&,history](const QString &command,const QString &origin){observe(runner->records());if(history)history(command,origin);};
             QElapsedTimer clock; clock.start(); qint64 last=0,gap=0; QSet<QString> completed;
+            QPointer<QTableWidget> sweepTable;int displayedRows=-1,tableSamples=0;bool retainedSweep=true;
             QTimer monitor;
             QObject::connect(&monitor,&QTimer::timeout,&shell,[&]{
                 const auto now=clock.elapsed();const auto delta=now-last;gap=qMax(gap,delta);last=now;
                 if(delta>100)log<<"UI gap outside capture "<<delta<<" ms at "<<now<<" ms phase "<<runner->phase()<<" rows "<<shell.fluidSweepRows.size()<<'\n';
+                if(auto table=shell.findChild<QTableWidget *>("fluidSweepTable")) {
+                    if(displayedRows==table->rowCount()&&sweepTable!=table)retainedSweep=false;
+                    sweepTable=table;displayedRows=table->rowCount();++tableSamples;
+                }
                 observe(runner->records());
                 for(const auto &r:runner->records()) if(!r.outcome.isEmpty()&&!completed.contains(r.runId)) {
                     completed.insert(r.runId); isolated("after child " + r.seed);
@@ -836,6 +856,18 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
             monitor.stop();
             log << "ZV3 full max event-loop gap " << gap << " ms; elapsed " << clock.elapsed() << " ms\n";
             check(gap<=100, "ZV3 active-run event-loop maximum100ms");
+            check(retainedSweep&&tableSamples>0,"ZV3 unchanged rows retain private Sweep widgets");
+            auto status=shell.findChild<QLabel *>("fluidSweepStatus");
+            check(status&&status->text().contains("finished")&&status->text().contains(shell.fluidSweepStatus),
+                  "ZV3 retained Sweep widgets show final private status");
+            auto table=shell.findChild<QTableWidget *>("fluidSweepTable");
+            if(table&&table->rowCount()>1) {
+                const int selected=table->currentRow();
+                table->setCurrentCell(selected==0?table->rowCount()-1:0,0);
+                check(status&&status->text().contains("finished")&&status->text().contains(shell.fluidSweepStatus),
+                      "ZV3 selecting a retained row keeps final private status");
+                table->setCurrentCell(selected,0);
+            } else check(false,"ZV3 selecting a retained row keeps final private status");
             if(runner->active()) {runner->cancel();wait([&]{return !runner->active();},10000);}
             runner->historyCommand=history;
             const auto records=runner->records(); const auto actual=shell.fluidSweepRows;
