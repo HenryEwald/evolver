@@ -79,6 +79,9 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     check(!numerical["isError"].toBool()&&numerical["structuredContent"].toObject()["detail_profile"]==QJsonValue("numerical"),"attached stdio state_get uses the explicit numerical query profile");
     check(engine.stateValues==numericalCache&&engine.stateRevision==numericalRevision&&shell.historyRecords.size()==numericalHistory,"numerical reply preserves ordinary GUI state cache, revision and History");
     check(!engine.stateValues.contains("detail_profile")&&engine.stateValues.contains("display")&&engine.stateValues.contains("symbols"),"ordinary GUI display and source metadata remain available after numerical read");
+    const auto numericalEvents=engine.records.size();bool repeatedReads=true;
+    for(int i=0;i<25;++i){const auto reply=attached.tool("state_get",{{"session","gui"},{"precision","full"}});repeatedReads&=!reply["isError"].toBool()&&reply["structuredContent"].toObject()["detail_profile"]==QJsonValue("numerical");}
+    check(repeatedReads&&engine.records.size()==numericalEvents,"repeated numerical reads do not accumulate in ordinary GUI event retention");
     const auto captureHistory=shell.historyRecords.size();const auto captureDesign=shell.design.serialize();
     const auto captureRevision=engine.stateRevision;const auto captureGeneration=engine.stateGeneration;
     QJsonObject captureArgs{{"session","gui"},{"path",project+"/front.png"},{"saved_view","MCP front"},{"return_image",true}};

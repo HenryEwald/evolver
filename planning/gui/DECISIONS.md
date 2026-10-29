@@ -5030,3 +5030,11 @@ containers/counts before numerical consumers proceed; older engines retain
 their normal query path. MCP `state_get` exposes the optional profile marker
 and catalog1.28 records the additive output/provenance behavior. Dynamic action
 and source-assistance reads keep the ordinary state path.
+
+Release self-review found that adding every private numerical reply to the
+desktop raw event buffer would exhaust its existing retention guard under
+repeated reads. Deliver these frames through their dedicated callback without
+retaining them as ordinary GUI events. Keep all framing/identity validation
+and the existing ordinary-event limits. A native attached stdio regression
+first reproduces the unwanted growth, then checks25 repeated reads without
+growth, model/history/cache changes or a relaxed limit.

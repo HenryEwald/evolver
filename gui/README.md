@@ -1851,6 +1851,8 @@ existing state/refusal behavior. Reads preserve exact decimal strings and do
 not run a solver step or change History. The ordinary GUI state keeps its
 display and source metadata. This fixes state availability and does not qualify
 an experimental solver schedule or repair an earlier failed research run.
+Repeated numerical reads do not accumulate replies in the GUI event buffer;
+ordinary event retention and its existing limits are unchanged.
 
 Exporting stored-run elements replays frozen source/commands in a budgeted owned
 worker, checks the build and energy at 1e-12, and then reads element pages.

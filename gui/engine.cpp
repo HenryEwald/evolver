@@ -293,12 +293,19 @@ bool Engine::event(const cJSON *j)
     if(str(j,"session_id")!=session || id(j,"sequence")!=++receiveSequence) return false;
     const auto type=str(j,"message_type");
     const cJSON *p=cJSON_GetObjectItemCaseSensitive(j,"payload");
-    if(records.size()>=10000) { failure("Session event retention limit reached"); return false; }
+    // D-234: private query replies are delivered below, not accumulated in
+    // the desktop's ordinary event evidence on every read-only MCP call.
+    const bool numericalReply=type=="state_snapshot" &&
+        ((numericalRequest && id(j,"request_id")==numericalRequest) ||
+         cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(p,"values"),"detail_profile"));
+    if(!numericalReply && records.size()>=10000) { failure("Session event retention limit reached"); return false; }
     char *raw=cJSON_PrintUnformatted(j);
     const auto record=QString::fromUtf8(raw); cJSON_free(raw);
-    recordBytes+=record.toUtf8().size();
-    if(recordBytes>4*1024*1024) { failure("Session event retention byte limit reached"); return false; }
-    records.append(record);
+    if(!numericalReply) {
+        recordBytes+=record.toUtf8().size();
+        if(recordBytes>4*1024*1024) { failure("Session event retention byte limit reached"); return false; }
+        records.append(record);
+    }
     if(!negotiated) {
         if(type!="capabilities" || str(p,"role")!="engine" ||
             cJSON_GetObjectItemCaseSensitive(p,"selected_version")->valuedouble!=1) return false;

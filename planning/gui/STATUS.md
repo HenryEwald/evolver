@@ -1,5 +1,14 @@
 # Integrated GUI implementation status
 
+MCP product review correction C (2026-10-29,D-234): numerical query
+replies no longer accumulate in ordinary desktop event retention. Native
+baseline reproduced the issue;25 repeated attached reads now retain no extra
+events. Existing10000/4MiB guards and source/framing checks unchanged.
+Both builds,focused18/all209-8270-0fail,SDK11,agent41+attach55 Retry0 and
+exact CLI smoke pass. First release batch interrupted for this correction;
+fresh full ordered refresh follows. Research/config unchanged. SELF-REVIEW;
+independent pending. [Evidence](../agent/validation/mcp-product-c/checks.txt).
+
 MCP product completion B (2026-10-28,D-234): catalog1.28 numerical
 state/study/topology/sweep/export reads use matched complete profile replies;
 ordinary GUI cache and History stay unchanged. No-model/summary/legacy
