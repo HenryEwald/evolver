@@ -67,6 +67,7 @@ static struct {
   int negotiated,failed,shutdown,closing,active,error,ready,pending,assembling,model_initialized;
   int cancel_pending,cancelled;
   int query_pending;
+  int query_numerical;
   uint64_t query_request;
   /* Element page requested by the query being answered (phase 12).  -1 means
      the query asked for state only, which is every pre-phase-12 client. */
@@ -446,6 +447,7 @@ static void add_capabilities(cJSON *values,int loaded)
   add_count(caps,"element_id_valid_bit",(long)VALIDSHIFT);
   add_count(caps,"element_id_type_shift",(long)TYPESHIFT);
   cJSON_AddBoolToObject(caps,"named_quantities",loaded && gen_quant_count>0);
+  cJSON_AddBoolToObject(caps,"state_numerical_details",1);
   cJSON_AddBoolToObject(caps,"method_instances",loaded && meth_inst_count>LOW_INST);
   cJSON_AddBoolToObject(caps,"hessian",loaded?1:0);
   add_metric_flow_capabilities(caps,loaded);
@@ -1692,6 +1694,7 @@ static void snapshot_locked(const char *state,uint64_t query)
 {
   cJSON *j,*p,*values,*format,*counts;
   struct bridge_budget budget;
+  int numerical=query && bridge.query_numerical;
   int loaded=!strcmp(state,"READY_MAIN") || !strcmp(state,"READY_GRAPHICS");
   budget.tokens=BRIDGE_LIST_TOKENS; budget.bytes=BRIDGE_LIST_BYTES;
   budget.truncated=0;
@@ -1710,6 +1713,7 @@ static void snapshot_locked(const char *state,uint64_t query)
   cJSON_AddStringToObject(format,"positive_infinity","+inf");
   cJSON_AddStringToObject(format,"negative_infinity","-inf");
   values=cJSON_AddObjectToObject(p,"values");
+  if(numerical) cJSON_AddStringToObject(values,"detail_profile","numerical");
   cJSON_AddBoolToObject(values,"model_present",loaded?1:0);
   cJSON_AddStringToObject(values,"representation",
       !loaded?"none":
@@ -1761,7 +1765,7 @@ static void snapshot_locked(const char *state,uint64_t query)
       if(page) bridge_spend(&budget,bridge_json_tokens(page)+33,
                                        bridge_json_bytes(page)+513);
     }
-    add_display(values,loaded,&budget);
+    if(!numerical) add_display(values,loaded,&budget);
   }
   add_capabilities(values,loaded);
   if(system_result_known)
@@ -1798,7 +1802,7 @@ static void snapshot_locked(const char *state,uint64_t query)
   if(loaded) {
     add_bodies(values,&budget);
     add_parameters(values,&budget);
-    add_symbols(values,&budget);
+    if(!numerical) add_symbols(values,&budget);
     add_quantities(values,&budget);
     add_constraints(values,&budget);
     add_boundaries(values,&budget);
@@ -2154,10 +2158,16 @@ static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,s
       else if(bridge.active || !bridge.ready || bridge.context ||
           bridge.pending || bridge.assembling || bridge.query_pending)
         refuse_locked("query_state_not_at_safe_boundary");
+      else if(cJSON_GetObjectItemCaseSensitive(p,"detail_profile") &&
+          (!evg_string(p,"detail_profile") ||
+           strcmp(evg_string(p,"detail_profile"),"numerical") ||
+           cJSON_GetObjectItemCaseSensitive(p,"elements")))
+        refuse_locked("query_state_detail_profile_unsupported");
       else if(!parse_element_query(p))
         refuse_locked("query_state_element_request_unsupported");
       else {
         bridge.request=bridge.query_request=r;
+        bridge.query_numerical=cJSON_GetObjectItemCaseSensitive(p,"detail_profile")!=NULL;
         bridge.query_pending=1; WAKE();
       }
     } else if(!strcmp(type,"prompt_reply")) {
@@ -2461,6 +2471,7 @@ int bridge_input(char *result,int max,const char *context,const char *prompt_tex
     snapshot_locked(bridge.boundary?bridge.boundary:"READY_MAIN",
         bridge.query_request);
     bridge.query_request=0;
+    bridge.query_numerical=0;
     bridge.query_element_type=-1; bridge.query_id_count=0;
   }
   stop=bridge.failed || bridge.shutdown;

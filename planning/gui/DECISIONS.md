@@ -4993,3 +4993,32 @@ control/Undo and real-window checks. New UI needs actual-DPR1/2 screenshot
 review, then Task83 refresh. Product tests do not qualify a scientific F1
 schedule. The scale and window are bounded hypotheses, not stability or
 equilibrium proofs; later known-case/CLI/large-pair gates remain mandatory.
+
+### D-234: Bounded numerical state queries for MCP consumers (2026-10-28)
+
+The Task66 F1 failure exposed a concrete state-publication incompatibility:
+both final snapshots contain all34 parameters but only2/6 quantities and0/1
+constraints. Source-assistance symbols consume the shared detail budget before
+the later numerical lists. Complete-state refusal is correct; no missing
+value may be inferred from transcripts, geometry or the generated source.
+[Diagnosis and proposal](../agent/2026-10-28-task66-state-detail-proposal.md).
+The user then instructed "just finish the mcp product", authorizing this
+specific bridge C and additive protocol remedy and dependent product checks.
+Research execution remains paused.
+
+Advertise optional capability `state_numerical_details`. An explicit
+`query_state` with `detail_profile: "numerical"` returns the same profile
+marker on its matched snapshot. It publishes fixed owner state/settings and
+bodies, parameters, quantities, constraints and boundaries, omitting optional
+display and source-assistance symbol metadata. Default queries retain their
+existing selection. Unknown/malformed profiles and combined element/profile
+queries are refused recoverably. Framing, syntax/byte limits, exact REAL
+strings, generated source bytes and numerical methods remain unchanged.
+
+The numerical profile still declares budget omissions through
+`detail_truncated`; consumers retain complete-state refusal. Client adoption
+must verify the response identity/profile and source generation/revision,
+keep it separate from ordinary GUI state, and preserve conservative fallback
+for engines without the capability. This change cannot qualify the failed
+F1 runs, which also exceeded their unchanged window tolerance at the cap.
+No retrospective gate change or scientific retry is authorized.

@@ -509,6 +509,26 @@ byte budget and `detail_truncated` is set when a list stops early. The GUI also
 distinguishes an unapplied edit from an applied engine value; the engine
 publishes applied values only.
 
+D-234 adds an optional read-only numerical detail profile. Engines advertise
+`values.capabilities.state_numerical_details: true`. A client may then send
+`query_state.payload.detail_profile: "numerical"`, without `elements`. The
+matching snapshot echoes `values.detail_profile: "numerical"` and retains
+the request ID, generation, revision, exact REAL format, fixed state/settings
+and numerical lists (bodies, parameters, quantities, constraints, boundaries).
+It intentionally omits `display`, `symbols` and `symbols_listed`; those are
+outside the selected profile. All existing frame limits remain unchanged.
+`detail_truncated` still declares any budget omission within the selected
+profile: a numerical response can be too large and must not be treated as
+complete. No expression evaluation, recalculation or solver step occurs.
+
+Unsupported/malformed profiles, or a profile combined with `elements`, are
+refused non-fatally with `query_state_detail_profile_unsupported`. Empty
+queries and ordinary boundary publications retain their existing detail
+selection and never echo a profile. Clients must match the explicit response
+to its request/generation/revision and keep it separate from their ordinary
+GUI state; they must not clear or reinterpret an old truncation marker.
+An engine without the capability retains the legacy query/refusal behavior.
+
 D-196 measures the complete fixed snapshot before allocating the detail
 budget. A requested element page reserves its first available entry before
 other lists (all identities for an explicit ID query). Entry costs include

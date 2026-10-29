@@ -129,6 +129,72 @@ class Peer:
 
 p=None
 try:
+    # D-234: numerical detail is an explicit, bounded, read-only query profile.
+    def detail_query(peer,payload,generation=None):
+        peer.request+=1
+        peer.send('query_state',payload,request_id=str(peer.request),
+                  model_generation=str(peer.generation if generation is None else generation))
+        while True:
+            event=peer.event()
+            if event['message_type'] in ('state_snapshot','protocol_error'): return event
+    def check_numerical(peer):
+        before=peer.snapshot()
+        reply=detail_query(peer,{'detail_profile':'numerical'})
+        assert reply['message_type']=='state_snapshot',reply
+        assert reply['request_id']==str(peer.request)
+        assert reply['model_generation']==before['model_generation']
+        assert reply['state_revision']==before['state_revision']
+        values=reply['payload']['values']
+        assert values['detail_profile']=='numerical' and not values['detail_truncated']
+        assert 'symbols' not in values and 'display' not in values
+        for name in ('bodies','parameters','quantities','constraints','boundaries'):
+            assert len(values[name])==int(values[name+'_listed'])==int(values['counts'][name]),name
+        for name in ('total_energy','total_area','counts','solver','volumes_current','values_stale'):
+            assert values[name]==before['payload']['values'][name],name
+        before_params={p['name']:p for p in before['payload']['values']['parameters']}
+        after_params={p['name']:p for p in values['parameters']}
+        assert all(after_params[k]==v for k,v in before_params.items())
+        assert peer.query()['payload']['values']==before['payload']['values']
+        return values
+    with tempfile.TemporaryDirectory() as td:
+        source=(root/'fe/cube.fe').read_text()
+        declarations=''.join('parameter ndp%d = %.17g\n'%(i,i+0.125) for i in range(34))
+        declarations+=''.join('quantity ndq%d info_only method facet_area\n'%i for i in range(6))
+        path=Path(td)/'numerical.fe'
+        path.write_text(source.replace('vertices\n',declarations+'vertices\n',1))
+        p=Peer(source=str(path));assert p.values()['detail_truncated']
+        assert p.values()['capabilities']['state_numerical_details'] is True
+        check_numerical(p)
+        for payload in ({'detail_profile':'unknown'},{'detail_profile':None},
+                        {'detail_profile':3},{'detail_profile':{}},
+                        {'detail_profile':'numerical','elements':{'type':'vertex'}}):
+            refused=detail_query(p,payload)
+            assert refused['message_type']=='protocol_error',refused
+            assert refused['payload']['code']=='query_state_detail_profile_unsupported'
+            assert not refused['payload']['fatal']
+        refused=detail_query(p,{'detail_profile':'numerical'},p.generation-1)
+        assert refused['payload']['code']=='query_state_stale_request'
+        assert 'detail_profile' not in p.query()['payload']['values']
+        p.shutdown()
+        path.write_text(source.replace('vertices\n',''.join(
+            'parameter overflow%d = %d\n'%(i,i) for i in range(120))+'vertices\n',1))
+        p=Peer(source=str(path))
+        reply=detail_query(p,{'detail_profile':'numerical'})
+        values=reply['payload']['values']
+        assert values['detail_truncated'] and int(values['parameters_listed'])<int(values['counts']['parameters'])
+        assert p.query()['message_type']=='state_snapshot'
+        p.shutdown()
+    fixture=os.environ.get('EVOLVER_STATE_DETAIL_FIXTURE')
+    if fixture:
+        p=Peer(source=str(Path(fixture).resolve()))
+        assert p.values()['detail_truncated']
+        values=check_numerical(p)
+        assert len(values['parameters'])==34 and len(values['quantities'])==6
+        assert len(values['constraints'])==1
+        p.shutdown()
+        print('PASS exact F1 generated source numerical state, load/query only')
+    print('PASS bounded numerical profile, exact lists/strings, inert default, refusals and overflow')
+
     p=Peer(sandbox=True)
     assert p.values()['capabilities']['external_processes'] is False
     assert p.values()['capabilities']['external_processes_reason']=='--sandbox'

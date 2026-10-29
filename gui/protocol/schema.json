@@ -1019,6 +1019,10 @@
                   },
                   "additionalProperties": true
                 },
+                "detail_profile": {
+                  "$comment": "D-234: numerical is echoed only for an explicit numerical-profile query. It omits display and symbols; detail_truncated still declares omissions in the selected numerical lists.",
+                  "const": "numerical"
+                },
                 "detail_truncated": {
                   "type": "boolean"
                 },
@@ -1521,6 +1525,7 @@
                       "type": "string",
                       "pattern": "^(0|[1-9][0-9]{0,19})$"
                     },
+                    "state_numerical_details": { "type": "boolean", "$comment": "D-234: supports the opt-in numerical detail query profile." },
                     "named_quantities": {
                       "type": "boolean"
                     },
@@ -2013,7 +2018,12 @@
         "payload": {
           "type": "object",
           "required": [],
+          "not": { "required": ["detail_profile", "elements"] },
           "properties": {
+            "detail_profile": {
+              "$comment": "D-234: optional read-only numerical detail selection, advertised by capabilities.state_numerical_details. Cannot be combined with elements. Unsupported profiles are refused recoverably.",
+              "const": "numerical"
+            },
             "elements": {
               "$comment": "Phase 12, D-042. Optional and additive: ask the same safe-boundary query for one bounded element page (`offset`, `limit` at most 200) or one bounded list of packed IDs (`ids`, 1 to 64). A request the engine will not serve is refused non-fatally with code query_state_element_request_unsupported; a request without this field gets exactly the phase-07 answer.",
               "type": "object",

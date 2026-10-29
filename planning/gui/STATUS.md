@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP product completion A (2026-10-28,D-234): bounded read-only numerical
+state queries implemented; default query selection retained. Exact F1 source
+load/query returns all34parameters/6quantities/1constraint without truncation.
+Malformed/stale/combined-profile refusals, oversized numerical truncation,
+both pinned builds,208suites/8252checks,protocolCTest2/Python22/realengine,
+SDK11 and byte-identical before/after CLI smoke pass. Client adoption B is
+next; full release refresh follows the final product change. Research paused;
+no scientific execution or qualification. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/mcp-product-a/checks.txt).
+
 Release refresh after F1A/F1B (2026-10-27): D-228 recovery, D-229
 engine-hours, D-230 conjugate gradients, D-232 Hessian and D-233 fixed-scale
 window included. Both pinned builds,208suites/8252checks,protocol/SDK11,
