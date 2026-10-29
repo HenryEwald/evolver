@@ -5022,3 +5022,11 @@ keep it separate from ordinary GUI state, and preserve conservative fallback
 for engines without the capability. This change cannot qualify the failed
 F1 runs, which also exceeded their unchanged window tolerance at the cap.
 No retrospective gate change or scientific retry is authorized.
+
+Client adoption uses a distinct Engine reply callback tied to the requested
+generation/revision, without replacing the normal GUI state cache. A shared
+Workspace wrapper verifies profile echo, truncation and numerical list
+containers/counts before numerical consumers proceed; older engines retain
+their normal query path. MCP `state_get` exposes the optional profile marker
+and catalog1.28 records the additive output/provenance behavior. Dynamic action
+and source-assistance reads keep the ordinary state path.

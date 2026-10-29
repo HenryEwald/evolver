@@ -1080,6 +1080,14 @@ volume, first volume moments and centroid from engine quantities. Physical
 units are m³, m⁴ and m; dimensionless values use 1. Missing or stale values
 are null. Use <code>precision: "full"</code> for decimal strings; linked CSV
 and JSON files retain full precision and complete tables.</p>
+<p>MCP catalog 1.28 reads numerical tables separately from source-assistance
+metadata when the engine supports it. <code>state_get</code> then includes
+<code>detail_profile: "numerical"</code>. Incomplete numerical replies are
+refused; no-model sessions, summary-only reads and older engines keep their
+existing behavior. These reads do not evolve
+the model or add History entries, and the GUI keeps its display and source
+metadata. Experimental solver qualification and earlier failed research runs
+remain unchanged.</p>
 <p>MCP research tools open or create projects, list and evaluate targets,
 append assumptions and discrepancies, query the run ledger, register figure
 files and build Markdown/HTML reports. Supply an explicit <code>project</code>

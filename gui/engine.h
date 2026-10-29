@@ -50,6 +50,9 @@ public:
     // Authoritative state (phase 07). The engine owns runtime truth; these
     // hold the last complete snapshot it published at a safe boundary.
     bool queryState();
+    bool queryNumericalState();
+    // D-234 replies belong to their explicit query, never the GUI state cache.
+    std::function<void(QJsonObject,QString)> numericalStateReceived;
     // Phase 12: the same safe-boundary query, additionally asking for one
     // bounded element page or one bounded list of packed element IDs. The
     // engine answers on the state snapshot as an optional additive v1 field
@@ -122,6 +125,7 @@ private:
     QTimer startup,frameTimer,closing;
     evg_decoder decoder;
     quint64 sendSequence=0,receiveSequence=0,request=0,execution=0,generation=0,prompt=0;
+    quint64 numericalRequest=0,numericalGeneration=0,numericalRevision=0;
     QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;

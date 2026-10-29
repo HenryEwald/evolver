@@ -193,6 +193,15 @@ bool Engine::queryElements(const QJsonObject &elements)
          {"model_generation",QString::number(generation)}});
     return true;
 }
+bool Engine::queryNumericalState()
+{
+    if(failed || finished || stopping || active || cancelRequested || !ready ||
+        !context.isEmpty() || !stateValues.value("capabilities").toObject().value("state_numerical_details").toBool()) return false;
+    numericalRequest=++request; numericalGeneration=generation; numericalRevision=stateRevision;
+    send("query_state",{{"detail_profile","numerical"}},{{"request_id",QString::number(request)},
+        {"model_generation",QString::number(generation)}});
+    return true;
+}
 bool Engine::staleSnapshot(quint64 g,quint64 revision,quint64 currentGeneration,
                            quint64 currentRevision,bool haveCurrent)
 {
@@ -309,13 +318,23 @@ bool Engine::event(const cJSON *j)
     }
     if(type=="state_snapshot") {
         const auto g=id(j,"model_generation"),revision=id(j,"state_revision");
+        const auto payload=QJsonDocument::fromJson(record.toUtf8())
+            .object().value("payload").toObject();
+        const auto values=payload.value("values").toObject();
+        if(numericalRequest && id(j,"request_id")==numericalRequest) {
+            numericalRequest=0;
+            const QString error=g!=generation || g!=numericalGeneration ||
+                revision!=stateRevision || revision!=numericalRevision?"Numerical state source changed":QString();
+            if(numericalStateReceived) numericalStateReceived(values,error);
+            return true;
+        }
+        // A late or unsolicited profile response cannot replace normal state.
+        if(values.contains("detail_profile")) { ++staleStates; return true; }
         if(staleSnapshot(g,revision,generation,stateRevision,haveState)) {
             ++staleStates; return true;
         }
-        const auto payload=QJsonDocument::fromJson(record.toUtf8())
-            .object().value("payload").toObject();
         stateName=payload.value("state").toString();
-        stateValues=payload.value("values").toObject();
+        stateValues=values;
         stateFormat=payload.value("real_format").toObject();
         stateGeneration=g; stateRevision=revision; haveState=true;
         // An element page is only ever the answer to the query that asked for

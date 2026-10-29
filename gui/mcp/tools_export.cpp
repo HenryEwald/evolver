@@ -80,7 +80,7 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
                 runWorkspaceCommand(self->s,self->sid,"read "+Actions::quoteString(self->store.artifactPath(self->workId,"run.cmd")),self->ctx,[self](const ToolResult &r) {
                     if(!self->live()) return;
                     if(r.isError || !self->w) { self->finish(r.isError?r:failure("Worker closed")); return; }
-                    self->w->queryState([self](QJsonObject state,QString why) {
+                    self->w->queryNumericalState([self](QJsonObject state,QString why) {
                         if(!self->live()) return;
                         bool a=false,b=false; const double expected=self->full.value("engine_energy").toString().toDouble(&a),actual=state.value("total_energy").toString().toDouble(&b);
                         if(!why.isEmpty() || !a || !b || !std::isfinite(actual) || std::abs(actual-expected)>1e-12*std::max(std::abs(expected),1e-30)) { self->finish(failure("Replay energy mismatch or unavailable")); return; }
@@ -91,7 +91,7 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
         }
         sid=args.value("session").toString(); w=s.find(sid); if(!w || w->busy()) { finish(failure("Unknown or busy session")); return; }
         generation=w->generation(); revision=w->revision(); meta={{"session",sid},{"engine_build",w->engineBuild()},{"model_generation",QString::number(generation)},{"state_revision",QString::number(revision)}};
-        auto self=shared_from_this(); w->queryState([self](QJsonObject state,QString why) {
+        auto self=shared_from_this(); w->queryNumericalState([self](QJsonObject state,QString why) {
             if(!self->live()) return;
             if(!why.isEmpty() || !self->stable()) { self->finish(failure(why.isEmpty()?"Session changed during state read":why)); return; }
             self->state=state;
@@ -101,7 +101,7 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
                 if(!self->live()) return;
                 if(r.isError || !self->w || self->w->generation()!=self->generation) { self->finish(r.isError?r:failure("Source changed during report")); return; }
                 self->full=r.structured;
-                self->w->queryState([self](QJsonObject state,QString why) { if(!self->live()) return; if(!why.isEmpty() || !self->w || self->w->generation()!=self->generation) { self->finish(failure("Source changed or unavailable after report")); return; } self->state=state; self->revision=self->w->revision(); self->meta["state_revision"]=QString::number(self->revision); self->next(); });
+                self->w->queryNumericalState([self](QJsonObject state,QString why) { if(!self->live()) return; if(!why.isEmpty() || !self->w || self->w->generation()!=self->generation) { self->finish(failure("Source changed or unavailable after report")); return; } self->state=state; self->revision=self->w->revision(); self->meta["state_revision"]=QString::number(self->revision); self->next(); });
             });
         });
     }

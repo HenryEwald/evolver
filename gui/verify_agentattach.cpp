@@ -73,6 +73,12 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     auto result=attached.tool("engine_command",{{"session","gui"},{"command","print 41"}});check(!result["isError"].toBool()&&wait([&]{return !shell.historyRecords.isEmpty()&&shell.historyRecords.last().origin.contains("Agent (attach-route)");}),"stdio command uses shared History Agent origin");
     shell.viewport->navigationActions[0]->trigger();QTest::qWait(600);
     check(wait([&]{return engine.ready&&!engine.busy()&&!shell.viewport->navigation.animating();}),"production Front view settles before capture");
+    const auto numericalCache=engine.stateValues;const auto numericalRevision=engine.stateRevision;
+    const auto numericalHistory=shell.historyRecords.size();
+    const auto numerical=attached.tool("state_get",{{"session","gui"},{"precision","full"}});
+    check(!numerical["isError"].toBool()&&numerical["structuredContent"].toObject()["detail_profile"]==QJsonValue("numerical"),"attached stdio state_get uses the explicit numerical query profile");
+    check(engine.stateValues==numericalCache&&engine.stateRevision==numericalRevision&&shell.historyRecords.size()==numericalHistory,"numerical reply preserves ordinary GUI state cache, revision and History");
+    check(!engine.stateValues.contains("detail_profile")&&engine.stateValues.contains("display")&&engine.stateValues.contains("symbols"),"ordinary GUI display and source metadata remain available after numerical read");
     const auto captureHistory=shell.historyRecords.size();const auto captureDesign=shell.design.serialize();
     const auto captureRevision=engine.stateRevision;const auto captureGeneration=engine.stateGeneration;
     QJsonObject captureArgs{{"session","gui"},{"path",project+"/front.png"},{"saved_view","MCP front"},{"return_image",true}};

@@ -17,6 +17,7 @@ public:
     QString engineBuild() const override { return buildHash; }
     void submit(const QString &,const QString &,std::function<void(CommandOutcome)>) override;
     void queryState(std::function<void(QJsonObject,QString)>) override;
+    void queryNumericalDetails(std::function<void(QJsonObject,QString)>) override;
     void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)>) override;
     void cancel() override;
     QJsonObject capabilities() const override;

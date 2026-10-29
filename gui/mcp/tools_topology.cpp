@@ -156,7 +156,7 @@ void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString
             QVector<Vec3> polygon; for(auto p:piece) polygon.append(set.point+vaneDirection(set,k)*p.x()+set.axis*p.y()); in.barriers.append(polygon);
         }
     }
-    w.queryState([a](QJsonObject state,QString why) {
+    w.queryNumericalState([a](QJsonObject state,QString why) {
         if(!why.isEmpty()) { a->fail(why); return; }
         if(!a->current() || state.value("detail_truncated").toBool()) { a->fail("Stale or truncated topology state"); return; }
         if(!a->reply) return;

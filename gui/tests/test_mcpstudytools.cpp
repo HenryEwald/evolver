@@ -25,6 +25,44 @@ public:
     bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *) override { return false; }
     QString transcriptPath() const override { return {}; }
 };
+class NumericalWorkspace:public StudyWorkspace {
+public:
+    bool supported=true,loaded=true,defer=false,change=false;int plain=0,selected=0;qint64 rev=2;
+    QJsonObject state;QString error;std::function<void(QJsonObject,QString)> pending;
+    qint64 generation() const override { return 1; }
+    qint64 revision() const override { return rev; }
+    QJsonObject capabilities() const override { return {{"state_numerical_details",supported},{"model_loaded",loaded}}; }
+    void queryState(std::function<void(QJsonObject,QString)> done) override { ++plain;done(state,error); }
+    void queryNumericalDetails(std::function<void(QJsonObject,QString)> done) override {
+        ++selected;if(defer)pending=std::move(done);else { if(change)++rev;done(state,error); }
+    }
+};
+}
+UNIT_SUITE(mcpNumericalState)
+{
+    NumericalWorkspace w;w.state={{"detail_profile","numerical"},{"detail_truncated",false}};
+    for(const auto &name:{"bodies","parameters","quantities","constraints","boundaries"}) { w.state[name]=QJsonArray{};w.state[QString(name)+"_listed"]="0"; }
+    const auto complete=w.state;QString error;QJsonObject value;
+    auto read=[&] { error="unreplied";w.queryNumericalState([&](QJsonObject s,QString e){value=s;error=e;}); };
+    read();u.check(error.isEmpty()&&value==complete&&w.selected==1&&w.plain==0,"capable workspace accepts exact complete numerical reply");
+    w.supported=false;w.state={{"legacy",true},{"detail_truncated",true}};read();
+    u.check(error.isEmpty()&&value["legacy"].toBool()&&w.plain==1&&w.selected==1,"older engine keeps legacy truncated evidence and consumer refusal path");
+    w.supported=true;
+    w.loaded=false;w.state={{"model_present",false}};read();
+    u.check(error.isEmpty()&&!value["model_present"].toBool()&&w.plain==2&&w.selected==1,"no-model state remains readable without a numerical query");w.loaded=true;
+    for(const auto &name:{"detail_profile","detail_truncated","parameters","quantities","bodies","constraints","boundaries","parameters_listed"}) {
+        w.state=complete;w.state.remove(name);read();u.check(!error.isEmpty(),"missing numerical profile/list metadata refused: "+QString(name));
+    }
+    w.state=complete;w.state["detail_truncated"]=true;read();
+    u.check(!error.isEmpty()&&value["detail_truncated"].toBool(),"truncation refuses without erasing failed engine evidence");
+    w.state=complete;w.state["parameters_listed"]="1";read();u.check(!error.isEmpty(),"contradictory numerical list size refused");
+    w.state=complete;w.state["detail_profile"]="other";read();u.check(!error.isEmpty(),"wrong profile never relabelled");
+    w.state=complete;w.change=true;read();u.check(!error.isEmpty(),"source revision change during numerical read refused");w.change=false;
+    w.error="transport refused";read();u.check(error==w.error,"transport error retained");w.error.clear();
+    const int selected=w.selected;w.occupied=true;read();u.check(error=="busy"&&w.selected==selected,"busy read refuses before a query");
+    error.clear();auto *closed=new NumericalWorkspace;closed->defer=true;closed->queryNumericalState([&](QJsonObject,QString e){error=e;});
+    auto pending=std::move(closed->pending);delete closed;pending(complete,{});
+    u.check(!error.isEmpty(),"closed workspace reply is safe and cannot certify state");
 }
 UNIT_SUITE(mcpStudyTools)
 {

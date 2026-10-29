@@ -195,7 +195,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
             if(!self->live()) return;
             auto w=self->lanes[p->lane].w;
             if(r.isError || !w) { self->save(p,r.isError?r.summary:"Probe worker closed"); return; }
-            w->queryState([self,p](QJsonObject state,QString why) { if(!self->live()) return; p->state=state;
+            w->queryNumericalState([self,p](QJsonObject state,QString why) { if(!self->live()) return; p->state=state;
                 if(!why.isEmpty() || state.value("detail_truncated").toBool() || !state.value("volumes_current").toBool(true)) { self->save(p,why.isEmpty()?"Stale/truncated probe state":why); return; }
                 self->classify(p);
             });

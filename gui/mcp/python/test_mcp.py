@@ -126,6 +126,10 @@ async def check(args, project):
                             require(len(content.text.splitlines()) <= 3, f'{name}: summary over three lines')
                     return result
 
+                empty_sid=(await call('session_open',{})).structuredContent['session']
+                empty_state=(await call('state_get',{'session':empty_sid,'precision':'full'})).structuredContent
+                require(empty_state['energy'] is None,'No-model state remains readable')
+                await call('session_close',{'session':empty_sid})
                 opened = await call('session_open', {'mode': 'headless', 'model': str(ROOT / 'fe/cube.fe')})
                 sid = opened.structuredContent['session']
                 require(opened.structuredContent['capabilities']['external_processes'] is False, 'Engine not sandboxed')
@@ -141,6 +145,35 @@ async def check(args, project):
                 history = await call('history_get', {'session': sid})
                 require(all(row['origin'] == 'Agent (mcp-conformance)' for row in history.structuredContent['history']), 'Command origin')
                 print(f'PASS 3 real cube + fresh CLI: engine={observed}, CLI={reference}, exact at 17 significant digits', flush=True)
+
+                # D-234: full numerical reads survive source-metadata pressure.
+                detail_model=project/'numerical-state.fe'
+                declarations=''.join(f'parameter ndp{i} = {i+0.125:.17g}\n' for i in range(34))
+                declarations+=''.join(f'quantity ndq{i} info_only method facet_area\n' for i in range(6))
+                detail_model.write_text((ROOT/'fe/cube.fe').read_text().replace('vertices\n',declarations+'vertices\n',1))
+                detail_sid=(await call('session_open',{'model':str(detail_model)})).structuredContent['session']
+                detail_history=(await call('history_get',{'session':detail_sid})).structuredContent
+                detail=(await call('state_get',{'session':detail_sid,'precision':'full'})).structuredContent
+                require(detail.get('detail_profile')=='numerical' and detail['detail_truncated'] is False,'Complete numerical profile')
+                require(detail['variables']['ndp33']=='33.125' and len(detail['quantities']['rows'])==6,'All exact numerical values after symbol pressure')
+                require((await call('history_get',{'session':detail_sid})).structuredContent==detail_history,'Numerical query issued no model command')
+                await call('session_close',{'session':detail_sid})
+                fixture=os.environ.get('EVOLVER_STATE_DETAIL_FIXTURE')
+                if fixture:
+                    detail_model.write_bytes(Path(fixture).read_bytes())
+                    detail_sid=(await call('session_open',{'model':str(detail_model)})).structuredContent['session']
+                    detail=(await call('state_get',{'session':detail_sid,'precision':'full'})).structuredContent
+                    require(detail['detail_profile']=='numerical' and len(detail['variables'])==34 and len(detail['quantities']['rows'])==6,'Exact generated F1 source load/query only')
+                    await call('session_close',{'session':detail_sid})
+                detail_model.write_text((ROOT/'fe/cube.fe').read_text().replace('vertices\n',''.join(
+                    f'parameter overflow{i} = {i}\n' for i in range(120))+'vertices\n',1))
+                detail_sid=(await call('session_open',{'model':str(detail_model)})).structuredContent['session']
+                await call('state_get',{'session':detail_sid,'precision':'full'},error=True)
+                summary=(await call('state_get',{'session':detail_sid,'fields':['energy','counts'],'precision':'full'})).structuredContent
+                require(isinstance(summary['energy'],str),'Summary-only fields remain readable despite detail overflow')
+                await call('session_close',{'session':detail_sid})
+                (RAW/'numerical-state.json').write_text(json.dumps(detail,indent=2)+'\n')
+                print('PASS numerical profile: complete exact values, inert history and oversized-state refusal',flush=True)
 
                 running = asyncio.create_task(session.call_tool('engine_command', {'session': sid, 'command': 'g 100000'}))
                 await asyncio.sleep(0.1)

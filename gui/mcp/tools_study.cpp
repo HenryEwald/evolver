@@ -211,7 +211,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     if(!manager || !owner || !w) { h.fail("Session closed"); return; }
                     if(w->busy() || w->generation()!=source.generation || !w->design() || !w->design()->sameDocument(source.design)) { h.fail("Applied design changed or session busy"); return; }
                     ToolContext run=ctx; run.jobUsage=true; run.cancelled=[manager,&h] { return !manager || h.cancelled(); };
-                    w->queryState([&tools,&sessions,&pool,manager,owner,w,id,source,command,run,target,runs,applied,&h,ctx](QJsonObject inputs,QString error) {
+                    w->queryNumericalState([&tools,&sessions,&pool,manager,owner,w,id,source,command,run,target,runs,applied,&h,ctx](QJsonObject inputs,QString error) {
                         if(!manager || !owner) return;
                         if(!error.isEmpty() || !w || run.cancelled()) { h.fail(error.isEmpty()?"Cancelled or closed session":error); return; }
                         QString why,commands; QJsonObject params; QFile model(source.file);
@@ -278,7 +278,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                                 results->handler({{"session",workerId},{"precision","full"}},run,[manager,owner,worker,workerId,finish](const ToolResult &r) {
                                     if(!manager || !owner) return;
                                     if(r.isError || !worker) { finish(worker,workerId,r.isError?r:failure("Worker closed"),{}); return; }
-                                    worker->queryState([manager,owner,worker,workerId,finish,r](QJsonObject state,QString error) {
+                                    worker->queryNumericalState([manager,owner,worker,workerId,finish,r](QJsonObject state,QString error) {
                                         if(!manager || !owner) return;
                                         bool ok=false; const auto energy=state.value("total_energy").toString().toDouble(&ok);
                                         finish(worker,workerId,!error.isEmpty()?failure(error):!ok || !std::isfinite(energy)?failure("Engine energy is unavailable or non-finite"):r,state);
@@ -311,7 +311,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     if(!sessions.policy.canRead(path,&why) || !file.open(QIODevice::ReadOnly) || file.size()>16*1024*1024) { reply(failure("Cannot read bounded report file: "+why)); return; }
                     const auto report=Fluid::parseReport(QString::fromUtf8(file.readAll()));
                     if(!report.errors.isEmpty() || report.bodies.size()!=source.study.bodyNames.size()) { reply(failure("Incomplete generated report: "+report.errors.join("; "))); return; }
-                    w->queryState([&sessions,owner,w,source,report,full,path,reply,id,ctx](QJsonObject state,QString error) {
+                    w->queryNumericalState([&sessions,owner,w,source,report,full,path,reply,id,ctx](QJsonObject state,QString error) {
                         if(!owner) return;
                         if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
                         if(!error.isEmpty() || !w || w->generation()!=source.generation) { reply(failure(error.isEmpty()?"Model changed during report":error)); return; }
@@ -376,7 +376,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             loaded(sessions,worker,ctx,[&sessions,owner,&pool,worker,w,id,d,study,path,bytes,ctx,reply,applied](QString why) {
                 if(!owner) { pool.release(worker); return; }
                 if(!why.isEmpty() || !w) { pool.release(worker); reply(failure(why.isEmpty()?"Session closed":why)); return; }
-                worker->queryState([&sessions,owner,&pool,worker,w,id,d,study,path,bytes,ctx,reply,applied](QJsonObject state,QString error) {
+                worker->queryNumericalState([&sessions,owner,&pool,worker,w,id,d,study,path,bytes,ctx,reply,applied](QJsonObject state,QString error) {
                     pool.release(worker);
                     if(!owner) return;
                     if(!error.isEmpty()) { reply(failure(error)); return; }

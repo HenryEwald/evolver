@@ -137,17 +137,18 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
     const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
     s.outputSchema=objectSchema({{"energy",real},{"area",real},{"bodies",prop("object",{})},{"quantities",prop("object",{})},{"variables",prop("object",{})},
         {"counts",prop("object",{})},{"revision",nullableString},{"units",prop("object",{})},{"detail_truncated",prop("boolean",{})},
-        {"values_stale",prop("boolean",{})},{"volumes_current",prop("boolean",{})}}, {"units"});
+        {"values_stale",prop("boolean",{})},{"volumes_current",prop("boolean",{})},{"detail_profile",enumProp({"numerical"},{})}}, {"units"});
     s.inputSchema=objectSchema({{"session",session},{"fields",prop("array","Fields to include")},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"});
     s.handler=[&sessions](const QJsonObject &a,ToolContext,ToolReply r) {
         auto *w=sessions.find(a.value("session").toString()); if(!w) { r(failure("Unknown session")); return; }
         const QStringList allowed{"energy","area","bodies","quantities","variables","counts","revision"}; QStringList fields=allowed;
         if(a.contains("fields")) { fields.clear(); for(const auto &f:a.value("fields").toArray()) { if(!f.isString() || !allowed.contains(f.toString())) { r(failure("Unknown state field")); return; } fields.append(f.toString()); } }
         const bool full=a.value("precision")==QJsonValue("full"); QPointer<Workspace> guard(w);
-        w->queryState([r,fields,full,guard](QJsonObject v,QString error) {
+        auto receive=[r,fields,full,guard](QJsonObject v,QString error) {
             if(!error.isEmpty()) { r(failure(error)); return; }
             QJsonObject o{{"detail_truncated",v.value("detail_truncated")},{"values_stale",v.value("values_stale")},{"volumes_current",v.value("volumes_current")},
                 {"units",QJsonObject{{"energy","engine_energy"},{"area","model_length^2"}}}};
+            if(v.contains("detail_profile")) o["detail_profile"]=v.value("detail_profile");
             for(const auto &f:fields) {
                 if(f=="energy" || f=="area") o[f]=v.value("total_"+f).isString()?compactNumber(v.value("total_"+f).toString(),full):QJsonValue(QJsonValue::Null);
                 else if(f=="revision") o[f]=guard && guard->revision()>=0?QJsonValue(QString::number(guard->revision())):QJsonValue(QJsonValue::Null);
@@ -157,7 +158,9 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
                 else if(f=="variables") { QJsonObject vars; for(const auto &item:v.value("parameters").toArray()) { const auto p=item.toObject(); vars[p.value("name").toString()]=p.value("type")==QJsonValue("string")?p.value("text"):compactNumber(p.value("value").toString(),full); } o[f]=vars; }
             }
             r({o,"Published engine state",{},false});
-        });
+        };
+        if(fields.contains("bodies") || fields.contains("quantities") || fields.contains("variables")) w->queryNumericalState(receive);
+        else w->queryState(receive);
     }; tools.add(s);
     s.name="elements_query"; s.title="Query elements"; s.description="Read one bounded element page or export it with full precision."; s.readOnly=false; s.idempotent=false;
     s.outputSchema={{"type","object"},{"oneOf",QJsonArray{QJsonObject{{"required",QJsonArray{"elements"}},{"properties",QJsonObject{{"elements",prop("array",{})}}}},

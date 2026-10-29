@@ -29,8 +29,11 @@ ShellWorkspace::ShellWorkspace(Shell &s,Mcp::SessionManager &manager,Mcp::McpSer
     s.agentStateChanged=[this] {
         QPointer<ShellWorkspace> guard(this);
         emit boundaryPublished(revision());
-        if(guard && querying && shell && shell->engine->stateValues.contains("element_page"))
+        if(guard && querying && !numericalQuery && shell && shell->engine->stateValues.contains("element_page"))
             finishQuery(shell->engine->elementPage,{});
+    };
+    s.engine->numericalStateReceived=[this](QJsonObject state,QString error) {
+        if(querying && numericalQuery) finishQuery(state,error);
     };
     host.beforeTool=[this](const QString &tool,const QJsonObject &a,Mcp::ToolContext ctx,std::function<void(QString)> next) {
         if(a.value("session").toString()!="gui" || tool=="engine_cancel") { next({}); return; }
@@ -44,7 +47,7 @@ ShellWorkspace::ShellWorkspace(Shell &s,Mcp::SessionManager &manager,Mcp::McpSer
         }
         if(cancelPending && commandActive && *commandActive) shell->engine->cancel();
         if(querying && (!shell->engine->lastProtocolError.isEmpty() || queryClock.elapsed()>10000))
-            finishQuery({},shell->engine->lastProtocolError.isEmpty()?"Element query timed out":shell->engine->lastProtocolError);
+            finishQuery({},shell->engine->lastProtocolError.isEmpty()?"State query timed out":shell->engine->lastProtocolError);
     });
     watch.start();
 }
@@ -64,6 +67,7 @@ ShellWorkspace::~ShellWorkspace()
     }
     if(server && registered) server->beforeTool=nullptr;
     if(shell && registered) {
+        if(shell->engine) shell->engine->numericalStateReceived=nullptr;
         shell->agentPrinted=nullptr; shell->agentCommandFinished=nullptr; shell->agentStateChanged=nullptr;
         shell->agentQueryInFlight=false;
         shell->agentDraining=false;
@@ -169,14 +173,21 @@ void ShellWorkspace::queryElements(const QJsonObject &request,std::function<void
         }); return;
     }
     if(!shell->engine->ready) { done({},"No model"); return; }
-    querying=true; shell->agentQueryInFlight=true; queryDone=std::move(done); queryClock.start();
+    querying=true; numericalQuery=false; shell->agentQueryInFlight=true; queryDone=std::move(done); queryClock.start();
     shell->engine->lastProtocolError.clear();
     if(!shell->engine->queryElements(request)) finishQuery({},"Engine refused element query");
+}
+void ShellWorkspace::queryNumericalDetails(std::function<void(QJsonObject,QString)> done)
+{
+    if(busy() || !shell->engine->ready) { done({},"busy or no model"); return; }
+    querying=true;numericalQuery=true;shell->agentQueryInFlight=true;queryDone=std::move(done);queryClock.start();
+    shell->engine->lastProtocolError.clear();
+    if(!shell->engine->queryNumericalState()) finishQuery({},"Engine refused numerical state query");
 }
 void ShellWorkspace::finishQuery(QJsonObject page,const QString &why)
 {
     if(!querying) return;
-    querying=false; if(shell) shell->agentQueryInFlight=false;
+    querying=false; numericalQuery=false; if(shell) shell->agentQueryInFlight=false;
     if(shell) QTimer::singleShot(0,shell.data(),[s=shell] { if(s) s->pumpElementQueries(); });
     auto done=std::move(queryDone); queryDone=nullptr; if(done) done(page,why);
 }

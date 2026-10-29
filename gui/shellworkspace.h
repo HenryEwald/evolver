@@ -19,6 +19,7 @@ public:
     QString error() const override;
     void submit(const QString &,const QString &,std::function<void(Mcp::CommandOutcome)>) override;
     void queryState(std::function<void(QJsonObject,QString)>) override;
+    void queryNumericalDetails(std::function<void(QJsonObject,QString)>) override;
     void queryElements(const QJsonObject &,std::function<void(QJsonObject,QString)>) override;
     void cancel() override;
     QJsonObject capabilities() const override;
@@ -40,7 +41,7 @@ private:
     QTimer watch;
     QElapsedTimer queryClock;
     qsizetype stderrStart=0;
-    bool running=false,querying=false,registered=false,loading=false,cancelPending=false;
+    bool running=false,querying=false,numericalQuery=false,registered=false,loading=false,cancelPending=false;
     std::function<void(Mcp::CommandOutcome)> commandDone;
     std::function<void(QJsonObject,QString)> queryDone;
     void finished(const QString &);

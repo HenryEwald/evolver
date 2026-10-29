@@ -20,12 +20,16 @@ HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
     };
     engine.stateChanged=[this] {
         emit boundaryPublished(revision());
-        if(queryDone) {
+        if(queryDone && operation!="numerical") {
             const bool elements=operation=="elements";
             const auto value=elements?engine.elementPage:engine.stateValues;
             const QString error=elements && !engine.stateValues.contains("element_page")?"Element page unavailable":QString();
             auto done=std::move(queryDone); queryDone=nullptr; operation.clear(); done(value,error);
         }
+    };
+    engine.numericalStateReceived=[this](QJsonObject state,QString error) {
+        if(operation!="numerical" || !queryDone) return;
+        auto done=std::move(queryDone);queryDone=nullptr;operation.clear();done(state,error);
     };
     timer.start();
 }
@@ -44,6 +48,7 @@ HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Pol
 HeadlessWorkspace::~HeadlessWorkspace()
 {
     timer.stop(); engine.output=nullptr; engine.printed=nullptr; engine.commandFinished=nullptr; engine.stateChanged=nullptr;
+    engine.numericalStateReceived=nullptr;
     engine.cancel(); engine.terminateOwnedProcess("MCP workspace destroyed");
 }
 bool HeadlessWorkspace::ready() const { return launched && failure.isEmpty() && engine.haveState && (engine.ready || engine.inputContext()=="file_name"); }
@@ -79,6 +84,12 @@ void HeadlessWorkspace::queryElements(const QJsonObject &request,std::function<v
     engine.releaseEventRecords();
     operation="elements"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear(); engine.elementPage={};
     if(!engine.queryElements(request)) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused element query"); }
+}
+void HeadlessWorkspace::queryNumericalDetails(std::function<void(QJsonObject,QString)> done)
+{
+    if(busy()) { done({},"busy"); return; }
+    engine.releaseEventRecords();operation="numerical";queryDone=std::move(done);elapsed.start();engine.lastProtocolError.clear();
+    if(!engine.queryNumericalState()) { auto cb=std::move(queryDone);queryDone=nullptr;operation.clear();cb({},"Engine refused numerical state query"); }
 }
 void HeadlessWorkspace::cancel() { cancelPending=true; engine.cancel(); }
 bool HeadlessWorkspace::loadModel(const QString &file,QString *error)

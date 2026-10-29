@@ -1,0 +1,26 @@
+MCP product completion B: bounded numerical state consumers, D-234
+BASE f89575078a56442b82ecf4818c03ae12468fa0c4
+User instruction: just finish the mcp product; research paused.
+PASS final pinned builds; focused18/18; all209suites/8270checks/0fail;
+SDK11 plus exact numerical lists, no-model reads, oversized-table refusal,
+summary-only compatibility and history invariance; strict22 default bytes;
+native agent/agent-attach/critical-fill Parallel1 Retry0 everyexit0; CLI smoke
+matches pre-bridge output byte-for-byte. See route summary below.
+Numerical replies never replace ordinary GUI state. Explicit profile echo,
+complete list containers, false truncation marker and source identity required.
+Old engines/no-model sessions retain ordinary state; summary-only reads stay usable.
+Catalog1.28 exposes optional state_get.detail_profile. No numerical criterion changed.
+Original SDK failure (no-model) retained; corrected source and final build/tests.
+Original strict harness failure used stale gui/bin MCP; corrected helper only,
+using immutable prior-release runtime MCP verified against release proof and
+unchanged gui/src history through product baseline. Passing product tests not repeated.
+Local commands/exits/hash inventories: product-finalization/report-b.json,
+raw build-mcp-gui/mcpf/b, b2, b3; baseline-runtime-receipt.json.
+All465 scientific file hashes and config preserved. No scientific execution/replay.
+SELF-REVIEW specPASS qualityAPPROVED; independent pending. Full ordered release
+refresh follows as a separate product validation card; no install or publication.
+
+agent PASS 41/41 6s exit=0
+agent-attach PASS 54/54 73s exit=0
+critical-fill PASS 37/37 343s exit=0
+TOTAL 3 routes, 0 FAIL, 422s, parallel 1, evidence C:\Users\Henry\Documents\evolver\build-mcp-gui\mcpf\b3\routes (not committed)

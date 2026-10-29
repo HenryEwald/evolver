@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+MCP product completion B (2026-10-28,D-234): catalog1.28 numerical
+state/study/topology/sweep/export reads use matched complete profile replies;
+ordinary GUI cache and History stay unchanged. No-model/summary/legacy
+compatibility retained. Both pinned builds,focused18/all209-8270-0fail,SDK11+
+profile checks,strict22,native agent/attach/critical-fill Retry0 and exact CLI
+smoke pass. Original SDK regression and stale-baseline helper failure retained
+and corrected. Research paused;465files/config preserved; no scientific
+qualification. Full ordered release refresh next. SELF-REVIEW; independent
+pending. [Evidence](../agent/validation/mcp-product-b/checks.txt).
+
 MCP product completion A (2026-10-28,D-234): bounded read-only numerical
 state queries implemented; default query selection retained. Exact F1 source
 load/query returns all34parameters/6quantities/1constraint without truncation.

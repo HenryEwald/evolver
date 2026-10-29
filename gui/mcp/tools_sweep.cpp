@@ -164,7 +164,7 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
             self->call("results_get",{{"session",self->workerId},{"precision","full"}},[self](const ToolResult &r) {
                 if(!self->live()) return;
                 if(r.isError || !self->worker) { self->failPoint(r.isError?r:errorResult("Worker closed")); return; }
-                self->worker->queryState([self,r](QJsonObject state,QString why) { if(!self->live()) return; if(!why.isEmpty()) self->failPoint(errorResult(why)); else self->savePoint(r,state); });
+                self->worker->queryNumericalState([self,r](QJsonObject state,QString why) { if(!self->live()) return; if(!why.isEmpty()) self->failPoint(errorResult(why)); else self->savePoint(r,state); });
             });
         },sessions.policy.budget.jobHours*3600);
     }

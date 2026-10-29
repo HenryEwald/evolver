@@ -1840,6 +1840,18 @@ object. Packed IDs and engine decimals stay strings; null values become empty
 CSV cells. Element scans page 200 at a time and warn at 200,000 scanned rows.
 Moment quantities retain their raw `engine_quantity` units. Missing or truncated
 physical tables are refused; use their linked full report CSV when oversized.
+
+Catalog 1.28 uses the engine's bounded numerical state profile for MCP state,
+study, moment, topology, sweep and export reads (D-234). Source-assistance
+metadata no longer crowds numerical tables out of those reads. `state_get`
+reports optional `detail_profile: "numerical"` when the engine supports it.
+No-model sessions and summary-only `state_get` fields retain ordinary reads.
+An incomplete numerical reply is still refused; older engines retain their
+existing state/refusal behavior. Reads preserve exact decimal strings and do
+not run a solver step or change History. The ordinary GUI state keeps its
+display and source metadata. This fixes state availability and does not qualify
+an experimental solver schedule or repair an earlier failed research run.
+
 Exporting stored-run elements replays frozen source/commands in a budgeted owned
 worker, checks the build and energy at 1e-12, and then reads element pages.
 Long exports return a job after a 15-second wait; `job_wait` returns files/counts.
