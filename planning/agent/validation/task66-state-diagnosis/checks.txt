@@ -1,0 +1,34 @@
+Task66 terminal-state detail diagnosis, 2026-10-28
+BASE 9777181487d999b36350f2a512839d29e4c26380
+Authorization: user "sure, continue" to separate investigation/fix proposal.
+Required stop: remedy needs engine C/protocol changes beyond approved scope.
+
+Preservation audit: PASS
+  2068 existing tracked file hashes unchanged.
+  40 original raw-evidence/workflow SHA256 references match.
+  401 scientific file hashes unchanged (local runs, ledger, JSON/design records).
+  8 existing evolver executable/configuration hashes unchanged.
+  Git index unchanged before staging owned documents.
+  Working/cached git diff --check PASS; owned documentation only.
+  Proposal relative file links checked.
+
+Preserved runs 20261028-081335-2/-3, diagnostic inspection only:
+  Each: detail_truncated=true; bodies1/1; parameters34/34;
+  quantities2/6; constraints0/1; boundaries0/0; symbols36 published.
+  All eleven window energies and certificate parameters present.
+  Shared bridge budget publishes symbols before quantities/constraints.
+  Existing query route has no numerical-detail selection or metadata paging.
+  Existing backend refusal retained; no transcript/snapshot substitution.
+  Independent window-span calculation from recorded engine strings agrees:
+  5.3947791123221123e-08 and 5.3882375894431789e-08 > fixed1e-10 at10000 cap.
+  No gate reevaluation, corrected status or qualified result inferred.
+
+Output: planning/agent/2026-10-28-task66-state-detail-proposal.md
+Proposed optional numerical query profile: NOT IMPLEMENTED; needs decision.
+Build/unit/protocol/SDK/native/smoke checks: NOT RUN (documentation only).
+Live engine queries/scientific jobs/replays: NOT RUN.
+Recorded engine usage17677.3059521/43200 unchanged.
+Task83 remains current; refresh required after a later executable change.
+No tolerance/budget/config/generator/C/protocol changes, subagents or publishing.
+SELF-REVIEW: investigation/stop spec PASS; proposal quality APPROVED.
+Independent review pending. Controller status NEEDS_CONTEXT.
