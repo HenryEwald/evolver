@@ -1,0 +1,150 @@
+Task 2: real-engine prism spike (2026-10-29)
+BASE: 169b407759857acbc0154229b882d42b5b23aa7b
+Engine/CLI TDM-GCC10.3.0; GUI/MCP Qt6.8.3 GCC13.1.0.
+No engine, protocol or product GUI source changed.
+
+Task 2 tolerances locked before polishing/acceptance analysis:
+Load energy and volume: 1e-3 relative (task card), no widening.
+Energy convergence: final Hessian-step |delta E| <= 1e-10 * max(1, |E|).
+Reason: distinguish merely completing the card schedule from an actual energy plateau in this diagnostic.
+CLI replay relative energy: 1e-12 (Global Constraints), unchanged.
+Guard: minimum f >= -1e-8 (task card), unchanged.
+Gap-on reported total includes Brakke term. Original polygon-only comparison remains recorded; a gap-aware oracle is considered explicitly, not silently substituted.
+
+Original raw ellipse60 gap-on/polygon-only comparison: FAIL, retained.
+R-6 explicitly accounts for required Brakke gap term; field-component
+checks below use gap0 with the same1e-3 tolerance, not widened totals.
+
+Each row below is from two fresh CLI processes (timeout300s each).
+
+stadium theta=60
+  load E=2.7683727845466555, expected=2.7666710510972368, rel=0.00061508340456441885
+  load V=2.9527334597512462, expected=2.9532813502853781, rel=0.00018551924762566291
+  gap-on/default total E=2.7683727845466559
+  polished E=2.3913819833533654, V=2.9532813502853781, last deltaE=4.4408920985006262e-16
+  eigenvalues=2.2889216843298638e-05, 0.0090007615059920672, 0.009000761505994069, 0.010048542311740957, 0.010048542311742785, 0.017161313469480657
+  fresh CLI replay relative energy error=0
+  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 > 
+
+stadium theta=80
+  load E=4.8166807803901133, expected=4.8160897745653788, rel=0.00012271486878332022
+  load V=2.9527334597512462, expected=2.9532813502853781, rel=0.00018551924762566291
+  gap-on/default total E=4.8166807803901133
+  polished E=4.7819480303846342, V=2.9532813502853781, last deltaE=0
+  eigenvalues=2.33108334157274e-07, 0.0092976893275876597, 0.0092976893276059923, 0.010375862473584643, 0.010375862473603826, 0.018428597688452539
+  fresh CLI replay relative energy error=0
+  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 > 
+
+ellipse theta=60
+  load E=2.7680191324032046, expected=2.7674583696431823, rel=0.00020262735157048516
+  load V=2.954245160266844, expected=2.9542451602668467, rel=9.0193437394332481e-16
+  gap-on/default total E=2.7722384233268964
+  polished E=2.3827623259659543, V=2.9542451602668467, last deltaE=4.4408920985006262e-16
+  eigenvalues=3.8777655096173961e-05, 0.0063952843036405296, 0.0063952916931875369, 0.014016561663347034, 0.014016574810310465, 0.017910817919487475
+  fresh CLI replay relative energy error=0
+  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 > 
+
+ellipse theta=80
+  load E=4.8178161228649712, expected=4.817621372002213, rel=4.0424692544337637e-05
+  load V=2.954245160266844, expected=2.9542451602668467, rel=9.0193437394332481e-16
+  gap-on/default total E=4.8220354137886625
+  polished E=4.7768862756879251, V=2.9542451602668467, last deltaE=0
+  eigenvalues=1.043686177292771e-06, 0.0065986715921253387, 0.0065986992477588156, 0.014425841842249997, 0.014425923049643706, 0.019832472622638622
+  fresh CLI replay relative energy error=0
+  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 > 
+
+stadium-sector theta=60
+  load E=2.7683727845466555, expected=2.7666710510972368, rel=0.00061508340456441885
+  load V=2.9527334597512462, expected=2.9532813502853781, rel=0.00018551924762566291
+  gap-on/default total E=2.7683727845466559
+  polished E=2.3913819833533654, V=2.9532813502853781, last deltaE=4.4408920985006262e-16
+  eigenvalues=2.2889216843298638e-05, 0.0090007615059920672, 0.009000761505994069, 0.010048542311740957, 0.010048542311742785, 0.017161313469480657
+  fresh CLI replay relative energy error=0
+  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 > 
+
+stadium-sector theta=80
+  load E=4.8166807803901133, expected=4.8160897745653788, rel=0.00012271486878332022
+  load V=2.9527334597512462, expected=2.9532813502853781, rel=0.00018551924762566291
+  gap-on/default total E=4.8166807803901133
+  polished E=4.7819480303846342, V=2.9532813502853781, last deltaE=0
+  eigenvalues=2.33108334157274e-07, 0.0092976893275876597, 0.0092976893276059923, 0.010375862473584643, 0.010375862473603826, 0.018428597688452539
+  fresh CLI replay relative energy error=0
+  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 > 
+
+Seam probe theta30 (separate perturbed seed; original id1 tracked):
+stadium30-seam-final: CC_SEAM_START 0.38003204311110961 0.37927349649738806
+stadium30-seam-final: CC_SEAM_CROSS 0.36953883422622202 0.37927349649738806 1
+sector30-seam-final: CC_SEAM_START 0.38003204311110961 0.37927349649738806
+sector30-seam-final: CC_SEAM_CROSS 0.36953833376308487 0.37927349649738806 1
+Original symmetric seeds have zero tracked flat-to-cap crossings;
+raw count growth under refinement is not called seam crossing.
+The unpolished30deg schedules had negative eigenprobe counts (8 in
+stadium,8 in sector) and are NOT stable/converged branch evidence.
+Warnings1825 (non-positive Hessian) retained in raw diagnostics.
+
+Gap/ellipse theta30: all rows at initial polygon, smooth reference
+2*pi*a*b-cos(theta)*4*a*ellipticE(m)*ell; no smoothing of raw results.
+n gap energy smooth relative_error
+24 0 0.4350810188578067 0.4713126863559518 0.076873949178575013
+24 1 0.50209381985788204 0.4713126863559518 0.065309367630056209
+48 0 0.46221143840290368 0.4713126863559518 0.019310424303271435
+48 1 0.47906375900021991 0.4713126863559518 0.016445711878025342
+96 0 0.46903466298549468 0.4713126863559518 0.0048333589067379454
+96 1 0.47325395390918568 0.4713126863559518 0.0041188527477228967
+
+Guard: growing separate body2 near the bottom flat; all vertices
+constraint2 only; guard never convex. V and minimum f:
+  0.0013333333331839146 0.12192564696475028
+  0.0039999999998486966 0.06985746177246599
+  0.012000000000402173 0.022731762694082169
+  0.035999999433982466 0
+  0.10800000006318444 1.2859439424417474e-07
+
+Gap-cycle theta60:
+CC_GAP_LOAD 2.7722384233268964 2.9542451602668436
+CC_GAP_ON 2.4334417010014282 2.9542451602668471
+CC_GAP_TERM 0.0042207070544738367
+CC_GAP_OFF 2.4240341312993694 2.9542451602753683
+CC_GAP_OFF_EIG 4.0196636305856251e-05 0.038989448082499517 0.038989448109992809 0.087382681363003062 0.087382681422776512 0.12061769340156819
+CC_GAP_RESTORED 2.428260817744627 2.9542451602668462
+Gap-on Hessian/eigenvalues: NOT AVAILABLE; expected ERROR1604:
+Cannot do gap energy Hessian, since it would need third derivatives.
+A gap-on to gap-off eigenvalue shift is undefined, not reported as zero.
+Original gap_constant:=0 sequence also fails ERROR1571 after conversion:
+Method gap_energy has no Hessian available.
+Supported sequence (R-5): convert_to_quantities; gap_constant:=0;
+set gap_quant info_only; g5; Hessian/eigenprobe/ritz; restore with
+set gap_quant energy; gap_constant:=1; g5. G-CC9 limit-shift gate remains.
+print gap_energy.value before conversion: syntax error, exit2408.
+After conversion: method instance gap_energy.value reports the term
+alone (0.00421929092369079 at load); enclosing quantity is gap_quant.
+ellipticE(0.5)=1.35064388104768 confirms parameter m, not modulus k.
+
+Orientation rule (R-4): bottom contact edges CCW, top CW, outward
+free facets use their negatives. Energy -cos(theta)*G*t is correct;
+content must be -G*t under Evolver adjacent-face content orientation.
+Original +G*t stadium volume=-0.98387922622765933 (retained failure).
+maximum/minimum and four atan2/conditional sectors all execute Hessian,
+eigenprobe and ritz without unsupported-derivative errors with gap off.
+
+Builds: PASS native engine/CLI and Qt GUI/MCP (exit0).
+All units: PASS209suites/8270checks/0failed, CTest101.80seconds (exit0).
+CLI cube smoke: PASS, energy6 ->4.90465376266204 (exit0).
+git diff --check: PASS before commit; source PDFs/crops excluded.
+Raw evidence: build-native/cc-task-2/ and build-mcp-gui/cc-task-2-*.log.
+SELF-REVIEW only; independent review pending.
+
+Reproduce a default case:
+py -3 -I scripts/channel-spike.py --shape stadium --output build-native/cc-task-2/replay.fe --commands planning/fluid/validation/cc-task-2/spike.cmd
+Use --angle80 or --shape ellipse/stadium-sector for other acceptance cases.
+Gap table: --shape ellipse --angle30 --count24/48/96 --gap0/1 --mode gap-matrix.
+Other modes: seam-cross, gap-cycle, gap-hessian-error, gap-quantity-before,
+gap-quantity-after, guard (with --shape stadium --guard).
+Optional blocks are extracted by the helper after the main script quits.
+No NOT RUN check is represented as passing. No campaign or limit certified.
