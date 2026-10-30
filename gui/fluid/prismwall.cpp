@@ -170,6 +170,10 @@ std::optional<PrismProfile> prismProfile(const Profile &profile,const PlaneFrame
     else {for(auto centre:centres){const QPointF q=pq(p,centre.x(),centre.y());p.A=std::max(p.A,std::fabs(q.x())+p.r);p.B=std::max(p.B,std::fabs(q.y())+p.r);}p.shape=PrismProfile::Shape::RoundedRect;p.inradius=std::min(p.A,p.B);p.patchNames={"flat -v","corner +u-v","flat +u","corner +u+v","flat +v","corner -u+v","flat -u","corner -u-v"};p.patchKinds={PatchFlat,PatchCap,PatchFlat,PatchCap,PatchFlat,PatchCap,PatchFlat,PatchCap};}
     return p;
 }
+PrismProfile scaledPrism(const PrismProfile &p,double scale){
+    auto q=p;q.c=p.c*scale;q.m*=scale;q.r*=scale;q.halfLength*=scale;q.A*=scale;q.B*=scale;q.w0*=scale;q.w1*=scale;q.inradius*=scale;
+    for(auto &s:q.segments){s.a*=scale;s.b*=scale;s.centre*=scale;s.radius*=scale;s.minor*=scale;for(auto &c:s.ctrl)c*=scale;}return q;
+}
 double prismValue(const PrismProfile &p,const Vec3 &x){const auto q=local(p,x);const double P=q.x(),Q=q.y(),e2=epsilon2(p);
     switch(p.shape){
     case PrismProfile::Shape::Circle:return p.r-std::sqrt(P*P+Q*Q+e2);

@@ -170,6 +170,7 @@ FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool 
 double densityAt(Density d,const Vec3 &x,const Vec3 &n,const Vec3 &g,const GradientField &gg) {
     if(d==Density::Content)return dot(x,n)/3;
     if(d==Density::Gravity)return -dot(g,x)*dot(g,x)*dot(g,n)/2;
+    if(d==Density::Pin)return dot(g,x)*dot(g,x)*dot(g,n)/2;
     if(d==Density::GravityGradient){const auto y=x-gg.centre;const double s=dot(gg.axis,y),m=dot(gg.normal,y);return -gg.coefficient*s*s*s*dot(gg.axis,n)+gg.tidal*m*m*m*dot(gg.normal,n)/6;}
     return 1;
 }

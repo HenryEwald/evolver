@@ -23,6 +23,7 @@ struct PrismProfile {
 };
 enum PatchKind { PatchFlat = 0, PatchCap = 1, PatchEnd = 2, PatchSide = 3 };
 std::optional<PrismProfile> prismProfile(const Profile &, const PlaneFrame &, double unitLength, QStringList *errors);
+PrismProfile scaledPrism(const PrismProfile &, double scale);
 double prismValue(const PrismProfile &, const Vec3 &x);
 Vec3 prismNormal(const PrismProfile &, const Vec3 &x);
 QString prismFormula(const PrismProfile &, double scale);
