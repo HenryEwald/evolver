@@ -24,8 +24,8 @@ stadium theta=60
   polished E=2.3913819833533654, V=2.9532813502853781, last deltaE=4.4408920985006262e-16
   eigenvalues=2.2889216843298638e-05, 0.0090007615059920672, 0.009000761505994069, 0.010048542311740957, 0.010048542311742785, 0.017161313469480657
   fresh CLI replay relative energy error=0
-  Eigencounts:    0 <,  0 ==,  1921 > 
-  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 >
+  Eigencounts:    0 <,  0 ==,  1921 >
 
 stadium theta=80
   load E=4.8166807803901133, expected=4.8160897745653788, rel=0.00012271486878332022
@@ -34,8 +34,8 @@ stadium theta=80
   polished E=4.7819480303846342, V=2.9532813502853781, last deltaE=0
   eigenvalues=2.33108334157274e-07, 0.0092976893275876597, 0.0092976893276059923, 0.010375862473584643, 0.010375862473603826, 0.018428597688452539
   fresh CLI replay relative energy error=0
-  Eigencounts:    0 <,  0 ==,  1921 > 
-  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 >
+  Eigencounts:    0 <,  0 ==,  1921 >
 
 ellipse theta=60
   load E=2.7680191324032046, expected=2.7674583696431823, rel=0.00020262735157048516
@@ -44,8 +44,8 @@ ellipse theta=60
   polished E=2.3827623259659543, V=2.9542451602668467, last deltaE=4.4408920985006262e-16
   eigenvalues=3.8777655096173961e-05, 0.0063952843036405296, 0.0063952916931875369, 0.014016561663347034, 0.014016574810310465, 0.017910817919487475
   fresh CLI replay relative energy error=0
-  Eigencounts:    0 <,  0 ==,  1921 > 
-  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 >
+  Eigencounts:    0 <,  0 ==,  1921 >
 
 ellipse theta=80
   load E=4.8178161228649712, expected=4.817621372002213, rel=4.0424692544337637e-05
@@ -54,8 +54,8 @@ ellipse theta=80
   polished E=4.7768862756879251, V=2.9542451602668467, last deltaE=0
   eigenvalues=1.043686177292771e-06, 0.0065986715921253387, 0.0065986992477588156, 0.014425841842249997, 0.014425923049643706, 0.019832472622638622
   fresh CLI replay relative energy error=0
-  Eigencounts:    0 <,  0 ==,  1921 > 
-  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 >
+  Eigencounts:    0 <,  0 ==,  1921 >
 
 stadium-sector theta=60
   load E=2.7683727845466555, expected=2.7666710510972368, rel=0.00061508340456441885
@@ -64,8 +64,8 @@ stadium-sector theta=60
   polished E=2.3913819833533654, V=2.9532813502853781, last deltaE=4.4408920985006262e-16
   eigenvalues=2.2889216843298638e-05, 0.0090007615059920672, 0.009000761505994069, 0.010048542311740957, 0.010048542311742785, 0.017161313469480657
   fresh CLI replay relative energy error=0
-  Eigencounts:    0 <,  0 ==,  1921 > 
-  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 >
+  Eigencounts:    0 <,  0 ==,  1921 >
 
 stadium-sector theta=80
   load E=4.8166807803901133, expected=4.8160897745653788, rel=0.00012271486878332022
@@ -74,8 +74,8 @@ stadium-sector theta=80
   polished E=4.7819480303846342, V=2.9532813502853781, last deltaE=0
   eigenvalues=2.33108334157274e-07, 0.0092976893275876597, 0.0092976893276059923, 0.010375862473584643, 0.010375862473603826, 0.018428597688452539
   fresh CLI replay relative energy error=0
-  Eigencounts:    0 <,  0 ==,  1921 > 
-  Eigencounts:    0 <,  0 ==,  1921 > 
+  Eigencounts:    0 <,  0 ==,  1921 >
+  Eigencounts:    0 <,  0 ==,  1921 >
 
 Seam probe theta30 (separate perturbed seed; original id1 tracked):
 stadium30-seam-final: CC_SEAM_START 0.38003204311110961 0.37927349649738806
