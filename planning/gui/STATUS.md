@@ -1,13 +1,14 @@
 # Integrated GUI implementation status
 
-Capillary channels plan approved (2026-10-29, D-235): Tasks 1-6 implemented;
-Task 7's Prism shape and data model are next. General star-shaped profiles
-pass wall/text/normal checks; D-236 fixes fillet sectors' false inner root.
-Both pinned builds and CLI smoke pass; full unit result in Task 6 evidence.
+Capillary channels plan approved (2026-10-29, D-235): Tasks 1-7 implemented;
+Task 8's prism wall fields are next. Tube walls evaluate to one Prism face;
+finite/infinite extents, SI placement and patch drawing/meshing pass checks.
+D-236 fixes fillet sectors' false inner root. Both pinned builds and CLI
+smoke pass; full unit result in Task 7 evidence. Wetting follows in Task 9.
 SELF-REVIEW; independent pending.
 See [the plan](../fluid/2026-10-23-capillary-channels-plan.md) and
 [research scaffold](../../research/jaron-2008/README.md). Review and actual
-validation results are recorded in [Task 6 evidence](../fluid/validation/cc-task-6/checks.txt).
+validation results are recorded in [Task 7 evidence](../fluid/validation/cc-task-7/checks.txt).
 
 MCP product correction D (2026-10-29,D-149): unchanged workflow styles
 are no longer repolished; phase-only private-sweep updates retain Sweep widgets

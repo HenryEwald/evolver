@@ -1,5 +1,6 @@
 #include "profiles.h"
 #include "revolvedprofile.h"
+#include "prismwall.h"
 #include "sketchgeom.h"
 #include "sketchsolver.h"
 #include "vecmath.h"
@@ -489,6 +490,10 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)errors->append(f.name+": "+why);return {};};
     const Sketch *original=nullptr;for(const auto &s:d.sketches)if(s.id==f.sketch)original=&s;if(!original)return fail("missing sketch");Sketch sketch=*original;
     const bool open=f.profileOpen;
+    const bool tube=f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside";
+    if(f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="outside")return fail("Tube walls with the liquid outside are not supported yet");
+    if(tube&&open)return fail("a Tube wall needs one closed profile");
+    if(tube&&(f.wallSurface=="exact"||f.wallSurface=="boundary"))return fail("Tube walls use the profile level set");
     if(open&&!openProfileRole(f.role))return fail("an open profile makes a surface; use Wall, Film or Constraint");
     auto status=solve(sketch,e);
     if(status.status==SketchStatus::Conflicting)
@@ -503,6 +508,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     }else{
         ps=profiles(sketch,&why);
     }
+    if(tube&&(ps.size()!=1||!ps[0].holes.isEmpty()))return fail("a Tube wall needs one closed profile");
     if(!why.isEmpty())
         return fail(why.join("; "));
     const int available=open?int(chains.size()):int(ps.size());
@@ -531,6 +537,27 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
         for(auto p:segments){int count=curved?qMax(1,boundedSamples(std::sqrt(2.0)*segmentLength(p)*unitLength/(*h))):1;
             for(int i=0;i<count;++i){loop.points.append(position(profilePoint(p,double(i)/count)));loop.curveKind.append(0);}}loop.sampled=curved;return loop;};
     if(f.role==Role::PinnedEdge){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,embed));addPlane(normal,boundary);return solid;}
+    if(tube){
+        QStringList profileErrors;auto profile=prismProfile(ps[0],*basis,unitLength,&profileErrors);if(!profile)return fail(profileErrors.join("; "));
+        profile->infinite=f.dims.value("extent")=="infinite";double distance=0;
+        if(profile->infinite){
+            if(f.dims.contains("display_length")){const auto length=e.length(f.dims["display_length"],nullptr);if(!length||!std::isfinite(*length)||!(*length>0))return fail("Tube wall display length must be positive and finite");distance=*length;}
+            else {
+                double lo[2]={INFINITY,INFINITY},hi[2]={-INFINITY,-INFINITY};auto include=[&](QPointF q){const double v[]={q.x(),q.y()};for(int i=0;i<2;++i){lo[i]=std::min(lo[i],v[i]);hi[i]=std::max(hi[i],v[i]);}};
+                for(const auto &s:profile->segments){include(s.a);include(s.b);
+                    if(s.kind==EntityKind::Ellipse){const double A=s.radius,B=s.minor;const double dx=std::hypot(A*s.axis.x(),B*s.axis.y()),dy=std::hypot(A*s.axis.y(),B*s.axis.x());include(s.centre+QPointF(dx,dy));include(s.centre-QPointF(dx,dy));}
+                    else if(s.kind==EntityKind::Arc||s.kind==EntityKind::Circle)for(int k=0;k<4;++k){const double angle=k*M_PI/2,start=std::atan2((s.a-s.centre).y(),(s.a-s.centre).x());double step=(s.ccw?1:-1)*(angle-start);while(step<0)step+=2*M_PI;if(s.kind==EntityKind::Circle||step<=std::fabs(profileSweep(s))+1e-12)include(s.centre+QPointF(std::cos(angle),std::sin(angle))*s.radius);}
+                }
+                distance=4*std::max(hi[0]-lo[0],hi[1]-lo[1]);
+            }
+        }else {QString extentError;const auto length=extrudeExtentLength(d,f,e,prismArea(*profile),&extentError);if(!length)return fail(extentError);distance=*length;}
+        profile->w0=f.symmetric?-distance/2:0;profile->w1=profile->w0+distance;
+        const auto prism=std::make_shared<const PrismProfile>(*profile);Face face;face.feature=f.id;face.surface.type=SurfaceType::Prism;face.surface.prism=prism;face.surface.point=prism->c;face.surface.axis=prism->a;face.outwardAway=false;
+        face.patch=[prism](double u,double v){return prismPoint(*prism,u,prism->w0+v*(prism->w1-prism->w0));};face.outward=prismNormal(*prism,face.patch(0.5,0.5))*(-1);
+        face.patchWidth=prismPerimeter(*prism);face.patchHeight=distance;face.patchCols=qMax(1,boundedSamples(std::sqrt(2.0)*face.patchWidth/(*h)));face.patchRows=qMax(1,boundedSamples(std::sqrt(2.0)*distance/(*h)));
+        if(!prism->infinite)for(int end=0;end<2;++end){Loop loop;loop.sampled=true;const int count=qMax(3,face.patchCols);for(int i=0;i<count;++i){loop.points<<face.patch(double(i)/count,end);loop.curveKind<<0;}if(!end)std::reverse(loop.points.begin(),loop.points.end());face.loops<<loop;}
+        solid.faces<<face;solid.volume=0;return solid;
+    }
     if(f.kind==FeatureKind::Extrude){double a=0;if(!open)for(auto l:loops)a+=area(l);QString extentError;auto distance=extrudeExtentLength(d,f,e,a*unitLength*unitLength,&extentError);if(!distance)return fail(extentError);double bottom=f.symmetric?-*distance/2:0,top=bottom+*distance;
         for(int cap=0;cap<(open?0:2);++cap){QVector<Loop> boundary;for(auto l:loops){auto loop=sampledLoop(l,[&](QPointF p){return embed(p)+normal*(cap?top:bottom);});if(!cap)std::reverse(loop.points.begin(),loop.points.end());boundary.append(loop);}addPlane(normal*(cap?1:-1),boundary);}
         for(auto l:loops)for(auto p:l){if(p.kind==EntityKind::Line){auto a=embed(p.a),b=embed(p.b);addPlane(unit(cross(b-a,normal)),{{{a+normal*bottom,b+normal*bottom,b+normal*top,a+normal*top},QVector<int>(4,0)}});}

@@ -5,11 +5,13 @@
 #include <memory>
 namespace Fluid {
 class RevolvedProfile;
+struct PrismProfile;
 struct Surface {
     SurfaceType type = SurfaceType::Plane;
     Vec3 point, axis;            // plane: point + normal (axis); cylinder/cone/sphere/torus: centre c0 + axis
     double radius = 0, k = 0, s0 = 0, minor = 0;   // cylinder R; cone rho = k (s - s0); torus major R + minor r
     std::shared_ptr<const RevolvedProfile> profile;   // this face's (s, rho) in SI, about point + axis
+    std::shared_ptr<const PrismProfile> prism;        // CC-2: one lateral tube face, SI frame
 };
 struct Loop { QVector<Vec3> points; QVector<int> curveKind; bool sampled=false; };   // polyline samples + 0 line / 1 circular arc per segment
 struct Face {

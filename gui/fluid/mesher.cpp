@@ -61,7 +61,7 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
         if(f.surface.type==SurfaceType::Cylinder||f.surface.type==SurfaceType::Cone){auto y=(p+q+r)*(1.0/3)-f.surface.point;n=(y-f.surface.axis*dot(y,f.surface.axis));if(f.surface.type==SurfaceType::Cone)n=n-f.surface.axis*(norm(n)*f.surface.k);n=n*(f.outwardAway?1:-1);}
         if(f.surface.type==SurfaceType::Torus){auto y=(p+q+r)*(1.0/3)-f.surface.point;auto radial=unit(y-f.surface.axis*dot(y,f.surface.axis));n=(y-radial*f.surface.radius)*(f.outwardAway?1:-1);}
         // R4: a Freeform patch keeps its grid orientation, flipped by outwardAway.
-        if(f.surface.type==SurfaceType::Freeform)n=cross(q-p,r-p)*(f.outwardAway?1:-1);
+        if(f.surface.type==SurfaceType::Freeform||f.surface.type==SurfaceType::Prism)n=cross(q-p,r-p)*(f.outwardAway?1:-1);
         if(f.surface.type==SurfaceType::Revolved)n=cross(q-p,r-p)*(f.patchForward?1:-1);
         if(dot(cross(q-p,r-p),n)<0)std::swap(b,c);
         if(a==b||b==c||a==c||norm(cross(q-p,r-p))<h*h*1e-14)return;
@@ -152,6 +152,9 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
     return m;
 }
 SurfaceMesh meshFacesCached(const Solid &solid,const QVector<int> &faces,double h,MeshDiagnostics *diagnostics,InterfaceMeshCache &cache) {
+    // Infinite prisms have no boundary loops; the analytic cache key cannot
+    // distinguish their profile or drawn axial range. Mesh the patch directly.
+    for(int fi:faces)if(fi>=0&&fi<solid.faces.size()&&solid.faces[fi].surface.type==SurfaceType::Prism)return meshFaces(solid,faces,h,diagnostics);
     auto key=[&](const Face &f){const double tolerance=h*1e-9;auto number=[&](double v){return QString::number(qRound64(v/tolerance));};
         auto point=[&](Vec3 p){return number(p.x)+","+number(p.y)+","+number(p.z);};
         auto axis=[](Vec3 n){if(n.x<-1e-12||(std::fabs(n.x)<1e-12&&n.y<-1e-12)||(std::fabs(n.x)<1e-12&&std::fabs(n.y)<1e-12&&n.z<0))n=n*(-1);return n;};
