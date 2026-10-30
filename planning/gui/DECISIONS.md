@@ -5038,3 +5038,34 @@ retaining them as ordinary GUI events. Keep all framing/identity validation
 and the existing ordinary-event limits. A native attached stdio regression
 first reproduces the unwanted growth, then checks25 repeated reads without
 growth, model/history/cache changes or a relaxed limit.
+
+## D-235 - Capillary channels (2026-10-29)
+
+Adopt CC-1 through CC-22 in the
+[capillary channels plan](../fluid/2026-10-23-capillary-channels-plan.md#3-decisions)
+and its ordered [task cards](../fluid/2026-10-23-capillary-channels-tasks.md).
+This decision uses D-235 because D-223 is already assigned to generated author
+identities; the plan's requested D-223 number must not replace that decision.
+
+The user's choices are U-1: support stadium and true ellipse at equal aspect
+ratio and perimeter, narrowed on 2026-10-29 to solve the ellipse and compare
+published stadium traces; U-2: retain thesis slots, unblocked by the user's
+2026-10-24 thesis copy (T-6 to T-11 deferred on 2026-10-29); U-3: product
+starting shapes cover all six shapes, narrowed for the campaign on 2026-10-29
+to drops, plugs and connected/split sleeves; U-4: validate physics and MCP
+before user-facing UI; U-5: generic sketch profiles, shapes and studies with
+containment warnings; U-6: bounded task cards with exact interfaces.
+
+Collicott's guidance, relayed on 2026-10-29: U-7 uses wetting liquids
+(10°-80°); U-8 tests migration to the ends of the major axis; U-9 includes
+the split sleeve as two separately conserved end drops; U-10 uses concave-wall
+gap energy at reporting constant 1; U-11 establishes and reviews existence
+before comparing energy; U-12 solves the true ellipse for every Problem 5 run
+and uses Jaron's stadium results only through published comparisons.
+
+The engine remains the numerical authority; classifier and event findings are
+advisory. Protocol v1 stays frozen, existing default JSON and template bytes
+stay unchanged unless a card explicitly says otherwise, and physics gates
+retain fixed tolerances and fresh CLI replay. PDFs and published crops remain
+ignored; the research manifest records source hashes and unsettled discrepancies.
+No replication result or scientific gate is established by the scaffold.

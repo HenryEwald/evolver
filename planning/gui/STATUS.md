@@ -1,5 +1,12 @@
 # Integrated GUI implementation status
 
+Capillary channels plan approved (2026-10-29, D-235): Task 1 scaffold is
+done; Task 2's engine spike is next. Both native builds, all unit suites,
+source hashes and MCP project load pass. SELF-REVIEW; independent pending.
+See [the plan](../fluid/2026-10-23-capillary-channels-plan.md) and
+[research scaffold](../../research/jaron-2008/README.md). Review and actual
+validation results are recorded in [Task 1 evidence](../fluid/validation/cc-task-1/checks.txt).
+
 MCP product correction D (2026-10-29,D-149): unchanged workflow styles
 are no longer repolished; phase-only private-sweep updates retain Sweep widgets
 and current status/selection. Same-source nativeDPR1.5 probe:20->0 style events,

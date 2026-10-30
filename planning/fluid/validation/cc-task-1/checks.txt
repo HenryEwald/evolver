@@ -1,0 +1,35 @@
+Task 1: Jaron 2008 / Problem 5 scaffold (2026-10-29)
+BASE: 6547f329a39d6b14509f08a8e5b810c279e0ff53
+Branch: capillary-channels
+
+PASS: py -3 -I JSON count command from task card -> 31 11 13 3.
+PASS: local task-1-validate.py checks exact target ids, scopes, initial
+statuses/gates/approvals, source hashes, thesis offsets, ledger header,
+six empty folder markers and new relative documentation links.
+PASS: official mcp 1.27.1 SDK against native evolver-mcp, default catalog:
+project_open -> id jaron-2008, target_count 31; target_list -> count 31;
+target_get J-05 retains scope_detail; manifest bytes unchanged.
+Manifest SHA-256: 79cc4fe3877556fc65851665914ff0cabaeb1ceef0c8007b7a77b6790e4d848a
+PASS: native GUI/MCP build with Qt 6.8.3 / GCC 13.1.0 (exit 0).
+PASS: native engine/CLI build with TDM-GCC 10.3.0 (exit 0).
+PASS: ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure;
+1/1 CTest entry passes, exit 0, 86.60 seconds.
+PASS: git diff --check after removing trailing blank line.
+PASS: source PDFs and .sdd workspace ignored; no PDF/crop staged.
+
+Initial project_open attempt: FAILED at startup before initialize with
+--toolsets research, exit 3221225477 (0xC0000005). gdb: std::function
+copy in registerStudyTools via registerHostTools. Rebuilding current source
+passes but does not remedy this pre-existing filtered-catalog failure.
+Successful check uses the default catalog; no product code changed.
+Raw evidence: build-mcp-gui/cc-task-1/{build.log,unit.log,calls.json,gdb.txt,
+server.stderr.txt}; build-native/cc-task-1-build.log (untracked).
+
+Rulings: D-235 used because D-223 already exists; original decision preserved.
+J-05 has scope=validate plus exact scope_detail for comparison ARs 1.1/1.5;
+README requires human comparison review. All assumptions conservatively list
+every current target in affects. Gate kinds are the task's scaffold labels;
+no target evaluation or scientific result is claimed here.
+SELF-REVIEW only; independent review pending.
+NOT RUN: CLI smoke/physics routes (documentation-only task; no executable
+change), MATLAB, target_evaluate, scientific runs or checkpoint approval.

@@ -1,0 +1,1307 @@
+{
+  "kind": "evolver-research-project",
+  "format_version": 1,
+  "id": "jaron-2008",
+  "title": "Capillary channels: elliptic existence and energy; Jaron 2008 comparison",
+  "source": {
+    "file": "source/jaron-collicott-2008.pdf",
+    "sha256": "c77e6ae6e6baff1c567f40df2d4475ade4fcb17779dc76204cad3d81855ef008"
+  },
+  "sources": [
+    {
+      "role": "paper",
+      "file": "source/jaron-collicott-2008.pdf",
+      "sha256": "c77e6ae6e6baff1c567f40df2d4475ade4fcb17779dc76204cad3d81855ef008",
+      "citation": "J. M. Jaron and S. H. Collicott, Two-phase Static Capillary Phenomena in Flattened Tubes, 46th AIAA Aerospace Sciences Meeting, AIAA 2008-826, DOI 10.2514/6.2008-826."
+    },
+    {
+      "role": "thesis",
+      "file": "source/jaron-2007-ms-thesis.pdf",
+      "sha256": "5b21af429409215283a9de7bf7994923e98229edad9dea4807207eb524b57940",
+      "citation": "J. M. Jaron, Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity, M.S. thesis, Purdue University, August 2007.",
+      "page_offsets": [
+        [
+          1,
+          70,
+          12
+        ],
+        [
+          71,
+          72,
+          13
+        ],
+        [
+          73,
+          121,
+          14
+        ]
+      ]
+    },
+    {
+      "role": "circular",
+      "file": "source/collicott-lindsley-frazer-2006.pdf",
+      "sha256": "b0a2c613ba2902294abe89787ff34de3027c11e8a7b8fed9c6f351af93e2ad8e",
+      "citation": "S. H. Collicott, W. G. Lindsley and D. G. Frazer, Zero-gravity liquid-vapor interfaces in circular cylinders, Phys. Fluids 18, 087109 (2006), DOI 10.1063/1.2345026."
+    }
+  ],
+  "budget": {
+    "engines": 6,
+    "job_hours": 24,
+    "disk_gb": 8,
+    "sweep_points": 20000
+  },
+  "assumptions": [
+    {
+      "id": "A-01",
+      "text": "Zero gravity, σ = 1, cross-section perimeter 2π.",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-02",
+      "text": "θ grid 10°-80° in 10° steps; wetting liquids only (U-7).",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-03",
+      "text": "V* step 0.1; existence boundaries bisected to 0.01.",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-04",
+      "text": "Infinite tube.",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-05",
+      "text": "Pressure scale L_ref = sqrt(A_xsec/π), sourced by thesis Appendix A Lc (D-05).",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-06",
+      "text": "Refine until boundary V* moves less than 0.02.",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-07",
+      "text": "Sleeve means connected annulus or split sleeve (U-9); droplet means any wall-bound drop.",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-08",
+      "text": "Compare ellipse and stadium at equal aspect ratio and perimeter; solve only the ellipse (U-12).",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-09",
+      "text": "Published maps use a 0.1 × 1° (V, θ) grid with lost cases interpolated (thesis section 4.1); a trace gate on a published boundary is never tighter than 0.1 in V* or 1° in θ.",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-10",
+      "text": "The 2006 uncertainty (±0.05 in V on drop/annulus limits and curve IKC, ±1° on curve OK; θ < 10° poorly resolved) is the floor for C-target trace tolerances.",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    },
+    {
+      "id": "A-11",
+      "text": "Every reported energy uses gap constant 1 (CC-21).",
+      "affects": [
+        "J-01",
+        "J-02",
+        "J-03",
+        "J-04",
+        "J-05",
+        "J-06",
+        "J-08",
+        "J-09",
+        "J-10",
+        "J-11",
+        "J-12",
+        "J-14",
+        "J-16",
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04",
+        "C-05",
+        "C-06",
+        "C-07",
+        "P5-1",
+        "P5-2",
+        "P5-3",
+        "P5-4",
+        "P5-5",
+        "P5-6",
+        "T-1",
+        "T-2",
+        "T-3",
+        "T-4",
+        "T-5"
+      ]
+    }
+  ],
+  "discrepancies": [
+    {
+      "id": "D-01",
+      "title": "Eq",
+      "finding": "Eq. 13 writes E_T = σ(A_FS + A_WS cos θ) + C. Eqs. 12 and 16 have the minus sign.",
+      "plan": "Use the minus sign (the engine's wetting energy is −cos θ·A_WS); G-CC1 checks the sign at load. The 2006 paper (Eqs. 8 and 11) also has the minus sign.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-02",
+      "title": "Eqs",
+      "finding": "Eqs. 1 and 4 print \"0° ≤ θ ≥ 90°\" and \"≤ 90° ≤ θ ≥ 180°\".",
+      "plan": "Read as 0° ≤ θ ≤ 90° and 90° ≤ θ ≤ 180°. Rederived from spherical caps (cap radius R/cos θ, height R(1 − sin θ)/cos θ, valid on both sides of 90°); Task 12 tests both branches and continuity at 90°.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-03",
+      "title": "Section I.B.1 calls the dimensional volume V* (V = V*/R³); Eq",
+      "finding": "Section I.B.1 calls the dimensional volume V* (V = V*/R³); Eq. 15 calls the nondimensional volume V*.",
+      "plan": "The product and this project use V* for the nondimensional volume (Eq. 15).",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-04",
+      "title": "Reference 24 dates the thesis August 2007; Collicott's student list says August 2008 and the plural \"Cylinders\" in the title.",
+      "finding": "Reference 24 dates the thesis August 2007; Collicott's student list says August 2008 and the plural \"Cylinders\" in the title.",
+      "plan": "**Settled by the thesis title page:** \"Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity\", August 2007 (singular \"Cylinder\"). Reference 24 is correct. Status `resolved`.",
+      "status": "resolved",
+      "evidence": [
+        "**Settled by the thesis title page:** \"Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity\", August 2007 (singular \"Cylinder\"). Reference 24 is correct. Status `resolved`."
+      ]
+    },
+    {
+      "id": "D-05",
+      "title": "\"Capillary pressure non-dimensionalized by L_C/σ\": L_C is not defined.",
+      "finding": "\"Capillary pressure non-dimensionalized by L_C/σ\": L_C is not defined.",
+      "plan": "**Settled by the thesis:** Appendix A defines `Lc = sqrt((4*Lf*re + pi*re^2)/pi)`, which is L_ref. A-05 is now sourced. Status `resolved`.",
+      "status": "resolved",
+      "evidence": [
+        "**Settled by the thesis:** Appendix A defines `Lc = sqrt((4*Lf*re + pi*re^2)/pi)`, which is L_ref. A-05 is now sourced. Status `resolved`."
+      ]
+    },
+    {
+      "id": "D-06",
+      "title": "Problem 5 says \"elliptic tube\"; Jaron's tube is a stadium.",
+      "finding": "Problem 5 says \"elliptic tube\"; Jaron's tube is a stadium.",
+      "plan": "Resolved by U-1: run both at equal AR and perimeter. Current scope U-12: solve the true ellipse only; compare with published stadium traces, not own stadium runs.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-07",
+      "title": "Section IV.C.1: at AR 1.1 \"the annulus does not exist for volumes below approximately one\"",
+      "finding": "Section IV.C.1: at AR 1.1 \"the annulus does not exist for volumes below approximately one\". In Fig. 15, the annulus region starts near V* ≈ 1.6 (point G). The thesis (section 5.4.1, Fig. 5.12) has the same text and figure.",
+      "plan": "Compare with the AR 1.1 sleeve existence run (target J-05).",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-08",
+      "title": "Thesis Fig",
+      "finding": "Thesis Fig. 5.9 shows the minimum plug energy E* = π at θ = 90° for every AR, and section 5.4 says it equals \"the area of a circle with a radius of unity\". A full plug has two menisci: Fig. 5.10's θ = 90° line is near 2π, and Eq. 3 gives A_FS = 2πR² at 90°. Fig. 5.9 seems to plot one meniscus of the plug model, which has a z = 0 symmetry plane (section 4.4.2).",
+      "plan": "The product reports full-plug energies. T-4 compares E*/2 with Fig. 5.9 and E* with Fig. 5.10, and records which convention fits. The 2006 paper supports the full-plug reading: its 90° plug line is \"two flat disks spanning the tube, or Ẽ = 2π\" (section III.A, Fig. 7).",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-09",
+      "title": "Thesis Eq",
+      "finding": "Thesis Eq. 4.18 is garbled: \"E_plug = A_FS − (P_TUBE z_add) + (A1s + A1c + A2s + A2c) cos θ\".",
+      "plan": "Read it as E = E_min − cos θ · P · z_add with z_add = (V − V_min)/A_xsec: the menisci stay the same and the wetted band grows. Task 12 implements this as the prism plug law; T-5 tests it against Fig. 5.10.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-10",
+      "title": "The published energies include a gap-energy term with a per-case factor `ec` (thesis section 4.2.2): raised until the surface converges, then lowered",
+      "finding": "The published energies include a gap-energy term with a per-case factor `ec` (thesis section 4.2.2): raised until the surface converges, then lowered. The plug datafile uses ec = 10 for θ < 15° and ec = 4 for θ > 154°; the side-drop datafile uses 100 and 10. The paper does not mention the term, and its size is not reported.",
+      "plan": "**Revised 2026-10-29 (U-10):** the product now uses the same kind of term, Brakke's gap energy on a `CONVEX` contact constraint (CC-21). It may raise the gap constant while evolving, as Jaron raised ec, but it reports every energy at gap constant 1. T-9 and T-11, which would compare energies at fixed points, are deferred with the stadium work. Offsets at extreme angles are recorded, not tuned away.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-11",
+      "title": "The thesis solved the plug and annulus with symmetry planes (section 4.3)",
+      "finding": "The thesis solved the plug and annulus with symmetry planes (section 4.3). A half or quarter model cannot show an antisymmetric unstable mode, so the published annulus limits (GHI) can be wider than full-model limits.",
+      "plan": "The product solves full models (CC-9). The 2006 paper also computed full three-dimensional drops and showed half views only for illustration. In J-04 and J-05, a sleeve boundary that differs from the trace is rerun with a symmetric model before it is called a mismatch.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-12",
+      "title": "The 2006 paper's worked example (section III.A) gives a V = 5 plug at θ = 20° \"energy −5\" and two plugs of V = 2.5 \"−0.2 (2) ≈ −0.4\"",
+      "finding": "The 2006 paper's worked example (section III.A) gives a V = 5 plug at θ = 20° \"energy −5\" and two plugs of V = 2.5 \"−0.2 (2) ≈ −0.4\". Its Eqs. 13-16 with R_T = 1 give V_min = 1.840259, E_min = 1.095353, E(5) = −4.843018 and E(2.5) = −0.144555 (computed 2026-10-29).",
+      "plan": "Read as values rounded from Fig. 7. The conclusion (one plug beats two) holds either way. Task 12 tests the computed values.",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "id": "D-13",
+      "title": "The paper's AR 1.0 map (Fig",
+      "finding": "The paper's AR 1.0 map (Fig. 6) and the 2006 paper's circular-tube map (Fig. 16, regions OBCKO, OKIO and above IKC) cover the same problem. It is not stated whether Fig. 6 is a redrawing of Fig. 16.",
+      "plan": "J-03 traces both and records whether their wetting halves agree within A-10.",
+      "status": "open",
+      "evidence": []
+    }
+  ],
+  "targets": [
+    {
+      "id": "J-01",
+      "scope": "validate",
+      "section": "paper Eq. 1; 2006 paper Eq. 13",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Plug minimum volume vs θ, circular tube",
+      "published": {
+        "kind": "text",
+        "text": "paper Eq. 1; 2006 paper Eq. 13; V_min = 2πR³(1−sinθ)/cosθ − (2π/3)R³(2−3sinθ+sin³θ)/cos³θ for 0° < θ ≤ 90° (continuous limit at 90°)."
+      },
+      "gate": {
+        "kind": "numeric",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-01.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-02",
+      "scope": "validate",
+      "section": "paper Eqs. 2-4; 2006 paper Eqs. 14-16",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Minimum-plug energy vs θ",
+      "published": {
+        "kind": "text",
+        "text": "paper Eqs. 2-4; 2006 paper Eqs. 14-16; E = A_FS − A_WS cosθ, A_FS = 4πR²/(1+sinθ), A_WS = 4πR²(1−sinθ)/cosθ for 0° < θ ≤ 90° (continuous limit at 90°)."
+      },
+      "gate": {
+        "kind": "numeric",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-02.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-03",
+      "scope": "validate",
+      "section": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)",
+      "figures": [
+        "PoF Fig. 16",
+        "paper Fig. 6"
+      ],
+      "tool": "evolver",
+      "what": "AR 1.0 minimum-energy map, wetting half",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-03.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-04",
+      "scope": "validate",
+      "section": "Fig. 12, Fig. 4 (trace); stable for 0°-59°",
+      "figures": [
+        "paper Fig. 12",
+        "paper Fig. 4"
+      ],
+      "tool": "evolver",
+      "what": "Sleeve existence region, AR 1.01",
+      "published": {
+        "kind": "text",
+        "text": "Fig. 12, Fig. 4 (trace); stable for 0°-59°"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-04.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-05",
+      "scope": "validate",
+      "section": "Fig. 13 (trace)",
+      "figures": [
+        "paper Fig. 13"
+      ],
+      "tool": "evolver",
+      "what": "Sleeve E-V",
+      "published": {
+        "kind": "text",
+        "text": "Fig. 13 (trace)"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-05.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null,
+      "scope_detail": "validate at AR 1.01; compare at 1.1, 1.5"
+    },
+    {
+      "id": "J-06",
+      "scope": "compare",
+      "section": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Largest AR with a connected sleeve (ellipse)",
+      "published": {
+        "kind": "text",
+        "text": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-06.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-08",
+      "scope": "compare",
+      "section": "Fig. 11 (side drop) and Fig. 10 (traces)",
+      "figures": [
+        "paper Fig. 11",
+        "paper Fig. 10"
+      ],
+      "tool": "evolver",
+      "what": "End drop E-V, AR 1.1, 1.5, 3.0, 5.0",
+      "published": {
+        "kind": "text",
+        "text": "Fig. 11 (side drop) and Fig. 10 (traces)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-08.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-09",
+      "scope": "compare",
+      "section": "Fig. 15 (trace)",
+      "figures": [
+        "paper Fig. 15"
+      ],
+      "tool": "evolver",
+      "what": "AR 1.1 map",
+      "published": {
+        "kind": "text",
+        "text": "Fig. 15 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-09.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-10",
+      "scope": "compare",
+      "section": "Fig. 16 (trace)",
+      "figures": [
+        "paper Fig. 16"
+      ],
+      "tool": "evolver",
+      "what": "AR 1.5 map",
+      "published": {
+        "kind": "text",
+        "text": "Fig. 16 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-10.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-11",
+      "scope": "compare",
+      "section": "Fig. 17 (trace)",
+      "figures": [
+        "paper Fig. 17"
+      ],
+      "tool": "evolver",
+      "what": "AR 3.0 map",
+      "published": {
+        "kind": "text",
+        "text": "Fig. 17 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-11.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-12",
+      "scope": "compare",
+      "section": "text, IV.C.1",
+      "figures": [],
+      "tool": "evolver",
+      "what": "AR 1.1: the drop has lower energy than the plug wherever both exist",
+      "published": {
+        "kind": "text",
+        "text": "text, IV.C.1"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-12.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-14",
+      "scope": "validate",
+      "section": "text, IV.A.3; 2006 paper sections III.B, III.C",
+      "figures": [],
+      "tool": "evolver",
+      "what": "E(V) concave on every branch (one interface beats two halves)",
+      "published": {
+        "kind": "text",
+        "text": "text, IV.A.3; 2006 paper sections III.B, III.C"
+      },
+      "gate": {
+        "kind": "claim",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-14.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "J-16",
+      "scope": "compare",
+      "section": "text, IV.C.2 (stadium: plug, end-cap drop, side drop)",
+      "figures": [],
+      "tool": "evolver",
+      "what": "AR 3.0: which shapes win",
+      "published": {
+        "kind": "text",
+        "text": "text, IV.C.2 (stadium: plug, end-cap drop, side drop)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/J-16.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "C-01",
+      "scope": "validate",
+      "section": "2006 paper Fig. 6 (curve CEFMO, trace), Fig. 11, section III.C",
+      "figures": [
+        "PoF Fig. 6",
+        "PoF Fig. 11"
+      ],
+      "tool": "evolver",
+      "what": "Drop maximum volume vs θ, circular tube, with its cause: `loop_proximity` within one loop (wrap) below about 20°, `unstable` above; peak near 20°",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper Fig. 6 (curve CEFMO, trace), Fig. 11, section III.C"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/C-01.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "C-02",
+      "scope": "validate",
+      "section": "2006 paper Fig. 6 (curve HJ, trace), section III.D",
+      "figures": [
+        "PoF Fig. 6"
+      ],
+      "tool": "evolver",
+      "what": "Annulus maximum volume vs θ; the annulus outlasts the drop only below about 13°",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper Fig. 6 (curve HJ, trace), section III.D"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/C-02.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "C-03",
+      "scope": "validate",
+      "section": "2006 paper Figs. 8, 10 (traces)",
+      "figures": [
+        "PoF Fig. 8",
+        "PoF Fig. 10"
+      ],
+      "tool": "evolver",
+      "what": "Annulus E-V and pressure vs V",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper Figs. 8, 10 (traces)"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/C-03.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "C-04",
+      "scope": "validate",
+      "section": "2006 paper Figs. 12, 13, 14 (traces)",
+      "figures": [
+        "PoF Fig. 12",
+        "PoF Fig. 13",
+        "PoF Fig. 14"
+      ],
+      "tool": "evolver",
+      "what": "Drop E-V, E over the free-sphere energy, pressure",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper Figs. 12, 13, 14 (traces)"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/C-04.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "C-05",
+      "scope": "validate",
+      "section": "2006 paper Fig. 15 (trace; the 120° curves are not used)",
+      "figures": [
+        "PoF Fig. 15"
+      ],
+      "tool": "evolver",
+      "what": "Energies of drop, annulus and plug at θ = 10° and 60°",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper Fig. 15 (trace; the 120° curves are not used)"
+      },
+      "gate": {
+        "kind": "trace",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/C-05.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "C-06",
+      "scope": "validate",
+      "section": "2006 paper sections III.D, IV",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Claims: the free sphere never wins; one volume beats two; no drop at θ = 0; the annulus wins only below about 21°",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper sections III.D, IV"
+      },
+      "gate": {
+        "kind": "claim",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/C-06.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "C-07",
+      "scope": "validate",
+      "section": "2006 paper Fig. 7 (trace), section III.A",
+      "figures": [
+        "PoF Fig. 7"
+      ],
+      "tool": "evolver",
+      "what": "Plug energy lines, slope −2 cos θ, pressure 2 cos θ independent of V, worked example (D-12)",
+      "published": {
+        "kind": "text",
+        "text": "2006 paper Fig. 7 (trace), section III.A; θ = 20°, R = 1: V_min = 1.840259, E_min = 1.095353, E(5) = −4.843018, E(2.5) = −0.144555 (computed; the 2006 paper prints −5 and −0.2, D-12)."
+      },
+      "gate": {
+        "kind": "numeric",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/C-07.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "P5-1",
+      "scope": "validate",
+      "section": "computed",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Ellipse geometry table: a, b, A_xsec, L_ref at AR 1.01, 1.1, 1.5, 2.0, 3.0, 5.0",
+      "published": {
+        "kind": "text",
+        "text": "computed"
+      },
+      "gate": {
+        "kind": "numeric",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/P5-1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "P5-2",
+      "scope": "review",
+      "section": "none (original)",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Existence ranges per shape (end drop, side-seeded drop, plug, connected sleeve, split sleeve) per θ per AR (ellipse), with the cause at each end. Stage 1; reviewed before P5-3 (U-11)",
+      "published": {
+        "kind": "text",
+        "text": "none (original)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/P5-2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "P5-3",
+      "scope": "review",
+      "section": "none (original)",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Minimum-energy maps per AR (ellipse)",
+      "published": {
+        "kind": "text",
+        "text": "none (original)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/P5-3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "P5-4",
+      "scope": "compare",
+      "section": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19",
+      "figures": [
+        "paper Fig. 6",
+        "paper Fig. 15",
+        "paper Fig. 16",
+        "paper Fig. 17",
+        "thesis Fig. 5.18",
+        "thesis Fig. 5.19"
+      ],
+      "tool": "evolver",
+      "what": "Ellipse vs stadium boundary shifts",
+      "published": {
+        "kind": "text",
+        "text": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/P5-4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "P5-5",
+      "scope": "review",
+      "section": "Collicott's guidance U-8",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Migration to the ends: side-seeded drops at AR 1.5, 3.0, 5.0 either reach an end or are unstable at the side",
+      "published": {
+        "kind": "text",
+        "text": "Collicott's guidance U-8"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/P5-5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "P5-6",
+      "scope": "review",
+      "section": "Collicott's guidance U-9",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Split sleeve: where the connected sleeve stops existing, and how the split sleeve's energy compares with the plug above the end drop's maximum volume",
+      "published": {
+        "kind": "text",
+        "text": "Collicott's guidance U-9"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/P5-6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "T-1",
+      "scope": "compare",
+      "section": "thesis Fig. 5.18 (trace)",
+      "figures": [
+        "thesis Fig. 5.18"
+      ],
+      "tool": "evolver",
+      "what": "AR 2.0 map",
+      "published": {
+        "kind": "text",
+        "text": "thesis Fig. 5.18 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/T-1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "T-2",
+      "scope": "compare",
+      "section": "thesis Fig. 5.19 (trace)",
+      "figures": [
+        "thesis Fig. 5.19"
+      ],
+      "tool": "evolver",
+      "what": "AR 5.0 map",
+      "published": {
+        "kind": "text",
+        "text": "thesis Fig. 5.19 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/T-2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "T-3",
+      "scope": "compare",
+      "section": "thesis Fig. 5.8 (trace)",
+      "figures": [
+        "thesis Fig. 5.8"
+      ],
+      "tool": "evolver",
+      "what": "Plug minimum volume vs θ at AR 1.0, 1.1, 1.5, 3.0, 5.0 (the AR 1.0 curve validates)",
+      "published": {
+        "kind": "text",
+        "text": "thesis Fig. 5.8 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/T-3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "T-4",
+      "scope": "compare",
+      "section": "thesis Fig. 5.9 (trace)",
+      "figures": [
+        "thesis Fig. 5.9"
+      ],
+      "tool": "evolver",
+      "what": "Minimum plug energy vs θ, same aspect ratios (AR 1.0 validates; D-08)",
+      "published": {
+        "kind": "text",
+        "text": "thesis Fig. 5.9 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/T-4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "T-5",
+      "scope": "compare",
+      "section": "thesis Fig. 5.10 (trace)",
+      "figures": [
+        "thesis Fig. 5.10"
+      ],
+      "tool": "evolver",
+      "what": "Plug E-V lines at AR 1.1, 1.5, 3.0, 5.0. The slope −cos θ·P/A validates in any prism; the lines are compared",
+      "published": {
+        "kind": "text",
+        "text": "thesis Fig. 5.10 (trace)"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null
+      },
+      "variants": [],
+      "result": "data/results/T-5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    }
+  ]
+}
