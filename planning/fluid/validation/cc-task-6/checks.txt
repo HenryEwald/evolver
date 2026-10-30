@@ -1,0 +1,53 @@
+Task 6 - general star-shaped prism profiles (2026-10-29)
+BASE e1b286191e674f610d681f25a57f448648b64448, capillary-channels.
+SELF-REVIEW; independent review pending. No subagents.
+
+Pinned Qt 6.8.3/GCC 13.1 GUI, MCP and units build: PASS, exit 0.
+Pinned TDM-GCC 10.3 CLI/engine build: PASS, exit 0.
+Active runtime: build-mcp-gui/task-32-runtime/gui/bin (R-10).
+prismwall: 118 checks PASS, 0 failed.
+All 212 suites / 8460 checks PASS, 0 failed; CTest exit 0, 98.38 seconds.
+CLI smoke: PASS, unchanged energy 6 -> 4.90465376266204.
+git diff --check: PASS.
+
+D-shape and rounded triangle: Sectors in a translated/rotated 3D frame,
+with rotated/offset local profiles. Fixed wall tolerance 1e-12 at 200
+perimeter points each: maximum 4.4408920985006262e-16 (D) and
+6.6613381477509392e-16 (triangle). Unit wall normals pass 1e-12.
+20 off-wall expression comparisons per profile at model scales 1 and 1000:
+maximum SI errors 2.7885679876327174e-16 and 4.156831129309424e-16;
+normal-text parity passes 1e-12. Finite results checked explicitly.
+Tangent joins: maximum normal difference 2.0970066019528832e-12 < 1e-9.
+No tolerance widened. Existing four closed-form tests remain passing.
+Square accepted with four sharp corners; triangle with three; D with two.
+C-shape refused as profile_not_star; exact spline and mixed-ellipse
+diagnostics pass. D area pi/2, perimeter pi+2; square inradius 1.
+
+R-15: advisory parser already constructed Conditional and '<', but its
+evaluator supported neither. Reproducer 1<2?3:sqrt(-1) failed (NaN vs 3),
+81 other checks passed; retained cc-task-6-preflight.log. Added bounded
+lazy selection and finite numeric comparison in modeldocument.cpp only.
+Both chosen true/false branches avoid an unselected sqrt(-1). Right-nested
+sector selection iterates; existing operand/parameter depth guard remains.
+
+R-16 / D-236: literal convex-circle sector has an extra inner zero.
+Native CLI cube probe, right fillet centre (1.6,0), radius 0.2, x=0/1.4/1.8:
+CC_ARC_BRANCH -1.4000000000000001 -1.6653345369377348e-16 5.5511151231257827e-17
+Visible radial intersection correction at the same points:
+CC_ARC_RADIAL 1.8 0.40000000000000013 0
+Original failing geometry retained as diagnostic evidence. Corrective unit
+tests assert centroid and former false zero are inside and actual wall zero.
+Arc EPS is piece radius squared * 1e-24; radial EPS uses inradius squared.
+Native probe timeout 60 seconds, exit 0; this is a static geometry probe,
+not an equilibrium or campaign result. Required later physics gates remain.
+
+R-17: frozen optional/QStringList API carries the code as
+"profile_not_star: profile is not star-shaped about its centre; simplify the profile".
+Sector angle array contains segment starts plus a closing 2*pi sentinel.
+Patches are segment k with line/arc kinds; inradius uses segment distances.
+
+Raw logs: build-mcp-gui/cc-task-6-{build,prismwall,all,preflight}.log;
+build-native/cc-task-6-{build,smoke}.log and cc-task-6/branch.*.
+No generator, engine, protocol or saved JSON changes; no default/template
+byte change. NOT RUN: later generated-wall physics/real-window routes,
+campaign, MATLAB, release package and independent review.

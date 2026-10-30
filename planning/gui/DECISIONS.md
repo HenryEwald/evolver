@@ -5069,3 +5069,34 @@ stay unchanged unless a card explicitly says otherwise, and physics gates
 retain fixed tolerances and fresh CLI replay. PDFs and published crops remain
 ignored; the research manifest records source hashes and unsettled discrepancies.
 No replication result or scientific gate is established by the scaffold.
+
+## D-236 - Visible arc branches in star-shaped prism walls (2026-10-29)
+
+Task 6 found a concrete incompatibility in CC-3's literal sector construction.
+A convex fillet's circle need not contain the profile centroid. In the rounded
+equilateral triangle with circumradius 2 and fillet radius 0.2, the right
+fillet has centre (1.6, 0). Its proposed `r - |x - centre|` is -1.4 at the
+valid interior origin and has two zeros on the positive x ray: 1.4 (inside
+the tube) and 1.8 (the actual wall). A containment guard using it would expel
+valid fluid and the clip mesher would acquire an extra inner interface.
+
+For arc sectors select the visible radial circle intersection. Relative to
+the profile centroid, let C be the arc centre, d the unit ray direction and
+rho the radial distance. The boundary radius is
+`dot(C,d) + sign*sqrt(r^2 - cross(C,d)^2)`, with sign + for a convex/CCW arc
+and - for a concave/CW arc; the level set is boundary radius minus rho.
+Keep signed-distance line pieces and the same angular sector selection.
+Keep geometric outward unit normals on the wall. This preserves the intended
+geometry, positive liquid side, free contact movement and wall-field convention.
+
+Roundoff guards use each arc's radial length unit, as established by Task 5's
+SI rescaling regression; normalized ellipse expressions use dimensionless EPS.
+The centroid/sample star test, spline/elliptical-arc refusal and sharp-corner
+warnings remain. A coded `profile_not_star` diagnostic uses the existing
+QStringList carrier; it adds no saved design or protocol field.
+
+The real CLI reproducer and corrective radial values are retained with
+[Task 6 evidence](../fluid/validation/cc-task-6/checks.txt). Tests must include
+the interior origin and former false zero, rather than only points on the
+outer wall. Text/value/native checks and the later physics gates remain
+required; this decision does not certify a new equilibrium or widen a gate.

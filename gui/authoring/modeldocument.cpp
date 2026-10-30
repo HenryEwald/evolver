@@ -3770,7 +3770,21 @@ std::optional<double> evaluateTree(const Ex::Expr &e,const QHash<QString,QString
         if(e.text=="*") return *a**b;
         if(e.text=="/") return *b==0?std::nullopt:std::optional<double>(*a / *b);
         if(e.text=="^" || e.text=="**") return std::pow(*a,*b);
+        if(e.text=="<" && std::isfinite(*a) && std::isfinite(*b)) return *a<*b?1.0:0.0;
         return std::nullopt;
+    }
+    case Kind::Conditional: {
+        // Walk the chosen branch lazily, without spending the recursion
+        // budget on a flat right-nested sector table. Parameter recursion
+        // and expression operands retain the existing guard above.
+        const Ex::Expr *node=&e;
+        while(node->kind==Kind::Conditional) {
+            if(node->children.size()!=3) return std::nullopt;
+            const auto test=evaluateTree(node->children[0],parameters,depth+1);
+            if(!test || !std::isfinite(*test)) return std::nullopt;
+            node=&node->children[*test!=0?1:2];
+        }
+        return evaluateTree(*node,parameters,depth+1);
     }
     case Kind::Call: {
         QVector<double> args;
