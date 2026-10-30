@@ -90,7 +90,7 @@ For each open task in order:
 
 At a checkpoint (after Tasks 34, 40, 44, 51, and the existence review after
 Task 49), assemble the packet named in
-the task card and stop for the user. Do not stop for routine reversible
+the task card and then continue until the next checkpoint. Do not stop for routine reversible
 choices; record a ruling instead.
 ```
 
