@@ -974,6 +974,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(d.study.refinements<0||d.study.refinements>8||d.study.iterations<=0||d.study.convergenceIterations<1||d.study.convergenceIterations>1000000){out.errors.append("invalid study refinements or iterations");return out;}
     for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate"),action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};}
+    // A prism's final refined mesh also needs the requested CG approach;
+    // the following plain-gradient certificate must start from that state.
+    if(d.study.conjugateGradient&&!nested&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);}))
+        command.body.append(action("evolve.go",{{"count",QString::number(d.study.iterations)}}));
     // D-232: bounded experimental approach; plain-gradient certification is
     // unchanged and never contains a Hessian step.
     if(d.study.hessianInterleave)for(int cycle=0;cycle<10;++cycle) {
@@ -1267,7 +1271,12 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     // the certification toggle cannot be mistaken for the D-165 container reset.
     if(d.study.conjugateGradient)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {
         auto toggle=[](const QString &state){Authoring::Statement op;op.authorId=Authoring::newAuthorId();op.kind=Authoring::Statement::Kind::Action;op.actionId="evolve.conjugate_gradient";op.arguments={{"state",state}};return op;};
-        statement.body.prepend(toggle("on"));statement.body.insert(statement.body.size()-2,toggle("off"));
+        statement.body.prepend(toggle("on"));int plain=statement.body.size()-2;
+        if(prismOrders)for(int i=1;i<statement.body.size();++i)if(statement.body[i].actionId=="evolve.converge") {
+            plain=i-1;Authoring::Statement approach;approach.authorId=Authoring::newAuthorId();approach.kind=Authoring::Statement::Kind::Action;
+            approach.actionId="evolve.go";approach.arguments={{"count",QString::number(d.study.iterations)}};statement.body.insert(plain++,approach);break;
+        }
+        statement.body.insert(plain,toggle("off"));
     }
     if(!prismGapTail.isEmpty())for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {
         if(statement.body.size()>=2&&statement.body[statement.body.size()-2].internal=="gap_constant")statement.body.resize(statement.body.size()-2);

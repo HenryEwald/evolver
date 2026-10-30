@@ -1,0 +1,81 @@
+Task13 physics route part1, 2026-10-30.
+BASE53dfd6a839bec2f73167e66fb4cd8ada66973d0f, clean capillary-channels.
+Pinned TDM-GCC10.3.0; Qt6.8.3/GCC13.1.0, existing separate caches.
+
+Fixed BEFORE FIRST ROUTE/ENGINE EVALUATION, never silently widened:
+G-CC1 gap0 load vs generated polygon reference:1e-3 relative.
+G-CC2 solved circular energy and ellipse energy slope:1e-3 relative.
+G-CC7 fresh CLI energy replay:1e-12 relative, unchanged global requirement.
+G-CC1 h^2: increasing actual contact sample count, fine error <=0.4*coarse
+(ideal0.25), unless coarse is already below1e-12. Both requested mesh sizes
+0.1/0.05 run; add0.025 only when volume refinement makes their rings equal.
+Gap1 load energies recorded beside smooth values without tolerance, per card.
+Additional solved-volume residual1e-8 and convergence before4000-step cap.
+
+R-28: section6 proposals not in brief and controller limits plan reads to
+0/3/8; adopt prior Task2 precision1e-3 for new physics comparisons. Load and
+equilibrium are different gates, neither waived by earlier unit/load evidence.
+R-29: distinguish requested free-facet h from actual contact discretization
+after Task9 volume refinement. Additional sample preserves requested cases
+while requiring real quadratic error falloff; no tolerance increase.
+Solve schedule fixed before run: h0.3,2refinements,40approach iterations,
+energy tolerance1e-10,4000gradient convergence steps; gap1 throughout.
+
+Route uses Shell::applyDesignEdit, production Study Generate/Preview/Apply/Solve
+controls, published engine total_energy and dispatched convergence reads.
+Native off-desktop hardware OpenGL required; no offscreen/minimal/mock path.
+Raw datafiles/transcripts/state/logs stay in build trees.
+Results pending; NOT RUN is not PASS.
+Initial build FAIL exit2: QPointer<Authoring::DisposableValidation> required its
+complete type; added the same authoring/validation.h include as reference route.
+Retry builds PASS with pinned kit, no toolchain/flag changes.
+
+Attempt1 FAIL exit1 at first ellipse Apply (all circular load/falloff/replay
+cases had passed). Old diagnostic did not save engine streams and printed
+Preview text before the wait due argument evaluation order; corrected logging.
+Exact saved ellipse file loads in native CLI in0.0902s, exit0, E2.2298656946597752.
+GUI observed154.9CPU seconds/731MiB while processing first ellipse.
+R-30: one unavoidable extra product source gui/fluid/designscene.cpp. Prism
+patches are linear axially. Cache exact profile samples at column endpoints,
+interpolate along the straight extrusion, retaining other surface paths.
+This removes repeated46-bisection ellipse arc inversions per axial cell, with
+immutable per-tessellation arrays and no engine mesh/field/formula changes.
+Existing tubewall suite PASS40checks; fresh attempt2 passed first ellipse
+Apply/load/G-CC7 with same energy and zero replay error. No timeout widened.
+Actual0.1 and0.05 circular seeds both have126 contact points; extra0.025 has252,
+error falls about4x, so R-29 is confirmed (requested samples are all retained).
+Raw attempt1 retained; attempt2 and remaining gates still pending.
+Attempt2 FAIL: all G-CC1 circle/ellipse load, quadratic-falloff and fresh CLI
+cases PASS. First G-CC2 circle20,Vmin+1 yielded E-0.682851010259375 vs
+oracle-0.7840319975548744 (relative0.12905211472369499),4000-step cap,
+recorded last-vs-final change0.00010868011300235736. Target volume passes.
+Its fresh CLI reproduces E exactly (error0), so this is under-relaxation,
+not a GUI/CLI disagreement. Wrapper ExitCode was blank; explicit FAIL checks
+remain authoritative, never reported as passing.
+
+R-31 coarse-only1000-iteration candidate was superseded before a production
+route. Independent old-schedule/coarse-prefix/CG-on-old-schedule diagnostics
+hit their300s diagnostic timeouts; these are NOT accepted phase results.
+R-32: manual native3-refinement/CG approach +plain40 diagnostic exits0 in
+171.33s: E-0.78378422089882616, V2.8402585229851791; oracle relative
+error3.1602875497553493e-4 <=1e-3. Final plain single-step change1.73837833e-10
+is near, but not proof of, the unchanged1e-10 certificate. No manual
+prototype replaces the required production route or fresh replay.
+
+Production attempt3 schedule: Study CG=true,3refinements,300approach steps,
+including the final refined mesh, then CG off/plain40 and1e-10 certificate,
+4000-step cap. Physics/replay/volume tolerances unchanged.
+Unavoidable further files: generator.cpp adds the missing final-mesh CG
+approach for prism contacts only; fixes merged-prism CG-off placement before
+plain40/convergence (gap tail had displaced old size-2 insertion after it).
+Nonprism emitted bytes/behavior unchanged. test_generator.cpp covers that
+real merge/certificate regression. This extends R-30's one drawing file
+because actual numerical failures require a solver-path correction too.
+Cost if wrong: real-engine gates/merge regression fail; no gate waived.
+Attempt3 also periodically saves raw solve/CLI output for progress/diagnostics.
+
+Latest pinned GUI/MCP/unit build PASS; generatorPrism28checks (no export),
+existing generator16/gradient98/templates158/export45 PASS; all15 legacy
+emitted template byte comparisons PASS (random author/provenance excluded).
+All units PASS219suites/8685checks/0failed,121.43s exit0, after solver changes.
+Attempt3 full route remains pending; no completion or review claimed.

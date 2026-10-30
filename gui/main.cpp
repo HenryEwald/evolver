@@ -44,6 +44,7 @@ int verifyJiggle(Shell &,Engine &,const QString &,const QString &);
 int verifyAutomation(Shell &,Engine &,const QString &);
 int verifyAgentDock(Shell &,Engine &,const QString &);
 int verifyCriticalFill(Shell &,Engine &,const QString &);
+int verifyChannelPhysics(Shell &,Engine &,const QString &);
 int verifyResearchUi(Shell &,Engine &,const QString &);
 int verifyAgentAttach(Shell &,Engine &,const QString &);
 int verifyAccelerationUi(Shell &,Engine &,const QString &);
@@ -98,7 +99,7 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     // This route exercises persistent controls in a private settings store.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -140,7 +141,7 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir,verifyResearchUiDir,verifyAgentAttachDir;
-        QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir;
+        QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir,verifyChannelPhysicsDir;
         QString verifyLiveGeometryDir;
         QString verifyConstraintSurfacesDir;
         QStringList verifying;
@@ -226,6 +227,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-fluid-gg") verifyFluidGgDir=value;
             else if(option=="--verify-console") verifyConsoleDir=value;
             else if(option=="--verify-critical-fill") verifyCriticalFillDir=value;
+            else if(option=="--verify-channel-physics") verifyChannelPhysicsDir=value;
             else if(option=="--verify-research-ui") verifyResearchUiDir=value;
             else if(option=="--verify-agent-attach"||option=="--verify-mcp-attach"||option=="--verify-mcp-equivalence"||option=="--verify-mcp-capture") verifyAgentAttachDir=value;
             else if(option=="--verify-acceleration-ui") verifyAccelerationUiDir=value;
@@ -467,6 +469,7 @@ int main(int argc, char **argv)
             app.exit(verifyFluidPhysics(shell,*engine,verifyFluidPhysicsDir));
         });
         if(!verifyCriticalFillDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCriticalFillDir] { app.exit(verifyCriticalFill(shell,*engine,verifyCriticalFillDir)); });
+        if(!verifyChannelPhysicsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyChannelPhysicsDir] { app.exit(verifyChannelPhysics(shell,*engine,verifyChannelPhysicsDir)); });
         if(!verifyResearchUiDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyResearchUiDir] { app.exit(verifyResearchUi(shell,*engine,verifyResearchUiDir)); });
         if(!verifyAgentAttachDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAgentAttachDir] { app.exit(verifyAgentAttach(shell,*engine,verifyAgentAttachDir)); });
         if(!verifyAccelerationUiDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAccelerationUiDir] { app.exit(verifyAccelerationUi(shell,*engine,verifyAccelerationUiDir)); });

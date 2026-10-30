@@ -380,6 +380,10 @@ UNIT_SUITE(generatorPrism) {
         const auto &ops=combined.program.statements[0].body;
         u.check(ops.first().internal=="gap_constant"&&ops.first().expression=="3"&&ops[ops.size()-2].expression=="1"&&ops.last().arguments.value("count")=="5","merged solve restores both gap values");
     }
+    multiple.study.conjugateGradient=true;const auto accelerated=generate(multiple);bool plain=false;
+    if(accelerated.errors.isEmpty())for(const auto &statement:accelerated.program.statements)for(int i=2;i<statement.body.size();++i)if(statement.body[i].actionId=="evolve.converge")
+        plain=statement.body[i-2].actionId=="evolve.conjugate_gradient"&&statement.body[i-2].arguments.value("state")=="off"&&statement.body[i-1].actionId=="evolve.go"&&statement.body[i-1].arguments.value("count")=="40";
+    u.check(accelerated.errors.isEmpty()&&plain,"merged prism CG turns off before plain forty-step/convergence certificate, despite gap tail");
     const auto directory=qEnvironmentVariable("CC_PRISM_EMIT_DIR");
     if(!directory.isEmpty()) {
         QDir().mkpath(directory);

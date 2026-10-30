@@ -120,7 +120,13 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             const auto &surface=f.surface;
             if(f.patch) {
                 const int cols=qMin(128,qMax(8,f.patchCols)),rows=qMin(128,qMax(8,f.patchRows));
-                for(int i=0;i<cols;++i)for(int j=0;j<rows;++j){auto a=f.patch(double(i)/cols,double(j)/rows),b=f.patch(double(i+1)/cols,double(j)/rows),c=f.patch(double(i+1)/cols,double(j+1)/rows),d=f.patch(double(i)/cols,double(j+1)/rows);if(norm(cross(b-a,c-a))>1e-24)triangle(f,a,b,c);if(norm(cross(c-a,d-a))>1e-24)triangle(f,a,c,d);}
+                // CC-2: a prism patch is linear along its extrusion. Reuse
+                // each exact profile sample instead of inverting ellipse
+                // arclength four times per axial cell on the GUI thread.
+                QVector<Vec3> low,high;
+                if(surface.type==SurfaceType::Prism)for(int i=0;i<=cols;++i){low<<f.patch(double(i)/cols,0);high<<f.patch(double(i)/cols,1);}
+                auto point=[&](int i,int j){return low.isEmpty()?f.patch(double(i)/cols,double(j)/rows):low[i]+(high[i]-low[i])*(double(j)/rows);};
+                for(int i=0;i<cols;++i)for(int j=0;j<rows;++j){auto a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);if(norm(cross(b-a,c-a))>1e-24)triangle(f,a,b,c);if(norm(cross(c-a,d-a))>1e-24)triangle(f,a,c,d);}
             } else if(surface.type==SurfaceType::Plane) {
                 if(f.loops.size()==1&&f.loops[0].points.size()==64&&f.loops[0].curveKind.value(0)==1) {
                     const auto &p=f.loops[0].points;const auto c=centre(f.loops[0]);
