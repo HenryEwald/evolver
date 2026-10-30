@@ -538,7 +538,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
             for(int i=0;i<count;++i){loop.points.append(position(profilePoint(p,double(i)/count)));loop.curveKind.append(0);}}loop.sampled=curved;return loop;};
     if(f.role==Role::PinnedEdge){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,embed));addPlane(normal,boundary);return solid;}
     if(tube){
-        QStringList profileErrors;auto profile=prismProfile(ps[0],*basis,unitLength,&profileErrors);if(!profile)return fail(profileErrors.join("; "));
+        QStringList profileErrors;auto profile=prismProfile(ps[0],*basis,unitLength,&profileErrors);if(!profile)return fail(profileErrors.join("; "));profile->host=f.id;
         profile->infinite=f.dims.value("extent")=="infinite";double distance=0;
         if(profile->infinite){
             if(f.dims.contains("display_length")){const auto length=e.length(f.dims["display_length"],nullptr);if(!length||!std::isfinite(*length)||!(*length>0))return fail("Tube wall display length must be positive and finite");distance=*length;}

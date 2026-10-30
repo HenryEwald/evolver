@@ -13,7 +13,7 @@ struct DesignParameter { Id id; QString name, expression; bool runtime = false; 
 struct FluidSpec { Id id; QString name, tension, density, source; bool ambient = false; };   // expressions in design units
 struct InterfaceTension { Id a, b; QString tension; };
 enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve, Constraint, Obstacle };
-enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve, DomedTank };
+enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve, DomedTank, FluidShape };
 struct Feature {
     Id id; QString name; FeatureKind kind = FeatureKind::Box; Role role = Role::Liquid;
     Id fluid;                                  // Liquid and Gas

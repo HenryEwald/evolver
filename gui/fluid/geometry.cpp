@@ -5,6 +5,7 @@
 #include "profiles.h"
 #include "revolvedprofile.h"
 #include "prismwall.h"
+#include "fluidshape.h"
 #include "containment.h"
 #include "tankvolume.h"
 #include <QJsonArray>
@@ -373,6 +374,8 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         }
         case FeatureKind::Ring: {const double r=dim("radius");auto a=disk(f.id,0,r,0,{0,0,1});s.faces={a};break;}
         case FeatureKind::Extrude:case FeatureKind::Revolve:{auto swept=sketchSolid(d,f,e,&errors);if(swept)s=*swept;break;}
+        // A hosted shape is already in its host's evaluated world frame.
+        case FeatureKind::FluidShape:{auto shape=fluidShapeSolid(d,f,e,&errors);if(shape&&errors.size()==before)result<<*shape;continue;}
         }
         if(f.dims.contains("target_volume")&&!(f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside")) {const double volume=val(f.dims["target_volume"])*toSI(Quantity::Volume,effectiveUnits(d.units).length,1);if(!(volume>0))errors.append(f.name+": target volume must be positive");else s.volume=volume;}
         if(errors.size()!=before)continue;

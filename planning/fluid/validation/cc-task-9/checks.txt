@@ -1,3 +1,6 @@
+Historical BLOCKED diagnostic; retained unchanged below.
+Current setup correction and passing evidence: setup.md and setup-checks.txt.
+
 Task9 preflight: BLOCKED volume-gate conflict (2026-10-30)
 BASE3f3c607c3ab72309b3e395e997da33a50c2fddf1; capillary-channels.
 Brief .sdd/capillary-channels/task-9-brief.md.

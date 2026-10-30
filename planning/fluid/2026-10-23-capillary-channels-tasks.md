@@ -754,9 +754,14 @@ double shapeVolume(const ShapeMesh &, const PrismProfile &);
   `normalized` fails with "normalized volumes need report scales" until Task
   24). This task implements `shape = plug` only; other shapes fail with
   "<shape> starting shape is not available yet".
-- Plug: A = `prismArea(host)`, ℓ = V/A, w± = anchor_w ± ℓ/2. Loops: the
-  profile sampled at N = max(24, ceil(perimeter/h)) points of `prismPoint`
-  at w− and at w+. Build a temporary `Solid` of two Plane faces (the two
+- Plug: A = `prismArea(host)`, ℓ = V/A, w± = anchor_w ± ℓ/2. Loops: start
+  with N = max(24, ceil(perimeter/h)) intervals, apportioned by segment
+  arclength with rounding up; include every segment join. Sample with
+  `prismPoint` at w− and w+. If the seed's field-based volume differs from
+  V by more than 1e-3 relative, halve the sampling interval and remesh,
+  within the existing 200000-facet budget; otherwise report the actual
+  diagnostic. Never change ℓ or the requested volume to hide an error.
+  Build a temporary `Solid` of two Plane faces (the two
   loops, outward −a at w−, +a at w+) and mesh it with `meshFaces(solid,
   {0, 1}, h, &diagnostics)`; renumber both face meshes into face 0 of the
   shape; loop vertices get faces {0, 1}. The contact face 1 is one Prism face
@@ -773,8 +778,17 @@ Tests: suite `fluidshape` in `gui/tests/test_fluidshape.cpp`: a slot Tube
 wall (AR 1.5, perimeter 2π) and a plug of V = 2: solid has 2 faces, face 1
 is Prism with 2 loops; every loop vertex has f = 0 to 1e-12; the mesh is
 closed together with the wall band (each free edge belongs to one loop);
-`seedVolume` equals A_poly·ℓ to 1e-9 relative and V to 1e-3 relative at
-h = 0.1; a missing host fails with "Choose the wall this fluid sits in"; a
+`seedVolume` equals an independent closed-form CC-4 chord-content reference
+to 1e-9 relative and V to 1e-3 relative at h = 0.1; retain a centred-circle
+control where `seedVolume` also equals A_poly·ℓ to 1e-9 relative. On a slot,
+the normal-dependent CC-4 field evaluated along a chord does not give exact
+polygon volume: record that difference, never call it zero or add an
+unrequested gap-volume correction. Check the actual seed mesh in two fresh
+native CLI processes against the same closed-form reference at 1e-9, and
+replay energy at 1e-12 relative. See the setup correction and derivation in
+`validation/cc-task-9/setup.md`; the original failed gate remains recorded
+in `validation/cc-task-9/checks.txt`. A missing host fails with
+"Choose the wall this fluid sits in"; a
 JSON round trip keeps `"fluid_shape"` and the dims.
 
 Add `fluid/fluidshape.cpp` to `EVOLVER_MCP_SOURCES`.

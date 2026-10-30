@@ -5,6 +5,7 @@
 namespace Fluid {
 // CC-2/CC-3: lateral wall, liquid inside; lengths and frame origin are SI.
 struct PrismProfile {
+    Id host;
     enum class Shape { Circle, Slot, Ellipse, RoundedRect, Sectors };
     Shape shape = Shape::Circle;
     Vec3 c, eu{1,0,0}, ev{0,1,0}, a{0,0,1};
