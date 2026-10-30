@@ -142,53 +142,62 @@ package run once, in Task 52.
 
 Tier B. Size: about 6 files, no code.
 
-Read: plan sections 0 (with 0.1), 2.3, 2.4, 3 and 7; `research/README.md`;
+Read: plan sections 0 (with 0.1), 2.3 to 2.6, 3 and 7; `research/README.md`;
 `research/veal-2026/research.json` lines 1-160 (format only);
 `planning/gui/DECISIONS.md` (the last 40 lines);
 `planning/gui/STATUS.md` (the first 20 lines).
 
-The two source PDFs are already in `research/jaron-2008/source/` (ignored by
-`research/.gitignore`). Check their SHA-256 against plan section 0.1 with
+The three source PDFs are already in `research/jaron-2008/source/` (ignored
+by `research/.gitignore`). Check their SHA-256 against plan section 0.1 with
 `Get-FileHash`. Never stage them.
 
 Create:
 
-- `research/jaron-2008/README.md`: both citations (the paper: J. M. Jaron
-  and S. H. Collicott, "Two-phase Static Capillary Phenomena in Flattened
-  Tubes", 46th AIAA Aerospace Sciences Meeting, AIAA 2008-826, DOI
+- `research/jaron-2008/README.md`: the three citations (the paper: J. M.
+  Jaron and S. H. Collicott, "Two-phase Static Capillary Phenomena in
+  Flattened Tubes", 46th AIAA Aerospace Sciences Meeting, AIAA 2008-826, DOI
   10.2514/6.2008-826; the thesis: J. M. Jaron, "Static Two-Phase Solutions
   in a Laterally-Compressed Circular Cylinder in Zero Gravity", M.S. thesis,
-  Purdue University, August 2007); the course problem text (Problem 5
-  verbatim from plan section 0); the local file names and hashes from plan
-  section 0.1, with the note that `source/` is never committed; the thesis
-  page offsets (PDF page = thesis page + 12 for pages 1-70, + 13 for 71-72,
-  + 14 for Appendix A, 73-121); the paper-to-thesis figure map
-  (plan 2.4); the run order (Tasks 47-51).
+  Purdue University, August 2007; the circular-tube paper: S. H. Collicott,
+  W. G. Lindsley and D. G. Frazer, "Zero-gravity liquid-vapor interfaces in
+  circular cylinders", Phys. Fluids 18, 087109 (2006), DOI
+  10.1063/1.2345026); the course problem text (Problem 5 verbatim from plan
+  section 0); Collicott's guidance U-7 to U-12 (plan section 0) in one line
+  each; the local file names and hashes from plan section 0.1, with the note
+  that `source/` is never committed; the thesis page offsets (PDF page =
+  thesis page + 12 for pages 1-70, + 13 for 71-72, + 14 for Appendix A,
+  73-121); the paper-to-thesis figure map (plan 2.4); the target scopes
+  (plan section 7) with the deferred IDs listed and not created; the run
+  order (Tasks 47-51, with the existence review after Task 49).
 - `research/jaron-2008/research.json`: `kind` `evolver-research-project`,
   `format_version` 1, `id` `jaron-2008`, `title`, `source`
   (`{"file": "source/jaron-collicott-2008.pdf", "sha256": "<paper hash>"}`),
-  an added `sources` array with one object per PDF (`role` `paper` or
-  `thesis`, `file`, `sha256`, `citation`; the thesis also has
+  an added `sources` array with one object per PDF (`role` `paper`,
+  `thesis` or `circular`, `file`, `sha256`, `citation`; the thesis also has
   `page_offsets` `[[1, 70, 12], [71, 72, 13], [73, 121, 14]]`), `budget`
-  (engines 6, job_hours 24, disk_gb 8, sweep_points 20000; a full stadium
-  map is about 300 jobs of 40-60 points), assumptions A-01
-  to A-09 (plan section 7, with `affects` lists), discrepancies D-01 to D-11
-  (plan 2.3; `status` `resolved` for D-04 and D-05 with the thesis evidence
-  as text, `open` for the rest), and one target per row of plan section 7
-  (J-01 to J-16, P5-1 to P5-4, T-1 to T-11) with `id`, `section`,
-  `figures` (thesis figures written "thesis Fig. 5.18"), `tool`
+  (engines 6, job_hours 24, disk_gb 8, sweep_points 20000; one elliptic
+  existence stage is about 32 jobs per AR, 4 families × 8 angles, of 40-60
+  points), assumptions A-01 to A-11 (plan section 7, with `affects` lists),
+  discrepancies D-01 to D-13 (plan 2.3; `status` `resolved` for D-04 and
+  D-05 with the thesis evidence as text, `open` for the rest), and one
+  target per row of plan section 7 whose scope is not `deferred` (31: J-01
+  to J-06, J-08 to J-12, J-14, J-16, C-01 to C-07, P5-1 to P5-6, T-1 to
+  T-5) with `id`, `scope` (`validate`, `compare` or `review`; an added key
+  the library preserves), `section`, `figures` (thesis figures written
+  "thesis Fig. 5.18", 2006 paper figures "PoF Fig. 16"), `tool`
   (`evolver`), `what`, `published`
-  (`{"kind": "text", "text": "..."}`; for J-01 and J-02 the formulas as
-  text: "V_min = 2πR³(1−sinθ)/cosθ − (2π/3)R³(2−3sinθ+sin³θ)/cos³θ for
-  θ ≤ 90°; V_min = −(2π/3)R³(2−3sinθ+sin³θ)/cos³θ for θ ≥ 90°" and
-  "E = A_FS − A_WS cosθ, A_FS = 4πR²/(1+sinθ), A_WS = 4πR²(1−sinθ)/cosθ for
-  θ ≤ 90°, else 0"; for T-targets the plan section 7 reference text),
-  `gate` (`kind` `trace` for figure targets including T-1 to T-6, T-9 and
-  T-10, `numeric` for J-01, J-02, T-7 and T-11, `claim` for J-12 to J-16
-  and T-8, `review` for P5 targets; `tolerance` null;
-  `fixed_at` null), `variants` `[]`, `result`
-  `data/results/<id>.result.json`, `status` `not_started`, `review` null,
-  `trace` null.
+  (`{"kind": "text", "text": "..."}`; for J-01 and J-02 the wetting
+  formulas as text: "V_min = 2πR³(1−sinθ)/cosθ − (2π/3)R³(2−3sinθ+sin³θ)/cos³θ
+  for 0° < θ ≤ 90°" and "E = A_FS − A_WS cosθ, A_FS = 4πR²/(1+sinθ),
+  A_WS = 4πR²(1−sinθ)/cosθ for 0° < θ ≤ 90°"; for C-07 also "θ = 20°, R = 1:
+  V_min = 1.840259, E_min = 1.095353, E(5) = −4.843018, E(2.5) = −0.144555
+  (computed; the 2006 paper prints −5 and −0.2, D-12)"; for the other
+  targets the plan section 7 reference text), `gate` (`kind` `trace` for
+  J-03, J-04, J-05 and C-01 to C-05; `numeric` for J-01, J-02, C-07 and
+  P5-1; `claim` for J-14 and C-06; `review` for every `compare` and
+  `review` target; `tolerance` null; `fixed_at` null), `variants` `[]`,
+  `result` `data/results/<id>.result.json`, `status` `not_started`,
+  `review` null, `trace` null.
 - Empty folders with `.gitkeep`: `designs/`, `data/inputs/`,
   `data/results/`, `data/tables/`, `figures/`, `reports/`; and
   `runs/ledger.csv` with the header line of `research/veal-2026/runs/ledger.csv`.
@@ -196,13 +205,14 @@ Create:
 Modify:
 
 - `planning/gui/DECISIONS.md`: append D-223 "Capillary channels" adopting
-  CC-1 to CC-20 by reference to the plan, with the user's choices U-1 to U-6
-  (U-2 with its 2026-10-24 update).
+  CC-1 to CC-22 by reference to the plan, with the user's choices U-1 to U-6
+  (U-2 with its 2026-10-24 update, U-1 and U-3 with their 2026-10-29
+  notes) and Collicott's guidance U-7 to U-12.
 - `planning/gui/STATUS.md`: one short paragraph at the top: plan approved,
   Task 1 done, Task 2 next.
 
 Check: `py -3 -I -c "import json;d=json.load(open('research/jaron-2008/research.json',encoding='utf-8'));print(len(d['targets']),len(d['assumptions']),len(d['discrepancies']),len(d['sources']))"`
-prints `31 9 11 2`. Open the project once with the MCP `project_open` tool
+prints `31 11 13 3`. Open the project once with the MCP `project_open` tool
 (or the RESEARCH tab) to show that format 1 loads with the added `sources`
 key. `git diff --check`. `git status` shows no ignored file staged.
 
@@ -258,21 +268,37 @@ Create (tube axis along z, so U = x, V = y, w = z, a = (0, 0, 1)):
    all vertices on constraint 2 only; grow its volume with
    `body[2].target := …` in steps; record the minimum f over its vertices
    (must stay ≥ −1e-8).
+6. Gap energy (plan CC-21, U-10; `reference/collicott-guide/ch10-11-curved-walls-nonnegative.md`
+   §10.1). In `fe/channel-ellipse.fe`, declare constraint 1 `convex` (never
+   constraint 2, the guard) and add `GAP_CONSTANT 1` to the header. In
+   `spike.cmd`: print the energy at load and after `g 100` with the gap on;
+   show that `hessian` then fails with engine error 1604 ("Cannot do gap
+   energy Hessian"); run `gap_constant := 0`, `g 5`, `hessian`,
+   `eigenprobe 0` and `ritz(-1e-3,6)`; then `gap_constant := 1`, `g 5`.
+   Record the energy and λ₁ to λ₆ at each stage. Also try `print
+   gap_energy.value` and, if that fails, the value after
+   `convert_to_quantities` (record which way, if any, gives the gap term
+   alone). Repeat the plug at th := 30 with ring sizes 24, 48 and 96, gap 0
+   and gap 1, against the smooth value 2πab − cos θ·P·ℓ (P = 4a·E(m)).
 
 Steps: run each file with the CLI (`-x`, timeout 300 s). If an energy or
 volume differs at load by the sign of the wall term, flip that integrand and
-record the rule. Do the same for `th := 120`.
+record the rule. Do the same for `th := 80` (wetting only, U-7).
 
 Write `planning/fluid/validation/cc-task-2/checks.txt`: per file, energy and
 volume at load vs expected (relative error), converged energy, seam
 crossings, eigenprobe counts, the six eigenvalues, guard minimum f, the
 orientation rule ("energy e = −cos θ·G·t̂ and content c = +G·t̂ give the
-expected values", or the flipped version), the ellipticE convention, and
-whether `maximum`, `minimum`, `?:` and `atan2` worked with `hessian`.
+expected values", or the flipped version), the ellipticE convention,
+whether `maximum`, `minimum`, `?:` and `atan2` worked with `hessian`, and
+the step 6 table: energy error against the smooth value for gap 0 and gap 1
+at each ring size, the error 1604 text, and the energy and eigenvalue shift
+from gap 1 to gap 0.
 
 Done when: all three forms load within 1e-3 relative of the polygon
 expectations at 96 vertices per ring, converge, and run `hessian`,
-`eigenprobe` and `ritz` without errors; or the report is BLOCKED with the
+`eigenprobe` and `ritz` without errors (with the gap off, step 6); or the
+report is BLOCKED with the
 failing construct and its error text (the controller then records a ruling
 per plan section 9).
 
@@ -798,12 +824,24 @@ Implement in `generator.cpp`:
    contact length.
 10. No energy constant is added for prism contacts (G is exact; skip the
    reference-disk and constant branches for them).
+11. Gap energy (CC-21): read the host's `dims["gap_constant"]` (default
+   `"1"`) and `dims["gap_evolve"]` (default: the gap constant). When the gap
+   constant is not 0, set `contact.convex = true` (`Authoring::Constraint`
+   in `gui/authoring/modeldocument.h`), set
+   `out.model.settings.physicalSettings["gap_constant"]` to the evaluated
+   `gap_evolve` (the 21r header setting; the emitter writes it), and end
+   `fluid_solve` with `gap_constant := <gap_constant>; g 5`. The engine
+   cannot read `gap_constant` back (error 2385), so every later reset uses
+   the value the generator wrote. The guard of step 5 is never convex.
+   Templates 01-15 never get the setting.
 
 Tests (extend suite `generator`): a slot Tube wall with a plug FluidShape
 generates without errors; the datafile has a constraint whose formula
 contains `maximum(` and `=0`, a nonnegative guard with the same left side,
 edge energy integrands containing `cos(theta_` and content integrands, one
-body, and a wetted-area report entry for the wall; the existing `generator`,
+body, and a wetted-area report entry for the wall; the contact constraint is
+`CONVEX`, the guard is not, and the header has `GAP_CONSTANT 1`; with
+`gap_constant = 0` neither appears; the existing `generator`,
 `generatorgradient` and `templates` suites pass unchanged (generated bytes of
 templates 01-15 identical).
 
@@ -871,9 +909,12 @@ computed independently from caps: h = (1 − s)/c, Rc = 1/c, V = π·2h −
 2·πh²(3Rc − h)/3, to 1e-12; `plugEnergy` at V_min equals E_min and is linear
 in V with slope −2c/R; continuity of V_min across 90° (89.999° vs 90.001°
 within 1e-6); `plugEnergyPrism` with P = 2πR, A = πR² and `plugMinimum`'s
-V_min and E_min equals `plugEnergy` to 1e-12 (θ = 30°, 120°); its slope is
+V_min and E_min equals `plugEnergy` to 1e-12 (θ = 30°, 80°); its slope is
 −c·P/A for a slot (P = 2π, A = 4L_F R_E + πR_E² at AR 1.5); it is flat at
-θ = 90°.
+θ = 90°. The 2006 paper's worked example (D-12): θ = 20°, R = 1 gives
+V_min = 1.840259, E_min = 1.095353, `plugEnergy(5)` = −4.843018 and
+`plugEnergy(2.5)` = −0.144555, each to 1e-6 absolute. The θ ≥ 90° branch
+stays (pure formula) although no engine gate uses it (U-7).
 
 Check: the suite; all suites.
 
@@ -896,14 +937,17 @@ production Study actions, and reads energies from published state.
 
 Cases:
 
-- G-CC1: plug V = 2 at θ = 60° and 120° in a circle tube (r = 1) and an
-  AR 1.5 slot (perimeter 2π). Energy at load, before any iteration, against
-  2·A_disk − cos θ·P·ℓ computed from the generated loop polygons. Record the
-  relative error at mesh length 0.1 and 0.05 (h² falloff).
-- G-CC2: circular tube, θ = 30°, 60°, 120°, 150°, V = V_min + 1 and + 2
-  (`plugMinimum`); run `fluid_solve`; energy against `plugEnergy`. AR 1.5
-  slot (perimeter 2π), θ = 60° and 120°, V = 4 and 5: E(5) − E(4) against
-  `plugEnergyPrism`'s slope −cos θ · P/A, with P and A from the profile.
+- G-CC1: plug V = 2 at θ = 30° and 60° in a circle tube (r = 1) and an
+  AR 1.5 ellipse (perimeter 2π). Energy at load, before any iteration, with
+  gap constant 0, against 2·A_disk − cos θ·P·ℓ computed from the generated
+  loop polygons. Record the relative error at mesh length 0.1 and 0.05 (h²
+  falloff). Record the gap-1 energy at load beside the smooth value (no
+  tolerance).
+- G-CC2: circular tube, θ = 20°, 40°, 60°, 80°, V = V_min + 1 and + 2
+  (`plugMinimum`); run `fluid_solve` (gap on, the default); energy against
+  `plugEnergy`. AR 1.5 ellipse (perimeter 2π), θ = 30° and 60°, V = 4 and 5:
+  E(5) − E(4) against `plugEnergyPrism`'s slope −cos θ · P/A, with P and A
+  from the profile.
 - G-CC7: each case's applied datafile replays in a fresh CLI to 1e-12
   relative total energy (copy the replay helper pattern from
   `verify_fluidwalls.cpp`).
@@ -999,7 +1043,11 @@ Implement in `fluidshape.cpp`:
 - Both: `ShapeMesh.loops` from the clip result; loop vertices list face 0 and
   their contact face; `seedVolume` from `shapeVolume`.
 
-Tests (suite `fluidshape`): a drop of V = 0.2 on the bottom flat of an AR 3
+- Drop: `anchor_s` defaults to 0, the profile's first point; on an ellipse
+  that is the end of the major axis (U-8, plan 4.5).
+
+Tests (suite `fluidshape`): on an AR 2 ellipse, a drop of V = 0.2 with the
+default anchor has every loop vertex in patch `end +u`; a drop of V = 0.2 on the bottom flat of an AR 3
 slot (perimeter 2π) has one loop on the flat (all loop vertices in patch
 `flat -v`), `seedVolume` within 2% of V; a drop of V = 0.5 on a cap has loop
 patches within the caps or reaching the flats; a drop bigger than the
@@ -1107,7 +1155,7 @@ struct DesignCheck {
     QString code;          // plan 4.8 codes
     QString message;       // one sentence, plain words
     Id feature;            // the feature to select, may be empty
-    QString fix;           // fix id or empty: "move_anchor", "shape_plug", "tube_infinite", "fillet_corners", "mesh_length", "make_tube", "suppress_older", "pick_host"
+    QString fix;           // fix id or empty: "move_anchor", "shape_plug", "tube_infinite", "fillet_corners", "mesh_length", "make_tube", "suppress_older", "pick_host", "gap_on", "move_anchor_end"
     QString fixLabel;      // button text, for example "Make the wall infinite"
 };
 QVector<DesignCheck> designChecks(const FluidDesign &);
@@ -1116,7 +1164,10 @@ std::optional<FluidDesign> applyCheckFix(const FluidDesign &, const DesignCheck 
 }
 ```
 
-Implement every row of plan 4.8 except `contact_seam` and `guard_missing`
+Implement every row of plan 4.8 (including `gap_off`, `theta_unvalidated`
+and `seed_drifts`; profile curvature from `prismwall.h`, which may need a
+`prismCurvature(const PrismProfile &, double sFraction)` helper: add it in
+`prismwall.cpp` with a test) except `contact_seam` and `guard_missing`
 for capped solids, which need the generator's contact search: implement
 those two by evaluating solids and testing whether a FluidShape or liquid
 face lies on an exact-faced wall with loop points on two different wall faces
@@ -1133,8 +1184,10 @@ rows reuse the generator's existing strings.
 
 Tests: suite `designchecks`: one design per code that triggers exactly that
 code (and none of the others except `axial_drift` where an infinite wall is
-present); `applyCheckFix` for `tube_infinite`, `shape_plug`,
-`suppress_older`, `mesh_length` produces a design without that check;
+present); `seed_drifts` fires for a drop at `anchor_s` 0.25 on an AR 2
+ellipse and not at 0, nor anywhere on a circle; `applyCheckFix` for
+`tube_infinite`, `shape_plug`, `suppress_older`, `mesh_length`, `gap_on`
+and `move_anchor_end` produces a design without that check;
 performance: 50 features under 20 ms (QElapsedTimer, warn only).
 
 Check: `designchecks`, `generator`, `templates` suites; all suites.
@@ -1149,12 +1202,12 @@ Read: `gui/verify_channelphysics.cpp` (Task 13); plan section 6 (G-CC3).
 
 Extend `--verify-channel-physics`:
 
-- G-CC3: drop V = 0.05 at θ = 60° and 120° on the middle of the bottom flat
+- G-CC3: drop V = 0.05 at θ = 30° and 60° on the middle of the bottom flat
   of an AR 5 slot (perimeter 2π); solve; energy against `sphericalCap(V, θ)`
   energy and the mean contact radius (from contact vertices in an element
   page) against the cap's base radius.
-- Every shape (drop on a cap of AR 1.5, plug, sleeve in a circle, bridge in
-  AR 5, blob) generates, solves with `fluid_solve`, ends converged, keeps all
+- Every shape (drop at the end of an AR 2 ellipse, plug in an AR 2 ellipse,
+  sleeve in a circle, bridge in an AR 5 slot, blob) generates, solves with `fluid_solve`, ends converged, keeps all
   contact vertices on f = 0 (element page coordinates, |f| < 1e-8) and
   replays in a fresh CLI to 1e-12.
 
@@ -1253,13 +1306,16 @@ struct EventInput {
     QVector<QVector<int>> loops;                     // from classifyInterface
     std::shared_ptr<const PrismProfile> profile;
     double proximityFactor = 0.5, wallFactor = 0.25; // CC-10 defaults
+    int wrapEdges = 8;                               // same-loop separation, CC-10
+    std::optional<Vec3> mirrorNormal;                // unit; plane through the profile centre (CC-22)
 };
 struct EventResult {
     double meanEdge = 0;
     double minWallRatio = INFINITY;   // min f / h over non-loop vertices
     double minSelfRatio = INFINITY;   // min distance / h between non-neighbouring facets
-    double minLoopRatio = INFINITY;   // min distance / h between vertices of different loops
-    QStringList events;               // subset of: wall_touch, self_proximity, loop_proximity
+    double minLoopRatio = INFINITY;   // min distance / h between vertices of different loops, or of one loop at least wrapEdges apart both ways
+    double minMirrorRatio = INFINITY; // min |signed distance| / h of any vertex to the mirror plane
+    QStringList events;               // subset of: wall_touch, self_proximity, loop_proximity, mirror_touch
 };
 EventResult detectEvents(const EventInput &);
 }
@@ -1272,14 +1328,24 @@ EventResult detectEvents(const EventInput &);
   pairs found through a uniform spatial hash (cell 2h), distance = the
   minimum of the six vertex-to-triangle distances; event when below
   proximityFactor·h.
-- loop_proximity: minimum distance between vertices of two different loops
-  below proximityFactor·h.
+- loop_proximity: minimum distance between vertices of two different loops,
+  or between two vertices of one loop that are at least `wrapEdges` loop
+  edges apart in both directions round the loop, below proximityFactor·h.
+  The second case is a drop's contact line wrapping round the tube (plan
+  2.2, the 2006 paper's θ < 20° limit).
+- mirror_touch (only when `mirrorNormal` is set): some vertex lies within
+  proximityFactor·h of the plane through the profile centre with that
+  normal, or on its far side.
 
 Tests: suite `interfaceevents`: a plug mesh at moderate volume has no event;
 the same plug with its two disks moved to 0.3h apart reports
 self_proximity; a sleeve band shrunk to 0.3h reports loop_proximity; a drop
 whose top vertex is moved within 0.1h of the opposite flat reports
-wall_touch; a 20k-facet sphere completes in under 300 ms (warn only).
+wall_touch; a drop mesh on a circle tube whose one loop is bent round
+until its two far ends are 0.3h apart reports loop_proximity, and the same
+loop with the ends 2h apart does not; an end drop on an AR 2 ellipse with
+`mirrorNormal` = e_u reports mirror_touch only after its vertices are moved
+across x = 0.3h; a 20k-facet sphere completes in under 300 ms (warn only).
 
 Add `fluid/interfaceevents.cpp` to `EVOLVER_MCP_SOURCES`.
 
@@ -1359,20 +1425,34 @@ Implement:
    (the existing zero-argument form stays and is unchanged). For each pin p:
    `p.target := p.value; fix p;` then the existing eigenprobe and ritz text
    with `ritz(-1e-3,6)` and six printed values, then `unfix p;` for each.
+   A second overload `stabilityCommand(const QStringList &pins, double
+   gapConstant)` with gapConstant ≠ 0 (CC-21) wraps that text as
+   `gap_constant := 0; g 5; <pins and probe>; gap_constant := <value>; g 5`,
+   because the engine refuses Hessians with gap energy (error 1604) and
+   cannot read the constant back (error 2385). The generator records the
+   value in `GeneratedStudy` (new `double gapConstant = 0`).
    `StabilityResult` gains `int neutral = 0; double lambdaMin = NAN;`;
    `parseStability` fills them (neutral = ritz values with |λ| ≤ 1e-6;
    lambdaMin = the smallest printed value).
 4. Which pins: `rigidPins(const PrismProfile &, const QVector<int> &patches)`
    in a new `gui/fluid/rigidpins.h/.cpp`: always the axis pin (already
-   fixed); `flat` when every patch is a flat or side; `turn` for a circle.
+   fixed); `flat` when every patch lies on one straight (zero-curvature)
+   profile segment; `turn` for a circle. The sides of an ellipse are curved,
+   so an ellipse never gets `flat`: its drift toward an end is physics
+   (U-8).
 
-Engine check (part of this task): generate the AR 1.5 plug and an AR 3 flat
-drop, apply them in a real engine (CLI script is enough), run the new
-command, and record eigenprobe counts and the six eigenvalues with and
-without pins in `planning/fluid/validation/cc-task-23/checks.txt`.
+Engine check (part of this task): generate an AR 1.5 ellipse plug, an AR 3
+slot flat drop and an AR 2 ellipse end drop, apply them in a real engine
+(CLI script is enough), run the new command with the gap on, and record that
+no error 1604 appears, the eigenprobe counts and the six eigenvalues with
+and without pins, and the energy before and after the probe in
+`planning/fluid/validation/cc-task-23/checks.txt`.
 
-Tests: suite `rigidpins`; `results` suite for the new parse; `generator`
-for the pin quantities; templates unchanged (pins only for FluidShapes).
+Tests: suite `rigidpins` (an ellipse gets no `flat` pin at any anchor; a
+slot drop on a flat gets it; a slot drop touching a cap does not); `results`
+suite for the new parse and the gap wrapper text; `generator` for the pin
+quantities and `gapConstant`; templates unchanged (pins only for
+FluidShapes).
 
 Check: suites; all suites.
 
@@ -1641,7 +1721,9 @@ Create `gui/fluid/regime.h/.cpp`:
 namespace Fluid {
 struct RegimeSettings {
     QStringList families;                  // FluidShape feature ids
-    QString angles = "10:10:170";
+    QString angles = "10:10:80";               // wetting only (U-7)
+    QString stage = "existence";              // "existence" | "energy" (CC-12, U-11)
+    QMap<QString,QString> derived;            // name -> "split:<family id>" (CC-22)
     QString vFrom = "0.2", vTo = "7", vStep = "0.1", vMinStep = "0.01";
     QString geometryParameter, geometryValues;
     QMap<QString,QString> seedVolumes;     // family id -> "1, 2, 3"
@@ -1662,6 +1744,15 @@ struct RegimeWinner { QString geometry, cls, family, runnerUp; double theta = 0,
 // nearest point's. Least energy wins; tie when E2 - E1 <= rel*max(1,|E1|) + abs.
 QVector<RegimeWinner> regimeWinners(const QVector<RegimePoint> &, const QVector<double> &grid,
                                     double tieRelative, double tieAbsolute = 1e-9);
+// CC-22: split sleeve from one family's points. For each accepted point p of
+// `family` (per geometry and theta) without the event "mirror_touch": a point
+// with family = name, cls "Split sleeve", v = 2 p.v, energy, freeArea and
+// wettedArea doubled, other fields copied. Boundaries: the family's upper
+// boundary at v (or its first mirror_touch point) becomes one at 2v with the
+// same cause, or "mirror_touch".
+QVector<RegimePoint> splitBranch(const QVector<RegimePoint> &, const QString &family, const QString &name);
+QVector<RegimeBoundary> splitBoundaries(const QVector<RegimePoint> &, const QVector<RegimeBoundary> &,
+                                        const QString &family, const QString &name);
 QByteArray regimePointsCsv(const QVector<RegimePoint> &);       // "name [unit]" headers, 17 digits
 QByteArray regimeBoundariesCsv(const QVector<RegimeBoundary> &);
 QByteArray regimeWinnersCsv(const QVector<RegimeWinner> &);
@@ -1672,9 +1763,12 @@ QJsonObject regimeSidecar(const QString &table, const FluidDesign &, const Regim
 `FluidDesign` gains `RegimeSettings regime;` with JSON key `"regime"`
 written only when not default.
 
-Tests: suite `regime`: settings JSON round trip and default omission;
-`parseNumberList("10:10:170")` has 17 values, `"1, 1.5, 3"` has 3, `"1:0:2"`
-is refused; winners on synthetic branches (a plug branch E = 3 − 0.5v for v
+Tests: suite `regime`: settings JSON round trip and default omission
+(including `stage` and `derived`); `parseNumberList("10:10:80")` has 8
+values, `"1, 1.5, 3"` has 3, `"1:0:2"` is refused; `splitBranch` on a drop
+branch E = v^0.8 for v in [0.1, 2] (concave) gives E = 2(v/2)^0.8 for v in
+[0.2, 4], skips points with `mirror_touch`, and loses to the single drop at
+every v where both exist; winners on synthetic branches (a plug branch E = 3 − 0.5v for v
 in [2, 6], a drop branch E = 1 + 0.2v for v in [0.5, 4]) on the grid
 0.5:0.1:6: at v = 1 only the drop (1 candidate), at v = 2 the drop wins
 (1.4 < 2.0), at v = 3 the plug wins (1.5 < 1.6), the winner changes between
@@ -1707,29 +1801,40 @@ void runRegimeMap(ToolRegistry &, SessionManager &, EnginePool &, JobManager &,
 }
 ```
 
-- Jobs: every (geometry value, family, θ); each runs `findExistence` logic
-  (share the step code; do not duplicate) with both directions and the
-  family's seed volumes.
+- Stage `existence` (CC-12): jobs are every (geometry value, family, θ);
+  each runs `findExistence` logic (share the step code; do not duplicate)
+  with both directions and the family's seed volumes. For a family named in
+  a `split:` derived entry, the step sets `EventInput::mirrorNormal` to the
+  unit direction from the profile centre to the family's anchor point.
+  Outputs `points.csv` and `boundaries.csv`; no winners.
+- Stage `energy`: args gain `existence` (the folder of a finished existence
+  output). No engine runs. Refuse an output whose sidecars say
+  `"complete": false` or name a different design sha256. Add the derived
+  branches with `splitBranch`/`splitBoundaries`, then `regimeWinners`, and
+  write `winners.csv` (and the derived points and boundaries as
+  `derived-points.csv`, `derived-boundaries.csv`) beside the inputs.
 - Estimate points = jobs × ((vTo − vFrom)/vStep + 4·log2(vStep/vMinStep));
   above the budget's sweep points → `needs_confirmation` (MR-7).
 - Run at most `engines` jobs at once; progress names the job and its
   current V*.
-- On finish: `regimeWinners` on the grid vFrom:vStep:vTo for each geometry
-  value and θ; write `points.csv`, `boundaries.csv`, `winners.csv` with
-  sidecars under the output folder (policy-checked writes); return counts,
-  per-family existence ranges per θ (compact) and resource links.
+- On finish of either stage: write its tables with sidecars under the
+  output folder (policy-checked writes; the energy stage's winners use the
+  grid vFrom:vStep:vTo per geometry value and θ); return counts, per-family
+  existence ranges per θ (compact) and resource links.
 - Cancel stops all jobs; partial tables are written with
   `"complete": false` in the sidecars.
 
 Tests: suite `regimerun` with the fake step runner: job expansion count,
-budget confirmation, partial output on cancel, winners file content for a
-synthetic two-family case.
+budget confirmation, partial output on cancel, no `winners.csv` after the
+existence stage, the energy stage refusing a partial or foreign existence
+output, and winners file content for a synthetic case with a plug, a drop
+and its split sleeve.
 
 Check: suite; all suites.
 
 Commit: `feat(mcp): run regime maps over families, angles and geometry`
 
-### Task 30: Physics route part 3: limits, sleeves, bridges, stability
+### Task 30: Physics route part 3: limits, sleeves, bridges, stability, gap, split, migration
 
 Tier B. Size: 2 files, about 250 lines.
 
@@ -1738,10 +1843,10 @@ G-CC8).
 
 Extend `--verify-channel-physics`:
 
-- G-CC4: circular tube r = 1, plug at θ = 30°, 60°, 120°, 150° started at
+- G-CC4: circular tube r = 1, plug at θ = 20°, 40°, 60°, 80° started at
   V_min + 1, `findExistence` downward with step 0.1 and minStep 0.01; the
-  lower boundary's cause is `self_proximity` (θ < 90°) or `loop_proximity`
-  (θ > 90°) and its vFail is within the tolerance of `plugMinimum`.
+  lower boundary's cause is `self_proximity` and its vFail is within the
+  tolerance of `plugMinimum`.
 - G-CC5: sleeve, circle r = 1, θ = 10°, V = 3: energy against the
   `tubeSleeve` root closest to the engine's minimum free-surface radius.
 - G-CC6: bridge between the flats of an AR 5 slot (perimeter 2π), θ = 60°,
@@ -1749,11 +1854,25 @@ Extend `--verify-channel-physics`:
 - G-CC8: stability counts: circular plug (0 negative), sleeve θ = 50°,
   V* = 5 (0 negative), sleeve θ = 50°, V* = 2 (negative ≥ 1, or the
   existence runner reports no stable seed).
+- G-CC9 (gap energy, plan section 6): the circular plug θ = 30°,
+  V = V_min + 1 at mesh lengths 0.2, 0.1, 0.05 with gap constant 1 and 0,
+  error against `plugEnergy`; G-CC5's sleeve the same way; the gap-1 error
+  is the smaller at every length. The stability command on each gap-1 state
+  runs without error 1604 and gives G-CC8's counts.
+- G-CC10 (split sleeve): AR 2 ellipse (perimeter 2π), θ = 30°. Single end
+  drop at V* = 0.2 and 0.4; a design with two Drops of V/2 at `anchor_s` 0
+  and 0.5 (two liquids, two bodies) at V* = 0.4 and 0.8; total energy of the
+  two-body run against `splitBranch` of the single runs.
+- G-CC11 (migration): same tube and θ, V* = 0.3, a Drop at `anchor_s` 0.25
+  and one at 0, solved and probed without in-plane pins. Pass: the side seed
+  ends with its centroid moved toward an end by more than 0.5 b, or with at
+  least 1 negative eigenvalue; the end seed has 0 negative and the lower
+  energy.
 - G-CC7 replay for each generated model.
 
 Fix tolerances at this first run; evidence in
 `planning/fluid/validation/cc-task-30/checks.txt` and a phase summary
-`planning/fluid/validation/CC5.txt` (gates G-CC1 to G-CC8 with values).
+`planning/fluid/validation/CC5.txt` (gates G-CC1 to G-CC11 with values).
 
 Check: build; route; all suites.
 
@@ -1864,13 +1983,15 @@ Steps, all through the Evolver MCP server in headless mode:
 
 1. `design_new` (dimensionless), sketch a circle r = 1 (through
    `design_edit`), `tube_wall` infinite, `report_scales` length 1.
-2. Plug at θ = 30°, 60°, 120°, 150°: `existence_find` downward from
+2. Plug at θ = 20°, 40°, 60°, 80°: `existence_find` downward from
    V_min + 1; compare each lower limit with Eq. 1 (`oracle_solve` if it
    exposes `plugMinimum`, else the formula in J-01's published text).
 3. Plug energy at V_min + 1 vs Eqs. 2-4 and the linear law.
-4. AR 1.01 slot, sleeve at θ = 30°, V* = 4: converged, class "Sleeve",
+4. AR 1.01 ellipse, sleeve at θ = 30°, V* = 4: converged, class "Sleeve",
    `stability_check` 0 negative (inside Fig. 12's region).
-5. `replay_cli` for each run.
+5. AR 2 ellipse, θ = 30°: an end drop at V* = 0.3 is stable, and its
+   energy is below a side-seeded drop's (G-CC11 through MCP).
+6. `replay_cli` for each run.
 
 Write `planning/fluid/validation/checkpoint-A/packet.md`: the table of
 values with run ids, the replay results, and anything that failed. Stop for
@@ -1929,6 +2050,9 @@ Implement:
   Tube wall, `extrudeContactAngle` row for Tube walls (default 90). Choosing
   Tube wall sets the role to Wall and locks the role row; Surface keeps the
   existing open-profile behaviour; Solid is today's behaviour.
+  `extrudeGapEnergy` (check, on) and `extrudeGapConstant` (default 1) show
+  for Tube walls only and write `dims["gap_constant"]` (unchecked writes
+  `0`; the default is not written, per the Global Constraints).
 - Properties for a Tube wall: profile shape (read-only: Circle, Slot,
   Ellipse, Rounded rectangle, Sectors), patch list with editable names
   (`dims["patch_names"]`, comma separated; Task 5 reads it when present),
@@ -1939,7 +2063,7 @@ Implement:
 
 Tests: `designcommandmodel` suite: the rows for each result; choosing Tube
 wall writes `tube=inside` and role Wall; infinite writes `extent=infinite`;
-cancel writes nothing.
+unchecking the gap energy writes `gap_constant=0`; cancel writes nothing.
 
 Check: suites; all suites.
 
@@ -2192,11 +2316,17 @@ Author through `--author-fluid-templates`:
   `sqrt(area_tube_profile/pi)` labelled "√(A/π)", FluidShapes End-cap drop
   (drop on `cap +u`), Side drop (blob centred at `(LF, 0, 0)` with radius
   `1.2*RE`, plan 2.4; a drop this large is refused), Flat drop
-  (drop on `flat -v`), Plug, Sleeve, Bridge (the last four suppressed), and a
-  regime block for Fig. 16 (angles 10:10:170, V* 0.2:0.1:7).
-- `17-elliptic-tube.fe`: the same with an Ellipse sketch, `a =
-  pi/(2*ellipticE(1-1/AR^2))`, `b = a/AR`; its side-drop blob is centred at
-  `(a - b, 0, 0)` with radius `1.2*b`.
+  (drop on `flat -v`), Plug, Sleeve, Bridge (the last four suppressed). No
+  regime block: the stadium is a product example, not a campaign geometry
+  (U-12).
+- `17-elliptic-tube.fe` (the Problem 5 template): an Ellipse sketch, `AR =
+  2`, `a = pi/(2*ellipticE(1-1/AR^2))`, `b = a/AR`, an infinite Tube wall
+  with gap energy on (constant 1), runtime `th = 30`, the same report scale,
+  FluidShapes End drop (drop at the default anchor, the `end +u` end), Side
+  drop (drop at `anchor_s` 0.25, suppressed; it shows `seed_drifts`), Plug
+  and Sleeve (suppressed), and a regime block: families End drop, Side drop,
+  Plug, Sleeve; derived `split_sleeve = split:<End drop id>`; angles
+  `10:10:80`; V* 0.1:0.1:7; stage `existence`.
 
 Update the template list, the template route's expected count and the
 user-guide template table.
@@ -2230,85 +2360,91 @@ why. Traces of published figures need the user's approval in RESEARCH ›
 Figures before a `trace` gate can pass. Crop a figure that is in both
 sources from the paper (`source/jaron-collicott-2008.pdf`); crop thesis-only
 figures from `source/jaron-2007-ms-thesis.pdf` (PDF page = thesis page + 12 in the main text;
-see plan 0.1).
-Trace tolerances follow A-09.
+see plan 0.1). Crop circular-tube figures from
+`source/collicott-lindsley-frazer-2006.pdf` ("PoF Fig. n").
+Trace tolerances follow A-09 and A-10. Wetting angles only, 10°-80°
+(U-7). Every Problem 5 run uses the ellipse (U-12); no stadium regime map
+is run. Deferred targets (plan section 7) are not evaluated.
 
 ### Task 47: Figures and the circular baseline
 
-Register and trace paper Figs. 4, 6, 10, 11, 12, 13, 15, 16, 17
-(`figure_register`, `research/tools/pdf_figure.py`, `digitize_curve.m`; one
-trace per boundary line or curve, named after the paper's letters where
-given, for example `fig16-DEF`). Ask the user to approve the overlays. Then
-J-01, J-02 (plug limits and energies, θ = 10°-170°) and J-03 (AR 1.0 regime
-map with drop, plug and sleeve families). Mesh check (A-06) at two mesh
-lengths for J-03.
+1. Register and trace (`figure_register`, `research/tools/pdf_figure.py`,
+   `digitize_curve.m`; one trace per boundary line or curve, named after
+   the letters where given, wetting half only): PoF Figs. 6, 7, 8, 10, 12,
+   13, 14, 15, 16 (for example `pof-fig16-OK`, `pof-fig6-CEFMO`); paper
+   Figs. 4, 6, 10, 11, 12, 13, 15, 16, 17 (`fig16-DEF`); thesis Figs. 5.8, 5.9,
+   5.10, 5.18, 5.19 (`thesis-fig5.18-DEF`). Ask the user to approve the
+   overlays.
+2. J-01, J-02 and C-07 (plug limits, energies, lines and pressure,
+   θ = 10°-80°; the worked example of D-12).
+3. C-01 and C-02 (`existence_find` for the drop's and the annulus's
+   maximum volume in the circle, θ = 10°-80°, with causes).
+4. C-03 to C-05 (annulus and drop E-V and pressure; Fig. 15 at 10° and 60°).
+5. J-03 (AR 1.0 regime map with drop, plug and sleeve families: existence
+   stage, then energy stage) against both traces; settle D-13. C-06 and
+   J-14 from the same output. Mesh check (A-06) at two mesh lengths.
 
 Commit: `docs(research): circular baseline and figure traces`
 
-### Task 48: Sleeve existence across aspect ratios
+### Task 48: Sleeves in near-circular ellipses
 
-J-04 (AR 1.01 sleeve region vs Fig. 12 and Fig. 4), J-05 (sleeve E-V at AR
-1.01, 1.1, 1.5 vs Fig. 13), J-06 (`existence_find` for the sleeve over AR
-1.5, 1.6, 1.7, 1.8, 2.0, 3.0 at θ = 10°, 20°: largest AR with a stable
-sleeve). Settle D-07. Apply D-11 before calling a sleeve boundary a
-mismatch.
+J-04 (AR 1.01 ellipse sleeve region vs Fig. 12 and Fig. 4), J-05 (sleeve
+E-V at AR 1.01, which validates, and at 1.1 and 1.5, which compare, vs
+Fig. 13), J-06 (`existence_find` for the connected sleeve over AR 1.5, 1.6,
+1.7, 1.8, 2.0, 3.0 at θ = 10° and 20°: the largest AR with a stable
+connected sleeve; record where it splits, U-9). Settle D-07. Apply D-11
+before calling a sleeve boundary a mismatch.
 
-Commit: `docs(research): sleeve existence across aspect ratios`
+Commit: `docs(research): sleeves in near-circular elliptic tubes`
 
-### Task 49: Stadium maps
+### Task 49: Elliptic existence (stage 1, then stop for review)
 
-Regime maps at AR 1.1, 1.5, 3.0, 2.0 and 5.0 with all six families (the
-AR 2.0 and 5.0 runs serve T-1 and T-2 in Task 50); targets J-07 to J-16;
-discrepancy entries for every boundary that misses its trace beyond
-tolerance, with the run evidence.
+P5-1 (ellipse geometry table from the evaluator). From template 17: the
+regime map's existence stage at AR 1.01, 1.1, 1.5, 2.0, 3.0 and 5.0 with the
+End drop, Side drop, Plug and Sleeve families, θ = 10°-80°. P5-2 (existence
+ranges per shape per θ per AR, with the cause at each end; the split
+sleeve's range from its derivation, CC-22), P5-5 (where each side-seeded
+drop went, or its negative eigenvalue count at the side). Write
+`reports/existence.html` with `report_build`: one table per AR and the
+existence bands plot per AR. Stop and ask the user to review the existence
+ranges (U-11) before Task 50.
 
-Commit: `docs(research): stadium regime maps`
+Commit: `docs(research): elliptic existence ranges`
 
-### Task 50: Thesis targets
+### Task 50: Elliptic energy maps and the Jaron comparisons
 
-Targets T-1 to T-11 (plan section 7). Split at the numbered steps if the
-session grows too long; each step commits on its own.
+Only after the user has accepted Task 49's ranges.
 
-1. Register and trace thesis Figs. 5.18, 5.19, 5.8, 5.9, 5.10, 5.2, 5.1,
-   4.16, 4.17 and 5.15-5.17 (names like `thesis-fig5.18-DEF`). Ask the user
-   to approve the overlays.
-2. T-1, T-2: compare Task 49's AR 2.0 and 5.0 maps with the traces.
-3. T-3, T-4: plug `existence_find` downward at AR 1.0, 1.1, 1.5, 3.0, 5.0,
-   θ = 10°-170° step 10°; minimum volume and minimum energy. Settle D-08.
-4. T-5: plug energies at two volumes per θ and AR; slope against
-   −2 cos θ / L_ref and the traces. Settle D-09.
-5. T-6, T-8: bridge branches at AR 3.0 and 5.0; bridge `existence_find`
-   over AR 1.1, 1.5, 1.6, 1.7, 1.8, 2.0 at θ = 60° and 120°.
-6. T-7: write `matlab/T-7.m` for Langbein's Eqs. 4.19-4.23 (minimum stable
-   bridge volume and pressure against θ); compare the bridge lower limits
-   found at AR 5 in step 5.
-7. T-9: the four convergence points, each at three average facet areas
-   bracketing 2e-4; raw energy and free-surface area against the traces;
-   record whether the captions' V is V or V*.
-8. T-11: extract Appendix A (thesis pages 73-121, PDF pages 87-135) from the thesis text
-   layer with PyMuPDF into `source/appendix-a/{annulus,bridge,plug,sidedrop}.fe`
-   (ignored, never committed). Substitute `%var1%`-`%var4%` with the T-9
-   values, remove `BOINCsave` and `boinc_percent` lines, and fix only
-   extraction damage (broken lines, lost characters). Write every edit and
-   each file's SHA-256 to `data/inputs/T-11.json` (committed). Run each
-   file in the plain CLI with a timeout and compare the total energy with
-   the product's T-9 run. Settle D-10.
-9. T-10: dimensional maps from the J-09 to J-11 results (V = V*·L_ref³)
-   against the traces.
+1. The energy stage on each Task 49 output (no engine runs): winners and
+   the derived split sleeve per AR. P5-3 (minimum-energy maps per AR), P5-6
+   (split sleeve vs plug above the end drop's maximum volume; where the
+   connected sleeve gives way to the split one).
+2. Compare with Jaron's traces (review gates): J-08 (end drop E-V vs Figs.
+   10 and 11), J-09 to J-11 (AR 1.1, 1.5, 3.0 maps vs Figs. 15-17), J-12,
+   J-16, T-1 and T-2 (AR 2.0 and 5.0 maps vs thesis Figs. 5.18, 5.19).
+3. T-3 and T-4: plug `existence_find` downward at AR 1.0, 1.1, 1.5, 3.0, 5.0
+   (ellipse), θ = 10°-80°: minimum volume and minimum energy vs thesis
+   Figs. 5.8 and 5.9. The AR 1.0 curves validate; settle D-08.
+4. T-5: plug energies at two volumes per θ and AR; the slope against
+   −cos θ·P/A (validates in any prism) and the lines against thesis Fig.
+   5.10. Settle D-09.
+5. P5-4: the boundary shift table, ellipse vs Jaron's stadium traces, per
+   AR and boundary, with the sign and size of each shift.
 
-Commit: `docs(research): thesis targets`
+Commit: `docs(research): elliptic energy maps and comparison with Jaron`
 
 ### Task 51: Problem 5 and the report (checkpoint D)
 
-P5-1 (ellipse geometry table from the evaluator), P5-2 and P5-3 (ellipse
-regime maps at AR 1.01, 1.1, 1.5, 2.0, 3.0, 5.0), P5-4 (boundary shift table
-ellipse vs stadium, using J-09 to J-11, T-1 and T-2). `report_build` writes
-`reports/replication.html` with:
-the paper and thesis replication by target; the Problem 5 answer: (a) a table of
-existence ranges [V*_low, V*_high] per shape (drops grouped and by subtype)
-per θ per AR with the cause at each end, and (b) the minimum-energy maps with
-a short statement per AR of which shape wins where several exist; and the
-comparison with Jaron's thesis. Stop for the user (checkpoint D).
+`report_build` writes `reports/replication.html` with: the circular-tube
+validation by target (J and C targets); the Problem 5 answer for the
+elliptic tube, wetting liquids: (a) a table of existence ranges [V*_low,
+V*_high] per shape (end drop, side-seeded drop result, plug, connected
+sleeve, split sleeve) per θ per AR with the cause at each end, and (b) the
+minimum-energy maps with a short statement per AR of which shape wins where
+several exist; the physics found for U-8 and U-9 (migration to the ends,
+the split sleeve); the comparison with Jaron's paper and thesis (P5-4 and
+the compare targets); and the deferred targets listed with the reason. Stop
+for the user (checkpoint D).
 
 Commit: `docs(research): Problem 5 answer and replication report`
 

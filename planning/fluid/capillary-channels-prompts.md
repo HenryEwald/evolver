@@ -33,7 +33,9 @@ desktop application with a C engine; this is not a web project.
   changes. No merge, push, publish, install or uninstall.
 - Checkpoints after Tasks 34 (A: agent packet), 40 (B: authoring
   screenshots), 44 (C: regime screenshots) and 51 (D: report) stop for user
-  approval. Approval is never inferred from elapsed time.
+  approval. Task 49 also stops for the user's review of the elliptic
+  existence ranges before Task 50 compares energies (U-11). Approval is
+  never inferred from elapsed time.
 - Per-phase gates: only new or changed routes, plus the visual route with
   full-window captures for UI phases. The full regression batch, numerics
   and the package run once, in Task 52.
@@ -86,7 +88,8 @@ For each open task in order:
    unresolved instead of calling the task complete.
 6. Record the commit, the checks actually run, open findings and completion.
 
-At a checkpoint (after Tasks 34, 40, 44, 50), assemble the packet named in
+At a checkpoint (after Tasks 34, 40, 44, 51, and the existence review after
+Task 49), assemble the packet named in
 the task card and stop for the user. Do not stop for routine reversible
 choices; record a ruling instead.
 ```
@@ -139,9 +142,17 @@ Rules:
 - Use the nondimensionalization of plan section 2.1: perimeter 2π,
   L_ref = sqrt(A_xsec/pi), V* = V/L_ref^3, E* = E/(sigma L_ref^2).
 - Sources are local and never committed: research/jaron-2008/source/
-  jaron-collicott-2008.pdf (the paper) and jaron-2007-ms-thesis.pdf (the
-  thesis; page offsets in plan section 0.1). Crop a figure that is in both
-  from the paper. Check each file's SHA-256 against research.json first.
+  jaron-collicott-2008.pdf (the paper), jaron-2007-ms-thesis.pdf (the
+  thesis; page offsets in plan section 0.1) and
+  collicott-lindsley-frazer-2006.pdf (the circular-tube paper). Crop a
+  figure that is in both Jaron sources from the paper, and circular-tube
+  figures from the 2006 paper. Check each file's SHA-256 against
+  research.json first.
+- Collicott's guidance (plan U-7 to U-12): wetting angles only (10°-80°);
+  every Problem 5 run uses the true ellipse, never the stadium; Jaron's
+  stadium results are compared through their traces only; gap energy stays
+  on (gap constant 1 for every reported energy); existence before energy,
+  with a stop for the user's review in between.
 - Fix a target's tolerance at its first evaluation, and write why. Never
   widen one silently.
 - Record each guess as an assumption and each mismatch with the paper as a
