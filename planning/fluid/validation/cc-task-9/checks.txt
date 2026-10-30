@@ -1,0 +1,77 @@
+Task9 preflight: BLOCKED volume-gate conflict (2026-10-30)
+BASE3f3c607c3ab72309b3e395e997da33a50c2fddf1; capillary-channels.
+Brief .sdd/capillary-channels/task-9-brief.md.
+Report .sdd/capillary-channels/task-9-report.md.
+SELF-REVIEW only; independent review pending. No FluidShape product edit.
+
+Requirements at planning/fluid/2026-10-23-capillary-channels-tasks.md:
+- line758: N=max(24,ceil(perimeter/h)), ell=V/prismArea(host).
+- line767: seedVolume uses free triangles plus actual CC-4 Content fields.
+- line776: seedVolume=A_poly*ell within1e-9 relative AND target V within
+  1e-3 relative, slotAR1.5/perimeter2pi/V2/h0.1.
+These tolerances are locked from the brief; none widened or dropped.
+
+Native diagnostic uses scripts/channel-spike.py:datafile('stadium',count=N)
+with its validated symmetric_content signs and two planar fan caps. Replace
+its ring vertices with uniform arclength samples (formula below) and set
+ell=2/A. All fans with these planar boundaries have the same cap content,
+so a different planar triangulation cannot repair this discrepancy.
+CC-4 field: w=z/3*(x*nx+y*ny)*(ny,-nx,0); engine constraint content uses
+-w under the orientation rule in committed Task2 evidence. Gap volume is
+not added (CC-21). No evolve commands; this checks the required seed.
+
+Geometry: r=pi/(1+pi), L=r/2 (cap centres +/-L), A=(pi+2)*r*r,
+P=2*pi, ell=2/A. For si=P*i/N, i=0..N-1, uniform CCW samples:
+ si<2L: (-L+si,-r)
+ si<2L+pi*r: (L+r*cos(t),r*sin(t)), t=-pi/2+(si-2L)/r
+ si<4L+pi*r: (L-(si-2L-pi*r),r)
+ else: (-L+r*cos(t),r*sin(t)), t=pi/2+(si-4L-pi*r)/r.
+Use those x,y coordinates at z=+/-ell/2; preserve the existing spike edges,
+faces and read block. CC_LOAD prints energy, body[1].volume, polygon-only
+energy and A_poly*ell. The existing read block's target assignment does
+not evolve or replace body[1].volume.
+
+Results, TDM-GCC10.3 native engine/CLI, integral_order5:
+ N63 mandated: engine seed1.9961130761268684; polygon1.9964804045068913.
+ Target relative error0.0019434619365658046 >1e-3: FAIL.
+ Polygon relative error0.00018398797162934524 >1e-9: FAIL.
+ N89 resolution attempt (ceil(sqrt(2)*P/h)):
+ Engine seed1.9980458721689636; polygon1.998236530169063.
+ Target relative error0.000977063915518217 <=1e-3: PASS diagnostic only.
+ Polygon relative error9.54131291370696e-5 >1e-9: still FAIL.
+Both cases replay in two fresh CLI processes, exit0, relative energy
+replay error0 <=fixed1e-12. No converged equilibrium is claimed.
+
+Increasing quadrature order does not remove the discrepancy for N63:
+ order5 volume1.9961130761268684
+ order15 volume1.9961149489700247
+ order23 volume1.996116160178502
+Each native CLI exits0 without an ERROR; these are resolution diagnostics,
+not a claim of quadrature convergence. Polygon reference stays1.9964804045068913.
+
+Ruling R-23: retain CC-4 and keep BOTH original Task9 gates required and
+failed; do not change a field or call the task complete to satisfy an
+incompatible polygon reference. Cost if wrong: valid work waits for a
+reference audit. Smallest next step: reconcile Task9's exact polygon-volume
+reference with its mandated curved-wall engine fields, then specify enough
+sampling to meet the original requested-volume1e-3 gate. A normal-component
+gauge could enforce polygon content but would change the mandated field;
+that requires an explicit card/decision correction and its physics evidence.
+Task10 and later cannot start without the missing Task9 interface.
+
+Exact local reproduction: python .sdd/capillary-channels/plug-volume-diagnostic.py
+(small helper around the committed spike generator; uniform samples above).
+Native calls: build-native/bin/evolver.exe -x <model.fe>, stdin q\nq\n,
+EVOLVERPATH=<repo>/fe;<repo>/doc, timeout60s, each twice, exit0.
+Quadrature probe: replace integral_order5 with15/23 in the same N63 file;
+same CLI command/input/timeout. Actual transcripts in build-native/cc-task-9-diagnostic/.
+Raw files slot-{63,89}.fe; slot-{63,89}-{1,2}.txt; summary.json;
+slot-63-order{5,15,23}.{fe,txt}; quadrature.json.
+SHA256 of ASCII model files:
+ slot-63.fe 4888f20eaf27b47ff0470986524ba7eaa49ebfa0cc84750f05269e0ea96470fe
+ slot-89.fe c7c561f0e187b53b9d828678abcd2d298dd6d6e5b8469840d13330445fcf60ad
+
+NOT RUN: FluidShape implementation, its unit suite, generated-design route,
+full regression/package, independent review. Do not treat Task8's passing
+unit/build/smoke evidence as Task9 acceptance. Evidence-only change needs
+path/diff checks, not another build. No user changes committed or stashed.
