@@ -56,7 +56,7 @@ QVector<int> entityPointIds(const SketchEntity &e)
 
 double arcSweep(const Sketch &s, const SketchEntity &e)
 {
-    if (e.kind == EntityKind::Circle)
+    if (e.kind == EntityKind::Circle || e.kind == EntityKind::Ellipse)
         return 2 * M_PI;
     const QPointF c = pointAt(s, e.centre);
     const QPointF a = pointAt(s, e.a) - c;
@@ -84,6 +84,17 @@ QVector<QPointF> entitySamples(const Sketch &s, const SketchEntity &e, int perPi
     }
     const QPointF c = pointAt(s, e.centre);
     double start = 0;
+    if (e.kind == EntityKind::Ellipse) {
+        const QPointF axis = pointAt(s, e.a) - c;
+        const double major = std::hypot(axis.x(), axis.y());
+        if (!(major > 0)) return out;
+        const QPointF u = axis / major, v(-u.y(), u.x());
+        for (int i = 0; i <= 2*pieces; ++i) {
+            const double angle = M_PI*i/pieces;
+            out << c+u*(major*std::cos(angle))+v*(e.radius*std::sin(angle));
+        }
+        return out;
+    }
     if (e.kind == EntityKind::Arc) {
         const QPointF a = pointAt(s, e.a) - c;
         start = std::atan2(a.y(), a.x());
@@ -112,7 +123,7 @@ static int referenceCount(ConstraintKind k)
 static QVector<EntityKind> acceptedKinds(ConstraintKind k, int index)
 {
     const QVector<EntityKind> line = {EntityKind::Line};
-    const QVector<EntityKind> round = {EntityKind::Arc, EntityKind::Circle};
+    const QVector<EntityKind> round = {EntityKind::Arc, EntityKind::Circle, EntityKind::Ellipse};
     switch (k) {
     case ConstraintKind::Horizontal:
     case ConstraintKind::Vertical:
@@ -130,7 +141,7 @@ static QVector<EntityKind> acceptedKinds(ConstraintKind k, int index)
         return line;
     case ConstraintKind::PointOnEntity:
         if (index == 1)
-            return {EntityKind::Line, EntityKind::Arc, EntityKind::Circle};
+            return {EntityKind::Line, EntityKind::Arc, EntityKind::Circle, EntityKind::Ellipse};
         return {};
     default:
         return {};
@@ -154,8 +165,10 @@ QStringList danglingReferences(const Sketch &s)
             else if (e.a == e.b)
                 problems << name + " has identical end points";
         }
-        if ((e.kind == EntityKind::Arc || e.kind == EntityKind::Circle) && missingPoint(e.centre))
+        if ((e.kind == EntityKind::Arc || e.kind == EntityKind::Circle || e.kind == EntityKind::Ellipse) && missingPoint(e.centre))
             problems << name + " has a missing centre";
+        if (e.kind == EntityKind::Ellipse && missingPoint(e.a))
+            problems << name + " has a missing axis point";
         if (e.kind == EntityKind::Spline) {
             bool ok = e.fit.size() >= 2 && e.handles.size() == e.fit.size();
             for (int id : e.fit)
@@ -181,6 +194,10 @@ QStringList danglingReferences(const Sketch &s)
         if (c.refs.size() != referenceCount(c.kind)) {
             problems << name + " has the wrong number of references";
             continue;
+        }
+        if(c.kind==ConstraintKind::Tangent||c.kind==ConstraintKind::Equal||c.kind==ConstraintKind::Concentric){
+            bool ellipse=false;for(int id:c.refs){const auto *entity=findEntity(s,id);ellipse|=entity&&entity->kind==EntityKind::Ellipse;}
+            if(ellipse){problems<<name+": not supported for ellipses yet";continue;}
         }
         for (int j = 0; j < c.refs.size(); ++j) {
             if (constraintRefIsPoint(c.kind, j)) {

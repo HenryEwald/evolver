@@ -5,7 +5,7 @@
 namespace Fluid {
 enum class SketchPlane { XY, XZ, YZ, Face };
 struct SketchPoint { int id; double x, y; };
-enum class EntityKind { Line, Arc, Circle, Spline };
+enum class EntityKind { Line, Arc, Circle, Spline, Ellipse };
 struct SketchEntity {
     int id;
     EntityKind kind;

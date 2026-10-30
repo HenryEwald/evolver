@@ -16,6 +16,14 @@ int boundedSamples(double count){return int(qBound(1.0,std::ceil(count),4096.0))
 double dot2(QPointF a,QPointF b){return QPointF::dotProduct(a,b);}
 double cross2(QPointF a,QPointF b){return a.x()*b.y()-a.y()*b.x();}
 double length(QPointF a){return std::hypot(a.x(),a.y());}
+// Complete E(m) by the arithmetic-geometric mean; m is the parameter k^2.
+double ellipseE(double m){
+    if(m>=1)return 1;
+    double a=1,b=std::sqrt(1-m),sum=m/2,weight=1;
+    for(int i=0;i<64;++i){const double c=(a-b)/2,next=(a+b)/2;sum+=weight*c*c;b=std::sqrt(a*b);a=next;
+        if(std::fabs(c)<=2e-16*a)break;weight*=2;}
+    return M_PI/(2*a)*(1-sum);
+}
 using Segments=QVector<ProfileSegment>;
 QVector<CubicSegment> pieces(const ProfileSegment &s)
 {
@@ -30,6 +38,8 @@ double area(const Segments &loop)
     for (const auto &s : loop) {
         if (s.kind == EntityKind::Line) {
             a += cross2(s.a, s.b) / 2;
+        } else if (s.kind == EntityKind::Ellipse) {
+            a += (s.ccw?1:-1)*M_PI*s.radius*s.minor;
         } else if (s.kind == EntityKind::Spline) {
             for (const auto &piece : pieces(s))
                 a += cubicAreaTerm(piece);
@@ -81,7 +91,7 @@ QVector<QPointF> segmentCrossings(QPointF a, QPointF b, QPointF c, QPointF d, do
 }
 Segments reversed(Segments s){std::reverse(s.begin(),s.end());for(auto &p:s)flipSegment(p);return s;}
 bool on(const ProfileSegment &s,QPointF p,double eps){
-    if (s.kind == EntityKind::Spline) {
+    if (s.kind == EntityKind::Spline || s.kind == EntityKind::Ellipse) {
         const QVector<QPointF> line = polyline(s);
         for (int i = 0; i + 1 < line.size(); ++i)
             if (!segmentCrossings(p, p, line[i], line[i + 1], eps).isEmpty())
@@ -93,7 +103,7 @@ bool on(const ProfileSegment &s,QPointF p,double eps){
     double a=std::atan2(s.a.y()-s.centre.y(),s.a.x()-s.centre.x()),b=std::atan2(p.y()-s.centre.y(),p.x()-s.centre.x());double t=s.ccw?b-a:a-b;while(t<0)t+=2*M_PI;return t<=std::fabs(profileSweep(s))+eps/s.radius;
 }
 QVector<QPointF> intersections(ProfileSegment a,ProfileSegment b,double eps){QVector<QPointF> candidates,answer;
-    if (a.kind == EntityKind::Spline || b.kind == EntityKind::Spline) {
+    if (a.kind == EntityKind::Spline || b.kind == EntityKind::Spline || a.kind == EntityKind::Ellipse || b.kind == EntityKind::Ellipse) {
         const QVector<QPointF> first = polyline(a);
         const QVector<QPointF> second = polyline(b);
         for (int i = 0; i + 1 < first.size(); ++i)
@@ -136,6 +146,8 @@ void flipSegment(ProfileSegment &s)
 }
 double segmentLength(const ProfileSegment &s)
 {
+    if (s.kind == EntityKind::Ellipse)
+        return 4*s.radius*ellipseE(1-(s.minor/s.radius)*(s.minor/s.radius));
     if (s.kind == EntityKind::Line)
         return length(s.b - s.a);
     if (s.kind == EntityKind::Spline) {
@@ -148,6 +160,7 @@ double segmentLength(const ProfileSegment &s)
 }
 QPointF profileDerivative(const ProfileSegment &s, double t)
 {
+    if(s.kind==EntityKind::Ellipse){const double angle=2*M_PI*t,sign=s.ccw?1:-1;return s.axis*(-2*M_PI*s.radius*std::sin(angle))+QPointF(-s.axis.y(),s.axis.x())*(sign*2*M_PI*s.minor*std::cos(angle));}
     if (s.kind == EntityKind::Line)
         return s.b - s.a;
     if (s.kind == EntityKind::Spline)
@@ -156,8 +169,8 @@ QPointF profileDerivative(const ProfileSegment &s, double t)
     const double angle = std::atan2(s.a.y() - s.centre.y(), s.a.x() - s.centre.x()) + sweep * t;
     return QPointF(-std::sin(angle), std::cos(angle)) * (s.radius * sweep);
 }
-double profileSweep(const ProfileSegment &s){if(s.kind==EntityKind::Spline||s.kind==EntityKind::Line)return 0;if(s.kind==EntityKind::Circle)return s.ccw?2*M_PI:-2*M_PI;double a=std::atan2(s.a.y()-s.centre.y(),s.a.x()-s.centre.x()),b=std::atan2(s.b.y()-s.centre.y(),s.b.x()-s.centre.x());double t=b-a;if(s.ccw){while(t<=0)t+=2*M_PI;}else {while(t>=0)t-=2*M_PI;}return t;}
-QPointF profilePoint(const ProfileSegment &s,double t){if(s.kind==EntityKind::Line)return s.a+(s.b-s.a)*t;if(s.kind==EntityKind::Spline)return splinePoint(pieces(s),t);double a=std::atan2(s.a.y()-s.centre.y(),s.a.x()-s.centre.x())+profileSweep(s)*t;return s.centre+QPointF(std::cos(a),std::sin(a))*s.radius;}
+double profileSweep(const ProfileSegment &s){if(s.kind==EntityKind::Spline||s.kind==EntityKind::Line)return 0;if(s.kind==EntityKind::Circle||s.kind==EntityKind::Ellipse)return s.ccw?2*M_PI:-2*M_PI;double a=std::atan2(s.a.y()-s.centre.y(),s.a.x()-s.centre.x()),b=std::atan2(s.b.y()-s.centre.y(),s.b.x()-s.centre.x());double t=b-a;if(s.ccw){while(t<=0)t+=2*M_PI;}else {while(t>=0)t-=2*M_PI;}return t;}
+QPointF profilePoint(const ProfileSegment &s,double t){if(s.kind==EntityKind::Line)return s.a+(s.b-s.a)*t;if(s.kind==EntityKind::Spline)return splinePoint(pieces(s),t);if(s.kind==EntityKind::Ellipse)return s.centre+s.axis*(s.radius*std::cos(2*M_PI*t))+QPointF(-s.axis.y(),s.axis.x())*((s.ccw?1:-1)*s.minor*std::sin(2*M_PI*t));double a=std::atan2(s.a.y()-s.centre.y(),s.a.x()-s.centre.x())+profileSweep(s)*t;return s.centre+QPointF(std::cos(a),std::sin(a))*s.radius;}
 // The sketch's non-construction entities as segments: open and closed paths in
 // `lines`, whole circles and closed splines in `loops`. Shared by profiles() and
 // openChains() so both read a sketch the same way.
@@ -176,15 +189,20 @@ SketchSegments collectSegments(const Sketch &s,QStringList *why)
     for(auto e:s.entities){
         if(e.construction)
             continue;
-        if(e.kind!=EntityKind::Circle&&(!points.contains(e.a)||!points.contains(e.b))){
+        if(e.kind!=EntityKind::Circle&&e.kind!=EntityKind::Ellipse&&(!points.contains(e.a)||!points.contains(e.b))){
             *why<<"profile missing point";
             continue;
         }
-        if((e.kind==EntityKind::Arc||e.kind==EntityKind::Circle)&&(!points.contains(e.centre)||e.radius<=0)){
+        if((e.kind==EntityKind::Arc||e.kind==EntityKind::Circle||e.kind==EntityKind::Ellipse)&&(!points.contains(e.centre)||!(e.radius>0)||!std::isfinite(e.radius))){
             *why<<"profile invalid circle";
             continue;
         }
         ProfileSegment p{e.kind,points.value(e.a),points.value(e.b),points.value(e.centre),e.radius,true};
+        if(e.kind==EntityKind::Ellipse){
+            const QPointF axis=points.value(e.a)-p.centre;const double major=length(axis);
+            if(!points.contains(e.a)||!(major>0)||!std::isfinite(major)||e.radius>major){*why<<"profile invalid ellipse: the minor radius must not exceed the major radius";continue;}
+            p.radius=major;p.minor=e.radius;p.axis=axis/major;p.a=p.b=points.value(e.a);out.loops.append({p});continue;
+        }
         if(e.kind==EntityKind::Spline){
             bool known=true;
             for(int id:entityPointIds(e))
@@ -516,7 +534,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     if(f.kind==FeatureKind::Extrude){double a=0;if(!open)for(auto l:loops)a+=area(l);QString extentError;auto distance=extrudeExtentLength(d,f,e,a*unitLength*unitLength,&extentError);if(!distance)return fail(extentError);double bottom=f.symmetric?-*distance/2:0,top=bottom+*distance;
         for(int cap=0;cap<(open?0:2);++cap){QVector<Loop> boundary;for(auto l:loops){auto loop=sampledLoop(l,[&](QPointF p){return embed(p)+normal*(cap?top:bottom);});if(!cap)std::reverse(loop.points.begin(),loop.points.end());boundary.append(loop);}addPlane(normal*(cap?1:-1),boundary);}
         for(auto l:loops)for(auto p:l){if(p.kind==EntityKind::Line){auto a=embed(p.a),b=embed(p.b);addPlane(unit(cross(b-a,normal)),{{{a+normal*bottom,b+normal*bottom,b+normal*top,a+normal*top},QVector<int>(4,0)}});}
-            else if (p.kind == EntityKind::Spline) {
+            else if (p.kind == EntityKind::Spline || p.kind == EntityKind::Ellipse) {
                 Face face;
                 face.feature = f.id;
                 face.surface.type = SurfaceType::Freeform;
@@ -540,6 +558,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
                 Loop boundary;for(int i=0;i<cols;++i)boundary.points.append(face.patch(double(i)/cols,0));for(int j=0;j<rows;++j)boundary.points.append(face.patch(1,double(j)/rows));for(int i=cols;i>0;--i)boundary.points.append(face.patch(double(i)/cols,1));for(int j=rows;j>0;--j)boundary.points.append(face.patch(0,double(j)/rows));boundary.curveKind=QVector<int>(boundary.points.size(),0);boundary.sampled=true;face.loops={boundary};solid.faces.append(face);}}
         solid.volume=a*unitLength*unitLength*(*distance);return solid;
     }
+    for(const auto &loop:loops)for(const auto &p:loop)if(p.kind==EntityKind::Ellipse)return fail("revolving ellipses is not supported yet");
     QPointF axisOrigin,axisDirection;
     if(f.axisEntity<0&&!f.axisRef.isEmpty()){
         QString axisWhy;

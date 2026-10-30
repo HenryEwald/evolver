@@ -52,7 +52,7 @@ QString sketchStatusName(SketchStatus s) {
 static SolveResult solveWithDamping(Sketch &s, const Evaluator &e, const SolveOptions &options, bool uniformDamping) {
     SolveResult result;Vector x;QMap<int,int> points,radii;QMap<int,SketchEntity> entities;
     for(const auto &p:s.points){if(points.contains(p.id)){result.status=SketchStatus::Conflicting;return result;}points[p.id]=x.size();x<<p.x<<p.y;}
-    for(const auto &en:s.entities){entities[en.id]=en;if(en.kind==EntityKind::Arc||en.kind==EntityKind::Circle){radii[en.id]=x.size();x<<en.radius;}}
+    for(const auto &en:s.entities){entities[en.id]=en;if(en.kind==EntityKind::Arc||en.kind==EntityKind::Circle||en.kind==EntityKind::Ellipse){radii[en.id]=x.size();x<<en.radius;}}
     const int n=x.size();result.freedoms=n;int owner=-1;
     auto rows=[&](const Vector &values){Rows out;QVector<D> vars;for(int i=0;i<n;++i){D a{values[i],Vector(n,0)};a.g[i]=1;vars.append(a);}
         auto constant=[&](double v){return D{v,Vector(n,0)};};
@@ -170,6 +170,8 @@ static SolveResult solveWithDamping(Sketch &s, const Evaluator &e, const SolveOp
             if (c.driven)
                 continue;
             owner=c.id;auto ref=[&](int i){if(i>=c.refs.size())throw std::runtime_error("missing reference");return c.refs[i];};
+            if(c.kind==ConstraintKind::Tangent||c.kind==ConstraintKind::Equal||c.kind==ConstraintKind::Concentric)
+                for(int id:c.refs)if(entity(id).kind==EntityKind::Ellipse)throw std::runtime_error("not supported for ellipses yet");
             switch(c.kind){
             case ConstraintKind::Coincident:{auto p=point(ref(0))-point(ref(1));row(p.x);row(p.y);break;}
             case ConstraintKind::Fixed:{auto xy=c.expression.split(',');if(xy.size()!=2)throw std::runtime_error("fixed coordinates required");auto p=point(ref(0));row(p.x-dimension(xy[0]));row(p.y-dimension(xy[1]));break;}
@@ -193,7 +195,7 @@ static SolveResult solveWithDamping(Sketch &s, const Evaluator &e, const SolveOp
                 else {auto rr=radius(a.id)-radius(b.id);if(rr.v<0)rr=rr*constant(-1);row(length(point(a.centre)-point(b.centre))-(c.expression=="internal"?rr:radius(a.id)+radius(b.id)));}break;}
             case ConstraintKind::Equal:{auto a=entity(ref(0)),b=entity(ref(1));if(a.kind==EntityKind::Line&&b.kind==EntityKind::Line)row(length(direction(a.id))-length(direction(b.id)));else row(radius(a.id)-radius(b.id));break;}
             case ConstraintKind::Symmetric:{auto p=point(ref(0)),q=point(ref(1));auto a=entity(ref(2));auto d=direction(a.id);P mid{(p.x+q.x)/constant(2),(p.y+q.y)/constant(2)};row(cross(d,mid-point(a.a))/length(d));row(dot(q-p,d)/length(d));break;}
-            case ConstraintKind::PointOnEntity:{auto a=entity(ref(1));if(a.kind==EntityKind::Spline)throw std::runtime_error("point on a spline: Constrain a fit point instead");auto p=point(ref(0));if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,p-point(a.a))/length(d));}else row(length(p-point(a.centre))-radius(a.id));break;}
+            case ConstraintKind::PointOnEntity:{auto a=entity(ref(1));if(a.kind==EntityKind::Spline)throw std::runtime_error("point on a spline: Constrain a fit point instead");auto p=point(ref(0));if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,p-point(a.a))/length(d));}else if(a.kind==EntityKind::Ellipse){const auto axis=point(a.a)-point(a.centre),delta=p-point(a.centre);const auto major=length(axis);const P unit{axis.x/major,axis.y/major};const auto along=dot(delta,unit)/major,across=cross(unit,delta)/radius(a.id);row(along*along+across*across-constant(1));}else row(length(p-point(a.centre))-radius(a.id));break;}
             case ConstraintKind::Distance:case ConstraintKind::HorizontalDistance:case ConstraintKind::VerticalDistance:{auto p=point(ref(1))-point(ref(0));auto d=dimension(c.expression);if(c.kind==ConstraintKind::Distance&&d.v<=0)throw std::runtime_error("distance must be positive");row((c.kind==ConstraintKind::Distance?length(p):c.kind==ConstraintKind::HorizontalDistance?p.x:p.y)-d);break;}
             case ConstraintKind::Radius:case ConstraintKind::Diameter:{auto d=dimension(c.expression);if(d.v<=0)throw std::runtime_error("radius must be positive");row(radius(ref(0))*constant(c.kind==ConstraintKind::Diameter?2:1)-d);break;}
             case ConstraintKind::Angle:{auto a=direction(ref(0)),b=direction(ref(1));D r=angle(cross(a,b),dot(a,b))-dimension(c.expression)*constant(M_PI/180);r.v=std::remainder(r.v,2*M_PI);row(r);break;}
@@ -246,6 +248,11 @@ static SolveResult solveWithDamping(Sketch &s, const Evaluator &e, const SolveOp
         for(int i=0;i<n;++i)a[i][i]+=lambda*(uniformDamping?dampingScale:qMax(a[i][i],1e-12));
         Vector delta;if(!linear(a,b,&delta)){lambda*=10;continue;}Vector trial=x;for(int i=0;i<n;++i)trial[i]+=delta[i];
         bool positive=true;for(int i:radii)positive&=trial[i]>0;
+        for(const auto &en:s.entities)if(en.kind==EntityKind::Ellipse){
+            if(!points.contains(en.a)||!points.contains(en.centre)){positive=false;continue;}
+            const int ai=points[en.a],ci=points[en.centre];const double major=std::hypot(trial[ai]-trial[ci],trial[ai+1]-trial[ci+1]);
+            positive&=std::isfinite(major)&&major>=trial[radii[en.id]];
+        }
         try {auto next=rows(trial);if(positive&&norm2(next.r)<norm2(current.r)){x=trial;current=next;lambda=qMax(1e-15,lambda/10);}else lambda*=10;}catch(const std::exception &){lambda*=10;}
     }
     result.residual=std::sqrt(norm2(current.r));const auto factor=qr(current.j,n);result.freedoms=n-factor.rank;
