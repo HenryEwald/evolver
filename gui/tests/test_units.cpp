@@ -65,3 +65,46 @@ UNIT_SUITE(fluidOracles)
     u.near(m.capRadius, 2.0, 1e-15, "meniscus radius a/cos(theta)");
     u.near(m.pressure, -2 * 0.5 / 1.0, 1e-15, "meniscus pressure");
 }
+UNIT_SUITE(plugoracle)
+{
+    const auto sphere=plugMinimum(180,1),flat=plugMinimum(90,1),wet=plugMinimum(60,1);
+    u.near(sphere.volume,4*M_PI/3,1e-12,"180deg minimum is a sphere volume");
+    u.near(sphere.freeArea,4*M_PI,1e-12,"180deg spherical free area");
+    u.near(sphere.wettedArea,0,0,"nonwet minimum has no wall band");
+    u.near(flat.volume,0,0,"90deg minimum volume exactly zero");
+    u.near(flat.energy,2*M_PI,1e-12,"90deg two flat disks");
+    const double s=std::sin(M_PI/3),c=std::cos(M_PI/3),h=(1-s)/c,Rc=1/c;
+    const double capVolume=M_PI*h*h*(3*Rc-h)/3,capArea=2*M_PI*Rc*h;
+    u.near(wet.volume,2*M_PI*h-2*capVolume,1e-12,"60deg volume from independent spherical caps");
+    u.near(wet.freeArea,2*capArea,1e-12,"60deg free area from cap height");
+    u.near(wet.wettedArea,4*M_PI*h,1e-12,"60deg wall band area");
+    u.near(wet.energy,2*capArea-c*4*M_PI*h,1e-12,"60deg energy from caps and wall band");
+    const auto dry=plugMinimum(120,1);
+    u.near(dry.volume,2*capVolume,1e-12,"120deg nonwet volume is two caps");
+    u.near(dry.energy,2*capArea,1e-12,"120deg nonwet minimum energy has no wall band");
+    u.near(plugEnergy(wet.volume,60,1),wet.energy,1e-12,"minimum energy joins plug branch");
+    u.near(plugEnergy(wet.volume+2,60,1)-plugEnergy(wet.volume+1,60,1),-2*c,1e-12,"circular plug energy slope");
+    u.check(std::isnan(plugEnergy(wet.volume-0.1,60,1)),"no circular plug below minimum");
+    u.near(plugMinimum(89.999,1).volume,plugMinimum(90.001,1).volume,1e-6,"minimum volume continuous across90deg");
+    for(double angle:{0.,20.,60.,89.999999999,90.,90.000000001,120.,180.}) {
+        const auto p=plugMinimum(angle,1),scaled=plugMinimum(angle,2);
+        u.check(std::isfinite(p.volume)&&p.volume>=0&&std::isfinite(p.energy),"finite valid minimum at "+QString::number(angle,'g',15));
+        u.near(scaled.volume,8*p.volume,1e-12,"radius-cubed volume scaling");
+        u.near(scaled.energy,4*p.energy,1e-12,"radius-squared energy scaling");
+    }
+    for(double angle:{30.,80.})for(double radius:{1.,2.}) {
+        const auto p=plugMinimum(angle,radius);const double v=p.volume+3;
+        u.near(plugEnergyPrism(v,angle,2*M_PI*radius,M_PI*radius*radius,p.volume,p.energy),plugEnergy(v,angle,radius),1e-12,"circular specialization of prism law");
+    }
+    const double r=M_PI/(1+M_PI),half=r/2,area=4*half*r+M_PI*r*r;
+    u.near(plugEnergyPrism(1+2*area,60,2*M_PI,area,1,2),2-c*2*M_PI*2,1e-12,"slot wetted band grows with added axial length");
+    u.near(plugEnergyPrism(100,90,2*M_PI,area,1,2),2,0,"prism energy exactly flat at90deg");
+    const auto example=plugMinimum(20,1);
+    u.near(example.volume,1.840259,1e-6,"2006 worked minimum volume (D-12)");
+    u.near(example.energy,1.095353,1e-6,"2006 worked minimum energy");
+    u.near(plugEnergy(5,20,1),-4.843018,1e-6,"2006 volume5 plug energy");
+    u.near(plugEnergy(2.5,20,1),-0.144555,1e-6,"2006 volume2.5 plug energy");
+    for(double invalid:{-1.,181.,double(NAN)})u.check(std::isnan(plugMinimum(invalid,1).energy),"invalid contact angle refused");
+    for(double invalid:{0.,-1.,double(NAN)})u.check(std::isnan(plugMinimum(60,invalid).volume),"invalid radius refused");
+    u.check(std::isnan(plugEnergyPrism(0,60,1,1,1,2))&&std::isnan(plugEnergyPrism(2,60,1,0,1,2))&&std::isnan(plugEnergyPrism(2,60,0,1,1,2)),"invalid prism inputs and subminimum refused");
+}

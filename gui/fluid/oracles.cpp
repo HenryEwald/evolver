@@ -25,6 +25,35 @@ Fluid::CapSolution Fluid::sphericalCap(double volume, double thetaDegrees)
     const double R = std::cbrt(3 * volume / (M_PI * (2 - 3 * c + c * c * c)));
     return {R, R * (1 - c), R * s, 2 * M_PI * R * R * (1 - c) - c * M_PI * R * R * s * s, 2 / R};
 }
+Fluid::PlugSolution Fluid::plugMinimum(double thetaDegrees, double R)
+{
+    if(!std::isfinite(thetaDegrees)||thetaDegrees<0||thetaDegrees>180||!std::isfinite(R)||R<=0)return {};
+    const double t=thetaDegrees*M_PI/180,s=std::sin(t),c=thetaDegrees==90?0:std::cos(t),denom=1+s;
+    // (1-s)/c = c/(1+s); (2-3s+s^3)/c^3 = c*(2+s)/(1+s)^2.
+    // These avoid cancellation and division by zero at theta=90 (D-02).
+    PlugSolution p;p.volume=(2*M_PI/3)*R*R*R*c*(thetaDegrees<90?1+2*s:-(2+s))/(denom*denom);
+    p.freeArea=4*M_PI*R*R/denom;p.wettedArea=thetaDegrees<90?4*M_PI*R*R*c/denom:0;
+    p.energy=p.freeArea-p.wettedArea*c;
+    if(!std::isfinite(p.volume)||!std::isfinite(p.freeArea)||!std::isfinite(p.wettedArea)||!std::isfinite(p.energy))return {};
+    return p;
+}
+double Fluid::plugEnergy(double volume, double thetaDegrees, double R)
+{
+    const auto p=plugMinimum(thetaDegrees,R);
+    if(!std::isfinite(volume)||!std::isfinite(p.volume)||volume<p.volume)return NAN;
+    const double c=thetaDegrees==90?0:std::cos(thetaDegrees*M_PI/180);
+    const double energy=p.energy-2*c*(volume-p.volume)/R;
+    return std::isfinite(energy)?energy:NAN;
+}
+double Fluid::plugEnergyPrism(double volume, double thetaDegrees, double perimeter, double area, double vMin, double eMin)
+{
+    if(!std::isfinite(volume)||!std::isfinite(thetaDegrees)||thetaDegrees<0||thetaDegrees>180||
+       !std::isfinite(perimeter)||perimeter<=0||!std::isfinite(area)||area<=0||
+       !std::isfinite(vMin)||vMin<0||!std::isfinite(eMin)||volume<vMin)return NAN;
+    const double c=thetaDegrees==90?0:std::cos(thetaDegrees*M_PI/180);
+    const double energy=eMin-c*perimeter*(volume-vMin)/area;
+    return std::isfinite(energy)?energy:NAN;
+}
 Fluid::MeniscusSolution Fluid::tubeMeniscus(double a, double volume, double thetaDegrees)
 {
     // Concave cap (theta < 90): radius a/cos(theta), sagitta Rc(1 - sin(theta)).
