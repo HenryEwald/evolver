@@ -1,0 +1,43 @@
+Task 4: advisory elliptic integrals and sketch measures (2026-10-29)
+BASE: 783627ed7adbab097c94ec9fadddf9b23c2f6659
+
+PASS native engine/CLI build (TDM-GCC10.3), exit0.
+PASS GUI/MCP/unit build (Qt6.8.3, GCC13.1), exit0; current Release binaries
+in build-mcp-gui/task-32-runtime/gui/bin (existing cache override, R-10).
+PASS reportscales30checks and fluidEvaluator8checks,0failed.
+PASS all211suites/8342checks/0failed; CTest87.05seconds, exit0.
+PASS unchanged CLI cube smoke:6->4.90465376266204, exit0.
+PASS git diff --check before commit.
+
+Fixed integral tolerance:1e-14 relative (task card), no widening.
+Advisory values through Evaluator:
+ E(0.5)=1.3506438810476753, K(0.5)=1.8540746773013717;
+ E(0)=K(0)=1.5707963267948966; E(1)=1;
+ E(-0.5)=1.7517712756948181, K(-0.5)=1.4157372084259563.
+Real native CLI oracle (timeout60s, cube.fe):
+ E(-0.5)=1.7517712756948178, K(-0.5)=1.4157372084259561;
+ E(0.5)=1.350643881047676, K(0.5)=1.8540746773013714.
+Parameter convention is m=k^2. E(1) works; K(1) and E(1.01) are refused.
+R-11 corrects supplied sqrt(m) initialization to support engine-valid
+negative m; nonfinite parameters are refused explicitly.
+
+Geometry tolerance:1e-9 relative for the requested stadium/ellipse measures.
+Stadium centres +/-0.5, radius0.5: area1.7853981633974483,
+perimeter5.1415926535897931 (design units, mm fixture).
+Ellipse A2/B1: area6.2831853071795862, perimeter9.6884482205476754.
+sqrt(area_tube/pi)=0.75386330736002172 for the stadium report copy.
+Original design bytes stay unchanged; the ordinary evaluator/dimensions
+still refuse area_tube as undefined. Measure parameters are report-only.
+
+Additional behavior checks: holes subtract area and do not add outer
+perimeter; disjoint closed profiles sum; open guide branches do not hide
+closed profiles; normalized names/prefix for leading digit; duplicate
+identifiers refuse instead of overwriting; existing design parameter names
+remain duplicate-parameter refusals after injection (R-12).
+Sketch coordinates already use design units, before SI embedding, so their
+measures are the requested SI-to-design result without a rounding roundtrip.
+
+Raw logs: build-mcp-gui/cc-task-4-*.log, build-native/cc-task-4/.
+No engine, bridge, protocol, saved JSON or generated template changes.
+SELF-REVIEW only; independent review pending.
+NOT RUN: real-window phase routes, full regressions/package or campaign.

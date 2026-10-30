@@ -3725,6 +3725,9 @@ QString ModelDocument::periodicDomain() const
 
 namespace {
 
+static double ellipticKValue(double m) { if(!std::isfinite(m)||!(m<1)) return NAN; double a=1,b=std::sqrt(1-m); for(int i=0;i<40&&std::fabs(a-b)>1e-16*a;++i){const double t=(a+b)/2;b=std::sqrt(a*b);a=t;} return M_PI/(2*a); }
+static double ellipticEValue(double m) { if(m==1) return 1; if(!std::isfinite(m)||!(m<1)) return NAN; double a=1,b=std::sqrt(1-m),c=1,sum=m/2,p=0.5; for(int i=0;i<40&&std::fabs(c)>1e-16;++i){const double t=(a+b)/2;c=(a-b)/2;b=std::sqrt(a*b);a=t;p*=2;sum+=p*c*c;} return ellipticKValue(m)*(1-sum); }
+
 std::optional<double> evaluateTree(const Ex::Expr &e,const QHash<QString,QString> &parameters,int depth)
 {
     using Ex::Kind;
@@ -3789,7 +3792,8 @@ std::optional<double> evaluateTree(const Ex::Expr &e,const QHash<QString,QString
                 {"asinh",[](double v) { return std::asinh(v); }},{"acosh",[](double v) { return std::acosh(v); }},
                 {"atanh",[](double v) { return std::atanh(v); }},{"log",[](double v) { return std::log(v); }},
                 {"exp",[](double v) { return std::exp(v); }},{"ceil",[](double v) { return std::ceil(v); }},
-                {"floor",[](double v) { return std::floor(v); }}};
+                {"floor",[](double v) { return std::floor(v); }},
+                {"elliptick",ellipticKValue},{"elliptice",ellipticEValue}};
             const auto fn=unary.value(f,nullptr);
             if(!fn) return std::nullopt;
             const double v=fn(x);
