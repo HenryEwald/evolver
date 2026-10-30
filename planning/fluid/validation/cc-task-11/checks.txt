@@ -1,0 +1,48 @@
+Task11 runtime contact-angle binding, 2026-10-30.
+BASE069f7a9a4d15089d2c8d782a5b7d251ef389744e; clean capillary-channels.
+TDM-GCC10.3.0; Qt6.8.3/GCC13.1.0; same caches/toolchains as Task10.
+Brief task-11-brief.md; implementer report task-11-report.md (local .sdd).
+
+Native gate tolerances recorded BEFORE first engine run:
+initial cube energy and volume1e-10 relative, absolute floor1e-12;
+fresh CLI energy replay1e-12 relative. Planar polynomial fields integrate
+this cube exactly, so this tests runtime binding without curvature error.
+Known solution: five free square faces plus bottom wall, contact angle60/30;
+E(theta)=tension*A*(5-cos(theta)), V=1e-9/L0^3, A=1e-6/L0^2.
+Changing th alone, then recalc, must change authoritative total_energy.
+These are load-time checks, not an equilibrium/convergence claim.
+
+Initial red tests on unchanged generator:7pass/3fail (direct binding,
+trimmed case-insensitive name, two-contact sharing); expected missing feature.
+Original build-mcp-gui/cc-task-11-before.log retained. Literal emission captured
+before implementation for a byte comparison excluding random author/provenance.
+Final checks/results appended after completion; pending checks are not PASS.
+Implementation: direct parameter-name match only, trimmed/case-insensitive;
+uses the parameter's existing emitted spelling/value. Shared contacts reuse
+one parameter without suffix. Literals, expressions and nonruntime names keep
+legacy emission. No design JSON/schema/engine/protocol changes.
+
+One test-fixture correction: bridgeDesign deliberately has no angles; the
+first sharing test loop assigned none, so9pass/1fail after implementation.
+Assigned two explicit angle records; final10pass/0fail with export (7 without).
+No product fix or tolerance change was needed for that fixture correction.
+
+Known-solution native gate: PASS two fresh CLI processes, timeout60s, exit0.
+At60deg E4.5 exactly; after th:=30/recalc E4.133974596215562 exactly.
+Each matches tension*A*(5-cos(theta)); V0.9999999999999999 vs reference1.
+Both angle energies replay identically, relative error0 <=1e-12.
+Raw generated fixtures: build-mcp-gui/cc-task-11-after/{runtime,literal}.fe;
+independent measures reference.json; raw transcripts/summary build-native/cc-task-11/.
+Reproduce CLI: recalc; printf energy/body[1].volume; th:=30; recalc;
+printf energy/body[1].volume; q; q. The exact timeout runner is retained as
+.sdd/capillary-channels/check-11.py; invoke with C:/Python314/python.exe.
+
+Both native builds PASS exit0 (GUI/MCP/unit --parallel4; CLI/engine --parallel2).
+Focused generatorRuntimeAngle10/0, fluidGenerator16/0, fluidTemplates158/0,
+generatorTemplateBytes45/0 PASS. Captured literal-angle output unchanged by
+SHA256, excluding randomized provenance/author comments; all15 templates
+also match Task10 before/after executable bytes with those comments excluded.
+Cube CLI smoke PASS6 ->4.90465376266204, unchanged. git diff --check PASS.
+All-unit final result/review appended below. Independent review pending;
+Task13 phase route/equilibrium and later campaign/full regression/package NOT RUN.
+Final all-unit: PASS218suites/8628checks/0failed, CTest120.55s exit0. SELF-REVIEW spec PASS/quality APPROVED,0fix rounds; independent pending.

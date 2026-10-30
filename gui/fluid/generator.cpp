@@ -230,7 +230,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             QString thetaExpr="90";
             for(const auto &a:d.angles)if(a.fluid==fluid->id&&a.wall==wall.feature)thetaExpr=a.degrees;
             const bool user=wall.role==Role::Constraint;
-            const double theta=user?90:value(thetaExpr);
+            QString runtimeTheta;
+            if(!user)for(const auto &p:d.parameters)if(p.runtime&&thetaExpr.trimmed().compare(p.name,Qt::CaseInsensitive)==0){runtimeTheta=p.name;break;}
+            const double theta=user?90:value(runtimeTheta.isEmpty()?thetaExpr:runtimeTheta);
             if (!user && theta == 0)
                 continue;
             if(face.surface.type!=wf.surface.type)continue;
@@ -280,10 +282,13 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             if(prism)c.prism=wf.surface.prism;
             c.user=user;
             if(!user) {
-                c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
-                if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))
-                    c.theta+="_"+QString::number(wf.index);
-                parameter(c.theta,num(theta));
+                if(!runtimeTheta.isEmpty())c.theta=runtimeTheta;
+                else {
+                    c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
+                    if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))
+                        c.theta+="_"+QString::number(wf.index);
+                    parameter(c.theta,num(theta));
+                }
             }
             c.frame=frame((common&&!curved?wf.surface.point:face.surface.point)*(1/out.scales.L0),face.outward);c.curved=curved;
             if(gradient&&!curved&&!user&&wallFeature->kind==FeatureKind::BoxTank&&!wall.faces.isEmpty()) {

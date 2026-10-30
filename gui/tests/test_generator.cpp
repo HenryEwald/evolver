@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QRegularExpression>
+#include <QJsonDocument>
 using namespace Fluid;
 // Optional before/after byte evidence for the existing template datafiles.
 UNIT_SUITE(generatorTemplateBytes) {
@@ -279,6 +280,33 @@ UNIT_SUITE(fluidGenerator) {
     for(double theta:{5,175}){d.angles[0].degrees=QString::number(theta);auto g=generate(d);u.check(g.errors.isEmpty()&&!g.warnings.isEmpty(),"near-limit contact angle warning");}
     d=sessileDesign();d.features[0].kind=FeatureKind::Sphere;d.features[0].dims={{"radius","10"}};
     u.check(!generate(d).errors.isEmpty(),"unsupported floating drop still refused");
+}
+UNIT_SUITE(generatorRuntimeAngle) {
+    auto literal=sessileDesign(60,false);literal.parameters.append({Authoring::newAuthorId(),"th","60",true});
+    const auto before=generate(literal);auto d=literal;d.angles[0].degrees="th";const auto runtime=generate(d);
+    u.check(runtime.errors.isEmpty(),"runtime contact generates: "+runtime.errors.join("; "));
+    bool separate=false;for(const auto &p:runtime.model.parameters)separate|=p.name.startsWith("theta_");
+    u.check(!separate&&emitDatafile(runtime).contains("cos(th*pi/180)"),"direct runtime binding without generated theta parameter");
+    d.angles[0].degrees=" TH ";const auto mixed=generate(d);
+    u.check(mixed.errors.isEmpty()&&emitDatafile(mixed).contains("cos(th*pi/180)"),"trimmed case-insensitive name binds emitted spelling");
+    d.angles[0].degrees="th+0";const auto expression=generate(d);
+    u.check(expression.errors.isEmpty()&&emitDatafile(expression).contains("cos(theta_"),"compound expression retains numeric theta");
+    d=literal;d.parameters[0].runtime=false;d.angles[0].degrees="th";const auto fixed=generate(d);
+    u.check(fixed.errors.isEmpty()&&emitDatafile(fixed).contains("cos(theta_"),"nonruntime name retains numeric theta");
+    auto two=bridgeDesign();two.parameters.append({Authoring::newAuthorId(),"Th","60",true});
+    two.angles={{two.features[2].fluid,two.features[0].id,"th"},{two.features[2].fluid,two.features[1].id,"TH"}};const auto shared=generate(two);
+    u.check(shared.errors.isEmpty()&&shared.reportWalls.size()==2&&shared.reportWalls[0].theta=="Th"&&shared.reportWalls[1].theta=="Th","two contacts share runtime angle: "+shared.errors.join("; "));
+    d=literal;d.parameters[0].expression="180";d.angles[0].degrees="TH";
+    u.check(generate(d).errors.join(" ").contains("strictly between"),"checks use current runtime parameter value");
+    const auto directory=qEnvironmentVariable("CC_RUNTIME_ANGLE_EMIT_DIR");if(directory.isEmpty())return;
+    QDir().mkpath(directory);
+    for(const auto &entry:QVector<QPair<QString,GeneratedStudy>>{{"literal",before},{"runtime",runtime}}) {
+        auto text=QString::fromUtf8(emitDatafile(entry.second));text.remove(QRegularExpression("^// evolver-fluid-design[^\\n]*\\n"));text.remove(QRegularExpression("// @author[^\\n]*"));
+        QFile file(QDir(directory).filePath(entry.first+".fe"));const auto bytes=text.toUtf8();u.check(file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"export "+entry.first);
+    }
+    QFile reference(QDir(directory).filePath("reference.json"));const double area=1e-6/std::pow(runtime.scales.L0,2);
+    const auto bytes=QJsonDocument(QJsonObject{{"area",area},{"volume",1e-9/std::pow(runtime.scales.L0,3)}}).toJson();
+    u.check(reference.open(QIODevice::WriteOnly)&&reference.write(bytes)==bytes.size(),"export independent cube measures");
 }
 
 namespace {
