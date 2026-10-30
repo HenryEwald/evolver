@@ -78,10 +78,12 @@ Cost goal: you (the expensive model) plan, integrate, build, test, judge and
 commit. The Purdue worker drafts small pieces. Aim to send it every piece that
 qualifies; do not force a piece that does not.
 
-Setup addition: confirm PURDUE_GENAI_KEY is set (do not print it) and run
-purdue-delegate.ps1 -ListModels once. If it fails, record
-"Purdue unavailable" in progress.md and continue the whole task yourself;
-never block on it.
+Setup addition: run purdue-delegate.ps1 -ListModels once. The script finds
+the key itself (process variable, user variable, then .sdd/purdue/key.txt);
+do not check or print the key yourself, and do not conclude it is missing
+from an empty $env:PURDUE_GENAI_KEY alone. Only if the script itself fails,
+record the script's error line in progress.md as "Purdue unavailable", tell
+the user, and continue the task yourself; never block on it.
 
 For each task, after extracting the brief:
 1. Split the work into pieces. Mark each piece KEEP (you do it) or SEND

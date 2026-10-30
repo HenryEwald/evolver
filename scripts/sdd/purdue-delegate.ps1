@@ -20,8 +20,15 @@ param(
     [switch]$ListModels
 )
 $ErrorActionPreference = "Stop"
+# A process started before the key was stored does not inherit it, so fall back
+# to the user-level variable, then to the git-excluded .sdd/purdue/key.txt.
 $key = $env:PURDUE_GENAI_KEY
-if (-not $key) { Write-Error "PURDUE_GENAI_KEY is not set"; exit 4 }
+if (-not $key) { $key = [Environment]::GetEnvironmentVariable("PURDUE_GENAI_KEY", "User") }
+if (-not $key) {
+    $keyFile = Join-Path (git rev-parse --show-toplevel).Trim() ".sdd/purdue/key.txt"
+    if (Test-Path -LiteralPath $keyFile) { $key = ([IO.File]::ReadAllText($keyFile)).Trim() }
+}
+if (-not $key) { Write-Error "no Purdue key: set PURDUE_GENAI_KEY (process or user) or write .sdd/purdue/key.txt"; exit 4 }
 $base = "https://genai.rcac.purdue.edu/api"
 $auth = @{ Authorization = "Bearer $key" }
 
