@@ -176,3 +176,23 @@ PASS222suites/8702checks/0failed,102.34s exit0 after group/watchdog changes.
 Raw queue: build-mcp-gui/cc13-run-groups.ps1 -Parallel4; controller tracks
 only its own child processes and records exits/results under cc13-groups/.
 Matrix RUNNING; no complete phase pass or Task13 completion claimed yet.
+
+Final matrix qualification (continuation BASE468e49e5; original task BASE53dfd6a8):
+All11 isolated off-desktop groups exit0, no timeout; all32 unique cases covered.
+G-CC7:32 fresh CLI replays, max relative energy error0 at tolerance1e-12.
+G-CC2:8 circular energies, maximum relative0.0007734963964534995 <=1e-3;
+2 ellipse slopes, maximum relative7.486488931467016e-6 <=1e-3.
+G-CC1:12 polygon-energy checks and4 quadratic-falloff checks PASS.
+All12 solved cases: volume residual<=1e-8, convergence before4000 cap,
+strictly positive final minimum edge lengths and facet areas PASS.
+Compact per-case numbers/generated-file SHA256: cases.csv. Raw matrix, CLI
+transcripts, state and generated designs: build-mcp-gui/cc13-groups/.
+Coverage checker initially FAIL due to CRLF preserving trailing carriage
+returns in anchored regexes; normalized decoded newlines, all coverage and
+independent energy/volume/provenance checks PASS. No numerical change.
+Pinned GUI/MCP/unit build PASS; all gui-unit suites PASS102.34s (222/8702).
+Pinned native CLI+engine build PASS; unchanged cube smoke PASS.
+SELF-REVIEW spec PASS, quality APPROVED; independent review pending.
+Purdue: qwen3.8:27b tubeEllipseScene calls2 (edited), final build-log digest
+calls1 (four verified table rows used). Controller owns physics, evidence,
+coverage check, integration, review verdict and commit.
