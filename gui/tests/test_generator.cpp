@@ -454,3 +454,35 @@ UNIT_SUITE(fluidJoin) {
     auto other=d.fluids[1];other.id=Authoring::newAuthorId();other.name="Oil";d.fluids.append(other);d.features[2].fluid=other.id;d.features[1].meshLength.clear();d.mesh.targetLength="0.1";d.tensions={{d.fluids[1].id,other.id,"30"}};
     u.check(generate(d).errors.join(" ").contains("partially coincident"),"different fluids are not joined");
 }
+
+UNIT_SUITE(fluidShapeVolumes){
+    auto d=prismPlugDesign();d.features[1].dims["shape"]="drop";d.features[1].dims["volume"]="0.05";
+    d.features[1].dims["anchor_s"]=QString::number(1/(4*(1+M_PI)),'g',17);d.mesh.targetLength="0.05";
+    d.study.refinements=0;d.study.iterations=1;d.study.convergenceIterations=20;d.study.tolerance="1e-6";
+    Evaluator evaluator(d);const auto seed=fluidShapeMesh(d,d.features[1],evaluator,0.05);const auto generated=generate(d);
+    u.check(generated.errors.isEmpty(),"drop generates: "+generated.errors.join(';'));if(!generated.errors.isEmpty())return;
+    const auto text=emitDatafile(generated);QString volume;
+    for(const auto &p:generated.model.parameters)if(p.name.startsWith("volume_")){volume=p.name;u.near(p.value.toDouble(),0.05,1e-14,"requested volume is generated parameter");}
+    u.check(!volume.isEmpty()&&text.contains("for (")&&text.contains("kk/10")&&text.contains(volume.toUtf8()),"drop emits ten-step parameterized target ramp");
+    u.near(generated.model.bodies[0].targetVolume->toDouble(),seed.seedVolume/std::pow(generated.scales.L0,3),1e-12,"body starts at measured seed volume");
+    const auto path=qEnvironmentVariable("EVOLVER_CC17_FIXTURE");if(!path.isEmpty()){QFile file(path);u.check(file.open(QIODevice::WriteOnly)&&file.write(text)==text.size(),"export production drop for native ramp check");}
+    auto exact=prismPlugDesign();exact.sketches[0].points={{0,-1,-1},{1,1,-1},{2,1,1},{3,-1,1}};exact.sketches[0].entities.clear();
+    for(int k=0;k<4;++k){SketchEntity e;e.id=k;e.kind=EntityKind::Line;e.a=k;e.b=(k+1)%4;exact.sketches[0].entities<<e;}
+    const auto polygon=generate(exact);u.check(polygon.errors.isEmpty(),"straight polygon plug generates: "+polygon.errors.join(';'));
+    if(polygon.errors.isEmpty()){const auto bytes=emitDatafile(polygon);u.near(polygon.model.bodies[0].targetVolume->toDouble(),2,2e-9,"polygon seed already equals target");u.check(!bytes.contains("kk/10"),"exact polygon plug emits no ramp");}
+    auto multiple=prismPlugDesign(true);auto other=multiple.features[1];other.id=Authoring::newAuthorId();other.name="Other";multiple.features<<other;
+    u.check(generate(multiple).errors.contains("Only one starting shape can solve at a time"),"overlapping active plugs refused");
+    multiple.features[2].suppressed=true;u.check(generate(multiple).errors.isEmpty(),"suppressed overlap does not generate");
+    multiple.features[2].suppressed=false;multiple.features[2].dims["anchor_w"]="3";const auto separate=generate(multiple);
+    u.check(separate.errors.isEmpty()&&separate.model.bodies.size()==2,"separated active shapes stay separate: "+separate.errors.join(';'));
+    if(separate.errors.isEmpty()){const auto bytes=emitDatafile(separate);u.check(bytes.contains("body[1].target")&&bytes.contains("body[2].target")&&bytes.contains("volume_Water_1")&&bytes.contains("volume_Water_2"),"each separated body has its own runtime target and ramp");}
+    for(auto &f:multiple.features)if(f.kind==FeatureKind::FluidShape){f.dims={{"host",multiple.features[0].id},{"shape","blob"},{"centre","0,0,0"},{"radius","0.2"}};}
+    u.check(generate(multiple).errors.contains("Only one starting shape can solve at a time"),"identical blobs overlap despite no interior mesh vertices");
+    multiple.features[2].dims["centre"]="0,0,0.25";u.check(generate(multiple).errors.contains("Only one starting shape can solve at a time"),"partially overlapping blobs refused by mesh containment");
+    multiple.features[2].dims["centre"]="0,0,2";const auto blobs=generate(multiple);u.check(blobs.errors.isEmpty()&&blobs.model.bodies.size()==2,"separated free blobs generate: "+blobs.errors.join(';'));
+    // A joinable plane pair must remain separate if either primary is a FluidShape.
+    auto joined=multiple;joined.features[2].kind=FeatureKind::Extrude;Solid a;a.feature=joined.features[1].id;a.role=Role::Liquid;a.volume=1;
+    Face big;big.surface.type=SurfaceType::Plane;big.outward={0,0,1};Loop outer;outer.points={{-2,-2,0},{2,-2,0},{2,2,0},{-2,2,0}};outer.curveKind={0,0,0,0};big.loops={outer};a.faces={big};
+    auto b=a;b.feature=joined.features[2].id;b.faces[0].outward={0,0,-1};b.faces[0].loops[0].points={{-1,-1,0},{-1,1,0},{1,1,0},{1,-1,0}};
+    QVector<Solid> solids{a,b};joinLiquids(joined,solids);u.check(solids.size()==2,"FluidShape never joins another liquid");
+}

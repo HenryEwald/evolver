@@ -24,6 +24,7 @@
 #include <QCryptographicHash>
 #include <cfenv>
 #include <array>
+#include <iterator>
 namespace Fluid {
 namespace {
 QString num(double v){return QString::number(v,'g',17);}
@@ -33,6 +34,26 @@ QString name(QString s){s.replace(QRegularExpression("[^A-Za-z_0-9]"),"_");if(s.
 QString identifier(const QString &full) {
     if(full.size()<=31)return full;
     return full.left(20)+"_"+QString::fromLatin1(QCryptographicHash::hash(full.toUtf8(),QCryptographicHash::Sha256).toHex().left(10));
+}
+struct ShapeTarget {QString label,parameter;double seed=0,requested=0;};
+void shapeRamps(GeneratedStudy &out,const QVector<ShapeTarget> &targets){
+    if(targets.isEmpty())return;
+    using Statement=Authoring::Statement;Authoring::ProgramVariable counter;counter.authorId=Authoring::newAuthorId();counter.name="kk";counter.role="local";
+    bool needsCounter=false;QVector<Statement> prefix;
+    auto assign=[&](QString expression){Statement s;s.authorId=Authoring::newAuthorId();s.kind=Statement::Kind::Assignment;s.variable=counter.authorId;s.expression=expression;return s;};
+    auto target=[&](const ShapeTarget &t,QString expression){Statement s;s.authorId=Authoring::newAuthorId();s.kind=Statement::Kind::ElementAssign;s.selector.element="body";s.selector.source=Authoring::ElementSelector::Source::Index;s.selector.index=t.label;s.attribute="target";s.expression=expression;return s;};
+    for(const auto &t:targets){
+        if(std::abs(t.seed-t.requested)<=1e-9*std::max(std::abs(t.seed),std::abs(t.requested))){prefix<<target(t,t.parameter);continue;}
+        needsCounter=true;Statement loop;loop.authorId=Authoring::newAuthorId();loop.kind=Statement::Kind::For;loop.init={assign("1")};loop.condition="kk <= 10 and breakflag == 0";loop.step={assign("kk + 1")};
+        Statement evolve;evolve.authorId=Authoring::newAuthorId();evolve.kind=Statement::Kind::Action;evolve.actionId="evolve.go";evolve.arguments={{"count","5"}};
+        loop.body={target(t,num(t.seed)+" + ("+t.parameter+" - "+num(t.seed)+")*kk/10"),evolve};prefix<<loop;
+    }
+    if(needsCounter){out.program.variables<<counter;Statement local;local.authorId=Authoring::newAuthorId();local.kind=Statement::Kind::Local;local.variable=counter.authorId;prefix.prepend(local);}
+    for(auto &s:out.program.statements)if(s.kind==Statement::Kind::Command&&out.program.variable(s.variable)&&out.program.variable(s.variable)->name=="fluid_solve"){
+        // Restore gap_evolve before the first target ramp, including repeated solves.
+        const int at=!s.body.isEmpty()&&s.body.first().internal=="gap_constant"?1:0;
+        for(int k=0;k<prefix.size();++k)s.body.insert(at+k,prefix[k]);
+    }
 }
 QString methodName(const QString &base,const QString &suffix={}) {
     const auto full=base+suffix;if(full.size()<40)return full;
@@ -924,7 +945,14 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         for (const auto &constraint : freeFields.constraints)
             if (!constraint.global)
                 edge.properties.constraints.append(constraint.authorId);
-    Authoring::Body body;body.authorId=Authoring::newAuthorId();body.sourceLabel="1";body.volconst=num(volconst);body.targetVolume=num(liquid->volume/std::pow(out.scales.L0,3));for(const auto &f:out.model.facets)body.boundary.append({f.authorId,false});out.model.bodies={body};
+    const double seedVolume=shapeSeed?shape.seedVolume/std::pow(out.scales.L0,3):liquid->volume/std::pow(out.scales.L0,3);
+    double requestedVolume=liquid->volume/std::pow(out.scales.L0,3);QString volumeParameter;
+    if(shapeSeed){
+        if(feature->dims.contains("volume"))requestedVolume=toSI(Quantity::Volume,effectiveUnits(d.units).length,value(feature->dims.value("volume")))/std::pow(out.scales.L0,3);
+        if(!(requestedVolume>0)||!std::isfinite(requestedVolume)){out.errors<<"volume must be positive and finite";return out;}
+        volumeParameter=identifier("volume_"+fluidName);parameter(volumeParameter,num(requestedVolume));
+    }
+    Authoring::Body body;body.authorId=Authoring::newAuthorId();body.sourceLabel="1";body.volconst=num(volconst);body.targetVolume=num(seedVolume);for(const auto &f:out.model.facets)body.boundary.append({f.authorId,false});out.model.bodies={body};
     if(feature->role==Role::Gas&&feature->gasModel=="ideal_gas") {
         const double pressure=(feature->dims.contains("ambient_pressure")?toSI(Quantity::Pressure,d.units.pressure,value(feature->dims["ambient_pressure"])):d.units.system=="dimensionless"?1:101325)*out.scales.L0/out.scales.sigma0;
         if(!(pressure>0)||!std::isfinite(pressure)){out.errors.append("ambient pressure must be positive on "+feature->name);return out;}
@@ -1024,6 +1052,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         reset.authorId=Authoring::newAuthorId();reset.expression=num(*gapEvolve);command.body.prepend(reset);
     }
     out.program.statements.append(command);
+    if(shapeSeed&&!nested&&out.model.bodies[0].targetVolume)shapeRamps(out,{{"1",volumeParameter,seedVolume,requestedVolume}});
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     out.bodyNames["1"]=feature->name;
@@ -1032,18 +1061,77 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(const auto &id:liquid->joined)out.bodyFeatureMembers["1"].insert(id);
     return out;
 }
+namespace {
+struct SeedProbe {
+    ShapeMesh shape;PrismProfile host;double h=0,tolerance=0,low=INFINITY,high=-INFINITY;
+    QMap<QPair<qint64,qint64>,QVector<int>> cells;
+    QPointF local(Vec3 p)const{p=p-host.c;return {dot(p,host.eu),dot(p,host.ev)};}
+    QPair<qint64,qint64> cell(QPointF p)const{return {qint64(std::floor(p.x()/h)),qint64(std::floor(p.y()/h))};}
+    bool inside(Vec3 p)const{
+        if(prismValue(host,p)<=tolerance)return false;
+        const double w=dot(p-host.c,host.a);if(w<=low+tolerance||w>=high-tolerance)return false;
+        QVector<QPair<double,int>> hits;
+        for(int index:cells.value(cell(local(p)))){const auto &t=shape.mesh.triangles[index];const auto a=shape.mesh.vertices[t.v[0]].p,e=shape.mesh.vertices[t.v[1]].p-a,f=shape.mesh.vertices[t.v[2]].p-a,n=cross(e,f);
+            const double ee=dot(e,e),ef=dot(e,f),ff=dot(f,f),denominator=ee*ff-ef*ef;if(!(denominator>0))continue;
+            auto on=[&](Vec3 q){q=q-a;const double x=(ff*dot(q,e)-ef*dot(q,f))/denominator,y=(ee*dot(q,f)-ef*dot(q,e))/denominator;return x>=-1e-12&&y>=-1e-12&&x+y<=1+1e-12;};
+            const double plane=dot(p-a,n);if(std::abs(plane)<=tolerance*norm(n)&&on(p))return false;
+            const double direction=dot(host.a,n);if(std::abs(direction)<=1e-14*norm(n))continue;
+            const double distance=-plane/direction;if(distance>tolerance&&on(p+host.a*distance))hits<<qMakePair(distance,direction>0?1:-1);
+        }
+        std::sort(hits.begin(),hits.end());int winding=0;
+        for(int k=0;k<hits.size();){int end=k;bool positive=false,negative=false;while(end<hits.size()&&hits[end].first-hits[k].first<=tolerance){positive|=hits[end].second>0;negative|=hits[end].second<0;++end;}if(positive!=negative)winding+=positive?1:-1;k=end;}
+        // The missing prism wall is parallel to this ray. Its intersections
+        // are impossible for a query strictly inside the host level set.
+        return winding!=0;
+    }
+};
+QMap<Id,SeedProbe> seedProbes(const FluidDesign &d,const Evaluator &e,QStringList &errors){
+    QMap<Id,SeedProbe> probes;
+    for(const auto &f:d.features)if(!f.suppressed&&f.kind==FeatureKind::FluidShape&&(f.role==Role::Liquid||f.role==Role::Gas)){
+        QString why;const auto h=e.length(f.meshLength.isEmpty()?d.mesh.targetLength:f.meshLength,&why);const auto host=fluidShapeHost(d,f,&why);
+        if(!h||!host){errors<<why;return {};}
+        SeedProbe p;p.h=*h;p.host=*host;p.tolerance=std::max(*h,host->inradius)*1e-10;p.shape=fluidShapeMesh(d,f,e,*h);errors+=p.shape.errors;if(!errors.isEmpty())return {};
+        for(const auto &v:p.shape.mesh.vertices){const double w=dot(v.p-host->c,host->a);p.low=std::min(p.low,w);p.high=std::max(p.high,w);}
+        for(int k=0;k<p.shape.mesh.triangles.size();++k){const auto &t=p.shape.mesh.triangles[k];QPointF low(INFINITY,INFINITY),high(-INFINITY,-INFINITY);
+            for(int v:t.v){const auto q=p.local(p.shape.mesh.vertices[v].p);low.setX(std::min(low.x(),q.x()));low.setY(std::min(low.y(),q.y()));high.setX(std::max(high.x(),q.x()));high.setY(std::max(high.y(),q.y()));}
+            const auto a=p.cell(low-QPointF(p.tolerance,p.tolerance)),b=p.cell(high+QPointF(p.tolerance,p.tolerance));
+            if(b.first-a.first>8||b.second-a.second>8){errors<<"starting shape exceeds overlap search budget";return {};}
+            for(qint64 x=a.first;x<=b.first;++x)for(qint64 y=a.second;y<=b.second;++y)p.cells[{x,y}]<<k;
+        }probes.insert(f.id,p);
+    }return probes;
+}
+bool overlappingSeeds(const FluidDesign &d,const QMap<Id,SeedProbe> &probes){
+    for(auto a=probes.cbegin();a!=probes.cend();++a)for(auto b=std::next(a);b!=probes.cend();++b){
+        const auto x=d.feature(a.key()),y=d.feature(b.key());const auto axial=[](const Feature *f){return QStringList{"plug","sleeve"}.contains(f->dims.value("shape","plug"));};
+        if(x->dims.value("host")==y->dims.value("host")&&axial(x)&&axial(y)){
+            if(std::min(a->high,b->high)-std::max(a->low,b->low)>std::max(a->tolerance,b->tolerance))return true;
+            continue;
+        }
+        auto inside=[](const SeedProbe &source,const SeedProbe &target){
+            for(const auto &v:source.shape.mesh.vertices)if(target.inside(v.p))return true;
+            // Identical meshes have no vertex strictly inside each other.
+            // Interior points just behind outward faces cover that case.
+            for(const auto &t:source.shape.mesh.triangles){const auto a=source.shape.mesh.vertices[t.v[0]].p,b=source.shape.mesh.vertices[t.v[1]].p,c=source.shape.mesh.vertices[t.v[2]].p;const auto q=(a+b+c)*(1.0/3)-unit(cross(b-a,c-a))*(source.h*1e-6);if(source.inside(q)&&target.inside(q))return true;}return false;
+        };
+        if(inside(*a,*b)||inside(*b,*a))return true;
+    }return false;
+}
+}
 static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions &options) {
     QStringList errors;auto evaluated=bodySolids(d,&errors);joinLiquids(d,evaluated);QVector<Solid> fluids;
     for(const auto &s:evaluated)if(s.role==Role::Liquid||s.role==Role::Gas)fluids.append(s);
     if(fluids.size()<2)return generateOne(d,options);
     GeneratedStudy out;out.errors=errors;if(!errors.isEmpty())return out;
     Evaluator evaluator(d);auto value=[&](QString text){QString why;auto v=evaluator.value(text,&why);if(!v)out.errors.append(why);return v.value_or(NAN);};
+    const auto probes=seedProbes(d,evaluator,out.errors);if(!out.errors.isEmpty())return out;
+    if(overlappingSeeds(d,probes)){out.errors<<"Only one starting shape can solve at a time";return out;}
     int reference=0;for(int i=0;i<fluids.size();++i)if(fluids[i].role==Role::Liquid){reference=i;break;}
     const auto first=d.fluid(d.feature(fluids[reference].feature)->fluid),ambient=d.ambient();
     if(!first||!ambient){out.errors.append("liquid and ambient fluids must be defined");return out;}
     QVector<int> parent(fluids.size(),-1);
     auto sphere=[](const Solid &s){return s.faces.size()==1&&s.faces[0].surface.type==SurfaceType::Sphere&&s.faces[0].loops.isEmpty();};
     auto extent=[&](const Solid &s,Vec3 axis){double lo=INFINITY,hi=-INFINITY;
+        if(probes.contains(s.feature)){for(const auto &v:probes[s.feature].shape.mesh.vertices){const double t=dot(v.p,axis);lo=std::min(lo,t);hi=std::max(hi,t);}return qMakePair(lo,hi);}
         if(sphere(s)){const auto &f=s.faces[0];return qMakePair(dot(f.surface.point,axis)-f.surface.radius,dot(f.surface.point,axis)+f.surface.radius);}
         for(const auto &f:s.faces){if(f.surface.type==SurfaceType::Sphere){const auto &surface=f.surface;double cosine=dot(surface.axis,axis),cut=-surface.radius;
                 if(!f.loops.isEmpty()){Vec3 centre{};for(auto p:f.loops[0].points)centre=centre+p;centre=centre*(1.0/f.loops[0].points.size());cut=dot(centre-surface.point,surface.axis);}
@@ -1083,6 +1171,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             }else return false;
         }return true;};
     for(int a=0;a<fluids.size();++a)for(int b=a+1;b<fluids.size();++b){const auto &x=fluids[a],&y=fluids[b];const double tolerance=1e-9*std::cbrt(qMax(x.volume,y.volume));
+        if(probes.contains(x.feature)&&probes.contains(y.feature))continue;
         bool separated=false;if(sphere(x)&&sphere(y))separated=norm(x.faces[0].surface.point-y.faces[0].surface.point)>=x.faces[0].surface.radius+y.faces[0].surface.radius-tolerance;
         for(auto axis:QVector<Vec3>{{1,0,0},{0,1,0},{0,0,1}}){auto u=extent(x,axis),v=extent(y,axis);separated|=u.second<=v.first+tolerance||v.second<=u.first+tolerance;}
         for(const auto &s:{x,y})for(const auto &f:s.faces)if(f.surface.type==SurfaceType::Plane){auto u=extent(x,f.outward),v=extent(y,f.outward);separated|=u.second<=v.first+tolerance||v.second<=u.first+tolerance;}
@@ -1108,7 +1197,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     out.scales=designScales(d,sigma,rho,rhoA,gravity,total,value);
     if(!(sigma>0&&out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid multiphase scales");return out;}
     out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();out.provenance="// evolver-fluid-design "+d.id+" sha256 "+d.sha256Hex();
-    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity,bodyGradient;QVector<Authoring::ProgramDocument> programs;
+    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity,bodyGradient;QVector<Authoring::ProgramDocument> programs;QVector<ShapeTarget> shapeTargets;
     QVector<bool> supported(fluids.size(),false);QVector<QSet<int>> neighbours(fluids.size());
     QVector<Authoring::Statement> prismGapTail;
     bool prismOrders=false;int integralOrder1D=0;
@@ -1233,6 +1322,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             if(facetIds.contains(k)&&facetOwner[facetIds[k]]!=bi){const int owner=facetOwner[facetIds[k]];neighbours[bi].insert(owner);neighbours[owner].insert(bi);}
             facets[original]=facetIds[k];}
         auto body=s.model.bodies[0];body.sourceLabel=QString::number(bi+1);for(auto &r:body.boundary){r.reversed^=facetReverse[r.target];r.target=facets[r.target];}out.model.bodies.append(body);
+        if(probes.contains(fluids[bi].feature)&&body.targetVolume){const auto fluid=d.fluid(d.feature(fluids[bi].feature)->fluid);const auto parameter=identifier("volume_"+name(fluid->name)+"_"+QString::number(bi+1));for(const auto &p:s.model.parameters)if(p.name==parameter)shapeTargets<<ShapeTarget{body.sourceLabel,parameter,body.targetVolume->toDouble(),p.value.toDouble()};}
         out.energyConstant+=s.energyConstant;for(auto i=s.gravityConstants.cbegin();i!=s.gravityConstants.cend();++i)out.gravityConstants[i.key()]+=i.value();
         for(auto i=s.gradientConstants.cbegin();i!=s.gradientConstants.cend();++i)out.gradientConstants[i.key()]+=i.value();
         for(auto &statement:s.program.statements)for(auto &operation:statement.body)if(operation.actionId=="mesh.refine_selected"){
@@ -1284,6 +1374,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         statement.body+=prismGapTail;
         auto evolve=prismGapTail.first();evolve.authorId=Authoring::newAuthorId();evolve.expression=out.model.settings.physicalSettings.value("gap_constant");statement.body.prepend(evolve);
     }
+    shapeRamps(out,shapeTargets);
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     return out;

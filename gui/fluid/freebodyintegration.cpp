@@ -29,7 +29,7 @@ void joinLiquids(const FluidDesign &d,QVector<Solid> &solids) {
         for(int a=0;a<solids.size()&&!merged;++a)for(int b=0;b<solids.size()&&!merged;++b) {
             if(a==b||solids[a].role!=Role::Liquid||solids[b].role!=Role::Liquid)continue;
             const auto fa=d.feature(solids[a].feature),fb=d.feature(solids[b].feature);
-            if(!fa||!fb||fa->fluid.isEmpty()||fa->fluid!=fb->fluid)continue;
+            if(!fa||!fb||fa->kind==FeatureKind::FluidShape||fb->kind==FeatureKind::FluidShape||fa->fluid.isEmpty()||fa->fluid!=fb->fluid)continue;
             auto &x=solids[a],&y=solids[b];const double tolerance=1e-9*std::cbrt(qMax(x.volume,y.volume));
             for(int fi=0;fi<x.faces.size()&&!merged;++fi)for(int gi=0;gi<y.faces.size()&&!merged;++gi) {
                 const auto &big=x.faces[fi],&small=y.faces[gi];
