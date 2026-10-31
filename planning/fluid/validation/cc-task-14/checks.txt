@@ -1,0 +1,25 @@
+Task14 clip mesher. BASEa0cdd017e9e1c8ff9211668d7474ec9333454e65.
+Pure SI geometry API: bounded icosphere/open-cylinder tessellation; <=h edges;
+Newton snap <=5steps,0.05h window,1e-13h stop; classification1e-12h;
+shared edge roots <=60bisections; shorter quad diagonal; reversed contact
+loops; topology-safe tiny-facet collapse below1e-6h^2; min angle>=5degrees.
+27 focused checks PASS. Hemisphere area6.2756769400480215 vs2pi,
+relative0.00119497 <1percent. Plane/slot contacts residual<=1e-12;
+free-surface+wall-cap volume positive; loop boundaries cancel exactly.
+Accepted thin slot halfwidth0.5:2loops,min angle9.35457degrees.
+Halfwidth0.4 yields4.66461degrees: required grazing rejection retained and
+explicitly tested. No tolerance changed to accept this mesh.
+Entirely inside sphere positions/indices unchanged; outward cylinder edges
+<=h; tangent, invalid input and sub5degree cases refused.
+Pinned native CLI/engine build PASS; unchanged CLI smoke PASS.
+Initial focused invocation used stale gui/bin output (0suites,FAIL): actual
+configured runtime is task-32-runtime/gui/bin per CMake cache and CTest.
+All subsequent focused checks use that target; CTest uses it automatically.
+First all-unit run PASS90.85s. Build attempted during that running test FAIL
+exit2: linker cannot open evolver-gui-unit.exe, Permission denied. Waited for
+owned test to finish, rebuilt unchanged semantic fixes and formatting, PASS.
+Final all-unit result recorded below after completion. New clipping code is
+not wired into the generator until Tasks15/16; no route added by this card.
+Purdue qwen3.8:27b1call5893/956tokens digested257line build log into9verified
+diagnostic lines. No Purdue product code or verdict. SELF-REVIEW.
+Final all-unit CTest PASS89.86s; final focused27/27 PASS, no warnings in retry build. git diff --check PASS. SELF-REVIEW specPASS qualityAPPROVED, independent pending.
