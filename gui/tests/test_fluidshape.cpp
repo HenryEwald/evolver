@@ -87,8 +87,8 @@ UNIT_SUITE(fluidshape){
     const auto solids=evaluate(d,&errors);u.check(errors.isEmpty()&&solids.size()==2&&solids[1].faces.size()==2,"geometry dispatcher evaluates FluidShape");
     const auto json=d.toJson();const auto round=FluidDesign::fromJson(json,&why);u.check(round&&round->features[1].kind==FeatureKind::FluidShape&&round->features[1].dims==shape.dims&&round->serialize()==d.serialize(),"fluid_shape and dims JSON round trip: "+why);
     auto bad=shape;bad.dims["host"]="missing";u.check(!fluidShapeHost(d,bad,&why)&&why=="Choose the wall this fluid sits in","missing host action message");
-    for(const auto &test:QVector<QPair<QString,QString>>{{"volume_mode","normalized"},{"shape","sleeve"},{"volume","-1"},{"anchor_s","2"}}){bad=shape;bad.dims[test.first]=test.second;const auto refused=fluidShapeMesh(d,bad,e,0.1);u.check(!refused.errors.isEmpty(),"refuse unavailable or invalid "+test.first);}
-    bad=shape;bad.dims["shape"]="sleeve";u.check(fluidShapeMesh(d,bad,e,0.1).errors.contains("sleeve starting shape is not available yet"),"unavailable starting shape message");
+    for(const auto &test:QVector<QPair<QString,QString>>{{"volume_mode","normalized"},{"shape","unknown"},{"volume","-1"},{"anchor_s","2"}}){bad=shape;bad.dims[test.first]=test.second;const auto refused=fluidShapeMesh(d,bad,e,0.1);u.check(!refused.errors.isEmpty(),"refuse unavailable or invalid "+test.first);}
+    bad=shape;bad.dims["shape"]="unknown";u.check(fluidShapeMesh(d,bad,e,0.1).errors.contains("unknown starting shape is not available yet"),"unavailable starting shape message");
     bad=shape;bad.dims["volume_mode"]="normalized";u.check(fluidShapeMesh(d,bad,e,0.1).errors.contains("normalized volumes need report scales"),"normalized volume waits for report scales");
     u.check(!fluidShapeMesh(d,shape,e,0).errors.isEmpty(),"refuse zero mesh length");
     auto circle=design(true);Evaluator ce(circle);const auto cp=fluidShapeHost(circle,circle.features[1],&why);const auto cm=fluidShapeMesh(circle,circle.features[1],ce,0.1);u.check(cp&&cm.errors.isEmpty(),"circle control meshes");if(cp&&cm.errors.isEmpty()){double area=0;const auto &loop=cm.loops[0];for(int i=0;i<loop.size();++i){auto a=cm.mesh.vertices[loop[i]].p,b=cm.mesh.vertices[loop[(i+1)%loop.size()]].p;area+=(a.x*b.y-a.y*b.x)/2;}u.near(cm.seedVolume,area*2/prismArea(*cp),cm.seedVolume*1e-9,"circle retains exact polygon-volume gate");}
@@ -126,4 +126,23 @@ UNIT_SUITE(fluidshape){
     if(ep)for(const auto &loop:end.loops)for(int v:loop)endPatch&=ep->patchNames[prismPatch(*ep,end.mesh.vertices[v].p)]=="end +u";
     u.check(end.errors.isEmpty()&&end.loops.size()==1&&endPatch,"default ellipse drop anchors at major-axis end: "+end.errors.join(';'));
     if(end.errors.isEmpty())u.near(end.seedVolume,0.2,0.004,"ellipse drop volume within2percent");
+    auto bridgeCase=[&](double half,double r,bool flat){auto b=design();b.sketches[0].points={{0,-half,0},{1,half,0},{2,-half,-r},{3,half,-r},{4,half,r},{5,-half,r}};b.sketches[0].entities[1].radius=r;b.sketches[0].entities[3].radius=r;
+        auto &f=b.features[1];f.dims["shape"]="bridge";f.dims["volume"]="0.1";const double perimeter=4*half+2*M_PI*r;f.dims["anchor_s"]=QString::number((flat?half:2*half+M_PI*r/2)/perimeter,'g',17);
+        Evaluator e(b);auto host=fluidShapeHost(b,f,&why);auto bridge=fluidShapeMesh(b,f,e,0.05);
+        u.check(bridge.errors.isEmpty()&&bridge.loops.size()==2,QString(flat?"AR5 flat":"AR1.1 cap")+" bridge touches opposite walls: "+bridge.errors.join(';'));
+        if(bridge.errors.isEmpty()){u.near(bridge.seedVolume,0.1,0.002,"bridge volume within2percent");QSet<QString> patches;bool owners=true;
+            if(host)for(const auto &loop:bridge.loops)for(int v:loop){patches.insert(host->patchNames[prismPatch(*host,bridge.mesh.vertices[v].p)]);owners&=bridge.mesh.vertices[v].faces==QVector<int>{0,1};}
+            u.check(owners&&(!flat||(patches==QSet<QString>{"flat -v","flat +v"})),"bridge loops and contact owners on expected patches");}};
+    bridgeCase(4,1,true);bridgeCase(0.1,1,false);
+    auto sleeve=design(true);sleeve.features[1].dims["shape"]="sleeve";sleeve.features[1].dims["volume"]="3";Evaluator sle(sleeve);const auto sm=fluidShapeMesh(sleeve,sleeve.features[1],sle,0.1);
+    u.check(sm.errors.isEmpty()&&sm.loops.size()==2,"circle sleeve has two loops: "+sm.errors.join(';'));
+    if(sm.errors.isEmpty()){u.near(sm.seedVolume,3,0.003,"sleeve volume matches pi(1-0.85^2)length within1e-3");bool winding=true,owners=true;
+        for(const auto &loop:sm.loops){double angle=0;for(int k=0;k<loop.size();++k){auto a=sm.mesh.vertices[loop[k]].p,b=sm.mesh.vertices[loop[(k+1)%loop.size()]].p;angle+=std::atan2(a.x*b.y-a.y*b.x,a.x*b.x+a.y*b.y);owners&=sm.mesh.vertices[loop[k]].faces.contains(3);}winding&=std::abs(std::abs(angle)-2*M_PI)<1e-10;}
+        u.check(winding&&owners,"both sleeve loops wind axis and own contact face3");auto solid=fluidShapeSolid(sleeve,sleeve.features[1],sle,nullptr);u.check(solid&&solid->faces.size()==4&&solid->faces[0].surface.type==SurfaceType::Plane&&solid->faces[1].surface.type==SurfaceType::Plane&&solid->faces[2].patch&&solid->faces[3].surface.type==SurfaceType::Prism,"sleeve has plane annuli, inner patch and prism band");
+        QMap<QPair<int,int>,QPair<int,int>> uses;bool inward=true;
+        for(const auto &t:sm.mesh.triangles){for(int k=0;k<3;++k){int a=t.v[k],b=t.v[(k+1)%3];auto &use=uses[qMakePair(std::min(a,b),std::max(a,b))];++use.first;use.second+=a<b?1:-1;}
+            if(t.face==2){const auto a=sm.mesh.vertices[t.v[0]].p,b=sm.mesh.vertices[t.v[1]].p,c=sm.mesh.vertices[t.v[2]].p;const auto mid=(a+b+c)*(1.0/3);inward&=dot(cross(b-a,c-a),Vec3{mid.x,mid.y,0})<0;}}
+        for(const auto &loop:sm.loops)for(int k=0;k<loop.size();++k){int a=loop[k],b=loop[(k+1)%loop.size()];auto &use=uses[qMakePair(std::min(a,b),std::max(a,b))];++use.first;use.second+=a<b?1:-1;}
+        bool closed=true;for(const auto &use:uses)closed&=use.first==2&&use.second==0;u.check(closed&&inward,"sleeve free faces weld with oriented contact boundary and inward inner surface");}
+    seeds.features[1].dims["shape"]="sleeve";seeds.features[1].dims["volume"]="3";seeds.features[1].dims["thickness"]="1";Evaluator thick(seeds);u.check(fluidShapeMesh(seeds,seeds.features[1],thick,0.05).errors.contains("the sleeve is too thick for this profile"),"over-thick slot sleeve refused");
 }
