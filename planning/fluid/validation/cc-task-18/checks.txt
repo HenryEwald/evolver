@@ -1,0 +1,38 @@
+Task18 design health checks,2026-10-31. BASE9bae5f19d750c1e8370c8879eae5d2214cceab9d.
+Pure designChecks/applyCheckFix, all17 codes covered by isolated fixtures
+(axial info permitted on infinite hosts). Automatic fixes: infinite wall,
+Plug, suppress older, mesh length, gap on, nearest curvature end. Stale rows
+and interactive picker/fillet fixes make no edit. Original design unchanged.
+Inverse-SI curvature tested on circle/ellipse and scaled profile; drop at
+ellipse quarter perimeter drifts, major end and all circle anchors do not.
+Finite open-end distance uses full seed span, including sleeve regression.
+Named designchecks55PASS, prismCurvatureValues6PASS, fluidShapeVolumes15PASS,
+fluidGenerator16PASS, fluidTemplates158PASS. Original generatorGradient98PASS
+includes all15 unchanged pre-change SHA256 goldens; splineSketch35PASS.
+50disjoint primitive features: focused0.0119ms (<20ms advisory budget).
+Pinned GUI/MCP/unit buildPASS; native CLI/engine buildPASS; CLI smokePASS.
+Full CTest finalPASS94.37s; previous incomplete iteration16FAIL preserved:
+15golden changes due transient author-ID allocation and1spline diagnostic
+masked by health checks. No goldens or required conditions were weakened.
+R-43: ScopedScratchAuthorIds isolates read-only evaluator/geometry identities
+from both production and deterministic-test callers. Test sequence1->2 and
+original15goldens pass. Unsupported Freeform walls and missing-fluid errors
+keep their existing diagnostic precedence; exact generator support graph
+remains authoritative for complex multi-body support cases.
+Shared overlap predicate moved from generator tofluidshape, no recursion or
+threshold changes; generator still uses cached real seed extents. Legacy
+angle/support messages use shared functions, duplicate warnings removed.
+R-41: suppress/mesh fixes use real typed fields, not nonexistent dims aliases.
+R-42/D-237: explicit optional Constraint/Plane symmetry_plane=true metadata
+only advises when plane meets a seed; no implicit symmetry from centred
+extrusions/construction planes, no new geometry or engine constraint rule.
+Default JSON and template datafiles unchanged. New starting-shape energy
+phase gate isTask19, NOT RUN inTask18; no physics-phase acceptance claimed.
+Extra files required: shape overlap sharing, prism curvature, author-ID
+isolation and metadata decision/status. No engine/protocol change.
+Purdue qwen3.8:27b logtriage1call7868/5262tokens,23rows retained as is,
+23/23 locations mechanically verified against original log. No product code,
+physics ruling, review verdict or commit delegated.
+git diff --check PASS. SELF-REVIEW specPASS qualityAPPROVED; independent pending.
+
+Final226suites/8833checks PASS; rotated-wall closest-normal guard warning regression included. Exact original15template SHA256 goldens unchanged.

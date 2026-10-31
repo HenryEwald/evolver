@@ -4,6 +4,7 @@
 #include "units.h"
 #include "vecmath.h"
 #include <cmath>
+#include <iterator>
 namespace Fluid {
 namespace {
 std::optional<double> requestedVolume(const FluidDesign &d,const Feature &f,const Evaluator &e,QString *why){
@@ -176,6 +177,68 @@ ShapeMesh plugCaps(const PrismProfile &host,const QVector<double> &fractions,con
     }
     result.errors<<"plug cap refinement did not reach target edge length";return result;
 }
+}
+namespace {
+struct SeedProbe {
+    ShapeMesh shape;PrismProfile host;double h=0,tolerance=0,low=INFINITY,high=-INFINITY;
+    QMap<QPair<qint64,qint64>,QVector<int>> cells;
+    QPointF local(Vec3 p)const{p=p-host.c;return {dot(p,host.eu),dot(p,host.ev)};}
+    QPair<qint64,qint64> cell(QPointF p)const{return {qint64(std::floor(p.x()/h)),qint64(std::floor(p.y()/h))};}
+    bool inside(Vec3 p)const{
+        if(prismValue(host,p)<=tolerance)return false;
+        const double w=dot(p-host.c,host.a);if(w<=low+tolerance||w>=high-tolerance)return false;
+        QVector<QPair<double,int>> hits;
+        for(int index:cells.value(cell(local(p)))){const auto &t=shape.mesh.triangles[index];const auto a=shape.mesh.vertices[t.v[0]].p,e=shape.mesh.vertices[t.v[1]].p-a,f=shape.mesh.vertices[t.v[2]].p-a,n=cross(e,f);
+            const double ee=dot(e,e),ef=dot(e,f),ff=dot(f,f),denominator=ee*ff-ef*ef;if(!(denominator>0))continue;
+            auto on=[&](Vec3 q){q=q-a;const double x=(ff*dot(q,e)-ef*dot(q,f))/denominator,y=(ee*dot(q,f)-ef*dot(q,e))/denominator;return x>=-1e-12&&y>=-1e-12&&x+y<=1+1e-12;};
+            const double plane=dot(p-a,n);if(std::abs(plane)<=tolerance*norm(n)&&on(p))return false;
+            const double direction=dot(host.a,n);if(std::abs(direction)<=1e-14*norm(n))continue;
+            const double distance=-plane/direction;if(distance>tolerance&&on(p+host.a*distance))hits<<qMakePair(distance,direction>0?1:-1);
+        }
+        std::sort(hits.begin(),hits.end());int winding=0;
+        for(int k=0;k<hits.size();){int end=k;bool positive=false,negative=false;while(end<hits.size()&&hits[end].first-hits[k].first<=tolerance){positive|=hits[end].second>0;negative|=hits[end].second<0;++end;}if(positive!=negative)winding+=positive?1:-1;k=end;}
+        // The missing prism wall is parallel to this ray. Its intersections
+        // are impossible for a query strictly inside the host level set.
+        return winding!=0;
+    }
+};
+QMap<Id,SeedProbe> seedProbes(const FluidDesign &d,const Evaluator &e,QStringList &errors){
+    QMap<Id,SeedProbe> probes;
+    for(const auto &f:d.features)if(!f.suppressed&&f.kind==FeatureKind::FluidShape&&(f.role==Role::Liquid||f.role==Role::Gas)){
+        QString why;const auto h=e.length(f.meshLength.isEmpty()?d.mesh.targetLength:f.meshLength,&why);const auto host=fluidShapeHost(d,f,&why);
+        if(!h||!host){errors<<why;return {};}
+        SeedProbe p;p.h=*h;p.host=*host;p.tolerance=std::max(*h,host->inradius)*1e-10;p.shape=fluidShapeMesh(d,f,e,*h);errors+=p.shape.errors;if(!errors.isEmpty())return {};
+        for(const auto &v:p.shape.mesh.vertices){const double w=dot(v.p-host->c,host->a);p.low=std::min(p.low,w);p.high=std::max(p.high,w);}
+        for(int k=0;k<p.shape.mesh.triangles.size();++k){const auto &t=p.shape.mesh.triangles[k];QPointF low(INFINITY,INFINITY),high(-INFINITY,-INFINITY);
+            for(int v:t.v){const auto q=p.local(p.shape.mesh.vertices[v].p);low.setX(std::min(low.x(),q.x()));low.setY(std::min(low.y(),q.y()));high.setX(std::max(high.x(),q.x()));high.setY(std::max(high.y(),q.y()));}
+            const auto a=p.cell(low-QPointF(p.tolerance,p.tolerance)),b=p.cell(high+QPointF(p.tolerance,p.tolerance));
+            if(b.first-a.first>8||b.second-a.second>8){errors<<"starting shape exceeds overlap search budget";return {};}
+            for(qint64 x=a.first;x<=b.first;++x)for(qint64 y=a.second;y<=b.second;++y)p.cells[{x,y}]<<k;
+        }probes.insert(f.id,p);
+    }return probes;
+}
+bool overlappingSeeds(const FluidDesign &d,const QMap<Id,SeedProbe> &probes){
+    for(auto a=probes.cbegin();a!=probes.cend();++a)for(auto b=std::next(a);b!=probes.cend();++b){
+        const auto x=d.feature(a.key()),y=d.feature(b.key());const auto axial=[](const Feature *f){return QStringList{"plug","sleeve"}.contains(f->dims.value("shape","plug"));};
+        if(x->dims.value("host")==y->dims.value("host")&&axial(x)&&axial(y)){
+            if(std::min(a->high,b->high)-std::max(a->low,b->low)>std::max(a->tolerance,b->tolerance))return true;
+            continue;
+        }
+        auto inside=[](const SeedProbe &source,const SeedProbe &target){
+            for(const auto &v:source.shape.mesh.vertices)if(target.inside(v.p))return true;
+            // Identical meshes have no vertex strictly inside each other.
+            // Interior points just behind outward faces cover that case.
+            for(const auto &t:source.shape.mesh.triangles){const auto a=source.shape.mesh.vertices[t.v[0]].p,b=source.shape.mesh.vertices[t.v[1]].p,c=source.shape.mesh.vertices[t.v[2]].p;const auto q=(a+b+c)*(1.0/3)-unit(cross(b-a,c-a))*(source.h*1e-6);if(source.inside(q)&&target.inside(q))return true;}return false;
+        };
+        if(inside(*a,*b)||inside(*b,*a))return true;
+    }return false;
+}
+}
+QVector<QPair<Id,Id>> fluidShapeOverlaps(const FluidDesign &d,QStringList *errors){
+    QStringList problems;Evaluator evaluator(d);const auto probes=seedProbes(d,evaluator,problems);if(errors)*errors+=problems;
+    QVector<QPair<Id,Id>> result;if(!problems.isEmpty())return result;QMap<Id,int> age;for(int k=0;k<d.features.size();++k)age[d.features[k].id]=k;
+    for(auto a=probes.cbegin();a!=probes.cend();++a)for(auto b=std::next(a);b!=probes.cend();++b){QMap<Id,SeedProbe> pair;pair.insert(a.key(),*a);pair.insert(b.key(),*b);
+        if(overlappingSeeds(d,pair))result<< (age[a.key()]<age[b.key()]?qMakePair(a.key(),b.key()):qMakePair(b.key(),a.key()));}return result;
 }
 std::optional<PrismProfile> fluidShapeHost(const FluidDesign &d,const Feature &f,QString *why){
     const auto host=d.feature(f.dims.value("host"));

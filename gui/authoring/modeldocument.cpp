@@ -28,6 +28,10 @@ ScopedGeneratedAuthorIds::ScopedGeneratedAuthorIds(const QByteArray &input)
 { generatedAuthorSequence=this; }
 ScopedGeneratedAuthorIds::~ScopedGeneratedAuthorIds()
 { generatedAuthorSequence=previous; }
+ScopedScratchAuthorIds::ScopedScratchAuthorIds():ids("read-only-geometry"),previous(testAuthorSequence)
+{ testAuthorSequence=nullptr; }
+ScopedScratchAuthorIds::~ScopedScratchAuthorIds()
+{ testAuthorSequence=previous; }
 ScopedTestAuthorIds::ScopedTestAuthorIds():previous(testAuthorSequence)
 {
     testAuthorSequence=&next;

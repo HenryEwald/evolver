@@ -13,4 +13,6 @@ std::optional<PrismProfile> fluidShapeHost(const FluidDesign &, const Feature &,
 std::optional<Solid> fluidShapeSolid(const FluidDesign &, const Feature &, const Evaluator &, QStringList *errors);
 ShapeMesh fluidShapeMesh(const FluidDesign &, const Feature &, const Evaluator &, double h);
 double shapeVolume(const ShapeMesh &, const PrismProfile &);
+// Active seed-mesh overlaps, ordered by feature age for the suppress fix.
+QVector<QPair<Id,Id>> fluidShapeOverlaps(const FluidDesign &, QStringList *errors = nullptr);
 }

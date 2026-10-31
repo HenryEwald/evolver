@@ -227,4 +227,19 @@ Vec3 prismPoint(const PrismProfile &p,double fraction,double w){
 }
 double prismArea(const PrismProfile &p){switch(p.shape){case PrismProfile::Shape::Circle:return M_PI*p.r*p.r;case PrismProfile::Shape::Slot:return M_PI*p.r*p.r+4*p.halfLength*p.r;case PrismProfile::Shape::Ellipse:return M_PI*p.A*p.B;case PrismProfile::Shape::RoundedRect:return 4*p.A*p.B-(4-M_PI)*p.r*p.r;case PrismProfile::Shape::Sectors:return signedArea(p.segments);}return NAN;}
 double prismPerimeter(const PrismProfile &p){double result=0;for(const auto &s:p.segments)result+=segmentLength(s);return result;}
+double prismCurvature(const PrismProfile &p,double fraction){
+    if(!std::isfinite(fraction))return NAN;
+    auto ellipse=[](double a,double b,QPointF axis,QPointF q){const double x=QPointF::dotProduct(q,axis)/a,y=(-q.x()*axis.y()+q.y()*axis.x())/b;return a*b/std::pow(a*a*y*y+b*b*x*x,1.5);};
+    if(p.shape==PrismProfile::Shape::Circle)return 1/p.r;
+    const auto point=prismPoint(p,fraction,0)-p.c;const QPointF q(dot(point,p.eu),dot(point,p.ev));
+    if(p.shape==PrismProfile::Shape::Ellipse)return ellipse(p.A,p.B,p.delta,q-p.m);
+    if(p.shape==PrismProfile::Shape::Slot||p.shape==PrismProfile::Shape::RoundedRect)return p.patchKinds.value(prismPatch(p,prismPoint(p,fraction,0)))==PatchFlat?0:1/p.r;
+    fraction-=std::floor(fraction);double distance=fraction*prismPerimeter(p);
+    for(int k=0;k<p.segments.size();++k){const auto &s=p.segments[k];const double length=segmentLength(s);if(distance<=length||k==p.segments.size()-1){
+        if(s.kind==EntityKind::Line)return 0;
+        if(s.kind==EntityKind::Arc||s.kind==EntityKind::Circle)return 1/s.radius;
+        if(s.kind==EntityKind::Ellipse)return ellipse(s.radius,s.minor,s.axis,profilePoint(s,length>0?distance/length:0)-s.centre);
+        return NAN;
+    }distance-=length;}return NAN;
+}
 }

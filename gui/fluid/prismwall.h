@@ -35,4 +35,5 @@ bool prismOppositePatches(const PrismProfile &, int i, int j);
 Vec3 prismPoint(const PrismProfile &, double sFraction, double w);
 double prismArea(const PrismProfile &);
 double prismPerimeter(const PrismProfile &);
+double prismCurvature(const PrismProfile &, double sFraction); // inverse SI length
 }
