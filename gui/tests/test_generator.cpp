@@ -391,6 +391,15 @@ UNIT_SUITE(generatorPrism) {
             QFile file(QDir(directory).filePath(entry.first+".fe"));const auto bytes=emitDatafile(entry.second);
             u.check(entry.second.errors.isEmpty()&&file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"generated physics fixture "+entry.first);
         }
+        // Reproduce a saved real-window fixture with the current generator.
+        const auto source=qEnvironmentVariable("CC_PRISM_REGENERATE");
+        if(!source.isEmpty()){
+            QFile input(source);QString why;std::optional<FluidDesign> saved;
+            if(input.open(QIODevice::ReadOnly))saved=FluidDesign::fromJson(QJsonDocument::fromJson(input.readAll()).object(),&why);
+            u.check(bool(saved),"saved prism diagnostic design loads: "+why);
+            if(saved){const auto regenerated=generate(*saved);const auto bytes=emitDatafile(regenerated);QFile file(QDir(directory).filePath("regenerated.fe"));
+                u.check(regenerated.errors.isEmpty()&&file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"regenerated saved prism physics fixture: "+regenerated.errors.join(';'));}
+        }
     }
 }
 

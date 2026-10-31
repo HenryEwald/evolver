@@ -31,6 +31,45 @@ QPair<double,double> reference(const ShapeMesh &mesh,const PrismProfile &p){
     const double length=2/prismArea(p);return {length*(area/3-integral),area*length};
 }
 }
+UNIT_SUITE(fluidshapeQuality){
+    // Reproduce the coarse circular seed used by the near-zero G-CC2 case.
+    auto d=design(true);d.features[1].dims["volume"]="3.358767847503715";
+    Evaluator e(d);const auto shape=fluidShapeMesh(d,d.features[1],e,0.3);
+    u.check(shape.errors.isEmpty()&&!shape.mesh.triangles.isEmpty(),"coarse circular plug meshes: "+shape.errors.join(';'));
+    if(!shape.errors.isEmpty()||shape.mesh.triangles.isEmpty())return;
+    double smallest=1e300,largest=0,angle=180;
+    for(const auto &t:shape.mesh.triangles)for(int j=0;j<3;++j){
+        const auto p=shape.mesh.vertices[t.v[j]].p;
+        const auto a=shape.mesh.vertices[t.v[(j+1)%3]].p-p,b=shape.mesh.vertices[t.v[(j+2)%3]].p-p;
+        const double length=norm(a);smallest=std::min(smallest,length);largest=std::max(largest,length);
+        const double cosine=dot(a,b)/(norm(a)*norm(b));
+        angle=std::min(angle,std::acos(qBound(-1.0,cosine,1.0))*180/M_PI);
+    }
+    u.check(angle>=5,QString("starting cap has no grazing triangles: minimum angle %1 degrees").arg(angle,0,'g',17));
+    u.check(largest/smallest<=10,QString("starting edge lengths span at most one decade: ratio %1").arg(largest/smallest,0,'g',17));
+    u.check(largest<=0.3*(1+1e-12),"starting cap respects requested edge length");
+}
+UNIT_SUITE(fluidshapeStarCap){
+    auto d=design(true);auto &sketch=d.sketches[0];
+    sketch.points={{0,-1,-1},{1,1,-1},{2,1,1},{3,0,0.2},{4,-1,1}};sketch.entities.clear();
+    for(int i=0;i<5;++i){SketchEntity segment;segment.id=i;segment.kind=EntityKind::Line;segment.a=i;segment.b=(i+1)%5;sketch.entities<<segment;}
+    Evaluator e(d);QString why;const auto host=fluidShapeHost(d,d.features[1],&why);
+    u.check(host&&host->shape==PrismProfile::Shape::Sectors,"concave star profile evaluates: "+why);if(!host)return;
+    const auto shape=fluidShapeMesh(d,d.features[1],e,0.15);
+    u.check(shape.errors.isEmpty()&&!shape.mesh.triangles.isEmpty(),"concave star cap meshes: "+shape.errors.join(';'));
+    if(!shape.errors.isEmpty()||shape.mesh.triangles.isEmpty())return;
+    bool contained=true,oriented=true,closed=true;QMap<QPair<int,int>,int> incidence;QSet<QPair<int,int>> contact;
+    for(const auto &t:shape.mesh.triangles){const auto a=shape.mesh.vertices[t.v[0]].p,b=shape.mesh.vertices[t.v[1]].p,c=shape.mesh.vertices[t.v[2]].p;
+        contained&=prismValue(*host,(a+b+c)*(1.0/3))>=-1e-12;
+        oriented&=dot(cross(b-a,c-a),host->a)*dot(a-host->c,host->a)>0;
+        for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];++incidence[qMakePair(qMin(a,b),qMax(a,b))];}
+    }
+    for(const auto &loop:shape.loops)for(int j=0;j<loop.size();++j){const int a=loop[j],b=loop[(j+1)%loop.size()];contact.insert({qMin(a,b),qMax(a,b)});}
+    for(auto it=incidence.cbegin();it!=incidence.cend();++it)closed&=it.value()==(contact.contains(it.key())?1:2);
+    u.check(contained,"no cap triangle crosses the concave notch");u.check(oriented,"both concave caps have outward orientation");
+    u.check(shape.loops.size()==2&&closed,"concave caps have exactly two manifold contact loops");
+    u.near(shape.seedVolume,2,2e-9,"concave straight-sided profile retains target seed volume");
+}
 UNIT_SUITE(fluidshape){
     auto d=design();auto shape=d.features[1];Evaluator e(d);QString why;const auto p=fluidShapeHost(d,shape,&why);u.check(bool(p),"slot host: "+why);if(!p)return;
     u.check(p->host==d.features[0].id,"evaluated profile retains host identity");

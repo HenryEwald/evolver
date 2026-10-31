@@ -57,6 +57,42 @@ code), unit-test bodies from a stated table of cases, JSON/CSV rows,
 Qt/JSON (de)serialization for a stated struct, a summary of a build log's
 errors, a first-draft of the report's "commands run" table from real logs.
 
+**Reading offload (best value, use first).** The controller's cost is mostly
+re-reading a large context every turn, so shifting input is worth more than
+shifting output. Send Purdue the large text and take back a short answer:
+triage of a long build or test log (reply: first error, file:line, one-line
+cause), a list of the relevant symbols or table rows from a long source file
+or research excerpt, a diff summary for the report, the "commands run" table
+from raw logs. Ask for at most 40 lines back. The controller verifies any
+symbol or number it will act on with `rg` or the log itself.
+
+**Worth-it test.** Send a piece only if drafting it yourself would take more
+than about 60 new lines or more than about 3,000 tokens of your output or
+reading, *and* the prompt is cheap to write (a short template plus pasted
+lines). If writing the prompt takes about as long as writing the code, KEEP
+it. A 5-line edit surviving from a 100-line draft is a loss.
+
+**Lessons from the first hand-off (Task 13 `tubeEllipseScene`: 2 calls,
+~16k tokens, 5 usable lines).**
+
+- The prompt asked for "the complete file with the suite appended". The worker
+  had not been given the file, so it invented the includes and helpers. Ask
+  for the new code only and let the controller append it. Never ask for a
+  whole existing file back.
+- Draft symbols were wrong (`SketchEntity`, `s.feature`). Always paste the
+  real declarations the draft touches (struct definitions, the nearest
+  existing example of the same pattern in the same file, 30 to 80 lines), not
+  a one-line summary of them.
+- The prompt carried a numerical tolerance (1e-8 on float vertices at 10 to
+  30 m) that was the controller's mistake, not the worker's. Do the numerical
+  and unit reasoning (KEEP) and give the worker finished constants.
+- Test bodies that carry physics or geometry judgment (winding, tolerances,
+  coordinate frames) are not "mechanical". Send test *scaffolding* from a
+  table of cases the controller has already decided, not the cases themselves.
+- Reasoning models spend completion tokens thinking. With `-MaxTokens 4000` the
+  first reply was cut off. Use `-MaxTokens 8000` for any draft over 40 lines,
+  and tell the worker "no analysis, output the code only".
+
 Never hand off: Tier C cards, anything touching `src/*.c` control flow
 (`kb_error` longjmp, memory macros), physics gates and tolerances, the
 engine-authority and `applyDesignEdit` rules, review verdicts, rulings,
@@ -75,8 +111,13 @@ fix rounds, rulings and checkpoints. This file adds the Purdue hand-off. No
 subagents unless the user asks.
 
 Cost goal: you (the expensive model) plan, integrate, build, test, judge and
-commit. The Purdue worker drafts small pieces. Aim to send it every piece that
-qualifies; do not force a piece that does not.
+commit. The Purdue worker drafts small pieces and digests large text. Aim to
+send every piece that passes the worth-it test; do not force a piece that does
+not. Your cost is dominated by the number of turns and the size of your
+context, so the best savings are (a) sending log, source and document reading
+to Purdue and keeping only its short answer, and (b) batching: draft all of a
+task's qualifying pieces in one pass (several prompt files, calls one at a
+time) before applying any of them, so you apply and build once.
 
 Setup addition: run purdue-delegate.ps1 -ListModels once. The script finds
 the key itself (process variable, user variable, then .sdd/purdue/key.txt);
@@ -92,14 +133,23 @@ For each task, after extracting the brief:
 2. For each SEND piece write .sdd/purdue/<task>-<piece>-prompt.md with:
    the goal in two sentences; the exact interface (copy declarations);
    the rules that apply (naming, REAL not double, no printf, units); the
-   output format ("Reply with one fenced block per file, the first line of
-   each block a comment 'FILE: <path>'. No prose."); and the check that will
-   run. Paste context with -Context file:first-last, at most 600 lines per
-   file. Do not say "see the plan".
+   output format; and the check that will run. Output format: "Reply with
+   one fenced block containing only the NEW code, preceded by a comment line
+   'APPEND TO: <path>' or 'REPLACE LINES a-b OF: <path>'. Never return an
+   existing file. No prose, no analysis." Paste context with
+   -Context file:first-last, at most 600 lines per file, and always include
+   (a) the declarations the code uses and (b) one existing example of the same
+   pattern from the same file. Put every constant, tolerance and unit decision
+   in the prompt as a finished value. Do not say "see the plan". Use
+   -MaxTokens 8000 for drafts over 40 lines. Before sending, re-read the
+   prompt once as the worker: could it write the code with no other file?
 3. Run purdue-delegate.ps1. One call at a time. Exit 2: shrink or split the
    piece. Exit 3: wait 60 s, retry once, then KEEP the piece. Exit 4/5:
    retry once, then KEEP.
-4. Read the whole reply before using it. Apply it yourself with Edit/Write.
+4. Before reading the reply in full, run `rg -n` on every identifier it uses
+   that is not in your prompt; if any is missing, go to step 5 with that list
+   as the error text. Read the whole reply before using it. Apply it yourself
+   with Edit/Write.
    Reject a reply that adds files or APIs not in the prompt, invents
    symbols (check with rg -n), or changes behaviour outside the piece.
    NEEDS_CONTEXT in a reply: supply the exact lines once; if it fails
@@ -109,8 +159,15 @@ For each task, after extracting the brief:
    more than two Purdue calls per piece.
 6. Record in purdue-log.md: piece, calls, prompt/completion tokens (the
    script prints them), outcome (used as is | edited | rejected), and your
-   edit size in lines. After each task, if rejected+edited pieces are more
-   than half of the SEND pieces, stop sending that kind of piece and note it.
+   edit size in lines. Also record "kept lines" (draft lines that survived)
+   and a one-line estimate of what doing it yourself would have cost.
+   After each task, if rejected+edited pieces are more than half of the SEND
+   pieces, stop sending that kind of piece and note it. Stop sending a kind
+   of piece only for that kind: a failed full-test draft does not cancel
+   log-triage or table-row pieces, which should keep going. If a whole task
+   ends with kept lines under 20 or no reading offload, say so in the task
+   summary and tighten the split for the next task rather than skipping
+   Purdue.
 7. Review and commit as before. The commit and review are yours. The
    implementer report lists which pieces came from Purdue (model, calls) so
    the reviewer can look at them first. A Purdue-drafted piece gets no

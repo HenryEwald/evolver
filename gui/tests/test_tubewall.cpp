@@ -54,3 +54,45 @@ UNIT_SUITE(tubewall){
     bad=tubeDesign();bad.features[0].dims["display_length"]="-1";reject(bad,"Tube wall display length must be positive and finite");
     QString why;const auto library=templateLibrary();u.check(!library.isEmpty(),"template available for default byte check");if(!library.isEmpty()){auto design=loadTemplate(library[0].resource,&why);u.check(bool(design),why);if(design){const auto before=design->serialize();evaluate(*design,&errors);u.check(design->serialize()==before,"template serialization byte-identical after geometry evaluation");}}
 }
+UNIT_SUITE(tubeEllipseScene){
+    auto d=tubeDesign();
+    d.sketches[0].points={{0,0,0},{1,1.5,0}};
+    d.sketches[0].entities.clear();
+    SketchEntity e;e.id=0;e.kind=EntityKind::Ellipse;e.centre=0;e.a=1;e.radius=1;
+    d.sketches[0].entities.push_back(e);
+    d.features[0].origin={"10","20","30"};
+    d.features[0].rotationAxis={"1","1","0"};
+    d.features[0].rotationDegrees="57";
+    QStringList diag;auto solids=evaluate(d,&diag);
+    u.check(diag.isEmpty()&&solids.size()==1,"one solid: "+diag.join(';'));
+    if(solids.size()!=1)return;
+    auto &s=solids[0];
+    u.check(s.faces.size()==1,"one face");
+    if(s.faces.size()!=1)return;
+    u.check(s.faces[0].patch&&s.faces[0].surface.prism,"patch and prism non-null");
+    if(!s.faces[0].patch||!s.faces[0].surface.prism)return;
+    s.faces[0].patchCols=8;s.faces[0].patchRows=8;
+    auto f=s.faces[0];
+    auto scene=tessellate(solids,Theme::Tokens{},QSet<Id>{},Id{});
+    u.check(!scene.triangles.isEmpty(),"placed ellipse draws triangles");
+    QVector<Vec3> exp;
+    for(int i=0;i<=8;i++)for(int j=0;j<=8;j++)exp.append(f.patch(i/8.0,j/8.0));
+    bool vOk=true,wOk=true,iOk=true;
+    for(auto &t:scene.triangles){
+        for(int k=0;k<3;k++){
+            Vec3 v{t.p[k][0],t.p[k][1],t.p[k][2]};
+            bool fnd=false;
+            for(auto &ep:exp)if(norm(v-ep)<1e-8){fnd=true;break;}
+            if(!fnd){vOk=false;break;}
+        }
+        if(!vOk)break;
+        Vec3 c{(t.p[0][0]+t.p[1][0]+t.p[2][0])/3.0,(t.p[0][1]+t.p[1][1]+t.p[2][1])/3.0,(t.p[0][2]+t.p[1][2]+t.p[2][2])/3.0};
+        Vec3 e1{t.p[1][0]-t.p[0][0],t.p[1][1]-t.p[0][1],t.p[1][2]-t.p[0][2]};
+        Vec3 e2{t.p[2][0]-t.p[0][0],t.p[2][1]-t.p[0][1],t.p[2][2]-t.p[0][2]};
+        if(dot(cross(e1,e2),prismNormal(*f.surface.prism,c))>=0)wOk=false;
+        if(t.feature!=s.feature||t.face!=f.index)iOk=false;
+    }
+    u.check(vOk,"vertices on patch grid");
+    u.check(wOk,"winding inward");
+    u.check(iOk,"identities unchanged");
+}

@@ -12,7 +12,71 @@ std::optional<double> requestedVolume(const FluidDesign &d,const Feature &f,cons
     const double volume=toSI(Quantity::Volume,effectiveUnits(d.units).length,*value);
     if(!(volume>0)||!std::isfinite(volume)){if(why)*why="volume must be positive and finite";return {};}return volume;
 }
-QString vertexKey(Vec3 p){return QString::number(p.x,'g',17)+","+QString::number(p.y,'g',17)+","+QString::number(p.z,'g',17);}
+ShapeMesh plugCaps(const PrismProfile &host,const QVector<double> &fractions,const double *ends,double h){
+    ShapeMesh result;auto &mesh=result.mesh;QVector<Vec3> outline;
+    const Vec3 centre=host.c+host.eu*host.m.x()+host.ev*host.m.y();double radius=0;
+    for(double s:fractions){outline<<prismPoint(host,s,0);radius=std::max(radius,norm(outline.last()-centre));}
+    const double rows=std::ceil(std::sqrt(2.0)*radius/h);const int count=int(outline.size());
+    if(!std::isfinite(rows)||rows<1||rows>100000){result.errors<<"mesh facet count exceeds 200000";return result;}
+    QVector<int> counts;qint64 estimated=0;int previousCount=0;
+    for(int row=1;row<=int(rows);++row){
+        // Closed forms are convex. Keep every radial line for a general
+        // star profile, so a ring never bridges across a concave notch.
+        const int n=host.shape==PrismProfile::Shape::Sectors?count:std::max(3,int(std::ceil(double(count)*row/rows)));
+        estimated+=previousCount?previousCount+n:n;previousCount=n;counts<<n;
+        if(estimated>100000){result.errors<<"mesh facet count exceeds 200000";return result;}
+    }
+    auto vertex=[&](Vec3 p,bool contact=false){const int id=int(mesh.vertices.size());mesh.vertices.append({p,contact?QVector<int>{0,1}:QVector<int>{0}});return id;};
+    for(int end=0;end<2;++end){
+        auto triangle=[&](int a,int b,int c){if(!end)std::swap(b,c);mesh.triangles.append({{a,b,c},0});};
+        const int pole=vertex(centre+host.a*ends[end]);QVector<int> previous,samples;
+        for(int row=1;row<=int(rows);++row){
+            const int n=counts[row-1];QVector<int> current,labels;
+            for(int k=0;k<n;++k){const int index=int(qint64(k)*count/n);labels<<index;
+                const auto p=row==int(rows)?outline[index]:centre+(outline[index]-centre)*(row/rows);
+                current<<vertex(p+host.a*ends[end],row==int(rows));
+            }
+            if(previous.isEmpty())for(int k=0;k<n;++k)triangle(pole,current[k],current[(k+1)%n]);
+            else {
+                int i=0,j=0;const int before=int(previous.size());
+                while(i<before||j<n){
+                    const int a=previous[i%before],b=current[j%n];
+                    const int nextI=i>=before?2*count:i+1==before?count:samples[i+1];
+                    const int nextJ=j>=n?2*count:j+1==n?count:labels[j+1];
+                    const int c=current[(j+1)%n],d=previous[(i+1)%before];
+                    if(nextI<nextJ){triangle(a,b,d);++i;}
+                    else if(nextJ<nextI){triangle(a,b,c);++j;}
+                    else {if(norm(mesh.vertices[c].p-mesh.vertices[a].p)<norm(mesh.vertices[d].p-mesh.vertices[b].p)){triangle(a,b,c);triangle(a,c,d);}
+                        else {triangle(a,b,d);triangle(d,b,c);}++i;++j;}
+                }
+            }
+            previous=current;samples=labels;
+        }
+        if(end)std::reverse(previous.begin(),previous.end());result.loops<<previous;
+    }
+    // Conforming long-edge bisection preserves the exact contact polygon;
+    // it splits interior edges only (the sampled perimeter already meets h).
+    auto edge=[](int a,int b){return qMakePair(std::min(a,b),std::max(a,b));};
+    for(int pass=0;pass<20;++pass){
+        QMap<QPair<int,int>,int> splits;
+        for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const auto key=edge(t.v[j],t.v[(j+1)%3]);
+            if(splits.contains(key)||norm(mesh.vertices[key.first].p-mesh.vertices[key.second].p)<=h*(1+1e-12))continue;
+            if(mesh.vertices[key.first].faces.size()==2&&mesh.vertices[key.second].faces.size()==2){result.errors<<"plug contact sampling exceeds target edge length";return result;}
+            splits[key]=vertex((mesh.vertices[key.first].p+mesh.vertices[key.second].p)*0.5);
+        }
+        if(splits.isEmpty())return result;
+        const auto old=mesh.triangles;mesh.triangles.clear();
+        for(const auto &t:old){int mid[3],n=0;for(int j=0;j<3;++j){mid[j]=splits.value(edge(t.v[j],t.v[(j+1)%3]),-1);if(mid[j]>=0)++n;}
+            auto triangle=[&](int a,int b,int c){mesh.triangles.append({{a,b,c},0});};
+            if(!n)mesh.triangles<<t;
+            else if(n==3){for(int j=0;j<3;++j)triangle(t.v[j],mid[j],mid[(j+2)%3]);triangle(mid[0],mid[1],mid[2]);}
+            else if(n==1){int j=0;while(mid[j]<0)++j;triangle(t.v[j],mid[j],t.v[(j+2)%3]);triangle(mid[j],t.v[(j+1)%3],t.v[(j+2)%3]);}
+            else {int j=0;while(mid[j]>=0)++j;const int a=t.v[(j+1)%3],b=t.v[(j+2)%3],c=t.v[j],ab=mid[(j+1)%3],bc=mid[(j+2)%3];triangle(b,bc,ab);triangle(a,ab,c);triangle(ab,bc,c);}
+        }
+        if(mesh.triangles.size()>200000){result.errors<<"mesh facet count exceeds 200000";return result;}
+    }
+    result.errors<<"plug cap refinement did not reach target edge length";return result;
+}
 }
 std::optional<PrismProfile> fluidShapeHost(const FluidDesign &d,const Feature &f,QString *why){
     const auto host=d.feature(f.dims.value("host"));
@@ -54,18 +118,8 @@ ShapeMesh fluidShapeMesh(const FluidDesign &d,const Feature &f,const Evaluator &
             if(!std::isfinite(count)||count>100000-fractions.size())return fail("mesh facet count exceeds 200000");
             for(int i=0;i<int(count);++i)fractions<<offset+span*i/count;offset+=span;
         }
-        Solid caps;caps.feature=f.id;caps.role=f.role;
-        for(int end=0;end<2;++end){Face cap;cap.feature=f.id;cap.index=end;cap.surface.type=SurfaceType::Plane;cap.surface.axis=cap.outward=host->a*(end?1:-1);cap.surface.point=host->c+host->a*ends[end];Loop loop;loop.sampled=true;
-            for(double s:fractions)loop.points<<prismPoint(*host,s,ends[end]);loop.curveKind=QVector<int>(loop.points.size(),0);cap.loops={loop};caps.faces<<cap;
-        }
-        MeshDiagnostics diagnostics;ShapeMesh candidate;candidate.mesh=meshFaces(caps,{0,1},h,&diagnostics);candidate.errors=diagnostics.errors;candidate.warnings=diagnostics.warnings;
+        auto candidate=plugCaps(*host,fractions,ends,h);
         if(!candidate.errors.isEmpty())return candidate;
-        QMap<QString,int> vertices;for(int i=0;i<candidate.mesh.vertices.size();++i)vertices[vertexKey(candidate.mesh.vertices[i].p)]=i;
-        for(int end=0;end<2;++end){QVector<int> loop;for(const auto &p:caps.faces[end].loops[0].points){const auto it=vertices.constFind(vertexKey(p));if(it==vertices.cend())return fail("plug contact vertex was lost while meshing");loop<<*it;}
-            if(end)std::reverse(loop.begin(),loop.end());for(int index:loop)candidate.mesh.vertices[index].faces={0,1};candidate.loops<<loop;
-        }
-        for(auto &t:candidate.mesh.triangles)t.face=0;
-        for(auto &v:candidate.mesh.vertices)if(v.faces!=QVector<int>{0,1})v.faces={0};
         candidate.seedVolume=shapeVolume(candidate,*host);
         if(std::isfinite(candidate.seedVolume)&&std::fabs(candidate.seedVolume-*volume)<=1e-3*(*volume))return candidate;
     }
