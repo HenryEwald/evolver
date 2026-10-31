@@ -94,4 +94,36 @@ UNIT_SUITE(fluidshape){
     auto circle=design(true);Evaluator ce(circle);const auto cp=fluidShapeHost(circle,circle.features[1],&why);const auto cm=fluidShapeMesh(circle,circle.features[1],ce,0.1);u.check(cp&&cm.errors.isEmpty(),"circle control meshes");if(cp&&cm.errors.isEmpty()){double area=0;const auto &loop=cm.loops[0];for(int i=0;i<loop.size();++i){auto a=cm.mesh.vertices[loop[i]].p,b=cm.mesh.vertices[loop[(i+1)%loop.size()]].p;area+=(a.x*b.y-a.y*b.x)/2;}u.near(cm.seedVolume,area*2/prismArea(*cp),cm.seedVolume*1e-9,"circle retains exact polygon-volume gate");}
     auto placed=design(true);placed.units.system="si";placed.units.length="mm";placed.features[0].origin={"3","-2","1"};placed.features[0].rotationAxis={"1","2","0"};placed.features[0].rotationDegrees="37";placed.features[1].dims["anchor_w"]="0.2";Evaluator pe(placed);const auto pp=fluidShapeHost(placed,placed.features[1],&why);const auto pm=fluidShapeMesh(placed,placed.features[1],pe,1e-4);u.check(pp&&pm.errors.isEmpty(),"SI translated/rotated host meshes");if(pp&&pm.errors.isEmpty()){double error=0;for(const auto &loop:pm.loops)for(int i:loop)error=std::max(error,std::fabs(prismValue(*pp,pm.mesh.vertices[i].p)));u.near(error,0,1e-12,"placed SI contact vertices on host");u.near(pm.seedVolume,2e-9,2e-12,"volume inputs convert design units to SI");}
     const auto output=qEnvironmentVariable("EVOLVER_FLUIDSHAPE_FIXTURE");if(!output.isEmpty()){QJsonArray vertices,triangles,loops;for(const auto &v:mesh.mesh.vertices)vertices<<QJsonArray{v.p.x,v.p.y,v.p.z};for(const auto &t:mesh.mesh.triangles)triangles<<QJsonArray{t.v[0],t.v[1],t.v[2]};for(const auto &loop:mesh.loops){QJsonArray ids;for(int i:loop)ids<<i;loops<<ids;}QFile file(output);const auto bytes=QJsonDocument(QJsonObject{{"vertices",vertices},{"triangles",triangles},{"loops",loops},{"seed_volume",mesh.seedVolume},{"target_volume",2},{"radius",p->r},{"half_length",p->halfLength}}).toJson();u.check(file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"export actual mesh for fresh native CLI");}
+    // AR3 stadium, perimeter2pi. Retain the CC-6 radius refusal even where
+    // the original Task15 fixture asks for an impossible drop volume.
+    auto seeds=design();const double radius=M_PI/(4+M_PI),half=2*radius;
+    seeds.sketches[0].points={{0,-half,0},{1,half,0},{2,-half,-radius},{3,half,-radius},{4,half,radius},{5,-half,radius}};
+    seeds.sketches[0].entities[1].radius=radius;seeds.sketches[0].entities[3].radius=radius;
+    seeds.features[1].dims["shape"]="drop";
+    auto checkDrop=[&](double volume,double fraction,bool flat){
+        seeds.features[1].dims["volume"]=QString::number(volume,'g',17);seeds.features[1].dims["anchor_s"]=QString::number(fraction,'g',17);Evaluator de(seeds);
+        auto drop=fluidShapeMesh(seeds,seeds.features[1],de,0.05);auto host=fluidShapeHost(seeds,seeds.features[1],&why);bool patches=host.has_value(),owners=true;
+        if(host)for(const auto &loop:drop.loops)for(int v:loop){const auto patch=host->patchNames[prismPatch(*host,drop.mesh.vertices[v].p)];patches&=flat?patch=="flat -v":patch=="cap +u"||patch=="flat -v"||patch=="flat +v";owners&=drop.mesh.vertices[v].faces==QVector<int>{0,1};}
+        u.check(drop.errors.isEmpty()&&drop.loops.size()==1&&patches&&owners,QString(flat?"flat":"cap")+" drop contact: "+drop.errors.join(';'));
+        if(drop.errors.isEmpty())u.near(drop.seedVolume,volume,0.02*volume,"slot drop volume within2percent");};
+    checkDrop(0.1,half/(2*M_PI),true);checkDrop(0.05,(2*half+M_PI*radius/2)/(2*M_PI),false);
+    for(const auto &v:{"0.2","0.5","100"}){seeds.features[1].dims["volume"]=v;Evaluator se(seeds);auto r=fluidShapeMesh(seeds,seeds.features[1],se,0.05);u.check(r.errors.join(';').contains("too big for a drop here: use Plug or Blob"),QString("oversized slot drop refused V=")+v);}
+    seeds.features[1].dims["shape"]="blob";seeds.features[1].dims.remove("volume");seeds.features[1].dims["radius"]=QString::number(radius/2,'g',17);
+    Evaluator be(seeds);auto blob=fluidShapeMesh(seeds,seeds.features[1],be,0.05);
+    u.check(blob.errors.isEmpty()&&blob.loops.isEmpty()&&blob.seedVolume>0,"interior blob is a free sphere: "+blob.errors.join(';'));
+    auto bs=fluidShapeSolid(seeds,seeds.features[1],be,nullptr);u.check(bs&&bs->faces.size()==1,"free blob has no contact face without explicit target volume");
+    auto metric=seeds;metric.units.system="si";metric.units.length="mm";metric.mesh.targetLength="0.05";Evaluator me(metric);auto mm=fluidShapeMesh(metric,metric.features[1],me,0.00005);
+    u.check(mm.errors.isEmpty()&&mm.loops.isEmpty(),"millimetre blob meshes in SI: "+mm.errors.join(';'));
+    u.near(mm.seedVolume,blob.seedVolume*1e-9,blob.seedVolume*1e-18,"blob radius and generated volume scale from mm to SI");
+    seeds.features[1].dims["centre"]="10,0,0";Evaluator oe(seeds);auto outside=fluidShapeMesh(seeds,seeds.features[1],oe,0.05);u.check(outside.errors.contains("Starting shape is outside the wall"),"outside blob refused");
+    seeds.features[1].dims["centre"]=QString::number(half,'g',17)+",0,0";seeds.features[1].dims["radius"]=QString::number(1.2*radius,'g',17);Evaluator sideEvaluator(seeds);
+    auto side=fluidShapeMesh(seeds,seeds.features[1],sideEvaluator,0.05);auto sideHost=fluidShapeHost(seeds,seeds.features[1],&why);QSet<QString> patches;bool owners=true;
+    if(sideHost)for(const auto &loop:side.loops)for(int v:loop){patches.insert(sideHost->patchNames[prismPatch(*sideHost,side.mesh.vertices[v].p)]);owners&=side.mesh.vertices[v].faces==QVector<int>{0,1};}
+    u.check(side.errors.isEmpty()&&side.loops.size()==1,"side blob has one contact loop: "+side.errors.join(';'));
+    u.check(patches.contains("flat +v")&&patches.contains("flat -v")&&patches.contains("cap +u")&&owners,"side blob spans both flats and cap with contact ownership");
+    auto ellipse=design();ellipse.sketches[0].points={{0,0,0},{1,2,0}};SketchEntity entity;entity.id=0;entity.kind=EntityKind::Ellipse;entity.centre=0;entity.a=1;entity.radius=1;ellipse.sketches[0].entities={entity};
+    ellipse.features[1].dims["shape"]="drop";ellipse.features[1].dims["volume"]="0.2";Evaluator ee(ellipse);auto end=fluidShapeMesh(ellipse,ellipse.features[1],ee,0.05);auto ep=fluidShapeHost(ellipse,ellipse.features[1],&why);bool endPatch=ep.has_value();
+    if(ep)for(const auto &loop:end.loops)for(int v:loop)endPatch&=ep->patchNames[prismPatch(*ep,end.mesh.vertices[v].p)]=="end +u";
+    u.check(end.errors.isEmpty()&&end.loops.size()==1&&endPatch,"default ellipse drop anchors at major-axis end: "+end.errors.join(';'));
+    if(end.errors.isEmpty())u.near(end.seedVolume,0.2,0.004,"ellipse drop volume within2percent");
 }

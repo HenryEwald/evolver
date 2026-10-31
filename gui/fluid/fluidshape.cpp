@@ -1,5 +1,6 @@
 #include "fluidshape.h"
 #include "prismfield.h"
+#include "clipmesh.h"
 #include "units.h"
 #include "vecmath.h"
 #include <cmath>
@@ -11,6 +12,43 @@ std::optional<double> requestedVolume(const FluidDesign &d,const Feature &f,cons
     const auto value=e.value(f.dims.value("volume"),why);if(!value)return {};
     const double volume=toSI(Quantity::Volume,effectiveUnits(d.units).length,*value);
     if(!(volume>0)||!std::isfinite(volume)){if(why)*why="volume must be positive and finite";return {};}return volume;
+}
+ShapeMesh clippedSphere(const PrismProfile &host,Vec3 centre,double radius,double h){
+    ClipInput input;input.primitive=icosphere(centre,radius,h);input.h=h;
+    input.f=[&](const Vec3 &x){return prismValue(host,x);};
+    // prismNormal is a unit normal, not the gradient of the ellipse level
+    // set. Differentiate the actual scalar field for the Newton projection.
+    input.gradient=[&](const Vec3 &x){const double step=std::max(h*1e-4,host.inradius*1e-7);
+        const Vec3 dx{step,0,0},dy{0,step,0},dz{0,0,step};
+        return Vec3{(input.f(x+dx)-input.f(x-dx))/(2*step),(input.f(x+dy)-input.f(x-dy))/(2*step),(input.f(x+dz)-input.f(x-dz))/(2*step)};};
+    const auto clip=clipToLevelSet(input);ShapeMesh result;result.mesh=clip.mesh;result.loops=clip.loops;result.errors=clip.errors;
+    for(const auto &loop:result.loops)for(int v:loop)result.mesh.vertices[v].faces={0,1};
+    if(result.errors.isEmpty()){
+        result.seedVolume=shapeVolume(result,host);
+        if(!(result.seedVolume>0)||!std::isfinite(result.seedVolume))result.errors<<"starting shape has no positive finite volume";
+        if(!host.infinite)for(const auto &v:result.mesh.vertices){const double w=dot(v.p-host.c,host.a);if(w<host.w0||w>host.w1){result.errors<<"starting shape extends beyond the finite host wall";break;}}
+    }return result;
+}
+std::optional<Vec3> blobCentre(const QString &text,const Evaluator &e,QString *why){
+    QStringList parts;int begin=0,depth=0;for(int k=0;k<text.size();++k){if(text[k]=='(')++depth;else if(text[k]==')')--depth;else if(text[k]==','&&!depth){parts<<text.mid(begin,k-begin);begin=k+1;}}
+    parts<<text.mid(begin);if(depth||parts.size()!=3){if(why)*why="centre must contain three length expressions: x,y,z";return {};}
+    const auto x=e.length(parts[0],why),y=e.length(parts[1],why),z=e.length(parts[2],why);if(!x||!y||!z)return {};return Vec3{*x,*y,*z};
+}
+ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
+    ShapeMesh result;double radius=std::cbrt(3*volume/(2*M_PI)),previousRadius=0,previousVolume=0;
+    // Two secant corrections after the first sample. The zero-radius sample
+    // has zero volume and supplies the initial secant without another mesh.
+    for(int step=0;step<=2;++step){
+        if(!(radius>0)||!std::isfinite(radius)){result.errors<<"drop radius correction failed";return result;}
+        if(radius>host.inradius){result.errors<<"too big for a drop here: use Plug or Blob";return result;}
+        result=clippedSphere(host,centre,radius,h);if(!result.errors.isEmpty())return result;
+        if(std::abs(result.seedVolume-volume)<=0.02*volume)return result;
+        const double difference=result.seedVolume-previousVolume;
+        if(difference==0)break;
+        const double next=radius+(volume-result.seedVolume)*(radius-previousRadius)/difference;
+        previousRadius=radius;previousVolume=result.seedVolume;radius=next;
+    }
+    result.errors<<"drop seed volume did not reach 2% accuracy in two secant steps";return result;
 }
 ShapeMesh plugCaps(const PrismProfile &host,const QVector<double> &fractions,const double *ends,double h){
     ShapeMesh result;auto &mesh=result.mesh;QVector<Vec3> outline;
@@ -100,11 +138,20 @@ ShapeMesh fluidShapeMesh(const FluidDesign &d,const Feature &f,const Evaluator &
     ShapeMesh result;auto fail=[&](QString why){result.errors<<why;return result;};QString why;
     if(f.role!=Role::Liquid&&f.role!=Role::Gas)return fail("Fluid starting shapes must be Liquid or Gas");
     const auto host=fluidShapeHost(d,f,&why);if(!host)return fail(why);
-    const auto kind=f.dims.value("shape","plug");if(kind!="plug")return fail(kind+" starting shape is not available yet");
+    const auto kind=f.dims.value("shape","plug");if(kind!="plug"&&kind!="drop"&&kind!="blob")return fail(kind+" starting shape is not available yet");
+    if(!(h>0)||!std::isfinite(h))return fail("target edge length must be positive and finite");
+    if(kind=="blob"){
+        const auto centre=blobCentre(f.dims.value("centre","0,0,0"),e,&why);if(!centre)return fail(why);
+        if(prismValue(*host,*centre)<0)return fail("Starting shape is outside the wall");
+        const auto radius=e.length(f.dims.value("radius"),&why);if(!radius)return fail(why);
+        if(!(*radius>0)||!std::isfinite(*radius))return fail("radius must be positive and finite");
+        return clippedSphere(*host,*centre,*radius,h);
+    }
     const auto volume=requestedVolume(d,f,e,&why);if(!volume)return fail(why);
     const auto anchor=e.length(f.dims.value("anchor_w","0"),&why);if(!anchor)return fail(why);
     const auto fraction=e.value(f.dims.value("anchor_s","0"),&why);if(!fraction)return fail(why);
     if(!std::isfinite(*fraction)||*fraction<0||*fraction>1)return fail("anchor_s must be between 0 and 1");
+    if(kind=="drop")return dropMesh(*host,prismPoint(*host,*fraction,*anchor),*volume,h);
     if(!(h>0)||!std::isfinite(h))return fail("target edge length must be positive and finite");
     const double area=prismArea(*host),perimeter=prismPerimeter(*host),length=*volume/area;
     if(!(area>0)||!(perimeter>0)||!std::isfinite(area)||!std::isfinite(perimeter)||!(length>0)||!std::isfinite(length))return fail("invalid host profile area or perimeter");
@@ -129,7 +176,8 @@ std::optional<Solid> fluidShapeSolid(const FluidDesign &d,const Feature &f,const
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)*errors<<why;return {};};QString why;
     const auto h=e.length(f.meshLength.isEmpty()?d.mesh.targetLength:f.meshLength,&why);if(!h)return fail(why);
     const auto shape=fluidShapeMesh(d,f,e,*h);if(!shape.errors.isEmpty())return fail(shape.errors.join("; "));
-    const auto host=fluidShapeHost(d,f,&why);if(!host)return fail(why);const auto volume=requestedVolume(d,f,e,&why);if(!volume)return fail(why);
+    const auto host=fluidShapeHost(d,f,&why);if(!host)return fail(why);
+    const auto volume=f.dims.value("shape")=="blob"?std::optional<double>(shape.seedVolume):requestedVolume(d,f,e,&why);if(!volume)return fail(why);
     Solid solid;solid.feature=f.id;solid.role=f.role;solid.volume=*volume;Face free;free.feature=f.id;free.surface.type=SurfaceType::Freeform;Face wall;wall.feature=f.id;wall.index=1;wall.surface.type=SurfaceType::Prism;wall.surface.prism=std::make_shared<const PrismProfile>(*host);wall.surface.point=host->c;wall.surface.axis=host->a;wall.outwardAway=true;
     for(const auto &indices:shape.loops){Loop loop;loop.sampled=true;for(int index:indices)loop.points<<shape.mesh.vertices[index].p;loop.curveKind=QVector<int>(loop.points.size(),0);free.loops<<loop;wall.loops<<loop;}
     if(!shape.loops.isEmpty())wall.outward=prismNormal(*host,shape.mesh.vertices[shape.loops[0][0]].p);

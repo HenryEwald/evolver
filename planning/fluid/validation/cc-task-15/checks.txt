@@ -1,0 +1,25 @@
+Task15 drop/blob seeds. BASE4d77ba6ac1f62f746b8a8ea87fb5aeba97ae2b4f.
+Focused fluidshape43PASS; clipmesh27PASS. Pinned GUI/MCP/unit build PASS.
+Pinned native CLI/engine build PASS; unchanged cube smoke PASS.
+First full CTest PASS90.01s; final rerun after fixture/SI checks pending.
+Drop radius uses initial hemispherical estimate and at most2secant corrections
+on actual shapeVolume; accepted relative residual<=0.02, hard inradius cap.
+Ellipse AR2 default anchor: every contact vertex end+u, V0.2 actual
+0.19641469682038865 (within2%). Radius from actual scalar-field gradient
+for Newton; a unit prismNormal alone is not an ellipse gradient.
+R-37: original AR3/perimeter2pi slot positive-test V0.2/0.5 contradict CC-6:
+R=pi/(4+pi), initialr=(3V/(2pi))^(1/3)>R. Both original requests andV100
+are tested as explicit refusals with prescribed message. Keep model/perimeter
+and product cap; positive flat/cap fixture volumes corrected to0.1/0.05.
+Actual flat seed0.099783917161059846; actual cap0.049297054814151954;
+both residual<=2%, one loop and prescribed patch/contact-face membership.
+Blob inside axis radius<R: closed free sphere/no contact face, positive seed
+volume even with no target volume; outside centre refuses. AR3 side blob at
+cap centre radius1.2R: one loop spans flat+v/flat-v/cap+u, face owners0/1.
+Millimetre blob volume4.41884972650189e-11 SI matches scaled dimensionless
+4.4188497265018894e-11 (unit test tolerance relative1e-9).
+Contact loop coordinates and face ownership come directly from clip result;
+seed volume uses same free-facet+prism-content integral as existing plugs.
+No engine/protocol/template/default JSON change. No GUI route added by this
+card; new-seed physics gates follow in phase CC3. Full release NOT RUN here.
+Final full unit CTest PASS90.62s; final fluidshape43/43 and clipmesh27/27 PASS. git diff --check PASS. SELF-REVIEW specPASS withR-37 fixture correction, qualityAPPROVED; independent pending.
