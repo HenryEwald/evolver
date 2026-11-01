@@ -1,0 +1,3 @@
+Task28: regime suite 29 checks, fluiddesign, templates and all gui-unit PASS; GUI and evolver-mcp build PASS. Synthetic model only, no engine run on this card.
+RegimeSettings lives in regimesettings.h because FluidDesign holds it by value (R-56). Method bodies stay in regime.cpp.
+design_get outline shows regime. design_edit regime_settings op and the catalog bump follow on the card at tasks line 1916.

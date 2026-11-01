@@ -105,6 +105,7 @@ QJsonObject FluidDesign::toJson() const {
         vector("axis",acceleration.axis,defaults.axis); vector("normal",acceleration.normal,defaults.normal); vector("cm",acceleration.cm,defaults.cm);
         out["acceleration"]=a;
     }
+    if(!regime.isDefault())out["regime"]=regime.toJson();
     if(!reportScales.isDefault()) {
         QJsonObject scales;scales["length"]=reportScales.length;
         if(!reportScales.label.isEmpty())scales["label"]=reportScales.label;
@@ -244,6 +245,10 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     }
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     d.gravity.bond = g["bond"].toString();
+    if(o.contains("regime")) {
+        if(!o["regime"].isObject())return fail("Malformed regime: expected object");
+        QString why;auto settings=RegimeSettings::fromJson(o["regime"].toObject(),&why);if(!settings)return fail(why);d.regime=*settings;
+    }
     if(o.contains("report_scales")) {
         const auto scales=o["report_scales"].toObject();
         if(!o["report_scales"].isObject()||!scales["length"].isString()||scales["length"].toString().isEmpty()||(scales.contains("label")&&!scales["label"].isString()))return fail("Malformed report_scales: expected length and optional label strings");

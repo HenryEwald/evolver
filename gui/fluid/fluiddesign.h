@@ -1,6 +1,7 @@
 #pragma once
 #include "../authoring/modeldocument.h"
 #include "sketch.h"
+#include "regimesettings.h"
 namespace Fluid {
 using Id = Authoring::AuthorId;
 struct Vec3Expr { QString x = "0", y = "0", z = "0"; };
@@ -76,6 +77,7 @@ public:
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
     Acceleration acceleration;
+    RegimeSettings regime;                     // JSON "regime" only when not default
     ReportScales reportScales;                 // JSON "report_scales" only when set
     SweepSettings sweep;
     QByteArray userText;                       // the datafile text the user owns; never part of toJson()
