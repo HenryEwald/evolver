@@ -462,6 +462,11 @@ UNIT_SUITE(fluidShapeVolumes){
     Evaluator evaluator(d);const auto seed=fluidShapeMesh(d,d.features[1],evaluator,0.05);const auto generated=generate(d);
     u.check(generated.errors.isEmpty(),"drop generates: "+generated.errors.join(';'));if(!generated.errors.isEmpty())return;
     const auto text=emitDatafile(generated);QString volume;
+    QStringList modelParameters;for(const auto &p:generated.model.parameters)modelParameters<<p.name;
+    const auto diagnostics=generated.program.validate(modelParameters);bool validProgram=true;QStringList problems;
+    for(const auto &diagnostic:diagnostics)if(diagnostic.severity==Authoring::Diagnostic::Error){validProgram=false;problems<<diagnostic.message;}
+    u.check(validProgram,"generated ramp passes Program validation: "+problems.join(';'));
+    auto unbound=generated;for(auto &v:unbound.program.variables)if(v.role=="local"&&v.name=="kk")v.owner.clear();u.check(emitDatafile(unbound)==text,"local-owner binding leaves emitted CLI bytes unchanged");
     for(const auto &p:generated.model.parameters)if(p.name.startsWith("volume_")){volume=p.name;u.near(p.value.toDouble(),0.05,1e-14,"requested volume is generated parameter");}
     u.check(!volume.isEmpty()&&text.contains("for (")&&text.contains("kk/10")&&text.contains(volume.toUtf8()),"drop emits ten-step parameterized target ramp");
     u.near(generated.model.bodies[0].targetVolume->toDouble(),seed.seedVolume/std::pow(generated.scales.L0,3),1e-12,"body starts at measured seed volume");

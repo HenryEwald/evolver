@@ -49,7 +49,7 @@ void shapeRamps(GeneratedStudy &out,const QVector<ShapeTarget> &targets){
         Statement evolve;evolve.authorId=Authoring::newAuthorId();evolve.kind=Statement::Kind::Action;evolve.actionId="evolve.go";evolve.arguments={{"count","5"}};
         loop.body={target(t,num(t.seed)+" + ("+t.parameter+" - "+num(t.seed)+")*kk/10"),evolve};prefix<<loop;
     }
-    if(needsCounter){out.program.variables<<counter;Statement local;local.authorId=Authoring::newAuthorId();local.kind=Statement::Kind::Local;local.variable=counter.authorId;prefix.prepend(local);}
+    if(needsCounter){Statement local;local.authorId=Authoring::newAuthorId();local.kind=Statement::Kind::Local;local.variable=counter.authorId;counter.owner=local.authorId;out.program.variables<<counter;prefix.prepend(local);}
     for(auto &s:out.program.statements)if(s.kind==Statement::Kind::Command&&out.program.variable(s.variable)&&out.program.variable(s.variable)->name=="fluid_solve"){
         // Restore gap_evolve before the first target ramp, including repeated solves.
         const int at=!s.body.isEmpty()&&s.body.first().internal=="gap_constant"?1:0;
