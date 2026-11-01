@@ -1,0 +1,4 @@
+Task25: meniscus suite and all gui-unit PASS; GUI build PASS. Oracle only, no engine route on this card.
+Card ODE sign corrected (R-54): dphi/ds = cos(phi)/rho - K. Card form failed the first law (ratio 0.2557) and found no sleeve root.
+First law: bridge theta60 V1 ratio 1.0000000032 (+K); sleeve theta10 V3 ratio -1.0000000004 (-K). Tolerance 1e-5, fixed by the card.
+Cylinder theta90: rho0, K, E within 1e-8. Collar theta60 V1 agrees with the Task19 first-integral quadrature within 1e-6 energy, 1e-4 neck.
