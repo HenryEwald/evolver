@@ -1,0 +1,4 @@
+Task24: reportscales, reportresults, fluidshape suites and all gui-unit PASS; GUI build PASS. templates and generator suites unchanged (R-53).
+Engine check, native CLI, generated drop-ellipse2 after g 5: fluid_free_area 1 0.45634736137853538, total_area 0.4563473613785351, 2104 facets. No error.
+No route run: card names none. Normalized volume checked only by unit test (V* L_ref^3 relative 1e-9).
+MCP upkeep: results_get bodies gains free_area, design_get outline gains report_scales, catalog 1.29.0. design_edit op belongs to the later card (tasks line 1915).

@@ -11,6 +11,7 @@ struct ReportResult {
     QVector<ContactVertex> vertices; QMap<QString,int> guards; QStringList errors;
     QMap<QString,double> quantities;
     QMap<QString,double> bodyVolumes; // explicit current engine content reads, keyed by ordinal
+    QMap<QString,double> freeAreas; // body free areas keyed by ordinal
     int obstacleCrossings = -1; // absent until explicitly checked by the engine
     double obstacleDeepest = std::numeric_limits<double>::quiet_NaN();
 };

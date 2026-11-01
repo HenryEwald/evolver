@@ -7,6 +7,7 @@
 #include "seamprogram.h"
 #include "seamseed.h"
 #include <QSet>
+#include <limits>
 #include "../authoring/programdocument.h"
 namespace Fluid {
 struct GenerateOptions { bool closeWettedFaces = false; };   // closed variant for the self-check only
@@ -55,6 +56,9 @@ struct GeneratedStudy {
     double omega=0;
     QMap<QString,QStringList> pinQuantities; // body ordinal -> info_only stability pins (CC-9)
     double gapConstant = 0;                  // reporting gap constant; 0 means no gap energy (CC-21)
+    bool reportFreeArea = false;             // fluid_report prints body free areas (CC-13)
+    double reportLength = std::numeric_limits<double>::quiet_NaN(); // SI reference length, NaN when unset
+    QString reportLabel;
     QStringList errors, warnings;
     QMap<Id, QString> wallConstraintName;   // wall face key -> constraint label
     QMap<Id, Vec3> boundaryVertexPositions;   // SI positions while composing new two-parameter wall vertices

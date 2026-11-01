@@ -93,7 +93,7 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
             const auto g=toolStudy(*d,ctx);
             if(name=="design_get") {
                 const auto json=d->toJson(); QJsonObject outline;
-                for(const auto &key:{"id","name","units","parameters","fluids","tensions","features","angles","gravity","acceleration","study","mesh"})
+                for(const auto &key:{"id","name","units","parameters","fluids","tensions","features","angles","gravity","acceleration","report_scales","study","mesh"})
                     if(json.contains(key)) outline[key]=json.value(key);
                 // Feature dimensions are authoring expressions, never engine results.
                 QJsonArray features;

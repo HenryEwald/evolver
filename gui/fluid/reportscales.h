@@ -7,4 +7,6 @@ namespace Fluid {
 QMap<QString,double> sketchMeasures(const FluidDesign &, QStringList *errors);
 // Report expressions only; the original design and its dimensions stay unchanged.
 FluidDesign withMeasureParameters(const FluidDesign &, const QMap<QString,double> &);
+// SI metres; empty with a reason when unset or invalid. Measures are in scope.
+std::optional<double> reportScaleLength(const FluidDesign &, QString *why);
 }

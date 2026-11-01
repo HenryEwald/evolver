@@ -10,6 +10,7 @@
 #include "evaluator.h"
 #include "vecmath.h"
 #include "report.h"
+#include "reportscales.h"
 #include "paramwall.h"
 #include "wallrepresentation.h"
 #include "filmgen.h"
@@ -1433,6 +1434,12 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
         for (auto &wall : s.reportWalls) {
             if (!wall.boundaries.isEmpty())
                 wall.label = QString::number(nextLabel++);
+        }
+        // R-53: existing designs keep their report bytes.
+        s.reportFreeArea=!d.reportScales.isDefault()||std::any_of(d.features.cbegin(),d.features.cend(),[](const Feature &f){return !f.suppressed&&f.kind==FeatureKind::FluidShape;});
+        if(!d.reportScales.isDefault()) {
+            QString why;const auto length=reportScaleLength(d,&why);
+            if(length){s.reportLength=*length;s.reportLabel=d.reportScales.label;}else s.errors.append("report scale: "+why);
         }
         auto imported=Authoring::importProgramText(reportProcedureText(s).toUtf8());
         if(imported.valid) {

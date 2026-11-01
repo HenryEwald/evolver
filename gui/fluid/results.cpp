@@ -25,7 +25,7 @@ bool inside(Vec3 p,const Face &face) {
 }
 }
 PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,const ReportResult &report) {
-    PhysicalResults out;const double L=s.scales.L0,S=s.scales.sigma0;out.sigma0=S;out.L0=L;
+    PhysicalResults out;const double L=s.scales.L0,S=s.scales.sigma0;out.sigma0=S;out.L0=L;out.reportLength=s.reportLength;out.reportLabel=s.reportLabel;
     out.energy=number(state["total_energy"])*S*L*L;out.energyConstant=s.energyConstant*S*L*L;out.warnings=report.errors;
     out.obstacleCrossings = report.obstacleCrossings;
     out.obstacleDeepest = report.obstacleDeepest * L;
@@ -41,6 +41,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
         for(auto p:state["bodies"].toArray()){auto o=p.toObject();if(o["ordinal"].toString()!=i.key())continue;b.volume=number(o["volume"])*L*L*L;b.target=number(o["target_volume"])*L*L*L;b.pressure=number(o["pressure"])*S/L;pressures[i.key()]=number(o["pressure"]);}
         if(report.bodyVolumes.contains(i.key()))b.volume=report.bodyVolumes.value(i.key())*L*L*L;
         for(const auto &r:report.bodies)if(r.body==i.key())b.height=r.heightUp*L;
+        if(report.freeAreas.contains(i.key()))b.freeArea=report.freeAreas.value(i.key())*L*L;
         out.bodies.append(b);
     }
     for(const auto &w:s.reportWalls){PhysicalResults::Wall p;p.name=w.name+" / "+s.bodyNames.value(w.body,w.body);p.planar=w.planar;
@@ -78,6 +79,7 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
         rows.append({label,value,u.length});
     };
     for(const auto &b:r.bodies){converted(b.name+" volume",b.volume,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" target",b.target,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" pressure",b.pressure,Quantity::Pressure,u.pressure);converted(b.name+" height up",b.height,Quantity::Length,u.length);}
+    for(const auto &b:r.bodies)if(std::isfinite(b.freeArea)){converted(b.name+" Free surface area",b.freeArea,Quantity::Area,u.length);rows.last().unit+="^2";}
     for(const auto &b:r.bodies)centroid("Centroid "+b.name,b.centroid);
     if (r.obstacleCrossings >= 0) {
         add("Obstacle crossings", r.obstacleCrossings, "1");
@@ -105,6 +107,13 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     converted("Energy",r.energy,Quantity::Energy,energyUnit);converted("Fixed-face energy constant",r.energyConstant,Quantity::Energy,energyUnit);
     rows.append({"Capillary number","not applicable (static equilibrium)","1"});
     if(!r.stability.isEmpty())rows.append({"Stability",r.stability,"1"});
+    if(std::isfinite(r.reportLength)&&r.reportLength>0) {
+        const double Lref=r.reportLength;
+        converted(r.reportLabel.isEmpty()?"Report length":"Report length "+r.reportLabel,Lref,Quantity::Length,u.length);
+        for(const auto &b:r.bodies){add(b.name+" V*",b.volume/(Lref*Lref*Lref),"1");add(b.name+" Free area A*",b.freeArea/(Lref*Lref),"1");}
+        add("E*",r.energy/(r.sigma0*Lref*Lref),"1");
+        for(const auto &w:r.walls)add(w.name+" Wetted area A*",w.wettedArea/(Lref*Lref),"1");
+    }
     return rows;
 }
 QString virtualWorkCommand(const QString &parameter) {

@@ -1,5 +1,6 @@
 #include "fluidshape.h"
 #include "prismfield.h"
+#include "reportscales.h"
 #include "clipmesh.h"
 #include "units.h"
 #include "vecmath.h"
@@ -9,9 +10,14 @@ namespace Fluid {
 namespace {
 std::optional<double> requestedVolume(const FluidDesign &d,const Feature &f,const Evaluator &e,QString *why){
     const auto mode=f.dims.value("volume_mode","physical");
-    if(mode!="physical"){if(why)*why=mode=="normalized"?"normalized volumes need report scales":"unknown volume mode";return {};}
+    if(mode!="physical"&&mode!="normalized"){if(why)*why="unknown volume mode";return {};}
+    std::optional<double> scale;
+    if(mode=="normalized"){
+        if(d.reportScales.isDefault()){if(why)*why="normalized volumes need report scales";return {};}
+        scale=reportScaleLength(d,why);if(!scale)return {};
+    }
     const auto value=e.value(f.dims.value("volume"),why);if(!value)return {};
-    const double volume=toSI(Quantity::Volume,effectiveUnits(d.units).length,*value);
+    const double volume=scale?*value*std::pow(*scale,3):toSI(Quantity::Volume,effectiveUnits(d.units).length,*value);
     if(!(volume>0)||!std::isfinite(volume)){if(why)*why="volume must be positive and finite";return {};}return volume;
 }
 ShapeMesh clippedPrimitive(const PrismProfile &host,SurfaceMesh primitive,double h){

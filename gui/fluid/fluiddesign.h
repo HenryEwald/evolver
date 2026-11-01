@@ -60,6 +60,7 @@ struct SweepSettings {
     QString tolerance = "1e-7";
     int pushSteps = 30;
 };
+struct ReportScales { QString length, label; bool isDefault() const { return length.isEmpty(); } };   // CC-13
 class FluidDesign {
 public:
     static constexpr int FormatVersion = 1;
@@ -75,6 +76,7 @@ public:
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
     Acceleration acceleration;
+    ReportScales reportScales;                 // JSON "report_scales" only when set
     SweepSettings sweep;
     QByteArray userText;                       // the datafile text the user owns; never part of toJson()
     static FluidDesign empty();                // air ambient + water liquid, units mm

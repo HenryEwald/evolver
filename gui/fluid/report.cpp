@@ -39,6 +39,7 @@ QString reportProcedureText(const GeneratedStudy &s) {
         bool needsVolume=s.bodyMomentQuantities.contains(i.key());
         for(const auto &members:s.containerBodies)needsVolume=needsVolume || members.contains(i.key());
         if(needsVolume)text+=" printf \"fluid_report body "+i.key()+" volume %.17g\\n\",body["+i.key()+"].volume;\n";
+        if(s.reportFreeArea)text+=" printf \"fluid_free_area %d %.17g\\n\","+i.key()+",sum(body["+i.key()+"].facets,area);\n";
     }
     QSet<QString> moments;
     for(const auto &names:s.bodyMomentQuantities)
@@ -53,11 +54,14 @@ QString reportProcedureText(const GeneratedStudy &s) {
 ReportResult parseReport(const QString &text) {
     ReportResult out;QSet<QString> seen;
     for(const auto &line:text.split('\n')) {
-        if(!line.startsWith("fluid_report "))continue;
+        if(!line.startsWith("fluid_report ")&&!line.startsWith("fluid_free_area "))continue;
         const auto t=line.trimmed().split(QRegularExpression("\\s+"));bool ok=true;
         auto value=[&](int i){bool valid=false;double v=t.value(i).toDouble(&valid);ok&=valid&&std::isfinite(v);return v;};
         auto id=[&](int i){bool valid=false;int n=t.value(i).toInt(&valid);ok&=valid&&n>0;return t.value(i);};
-        if(t.size()==15&&t[1]=="wall"&&t[3]=="body"&&t[5]=="mean"&&t[7]=="min"&&t[9]=="max"&&t[11]=="length"&&t[13]=="sinlength") {
+        if(t.size()==3&&t[0]=="fluid_free_area") {
+            const auto body=id(1);const double area=value(2);ok&=area>=0&&!out.freeAreas.contains(body);
+            if(ok)out.freeAreas[body]=area;
+        } else if(t.size()==15&&t[1]=="wall"&&t[3]=="body"&&t[5]=="mean"&&t[7]=="min"&&t[9]=="max"&&t[11]=="length"&&t[13]=="sinlength") {
             WallReport w;w.wall=id(2);w.body=id(4);w.angleMean=value(6);w.angleMin=value(8);w.angleMax=value(10);w.length=value(12);w.sinWeightedLength=value(14);
             ok&=w.angleMin>=0&&w.angleMax<=180&&w.angleMin<=w.angleMean&&w.angleMean<=w.angleMax&&w.length>0&&w.sinWeightedLength>=0&&w.sinWeightedLength<=w.length*(1+1e-12);
             const auto key="wall/"+w.wall+"/"+w.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.walls.append(w);

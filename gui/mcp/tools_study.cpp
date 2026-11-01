@@ -116,12 +116,12 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
 {
     auto n=[full](double value) { return std::isfinite(value)?compactNumber(QString::number(value,'g',17),full):QJsonValue(QJsonValue::Null); };
     QVector<QJsonArray> bodies,walls; QJsonObject bond;
-    for(const auto &b:p.bodies) bodies.append({b.name,n(b.volume),n(b.target),n(b.pressure),n(b.height),n(b.centroid.x),n(b.centroid.y),n(b.centroid.z)});
+    for(const auto &b:p.bodies) bodies.append({b.name,n(b.volume),n(b.target),n(b.pressure),n(b.height),n(b.freeArea),n(b.centroid.x),n(b.centroid.y),n(b.centroid.z)});
     for(const auto &w:p.walls) walls.append({w.name,n(w.wettedArea),n(w.contactLength),n(w.angleMean),n(w.angleMin),n(w.angleMax),n(w.normalForce)});
     for(auto it=p.bond.begin();it!=p.bond.end();++it) bond[it.key()]=n(it.value());
     const int bodyCount=bodies.size(),wallCount=walls.size();
     if(bodyCount+wallCount>200) { bodies.clear(); walls.clear(); }
-    QJsonObject result{{"bodies",table({"name","volume","target","pressure","height","centroid_x","centroid_y","centroid_z"},{{"name","1"},{"volume","m^3"},{"target","m^3"},{"pressure","Pa"},{"height","m"},{"centroid_x","m"},{"centroid_y","m"},{"centroid_z","m"}},bodies)},
+    QJsonObject result{{"bodies",table({"name","volume","target","pressure","height","free_area","centroid_x","centroid_y","centroid_z"},{{"name","1"},{"volume","m^3"},{"target","m^3"},{"pressure","Pa"},{"height","m"},{"free_area","m^2"},{"centroid_x","m"},{"centroid_y","m"},{"centroid_z","m"}},bodies)},
         {"walls",table({"name","wetted_area","contact_length","angle_mean","angle_min","angle_max","normal_force"},{{"name","1"},{"wetted_area","m^2"},{"contact_length","m"},{"angle_mean","deg"},{"angle_min","deg"},{"angle_max","deg"},{"normal_force","N"}},walls)},
         {"body_count",bodyCount},{"wall_count",wallCount},{"tables_in_file",bodyCount+wallCount>200},{"energy",n(p.energy)},{"energy_constant",n(p.energyConstant)},
         {"bond",bond},{"units",QJsonObject{{"energy","J"},{"energy_constant","J"},{"bond","1"}}},{"warnings",QJsonArray::fromStringList(p.warnings)}};

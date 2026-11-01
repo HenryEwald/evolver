@@ -54,4 +54,13 @@ FluidDesign withMeasureParameters(const FluidDesign &d,const QMap<QString,double
     for(auto it=measures.cbegin();it!=measures.cend();++it)result.parameters.append({Authoring::newAuthorId(),it.key(),QString::number(it.value(),'g',17),false});
     return result;
 }
+std::optional<double> reportScaleLength(const FluidDesign &d,QString *why){
+    if(d.reportScales.isDefault()){if(why)*why="no report scale length is set";return {};}
+    QStringList errors;const auto measures=sketchMeasures(d,&errors);
+    if(!errors.isEmpty()){if(why)*why=errors.join("; ");return {};}
+    const Evaluator evaluator(withMeasureParameters(d,measures));
+    const auto length=evaluator.length(d.reportScales.length,why);if(!length)return {};
+    if(!(*length>0)||!std::isfinite(*length)){if(why)*why="report scale length must be positive and finite";return {};}
+    return length;
+}
 }
