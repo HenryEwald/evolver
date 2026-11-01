@@ -1,0 +1,66 @@
+#include "interfaceevents.h"
+#include "vecmath.h"
+#include <QHash>
+#include <QSet>
+#include <algorithm>
+#include <cmath>
+namespace Fluid {
+namespace {
+// Closest point on a triangle (Ericson, Real-Time Collision Detection, 5.1.5).
+double pointTriangle(const Vec3 &p,const Vec3 &a,const Vec3 &b,const Vec3 &c){
+    const Vec3 ab=b-a,ac=c-a,ap=p-a;const double d1=dot(ab,ap),d2=dot(ac,ap);if(d1<=0&&d2<=0)return norm(ap);
+    const Vec3 bp=p-b;const double d3=dot(ab,bp),d4=dot(ac,bp);if(d3>=0&&d4<=d3)return norm(bp);
+    const double vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0)return norm(ap-ab*(d1/(d1-d3)));
+    const Vec3 cp=p-c;const double d5=dot(ab,cp),d6=dot(ac,cp);if(d6>=0&&d5<=d6)return norm(cp);
+    const double vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0)return norm(ap-ac*(d2/(d2-d6)));
+    const double va=d3*d6-d5*d4;if(va<=0&&d4-d3>=0&&d5-d6>=0)return norm(bp-(c-b)*((d4-d3)/((d4-d3)+(d5-d6))));
+    const double denominator=1/(va+vb+vc),v=vb*denominator,w=vc*denominator;return norm(ap-ab*v-ac*w);
+}
+quint64 cellKey(qint64 x,qint64 y,qint64 z){const auto part=[](qint64 k){return quint64(k+(1<<20))&0x1fffff;};return part(x)<<42|part(y)<<21|part(z);}
+double selfRatio(const EventInput &in,double h){
+    const int count=int(in.vertices.size());QVector<QVector<int>> ring(count);
+    for(const auto &t:in.facets)for(int j=0;j<3;++j){ring[t[j]]<<t[(j+1)%3];ring[t[j]]<<t[(j+2)%3];}
+    for(auto &r:ring){std::sort(r.begin(),r.end());r.erase(std::unique(r.begin(),r.end()),r.end());}
+    QVector<QVector<int>> near(count);
+    for(int v=0;v<count;++v){auto &n=near[v];n<<v;n+=ring[v];for(int w:ring[v])n+=ring[w];std::sort(n.begin(),n.end());n.erase(std::unique(n.begin(),n.end()),n.end());}
+    const double cell=2*h;QHash<quint64,QVector<int>> grid;grid.reserve(in.facets.size()*2);
+    auto bounds=[&](const std::array<int,3> &t,int axis,bool high){double value=high?-INFINITY:INFINITY;for(int v:t){const auto &p=in.vertices[v];const double x=axis==0?p.x:axis==1?p.y:p.z;value=high?std::max(value,x):std::min(value,x);}return qint64(std::floor(value/cell));};
+    for(int f=0;f<in.facets.size();++f){const auto &t=in.facets[f];
+        for(qint64 x=bounds(t,0,false);x<=bounds(t,0,true);++x)for(qint64 y=bounds(t,1,false);y<=bounds(t,1,true);++y)for(qint64 z=bounds(t,2,false);z<=bounds(t,2,true);++z)grid[cellKey(x,y,z)]<<f;}
+    QVector<int> stamp(in.facets.size(),-1);double smallest=INFINITY;
+    for(int f=0;f<in.facets.size();++f){const auto &a=in.facets[f];stamp[f]=f;QVector<int> around;for(int v:a)around+=near[v];std::sort(around.begin(),around.end());
+        for(qint64 x=bounds(a,0,false)-1;x<=bounds(a,0,true)+1;++x)for(qint64 y=bounds(a,1,false)-1;y<=bounds(a,1,true)+1;++y)for(qint64 z=bounds(a,2,false)-1;z<=bounds(a,2,true)+1;++z){
+            const auto it=grid.constFind(cellKey(x,y,z));if(it==grid.cend())continue;
+            for(int g:it.value()){if(g<=f||stamp[g]==f)continue;stamp[g]=f;const auto &b=in.facets[g];
+                if(std::any_of(b.begin(),b.end(),[&](int v){return std::binary_search(around.begin(),around.end(),v);}))continue;
+                for(int k=0;k<3;++k){smallest=std::min(smallest,pointTriangle(in.vertices[a[k]],in.vertices[b[0]],in.vertices[b[1]],in.vertices[b[2]]));smallest=std::min(smallest,pointTriangle(in.vertices[b[k]],in.vertices[a[0]],in.vertices[a[1]],in.vertices[a[2]]));}}}}
+    return smallest/h;
+}
+double loopRatio(const EventInput &in,double h){
+    double smallest=INFINITY;
+    for(int i=0;i<in.loops.size();++i){const auto &a=in.loops[i];
+        for(int s=0;s<a.size();++s)for(int t=s+1;t<a.size();++t)if(t-s>=in.wrapEdges&&a.size()-(t-s)>=in.wrapEdges)smallest=std::min(smallest,norm(in.vertices[a[s]]-in.vertices[a[t]]));
+        for(int j=i+1;j<in.loops.size();++j)for(int s:a)for(int t:in.loops[j])smallest=std::min(smallest,norm(in.vertices[s]-in.vertices[t]));}
+    return smallest/h;
+}
+}
+EventResult detectEvents(const EventInput &in){
+    EventResult r;if(in.facets.isEmpty()||!in.profile)return r;
+    double total=0;int edges=0;for(const auto &t:in.facets)for(int k=0;k<3;++k){total+=norm(in.vertices[t[(k+1)%3]]-in.vertices[t[k]]);++edges;}
+    const double h=r.meanEdge=total/edges;if(!(h>0))return r;
+    QSet<int> onLoop,used;for(const auto &loop:in.loops)for(int v:loop)onLoop.insert(v);for(const auto &t:in.facets)for(int v:t)used.insert(v);
+    for(int v:used)if(!onLoop.contains(v))r.minWallRatio=std::min(r.minWallRatio,prismValue(*in.profile,in.vertices[v])/h);
+    r.minSelfRatio=selfRatio(in,h);r.minLoopRatio=loopRatio(in,h);
+    if(r.minWallRatio<in.wallFactor)r.events<<"wall_touch";
+    if(r.minSelfRatio<in.proximityFactor)r.events<<"self_proximity";
+    if(r.minLoopRatio<in.proximityFactor)r.events<<"loop_proximity";
+    if(in.mirrorNormal){
+        const auto &p=*in.profile;const Vec3 centre=p.c+p.eu*p.m.x()+p.ev*p.m.y();double mean=0,lowest=INFINITY,highest=-INFINITY;
+        for(int v:used){const double s=dot(*in.mirrorNormal,in.vertices[v]-centre);mean+=s;lowest=std::min(lowest,s);highest=std::max(highest,s);r.minMirrorRatio=std::min(r.minMirrorRatio,std::fabs(s)/h);}
+        // The body's own side comes from its mean, so either normal sign works.
+        const bool crossed=mean>=0?lowest<0:highest>0;
+        if(crossed||r.minMirrorRatio<in.proximityFactor)r.events<<"mirror_touch";
+    }
+    return r;
+}
+}
