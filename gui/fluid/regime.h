@@ -24,5 +24,8 @@ QVector<RegimeBoundary> splitBoundaries(const QVector<RegimePoint> &, const QVec
 QByteArray regimePointsCsv(const QVector<RegimePoint> &);       // "name [unit]" headers, 17 digits
 QByteArray regimeBoundariesCsv(const QVector<RegimeBoundary> &);
 QByteArray regimeWinnersCsv(const QVector<RegimeWinner> &);
+// Inverses of the tables above, for the energy stage.
+QVector<RegimePoint> regimePointsFromCsv(const QByteArray &);
+QVector<RegimeBoundary> regimeBoundariesFromCsv(const QByteArray &);
 QJsonObject regimeSidecar(const QString &table, const FluidDesign &, const RegimeSettings &);  // provenance (design sha256, settings, units)
 }

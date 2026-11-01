@@ -9,6 +9,10 @@
 #include "../actions.h"
 #include "../fluid/evaluator.h"
 #include "../fluid/fluidshape.h"
+#include "../fluid/prismfield.h"
+#include "../fluid/vecmath.h"
+#include "../fluid/prismfield.h"
+#include "../fluid/vecmath.h"
 #include "../fluid/generator.h"
 #include "../fluid/interfaceevents.h"
 #include "../fluid/report.h"
@@ -34,7 +38,7 @@ struct Driver:std::enable_shared_from_this<Driver> {
     void closeBranch() {
         if(!branch) return;
         QJsonArray points,boundaries;
-        for(const auto &p:branch->points()) points.append(QJsonObject{{"v",full(p.v)},{"class",p.outcome.cls},{"energy",full(p.outcome.energy)},{"negative",p.outcome.negative}});
+        for(const auto &p:branch->points()) points.append(QJsonObject{{"v",full(p.v)},{"dump",p.outcome.dump},{"class",p.outcome.cls},{"energy",full(p.outcome.energy)},{"negative",p.outcome.negative}});
         for(const auto &b:branch->boundaries()) boundaries.append(QJsonObject{{"v_ok",full(b.vOk)},{"v_fail",full(b.vFail)},{"cause",b.cause},{"terminal",b.terminal},{"from",b.from},{"to",b.to}});
         branches.append(QJsonObject{{"direction",plan.directions[directionIndex]},{"points",points},{"boundaries",boundaries}});
         branch.reset(); ++directionIndex;
@@ -70,7 +74,7 @@ struct Driver:std::enable_shared_from_this<Driver> {
         run(attempt,[self,once,attempt](StepOutcome outcome,QJsonObject row,QString why) {
             if(*once || !self->manager || self->finished) return;
             *once=true; row["v"]=full(attempt.v); row["direction"]=attempt.direction; row["seed"]=attempt.seed; if(!why.isEmpty()) { row["error"]=why; outcome.converged=false; }
-            self->rows.append(row); self->job.setProgress(self->rows.size(),self->plan.maximum,"Existence points recorded");
+            self->rows.append(row); if(self->plan.progress) self->plan.progress(attempt.v,self->rows.size()); else self->job.setProgress(self->rows.size(),self->plan.maximum,"Existence points recorded");
             if(self->job.cancelled()) { self->end("cancelled","Cancelled"); return; }
             if(attempt.seed) {
                 ++self->seedIndex;
@@ -85,10 +89,11 @@ struct Execution:std::enable_shared_from_this<Execution> {
     ToolRegistry &tools; SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; FluidDesign design; ExistencePlan plan; QJsonObject spec; ToolContext ctx;
     QPointer<Workspace> w; QString id,root,body,volumeParameter,schedule; Id family; std::shared_ptr<const GeneratedStudy> study; std::shared_ptr<const PrismProfile> profile; QByteArray model;
+    ExistenceJob request; std::function<void(QJsonObject,QString)> finished; std::optional<Vec3> mirror;
     QMap<QString,double> dumpVolumes; double current=NAN; double tolerance=NAN,meshLength=NAN,proximity=0.5,wall=0.25; bool normalized=false,applied=false;
     Execution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),store(s.project),owner(&s),manager(&j) {}
     bool live() const { return owner && manager; }
-    void failJob(const QString &why) { job.fail(why,failure(why).structured); }
+    void failJob(const QString &why) { if(finished) finished({},why); }
     void call(const QString &name,QJsonObject args,ToolReply cb) { const auto *t=tools.find(name); if(!t) { cb(failure("Enable design/core toolsets")); return; } QString why; if(!validateArgs(t->inputSchema,args,&why)) cb(failure(why)); else t->handler(args,ctx,cb); }
     void closeWorker(std::function<void()> cb) {
         if(!live()) return;
@@ -133,6 +138,14 @@ struct Execution:std::enable_shared_from_this<Execution> {
         const auto *feature=design.feature(family); QString error; const auto host=feature?fluidShapeHost(design,*feature,&error):std::nullopt;
         if(!host) { *why=error.isEmpty()?"Family host unavailable":error; return false; }
         profile=std::make_shared<const PrismProfile>(scaledPrism(*host,1/study->scales.L0));
+        // CC-22: the split sleeve mirrors through the centre plane normal to the anchor direction.
+        if(request.split) {
+            const Evaluator anchors(design); QString reason; const auto axial=anchors.length(feature->dims.value("anchor_w","0"),&reason); const auto fraction=anchors.value(feature->dims.value("anchor_s","0"),&reason);
+            if(!axial || !fraction) { *why=reason; return false; }
+            auto direction=prismPoint(*host,*fraction,*axial)-host->c; direction=direction-host->a*dot(direction,host->a);
+            if(!(norm(direction)>0)) { *why="Anchor lies on the profile centre"; return false; }
+            mirror=direction*(1/norm(direction));
+        }
         if(normalized && !std::isfinite(study->reportLength)) { *why="normalized volumes need report scales"; return false; }
         const Evaluator evaluator(design); tolerance=evaluator.value(design.study.tolerance,why).value_or(NAN);
         meshLength=evaluator.length(feature->meshLength.isEmpty()?design.mesh.targetLength:feature->meshLength,why).value_or(NAN);
@@ -231,18 +244,18 @@ struct Execution:std::enable_shared_from_this<Execution> {
         acquireInterface(*w,design,*study,family,cancelled,[self,p](InterfaceInput input,QString why) {
             if(!self->live()) return;
             if(!why.isEmpty()) { self->publish(p,why); return; }
-            input.profile=self->profile; const double proximity=self->proximity,wall=self->wall;
+            input.profile=self->profile; const double proximity=self->proximity,wall=self->wall; const auto mirror=self->mirror;
             auto cls=std::make_shared<InterfaceResult>(); auto events=std::make_shared<EventResult>(); auto signature=std::make_shared<QString>();
-            auto thread=QThread::create([input,proximity,wall,cls,events,signature] {
+            auto thread=QThread::create([input,proximity,wall,mirror,cls,events,signature] {
                 *cls=classifyInterface(input); *signature=interfaceSignature(*cls,*input.profile);
-                EventInput e; e.vertices=input.vertices; e.facets=input.facets; e.profile=input.profile; e.proximityFactor=proximity; e.wallFactor=wall;
+                EventInput e; e.vertices=input.vertices; e.facets=input.facets; e.profile=input.profile; e.proximityFactor=proximity; e.wallFactor=wall; e.mirrorNormal=mirror;
                 for(const auto &loop:cls->loops) e.loops.append(loop.vertices);
                 *events=detectEvents(e);
             });
             QObject::connect(QCoreApplication::instance(),&QCoreApplication::aboutToQuit,thread,[thread] { thread->wait(); });
             QObject::connect(thread,&QThread::finished,self->manager.data(),[self,p,thread,cls,events,signature] {
                 thread->deleteLater(); if(!self->live()) return;
-                p->outcome.cls=cls->cls; p->outcome.events=events->events; p->row["signature"]=*signature;
+                p->outcome.cls=cls->cls; p->outcome.events=events->events; for(const auto &off:self->request.disabledEvents) p->outcome.events.removeAll(off); p->row["signature"]=*signature;
                 self->dumpStep(p);
             }); thread->start();
         },60000);
@@ -300,11 +313,18 @@ struct Execution:std::enable_shared_from_this<Execution> {
             result["advisory"]=true; result["units"]=QJsonObject{{"energy","engine_energy"},{"free_area","m^2"},{"wetted_area","m^2"},{"pressure","Pa"},{"v_star","1"},{"e_star","1"}};
             if(!self->store.writeArtifact(self->root,"existence.csv",self->csv(rows)) || !self->store.writeArtifact(self->root,"existence.json",QJsonDocument(result).toJson())) { self->failJob(self->store.error()); return; }
             result["artifacts"]=QJsonArray{link(self->store.artifactPath(self->root,"existence.csv"))};
-            if(rows.size()>20) { result["rows"]=QJsonArray{}; result["rows_in_file"]=true; }
-            if(!why.isEmpty()) { result["error"]=why; self->job.fail(why,result); } else self->job.finish(result);
+            if(!why.isEmpty()) result["error"]=why;
+            self->finished(result,why);
         });
     }
 };
+}
+std::function<void()> runExistenceJob(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,JobHandle &job,ExistenceJob spec,ToolContext ctx,std::function<void(QJsonObject,QString)> done)
+{
+    auto e=std::make_shared<Execution>(tools,sessions,pool,jobs,job); e->design=spec.design; e->plan=spec.plan; e->spec=spec.spec; e->ctx=ctx; e->schedule=spec.schedule; e->family=spec.family; e->proximity=spec.proximity; e->wall=spec.wall; e->normalized=spec.normalized; e->request=spec; e->finished=std::move(done);
+    std::weak_ptr<Execution> weak=e; e->ctx.cancelled=[weak] { const auto e=weak.lock(); return !e || !e->live() || e->job.cancelled(); };
+    e->prepare();
+    return [weak] { if(const auto e=weak.lock()) if(e->w) e->w->cancel(); };
 }
 void driveExistence(JobManager &manager,JobHandle &job,ExistencePlan plan,ExistenceRunner run,std::function<void(QJsonObject,QString)> done)
 {
@@ -354,11 +374,14 @@ void findExistence(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool
         const auto study=toolStudy(*design,ctx); if(!study.errors.isEmpty()) { reply(failure(study.errors.join("; "))); return; }
         const QString schedule=a.value("schedule").toString("fluid_solve"); const auto *v=study.program.variableNamed(schedule);
         if(!v || v->role!="command") { reply(failure("Unknown generated schedule")); return; }
-        const auto id=jobs.start("existence_find",{},[&tools,&sessions,&pool,&jobs,design,plan,a,schedule,ctx,proximity,wall](JobHandle &h) {
-            auto e=std::make_shared<Execution>(tools,sessions,pool,jobs,h); e->design=*design; e->plan=plan; e->spec=a; e->ctx=ctx; e->schedule=schedule; e->family=a.value("family").toString(); e->proximity=proximity; e->wall=wall; e->normalized=a.value("normalized").toBool();
-            std::weak_ptr<Execution> weak=e; e->ctx.cancelled=[weak] { const auto e=weak.lock(); return !e || !e->live() || e->job.cancelled(); };
+        ExistenceJob spec; spec.design=*design; spec.plan=plan; spec.spec=a; spec.schedule=schedule; spec.family=a.value("family").toString(); spec.proximity=proximity; spec.wall=wall; spec.normalized=a.value("normalized").toBool();
+        const auto id=jobs.start("existence_find",{},[&tools,&sessions,&pool,&jobs,spec,ctx](JobHandle &h) {
             h.engineSeconds=[&h] { return h.elapsedSeconds(); };
-            h.setCancelHandler([weak] { if(const auto e=weak.lock()) if(e->w) e->w->cancel(); }); e->prepare();
+            const auto cancel=runExistenceJob(tools,sessions,pool,jobs,h,spec,ctx,[&h](QJsonObject result,QString why) {
+                if(result.value("rows").toArray().size()>20) { result["rows"]=QJsonArray{}; result["rows_in_file"]=true; }
+                if(!why.isEmpty()) h.fail(why,result); else h.finish(result);
+            });
+            h.setCancelHandler(cancel);
         }); reply({jobJson(*jobs.status(id),true),"Existence search queued",{},false});
     };
     interactiveGeneration(run,sessions,"existence_find")(args,context,done);

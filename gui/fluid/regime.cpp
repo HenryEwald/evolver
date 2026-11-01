@@ -128,6 +128,37 @@ QByteArray regimeBoundariesCsv(const QVector<RegimeBoundary> &boundaries){
     for(const auto &b:boundaries)rows.append({b.geometry,b.family,exact(b.theta),exact(b.vOk),exact(b.vFail),b.cause,b.terminal?"1":"0",b.from,b.to});
     return table({"geometry [1]","family [1]","theta [deg]","v_ok [volume]","v_fail [volume]","cause [1]","terminal [1]","from [1]","to [1]"},rows);
 }
+namespace {
+QVector<QStringList> parseTable(const QByteArray &bytes){
+    QVector<QStringList> rows;QStringList row;QString cell;bool inQuotes=false;const auto text=QString::fromUtf8(bytes);
+    for(int i=0;i<text.size();++i){
+        const QChar c=text[i];
+        if(inQuotes){if(c!='"')cell+=c;else if(i+1<text.size()&&text[i+1]=='"'){cell+=c;++i;}else inQuotes=false;}
+        else if(c=='"')inQuotes=true;
+        else if(c==','){row.append(cell);cell.clear();}
+        else if(c=='\n'){row.append(cell);cell.clear();rows.append(row);row.clear();}
+    }
+    return rows;
+}
+}
+QVector<RegimePoint> regimePointsFromCsv(const QByteArray &bytes){
+    QVector<RegimePoint> out;const auto rows=parseTable(bytes);
+    for(int i=1;i<rows.size();++i){
+        const auto &r=rows[i];if(r.size()!=16)continue;
+        RegimePoint p;p.geometry=r[0];p.family=r[1];p.cls=r[2];p.signature=r[3];p.theta=r[4].toDouble();p.v=r[5].toDouble();p.energy=r[6].toDouble();p.freeArea=r[7].toDouble();p.wettedArea=r[8].toDouble();p.pressure=r[9].toDouble();p.lambdaMin=r[10].toDouble();p.negative=r[11].toInt();p.neutral=r[12].toInt();
+        if(!r[13].isEmpty())p.events=r[13].split(';');
+        p.runId=r[14];p.dump=r[15];out.append(p);
+    }
+    return out;
+}
+QVector<RegimeBoundary> regimeBoundariesFromCsv(const QByteArray &bytes){
+    QVector<RegimeBoundary> out;const auto rows=parseTable(bytes);
+    for(int i=1;i<rows.size();++i){
+        const auto &r=rows[i];if(r.size()!=9)continue;
+        RegimeBoundary b;b.geometry=r[0];b.family=r[1];b.theta=r[2].toDouble();b.vOk=r[3].toDouble();b.vFail=r[4].toDouble();b.cause=r[5];b.terminal=r[6]=="1";b.from=r[7];b.to=r[8];out.append(b);
+    }
+    return out;
+}
 QByteArray regimeWinnersCsv(const QVector<RegimeWinner> &winners){
     QVector<QStringList> rows;
     for(const auto &w:winners)rows.append({w.geometry,exact(w.theta),exact(w.v),w.cls,w.family,w.runnerUp,exact(w.margin),w.tie?"1":"0",QString::number(w.candidates)});

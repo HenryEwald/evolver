@@ -1,0 +1,3 @@
+Task29: regimerun suite 23 checks, existence, regime and all gui-unit PASS; GUI and evolver-mcp build PASS. Fake step runner only; the real-engine gate is Task 30.
+Checks: job expansion 8, engine limit, budget confirmation, partial output on cancel with complete false, no winners after existence, energy stage refuses partial and foreign outputs, winners and split sleeve for a synthetic plug and drop.
+R-57: existence refactored so one job can hold many engines. Tables read back through CSV inverses.
