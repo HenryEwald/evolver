@@ -1,0 +1,57 @@
+#include "unit.h"
+#include "mcp/existence.h"
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QTimer>
+using namespace Mcp;
+using namespace Fluid;
+namespace {
+StepOutcome model(double v,int index){
+    StepOutcome o;o.dump=QString("v%1.dmp").arg(index);o.cls=v<2.2?"A":"B";o.energy=v;o.converged=true;o.negative=v<0.5||v>3.7?1:0;return o;
+}
+struct Result { QJsonObject output;QString why;QVector<ExistenceAttempt> attempts;QString state; };
+Result run(ExistencePlan plan,std::function<void(const ExistenceAttempt &,JobManager &,const QString &)> hook={},std::function<std::optional<StepOutcome>(const ExistenceAttempt &)> override={}){
+    JobManager jobs;QEventLoop loop;Result result;
+    QString id;id=jobs.start("test",{},[&](JobHandle &job){
+        driveExistence(jobs,job,plan,[&](const ExistenceAttempt &a,ExistenceReply done){
+            result.attempts.append(a);if(hook)hook(a,jobs,id);
+            QTimer::singleShot(0,&jobs,[=]{auto o=model(a.v,a.index);if(override)if(const auto x=override(a))o=*x;done(o,{{"class",o.cls},{"energy",o.energy}},{});});
+        },[&](QJsonObject out,QString why){result.output=out;result.why=why;if(why.isEmpty())job.finish(out);else job.fail(why,out);loop.quit();});
+    });
+    QTimer::singleShot(5000,&loop,&QEventLoop::quit);loop.exec();
+    const auto status=jobs.status(id);if(status)result.state=status->state;return result;
+}
+}
+UNIT_SUITE(existence){
+    ExistencePlan plan;plan.settings.vMin=0;plan.settings.vMax=10;plan.settings.step=0.25;plan.settings.minStep=0.01;plan.directions={1,-1};plan.seeds={1};
+    auto both=run(plan);
+    const auto branches=both.output.value("branches").toArray();
+    u.check(both.output.value("state")==QJsonValue("done")&&branches.size()==2,"two branches finish");
+    u.check(both.output.value("seed_v").toString()=="1","seed recorded");
+    QStringList causes;for(const auto &b:branches)for(const auto &x:b.toObject().value("boundaries").toArray())causes<<x.toObject().value("cause").toString();
+    u.check(causes.count("unstable")==2&&causes.count("class_change")==1,"both limits and the class change found");
+    bool restored=true;int firstDown=-1;for(int i=0;i<both.attempts.size();++i)if(both.attempts[i].direction<0&&firstDown<0)firstDown=i;
+    u.check(firstDown>0&&both.attempts[firstDown].restore=="v0.dmp","down branch restarts from the seed dump");
+    for(int i=1;i<both.attempts.size();++i)if(!both.attempts[i].restore.isEmpty())restored&=both.attempts[i].restore.endsWith(".dmp");
+    u.check(restored,"restore requests name recorded dumps");
+    u.check(both.attempts.size()==both.output.value("attempts").toInt()&&both.output.value("rows").toArray().size()==both.attempts.size(),"every attempt retained");
+    const auto compact=QJsonDocument(both.output).toJson(QJsonDocument::Compact);u.check(compact.size()<64*1024,"result stays compact");
+
+    auto seeds=plan;seeds.seeds={9,1};
+    auto second=run(seeds,{},[](const ExistenceAttempt &a)->std::optional<StepOutcome>{if(a.seed&&a.v==9){StepOutcome o;return o;}return {};});
+    u.check(second.attempts[0].seed&&second.attempts[1].seed&&second.output.value("seed_v").toString()=="1","next seed tried after failure");
+    auto none=run(seeds,{},[](const ExistenceAttempt &)->std::optional<StepOutcome>{return StepOutcome{};});
+    u.check(none.output.value("state")==QJsonValue("no_seed")&&none.attempts.size()==2&&none.why.isEmpty(),"no acceptable seed ends with no_seed");
+
+    auto cancelled=run(plan,[](const ExistenceAttempt &a,JobManager &jobs,const QString &id){if(a.index==3)jobs.cancel(id);});
+    u.check(cancelled.output.value("state")==QJsonValue("cancelled")&&cancelled.attempts.size()==4,"cancel stops with the points so far");
+    u.check(cancelled.output.value("rows").toArray().size()==4&&cancelled.output.value("branches").toArray().size()==1,"cancelled job keeps partial branch");
+
+    auto limited=plan;limited.maximum=3;auto budget=run(limited);
+    u.check(budget.output.value("state")==QJsonValue("over_budget")&&budget.attempts.size()==3,"point budget stops the search");
+
+    u.check(existenceSchema().value("required").toArray().size()==7,"required arguments");
+    QString why;auto d=FluidDesign::empty();u.check(!existenceDesign(d,{{"family","x"}},&why)&&why.contains("FluidShape"),"unknown family refused");
+}

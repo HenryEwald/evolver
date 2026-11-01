@@ -1,0 +1,4 @@
+Task27: existence suite 14 checks, mcpCriticalFill, all gui-unit PASS; GUI and evolver-mcp build PASS. Driver proved with a fake runner; the real-engine gate is Task 30.
+Dump check (card step 4), native CLI on generated drop-ellipse2: dump holds fluid_solve, fluid_report and pins. Reload gives fluid_report output, energy 0.29350768144008693 unchanged, volume_water 0.05. No program resubmission needed.
+Warm step smoke, native CLI from that dump: 5-substep target line form, edgeweed, areaweed, 'u', certificate, convert_to_quantities, gap wrapper with >>>, fluid_report >>>, dump: no error, volume 0.051999999999997132, certificate 65 steps, Eigencounts 0 < 0 == 1119 >.
+R-55: warm points do not rerun fluid_solve. Not yet proved: cancellation and restore against a live engine; Task 30.
