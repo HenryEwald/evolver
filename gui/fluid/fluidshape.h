@@ -13,6 +13,8 @@ std::optional<PrismProfile> fluidShapeHost(const FluidDesign &, const Feature &,
 std::optional<Solid> fluidShapeSolid(const FluidDesign &, const Feature &, const Evaluator &, QStringList *errors);
 ShapeMesh fluidShapeMesh(const FluidDesign &, const Feature &, const Evaluator &, double h);
 double shapeVolume(const ShapeMesh &, const PrismProfile &);
+// First moment along unit d: the free-triangle flux of ((d.x)^2/2)d plus the Pin prism field on the loops.
+double shapeMoment(const ShapeMesh &, const PrismProfile &, const Vec3 &d);
 // Active seed-mesh overlaps, ordered by feature age for the suppress fix.
 QVector<QPair<Id,Id>> fluidShapeOverlaps(const FluidDesign &, QStringList *errors = nullptr);
 }

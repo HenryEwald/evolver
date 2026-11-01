@@ -258,6 +258,15 @@ double shapeVolume(const ShapeMesh &shape,const PrismProfile &host){
     for(const auto &loop:shape.loops)for(int i=0;i<loop.size();++i)volume+=lineIntegral(field,shape.mesh.vertices[loop[i]].p,shape.mesh.vertices[loop[(i+1)%loop.size()]].p);
     return double(volume);
 }
+double shapeMoment(const ShapeMesh &shape,const PrismProfile &host,const Vec3 &d){
+    long double moment=0;
+    for(const auto &t:shape.mesh.triangles){const auto a=shape.mesh.vertices[t.v[0]].p,b=shape.mesh.vertices[t.v[1]].p,c=shape.mesh.vertices[t.v[2]].p;
+        // The edge-midpoint rule is exact for the quadratic integrand.
+        const double square=(std::pow(dot(d,a+b)/2,2)+std::pow(dot(d,b+c)/2,2)+std::pow(dot(d,c+a)/2,2))/3;moment+=square/2*dot(d,cross(b-a,c-a))/2;}
+    const auto field=prismField(Density::Pin,host,1,d);
+    for(const auto &loop:shape.loops)for(int i=0;i<loop.size();++i)moment+=lineIntegral(field,shape.mesh.vertices[loop[i]].p,shape.mesh.vertices[loop[(i+1)%loop.size()]].p);
+    return double(moment);
+}
 ShapeMesh fluidShapeMesh(const FluidDesign &d,const Feature &f,const Evaluator &e,double h){
     ShapeMesh result;auto fail=[&](QString why){result.errors<<why;return result;};QString why;
     if(f.role!=Role::Liquid&&f.role!=Role::Gas)return fail("Fluid starting shapes must be Liquid or Gas");

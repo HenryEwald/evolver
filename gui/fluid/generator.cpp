@@ -1,3 +1,4 @@
+#include "rigidpins.h"
 #include "generator.h"
 #include "sweep.h"
 #include "geometry.h"
@@ -37,7 +38,7 @@ QString identifier(const QString &full) {
     return full.left(20)+"_"+QString::fromLatin1(QCryptographicHash::hash(full.toUtf8(),QCryptographicHash::Sha256).toHex().left(10));
 }
 struct ShapeTarget {QString label,parameter;double seed=0,requested=0;};
-void shapeRamps(GeneratedStudy &out,const QVector<ShapeTarget> &targets){
+void shapeRamps(GeneratedStudy &out,const QVector<ShapeTarget> &targets,const QStringList &fixedPins={}){
     if(targets.isEmpty())return;
     using Statement=Authoring::Statement;Authoring::ProgramVariable counter;counter.authorId=Authoring::newAuthorId();counter.name="kk";counter.role="local";
     bool needsCounter=false;QVector<Statement> prefix;
@@ -49,6 +50,7 @@ void shapeRamps(GeneratedStudy &out,const QVector<ShapeTarget> &targets){
         Statement evolve;evolve.authorId=Authoring::newAuthorId();evolve.kind=Statement::Kind::Action;evolve.actionId="evolve.go";evolve.arguments={{"count","5"}};
         loop.body={target(t,num(t.seed)+" + ("+t.parameter+" - "+num(t.seed)+")*kk/10"),evolve};prefix<<loop;
     }
+    for(const auto &pin:fixedPins){Statement reset;reset.authorId=Authoring::newAuthorId();reset.kind=Statement::Kind::Action;reset.actionId="quantity.target";reset.arguments={{"name",pin},{"value",pin+".value"}};prefix<<reset;}
     if(needsCounter){Statement local;local.authorId=Authoring::newAuthorId();local.kind=Statement::Kind::Local;local.variable=counter.authorId;counter.owner=local.authorId;out.program.variables<<counter;prefix.prepend(local);}
     for(auto &s:out.program.statements)if(s.kind==Statement::Kind::Command&&out.program.variable(s.variable)&&out.program.variable(s.variable)->name=="fluid_solve"){
         // Restore gap_evolve before the first target ramp, including repeated solves.
@@ -795,6 +797,25 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     // its nominal value 1 and add the runtime change through a named energy.
     const Id tensionUpdate=instance("tension_update_"+fluidName,"facet_scalar_integral","1",{});
     out.model.methodInstances.last().scalarIntegrand=tension+"-("+num(sigma/out.scales.sigma0)+")";
+    // CC-9: axial translation of an infinite prism is always neutral, so its
+    // moment stays fixed. The flat and turn candidates wait for the probe.
+    QVector<Id> pinFacets,pinEdges;QStringList fixedPins;
+    QString pinWhy;const auto pinHost=shapeSeed&&!nested&&!options.closeWettedFaces?fluidShapeHost(d,*feature,&pinWhy):std::nullopt;
+    if(pinHost&&pinHost->infinite) {
+        const auto integrand=[](const Vec3 &u){const QString s="("+num(u.x)+"*x+"+num(u.y)+"*y+"+num(u.z)+"*z)^2/2";return QVector<QString>{s+"*"+num(u.x),s+"*"+num(u.y),s+"*"+num(u.z)};};
+        const QString axis="pin_"+fluidName+"_axis";fixedPins<<axis;
+        pinFacets<<instance(axis,"facet_vector_integral","1",integrand(pinHost->a),"fixed");
+        out.model.quantities.last().target=num(shapeMoment(shape,*pinHost,pinHost->a)/std::pow(out.scales.L0,4));
+        auto candidate=[&](const QString &suffix,const Vec3 &direction){
+            const QString n="pin_"+fluidName+"_"+suffix;pinFacets<<instance(n,"facet_vector_integral","1",integrand(direction),"info_only");auto &quantity=out.model.quantities.last();
+            const auto field=prismField(Density::Pin,*pinHost,1/out.scales.L0,direction);Authoring::MethodInstance wall;wall.authorId=Authoring::newAuthorId();wall.name=methodName(n+"_wall","_instance");wall.method="edge_vector_integral";wall.modulus="1";wall.vectorIntegrand={field.c[0],field.c[1],field.c[2]};
+            Authoring::QuantityMethod method;method.inlineInstance=false;method.reference=wall.authorId;quantity.methods<<method;out.model.methodInstances.append(wall);pinEdges<<wall.authorId;out.pinQuantities["1"]<<n;};
+        if(hasFlatDirection(*pinHost)) {int anchored=-1;if(!shape.loops.isEmpty()&&!shape.loops[0].isEmpty())anchored=prismPatch(*pinHost,shape.mesh.vertices[shape.loops[0][0]].p);candidate("flat",flatDirection(*pinHost,anchored));}
+        if(pinHost->shape==PrismProfile::Shape::Circle) {
+            Vec3 centroid{};for(const auto &v:shape.mesh.vertices)centroid=centroid+v.p;centroid=centroid*(1.0/std::max<qsizetype>(1,shape.mesh.vertices.size()));
+            Vec3 radial=centroid-pinHost->c;radial=radial-pinHost->a*dot(radial,pinHost->a);candidate("turn",cross(pinHost->a,norm(radial)>1e-9*pinHost->r?radial*(1/norm(radial)):pinHost->eu));}
+    }
+    for(auto &c:contacts)if(bool(c.prism)&&!options.closeWettedFaces)c.instances+=pinEdges;
     for(auto &c:contacts)if(!options.closeWettedFaces&&!c.user) {
         const QString suffix=fluidName+"_"+name(c.wall->name)+"_"+QString::number(c.wallFace.index);
         const auto wet = c.wet;
@@ -885,7 +906,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     using Key=QPair<int,int>;QMap<Key,int> edges;QMap<Key,QVector<int>> adjacent;
     for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];const auto key=qMakePair(qMin(a,b),qMax(a,b));adjacent[key].append(t.face);}
     for(const auto &t:mesh.triangles) {
-        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.density=tension;
+        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.quantities+=pinFacets;f.properties.density=tension;
         if(!grad.isEmpty()) f.properties.quantities.append(referenceGradient.value(t.face,grad));
         if(referenceDisks.contains(t.face)) {
             // A fan triangle maps to its circular sector by y -> lambda*y,
@@ -1013,6 +1034,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         command.body.append(action("evolve.go",{{"count","4"}}));
         command.body.append(action("analysis.hessian_seek",{{"maxscale","1"}}));
     }
+    // R-52: contact-wedge slivers stall the certificate at scale 1e-10 with
+    // zero-area facets. Clear them first; thresholds scale with target h.
+    if(shapeSeed&&!nested) {
+        const double modelH=h/out.scales.L0;
+        command.body+=QVector<Authoring::Statement>{action("mesh.weed",{{"minlength",num(5e-4*modelH)}}),action("mesh.areaweed",{{"minarea",num(2.5e-7*modelH*modelH)}}),action("mesh.equiangulate")};
+    }
     if((d.study.conjugateGradient&&!nested)||d.study.hessianInterleave)
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     if(d.study.fixedScaleWindow) {
@@ -1045,6 +1072,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         valid.body.append(full);valid.hasElse=true;
         auto stop=block(Statement::Kind::Break,{});valid.elseBody.append(stop);loop.body.append(valid);command.body.append(loop);
     } else command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));
+    out.gapConstant=gapConstant?*gapConstant:0;
     if(gapConstant&&*gapConstant!=0) {
         Authoring::Statement reset;reset.authorId=Authoring::newAuthorId();reset.kind=Authoring::Statement::Kind::Assignment;
         reset.internal="gap_constant";reset.expression=num(*gapConstant);command.body.append(reset);
@@ -1053,7 +1081,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         reset.authorId=Authoring::newAuthorId();reset.expression=num(*gapEvolve);command.body.prepend(reset);
     }
     out.program.statements.append(command);
-    if(shapeSeed&&!nested&&out.model.bodies[0].targetVolume)shapeRamps(out,{{"1",volumeParameter,seedVolume,requestedVolume}});
+    if(shapeSeed&&!nested&&out.model.bodies[0].targetVolume)shapeRamps(out,{{"1",volumeParameter,seedVolume,requestedVolume}},fixedPins);
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     out.bodyNames["1"]=feature->name;

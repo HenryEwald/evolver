@@ -114,11 +114,23 @@ QString stabilityCommand() {
     return "{ local fluid_ritz_index; "+Actions::preview(*Actions::find("analysis.eigenprobe"),{{"probe","-1e-6"}},nullptr)+"; "+
         Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","5"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }";
 }
+QString stabilityCommand(const QStringList &pins) {
+    QString before,after;for(const auto &pin:pins){before+=pin+".target := "+pin+".value; fix "+pin+"; ";after+=" unfix "+pin+";";}
+    return "{ local fluid_ritz_index; "+before+Actions::preview(*Actions::find("analysis.eigenprobe"),{{"probe","0"}},nullptr)+"; "+
+        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","6"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= 6; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; };"+after+" }";
+}
+QString stabilityCommand(const QStringList &pins,double gapConstant) {
+    if(gapConstant==0)return stabilityCommand(pins);
+    // R-5: the converted gap quantity keeps its energy flag until set info_only.
+    // It exists only after conversion, so conversion is its own command line.
+    const auto value=QString::number(gapConstant,'g',17);
+    return "convert_to_quantities\n{ gap_constant := 0; set gap_quant info_only; g 5; "+stabilityCommand(pins)+"; set gap_quant energy; gap_constant := "+value+"; g 5; }";
+}
 StabilityResult parseStability(const QString &text) {
     StabilityResult r;const auto counts=QRegularExpression("Eigencounts:\\s*(\\d+)\\s*<,\\s*(\\d+)\\s*==,\\s*(\\d+)\\s*>").match(text);
     if(counts.hasMatch()){r.valid=true;r.negative=counts.captured(1).toInt();}
     auto values=QRegularExpression("(?:^|\\n)fluid_ritz \\d+ ([-+0-9.eE]+)").globalMatch(text);
-    while(values.hasNext()){bool ok=false;const auto v=values.next().captured(1).toDouble(&ok);if(ok&&std::isfinite(v))r.values.append(v);else r.valid=false;}
+    while(values.hasNext()){bool ok=false;const auto v=values.next().captured(1).toDouble(&ok);if(ok&&std::isfinite(v)){r.values.append(v);if(std::fabs(v)<=1e-6)++r.neutral;if(!(v>=r.lambdaMin))r.lambdaMin=v;}else r.valid=false;}
     return r;
 }
 QByteArray toCsv(const PhysicalResults &r,const Units &u) {

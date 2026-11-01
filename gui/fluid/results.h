@@ -40,6 +40,8 @@ QVector<ResultRow> resultRows(const PhysicalResults &,const Units &);
 QByteArray toCsv(const PhysicalResults &,const Units &);
 QString virtualWorkCommand(const QString &parameter);
 QString stabilityCommand();
-struct StabilityResult { bool valid=false; int negative=0; QVector<double> values; };
+QString stabilityCommand(const QStringList &pins);
+QString stabilityCommand(const QStringList &pins,double gapConstant);
+struct StabilityResult { bool valid=false; int negative=0; QVector<double> values; int neutral=0; double lambdaMin=NAN; };
 StabilityResult parseStability(const QString &);
 }

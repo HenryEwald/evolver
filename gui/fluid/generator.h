@@ -53,6 +53,8 @@ struct GeneratedStudy {
     double energyConstant = 0;          // dimensionless; Results adds it
     QString accelerationModel,coefficient,tidal;
     double omega=0;
+    QMap<QString,QStringList> pinQuantities; // body ordinal -> info_only stability pins (CC-9)
+    double gapConstant = 0;                  // reporting gap constant; 0 means no gap energy (CC-21)
     QStringList errors, warnings;
     QMap<Id, QString> wallConstraintName;   // wall face key -> constraint label
     QMap<Id, Vec3> boundaryVertexPositions;   // SI positions while composing new two-parameter wall vertices
