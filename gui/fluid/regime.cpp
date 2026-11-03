@@ -164,6 +164,14 @@ QByteArray regimeWinnersCsv(const QVector<RegimeWinner> &winners){
     for(const auto &w:winners)rows.append({w.geometry,exact(w.theta),exact(w.v),w.cls,w.family,w.runnerUp,exact(w.margin),w.tie?"1":"0",QString::number(w.candidates)});
     return table({"geometry [1]","theta [deg]","v [volume]","class [1]","family [1]","runner_up [1]","margin [energy]","tie [1]","candidates [1]"},rows);
 }
+QVector<RegimeWinner> regimeWinnersFromCsv(const QByteArray &bytes){
+    QVector<RegimeWinner> out;const auto rows=parseTable(bytes);
+    for(int i=1;i<rows.size();++i){
+        const auto &r=rows[i];if(r.size()!=9)continue;
+        RegimeWinner w;w.geometry=r[0];w.theta=r[1].toDouble();w.v=r[2].toDouble();w.cls=r[3];w.family=r[4];w.runnerUp=r[5];w.margin=r[6].toDouble();w.tie=r[7]=="1";w.candidates=r[8].toInt();out.append(w);
+    }
+    return out;
+}
 QJsonObject regimeSidecar(const QString &name,const FluidDesign &d,const RegimeSettings &s){
     const auto units=d.toJson().value("units");
     return {{"table",name},{"design_sha256",d.sha256Hex()},{"settings",s.toJson()},{"units",units}};

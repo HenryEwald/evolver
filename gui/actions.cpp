@@ -2703,6 +2703,9 @@ QList<ActionSpec> build()
         auto run=make("design.study_run_regime","Run map","Design","Run the regime map stage on private worker engines; Stop keeps partial results.",
                       "fluid regime map run existence energy","../gui/user-guide.html","regime-map","","","",{},false);
         run.coverageRow="design.study";run.ribbonTab="STUDY";run.ribbonGroup="MAP";run.ribbonOrder=1;run.icon="ev-run";list.append(run);
+        auto show=make("design.show_regime","Map","Design","Show the regime map results: map, E-V branches, existence table and point inspector.",
+                       "fluid regime map results existence winners trace","../gui/user-guide.html","regime-map","","","",{},false);
+        show.coverageRow="design.study";show.ribbonTab="RESULTS";show.ribbonGroup="REPORT";show.ribbonOrder=1;show.icon="ev-map";list.append(show);
     }
     {   // CC-6 (Task 37): place a FluidShape on a Tube wall.
         auto spec=make("design.place_fluid","Place fluid","Design","Place a drop, plug, sleeve, bridge or blob on a Tube wall. Local design edit with Design Undo.",

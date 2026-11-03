@@ -77,7 +77,8 @@ RegimePlotModel regimePlotModel(const QVector<RegimePoint> &points,const QVector
     for(const auto &key:order) { auto pts=lines[key]; std::stable_sort(pts.begin(),pts.end(),[](QPointF a,QPointF b){return a.y()<b.y();}); m.boundaries.append({key.first,key.second,pts}); }
     if(!mine.isEmpty()) { for(const auto &cls:regimeClassOrder()) if(classes.contains(cls)) m.legend.append(cls); QStringList rest; for(const auto &c:classes) if(!regimeClassOrder().contains(c)) rest.append(c); rest.sort(); m.legend+=rest; if(tie) m.legend.append("Tie"); }
     if(!std::isfinite(x0)) { x0=0; x1=1; y0=0; y1=90; }
-    if(x1==x0) { x0-=0.5; x1+=0.5; } if(y1==y0) { y0-=5; y1+=5; }
+    if(x1==x0) { x0-=0.5; x1+=0.5; }
+    if(y1==y0) { y0-=5; y1+=5; }
     m.range=QRectF(QPointF(x0,y0),QPointF(x1,y1));
     return m;
 }

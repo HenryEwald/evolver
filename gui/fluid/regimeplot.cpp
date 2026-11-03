@@ -50,7 +50,7 @@ void RegimePlot::mouseMoveEvent(QMouseEvent *e)
 void RegimePlot::mousePressEvent(QMouseEvent *e)
 {
     if(e->button()!=Qt::LeftButton) return;
-    chosen=plot.hit(e->position()); update(); if(onSelect) onSelect(chosen);
+    chosen=plot.hit(e->position()); clicked=plot.toData(e->position()); update(); if(onSelect) onSelect(chosen);
 }
 void RegimePlot::paintEvent(QPaintEvent *)
 {

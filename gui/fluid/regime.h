@@ -27,5 +27,6 @@ QByteArray regimeWinnersCsv(const QVector<RegimeWinner> &);
 // Inverses of the tables above, for the energy stage.
 QVector<RegimePoint> regimePointsFromCsv(const QByteArray &);
 QVector<RegimeBoundary> regimeBoundariesFromCsv(const QByteArray &);
+QVector<RegimeWinner> regimeWinnersFromCsv(const QByteArray &);   // Task 43: the Map view
 QJsonObject regimeSidecar(const QString &table, const FluidDesign &, const RegimeSettings &);  // provenance (design sha256, settings, units)
 }

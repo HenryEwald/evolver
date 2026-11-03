@@ -37,6 +37,7 @@ public:
     void setOverlay(const QVector<QVector<QPointF>> &polylines, const QString &label);   // trace polylines in data coordinates (Task 43)
     const RegimePlotModel &model() const { return plot; }
     RegimeHit selected() const { return chosen; }
+    QPointF clickedData() const { return clicked; }   // data coordinates of the last left click
     std::function<void(RegimeHit)> onSelect;
 protected:
     void paintEvent(QPaintEvent *) override;
@@ -48,6 +49,6 @@ private:
     QString tip(const RegimeHit &) const;
     QString familyName(const QString &) const;
     RegimePlotModel plot; QVector<RegimePoint> points; QMap<QString, QString> names;
-    QVector<QVector<QPointF>> overlay; QString overlayLabel; RegimeHit chosen;
+    QVector<QVector<QPointF>> overlay; QString overlayLabel; RegimeHit chosen; QPointF clicked;
 };
 }

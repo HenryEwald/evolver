@@ -4,6 +4,7 @@
 #include "checksmodel.h"
 #include "placefluidpanel.h"
 #include "regimepanel.h"
+#include "regimeview.h"
 #include "commandwiring.h"
 #include "historybar.h"
 #include "../shell.h"
@@ -727,6 +728,7 @@ bool Shell::runDesignAction(const QString &id)
         QTimer::singleShot(50,this,[this,windowSize,name]{if(!designMode||!designStudyDock||!designStudyDock->isVisible())return;resize(windowSize);auto scroll=qobject_cast<QScrollArea *>(designStudyDock->widget());auto panel=findChild<QWidget *>(name);if(scroll&&panel){scroll->widget()->adjustSize();scroll->verticalScrollBar()->setValue(panel->mapTo(scroll->widget(),QPoint()).y());}});return shown;
     }
     if(operation=="topology")return showDesignPanel("Results");
+    if(operation=="show_regime")return showRegimeMap(*this);
     if(operation=="place_fluid")return showPlaceFluid();
     if(operation=="checks")return showDesignChecks(*this);
     if (operation == "show_study")

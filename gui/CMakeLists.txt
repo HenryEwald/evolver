@@ -41,6 +41,8 @@ target_sources(evolver-gui PRIVATE fluid/sweepdialog.cpp fluid/sweeppanel.cpp fl
 target_sources(evolver-gui-unit PRIVATE fluid/sweepplotmodel.cpp tests/test_sweepplot.cpp)
 target_sources(evolver-gui PRIVATE fluid/regimeplot.cpp fluid/regimeplotmodel.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/regimeplotmodel.cpp tests/test_regimeplot.cpp)
+target_sources(evolver-gui PRIVATE fluid/regimeview.cpp fluid/regimeviewmodel.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/regimeviewmodel.cpp tests/test_regimeview.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_startchoice.cpp)
 
 target_sources(evolver-gui PRIVATE responsive.cpp)
