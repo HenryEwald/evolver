@@ -19,6 +19,7 @@
 #include "../fluid/results.h"
 #include "../fluid/units.h"
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
 #include <QThread>
@@ -84,13 +85,13 @@ struct Driver:std::enable_shared_from_this<Driver> {
         });
     }
 };
-struct Point { ExistenceAttempt attempt; ExistenceReply reply; RunRecord record; double began=0,model=0; StepOutcome outcome; QJsonObject row,state; StabilityResult stability; ReportResult report; QString commands; };
+struct Point { ExistenceAttempt attempt; ExistenceReply reply; RunRecord record; double began=0,model=0; StepOutcome outcome; QJsonObject row,state; StabilityResult stability; ReportResult report; QString commands,warmFrom; bool warm=false; };
 struct Execution:std::enable_shared_from_this<Execution> {
     ToolRegistry &tools; SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; FluidDesign design; ExistencePlan plan; QJsonObject spec; ToolContext ctx;
     QPointer<Workspace> w; QString id,root,body,volumeParameter,schedule; Id family; std::shared_ptr<const GeneratedStudy> study; std::shared_ptr<const PrismProfile> profile; QByteArray model;
     ExistenceJob request; std::function<void(QJsonObject,QString)> finished; std::optional<Vec3> mirror;
-    QMap<QString,double> dumpVolumes; double current=NAN; double tolerance=NAN,meshLength=NAN,proximity=0.5,wall=0.25; bool normalized=false,applied=false;
+    QMap<QString,double> dumpVolumes; QMap<QString,QString> dumpSignatures; QString lastDump; double current=NAN; double tolerance=NAN,meshLength=NAN,proximity=0.5,wall=0.25; bool normalized=false,applied=false;
     Execution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),store(s.project),owner(&s),manager(&j) {}
     bool live() const { return owner && manager; }
     void failJob(const QString &why) { if(finished) finished({},why); }
@@ -162,9 +163,17 @@ struct Execution:std::enable_shared_from_this<Execution> {
         if(job.cancelled() || !w) { publish(p,"Cancelled"); return; }
         p->record.engineBuild=w->engineBuild();
         // The first seed already sits on the applied model; later seeds reload it.
-        if(attempt.seed) { if(attempt.index==0) seedSolve(p); else reload(p,store.artifactPath(root,"model.fe"),true); }
-        else if(!attempt.restore.isEmpty()) reload(p,attempt.restore,false);
-        else warmStep(p);
+        // R-67: every later point is solved cold the same way, because a warm
+        // step on the refined mesh leaves the contact line lagging (F-30D).
+        if(attempt.seed && attempt.index==0) { p->row["start"]="seed"; seedSolve(p); return; }
+        p->row["start"]=attempt.seed?"seed":"cold"; p->warmFrom=attempt.seed?QString():existenceWarmSource(attempt,lastDump);
+        reload(p,store.artifactPath(root,"model.fe"),true);
+    }
+    // The cold solve left the branch the point continues: redo the point warm from it.
+    void warmFallback(std::shared_ptr<Point> p,const QString &coldSignature) {
+        p->warm=true; p->outcome=StepOutcome{}; p->stability=StabilityResult{}; p->report=ReportResult{};
+        p->row["start"]="warm_fallback"; p->row["cold_signature"]=coldSignature; p->row.remove("signature");
+        reload(p,p->warmFrom,false);
     }
     void reload(std::shared_ptr<Point> p,const QString &path,bool seed) {
         QString why; if(!w || !w->loadModel(path,&why)) { publish(p,why.isEmpty()?"Worker closed":why); return; }
@@ -190,10 +199,10 @@ struct Execution:std::enable_shared_from_this<Execution> {
         submit(p,step,[self,p] { self->current=p->model; self->warmStep(p); });
     }
     // R-55: fluid_solve refines and restarts its ramp from the seed volume, so
-    // warm points rerun only its mesh cleanup and plain-gradient certificate.
+    // warm fallback points rerun only its plain-gradient certificate. Weeding
+    // here holds a ramped contact line jagged (R-66), so the mesh is left to relax.
     QString relaxText() const {
-        const double h=meshLength/study->scales.L0;
-        QString text="edgeweed "+full(5e-4*h)+";\nareaweed "+full(2.5e-7*h*h)+";\n'u';\n";
+        QString text;
         if(design.study.conjugateGradient) text+="conj_grad on;\ngo "+QString::number(design.study.iterations)+";\nconj_grad off;\n";
         return text+"{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < "+QString::number(design.study.convergenceIterations)+" and abs(gui_converge_previous - total_energy) > "+full(tolerance)+" and breakflag == 0) };\n";
     }
@@ -218,19 +227,19 @@ struct Execution:std::enable_shared_from_this<Execution> {
         });
     }
     void stabilityStep(std::shared_ptr<Point> p) {
-        const auto path=store.artifactPath(p->record.id,"stability.txt");
+        const auto path=store.artifactPath(p->record.id,p->warm?"stability-warm.txt":"stability.txt");
         auto lines=stabilityCommand(study->pinQuantities.value(body),study->gapConstant).split('\n'); lines.last()+=" >>> "+Actions::quoteString(path);
         auto self=shared_from_this();
         submit(p,lines.join('\n')+"\n",[self,p,path] {
             QFile file(path); if(!file.open(QIODevice::ReadOnly)) { self->publish(p,"Stability output unavailable"); return; }
             p->stability=parseStability(QString::fromUtf8(file.readAll()));
             if(!p->stability.valid) { self->publish(p,"Stability failed: incomplete inertia or Ritz output"); return; }
-            p->outcome.negative=p->stability.negative; p->outcome.lambdaMin=p->stability.lambdaMin;
+            p->outcome.negative=self->request.disabledEvents.contains("unstable")?0:p->stability.negative; p->outcome.lambdaMin=p->stability.lambdaMin;
             self->reportStep(p);
         });
     }
     void reportStep(std::shared_ptr<Point> p) {
-        const auto path=store.artifactPath(p->record.id,"report.txt"); auto self=shared_from_this();
+        const auto path=store.artifactPath(p->record.id,p->warm?"report-warm.txt":"report.txt"); auto self=shared_from_this();
         submit(p,"fluid_report() >>> "+Actions::quoteString(path)+"\n",[self,p,path] {
             QFile file(path); if(!file.open(QIODevice::ReadOnly)) { self->publish(p,"Report output unavailable"); return; }
             p->report=parseReport(QString::fromUtf8(file.readAll()));
@@ -240,9 +249,11 @@ struct Execution:std::enable_shared_from_this<Execution> {
     }
     void interfaceStep(std::shared_ptr<Point> p) {
         if(!w) { publish(p,"Worker closed"); return; }
-        auto self=shared_from_this(); auto cancelled=ctx.cancelled;
-        acquireInterface(*w,design,*study,family,cancelled,[self,p](InterfaceInput input,QString why) {
+        auto self=shared_from_this(); auto cancelled=ctx.cancelled; auto clock=std::make_shared<QElapsedTimer>(); clock->start();
+        const auto path=store.artifactPath(p->record.id,p->warm?"interface-warm.txt":"interface.txt");
+        acquireInterface(*w,design,*study,family,cancelled,path,[self,p,clock](InterfaceInput input,QString why) {
             if(!self->live()) return;
+            p->row["interface_ms"]=QString::number(clock->elapsed()); p->row["interface_facets"]=int(input.facets.size()); p->row["interface_vertices"]=int(input.vertices.size());
             if(!why.isEmpty()) { self->publish(p,why); return; }
             input.profile=self->profile; const double proximity=self->proximity,wall=self->wall; const auto mirror=self->mirror;
             auto cls=std::make_shared<InterfaceResult>(); auto events=std::make_shared<EventResult>(); auto signature=std::make_shared<QString>();
@@ -255,15 +266,18 @@ struct Execution:std::enable_shared_from_this<Execution> {
             QObject::connect(QCoreApplication::instance(),&QCoreApplication::aboutToQuit,thread,[thread] { thread->wait(); });
             QObject::connect(thread,&QThread::finished,self->manager.data(),[self,p,thread,cls,events,signature] {
                 thread->deleteLater(); if(!self->live()) return;
+                if(!p->warm && !p->warmFrom.isEmpty() && !existenceKeepCold(self->dumpSignatures.value(p->warmFrom),*signature)) { self->warmFallback(p,*signature); return; }
                 p->outcome.cls=cls->cls; p->outcome.events=events->events; for(const auto &off:self->request.disabledEvents) p->outcome.events.removeAll(off); p->row["signature"]=*signature;
+                // The distances behind each event, in mean edge lengths, so a boundary can be checked against geometry.
+                p->row["mean_edge"]=full(events->meanEdge); p->row["min_self_ratio"]=full(events->minSelfRatio); p->row["min_loop_ratio"]=full(events->minLoopRatio); p->row["min_wall_ratio"]=full(events->minWallRatio);
                 self->dumpStep(p);
             }); thread->start();
-        },60000);
+        });
     }
     void dumpStep(std::shared_ptr<Point> p) {
         const auto path=store.artifactPath(root,"v"+QString::number(p->attempt.index)+".dmp"); auto self=shared_from_this();
         submit(p,"dump "+Actions::quoteString(path)+"\n",[self,p,path] {
-            p->outcome.dump=path; self->dumpVolumes[path]=p->model;
+            p->outcome.dump=path; self->dumpVolumes[path]=p->model; self->dumpSignatures[path]=p->row.value("signature").toString(); self->lastDump=path;
             if(!self->w) { self->publish(p,"Worker closed"); return; }
             self->w->queryNumericalState([self,p](QJsonObject state,QString why) {
                 if(!self->live()) return;
@@ -287,7 +301,8 @@ struct Execution:std::enable_shared_from_this<Execution> {
         if(!live()) return;
         const auto transcript=w?w->transcriptPath():QString();
         if(!store.writeArtifact(p->record.id,"run.cmd",p->commands.toUtf8())) { p->reply(p->outcome,p->row,store.error()); return; }
-        ToolResult output{p->row,why,{},!why.isEmpty()};
+        auto evidence=p->row; evidence["provenance"]=QJsonObject{{"datafile_sha256",store.artifactHash(p->record.id,"model.fe")},{"commands_sha256",store.artifactHash(p->record.id,"run.cmd")}};
+        ToolResult output{evidence,why,{},!why.isEmpty()};
         const auto recorded=recordStudyRun(sessions,store,p->record,{},transcript,p->state,output,job.elapsedSeconds()-p->began);
         if(recorded.structured.value("run_id")!=p->record.id) { p->reply(p->outcome,p->row,recorded.summary); return; }
         p->row["run_id"]=p->record.id; p->reply(p->outcome,p->row,why);
@@ -330,6 +345,14 @@ void driveExistence(JobManager &manager,JobHandle &job,ExistencePlan plan,Existe
 {
     auto d=std::make_shared<Driver>(job); d->manager=&manager; d->plan=std::move(plan); d->run=std::move(run); d->done=std::move(done); d->next();
 }
+QString existenceWarmSource(const ExistenceAttempt &attempt,const QString &lastDump)
+{
+    return attempt.restore.isEmpty()?lastDump:attempt.restore;
+}
+bool existenceKeepCold(const QString &warmSignature,const QString &coldSignature)
+{
+    return warmSignature.isEmpty() || warmSignature==coldSignature;
+}
 std::optional<FluidDesign> existenceDesign(const FluidDesign &source,const QJsonObject &a,QString *why)
 {
     auto d=source; const auto wanted=a.value("family").toString(); const Feature *family=nullptr;
@@ -353,7 +376,7 @@ QJsonObject existenceSchema()
 {
     return objectSchema({{"design",prop("object","Full design document")},{"family",prop("string","FluidShape feature ID")},{"theta",prop("number","Contact angle, degrees")},{"geometry",prop("object","Design parameter overrides, name to value")},
         {"v0",prop("array","Seed volumes tried in order")},{"v_min",prop("number","Lower volume bound")},{"v_max",prop("number","Upper volume bound")},{"step",prop("number","Volume step")},{"min_step",prop("number","Bracket width, default 0.01")},
-        {"directions",enumProp({"both","up","down"},{})},{"thresholds",prop("object","proximity and wall factors, default 0.5 and 0.25")},{"schedule",prop("string","Generated command, default fluid_solve")},{"normalized",prop("boolean","Volumes are V* from report scales")}},
+        {"directions",enumProp({"both","up","down"},{})},{"thresholds",prop("object","proximity and wall factors, default 0.5 and 0.25")},{"disabled_events",prop("array","Events that do not end a branch, for example unstable; rows keep their values")},{"schedule",prop("string","Generated command, default fluid_solve")},{"normalized",prop("boolean","Volumes are V* from report scales")}},
         {"design","family","theta","v0","v_min","v_max","step"});
 }
 void findExistence(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QJsonObject &args,ToolContext context,std::function<void(ToolResult)> done)
@@ -374,7 +397,7 @@ void findExistence(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool
         const auto study=toolStudy(*design,ctx); if(!study.errors.isEmpty()) { reply(failure(study.errors.join("; "))); return; }
         const QString schedule=a.value("schedule").toString("fluid_solve"); const auto *v=study.program.variableNamed(schedule);
         if(!v || v->role!="command") { reply(failure("Unknown generated schedule")); return; }
-        ExistenceJob spec; spec.design=*design; spec.plan=plan; spec.spec=a; spec.schedule=schedule; spec.family=a.value("family").toString(); spec.proximity=proximity; spec.wall=wall; spec.normalized=a.value("normalized").toBool();
+        ExistenceJob spec; spec.design=*design; spec.plan=plan; spec.spec=a; spec.schedule=schedule; spec.family=a.value("family").toString(); spec.proximity=proximity; spec.wall=wall; spec.normalized=a.value("normalized").toBool(); for(const auto &off:a.value("disabled_events").toArray()) spec.disabledEvents<<off.toString();
         const auto id=jobs.start("existence_find",{},[&tools,&sessions,&pool,&jobs,spec,ctx](JobHandle &h) {
             h.engineSeconds=[&h] { return h.elapsedSeconds(); };
             const auto cancel=runExistenceJob(tools,sessions,pool,jobs,h,spec,ctx,[&h](QJsonObject result,QString why) {

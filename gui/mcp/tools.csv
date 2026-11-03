@@ -31,6 +31,10 @@ scales_compute,physics,Design unit scales,gui/mcp/tools_physics.cpp
 oracle_solve,physics,Physics reference gates,gui/mcp/tools_physics.cpp
 topology_get,design,Results topology advisory,gui/mcp/tools_topology.cpp
 critical_fill_find,jobs,Study Critical fill,gui/mcp/tools_criticalfill.cpp
+checks_get,design,Checks panel,gui/mcp/tools_channel.cpp
+stability_check,jobs,Results Check stability,gui/mcp/tools_channel.cpp
+existence_find,jobs,Study Existence,gui/mcp/tools_channel.cpp
+regime_map_run,jobs,Study Regime map,gui/mcp/tools_channel.cpp
 moments_get,design,Results volume moments,gui/mcp/tools_study.cpp
 project_open,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 project_create,research,RESEARCH task tab,gui/mcp/tools_research.cpp

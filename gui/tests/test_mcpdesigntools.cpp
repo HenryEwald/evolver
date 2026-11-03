@@ -64,6 +64,19 @@ UNIT_SUITE(mcpDesignTools)
     r=call("design_get",{});const auto sketches=r.structured["sketches"].toArray();bool compact=false;
     for(const auto &v:sketches){const auto s=v.toObject();if(s["name"]=="Summary witness")compact=s["points"].toInt()==4&&s["entities"].toInt()==4&&!s.contains("loops")&&!s["points"].isArray();}
     u.check(compact,"sketch summary gives counts and identity without coordinate arrays");
+    {   // CC-16: channel walls and starting shapes appear in the outline.
+        Fluid::Sketch circle; circle.id=Authoring::newAuthorId(); circle.name="Channel"; circle.points={{0,0,0}};
+        Fluid::SketchEntity e; e.id=0; e.kind=Fluid::EntityKind::Circle; e.centre=0; e.radius=1; circle.entities={e};
+        auto channel=Fluid::FluidDesign::empty(); channel.sketches={circle}; const auto saved=w.document; w.document=channel;
+        r=call("design_edit",{{"ops",QJsonArray{QJsonObject{{"op","tube_wall"},{"sketch","Channel"},{"name","Tube"}},QJsonObject{{"op","place_fluid"},{"shape","plug"},{"host","Tube"},{"volume","4"}},
+            QJsonObject{{"op","report_scales"},{"length","1"},{"label","r"}}}},{"what","Channel"}});
+        u.check(!r.isError,"channel ops through design_edit: "+r.summary);
+        r=call("design_get",{}); const auto tubes=r.structured["tube_walls"].toArray(),shapes=r.structured["fluid_shapes"].toArray();
+        u.check(tubes.size()==1 && tubes[0].toObject()["profile"]=="circle" && tubes[0].toObject()["extent"]=="infinite" && tubes[0].toObject()["patches"].isArray(),"outline lists the tube wall with profile, extent and patches");
+        u.check(shapes.size()==1 && shapes[0].toObject()["shape"]=="plug" && shapes[0].toObject()["volume"]=="4" && shapes[0].toObject()["suppressed"]==false,"outline lists the fluid shape");
+        u.check(r.structured["report_scales"].toObject()["length"]=="1","outline carries report scales");
+        w.document=saved;
+    }
     bool expression=false; for(const auto &v:outline["parameters"].toArray()) if(v.toObject()["expression"]=="3/2") expression=true;
     u.check(expression,"get retains unevaluated expressions");
     const auto before=w.document->serialize(); const int edits=w.edits;

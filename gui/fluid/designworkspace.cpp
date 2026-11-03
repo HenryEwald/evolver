@@ -1,3 +1,5 @@
+#include "placefluid.h"
+#include "placefluidpanel.h"
 #include "../shell.h"
 #include "../actions.h"
 #include "../ribbon.h"
@@ -646,6 +648,13 @@ void Shell::buildDesignWorkspace()
             QTimer::singleShot(0,this,[this]{renderDesign();});
             return;
         }
+        // Task 39: a starting shape's check box is its radio (one Undo entry).
+        if(item->data(0,Qt::UserRole+1).toString()=="starting_shape") {
+            const auto after=item->checkState(0)==Qt::Checked?Fluid::activateShape(design,id):std::nullopt;
+            if(after)QTimer::singleShot(0,this,[this,after]{applyDesignEdit(*after,"Activate starting shape");});
+            else QTimer::singleShot(0,this,[this]{renderDesign();});
+            return;
+        }
         const bool sketch = std::any_of(design.sketches.cbegin(), design.sketches.cend(), [&](const auto &s) { return s.id == id; });
         if(!design.feature(id) && !sketch) return;
         if(item->checkState(0)==Qt::Checked) designHidden.remove(id);
@@ -800,6 +809,15 @@ void Shell::buildDesignWorkspace()
             design=after;
             renderDesign();
         }
+    };
+    // Task 37: P with a Tube wall selected opens Place fluid; Esc closes it.
+    viewport->designKey=[this](int key,Qt::KeyboardModifiers modifiers) {
+        if(!designMode||modifiers!=Qt::NoModifier)return false;
+        if(key==Qt::Key_Escape&&placeFluidPanel){placeFluidPanel->reject();return true;}
+        if(key!=Qt::Key_P)return false;
+        const auto *f=design.feature(designSelection);
+        if(!f||f->kind!=Fluid::FeatureKind::Extrude||f->role!=Fluid::Role::Wall||f->dims.value("tube")!="inside")return false;
+        return showPlaceFluid();
     };
     auto place=edit->addAction("Place on face");
     place->setObjectName("designPlaceOnFace");

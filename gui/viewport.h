@@ -66,6 +66,11 @@ public:
     std::function<void(int,double,double,bool)> designDragged;
     QVector<std::array<float, 6>> designAxisHighlights;
     QVector<Fluid::CommandHandle> commandHandles;
+    // Task 37: anchor markers (design coordinates), the hover pick that moves
+    // them and the Design keys a panel claims before navigation.
+    QVector<Fluid::Vec3> designMarkers;
+    std::function<void(const Fluid::DesignPick &)> designHoverPicked;
+    std::function<bool(int key, Qt::KeyboardModifiers)> designKey;
     std::function<bool(int)> commandHandleStarted;
     std::function<void(double)> commandHandleDragged;
     QPointF commandHandlePixel(int index) const;

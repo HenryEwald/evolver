@@ -1,0 +1,77 @@
+G-CC4 plug limits, run build-mcp-gui/cc30-p17, finished 2026-11-03 02:13
+
+=== limit-80
+PASS verification scope limit-80
+PASS real engine ready
+PASS real window exposed off desktop
+renderer nvidia geforce rtx 4080 super/pcie/sse2 GL 4.6.0 NVIDIA 610.88
+PASS native hardware graphics
+Fixed tolerances: G-CC1 polygon energy1e-3 relative; G-CC2 energy/slope1e-3 relative; G-CC7 replay1e-12 relative.
+Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000. Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.
+Starting shapes: G-CC3 energy1e-3/contact radius1e-2 relative; contact level-set1e-8 absolute model units (L0=1); volume1e-8 relative; replay1e-12. New fixtures CG100/1refinement, flat drops CG100/3refinements; same plain40/1e-10/cap4000. Gap1 throughout.
+Task30 tolerances: G-CC4 0.05 absolute, self_proximity threshold 0.1 h (fixed at the first event run: caps closer than 0.5 h are still valid plugs);G-CC5, G-CC6 2e-3 relative; G-CC8 exact counts; G-CC9 gap1 error below gap0 at every mesh; G-CC10 1e-3 relative; G-CC11 centroid move 0.5 b.
+PASS limit-t80 existence queued: Existence search queued
+PASS limit-t80 existence job finished
+limit-t80 existence state done done attempts 15 error
+limit-t80 oracle 0.27415247469726939 v_ok 0.28665247469726945 v_fail 0.28040247469726942 cause self_proximity
+PASS limit-t80 G-CC4 cause
+PASS limit-t80 G-CC4 volume
+PASS engine event evidence archived
+RESULT PASS
+
+=== limit-60
+PASS verification scope limit-60
+PASS real engine ready
+PASS real window exposed off desktop
+renderer nvidia geforce rtx 4080 super/pcie/sse2 GL 4.6.0 NVIDIA 610.88
+PASS native hardware graphics
+Fixed tolerances: G-CC1 polygon energy1e-3 relative; G-CC2 energy/slope1e-3 relative; G-CC7 replay1e-12 relative.
+Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000. Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.
+Starting shapes: G-CC3 energy1e-3/contact radius1e-2 relative; contact level-set1e-8 absolute model units (L0=1); volume1e-8 relative; replay1e-12. New fixtures CG100/1refinement, flat drops CG100/3refinements; same plain40/1e-10/cap4000. Gap1 throughout.
+Task30 tolerances: G-CC4 0.05 absolute, self_proximity threshold 0.1 h (fixed at the first event run: caps closer than 0.5 h are still valid plugs);G-CC5, G-CC6 2e-3 relative; G-CC8 exact counts; G-CC9 gap1 error below gap0 at every mesh; G-CC10 1e-3 relative; G-CC11 centroid move 0.5 b.
+PASS limit-t60 existence queued: Existence search queued
+PASS limit-t60 existence job finished
+limit-t60 existence state done done attempts 15 error
+limit-t60 oracle 0.82164134687865931 v_ok 0.83414134687865849 v_fail 0.82789134687865851 cause self_proximity
+PASS limit-t60 G-CC4 cause
+PASS limit-t60 G-CC4 volume
+PASS engine event evidence archived
+RESULT PASS
+
+=== limit-40
+PASS verification scope limit-40
+PASS real engine ready
+PASS real window exposed off desktop
+renderer nvidia geforce rtx 4080 super/pcie/sse2 GL 4.6.0 NVIDIA 610.88
+PASS native hardware graphics
+Fixed tolerances: G-CC1 polygon energy1e-3 relative; G-CC2 energy/slope1e-3 relative; G-CC7 replay1e-12 relative.
+Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000. Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.
+Starting shapes: G-CC3 energy1e-3/contact radius1e-2 relative; contact level-set1e-8 absolute model units (L0=1); volume1e-8 relative; replay1e-12. New fixtures CG100/1refinement, flat drops CG100/3refinements; same plain40/1e-10/cap4000. Gap1 throughout.
+Task30 tolerances: G-CC4 0.05 absolute, self_proximity threshold 0.1 h (fixed at the first event run: caps closer than 0.5 h are still valid plugs);G-CC5, G-CC6 2e-3 relative; G-CC8 exact counts; G-CC9 gap1 error below gap0 at every mesh; G-CC10 1e-3 relative; G-CC11 centroid move 0.5 b.
+PASS limit-t40 existence queued: Existence search queued
+PASS limit-t40 existence job finished
+limit-t40 existence state done done attempts 15 error
+limit-t40 oracle 1.3587678475037144 v_ok 1.3775178475037135 v_fail 1.3712678475037137 cause self_proximity
+PASS limit-t40 G-CC4 cause
+PASS limit-t40 G-CC4 volume
+PASS engine event evidence archived
+RESULT PASS
+
+=== limit-20
+PASS verification scope limit-20
+PASS real engine ready
+PASS real window exposed off desktop
+renderer nvidia geforce rtx 4080 super/pcie/sse2 GL 4.6.0 NVIDIA 610.88
+PASS native hardware graphics
+Fixed tolerances: G-CC1 polygon energy1e-3 relative; G-CC2 energy/slope1e-3 relative; G-CC7 replay1e-12 relative.
+Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000. Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.
+Starting shapes: G-CC3 energy1e-3/contact radius1e-2 relative; contact level-set1e-8 absolute model units (L0=1); volume1e-8 relative; replay1e-12. New fixtures CG100/1refinement, flat drops CG100/3refinements; same plain40/1e-10/cap4000. Gap1 throughout.
+Task30 tolerances: G-CC4 0.05 absolute, self_proximity threshold 0.1 h (fixed at the first event run: caps closer than 0.5 h are still valid plugs);G-CC5, G-CC6 2e-3 relative; G-CC8 exact counts; G-CC9 gap1 error below gap0 at every mesh; G-CC10 1e-3 relative; G-CC11 centroid move 0.5 b.
+PASS limit-t20 existence queued: Existence search queued
+PASS limit-t20 existence job finished
+limit-t20 existence state done done attempts 15 error
+limit-t20 oracle 1.8402585229851789 v_ok 1.859008522985178 v_fail 1.8527585229851782 cause self_proximity
+PASS limit-t20 G-CC4 cause
+PASS limit-t20 G-CC4 volume
+PASS engine event evidence archived
+RESULT PASS

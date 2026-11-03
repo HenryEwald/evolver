@@ -13,6 +13,10 @@ struct ExistencePlan { Fluid::ContinuationSettings settings; QVector<int> direct
 // The runner owns engine work and cleanup; the driver owns the branches.
 void driveExistence(JobManager &, JobHandle &, ExistencePlan, ExistenceRunner,
                     std::function<void(QJsonObject, QString)> done);
+// R-67: points after the seed are solved cold; the warm source is the state the
+// branch continues from, used only to check that the cold solve stayed on it.
+QString existenceWarmSource(const ExistenceAttempt &, const QString &lastDump);
+bool existenceKeepCold(const QString &warmSignature, const QString &coldSignature);
 // Only the family among FluidShapes, geometry overrides, runtime cc_theta on the host.
 std::optional<Fluid::FluidDesign> existenceDesign(const Fluid::FluidDesign &, const QJsonObject &args, QString *why);
 // args: design (JSON), family (FluidShape id), theta (degrees), geometry ({name: value}),

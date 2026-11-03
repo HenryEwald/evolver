@@ -2520,6 +2520,7 @@ QList<ActionSpec> build()
         {"point", "Point", "Place a standalone sketch point."},
         {"polygon", "Polygon", "Draw a regular polygon from its centre and a vertex."},
         {"slot", "Slot", "Draw a slot from its two arc centres and a width."},
+        {"ellipse", "Ellipse", "Draw an ellipse from its centre, the end of its major axis and its minor radius."},
         {"spline", "Spline", "Draw a spline through fit points."},
         {"trim", "Trim", "Remove the clicked piece of a curve between crossings."},
         {"extend", "Extend", "Extend a curve to the next crossing."},
@@ -2668,7 +2669,8 @@ QList<ActionSpec> build()
         {"design.sketch_tool_point", "SKETCH", "CREATE", 10, "ev-point", false},
         {"design.sketch_tool_polygon", "SKETCH", "CREATE", 11, "ev-polygon", false},
         {"design.sketch_tool_slot", "SKETCH", "CREATE", 12, "ev-slot", false},
-        {"design.sketch_tool_spline", "SKETCH", "CREATE", 13, "ev-spline", false},
+        {"design.sketch_tool_ellipse", "SKETCH", "CREATE", 13, "ev-ellipse", false},
+        {"design.sketch_tool_spline", "SKETCH", "CREATE", 14, "ev-spline", false},
         {"design.sketch_tool_trim", "SKETCH", "MODIFY", 1, "ev-trim", false},
         {"design.sketch_tool_extend", "SKETCH", "MODIFY", 2, "ev-extend", false},
         {"design.sketch_tool_break", "SKETCH", "MODIFY", 3, "ev-break", false},
@@ -2689,6 +2691,16 @@ QList<ActionSpec> build()
                 spec.ribbonLarge = p.large;
                 spec.icon = p.icon;
             }
+    {   // CC-7 (Task 38): the design checks panel.
+        auto spec=make("design.checks","Checks","Design","List design health checks with their fixes; errors block Generate.",
+                       "fluid design checks warnings errors fix","../gui/user-guide.html","design-checks","","","",{},false);
+        spec.coverageRow="design.workspace";spec.ribbonTab="DESIGN";spec.ribbonGroup="INSPECT";spec.ribbonOrder=10;spec.icon="ev-checks";list.append(spec);
+    }
+    {   // CC-6 (Task 37): place a FluidShape on a Tube wall.
+        auto spec=make("design.place_fluid","Place fluid","Design","Place a drop, plug, sleeve, bridge or blob on a Tube wall. Local design edit with Design Undo.",
+                       "fluid place shape drop plug sleeve bridge blob channel","../gui/user-guide.html","place-fluid","","","",{},false);
+        spec.coverageRow="design.workspace";spec.ribbonTab="FLUID";spec.ribbonGroup="PLACE";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-place-fluid";list.append(spec);
+    }
     for(const auto &entry:QVector<QPair<QString,QString>>{{"critical_fill","Critical fill"},{"topology","Topology"}}) {
         auto spec=make("design."+entry.first,entry.second,"Design","Inspect engine probe records and advisory topology.",
                        "critical fill topology moments","../gui/user-guide.html","critical-fill","","","",{},false);

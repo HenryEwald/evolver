@@ -43,9 +43,9 @@ std::optional<Vec3> blobCentre(const QString &text,const Evaluator &e,QString *w
 }
 ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
     ShapeMesh result;double radius=std::cbrt(3*volume/(2*M_PI)),previousRadius=0,previousVolume=0;
-    // Two secant corrections after the first sample. The zero-radius sample
+    // Up to five secant corrections after the first sample. The zero-radius sample
     // has zero volume and supplies the initial secant without another mesh.
-    for(int step=0;step<=2;++step){
+    for(int step=0;step<=5;++step){
         if(!(radius>0)||!std::isfinite(radius)){result.errors<<"drop radius correction failed";return result;}
         if(radius>host.inradius){result.errors<<"too big for a drop here: use Plug or Blob";return result;}
         result=clippedPrimitive(host,icosphere(centre,radius,h),h);if(!result.errors.isEmpty())return result;
@@ -55,7 +55,7 @@ ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
         const double next=radius+(volume-result.seedVolume)*(radius-previousRadius)/difference;
         previousRadius=radius;previousVolume=result.seedVolume;radius=next;
     }
-    result.errors<<"drop seed volume did not reach 2% accuracy in two secant steps";return result;
+    result.errors<<"drop seed volume did not reach 2% accuracy in five secant steps";return result;
 }
 ShapeMesh bridgeMesh(const PrismProfile &host,Vec3 p,double volume,double h){
     ShapeMesh result;const auto n=prismNormal(host,p);double bound=0;
@@ -98,7 +98,7 @@ std::optional<double> sleeveThickness(const PrismProfile &host,const Feature &f,
 std::optional<Solid> sleeveSolid(const PrismProfile &host,const Feature &f,double volume,double anchor,double thickness,double h,QString *why){
     auto fail=[&](QString text)->std::optional<Solid>{if(why)*why=text;return {};};
     if(!(thickness>0)||!std::isfinite(thickness)||thickness>=host.inradius)return fail("the sleeve is too thick for this profile");
-    const double samples=std::max(256.0,std::ceil(2*prismPerimeter(host)/h));if(!std::isfinite(samples)||samples>4096)return fail("mesh facet count exceeds 200000");
+    const double samples=std::max(128.0,std::ceil(2*prismPerimeter(host)/h));if(!std::isfinite(samples)||samples>4096)return fail("mesh facet count exceeds 200000");
     const int count=int(samples);QVector<Vec3> outer,inner;QVector<QPointF> local;double area=0,width=0;
     for(int k=0;k<count;++k){auto p=prismPoint(host,double(k)/count,0),q=p-prismNormal(host,p)*thickness;outer<<p;inner<<q;const auto x=q-host.c;local<<QPointF(dot(x,host.eu),dot(x,host.ev));}
     auto cross2=[](QPointF a,QPointF b){return a.x()*b.y()-a.y()*b.x();};
@@ -108,7 +108,8 @@ std::optional<Solid> sleeveSolid(const PrismProfile &host,const Feature &f,doubl
         if(std::max(a.x(),b.x())<std::min(c.x(),d.x())||std::max(c.x(),d.x())<std::min(a.x(),b.x())||std::max(a.y(),b.y())<std::min(c.y(),d.y())||std::max(c.y(),d.y())<std::min(a.y(),b.y()))return false;
         return cross2(b-a,c-a)*cross2(b-a,d-a)<=0&&cross2(d-c,a-c)*cross2(d-c,b-c)<=0;};
     for(int i=0;i<count;++i)for(int j=i+2;j<count;++j)if(!(i==0&&j==count-1)&&intersects(local[i],local[(i+1)%count],local[j],local[(j+1)%count]))return fail("the sleeve is too thick for this profile");
-    const double length=volume/(prismArea(host)-area),low=anchor-length/2,high=anchor+length/2;
+    double outerArea=0;for(int k=0;k<count;++k){const auto x=outer[k]-host.c,y=outer[(k+1)%count]-host.c;outerArea+=cross2({dot(x,host.eu),dot(x,host.ev)},{dot(y,host.eu),dot(y,host.ev)})/2;}
+    const double length=volume/(outerArea-area),low=anchor-length/2,high=anchor+length/2;
     if(!std::isfinite(length)||!std::isfinite(low)||!std::isfinite(high))return fail("sleeve axial extent must be finite");
     if(!host.infinite&&(low<host.w0||high>host.w1))return fail("sleeve extends beyond the finite host wall");
     Solid solid;solid.feature=f.id;solid.role=f.role;solid.volume=volume;

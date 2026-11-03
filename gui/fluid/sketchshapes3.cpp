@@ -1,5 +1,5 @@
 // gui/fluid/sketchshapes3.cpp
-// R4 (RD-9) create tools: polygon, slot and spline.
+// R4 (RD-9) create tools: polygon, slot and spline; CC-19 ellipse.
 #include "sketchcontroller.h"
 #include "sketchgeom.h"
 #include <cmath>
@@ -158,6 +158,67 @@ bool SketchController::commitSlot(const Snap &side)
     return true;
 }
 
+// Shift turns the major axis in 15 degree steps about the centre.
+QPointF SketchController::ellipseAxisEnd(QPointF centre, QPointF cursor) const
+{
+    if (!(modifiers & Qt::ShiftModifier))
+        return cursor;
+    const QPointF d = cursor - centre;
+    const double length = std::hypot(d.x(), d.y());
+    const double step = M_PI / 12;
+    const double angle = std::round(std::atan2(d.y(), d.x()) / step) * step;
+    return centre + QPointF(std::cos(angle), std::sin(angle)) * length;
+}
+
+bool SketchController::commitEllipse(const Snap &minor)
+{
+    if (clicks.size() < 2)
+        return false;
+    const QPointF centre = clicks[0].point, axisEnd = clicks[1].point;
+    const double major = distanceOf(centre, axisEnd);
+    if (!(major > 1e-12)) {
+        shown.message = "An ellipse needs a major axis";
+        return false;
+    }
+    const QPointF u = unitOf(axisEnd - centre), n(-u.y(), u.x());
+    QString why;
+    QString radiusExpression;
+    NewParameters added;
+    double b = std::fabs(QPointF::dotProduct(minor.point - centre, n));
+    const auto radiusText = lockedText(SketchInputKind::Radius);
+    if (radiusText) {
+        if (!parseValue(*radiusText, &radiusExpression, &added, &b, &why)) {
+            shown.message = why;
+            return false;
+        }
+    }
+    if (!(b > 1e-12)) {
+        shown.message = "An ellipse needs a minor radius";
+        return false;
+    }
+    if (b > major) {
+        shown.message = "The minor radius must not exceed the major radius";
+        return false;
+    }
+    Sketch after = current;
+    const int c = pointForSnap(after, clicks[0]);
+    const int a = pointForSnap(after, clicks[1]);
+    if (c == a) {
+        shown.message = "An ellipse needs a major axis";
+        return false;
+    }
+    const int id = nextEntityId(after);
+    after.entities.append({id, EntityKind::Ellipse, a, -1, c, b, construction});
+    if (radiusText)
+        after.constraints.append({nextConstraintId(after), ConstraintKind::Radius, {id}, radiusExpression});
+    if (!solveAndCommit(after, "Draw ellipse", 0, added, false, &why)) {
+        shown.message = why;
+        return false;
+    }
+    endGesture();
+    return true;
+}
+
 bool SketchController::commitSpline(bool closed)
 {
     Sketch after = current;
@@ -246,6 +307,27 @@ void SketchController::previewTools3(SketchView &v) const
         // lies on the path from the second click toward the cursor.
         const double sideSign = QPointF::dotProduct(end - first, n) >= 0 ? 1.0 : -1.0;
         addInput(v, SketchInputKind::Width, (first + second) / 2 - n * sideSign * (r + offset), QString::number(2 * r, 'g', 6));
+    } else if (active == SketchTool::Ellipse) {
+        if (clicks.size() == 1) {
+            v.pendingLines << QLineF(first, ellipseAxisEnd(first, end));
+            return;
+        }
+        const QPointF axisEnd = clicks[1].point;
+        const double major = distanceOf(first, axisEnd);
+        if (!(major > 0))
+            return;
+        const QPointF u = unitOf(axisEnd - first), n(-u.y(), u.x());
+        const double b = std::fabs(QPointF::dotProduct(end - first, n));
+        QPointF previous = first + u * major;
+        for (int i = 1; i <= 96; ++i) {
+            const double t = 2 * M_PI * i / 96;
+            const QPointF next = first + u * (major * std::cos(t)) + n * (b * std::sin(t));
+            v.pendingLines << QLineF(previous, next);
+            previous = next;
+        }
+        v.pendingLines << QLineF(first, axisEnd);
+        const double sideSign = QPointF::dotProduct(end - first, n) >= 0 ? 1.0 : -1.0;
+        addInput(v, SketchInputKind::Radius, first - n * sideSign * (b + offset), QString::number(b, 'g', 6));
     } else if (active == SketchTool::Spline) {
         QVector<QPointF> fit;
         for (const Snap &snap : clicks)

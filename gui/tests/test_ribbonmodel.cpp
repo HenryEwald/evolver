@@ -53,7 +53,7 @@ UNIT_SUITE(ribbonModel)
         for (const QString &id : group.actionIds)
             sketchGroup.insert(id, group.name);
     const QStringList createTools = {"select", "line", "rectangle", "circle", "arc", "centre_rectangle", "circle_2point",
-                                     "circle_3point", "arc_3point", "arc_tangent", "point", "polygon", "slot", "spline"};
+                                     "circle_3point", "arc_3point", "arc_tangent", "point", "polygon", "slot", "ellipse", "spline"};
     for (const QString &name : Fluid::sketchToolNames()) {
         const QString id = "design.sketch_tool_" + name;
         const ActionSpec *spec = Actions::find(id);

@@ -70,6 +70,15 @@ UNIT_SUITE(fluidshapeStarCap){
     u.check(shape.loops.size()==2&&closed,"concave caps have exactly two manifold contact loops");
     u.near(shape.seedVolume,2,2e-9,"concave straight-sided profile retains target seed volume");
 }
+UNIT_SUITE(fluidshapeEllipseDrops){
+    // AR2 ellipse of perimeter 2pi: the curved end cuts a hemisphere well below its nominal volume.
+    auto d=design(true);const double b=M_PI/(4*std::comp_ellint_2(std::sqrt(0.75)));auto &s=d.sketches[0];s.points={{0,0,0},{1,2*b,0}};s.entities[0].kind=EntityKind::Ellipse;s.entities[0].a=1;s.entities[0].radius=b;s.entities[0].centre=0;
+    d.features[1].dims["shape"]="drop";
+    auto seed=[&](double volume,const QString &anchor,double h){d.features[1].dims["volume"]=QString::number(volume);d.features[1].dims["anchor_s"]=anchor;Evaluator e(d);return fluidShapeMesh(d,d.features[1],e,h);};
+    const auto end=seed(0.2,"0",0.1);u.check(end.errors.isEmpty(),"end drop reaches its volume on the curved end: "+end.errors.join(';'));u.near(end.seedVolume,0.2,0.004,"end drop seed volume within2percent");
+    u.check(seed(0.3,"0",0.1).errors==QStringList{"too big for a drop here: use Plug or Blob"},"CC-6 inradius cap still refuses the larger cold end drop");
+    const auto side=seed(0.3,"0.25",0.1);u.check(side.errors.isEmpty(),"side drop seeds: "+side.errors.join(';'));
+}
 UNIT_SUITE(fluidshape){
     auto d=design();auto shape=d.features[1];Evaluator e(d);QString why;const auto p=fluidShapeHost(d,shape,&why);u.check(bool(p),"slot host: "+why);if(!p)return;
     u.check(p->host==d.features[0].id,"evaluated profile retains host identity");

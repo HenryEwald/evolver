@@ -12,6 +12,7 @@
 #include "tools_physics.h"
 #include "tools_topology.h"
 #include "tools_criticalfill.h"
+#include "tools_channel.h"
 #include "tools_research.h"
 #include "version.h"
 #include "runstore.h"
@@ -58,6 +59,8 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerPhysicsTools(tools);
     Mcp::registerTopologyTools(tools,sessions);
     Mcp::registerCriticalFillTools(tools,sessions,pool,jobs);
+    Mcp::registerChannelTools(tools,sessions);
+    Mcp::registerChannelJobTools(tools,sessions,pool,jobs);
     Mcp::registerResearchTools(tools,resources,sessions);
     Policy manualPolicy; manualPolicy.addRoot(docRoot,false);
     resources.add({"evolver://manual/{page}","manual","Manual page","Allowed repository manual HTML page","text/html",[&sessions,docRoot,manualPolicy](const QString &uri)->std::optional<QByteArray> {

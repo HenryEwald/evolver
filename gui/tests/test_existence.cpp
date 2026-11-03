@@ -52,6 +52,12 @@ UNIT_SUITE(existence){
     auto limited=plan;limited.maximum=3;auto budget=run(limited);
     u.check(budget.output.value("state")==QJsonValue("over_budget")&&budget.attempts.size()==3,"point budget stops the search");
 
+    ExistenceAttempt onward;onward.v=2;ExistenceAttempt back=onward;back.restore="v3.dmp";
+    u.check(existenceWarmSource(onward,"v5.dmp")=="v5.dmp"&&existenceWarmSource(back,"v5.dmp")=="v3.dmp","warm source is the restore dump, else the last dump");
+    u.check(existenceWarmSource(onward,{}).isEmpty(),"no warm source before any dump");
+    u.check(existenceKeepCold("c2 l0:-1{wall}","c2 l0:-1{wall}")&&existenceKeepCold({},"c1"),"matching or unknown branch keeps the cold solve");
+    u.check(!existenceKeepCold("c2 l0:-1{wall}","c1 l0:1{wall}"),"changed signature falls back to warm");
+
     u.check(existenceSchema().value("required").toArray().size()==7,"required arguments");
     QString why;auto d=FluidDesign::empty();u.check(!existenceDesign(d,{{"family","x"}},&why)&&why.contains("FluidShape"),"unknown family refused");
 }

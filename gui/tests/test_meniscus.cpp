@@ -3,8 +3,8 @@
 #include <cmath>
 using namespace Fluid;
 namespace {
-MeniscusSolution closest(const QVector<MeniscusSolution> &all,double rho){
-    MeniscusSolution best;double gap=INFINITY;
+ChannelMeniscus closest(const QVector<ChannelMeniscus> &all,double rho){
+    ChannelMeniscus best;double gap=INFINITY;
     for(const auto &s:all)if(std::fabs(s.rho0-rho)<gap){gap=std::fabs(s.rho0-rho);best=s;}
     return best;
 }

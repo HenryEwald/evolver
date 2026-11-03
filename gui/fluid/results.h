@@ -18,6 +18,7 @@ struct PhysicalResults {
     double capillaryLength=NAN,energy=NAN,energyConstant=NAN,sigma0=NAN,L0=NAN,reportLength=NAN;
     QString reportLabel;
     QMap<QString,double> virtualForces;QStringList warnings;QString stability;
+    QString interfaceShape;   // Task 39: the advisory classifier class of the starting-shape body
 };
 struct ResultRow { QString quantity,value,unit; };
 // D-211 / VA-01: where a report came from. Conversions use these units, not

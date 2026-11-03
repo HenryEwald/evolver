@@ -1,5 +1,8 @@
 #include "../shell.h"
 #include "criticalfillpanel.h"
+#include "interface.h"
+#include "fluidshape.h"
+#include "../mcp/interfaceacquire.h"
 #include "../engine.h"
 #include "../actions.h"
 #include "../theme.h"
@@ -192,6 +195,11 @@ bool Shell::updateFluidReport() {
 bool Shell::runFluidResultsAction(const QString &id,const QString &offset) {
     if(id=="fluid.stability") {
         if(engine&&engine->ready&&!engine->busy())for(const auto &option:engine->options)if(option.startsWith("-p")){fluidResultsStatus="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";renderDesignPanels();return false;}
+        // CC-9 (Task 39): a study with rigid-mode pins probes with them fixed and the gap off.
+        if(generatedStudy) {
+            QStringList pins;for(const auto &list:generatedStudy->pinQuantities)pins+=list;
+            if(!pins.isEmpty())return submitFluidResults(Fluid::stabilityCommand(pins,generatedStudy->gapConstant),"stability");
+        }
         return submitFluidResults(Fluid::stabilityCommand(),"stability");
     }
     if(id!="fluid.virtual_work"||!generatedStudy)return false;
@@ -204,7 +212,10 @@ bool Shell::submitFluidResults(const QString &command,const QString &operation) 
     if(!engine||!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration||!engine->ready||engine->busy()||!engine->inputContext().isEmpty()||!fluidResultsPending.isEmpty()||!fluidResultsDirectory.isValid())return false;
     fluidResultsPending=fluidResultsDirectory.filePath(QUuid::createUuid().toString(QUuid::WithoutBraces)+".txt");fluidResultsOperation=operation;fluidResultsBase=fluidResults;
     fluidResultsGeneration=engine->stateGeneration;fluidResultsSession=engine->session;
-    if(!dispatch("{ "+command+"; } >>> "+Actions::quoteString(fluidResultsPending),"Fluid Results")){QFile::remove(fluidResultsPending);fluidResultsPending.clear();fluidResultsBase.reset();return false;}
+    // A multi-line command (the gap-aware stability probe converts quantities
+    // first) keeps its leading lines outside the redirected block.
+    const auto lines=command.split('\n');const QString lead=lines.size()>1?QStringList(lines.mid(0,lines.size()-1)).join('\n')+"\n":QString();
+    if(!dispatch(lead+"{ "+lines.last()+"; } >>> "+Actions::quoteString(fluidResultsPending),"Fluid Results")){QFile::remove(fluidResultsPending);fluidResultsPending.clear();fluidResultsBase.reset();return false;}
     fluidResultsStatus="Explicit "+operation+" requested";return true;
 }
 bool Shell::exportFluidResults(const QString &path) {
@@ -225,12 +236,22 @@ void Shell::finishFluidResults(const QString &outcome) {
         const auto text=QString::fromUtf8(file.readAll());
         if(fluidResultsOperation=="stability") {
             const auto stability=Fluid::parseStability(text);
-            if(stability.valid&&stability.values.size()==5){fluidResults=fluidResultsBase.value_or(Fluid::toPhysical(*generatedStudy,engine->stateValues,{}));
-                fluidResults->stability=stability.negative?QString("Unstable: %1 negative eigenvalue(s)").arg(stability.negative):"Stable: no negative eigenvalues";
+            if(stability.valid&&(stability.values.size()==5||stability.values.size()==6)){fluidResults=fluidResultsBase.value_or(Fluid::toPhysical(*generatedStudy,engine->stateValues,{}));
+                fluidResults->stability=(stability.negative?QString("Unstable: %1 negative eigenvalue(s)").arg(stability.negative):QString("Stable: no negative eigenvalues"))
+                    +QString("; %1 neutral; lambda_min %2").arg(stability.neutral).arg(stability.lambdaMin,0,'g',6);
                 QStringList values;for(auto v:stability.values)values<<QString::number(v,'g',17);fluidResults->stability+="; Ritz: "+values.join(", ");fluidResultsStatus=fluidResults->stability;
                 fluidResultsSource=Fluid::ReportSource{design.id, design.name, design.sha256Hex(), design.units, QDateTime::currentDateTime(), engine->session, engine->stateGeneration, engine->stateRevision};
                 fluidHistoricalReport.reset();
             }else fluidResultsStatus="Stability failed: incomplete inertia or Ritz output";
+        }else if(fluidResultsOperation=="interface") {
+            // Task 39: the starting-shape body's advisory class (CC-8), beside the report it follows.
+            Fluid::InterfaceInput input;QString why;fluidResults=fluidResultsBase;fluidResultsSource=fluidResultsBaseSource;
+            const auto *shape=design.feature(generatedStudy->bodyFeatures.value(fluidResultsInterfaceBody));
+            const auto host=shape?Fluid::fluidShapeHost(design,*shape,&why):std::nullopt;
+            if(fluidResults&&host&&Mcp::parseInterfaceFile(text.toUtf8(),input,&why)) {
+                input.profile=std::make_shared<Fluid::PrismProfile>(Fluid::scaledPrism(*host,1/generatedStudy->scales.L0));
+                fluidResults->interfaceShape=Fluid::classifyInterface(input).cls;fluidResultsStatus="Explicit report";
+            } else if(fluidResults) fluidResults->interfaceShape="unavailable: "+why;
         }else {
             const auto report=Fluid::parseReport(text);
             if(report.errors.isEmpty()&&report.bodies.size()==generatedStudy->bodyNames.size()) {
@@ -246,7 +267,16 @@ void Shell::finishFluidResults(const QString &outcome) {
         }
         fluidResultsRevision=engine->stateRevision;
     }else fluidResultsStatus="Report failed or model changed";
+    const bool chain=fluidResultsOperation=="report"&&fluidResults&&outcome=="ok";
     fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();renderDesignPanels();
+    // Task 39: after a report on a starting-shape study, read the interface once to classify it.
+    if(chain&&generatedStudy)for(auto it=generatedStudy->bodyFeatures.cbegin();it!=generatedStudy->bodyFeatures.cend();++it) {
+        const auto *f=design.feature(it.value());
+        if(!f||f->kind!=Fluid::FeatureKind::FluidShape)continue;
+        const QString body=it.key();
+        QTimer::singleShot(0,this,[this,body]{fluidResultsInterfaceBody=body;fluidResultsBaseSource=fluidResultsSource;submitFluidResults(Mcp::interfaceListing(body),"interface");});
+        break;
+    }
 }
 void Shell::retireFluidResults() {
     if(fluidSweepActive&&(!engine||engine->session!=fluidSweepSession||engine->stateGeneration!=fluidSweepGeneration||design.sha256Hex()!=fluidSweepHash))finishFluidSweep("model changed");

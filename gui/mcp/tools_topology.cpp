@@ -3,6 +3,10 @@
 #include "schema.h"
 #include "tools_study.h"
 #include "../fluid/generator.h"
+#include "interfaceacquire.h"
+#include "../fluid/fluidshape.h"
+#include "../fluid/interfaceevents.h"
+#include <QFile>
 #include <QElapsedTimer>
 #include <QCoreApplication>
 #include <QThread>
@@ -172,22 +176,61 @@ void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString
         a->page();
     });
 }
+namespace {
+// CC-8/CC-10 through MCP: the applied FluidShape's free surface, read in one engine command.
+void interfaceTopology(SessionManager &sessions,QPointer<Workspace> w,const QString &feature,ToolContext ctx,ToolReply reply)
+{
+    const auto study=w->appliedStudy; const auto design=*w->design(); QString why;
+    if(!study || !w->appliedDesign || w->appliedGeneration!=w->generation() || !w->appliedDesign->sameDocument(design)) { reply(failure("Apply this design before interface classification")); return; }
+    const auto *shape=design.feature(feature);
+    if(!shape || shape->kind!=FeatureKind::FluidShape || !study->bodyFeatures.values().contains(feature)) { reply(failure("body must be an applied FluidShape feature ID")); return; }
+    const auto profile=fluidShapeHost(design,*shape,&why); if(!profile) { reply(failure(why)); return; }
+    const QString folder=sessions.project.isEmpty()?QDir::tempPath():QDir(sessions.project).filePath("runs");
+    QDir().mkpath(folder); const QString path=QDir(folder).filePath("interface-"+QUuid::createUuid().toString(QUuid::Id128)+".txt");
+    acquireInterface(*w,design,*study,feature,ctx.cancelled,path,[w,profile,path,reply](InterfaceInput input,QString why) {
+        QFile::remove(path);
+        if(!why.isEmpty()) { reply(failure(why)); return; }
+        if(!w) { reply(failure("Session closed")); return; }
+        input.profile=std::make_shared<PrismProfile>(*profile); const auto c=classifyInterface(input);
+        EventInput e; e.vertices=input.vertices; e.facets=input.facets; e.profile=input.profile; for(const auto &loop:c.loops) e.loops.append(loop.vertices);
+        const auto events=detectEvents(e); const auto signature=interfaceSignature(c,*profile);
+        QJsonArray loops; for(const auto &loop:c.loops) { QJsonArray patches; for(int p:loop.patches) patches.append(profile->patchNames.value(p,QString::number(p))); loops.append(QJsonObject{{"component",loop.component},{"winding",loop.winding},{"vertices",int(loop.vertices.size())},{"patches",patches}}); }
+        QJsonObject out{{"advisory",true},{"mode","interface"},{"class",c.cls},{"signature",signature},{"components",c.components},{"occludes",c.occludes},{"loops",loops},
+            {"events",QJsonArray::fromStringList(events.events)},{"mean_edge",events.meanEdge},{"facets",int(input.facets.size())},{"errors",QJsonArray::fromStringList(c.errors)},
+            {"units",QJsonObject{{"mean_edge","model_length"},{"min_self_ratio","mean_edge"},{"min_loop_ratio","mean_edge"},{"min_wall_ratio","mean_edge"}}},
+            {"model_generation",QString::number(w->generation())},{"state_revision",QString::number(w->revision())},{"convergence","not inferred"}};
+        for(const auto &[key,value]:QVector<QPair<QString,double>>{{"min_self_ratio",events.minSelfRatio},{"min_loop_ratio",events.minLoopRatio},{"min_wall_ratio",events.minWallRatio}}) if(std::isfinite(value)) out[key]=value;
+        reply({out,"Advisory interface class "+c.cls+(events.events.isEmpty()?QString():"; events "+events.events.join(", "))+".",{},false});
+    });
+}
+}
 void registerTopologyTools(ToolRegistry &tools,SessionManager &sessions)
 {
     ToolSpec s; s.name="topology_get"; s.title="Classify topology"; s.toolset="design"; s.readOnly=true; s.idempotent=true;
-    s.description="Classify applied gas mesh and liquid connectivity from engine element pages and analytic walls. Voxel volumes and drain reachability are advisory; convergence is not inferred.";
-    s.inputSchema=objectSchema({{"session",prop("string","Session ID")},{"gas",prop("string","Gas feature ID or unique name")},{"voxels",prop("integer","2..256 cells along longest box edge; default 96")}}, {"session"});
-    s.outputSchema=objectSchema({{"advisory",prop("boolean",{})},{"voxel_size",prop("number",{})},{"contact_tolerance",prop("number",{})},{"contact_vertices",prop("integer",{})},
+    s.description="Classify applied gas mesh and liquid connectivity, or with mode interface a channel shape's free surface and events (CC-8, CC-10). Results are advisory; convergence is not inferred.";
+    s.inputSchema=objectSchema({{"session",prop("string","Session ID")},{"mode",enumProp({"tank","interface"},"Default tank")},{"body",prop("string","FluidShape feature ID, interface mode")},
+        {"gas",prop("string","Gas feature ID or unique name")},{"voxels",prop("integer","2..256 cells along longest box edge; default 96")}}, {"session"});
+    // Tank mode returns every field it did before; interface mode returns the class block instead of regions.
+    s.outputSchema=objectSchema({{"advisory",prop("boolean",{})},{"mode",prop("string",{})},{"voxel_size",prop("number",{})},{"contact_tolerance",prop("number",{})},{"contact_vertices",prop("integer",{})},
         {"ring_coverage",prop("number",{})},{"ring_closed",prop("boolean",{})},{"regions",prop("array",{})},{"severed",prop("boolean",{})},{"reachable_fraction",prop("number",{})},
         {"units",prop("object",{})},{"model_generation",prop("string",{})},{"state_revision",prop("string",{})},{"drain_assumption",prop("string",{})},{"convergence",prop("string",{})},
-        {"region_count",prop("integer",{})},{"regions_file",prop("string",{})}},
-        {"advisory","voxel_size","regions","severed","units","model_generation","state_revision","convergence"});
+        {"region_count",prop("integer",{})},{"regions_file",prop("string",{})},
+        {"class",prop("string",{})},{"signature",prop("string",{})},{"components",prop("integer",{})},{"occludes",prop("boolean",{})},{"loops",prop("array",{})},{"events",prop("array",{})},
+        {"mean_edge",prop("number",{})},{"min_self_ratio",prop("number",{})},{"min_loop_ratio",prop("number",{})},{"min_wall_ratio",prop("number",{})},{"facets",prop("integer",{})},{"errors",prop("array",{})}},
+        {"advisory","units","model_generation","state_revision","convergence"});
     const auto schema=s.inputSchema;
     auto active=std::make_shared<QSet<QString>>();
     s.handler=[&sessions,schema,active](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
         QString why; if(!validateArgs(schema,a,&why)) { reply(failure(why)); return; }
         QPointer<Workspace> w=sessions.find(a.value("session").toString());
         if(!w || !w->design()) { reply(failure("Unknown session or missing design")); return; }
+        if(a.value("mode").toString("tank")=="interface") {
+            if(a.contains("gas") || a.contains("voxels")) { reply(failure("gas and voxels belong to tank mode")); return; }
+            const QString id=w->id(); if(active->contains(id)) { reply(failure("busy")); return; } active->insert(id);
+            const auto send=reply; reply=[send,active,id](const ToolResult &r) { active->remove(id); send(r); };
+            interfaceTopology(sessions,w,a.value("body").toString(),ctx,reply); return;
+        }
+        if(a.contains("body")) { reply(failure("body belongs to interface mode")); return; }
         const int voxels=a.value("voxels").toInt(96);
         if(voxels<2 || voxels>256 || (a.contains("voxels") && a.value("voxels").toDouble()!=voxels)) { reply(failure("voxels must be an integer 2..256")); return; }
         const QString id=w->id(); if(active->contains(id)) { reply(failure("busy")); return; } active->insert(id);

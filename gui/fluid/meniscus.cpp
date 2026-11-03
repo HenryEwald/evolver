@@ -64,13 +64,13 @@ std::optional<std::pair<double,State>> innerRoot(const Problem &p,double rho0,do
     }
     return {};
 }
-MeniscusSolution solution(const Problem &p,double rho0,double K,const State &y){
-    MeniscusSolution s;s.rho0=rho0;s.curvature=K;s.volume=y[Volume];s.freeArea=y[Area];s.contactZ=y[Z];
+ChannelMeniscus solution(const Problem &p,double rho0,double K,const State &y){
+    ChannelMeniscus s;s.rho0=rho0;s.curvature=K;s.volume=y[Volume];s.freeArea=y[Area];s.contactZ=y[Z];
     s.wettedArea=p.sleeve?4*M_PI*p.L*y[Z]:2*M_PI*y[Rho]*y[Rho];s.energy=s.freeArea-p.cosine*s.wettedArea;return s;
 }
-QVector<MeniscusSolution> solve(const Problem &p,double lo,double hi){
+QVector<ChannelMeniscus> solve(const Problem &p,double lo,double hi){
     auto gap=[&](double rho,double scale)->std::optional<double>{const auto root=innerRoot(p,rho,scale);if(!root)return {};return root->second[Volume]-p.target;};
-    QVector<MeniscusSolution> roots;const int N=400;double previousRho=0;std::optional<double> previous;
+    QVector<ChannelMeniscus> roots;const int N=400;double previousRho=0;std::optional<double> previous;
     for(int k=0;k<=N;++k){
         const double rho=lo+(hi-lo)*k/N;const auto value=gap(rho,Coarse);
         if(value&&previous&&*previous**value<=0){
@@ -84,11 +84,11 @@ QVector<MeniscusSolution> solve(const Problem &p,double lo,double hi){
     return roots;
 }
 }
-QVector<MeniscusSolution> plateBridge(double H,double volume,double thetaDegrees){
+QVector<ChannelMeniscus> plateBridge(double H,double volume,double thetaDegrees){
     const double theta=thetaDegrees*M_PI/180;Problem p;p.L=H;p.target=volume;p.condition=M_PI/2-theta;p.cosine=std::cos(theta);
     return solve(p,0.02*H,5*H);
 }
-QVector<MeniscusSolution> tubeSleeve(double R,double volume,double thetaDegrees){
+QVector<ChannelMeniscus> tubeSleeve(double R,double volume,double thetaDegrees){
     const double theta=thetaDegrees*M_PI/180;Problem p;p.sleeve=true;p.L=R;p.target=volume;p.condition=theta;p.cosine=std::cos(theta);
     return solve(p,0.02*R,0.999*R);
 }

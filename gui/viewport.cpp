@@ -879,6 +879,11 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         moveCommandHandle(event->position());
         return;
     }
+    if (designHoverPicked && !sketchController && cameraMode == CameraMode::Local && event->buttons() == Qt::NoButton)
+    {
+        setProperty("designHoverPixel", QString("%1,%2").arg(event->position().x()).arg(event->position().y()));
+        designHoverPicked(Fluid::pickDesign(designGeometry, projectionMatrix() * camera.modelView(), size(), event->position(), true));
+    }
     updateSketchScale();
     if (sketchController && !(event->buttons() & ~Qt::LeftButton) && !property("sketchOrbit").toBool()) {
         if (event->buttons().testFlag(Qt::LeftButton) && property("sketchDragDeferred").toBool()) {
@@ -1403,6 +1408,10 @@ void Viewport::keyPressEvent(QKeyEvent *event)
         setDesignPlanePick(false);
         if (designPlanePickCancelled)
             designPlanePickCancelled();
+        event->accept();
+        return;
+    }
+    if (!sketchController && designKey && designKey(event->key(), event->modifiers())) {
         event->accept();
         return;
     }

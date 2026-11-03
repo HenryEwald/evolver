@@ -23,6 +23,7 @@
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 namespace Fluid { class SeedSweepRunner; }
 class ConsoleInput;
+class PlaceFluidPanel;
 class AiHelp;
 class AutomationRuntime;
 class ExpressionPanel;
@@ -188,6 +189,8 @@ public:
     bool designPreviewing = false;
     // Task 45: the active command dialog, and the faces (index -1: a whole feature) it highlights.
     QPointer<CommandDialog> commandDialog;
+    QPointer<PlaceFluidPanel> placeFluidPanel;
+    bool showPlaceFluid();
     // Task 46: the local Design section plane (view only; not in the document).
     class SectionPanel *designSectionPanel = nullptr;
     void toggleDesignSection();
@@ -216,6 +219,8 @@ public:
     static QStringList constraintDimKeys();
     void addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, const DesignTextField &text);
     void addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas);
+    void addTubeWallProperties(QFormLayout *form, const Fluid::Feature &feature);
+    void addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &feature);
     int designFieldId(const QString &id, const QString &field);
     void setPropertiesCollapsed(bool collapsed);
     Fluid::Id sketchEditing;
@@ -276,6 +281,8 @@ public:
     struct HistoricalReport { Fluid::PhysicalResults results; Fluid::ReportSource source; };
     std::optional<HistoricalReport> fluidHistoricalReport;
     std::optional<Fluid::PhysicalResults> fluidResultsBase;
+    std::optional<Fluid::ReportSource> fluidResultsBaseSource;
+    QString fluidResultsInterfaceBody;
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;

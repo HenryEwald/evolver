@@ -1,0 +1,50 @@
+[
+    {
+        "group":  "limit-80",
+        "pid":  46480,
+        "exit":  0,
+        "pass":  true,
+        "timeout":  false,
+        "seconds":  9673.13,
+        "directory":  "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\cc30-p17\\limit-80",
+        "gui_sha256":  "DB7D5C2EE046EEE9934B9856A1E5B72F67F06ABBA3FF29BDAEC8FF70365AEC82",
+        "engine_sha256":  "74ABAFC9167E71EB6C4D22A65AF29D2F7307C068D9150A028789709F436E1E03",
+        "cli_sha256":  "12916D026C83273D0BC1FF1098A1AE9C64E74AF78471844B9AFBCA87E148AE9F"
+    },
+    {
+        "group":  "limit-60",
+        "pid":  50576,
+        "exit":  0,
+        "pass":  true,
+        "timeout":  false,
+        "seconds":  11071.65,
+        "directory":  "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\cc30-p17\\limit-60",
+        "gui_sha256":  "DB7D5C2EE046EEE9934B9856A1E5B72F67F06ABBA3FF29BDAEC8FF70365AEC82",
+        "engine_sha256":  "74ABAFC9167E71EB6C4D22A65AF29D2F7307C068D9150A028789709F436E1E03",
+        "cli_sha256":  "12916D026C83273D0BC1FF1098A1AE9C64E74AF78471844B9AFBCA87E148AE9F"
+    },
+    {
+        "group":  "limit-40",
+        "pid":  30220,
+        "exit":  0,
+        "pass":  true,
+        "timeout":  false,
+        "seconds":  16578.09,
+        "directory":  "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\cc30-p17\\limit-40",
+        "gui_sha256":  "DB7D5C2EE046EEE9934B9856A1E5B72F67F06ABBA3FF29BDAEC8FF70365AEC82",
+        "engine_sha256":  "74ABAFC9167E71EB6C4D22A65AF29D2F7307C068D9150A028789709F436E1E03",
+        "cli_sha256":  "12916D026C83273D0BC1FF1098A1AE9C64E74AF78471844B9AFBCA87E148AE9F"
+    },
+    {
+        "group":  "limit-20",
+        "pid":  39616,
+        "exit":  0,
+        "pass":  true,
+        "timeout":  false,
+        "seconds":  21158.91,
+        "directory":  "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\cc30-p17\\limit-20",
+        "gui_sha256":  "DB7D5C2EE046EEE9934B9856A1E5B72F67F06ABBA3FF29BDAEC8FF70365AEC82",
+        "engine_sha256":  "74ABAFC9167E71EB6C4D22A65AF29D2F7307C068D9150A028789709F436E1E03",
+        "cli_sha256":  "12916D026C83273D0BC1FF1098A1AE9C64E74AF78471844B9AFBCA87E148AE9F"
+    }
+]

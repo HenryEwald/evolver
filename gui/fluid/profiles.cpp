@@ -539,6 +539,8 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     if(f.role==Role::PinnedEdge){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,embed));addPlane(normal,boundary);return solid;}
     if(tube){
         QStringList profileErrors;auto profile=prismProfile(ps[0],*basis,unitLength,&profileErrors);if(!profile)return fail(profileErrors.join("; "));profile->host=f.id;
+        // CC-5 (Task 36): user patch names, one per patch in profile order; absent keeps the auto names.
+        if(f.dims.contains("patch_names")){QStringList names;for(const auto &n:f.dims["patch_names"].split(','))names<<n.trimmed();if(names.size()!=profile->patchNames.size()||names.contains(QString())||QSet<QString>(names.begin(),names.end()).size()!=names.size())return fail(QString("Tube wall patch names need %1 distinct names").arg(profile->patchNames.size()));profile->patchNames=names;}
         profile->infinite=f.dims.value("extent")=="infinite";double distance=0;
         if(profile->infinite){
             if(f.dims.contains("display_length")){const auto length=e.length(f.dims["display_length"],nullptr);if(!length||!std::isfinite(*length)||!(*length>0))return fail("Tube wall display length must be positive and finite");distance=*length;}

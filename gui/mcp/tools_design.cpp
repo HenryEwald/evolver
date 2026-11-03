@@ -6,6 +6,7 @@
 #include "../fluid/templates.h"
 #include "../fluid/datafiledoc.h"
 #include "../fluid/generator.h"
+#include "../fluid/fluidshape.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QDirIterator>
@@ -36,8 +37,8 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
         s.inputSchema=it.value(); s.readOnly=s.name=="design_get";
         if(s.name=="design_get") {
             QJsonObject fields{{"id",prop("string",{})},{"name",prop("string",{})},{"diagnostics",diag}};
-            for(const auto &key:{"units","gravity","acceleration","study","mesh"}) fields[key]=prop("object",{});
-            for(const auto &key:{"parameters","fluids","tensions","features","angles","sketches"}) fields[key]=prop("array",{});
+            for(const auto &key:{"units","gravity","acceleration","study","mesh","report_scales","regime"}) fields[key]=prop("object",{});
+            for(const auto &key:{"parameters","fluids","tensions","features","angles","sketches","tube_walls","fluid_shapes"}) fields[key]=prop("array",{});
             s.outputSchema=objectSchema(fields,{"id","name","diagnostics"});
         } else if(s.name=="design_save") s.outputSchema=objectSchema({{"path",prop("string",{})},{"id",prop("string",{})},{"diagnostics",diag}}, {"path","id","diagnostics"});
         else if(s.name=="design_edit") s.outputSchema=objectSchema({{"id",prop("string",{})},{"changed",prop("array",{})},{"diagnostics",diag}}, {"id","changed","diagnostics"});
@@ -110,6 +111,18 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
                         {"points",int(sketch.points.size())},{"entities",int(sketch.entities.size())}});
                 }
                 outline["sketches"]=sketches;
+                // CC-16: channel walls and starting shapes, read from the same host resolver the generator uses.
+                QJsonArray tubes,shapes; static const QStringList profileNames{"circle","slot","ellipse","rounded_rect","sectors"};
+                for(const auto &f:d->features) {
+                    if(f.kind==Fluid::FeatureKind::Extrude && f.role==Fluid::Role::Wall && f.dims.value("tube")=="inside") {
+                        Fluid::Feature probe; probe.dims["host"]=f.id; QString error; const auto host=Fluid::fluidShapeHost(*d,probe,&error);
+                        QJsonObject tube{{"id",f.id},{"name",f.name},{"extent",f.dims.value("extent")=="infinite"?QString("infinite"):f.distance},{"suppressed",f.suppressed}};
+                        if(host) { tube["profile"]=profileNames.value(int(host->shape)); tube["patches"]=QJsonArray::fromStringList(host->patchNames); } else tube["error"]=error;
+                        tubes.append(tube);
+                    } else if(f.kind==Fluid::FeatureKind::FluidShape)
+                        shapes.append(QJsonObject{{"id",f.id},{"name",f.name},{"shape",f.dims.value("shape","plug")},{"host",f.dims.value("host")},{"volume",f.dims.value("volume")},{"volume_mode",f.dims.value("volume_mode","physical")},{"suppressed",f.suppressed}});
+                }
+                outline["tube_walls"]=tubes; outline["fluid_shapes"]=shapes;
                 outline["diagnostics"]=diagnostics(g); reply({outline,"Design outline",{},false}); return;
             }
             const QString path=sessions.policy.resolve(a.value("path").toString(),sessions.project);

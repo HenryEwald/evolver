@@ -326,6 +326,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         const QString csv=path+".csv",sidecar=csv+".json"; QString why;
                         QJsonObject meta{{"design_sha256",provenance.designHash},{"datafile_sha256",source.datafileHash},{"engine_build",w->engineBuild()},{"model_generation",QString::number(source.generation)},{"state_revision",QString::number(w->revision())},{"session",id},{"state",state}};
                         meta["moments"]=moments;
+                        // CC-16: wetting, content and gap on Tube walls come from the prism wall fields.
+                        for(const auto &f:source.design.features) if(!f.suppressed && f.kind==Fluid::FeatureKind::Extrude && f.role==Fluid::Role::Wall && f.dims.value("tube")=="inside") { meta["wall_contacts"]="prism wall fields (CC-4)"; break; }
                         if(source.study.accelerationModel=="gradient" || source.study.accelerationModel=="both") {
                             meta["acceleration_model"]=source.study.accelerationModel;
                             meta["design_omega_rad_s"]=QString::number(source.study.omega,'g',17);

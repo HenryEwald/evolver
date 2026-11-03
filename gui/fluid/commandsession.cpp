@@ -3,6 +3,7 @@
 #include "units.h"
 #include "evaluator.h"
 #include <QQuaternion>
+#include <algorithm>
 #include <cmath>
 namespace Fluid {
 QString commandIconName(CommandKind kind)
@@ -51,9 +52,11 @@ QString CommandSession::iconName() const
 
 namespace {
 // The Extrude extent modes, as designcommandmodel.cpp lists them (D-207).
-const QStringList extentChoices = {"Distance", "Volume", "Liquid fill fraction"};
-const QStringList extentValueLabels = {"Distance", "Gas volume", "Liquid fill fraction"};
-const QStringList extentKeys = {"distance", "volume", "fill"};
+const QStringList extentChoices = {"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)"};
+const QStringList extentValueLabels = {"Distance", "Gas volume", "Liquid fill fraction", "Display length"};
+const QStringList extentKeys = {"distance", "volume", "fill", "infinite"};
+const QString tubeResult = "Tube wall (fluid inside)";
+const QStringList tubeRows = {"display_length", "contact_angle", "gap_energy", "gap_constant"};
 int savedExtent(const Feature *e)
 {
     return e ? qMax(0, extentKeys.indexOf(e->dims.value("extent", "distance"))) : 0;
@@ -91,12 +94,37 @@ QVector<CommandField> CommandSession::fields() const
     const int mode = extentMode(rows);
     if (mode < 0)
         return rows;
-    QString role;
-    for (const auto &row : rows)
+    QString role, result, gap;
+    for (const auto &row : rows) {
         if (row.key == "role")
             role = row.value;
+        if (row.key == "result")
+            result = row.value;
+        if (row.key == "gap_energy")
+            gap = row.value;
+    }
+    // CC-5 (Task 36): a Tube wall is a Wall that extends by a distance or
+    // through all; its own rows show only for that result.
+    const bool tube = result == tubeResult;
+    rows.erase(std::remove_if(rows.begin(), rows.end(), [&](const CommandField &row) {
+        if (tubeRows.contains(row.key) && !tube)
+            return true;
+        if (row.key == "display_length" && mode != 3)
+            return true;
+        if (row.key == "fluid" && tube)
+            return true;
+        if (row.key == "distance" && tube && mode == 3)
+            return true;
+        return row.key == "gap_constant" && gap != "true";
+    }), rows.end());
     for (auto &row : rows) {
-        if (row.key == "extent" && role != "Gas")
+        if (row.key == "role" && tube) {
+            row.value = "Wall";
+            row.choices = {"Wall"};
+        }
+        if (row.key == "extent" && tube)
+            row.choices = mode == 0 || mode == 3 ? QStringList{extentChoices[0], extentChoices[3]} : QStringList{extentChoices[0], extentChoices[3], extentChoices[mode]};
+        else if (row.key == "extent" && role != "Gas")
             row.choices = mode == 0 ? QStringList{extentChoices[0]} : QStringList{extentChoices[0], extentChoices[mode]};
         if (row.key == "distance") {
             row.label = extentValueLabels[mode];

@@ -81,6 +81,7 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     for(const auto &b:r.bodies){converted(b.name+" volume",b.volume,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" target",b.target,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" pressure",b.pressure,Quantity::Pressure,u.pressure);converted(b.name+" height up",b.height,Quantity::Length,u.length);}
     for(const auto &b:r.bodies)if(std::isfinite(b.freeArea)){converted(b.name+" Free surface area",b.freeArea,Quantity::Area,u.length);rows.last().unit+="^2";}
     for(const auto &b:r.bodies)centroid("Centroid "+b.name,b.centroid);
+    if(!r.interfaceShape.isEmpty())rows.append({"Interface shape (advisory)",r.interfaceShape,""});
     if (r.obstacleCrossings >= 0) {
         add("Obstacle crossings", r.obstacleCrossings, "1");
         converted("Deepest obstacle crossing", r.obstacleDeepest, Quantity::Length, u.length);

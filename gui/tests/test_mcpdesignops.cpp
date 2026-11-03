@@ -2,6 +2,7 @@
 #include "mcp/designops.h"
 #include "fluid/geometry.h"
 #include "fluid/evaluator.h"
+#include "fluid/fluidshape.h"
 #include <QJsonDocument>
 
 UNIT_SUITE(mcpDesignOps)
@@ -268,4 +269,60 @@ UNIT_SUITE(mcpDesignOps2)
                                       QJsonObject{{"op","set_role"},{"name","Bubble"},{"role","Wall"}}});
     u.check(result.ok && roleDesign.angles.isEmpty() && roleDesign.features.last().suppressed && roleDesign.sweep.body.isEmpty()
             && roleDesign.features[1].fluid.isEmpty(),"role changes clean contact, target, sweep and material references");
+}
+UNIT_SUITE(mcpDesignOpsChannels)
+{
+    using namespace Fluid;
+    using namespace Mcp;
+    auto d = FluidDesign::empty(); d.gravity.enabled = false;
+    Sketch circle; circle.id = Authoring::newAuthorId(); circle.name = "Profile"; circle.points = {{0,0,0}};
+    SketchEntity e; e.id = 0; e.kind = EntityKind::Circle; e.centre = 0; e.radius = 1; circle.entities = {e}; d.sketches = {circle};
+    Sketch open; open.id = Authoring::newAuthorId(); open.name = "Open"; open.points = {{0,0,0},{1,1,0}};
+    SketchEntity line; line.id = 0; line.kind = EntityKind::Line; line.a = 0; line.b = 1; open.entities = {line}; d.sketches.append(open);
+    const auto ok = [&](const QJsonObject &op) { const auto r = applyDesignOps(d,{op}); u.check(r.ok && r.changed == QStringList{op["op"].toString()},op["op"].toString() + ": " + r.error); return r.ok; };
+    const auto refused = [&](const QJsonObject &op, const QString &name) { const auto before = d; const auto r = applyDesignOps(d,{op}); u.check(!r.ok && d.sameDocument(before) && !r.error.isEmpty(),name + ": " + r.error); };
+    ok({{"op","tube_wall"},{"sketch","Profile"},{"name","Tube"},{"contact_angle","30"},{"symmetric",true},{"display_length","6"}});
+    const auto *tube = d.features.isEmpty() ? nullptr : &d.features.last();
+    u.check(tube && tube->kind == FeatureKind::Extrude && tube->role == Role::Wall && tube->dims.value("tube") == "inside"
+            && tube->dims.value("extent") == "infinite" && tube->dims.value("display_length") == "6" && tube->symmetric,"tube wall is an infinite inside Extrude Wall");
+    u.check(tube && d.angles.size() == 1 && d.angles[0].wall == tube->id && d.angles[0].degrees == "30" && d.angles[0].fluid == d.fluids[1].id,"contact angle for the liquid");
+    const Id tubeId = tube ? tube->id : Id{};
+    ok({{"op","tube_wall"},{"sketch",circle.id},{"name","Short"},{"extent","5"}});
+    u.check(d.features.last().distance == "5" && !d.features.last().dims.contains("extent"),"finite extent is the extrude distance; sketch found by id");
+    refused({{"op","tube_wall"},{"sketch","Open"},{"name","Bad"}},"non-closed sketch refused");
+    refused({{"op","tube_wall"},{"sketch","Missing"},{"name","Bad"}},"unknown sketch refused");
+    refused({{"op","tube_wall"},{"sketch","Profile"},{"name","Tube"}},"duplicate wall name refused");
+    ok({{"op","place_fluid"},{"shape","plug"},{"host","Tube"},{"volume","4"},{"anchor_w","0"}});
+    const auto first = d.features.last();
+    u.check(first.kind == FeatureKind::FluidShape && first.role == Role::Liquid && first.fluid == d.fluids[1].id && first.name == "Plug 1"
+            && first.dims.value("host") == tubeId && first.dims.value("volume") == "4" && !first.suppressed,"plug placed with a default name");
+    ok({{"op","place_fluid"},{"shape","sleeve"},{"host",tubeId},{"volume","3"},{"volume_mode","normalized"},{"thickness","0.2"},{"name","Annulus"}});
+    u.check(d.feature(first.id) && d.feature(first.id)->suppressed && !d.features.last().suppressed && d.features.last().dims.value("volume_mode") == "normalized","other shapes on the host are suppressed (CC-20)");
+    ok({{"op","place_fluid"},{"shape","blob"},{"host","Tube"},{"centre",QJsonObject{{"x","0"},{"y","0.5"},{"z","0"}}},{"radius","0.4"},{"suppress_others",false}});
+    u.check(d.features.last().dims.value("centre") == "0,0.5,0" && !d.features[d.features.size()-2].suppressed,"blob centre stored; suppress_others false keeps the others");
+    refused({{"op","place_fluid"},{"shape","plug"},{"host","Missing"},{"volume","1"}},"unknown host refused");
+    refused({{"op","place_fluid"},{"shape","plug"},{"host","Short"},{"volume","1"},{"name","Annulus"}},"duplicate shape name refused");
+    refused({{"op","place_fluid"},{"shape","puddle"},{"host","Tube"},{"volume","1"}},"unknown shape refused");
+    refused({{"op","place_fluid"},{"shape","drop"},{"host","Tube"}},"drop without volume refused");
+    refused({{"op","place_fluid"},{"shape","plug"},{"host","Tube"},{"volume","1"},{"volume_mode","litres"}},"unknown volume mode refused");
+    ok({{"op","report_scales"},{"length","2*1"},{"label","D"}});
+    u.check(d.reportScales.length == "2*1" && d.reportScales.label == "D","report scales set");
+    ok({{"op","report_scales"},{"length",""}});
+    u.check(d.reportScales.isDefault(),"empty length removes report scales");
+    ok({{"op","regime_settings"},{"settings",QJsonObject{{"families",QJsonArray{first.id}},{"angles","10, 30, 50"},{"seed_volumes",QJsonObject{{first.id,"4, 5"}}}}}});
+    u.check(d.regime.families == QStringList{first.id} && d.regime.angles == "10, 30, 50","regime settings set");
+    refused({{"op","regime_settings"},{"settings",QJsonObject{{"angles","10:x:80"}}}},"bad angle list syntax refused");
+    refused({{"op","regime_settings"},{"settings",QJsonObject{{"seed_volumes",QJsonObject{{first.id,"4;5"}}}}}},"bad seed list refused");
+    refused({{"op","regime_settings"},{"settings",QJsonObject{{"families",QJsonArray{tubeId}}}}},"non-FluidShape family refused");
+    refused({{"op","regime_settings"},{"settings",QJsonObject{{"stage","both"}}}},"bad stage refused");
+    auto two = d; two.fluids.append(two.fluids[1]); two.fluids.last().id = Authoring::newAuthorId(); two.fluids.last().name = "Oil";
+    ok({{"op","add_sketch"},{"name","Round"},{"plane","xy"},{"circle",QJsonObject{{"centre",QJsonArray{0,0}},{"radius",1}}}});
+    ok({{"op","add_sketch"},{"name","Oval"},{"plane","xy"},{"ellipse",QJsonObject{{"centre",QJsonArray{0,0}},{"major",QJsonArray{2,0}},{"minor",1}}}});
+    ok({{"op","tube_wall"},{"sketch","Round"},{"name","Round tube"}}); ok({{"op","tube_wall"},{"sketch","Oval"},{"name","Oval tube"}});
+    {   Feature probe; probe.dims["host"] = d.features.last().id; QString why; const auto host = fluidShapeHost(d,probe,&why);
+        u.check(host && host->shape == PrismProfile::Shape::Ellipse,"ellipse sketch makes an ellipse tube profile: " + why); }
+    refused({{"op","add_sketch"},{"name","Thin"},{"plane","xy"},{"ellipse",QJsonObject{{"centre",QJsonArray{0,0}},{"major",QJsonArray{1,0}},{"minor",2}}}},"minor above major refused");
+    refused({{"op","add_sketch"},{"name","Both"},{"plane","xy"},{"circle",QJsonObject{{"centre",QJsonArray{0,0}},{"radius",1}}},{"loops",QJsonArray{}}},"circle with loops refused");
+    refused({{"op","add_sketch"},{"name","Flat"},{"plane","xy"},{"circle",QJsonObject{{"centre",QJsonArray{0,0}},{"radius",0}}}},"zero radius refused");
+    u.check(!applyDesignOps(two,{QJsonObject{{"op","place_fluid"},{"shape","plug"},{"host","Tube"},{"volume","1"}}}).ok,"two liquids make the liquid ambiguous");
 }

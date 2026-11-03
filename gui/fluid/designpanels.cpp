@@ -1,3 +1,4 @@
+#include "checksmodel.h"
 #include "../shell.h"
 #include "accelerationpanel.h"
 #include "criticalfillpanel.h"
@@ -621,6 +622,11 @@ void Shell::buildStudyForm(QFormLayout *form)
         button->setObjectName("designStudy_"+id);
         if(row)row->addWidget(button);else form->addRow(button);
         if(id=="apply")button->setEnabled(!seedSweepRunning());
+        if(id=="generate") {
+            const auto block=Fluid::generateBlock(Fluid::checkRows(design));
+            button->setEnabled(block.isEmpty());
+            button->setToolTip(block.isEmpty()?QString():"Fix the design checks first: "+block);
+        }
         if(id=="stop") {
             button->setEnabled(facts.running);
             button->setStyleSheet(QString("QPushButton:enabled { color: %1; }").arg(tokens.error.name()));

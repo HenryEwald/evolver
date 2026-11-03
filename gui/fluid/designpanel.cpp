@@ -1,3 +1,8 @@
+#include <QSet>
+#include "placefluid.h"
+#include "checkspanel.h"
+#include "checksmodel.h"
+#include "placefluidpanel.h"
 #include "commandwiring.h"
 #include "historybar.h"
 #include "../shell.h"
@@ -61,7 +66,7 @@
 
 namespace {
 const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost","Film","Boundary curve","Constraint","Obstacle"};
-const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve","Domed tank"};
+const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve","Domed tank","Fluid shape"};
 const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost","ev-film","ev-boundary-curve","ev-constraint","ev-obstacle"};
 }
 
@@ -79,10 +84,17 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
 void Shell::pickDesignFace(const Fluid::DesignPick &pick)
 {
     viewport->setProperty("designPickCount", viewport->property("designPickCount").toInt() + 1);
+    viewport->setProperty("designPickLast", QString("%1 %2 face %3").arg(pick.hit).arg(pick.feature).arg(pick.face));
     if(!pick.hit)return;
     if(pick.feature=="datafile") {
         showDatafileOwner(datafilePickOwners.value(pick.face),true);
         updateDatafileScene();
+        return;
+    }
+    // Task 37: a click on the Place fluid host wall sets the anchor.
+    // The candidate's preview covers the wall; any picked point projects to the nearest wall point.
+    if(placeFluidPanel&&pick.hit&&pick.feature!="datafile") {
+        placeFluidPanel->picked(pick.point);
         return;
     }
     const QString key=commandDialog?commandDialog->activeSelection():QString();
@@ -268,6 +280,7 @@ void Shell::showDatafileOwner(const QString &owner,bool moveEditor)
 void Shell::renderDesign()
 {
     if(!browser) return;
+    refreshDesignChecks(*this);
     refreshDatafileScene();
     setWindowTitle(designDisplayName()+" - Surface Evolver");
     if (ribbon) {
@@ -301,10 +314,31 @@ void Shell::renderDesign()
         auto item = add(2, s.name, s.id);
         item->setCheckState(0, designHidden.contains(s.id) ? Qt::Unchecked : Qt::Checked);
     }
+    // Task 39: FluidShapes on a Tube wall sit under it in "Starting shapes",
+    // with a radio for the one active shape (CC-20).
+    const auto shapeGroups=Fluid::startingShapeGroups(design);
+    QSet<Fluid::Id> grouped;
+    for(const auto &g:shapeGroups)for(const auto &s:g.shapes)grouped.insert(s.id);
     for(const auto &f:design.features) {
+        if(grouped.contains(f.id))continue;
         auto item=add(3,f.name+(f.suppressed?" (suppressed)":""),f.id);
         item->setIcon(0, Theme::icon(icons.value(int(f.role))));
         item->setCheckState(0,designHidden.contains(f.id)?Qt::Unchecked:Qt::Checked);
+        for(const auto &g:shapeGroups) {
+            if(g.host!=f.id)continue;
+            auto shapes=new QTreeWidgetItem(item,{"Starting shapes"});
+            shapes->setFlags(shapes->flags()&~Qt::ItemIsDragEnabled);
+            for(const auto &s:g.shapes) {
+                auto child=new QTreeWidgetItem(shapes,{s.name});
+                child->setData(0,Qt::UserRole,s.id);
+                // The check box is the radio: checking a shape activates it and suppresses the others.
+                if(s.active)child->setIcon(0,Theme::icon("circle-dot"));
+                child->setToolTip(0,s.active?"Active starting shape":"Check to make this the active starting shape");
+                child->setData(0,Qt::UserRole+1,"starting_shape");
+                child->setCheckState(0,s.active?Qt::Checked:Qt::Unchecked);
+                if(s.id==designSelection)tree->setCurrentItem(child);
+            }
+        }
     }
     if(!design.userText.isEmpty()) {
         auto group=new QTreeWidgetItem(tree,{"Datafile"});
@@ -397,7 +431,7 @@ void Shell::renderDesign()
     if(const auto f=design.feature(selected)) {
         section("Feature");
         text("Name","name",f->name,[selected](auto &d,const auto &v){for(auto &x:d.features) if(x.id==selected)x.name=v;},false);
-        auto kind=new QLabel(kinds[int(f->kind)]);kind->setWordWrap(true);kind->setTextInteractionFlags(Qt::TextSelectableByMouse);form->addRow("Kind",kind);
+        auto kind=new QLabel(kinds.value(int(f->kind),"Feature"));kind->setWordWrap(true);kind->setTextInteractionFlags(Qt::TextSelectableByMouse);form->addRow("Kind",kind);
         if(f->kind==Fluid::FeatureKind::Extrude){const QString extentMode=f->dims.value("extent","distance");
             // D-207: a volume or fill extent is edited in the Extrude dialog; its unused distance is not shown as an error.
             if(extentMode=="distance")text("Distance","distance",f->distance,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.distance=v;});
@@ -439,6 +473,8 @@ void Shell::renderDesign()
             if(f->kind==Fluid::FeatureKind::Extrude && (key=="extent"||key=="extent_value"))
                 continue;
             if(f->role==Fluid::Role::Film&&key=="tension")
+                continue;
+            if(f->kind==Fluid::FeatureKind::FluidShape&&(key=="shape"||key=="host"||key=="volume_mode"))
                 continue;
             if(f->role==Fluid::Role::Constraint&&roleKeys.contains(key))
                 continue;
@@ -517,7 +553,7 @@ void Shell::renderDesign()
         if(commandDialog)
             commandDialog->refreshPreview();
         viewport->designSelected=sketchEditing.isEmpty()?designSelection:QString();
-        viewport->designGizmoEnabled = sketchEditing.isEmpty() && design.feature(designSelection);
+        viewport->designGizmoEnabled = sketchEditing.isEmpty() && design.feature(designSelection) && !placeFluidPanel;   // Task 37: clicks place fluid, not drag the host
         if(const auto f=design.feature(designSelection)) {
             Fluid::Evaluator e(design);QString why;
             viewport->designAnchor={e.length(f->origin.x,&why).value_or(0),e.length(f->origin.y,&why).value_or(0),e.length(f->origin.z,&why).value_or(0)};
@@ -615,7 +651,12 @@ bool Shell::runDesignAction(const QString &id)
     if(id.startsWith("design.study_")) {
         if(!browser)buildDesignWorkspace();
         const auto operation=id.mid(13);
-        if(operation=="generate")return generateDesignStudy();
+        if(operation=="generate") {
+            // CC-7: Generate refuses while a design check reports an error.
+            const auto block=Fluid::generateBlock(Fluid::checkRows(design));
+            if(!block.isEmpty()){statusBar()->showMessage("Fix the design checks first: "+block);return false;}
+            return generateDesignStudy();
+        }
         if(operation=="preview"){previewDesignStudy();return true;}
         if(operation=="apply"){previewDesignStudy(true);return true;}
         if(operation=="solve")return solveDesignStudy();
@@ -682,6 +723,8 @@ bool Shell::runDesignAction(const QString &id)
         QTimer::singleShot(50,this,[this,windowSize]{if(!designMode||!designStudyDock||!designStudyDock->isVisible())return;resize(windowSize);auto scroll=qobject_cast<QScrollArea *>(designStudyDock->widget());auto panel=findChild<QWidget *>("criticalFillPanel");if(scroll&&panel){scroll->widget()->adjustSize();scroll->verticalScrollBar()->setValue(panel->mapTo(scroll->widget(),QPoint()).y());}});return shown;
     }
     if(operation=="topology")return showDesignPanel("Results");
+    if(operation=="place_fluid")return showPlaceFluid();
+    if(operation=="checks")return showDesignChecks(*this);
     if (operation == "show_study")
         return showDesignPanel("Study");
     if (operation == "show_results")
@@ -1147,6 +1190,34 @@ bool Shell::openCommandEdit(const Fluid::Id &feature)
         return true;
     }
     showCommandDialog(Fluid::commandForFeature(f->kind),Fluid::editContext(design,feature));
+    return true;
+}
+
+// Task 37: Place fluid docks over the viewport like a command dialog. The
+// host is the selected Tube wall, else the only one.
+bool Shell::showPlaceFluid()
+{
+    if(!browser)buildDesignWorkspace();
+    if(commandDialog)commandDialog->reject();
+    if(placeFluidPanel)placeFluidPanel->reject();
+    const auto hosts=Fluid::tubeWallHosts(design);
+    Fluid::Id host=hosts.contains(designSelection)?designSelection:hosts.size()==1?hosts.first():Fluid::Id();
+    if(hosts.isEmpty()) {
+        statusBar()->showMessage("Place fluid needs a Tube wall: extrude a closed profile with Result Tube wall");
+        return false;
+    }
+    if(host.isEmpty())host=hosts.first();
+    placeFluidPanel=new PlaceFluidPanel(viewportCentre,this,host);
+    viewport->designGizmoEnabled=false;viewport->update();
+    viewport->designHoverPicked=[this](const Fluid::DesignPick &pick) {
+        viewport->setProperty("designHoverLast",QString("%1 %2").arg(pick.hit).arg(pick.feature));
+        if(placeFluidPanel)placeFluidPanel->hovered(pick.point,pick.hit&&pick.feature!="datafile");
+    };
+    placeFluidPanel->finished=[this](bool) {
+        viewport->designHoverPicked=nullptr;
+        viewport->designMarkers.clear();
+        renderDesign();
+    };
     return true;
 }
 

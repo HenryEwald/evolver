@@ -93,14 +93,20 @@ bool SketchController::shapeClick2(const Snap &snap)
     case SketchTool::Circle3:
     case SketchTool::Arc3:
     case SketchTool::Slot:
+    case SketchTool::Ellipse:
         if (clicks.size() < 2) {
-            clicks << snap;
+            Snap placed = snap;
+            if (active == SketchTool::Ellipse && clicks.size() == 1)
+                placed.point = ellipseAxisEnd(clicks.first().point, snap.point);
+            clicks << placed;
             return true;
         }
         if (active == SketchTool::Circle3)
             commitCircle3(snap);
         else if (active == SketchTool::Arc3)
             commitArc3(snap);
+        else if (active == SketchTool::Ellipse)
+            commitEllipse(snap);
         else
             commitSlot(snap);
         return true;
@@ -142,6 +148,8 @@ bool SketchController::keyCommit()
         return commitPolygon(hoverSnap);
     if (active == SketchTool::Slot && clicks.size() == 2)
         return commitSlot(hoverSnap);
+    if (active == SketchTool::Ellipse && clicks.size() == 2)
+        return commitEllipse(hoverSnap);
     if (active == SketchTool::Spline && clicks.size() >= 2)
         return commitSpline(false);
     return false;
@@ -516,6 +524,8 @@ QString SketchController::toolHint() const
         return "Click the centre, then a vertex · Tab: type the number of sides · Esc: cancel";
     case SketchTool::Slot:
         return "Click the two arc centres, then the width · Tab: type the width · Esc: cancel";
+    case SketchTool::Ellipse:
+        return "Click the centre, the end of the major axis, then the minor radius · Shift: axis in 15° steps · Tab: type the minor radius · Esc: cancel";
     case SketchTool::Spline:
         return "Click fit points · click the last point or Enter to finish · click the first to close";
     case SketchTool::Trim:

@@ -29,6 +29,20 @@ EventInput band(double span,double spacing,std::shared_ptr<const PrismProfile> p
     QVector<int> loop;for(int c=0;c<=columns;++c)loop<<id(c,0);for(int r=1;r<=rows;++r)loop<<id(columns,r);for(int c=columns-1;c>=0;--c)loop<<id(c,rows);for(int r=rows-1;r>0;--r)loop<<id(0,r);in.loops={loop};return in;
 }
 }
+UNIT_SUITE(interfaceeventsBunching){
+    // A graded strip on one sheet: rows shrink toward the contact edge, as bunched contact facets do.
+    QStringList errors;auto base=input(tube(true),0.2,&errors);EventInput in;in.profile=base.profile;const int columns=60,rows=25;
+    auto id=[&](int c,int r){return c*(rows+1)+r;};
+    for(int c=0;c<=columns;++c)for(int r=0;r<=rows;++r){const double angle=0.5*c/columns,depth=0.002*(std::pow(1.2,r)-1);in.vertices<<Vec3{(1-depth)*std::cos(angle),(1-depth)*std::sin(angle),depth*0.5};}
+    for(int c=0;c<columns;++c)for(int r=0;r<rows;++r){in.facets<<std::array<int,3>{id(c,r),id(c+1,r),id(c+1,r+1)};in.facets<<std::array<int,3>{id(c,r),id(c+1,r+1),id(c,r+1)};}
+    QVector<int> contact;for(int c=0;c<=columns;++c)contact<<id(c,0);in.loops={contact};
+    const auto flat=detectEvents(in);u.check(!flat.events.contains("self_proximity"),"graded facets on one sheet are not self proximity");u.check(!flat.events.contains("wall_touch"),"free vertices beside their contact line are not wall touch");
+    auto bunched=in;bunched.loops[0].clear();for(int c=0;c<=columns;++c)bunched.loops[0]<<id(c,0);for(int k=0;k<=columns;++k)bunched.vertices[id(k,0)]=bunched.vertices[id(0,0)]+Vec3{0,0,1e-5*k};u.check(!detectEvents(bunched).events.contains("loop_proximity"),"bunched contact edges are not a wrapped loop");
+    // A second sheet joined only far along the surface still counts.
+    const int offset=int(in.vertices.size());const double gap=0.1*flat.meanEdge;auto twin=in;for(int k=0;k<offset;++k){auto p=in.vertices[k];p.z+=gap;twin.vertices<<p;}
+    for(const auto &t:in.facets)twin.facets<<std::array<int,3>{t[0]+offset,t[1]+offset,t[2]+offset};
+    u.check(detectEvents(twin).events.contains("self_proximity"),"separate sheet closer than 0.5h stays self proximity");
+}
 UNIT_SUITE(interfaceevents){
     QStringList errors;auto plug=input(tube(false),0.1,&errors);u.check(errors.isEmpty()&&plug.profile,"plug fixture: "+errors.join(';'));if(!errors.isEmpty()||!plug.profile)return;
     const auto calm=detectEvents(plug);u.check(calm.events.isEmpty(),"moderate plug has no event: "+calm.events.join(',')+QString(" wall %1 self %2 loop %3").arg(calm.minWallRatio).arg(calm.minSelfRatio).arg(calm.minLoopRatio));

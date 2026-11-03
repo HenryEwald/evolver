@@ -52,3 +52,18 @@ UNIT_SUITE(fluidReport)
     u.check(s.program.emitReadSection(1).source.contains("procedure fluid_report"),"report imported into Program blocks");
     const auto path=qEnvironmentVariable("FM6_REPORT_FIXTURE");if(!path.isEmpty()){QFile f(path);u.check(f.open(QIODevice::WriteOnly)&&f.write(Fluid::emitDatafile(s))>0,"CLI fixture written");}
 }
+
+UNIT_SUITE(reportInterfaceRow)
+{
+    using namespace Fluid;
+    PhysicalResults r; r.bodies = {{"Water", 1, 1, 0, 0, 2}};
+    auto rows = resultRows(r, Units{});
+    bool shape = false; for (const auto &row : rows) shape |= row.quantity.startsWith("Interface shape");
+    u.check(!shape, "no interface row without a classification");
+    r.interfaceShape = "Plug";
+    rows = resultRows(r, Units{});
+    bool shown = false; for (const auto &row : rows) shown |= row.quantity == "Interface shape (advisory)" && row.value == "Plug";
+    u.check(shown, "the advisory interface class is a result row");
+    bool area = false; for (const auto &row : rows) area |= row.quantity == "Water Free surface area";
+    u.check(area, "free surface area row present");
+}

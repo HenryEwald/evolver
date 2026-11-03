@@ -4,6 +4,12 @@
 #include "programs.h"
 #include "authoring/validation.h"
 #include "fluid/fluidshape.h"
+#include "fluid/meniscus.h"
+#include "fluid/regime.h"
+#include "fluid/results.h"
+#include "mcp/existence.h"
+#include "mcp/tools_design.h"
+#include "mcp/tools_study.h"
 #include "fluid/oracles.h"
 #include "fluid/vecmath.h"
 #include <QCheckBox>
@@ -78,12 +84,12 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto relative=[](double x,double y){return std::abs(x-y)/qMax(qMax(std::abs(x),std::abs(y)),1e-30);};
     auto button=[&](const QString &name){auto b=shell.findChild<QPushButton *>(name);if(!check(b&&b->isEnabled(),"Study control "+name))return false;b->click();QTest::qWait(60);return true;};
     const auto group=qEnvironmentVariable("EVOLVER_CC_GROUP");
-    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob"};
+    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob","limit-20","limit-40","limit-60","limit-80","sleeve-oracle","bridge-oracle","stability-plug","stability-sleeve5","stability-sleeve2","gap-plug","gap-sleeve","split","migrate"};
     if(!check(group.isEmpty()||groups.contains(group),"verification scope "+(group.isEmpty()?QString("all"):group)))return 2;
     auto includes=[&](const QString &name){return group.isEmpty()||group==name;};
     // Allow the existing 4000-step certificate to finish on the fine mesh.
     // This is a watchdog, not an energy or convergence tolerance (R-36).
-    constexpr int runTimeout=5400000;
+    constexpr int runTimeout=10800000;
     if(!check(settle(),"real engine ready")||!check(shell.isVisible()&&shell.windowHandle()&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real window exposed off desktop"))return 1;
     const auto renderer=shell.viewport->renderer.toLower();log<<"renderer "<<renderer<<" GL "<<shell.viewport->version<<'\n';
     if(!check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!renderer.isEmpty()&&!renderer.contains("software")&&!renderer.contains("llvmpipe")&&!renderer.contains("gdi generic"),"native hardware graphics"))return 1;
@@ -92,6 +98,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     log<<"Fixed tolerances: G-CC1 polygon energy1e-3 relative; G-CC2 energy/slope1e-3 relative; G-CC7 replay1e-12 relative.\n";
     log<<"Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000. Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.\n";log.flush();
     log<<"Starting shapes: G-CC3 energy1e-3/contact radius1e-2 relative; contact level-set1e-8 absolute model units (L0=1); volume1e-8 relative; replay1e-12. New fixtures CG100/1refinement, flat drops CG100/3refinements; same plain40/1e-10/cap4000. Gap1 throughout.\n";log.flush();
+    QString extraRuntime;
     auto run=[&](const QString &name,const FluidDesign &d,bool solve,double expected=NAN,bool shapeGate=false,double finalTarget=NAN,double expectedRadius=NAN)->Result {
         Result result;log<<"== "<<name<<'\n';log.flush();QString why;
         shell.applyDesignEdit(d,"Channel physics fixture "+name);
@@ -121,7 +128,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         log<<name<<" samples "<<result.samples<<" actual_contact_h "<<num(result.samples?polygonPerimeter/result.samples:0)<<" polygon_reference "<<num(polygon)<<" smooth_reference "<<num(smooth)<<'\n';log.flush();
         const double target=std::isfinite(finalTarget)?finalTarget:d.features[1].dims.contains("volume")?d.features[1].dims["volume"].toDouble():mesh.seedVolume;
         QString prefix;
-        if(shapeGate){prefix="conj_grad off\ngap_constant := 1\n";if(std::isfinite(finalTarget))prefix+="volume_Water := "+num(finalTarget)+"\n";
+        if(shapeGate){prefix="conj_grad off\ngap_constant := 1\n";if(std::isfinite(finalTarget))prefix+="volume_Water := "+num(finalTarget)+"\n";prefix+=extraRuntime;
             for(const auto &command:prefix.split('\n',Qt::SkipEmptyParts))if(!check(shell.dispatch(command,"Channel physics runtime target")&&settle(),name+" runtime setting "+command))return result;
             log<<name<<" seed_volume "<<num(mesh.seedVolume)<<" requested_volume "<<num(target)<<" kind "<<kind<<'\n';log.flush();
         }
@@ -223,11 +230,115 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     for(double theta:{30.,60.})if(includes(QString("drop-flat-%1").arg(theta))){const auto oracle=sphericalCap(0.05,theta);const auto d=startingFixture("drop","slot",0.04,0.05,theta);
         if(!run(QString("flat-drop-t%1").arg(theta),d,true,oracle.energy,true,0.05,oracle.footprint).ok)return 1;}
     for(const auto &kind:QStringList{"drop","plug","sleeve","bridge","blob"})if(includes("shape-"+kind)){
-        const QString profile=kind=="drop"||kind=="plug"?"ellipse":kind=="bridge"?"slot":"circle";const double volume=kind=="plug"?4:kind=="sleeve"?1:kind=="bridge"?0.1:0.05;const double h=kind=="drop"?0.03:kind=="bridge"?0.06:kind=="blob"?0.05:0.2;
-        auto fixtureDesign=startingFixture(kind,profile,volume,h);if(kind=="sleeve")fixtureDesign.study.iterations=1000;
+        const QString profile=kind=="drop"||kind=="plug"?"ellipse":kind=="bridge"?"slot":"circle";const double volume=kind=="plug"?4:kind=="sleeve"?1:kind=="bridge"?0.1:0.05;const double h=kind=="drop"?0.03:kind=="bridge"?0.06:kind=="blob"?0.05:kind=="sleeve"?0.1:0.2;
+        auto fixtureDesign=startingFixture(kind,profile,volume,h);if(kind=="sleeve"){fixtureDesign.study.iterations=4000;fixtureDesign.study.tolerance="1e-7";fixtureDesign.features[1].dims["thickness"]="0.29";}
         const auto shapeResult=run("starting-"+kind,fixtureDesign,true,NAN,true);if(!shapeResult.ok)return 1;
         // Connected collar, R1, V1, theta60: first-integral quadrature, advisory until the Task25 oracle.
         if(kind=="sleeve"){const double collar=2.9026609881121965;log<<"starting-sleeve collar_reference "<<num(collar)<<" relative "<<num(relative(shapeResult.energy,collar))<<'\n';check(relative(shapeResult.energy,collar)<=1e-2,"starting-sleeve collar energy1e-2");}
+    }
+    // Task 30. Tolerances fixed at this first run from plan section 6.
+    log<<"Task30 tolerances: G-CC4 0.05 absolute, self_proximity threshold 0.1 h (fixed at the first event run: caps closer than 0.5 h are still valid plugs);G-CC5, G-CC6 2e-3 relative; G-CC8 exact counts; G-CC9 gap1 error below gap0 at every mesh; G-CC10 1e-3 relative; G-CC11 centroid move 0.5 b.\n";log.flush();
+    const auto rxNumber=QStringLiteral("([-+0-9.eE]+|nan|inf)");
+    // Reads through the same dispatch route as every other control.
+    auto engineValues=[&](const QString &tag,const QString &expression,int count)->QVector<double> {
+        const auto marker=active.stdoutBytes.size();QStringList formats;for(int i=0;i<count;++i)formats<<"%.17g";
+        if(!shell.dispatch("printf \""+tag+" "+formats.join(' ')+"\\n\","+expression,"Channel physics")||!settle())return {};
+        wait([&]{return active.stdoutBytes.mid(marker).contains(tag.toUtf8());});
+        QStringList parts;for(int i=0;i<count;++i)parts<<rxNumber;
+        const auto m=QRegularExpression(tag+" "+parts.join(' ')).match(QString::fromUtf8(active.stdoutBytes.mid(marker)));
+        QVector<double> out;if(m.hasMatch())for(int i=1;i<=count;++i)out<<m.captured(i).toDouble();return out;
+    };
+    auto stability=[&](const QString &name)->StabilityResult {
+        StabilityResult result;if(!check(bool(shell.generatedStudy),name+" generated study present"))return result;
+        const auto &study=*shell.generatedStudy;const auto marker=active.stdoutBytes.size();const auto errorMarker=active.stderrBytes.size();
+        for(const auto &line:stabilityCommand(study.pinQuantities.value("1"),study.gapConstant).split('\n'))if(!check(shell.dispatch(line,"Channel physics stability")&&settle(600000),name+" stability line accepted"))return result;
+        const auto text=QString::fromUtf8(active.stdoutBytes.mid(marker)),errors=QString::fromUtf8(active.stderrBytes.mid(errorMarker));save(name+".stability.txt",(text+errors).toUtf8());
+        result=parseStability(text);check(!QRegularExpression("error[^0-9]{0,8}(1604|1571)",QRegularExpression::CaseInsensitiveOption).match(text+errors).hasMatch(),name+" no gap Hessian error");check(result.valid,name+" inertia read");
+        log<<name<<" stability negative "<<result.negative<<" neutral "<<result.neutral<<" lambda_min "<<num(result.lambdaMin)<<'\n';log.flush();return result;
+    };
+    auto minimumRadius=[&](const QString &name){const auto v=engineValues("CC_RHO","min(vertex,sqrt(x^2+y^2))",1);check(v.size()==1,name+" minimum radius read");return v.value(0,NAN);};
+    auto sleeveDesign=[&](double theta,double volume,double h,int gap,int refinements,double neck=0.85){auto d=startingFixture("sleeve","circle",volume,h,theta);d.features[1].dims["thickness"]=num(1-neck);d.features[0].dims["gap_constant"]=QString::number(gap);d.study.refinements=refinements;d.study.iterations=4000;d.study.tolerance="1e-7";return d;};
+    auto closestMeniscus=[](const QVector<ChannelMeniscus> &all,double rho){ChannelMeniscus best;double gap=INFINITY;for(const auto &m:all)if(std::abs(m.rho0-rho)<gap){gap=std::abs(m.rho0-rho);best=m;}return best;};
+    Mcp::Policy policy;policy.addRoot(QDir::currentPath(),true);policy.addRoot(out.absolutePath(),true);policy.budget.jobHours=24;policy.budget.diskGb=40;
+    Mcp::EnginePool pool(QFileInfo("build-native/bin/evolver-engine.exe").absoluteFilePath(),out.absolutePath(),policy);Mcp::SessionManager sessions(pool,policy,out.absolutePath());Mcp::JobManager jobs;jobs.hourBudget=48;Mcp::ToolRegistry tools;
+    Mcp::registerDesignTools(tools,sessions);Mcp::registerStudyTools(tools,sessions,pool,jobs);Mcp::registerJobTools(tools,jobs);
+    auto existence=[&](const QString &name,const FluidDesign &d,const QString &family,QJsonObject args)->QJsonObject {
+        args["design"]=d.toJson();args["family"]=family;Mcp::ToolResult queued;bool replied=false;
+        Mcp::findExistence(tools,sessions,pool,jobs,args,Mcp::ToolContext{},[&](Mcp::ToolResult r){queued=r;replied=true;});
+        if(!check(wait([&]{return replied;},120000)&&!queued.isError,name+" existence queued: "+queued.summary))return {};
+        const auto id=queued.structured.value("id").toString();std::optional<Mcp::JobRecord> record;
+        const bool finished=wait([&]{record=jobs.status(id);return record&&Mcp::jobTerminal(record->state);},runTimeout*8);
+        if(!check(finished,name+" existence job finished"))return {};
+        save(name+".existence.json",QJsonDocument(record->result).toJson());log<<name<<" existence state "<<record->state<<" "<<record->result.value("state").toString()<<" attempts "<<record->result.value("attempts").toInt()<<" error "<<record->result.value("error").toString()<<'\n';log.flush();return record->result;
+    };
+    for(double theta:{20.,40.,60.,80.})if(includes(QString("limit-%1").arg(theta))){
+        const auto minimum=plugMinimum(theta,1);const double v=minimum.volume+1;auto d=fixture(false,theta,v,0.2,1);d.study.refinements=2;
+        const auto result=existence(QString("limit-t%1").arg(theta),d,d.features[1].id,{{"theta",theta},{"v0",QJsonArray{v}},{"v_min",std::max(0.01,minimum.volume-0.5)},{"v_max",v+1},{"step",0.1},{"min_step",0.01},{"directions","down"},{"disabled_events",QJsonArray{"unstable"}},{"thresholds",QJsonObject{{"proximity",0.1},{"wall",0.25}}}});
+        // The cap gap is (V-Vmin)/(pi r^2), so a 0.5 h threshold would end the branch pi*0.5*h above Vmin
+        // (0.052 at theta 20, h 0.033) while those plugs still exist. Faceted cap positions err by about
+        // h^2 kappa/8, far below 0.1 h, and crossed caps give a distance near zero at any threshold.
+        QJsonObject lower;for(const auto &b:result.value("branches").toArray())for(const auto &x:b.toObject().value("boundaries").toArray())if(x.toObject().value("terminal").toBool())lower=x.toObject();
+        const double fail=lower.value("v_fail").toString().toDouble();
+        log<<"limit-t"<<theta<<" oracle "<<num(minimum.volume)<<" v_ok "<<lower.value("v_ok").toString()<<" v_fail "<<lower.value("v_fail").toString()<<" cause "<<lower.value("cause").toString()<<'\n';log.flush();
+        check(lower.value("cause").toString()=="self_proximity",QString("limit-t%1 G-CC4 cause").arg(theta));check(std::abs(fail-minimum.volume)<=0.05,QString("limit-t%1 G-CC4 volume").arg(theta));
+    }
+    if(includes("sleeve-oracle")){
+        const auto r=run("sleeve-t10-v3",sleeveDesign(10,3,0.05,1,0,0.746),true,NAN,true);if(!r.ok)return 1;
+        const double rho=minimumRadius("sleeve-t10-v3");const auto oracle=closestMeniscus(tubeSleeve(1,3,10),rho);
+        log<<"sleeve-t10-v3 rho "<<num(rho)<<" oracle_rho "<<num(oracle.rho0)<<" oracle "<<num(oracle.energy)<<" relative "<<num(relative(r.energy,oracle.energy))<<'\n';check(relative(r.energy,oracle.energy)<=2e-3,"sleeve-t10-v3 G-CC5 energy");
+    }
+    if(includes("bridge-oracle")){
+        const double radius=M_PI/(8+M_PI);auto d=startingFixture("bridge","slot",0.05,0.06,60);d.study.refinements=2;d.study.iterations=300;
+        const auto r=run("bridge-t60-v0.05",d,true,NAN,true);if(!r.ok)return 1;
+        const auto roots=plateBridge(2*radius,0.05,60);if(!check(!roots.isEmpty(),"bridge oracle root"))return 1;
+        const auto oracle=closestMeniscus(roots,0.17);log<<"bridge-t60-v0.05 oracle_rho "<<num(oracle.rho0)<<" oracle "<<num(oracle.energy)<<" relative "<<num(relative(r.energy,oracle.energy))<<'\n';check(relative(r.energy,oracle.energy)<=2e-3,"bridge-t60-v0.05 G-CC6 energy");
+    }
+    if(includes("stability-plug")){
+        const double v=plugMinimum(30,1).volume+1;const auto r=run("stability-plug-t30",fixture(false,30,v,0.2,1),true);if(!r.ok)return 1;
+        check(stability("stability-plug-t30").negative==0,"circular plug G-CC8 stable");
+    }
+    // R-58: the connected collar peaks at V 3.31 for theta 50, so V 2 is the stable case and V 5 the missing one.
+    if(includes("stability-sleeve2")){
+        const auto r=run("stability-sleeve-t50-v2",sleeveDesign(50,2,0.1,1,0,0.6),true,NAN,true);if(!r.ok)return 1;
+        check(stability("stability-sleeve-t50-v2").negative==0,"sleeve V2 G-CC8 stable");
+    }
+    if(includes("stability-sleeve5")){
+        const auto d=sleeveDesign(50,5,0.2,1,0);const auto result=existence("stability-sleeve-t50-v5",d,d.features[1].id,{{"theta",50.},{"v0",QJsonArray{5.}},{"v_min",4.5},{"v_max",5.5},{"step",0.5},{"directions","up"}});
+        const auto rows=result.value("rows").toArray();const auto first=rows.isEmpty()?QJsonObject{}:rows[0].toObject();log<<"stability-sleeve-t50-v5 state "<<result.value("state").toString()<<" class "<<first.value("class").toString()<<" negative "<<first.value("negative").toInt()<<" row_error "<<first.value("error").toString()<<'\n';
+        check(!first.value("error").toString().contains("interface",Qt::CaseInsensitive)&&(result.value("state")==QJsonValue("no_seed")||first.value("class").toString()!="sleeve"||first.value("negative").toInt()>=1),"sleeve V5 G-CC8 not existing or unstable");
+    }
+    for(const auto &kind:QStringList{"plug","sleeve"})if(includes("gap-"+kind)){
+        const double v=plugMinimum(30,1).volume+1;
+        for(double h:{0.2,0.1,0.05}){
+            double errors[2]={NAN,NAN};
+            for(int gap:{1,0}){
+                auto d=kind=="plug"?fixture(false,30,v,h,gap):sleeveDesign(10,3,h,gap,0,0.746);if(kind=="plug"){d.study.refinements=0;d.study.iterations=1000;}
+                const QString name=QString("gap-%1-h%2-g%3").arg(kind).arg(h).arg(gap);const auto r=run(name,d,true,NAN,kind=="sleeve");if(!std::isfinite(r.energy))return 1;
+                double oracle=plugEnergy(v,30,1);if(kind=="sleeve")oracle=closestMeniscus(tubeSleeve(1,3,10),minimumRadius(name)).energy;
+                errors[gap]=relative(r.energy,oracle);log<<name<<" oracle "<<num(oracle)<<" relative "<<num(errors[gap])<<'\n';log.flush();
+                if(gap==1)check(stability(name).negative==0,name+" G-CC9 stability counts");
+            }
+            check(errors[1]<errors[0],QString("gap-%1-h%2 G-CC9 gap reduces error").arg(kind).arg(h));
+        }
+    }
+    auto ellipseDrop=[&](double volume,const QString &anchor,double theta=30){auto d=startingFixture("drop","ellipse",volume,0.1,theta);d.features[1].dims["anchor_s"]=anchor;d.study.refinements=2;d.study.iterations=300;d.study.tolerance="1e-8";return d;};
+    // R-59: CC-6 refuses cold end drops above V 0.2 (radius above the inradius), so larger drops ramp from it as in R-44.
+    if(includes("split"))for(double v:{0.4,0.8}){
+        const double half=v/2;const bool ramp=half>0.2;
+        const auto single=run(QString("split-single-v%1").arg(half),ellipseDrop(0.2,"0"),true,NAN,true,ramp?half:NAN);if(!single.ok)return 1;
+        auto d=ellipseDrop(0.2,"0");auto second=d.fluids[1];second.id=Authoring::newAuthorId();second.name="Second";d.fluids.append(second);
+        auto other=d.features[1];other.id=Authoring::newAuthorId();other.name="Drop2";other.fluid=second.id;other.dims["anchor_s"]="0.5";d.features.append(other);d.angles.append({second.id,d.features[0].id,"th"});
+        extraRuntime=ramp?"volume_Water_1 := "+num(half)+"\nvolume_Second_2 := "+num(half)+"\n":QString();const auto both=run(QString("split-two-v%1").arg(v),d,true,NAN,true,ramp?half:NAN);extraRuntime.clear();if(!both.ok)return 1;
+        RegimePoint p;p.family="drop";p.v=half;p.energy=single.energy;const auto split=splitBranch({p},"drop","split");
+        log<<"split-v"<<v<<" two_body "<<num(both.energy)<<" derived "<<num(split[0].energy)<<" relative "<<num(relative(both.energy,split[0].energy))<<'\n';check(relative(both.energy,split[0].energy)<=1e-3,QString("split-v%1 G-CC10 energy").arg(v));
+    }
+    if(includes("migrate")){
+        const double b=M_PI/(4*std::comp_ellint_2(std::sqrt(0.75)));
+        const auto s=run("migrate-side",ellipseDrop(0.3,"0.25"),true,NAN,true);if(!s.ok)return 1;
+        const auto position=engineValues("CC_CENTROID","avg(vertex,x),avg(vertex,y)",2);const auto sideStability=stability("migrate-side");
+        const auto e=run("migrate-end",ellipseDrop(0.2,"0"),true,NAN,true,0.3);if(!e.ok)return 1;const auto endStability=stability("migrate-end");
+        log<<"migrate side energy "<<num(s.energy)<<" end energy "<<num(e.energy)<<" centroid "<<num(position.value(0,NAN))<<" "<<num(position.value(1,NAN))<<" b "<<num(b)<<'\n';
+        check(std::abs(position.value(0,0))>0.5*b||sideStability.negative>=1,"migrate-side G-CC11 moves or unstable");check(endStability.negative==0,"migrate-end G-CC11 stable");check(e.energy<s.energy,"migrate G-CC11 end energy lower");
     }
     drain();log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

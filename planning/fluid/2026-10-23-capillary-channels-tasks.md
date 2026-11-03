@@ -2478,3 +2478,85 @@ Tier B. Run once, after `mcp-research` Task 53.
 - `planning/gui/STATUS.md` and `planning/fluid/validation/CC11.txt`.
 
 Commit: `chore(release): validate capillary channels and rebuild the package`
+
+## Phase CC12: engine provenance (documentation)
+
+Added 2026-11-02. Every gate so far compares the engine with an analytic
+oracle (G-CC1 to G-CC6, G-CC9, G-CC10) or with a fresh CLI built from this
+branch's `src/` (G-CC7). Nothing compares with unmodified Surface Evolver
+2.30c, and existence points are never replayed (`replay: not_run` in every
+existence row). This phase measures both gaps and documents them. It
+changes no shipped executable, so it may run after Task 52 without new
+package hashes. `src/` differs from the stock import (`eb23492c`) by the
+bridge hooks (compiled out of the CLI), Win64 pointer casts, Windows heap
+walking, a MinGW `setjmp` fix, `MAXPROCS` 4 to 64 and the threaded quantity
+Hessian row offsets (`72aa15a1`, active only with more than one thread).
+Every channel run uses `-p1`, so identical results are expected; the
+phase turns that expectation into a measurement.
+
+### Task 53: Stock 2.30c reference build
+
+Tier B.
+
+1. `git worktree add ../evolver-stock eb23492c`. Build it unmodified in WSL
+   Ubuntu with its own CMake (`-DLINUX -DOOGL -DPTHREADS`; install
+   `build-essential cmake freeglut3-dev` first, and ask the user before any
+   `sudo`). Do not patch stock source. If it does not build, record the
+   first error and stop with NEEDS_CONTEXT; do not port it.
+2. Build this branch's CLI in WSL the same way (same compiler and flags)
+   from a second worktree at the Task 52 commit. The pair separates source
+   effects from platform effects.
+3. Smoke both with `printf 'g 10\nr\ng 10\nq\nq\n' | evolver -x fe/cube.fe`
+   and record the two energies.
+4. Write `planning/fluid/validation/cc-task-53/builds.txt`: commit, compiler
+   and version, flags, `sha256sum` of both binaries, glibc version, and the
+   native Windows CLI hash from Task 52.
+
+Commit: `docs(fluid): record the stock 2.30c reference build`
+
+### Task 54: Replay matrix against stock and the native CLI
+
+Tier B. Read: Task 53's `builds.txt`; `gui/verify_channelphysics.cpp`
+(anchor `G-CC7`) for how the route replays a gate model.
+
+1. Cases (G-CC12 and G-CC13): for each G-CC4 angle the seed, a mid-branch
+   point, the last accepted point and the first failed point from the
+   passing G-CC4 run; one passing model per gate G-CC1 to G-CC11; and
+   `fe/cube.fe`, `fe/mound.fe`, `fe/column.fe`, `fe/tankex.fe` with
+   `g 10; r; g 10` (`tankex` with its own schedule from its header).
+   Each channel case is its frozen `model.fe` plus `run.cmd`, with the
+   output paths in `run.cmd` rewritten to a scratch folder.
+2. Script `research/tools/engine_equivalence.py` (`py -3 -I`): runs every
+   case `-p1 -x` with stdin from the script (end with `q`, `q`; never pipe
+   an open stdin) in the native CLI, the WSL branch CLI and the WSL stock
+   CLI, with a per-case timeout. It extracts total energy, each body's
+   volume and pressure, total area, the inertia counts and the six
+   `fluid_ritz` values, and writes `equivalence.csv` (case, quantity, the
+   three values, two relative differences) with a JSON sidecar of hashes.
+3. G-CC12: native CLI against the GUI engine's recorded values, 1e-12
+   relative. A failure is a finding: report it, do not widen.
+4. G-CC13: classify each quantity as identical, within 1e-12, or larger.
+   Explain each larger difference by bisecting the cause: stock against
+   WSL branch is the source effect; WSL branch against native is the
+   platform effect (libm, x87 against SSE, compiler).
+
+Commit: `docs(fluid): replay channel cases against stock 2.30c`
+
+### Task 55: Engine equivalence report
+
+Tier A.
+
+Write `planning/fluid/validation/CC12-engine-equivalence.md`: the source
+delta from `eb23492c` by file with one line each on whether it can change a
+number; the G-CC12 result; the G-CC13 table (case groups by row: identical,
+within 1e-12, larger with cause); the largest relative difference per
+quantity; and one paragraph that states for a reader of the Problem 5
+report what "Surface Evolver" means in it (this branch's engine, its
+difference from stock 2.30c measured here). Link it from
+`reference/collicott-guide/gates-and-gaps.md` and from Task 51's report
+methods section, and add G-CC12 and G-CC13 to `planning/fluid/validation/CC5.txt`
+references.
+
+Check: links resolve; `git diff --check`.
+
+Commit: `docs(fluid): report engine equivalence with stock 2.30c`

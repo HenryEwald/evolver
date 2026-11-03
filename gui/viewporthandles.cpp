@@ -117,6 +117,17 @@ void Viewport::paintCommandHandles(QPainter &painter)
         painter.setPen(tokens.text);
         painter.drawText(box, Qt::AlignCenter, label);
     }
+    // Task 37: a ghost anchor ring for each marker.
+    for (const auto &marker : designMarkers) {
+        const auto at = project(*this, marker);
+        if (!finite(at))
+            continue;
+        painter.setPen(QPen(tokens.accent, 2));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawEllipse(at, 9, 9);
+        painter.setBrush(tokens.accent);
+        painter.drawEllipse(at, 3, 3);
+    }
     painter.restore();
 }
 
