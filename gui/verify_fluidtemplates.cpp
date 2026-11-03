@@ -7,6 +7,10 @@
 #include "fluid/sketchgeom.h"
 #include "fluid/templates.h"
 #include "fluid/zerovanegen.h"
+#include "fluid/checksmodel.h"
+#include "fluid/fluidshape.h"
+#include "fluid/prismwall.h"
+#include <cmath>
 #include "programs.h"
 #include "authoring/validation.h"
 #include <QAction>
@@ -306,6 +310,68 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
         check(std::fabs(layout.set.window.s0-.15)<1e-9&&std::fabs(layout.set.window.t0+.6)<1e-9&&std::fabs(layout.set.window.t1-.95)<1e-9,"template15 homework window");
         save("15-zero-vane-tank.fe");
     };
+    // Task 45: templates 16 and 17, the channel templates (plan CC9). The
+    // dimensioned profile, Tube wall and starting shapes go in as one design
+    // edit; the document then saves through the production route.
+    auto authorChannel=[&](bool ellipse) {
+        fresh(ellipse?"Elliptic tube":"Flattened tube");
+        auto d=shell.design;d.gravity.enabled=false;
+        const QString waterId=d.fluids.size()>1?d.fluids[1].id:Id();
+        auto param=[&](QString name,QString expression,bool runtime=false){d.parameters.append({Authoring::newAuthorId(),name,expression,runtime});};
+        Sketch s;s.id=Authoring::newAuthorId();s.name="Tube profile";
+        auto entity=[&](EntityKind kind,int a,int b,int centre,double radius){SketchEntity e{};e.id=int(s.entities.size());e.kind=kind;e.a=a;e.b=b;e.centre=centre;e.radius=radius;s.entities<<e;};
+        auto fix=[&](int point,QString x,QString y){s.constraints.append({int(s.constraints.size()),ConstraintKind::Fixed,{point},x+","+y});};
+        if(ellipse) {
+            param("AR","2");param("a","pi/(2*ellipticE(1-1/AR^2))");param("b","a/AR");
+            const double m=1-1/4.0,a=M_PI/(2*std::comp_ellint_2(std::sqrt(m))),b=a/2;
+            s.points={{0,0,0},{1,a,0}};entity(EntityKind::Ellipse,1,-1,0,b);
+            fix(0,"0","0");fix(1,"a","0");s.constraints.append({int(s.constraints.size()),ConstraintKind::Radius,{0},"b"});
+        } else {
+            param("AR","1.5");param("RE","pi/(2*(AR-1)+pi)");param("LF","(pi - pi*RE)/2");
+            const double re=M_PI/(2*0.5+M_PI),lf=(M_PI-M_PI*re)/2;
+            s.points={{0,-lf,0},{1,lf,0},{2,-lf,-re},{3,lf,-re},{4,lf,re},{5,-lf,re}};
+            entity(EntityKind::Line,2,3,-1,0);entity(EntityKind::Arc,3,4,1,re);entity(EntityKind::Line,4,5,-1,0);entity(EntityKind::Arc,5,2,0,re);
+            fix(0,"-LF","0");fix(1,"LF","0");fix(2,"-LF","-RE");fix(3,"LF","-RE");fix(4,"LF","RE");fix(5,"-LF","RE");
+        }
+        param("th","30",true);
+        d.sketches={s};
+        Feature wall;wall.id=Authoring::newAuthorId();wall.name="Tube";wall.kind=FeatureKind::Extrude;wall.role=Role::Wall;wall.sketch=s.id;wall.distance="4";
+        wall.dims={{"tube","inside"},{"extent","infinite"}};if(ellipse)wall.dims["gap_constant"]="1";
+        d.features={wall};d.angles={{waterId,wall.id,"th"}};
+        d.reportScales={"sqrt(area_tube_profile/pi)",QString::fromUtf8("√(A/π)")};
+        auto shape=[&](QString name,QString kind,QString volume,bool suppressed,QMap<QString,QString> extra={}){
+            Feature f;f.id=Authoring::newAuthorId();f.name=name;f.kind=FeatureKind::FluidShape;f.role=Role::Liquid;f.fluid=waterId;f.suppressed=suppressed;
+            f.dims={{"host",wall.id},{"shape",kind}};if(!volume.isEmpty()){f.dims["volume"]=volume;f.dims["volume_mode"]="normalized";}
+            for(auto i=extra.cbegin();i!=extra.cend();++i)f.dims[i.key()]=i.value();d.features.append(f);return f.id;};
+        // The patch under an anchor comes from the evaluated profile, so a renamed or reordered profile cannot misplace a shape.
+        const auto profile=fluidShapeHost(d,[&]{Feature probe;probe.dims["host"]=wall.id;return probe;}(),nullptr);
+        if(!check(profile.has_value(),"Tube wall profile evaluates"))return;
+        auto anchorOn=[&](QString patch){for(double sf:{0.0,0.25,0.5,0.75}){const int k=prismPatch(*profile,prismPoint(*profile,sf,0));if(profile->patchNames.value(k)==patch)return QString::number(sf);}check(false,"anchor on "+patch);return QString();};
+        if(ellipse) {
+            const auto end=shape("End drop","drop","0.2",false);
+            shape("Side drop","drop","0.2",true,{{"anchor_s","0.25"}});
+            shape("Plug","plug","3",true);shape("Sleeve","sleeve","2",true);
+            RegimeSettings r;for(const auto &f:d.features)if(f.kind==FeatureKind::FluidShape){r.families.append(f.id);r.seedVolumes[f.id]=f.dims.value("volume");}
+            r.derived["split_sleeve"]="split:"+end;r.vFrom="0.1";r.vTo="7";r.vStep="0.1";d.regime=r;
+            check(profile->patchNames.value(prismPatch(*profile,prismPoint(*profile,0,0)))=="end +u","End drop default anchor is the end +u");
+        } else {
+            const auto cap=anchorOn("cap +u"),flat=anchorOn("flat -v");
+            shape("End-cap drop","drop","0.3",false,cap=="0"?QMap<QString,QString>{}:QMap<QString,QString>{{"anchor_s",cap}});
+            // The Side drop blob overlaps the End-cap drop's place; it is suppressed (ruling R-74).
+            shape("Side drop","blob","",true,{{"centre","LF,0,0"},{"radius","1.2*RE"}});
+            shape("Flat drop","drop","0.3",true,{{"anchor_s",flat}});
+            shape("Plug","plug","3",true);shape("Sleeve","sleeve","2",true);shape("Bridge","bridge","1",true);
+            log<<"anchors cap +u "<<cap<<" flat -v "<<flat<<'\n';
+        }
+        d.mesh.targetLength="0.15";d.study.refinements=1;
+        shell.applyDesignEdit(d,"Channel template");QTest::qWait(200);
+        const auto checks=designChecks(shell.design);QStringList errors,notes;for(const auto &c:checks)(c.severity==DesignCheck::Error?errors:notes)<<c.code;log<<"checks "<<notes.join(", ")<<QChar(10);
+        check(errors.isEmpty(),"no design check errors: "+errors.join(", "));
+        save(ellipse?"17-elliptic-tube.fe":"16-flattened-tube.fe");
+    };
+    if(qEnvironmentVariable("EVOLVER_AUTHOR_TEMPLATE")=="16"||qEnvironmentVariable("EVOLVER_AUTHOR_TEMPLATE")=="17") {
+        authorChannel(qEnvironmentVariable("EVOLVER_AUTHOR_TEMPLATE")=="17");log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
+    }
     if(qEnvironmentVariable("EVOLVER_AUTHOR_TEMPLATE")=="15") {
         authorZeroVanes();log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
     }

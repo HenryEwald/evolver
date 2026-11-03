@@ -25,6 +25,8 @@ UNIT_SUITE(generatorGradient)
         {":/fluid/templates/13-spline-tank.fe","14c36391ca2534a9a17e030dd9dc5286bf71f2d0214fcb39fcaa5b7d5f3bfb74"},
         {":/fluid/templates/14-catenoid-film.fe","34d2805b674a78589dc6e6581e7f771f507293c5c5c92e2192539492e38a98f8"},
         {":/fluid/templates/15-zero-vane-tank.fe","e873e94c4385a549c5a83be75e06c2f3d9a4254d2731579ac72dd303d065a50b"},
+        {":/fluid/templates/16-flattened-tube.fe","88cfd2eed972f3ae311c783ca6565daa3769304895e2f34a944acbf40285a5c7"},
+        {":/fluid/templates/17-elliptic-tube.fe","a3979c91e11bcd5063b116c2521a339a2c1ba658639a7db06843c56a03be0289"},
     };
 
     for(const auto &info:templateLibrary()) {
@@ -36,7 +38,7 @@ UNIT_SUITE(generatorGradient)
             const auto bytes=emitDatafile(g); if(round==0) first=bytes;
             else u.check(bytes==first,"unchanged generator exact bytes under fixed ID input");
         }
-        u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact pre-change template SHA256: "+info.resource);
+        u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact pre-change template SHA256: "+info.resource+" "+QString::fromLatin1(QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()));
     }
     auto d=siDesignFixture(); d.units.length="m"; d.units.tension="N/m"; d.mesh.targetLength="0.5";
     d.gravity.magnitude="unused_invalid_uniform_expression"; d.acceleration.model="gradient"; d.acceleration.omega="0.1";

@@ -23,7 +23,7 @@ UNIT_SUITE(generatedAuthorIds)
 }
 UNIT_SUITE(generatorEnvironment)
 {
-    QString why;auto d=Fluid::loadTemplate(Fluid::templateLibrary().last().resource,&why);
+    QString why;auto d=Fluid::loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);
     u.check(bool(d),"zero-vane fixture loads: "+why);if(!d)return;
 #if defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
     std::fenv_t saved;std::fegetenv(&saved);std::fesetround(FE_TONEAREST);

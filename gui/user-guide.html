@@ -339,7 +339,7 @@ metadata. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
 Design actions send no engine commands. Study, Results and Sketch are
 described below. File &gt; New design from template... starts from one of the
-fifteen templates (see <a href="#fluid-templates">Fluid templates</a>).
+seventeen templates (see <a href="#fluid-templates">Fluid templates</a>).
 Modify &gt; Add parameter adds a named design parameter; edit its name and
 expression in Properties and use it in any dimension, angle or sketch value.</p>
 <h3 id="design-datafiles">Datafiles in Design</h3>
@@ -807,7 +807,7 @@ Exact or Level-set on analytic walls for validated results; Level-set on an
 analytic cylinder agreed with Exact to 2.2e-10.
 The Film (catenoid) and Constraint (sessile drop) gates passed.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
-<p>File &gt; New design from template... lists fifteen ready designs with a
+<p>File &gt; New design from template... lists seventeen ready designs with a
 picture and a description. The chosen template opens as a new, unsaved design
 with its own ID: edit its parameters in Browser &gt; Parameters, then Save
 design As before Apply. Each template's dimensions are design parameters, so
@@ -830,6 +830,8 @@ Convergence tolerance set the generated solve schedule.</p>
 <tr><td>13 Spline tank</td><td>base_radius, fill_height</td><td>A revolved spline wall (Level-set representation) on a floor, filled with water that meets the wall at 60 degrees. Experimental: spline walls have not passed a reference gate, so its results are not validated.</td></tr>
 <tr><td>14 Catenoid film</td><td>ring_radius, half_gap</td><td>No gravity. A Film between two fixed Boundary-curve rings. The generated Solve ends on its energy-change test, which is not a proof of a minimum. Its energy is not checked against the analytic catenoid area.</td></tr>
 <tr><td>15 Zero-thickness vane tank</td><td>RD, L, dome_aspect, tip_radius, window_top, fill_fraction, Bo_input</td><td>Four radial zero-thickness vanes and a Gas annulus. W4 ring class start; W2 is a useful high-fill start. Unresolved fills remain unresolved.</td></tr>
+<tr><td>16 Flattened tube</td><td>AR, RE, LF, th</td><td>No gravity. A stadium-section tube at perimeter 2&pi; (an infinite Tube wall) with six starting shapes; the End-cap drop is active. Report scale &radic;(A/&pi;). A product example: the Problem 5 campaign uses template 17.</td></tr>
+<tr><td>17 Elliptic tube</td><td>AR, a, b, th</td><td>No gravity. The Problem 5 template: an elliptic tube at perimeter 2&pi; with gap energy on, End drop (active), Side drop, Plug and Sleeve, and an existence regime map over 10&ndash;80&deg; with the split sleeve derived from the End drop.</td></tr>
 </table>
 <p>Container studies (templates 9 and 10) turn conjugate gradients off before
 they refine. For template 9 this plain-gradient schedule can stop at a
