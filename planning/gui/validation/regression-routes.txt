@@ -135,3 +135,4 @@ agent-attach
 vane-profiles
 mcp-capture
 channel-physics
+regime-map

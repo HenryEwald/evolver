@@ -48,3 +48,12 @@ UNIT_SUITE(regimeplot){
     u.check(m.bands[0].vLow==1&&m.bands[0].vHigh==2.5&&m.bands[0].rect.bottom()<=m.bands[1].rect.top()+1e-12,"band range; families stacked within the row");
     u.check(regimeClassColor("Plug",false)!=regimeClassColor("Drop",false)&&regimeClassColor("Unclassified",true).isValid()&&regimeClassMark("Split sleeve")=="SS","class colours and marks");
 }
+UNIT_SUITE(regimeplotDirections){
+    // A lower and an upper limit with one cause are two lines, not one zigzag.
+    QVector<RegimeBoundary> b;const auto add=[&](double theta,double ok,double fail){RegimeBoundary x;x.geometry="";x.family="plug";x.cause="unstable";x.theta=theta;x.vOk=ok;x.vFail=fail;b.append(x);};
+    add(30,2.3,2.25);add(30,3.4,3.45);add(60,5.4,5.5);
+    const auto m=regimePlotModel({},b,{},"");
+    u.check(m.boundaries.size()==2&&m.boundaries[0].cause=="unstable"&&m.boundaries[1].cause=="unstable","lower and upper limits split");
+    int upper=-1;for(int i=0;i<m.boundaries.size();++i)if(m.boundaries[i].points.size()==2)upper=i;
+    u.check(upper>=0&&m.boundaries[upper].points[0].x()>3&&m.boundaries[upper].points[1].y()==60,"upper line joins the two upper limits");
+}

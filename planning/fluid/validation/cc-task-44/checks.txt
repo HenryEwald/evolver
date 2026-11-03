@@ -1,0 +1,105 @@
+Task 44 route regime-map (--verify-regime-map), real window, real engines (build-native evolver-engine), off-desktop.
+Build: build-mcp-gui runtime cc31-runtime. Run 2026-11-03. DPR 1 (QT_SCALE_FACTOR 0.6667 on a 1.5 display) and DPR 2 (1.3333).
+Fixture: AR 1.5 stadium at perimeter 2 pi built in code (Task 45 not run); mesh 0.35, refinements 1, CG, 4000 convergence iterations; families drop 0.5, plug 3, sleeve 2; angles 30:30:60 (U-7, ruling R-72); V 0.5:0.5:6, min step 0.05; 4 engines = 2 jobs at once.
+Not a physics gate: route-scale mesh. Sleeve no_seed at both angles and drop no_seed at 60 are recorded, not judged.
+
+== DPR 1
+PASS real engine ready
+PASS real window exposed
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
+PASS native hardware graphics
+PASS new design
+PASS three fluid shapes on the stadium Tube wall
+PASS ribbon design.regime_map visible and enabled
+PASS Regime map panel shown in the Study dock
+PASS check box regimeFamily_1f47203c-13bf-42d0-b3e0-4f83d1a03a71
+PASS field regimeSeeds_1f47203c-13bf-42d0-b3e0-4f83d1a03a71
+PASS check box regimeFamily_840363f4-5ae4-4a9a-b746-fa35b4a06dd3
+PASS field regimeSeeds_840363f4-5ae4-4a9a-b746-fa35b4a06dd3
+PASS check box regimeFamily_ce59499d-51f0-4b99-870c-0c4d0f8e01be
+PASS field regimeSeeds_ce59499d-51f0-4b99-870c-0c4d0f8e01be
+PASS field regimeAngles
+PASS non-wetting angle list refused, document unchanged
+PASS field regimeAngles
+PASS field regimeVolumeTo
+PASS field regimeVolumeFrom
+PASS field regimeVolumeStep
+PASS field regimeVolumeMinStep
+PASS check box regimeDerived_1f47203c-13bf-42d0-b3e0-4f83d1a03a71
+PASS regime block bound to the panel fields
+PASS field regimeVolumeStep
+PASS field regimeVolumeStep
+PASS repeated edits of one field merge into one Undo entry
+PASS estimate shows jobs x points: Estimate: 6 jobs, about 146 points (budget 200)
+PASS field regimeEngines
+PASS whole-window capture regime-setup
+PASS Run map enabled
+PASS progress rows appear
+PASS Stop enabled while running
+PASS whole-window capture regime-progress
+existence stage 1230 s; done:  840363f4-5ae4-4a9a-b746-fa35b4a06dd3 theta 60 done points 15 boundaries 2 / Classes and events are advisory; energies and volumes come from engine records.
+PASS existence stage finished
+output C:/Users/Henry/Documents/evolver/build-mcp-gui/cc44-dpr1/regime-map-2cbcc616dc1b4a10bb7ce45f0954507d/runs/regime-20261103-205915328
+PASS every job finished: existence output complete
+PASS six progress rows, none running
+PASS finished run opens the Map results
+PASS ribbon design.regime_map visible and enabled
+PASS stage selector
+PASS Energy stage selected
+PASS energy stage wrote winners.csv
+PASS map has cells: 12
+boundary 1f47203c-13bf-42d0-b3e0-4f83d1a03a71 theta 60 0 to 0 no_seed
+boundary 1f47203c-13bf-42d0-b3e0-4f83d1a03a71 theta 30 0.875 to 0.90625 unstable
+boundary 1f47203c-13bf-42d0-b3e0-4f83d1a03a71 theta 30 0.5 to 0.5 range_end
+boundary 840363f4-5ae4-4a9a-b746-fa35b4a06dd3 theta 30 3.4375 to 3.46875 unstable
+boundary 840363f4-5ae4-4a9a-b746-fa35b4a06dd3 theta 30 2.28125 to 2.25 unstable
+boundary ce59499d-51f0-4b99-870c-0c4d0f8e01be theta 30 0 to 0 no_seed
+boundary ce59499d-51f0-4b99-870c-0c4d0f8e01be theta 60 0 to 0 no_seed
+boundary 840363f4-5ae4-4a9a-b746-fa35b4a06dd3 theta 60 5.46875 to 5.5 unstable
+boundary 840363f4-5ae4-4a9a-b746-fa35b4a06dd3 theta 60 0.90625 to 0.875 self_proximity
+map lines 5, cells 12
+PASS at least one boundary per family (3 families with boundaries)
+PASS existence table filled
+existence Drop | 30 | 0.5 | range_end | 0.875 | unstable
+existence Drop | 60 | - | no_seed | - | no_seed
+existence Plug | 30 | 2.28125 | unstable | 3.4375 | unstable
+existence Plug | 60 | 0.90625 | self_proximity | 5.46875 | unstable
+existence Sleeve | 30 | - | no_seed | - | no_seed
+existence Sleeve | 60 | - | no_seed | - | no_seed
+PASS whole-window capture regime-map
+inspector Family Plug, θ 60°, V* 2.5 / Class Plug (advisory); signature c2 l0:-1{flat -v,cap +u,flat +v,cap -u} l1:1{flat -v,cap +u,flat +v,cap -u} / Energy 2.86922427325, free area 6.348762785, wetted area 6.959900441, pressure -1.061932039 / λ_min 0.00505589; negative 0, neutral 0 / Events: none / Run 20261103-211057-1 / Dump C:\Users\Henry\Documents\evolver\build-mcp-gui\cc44-dpr1\regime-map-2cbcc616dc1b4a10bb7ce45f0954507d\runs\20261103-210031-1\v10.dmp
+PASS point inspector shows class, energies and run id
+PASS whole-window capture regime-inspector
+PASS Load state enabled for a point with a dump
+PASS state loaded into the engine after confirmation
+PASS export wrote tables, sidecars and the map PNG
+PASS approved trace listed
+PASS trace overlaid on the map
+PASS whole-window capture regime-compare
+total 1235 s
+RESULT PASS
+
+== DPR 2 (non-PASS lines and result)
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 2
+existence stage 1194 s; done:  cb6605f3-3bf2-4875-b8cb-a959fee132ab theta 60 done points 15 boundaries 2 / Classes and events are advisory; energies and volumes come from engine records.
+output C:/Users/Henry/Documents/evolver/build-mcp-gui/cc44-dpr2/regime-map-2520dd92479244e7bbd1ab67dd0ead02/runs/regime-20261103-205915169
+boundary 4764c00f-448f-446e-8b70-08f3adf968c5 theta 60 0 to 0 no_seed
+boundary 4764c00f-448f-446e-8b70-08f3adf968c5 theta 30 0.875 to 0.90625 unstable
+boundary 4764c00f-448f-446e-8b70-08f3adf968c5 theta 30 0.5 to 0.5 range_end
+boundary cb6605f3-3bf2-4875-b8cb-a959fee132ab theta 30 3.4375 to 3.46875 unstable
+boundary cb6605f3-3bf2-4875-b8cb-a959fee132ab theta 30 2.28125 to 2.25 unstable
+boundary 08fa66ff-49c7-4ce4-964a-58e0f2ce4ccb theta 30 0 to 0 no_seed
+boundary 08fa66ff-49c7-4ce4-964a-58e0f2ce4ccb theta 60 0 to 0 no_seed
+boundary cb6605f3-3bf2-4875-b8cb-a959fee132ab theta 60 5.46875 to 5.5 unstable
+boundary cb6605f3-3bf2-4875-b8cb-a959fee132ab theta 60 0.90625 to 0.875 self_proximity
+map lines 5, cells 12
+existence Sleeve | 30 | - | no_seed | - | no_seed
+existence Sleeve | 60 | - | no_seed | - | no_seed
+existence Drop | 30 | 0.5 | range_end | 0.875 | unstable
+existence Drop | 60 | - | no_seed | - | no_seed
+existence Plug | 30 | 2.28125 | unstable | 3.4375 | unstable
+existence Plug | 60 | 0.90625 | self_proximity | 5.46875 | unstable
+inspector Family Plug, θ 60°, V* 2.5 / Class Plug (advisory); signature c2 l0:-1{flat -v,cap +u,flat +v,cap -u} l1:1{flat -v,cap +u,flat +v,cap -u} / Energy 2.86922427325, free area 6.348762785, wetted area 6.959900441, pressure -1.061932039 / λ_min 0.00505589; negative 0, neutral 0 / Events: none / Run 20261103-211020-1 / Dump C:\Users\Henry\Documents\evolver\build-mcp-gui\cc44-dpr2\regime-map-2520dd92479244e7bbd1ab67dd0ead02\runs\20261103-210015-1\v10.dmp
+total 1200 s
+RESULT PASS

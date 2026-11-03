@@ -38,7 +38,7 @@ class Regime:public QObject {
 public:
     Shell &shell; Mcp::Policy policy; Mcp::ToolRegistry tools; Mcp::ResourceRegistry resources;
     Mcp::EnginePool pool; Mcp::SessionManager sessions; Mcp::JobManager jobs;
-    QString job,message,folder,finished,existence; int engines=1,budgetPoints=200; bool refreshed=true;
+    QString job,message,folder,finished,existence; QStringList failed; int engines=1,budgetPoints=200; bool refreshed=true;
     QVector<Fluid::RegimeProgressRow> rows;
     Regime(Shell &s,QString root):QObject(&s),shell(s),pool(s.engine?s.engine->executablePath():QString(),root,policy),sessions(pool,policy,root) {
         setObjectName("regimeMapRun"); QSettings settings; policy.budget=readAutomationPreferences(settings).budget;
@@ -62,6 +62,7 @@ public:
     }
     bool run() {
         if(busy()) return false;
+        { QSettings preferences; policy.budget=readAutomationPreferences(preferences).budget; budgetPoints=policy.budget.sweepPoints; engines=std::clamp(engines,1,policy.budget.engines); jobs.hourBudget=policy.budget.jobHours; }   // preferences may change during a session
         const auto settings=shell.design.regime; const bool energy=settings.stage=="energy";
         if(energy&&!energyReady()) { message="Run the Existence stage of this design to completion first (CC-12)"; return false; }
         double allowed=budgetPoints;
@@ -76,7 +77,7 @@ public:
         policy.budget.sweepPoints=int(allowed);
         const auto output="runs/regime-"+QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
         QJsonObject args{{"design",Fluid::regimeRunDesign(shell.design).toJson()},{"settings",settings.toJson()},{"engines",engines}};
-        if(energy) args["existence"]=existence; else { args["output"]=output; folder=QDir(sessions.project).filePath(output); rows.clear(); }
+        if(energy) args["existence"]=existence; else { args["output"]=output; folder=QDir(sessions.project).filePath(output); rows.clear(); failed.clear(); }
         bool ok=true;
         Mcp::runRegimeMap(tools,sessions,pool,jobs,args,{},[this,energy,&ok](Mcp::ToolResult r) {
             message=r.summary; ok=!r.isError;
@@ -95,6 +96,7 @@ public:
         if(!Mcp::jobTerminal(r->state)) { Fluid::regimeProgressUpdate(rows,r->message); return; }
         if(refreshed) return;
         refreshed=true; loadTables();   // partial tables stay after Stop
+        const auto failures=r->result.value("failures").toArray(); if(!failures.isEmpty()) { QStringList lines; for(const auto &v:failures) { const auto o=v.toObject(); const auto *f=shell.design.feature(o.value("family").toString()); lines<<QString("%1 theta %2: %3").arg(f?f->name:o.value("family").toString()).arg(o.value("theta").toDouble()).arg(o.value("error").toString()); } failed=lines; }
         if(QFileInfo::exists(folder+"/points.csv")) { finished=folder; shell.setProperty("regimeResultsFolder",folder); if(r->state=="done") { existence=folder; open(); } }
     }
 };
@@ -156,7 +158,7 @@ QWidget *regimePanel(Shell &s)
     form->addRow("Events",events);
     // Engines are a run setting, not part of the document (MR-7 budget default).
     auto engines=new QLineEdit(QString::number(c->engines)); engines->setObjectName("regimeEngines"); engines->setToolTip(QString("Concurrent -p1 engines; the budget allows %1").arg(c->policy.budget.engines)); form->addRow("Engines",engines);
-    QObject::connect(engines,&QLineEdit::editingFinished,panel,[c,engines]{bool ok=false;const int n=engines->text().toInt(&ok);c->engines=ok?std::clamp(n,1,c->policy.budget.engines):c->engines;engines->setText(QString::number(c->engines));});
+    QObject::connect(engines,&QLineEdit::editingFinished,panel,[c,engines]{bool ok=false;const int n=engines->text().toInt(&ok);c->engines=ok?std::clamp(n,1,64):c->engines;engines->setText(QString::number(c->engines));});
     auto controls=new QWidget; auto row=new FlowLayout(controls); row->setContentsMargins(0,0,0,0); layout->addWidget(controls);
     auto run=new QPushButton(Actions::find("design.study_run_regime")->title),stop=new QPushButton("Stop"); run->setObjectName("regimeRun"); stop->setObjectName("regimeStop"); row->addWidget(run); row->addWidget(stop);
     auto estimate=new QLabel; estimate->setObjectName("regimeEstimate"); estimate->setWordWrap(true); layout->addWidget(estimate);
@@ -173,7 +175,7 @@ QWidget *regimePanel(Shell &s)
         c->refresh(); const bool busy=c->busy(); run->setEnabled(!busy); stop->setEnabled(busy);
         if(auto model=qobject_cast<QStandardItemModel *>(stage->model())) if(auto item=model->item(1)) item->setEnabled(c->energyReady());
         for(int i=0;i<form->count();++i) if(auto w=form->itemAt(i)->widget()) w->setEnabled(!busy);
-        status->setText(c->message+"\nClasses and events are advisory; energies and volumes come from engine records.");
+        status->setText(c->message+(c->failed.isEmpty()?QString():"\nFailed jobs:\n"+c->failed.join('\n'))+"\nClasses and events are advisory; energies and volumes come from engine records.");
         QStringList cells; for(const auto &r:c->rows) cells<<r.geometry+"|"+r.family+"|"+QString::number(r.theta)+"|"+QString::number(r.v,'g',17)+"|"+QString::number(r.points)+"|"+QString::number(r.boundaries)+"|"+QString::number(r.done);
         const auto key=cells.join('\n'); if(table->property("rows").toString()==key) return; table->setProperty("rows",key);
         QSignalBlocker blocked(table); table->setRowCount(c->rows.size()); int k=0;

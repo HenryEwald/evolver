@@ -74,3 +74,17 @@ UNIT_SUITE(regimesetup){
     QTimer::singleShot(5000,&loop,&QEventLoop::quit);loop.exec();
     u.check(live.size()==2&&live[0].done&&live[1].done&&live[0].points==2&&live[0].boundaries==1&&live[1].theta==60&&live[0].haveV&&live[0].v==1.5,"fake run: one finished row per job with accepted points and boundaries");
 }
+UNIT_SUITE(regimesetupRetry){
+    // A job refused by the interactive host's generation limit is requeued, not failed.
+    Mcp::JobManager jobs;QEventLoop loop;Mcp::RegimeOutcome out;int calls=0;
+    QVector<Mcp::RegimeJob> items{{"","plug1",30,{1},false},{"","plug1",60,{1},false}};
+    jobs.start("test",{},[&](Mcp::JobHandle &job){
+        Mcp::driveRegimeMap(jobs,job,items,2,[&](const Mcp::RegimeJob &item,Mcp::RegimeProgress,std::function<void(QJsonObject,QString)> done)->std::function<void()>{
+            const bool busy=item.theta==30&&++calls<3;
+            QTimer::singleShot(1,&jobs,[done,busy]{if(busy)done({{"state","failed"},{"rows",QJsonArray{}}},"Design generation busy; retry after the current requests");else done(fakeResult(1),{});});
+            return {};
+        },[&](Mcp::RegimeOutcome o){out=o;job.finish({});loop.quit();});
+    });
+    QTimer::singleShot(20000,&loop,&QEventLoop::quit);loop.exec();
+    u.check(out.complete&&out.failures.isEmpty()&&out.finished==2&&out.points.size()==4&&calls==3,"busy job retried until it runs; outcome complete");
+}

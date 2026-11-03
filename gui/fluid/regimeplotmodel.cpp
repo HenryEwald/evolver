@@ -71,10 +71,11 @@ RegimePlotModel regimePlotModel(const QVector<RegimePoint> &points,const QVector
     }
     QMap<QPair<QString,QString>,QVector<QPointF>> lines; QVector<QPair<QString,QString>> order;
     for(const auto &b:boundaries) if(b.geometry==geometry&&b.terminal&&std::isfinite(b.vOk)&&std::isfinite(b.vFail)&&!(b.vOk==0&&b.vFail==0)) {
-        const QPair<QString,QString> key{b.family,b.cause}; if(!lines.contains(key)) order.append(key);
+        // Lower (vFail < vOk) and upper limits are separate lines.
+        const QPair<QString,QString> key{b.family,b.cause+(b.vFail<b.vOk?"|low":"|high")}; if(!lines.contains(key)) order.append(key);
         const QPointF p((b.vOk+b.vFail)/2,b.theta); lines[key].append(p); grow(p.x(),p.y());
     }
-    for(const auto &key:order) { auto pts=lines[key]; std::stable_sort(pts.begin(),pts.end(),[](QPointF a,QPointF b){return a.y()<b.y();}); m.boundaries.append({key.first,key.second,pts}); }
+    for(const auto &key:order) { auto pts=lines[key]; std::stable_sort(pts.begin(),pts.end(),[](QPointF a,QPointF b){return a.y()<b.y();}); m.boundaries.append({key.first,key.second.section(QChar(0x7c),0,0),pts}); }
     if(!mine.isEmpty()) { for(const auto &cls:regimeClassOrder()) if(classes.contains(cls)) m.legend.append(cls); QStringList rest; for(const auto &c:classes) if(!regimeClassOrder().contains(c)) rest.append(c); rest.sort(); m.legend+=rest; if(tie) m.legend.append("Tie"); }
     if(!std::isfinite(x0)) { x0=0; x1=1; y0=0; y1=90; }
     if(x1==x0) { x0-=0.5; x1+=0.5; }

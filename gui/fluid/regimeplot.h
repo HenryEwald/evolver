@@ -36,6 +36,7 @@ public:
     void setFamilyNames(const QMap<QString, QString> &id2name);
     void setOverlay(const QVector<QVector<QPointF>> &polylines, const QString &label);   // trace polylines in data coordinates (Task 43)
     const RegimePlotModel &model() const { return plot; }
+    int overlayLines() const { return overlay.size(); }
     RegimeHit selected() const { return chosen; }
     QPointF clickedData() const { return clicked; }   // data coordinates of the last left click
     std::function<void(RegimeHit)> onSelect;

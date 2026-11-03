@@ -9,7 +9,7 @@ const QList<QPair<QString, QStringList>> &order()
         {"DESIGN", {"CREATE", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}},
         {"FLUID", {"PLACE", "MATERIALS", "ASSIGN", "CONTACT", "LOADS"}},
         {"MESH", {"SIZING", "PREVIEW"}},
-        {"STUDY", {"GENERATE", "RUN", "CHECK", "EXPORT"}},
+        {"STUDY", {"GENERATE", "RUN", "CHECK", "MAP", "EXPORT"}},
         {"RESULTS", {"REPORT"}},
         {"RESEARCH", {"PROJECT", "REPLICATION", "AGENT", "REPORT"}},
         {"SKETCH", {"CREATE", "MODIFY", "CONSTRAINTS", "DIMENSION", "FINISH"}},

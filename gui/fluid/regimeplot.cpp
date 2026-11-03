@@ -82,7 +82,7 @@ void RegimePlot::paintEvent(QPaintEvent *)
         const auto &l=plot.boundaries[i]; QPainterPath path; for(int k=0;k<l.points.size();++k) { const auto s=plot.toScreen(l.points[k]); if(k) path.lineTo(s); else path.moveTo(s); }
         QPen pen(chosen.boundary==i?t.accent:t.text,chosen.boundary==i?3:2,Qt::DashLine); p.setPen(pen); p.setBrush(Qt::NoBrush); p.drawPath(path);
         for(const auto &q:l.points) p.drawEllipse(plot.toScreen(q),2.5,2.5);
-        if(!l.points.isEmpty()) { p.setPen(t.text); const auto end=plot.toScreen(l.points.last()); p.drawText(QRectF(end.x()+4,end.y()-16,140,14),Qt::AlignLeft|Qt::AlignVCenter,l.cause); }
+        if(!l.points.isEmpty()) { p.setPen(t.text); const auto end=plot.toScreen(l.points.last()); const bool left=end.x()+144>a.right()||(l.points.size()>0&&l.points.last().x()<plot.range.center().x()); p.drawText(left?QRectF(end.x()-144,end.y()-16,140,14):QRectF(end.x()+4,end.y()-16,140,14),(left?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignVCenter,l.cause); }
     }
     if(!overlay.isEmpty()) {
         p.setPen(QPen(t.warning,2,Qt::DotLine)); p.setBrush(Qt::NoBrush);

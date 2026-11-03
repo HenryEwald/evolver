@@ -24,7 +24,7 @@ std::optional<QByteArray> readFile(SessionManager &s,const QString &path,QString
     QFile f(path); if(!s.policy.canRead(path,why)) return {}; if(!f.open(QIODevice::ReadOnly)) { *why="Cannot read "+path; return {}; } return f.readAll();
 }
 struct Driver:std::enable_shared_from_this<Driver> {
-    QPointer<JobManager> manager; JobHandle &job; QVector<RegimeJob> jobs; int engines=1,next=0,running=0; RegimeStep step; std::function<void(RegimeOutcome)> done; RegimeOutcome outcome; QVector<std::function<void()>> cancels; bool finished=false;
+    QPointer<JobManager> manager; JobHandle &job; QVector<RegimeJob> jobs; int engines=1,next=0,running=0,retries=0; RegimeStep step; std::function<void(RegimeOutcome)> done; RegimeOutcome outcome; QVector<std::function<void()>> cancels; bool finished=false;
     explicit Driver(JobHandle &h):job(h) {}
     void pump() {
         if(!manager || finished) return;
@@ -34,7 +34,10 @@ struct Driver:std::enable_shared_from_this<Driver> {
             const auto label=item.geometry+" "+item.family+" theta "+QString::number(item.theta);
             cancels.append(step(item,[self,label,total](double v,int accepted) { self->job.setProgress(self->outcome.finished,total,label+" V* "+QString::number(v,'g',17)+" points "+QString::number(accepted)); },[self,item,once,label,total](QJsonObject result,QString why) {
                 if(*once || !self->manager) return;
-                *once=true; const int points=self->outcome.points.size(),boundaries=self->outcome.boundaries.size(); addExistenceResult(item,result,&self->outcome);
+                *once=true;
+                // The interactive host refuses a third concurrent generation; requeue such a job (Task 44).
+                if(why.contains("Design generation busy")&&result.value("rows").toArray().isEmpty()&&self->retries<1000) { ++self->retries; --self->running; self->jobs.append(item); QTimer::singleShot(2000,self->manager.data(),[self] { self->pump(); }); return; }
+                const int points=self->outcome.points.size(),boundaries=self->outcome.boundaries.size(); addExistenceResult(item,result,&self->outcome);
                 self->job.setProgress(self->outcome.finished+1,total,label+" done points "+QString::number(self->outcome.points.size()-points)+" boundaries "+QString::number(self->outcome.boundaries.size()-boundaries));
                 if(!why.isEmpty()) { self->outcome.complete=false; self->outcome.failures.append(QJsonObject{{"geometry",item.geometry},{"family",item.family},{"theta",item.theta},{"error",why}}); }
                 ++self->outcome.finished; --self->running;
@@ -167,7 +170,9 @@ void runRegimeMap(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,
     const FluidDesign source=*design;
     const auto id=jobs.start("regime_map",{},[&tools,&sessions,&pool,&jobs,items,engines,settings,source,folder,from,to,step,minimum,disabled,ctx](JobHandle &h) {
         h.engineSeconds=[&h] { return h.elapsedSeconds(); };
-        driveRegimeMap(jobs,h,items,engines,[&tools,&sessions,&pool,&jobs,&h,settings,source,from,to,step,minimum,disabled,ctx](const RegimeJob &item,RegimeProgress progress,std::function<void(QJsonObject,QString)> done)->std::function<void()> {
+        // Each existence job holds a source worker and a point worker (and the interactive
+        // host generates at most two designs at once), so engines/2 jobs run together.
+        driveRegimeMap(jobs,h,items,std::max(1,engines/2),[&tools,&sessions,&pool,&jobs,&h,settings,source,from,to,step,minimum,disabled,ctx](const RegimeJob &item,RegimeProgress progress,std::function<void(QJsonObject,QString)> done)->std::function<void()> {
             QJsonObject spec{{"family",item.family},{"theta",item.theta}}; if(!settings.geometryParameter.isEmpty()) spec["geometry"]=QJsonObject{{settings.geometryParameter,item.geometry}};
             QString why; const auto prepared=existenceDesign(source,spec,&why); if(!prepared) { done({},why); return {}; }
             ExistenceJob job; job.design=*prepared; job.spec=spec; job.family=item.family; job.split=item.split; job.normalized=!source.reportScales.isDefault(); job.disabledEvents=disabled;
