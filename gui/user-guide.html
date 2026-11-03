@@ -27,6 +27,10 @@ and its numerical results.</p>
 <a href="#fluid-roles">Roles and walls</a> &middot;
 <a href="#fluid-templates">Fluid templates</a> &middot;
 <a href="#fluid-zero-vanes">Zero-thickness vanes</a> &middot;
+<a href="#channels">Channels and tubes</a> &middot;
+<a href="#place-fluid">Place fluid</a> &middot;
+<a href="#design-checks">Checks</a> &middot;
+<a href="#regime-map">Regime maps</a> &middot;
 <a href="#fluid-reference">Fluid reference and limits</a> &middot;
 <a href="#automation-ai">Automation and AI agents</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
@@ -886,6 +890,117 @@ and expected minimum-energy member, then export CSV, including partial rows.</li
 <p>The accepted reference covers specific states. It does not establish all
 fills, vertical pushes or mesh independence; retain those limits when reporting
 a sweep. Engine numbers are authoritative; the local preview is geometry.</p>
+<h2 id="channels">Channels and tubes</h2>
+<p>A capillary channel is a closed sketch profile extruded as a <b>Tube wall</b>:
+Extrude with Result <i>Tube wall (fluid inside)</i>. The wall is one prism face
+whose level set holds the liquid inside the profile, so contact lines move
+freely around it. Extent <i>Through all</i> makes the tube infinite; Display
+length only sets how much is drawn, and the axial mode is pinned for stability.
+Profiles may be circles, slots, ellipses (Sketch &gt; Ellipse: centre, end of the
+major semi-axis, then the minor semi-axis), rounded rectangles, or any profile
+of lines, arcs and ellipses that is star-shaped about its centroid. A sharp
+corner is a warning, never a refusal; a profile that is not star-shaped is
+refused with the reason.</p>
+<p>The Tube wall's Properties show the profile, its patch names (<code>flat
+&plusmn;v</code>, <code>cap &plusmn;u</code>, <code>end &plusmn;u</code>,
+<code>side &plusmn;v</code>), the contact angle and the gap energy. Gap energy
+is on by default (constant 1): a straight contact edge on the curved inside of a
+tube leaves a gap to the wall, and Brakke's gap energy accounts for it. Turning
+it off raises the <code>gap_off</code> warning. Stability checks switch the gap
+off for the eigenvalue probe and restore it afterwards.</p>
+<p>A contact angle written as the name of a runtime parameter (for example
+<code>th</code>) is set at run time, so sweeps and regime maps change the angle
+without regenerating. Report scales (stored in the design; set by a template or by the MCP <code>design_edit</code> operation <code>report_scales</code>) define a length such as
+<code>sqrt(area_tube_profile/pi)</code>; results and inputs then show V*, E* and
+A* beside the design values.</p>
+<p>Templates 16 (flattened tube) and 17 (elliptic tube, the Problem 5 template)
+are complete examples.</p>
+
+<h2 id="place-fluid">Place fluid</h2>
+<p>FLUID &gt; PLACE &gt; Place fluid (or <kbd>P</kbd> with a Tube wall selected)
+docks the Place fluid panel for the selected Tube wall. Choose a starting shape:
+<b>Drop</b> (on one patch), <b>Plug</b> (fills the cross-section between two
+menisci), <b>Sleeve</b> (an annulus on the wall), <b>Bridge</b> (between two
+opposite flat patches) or <b>Blob</b> (a sphere clipped by the wall). Hover the
+wall to see the anchor, click to set it, then enter the volume (V* when report
+scales exist, else design units) and, for a sleeve, its thickness. The Checks
+strip shows the results for the shape being placed; OK is disabled while an
+error shows. OK adds the shape as one Undo entry and suppresses the other shapes
+on the same host, because only one starting shape per host is generated. The
+starting mesh is the seed; Solve ramps the volume to the requested value.</p>
+<p>A wetting liquid gathers where the wall curvature is largest: a drop placed
+on the side of an ellipse drifts toward an end (<code>seed_drifts</code>). This
+is physics, not an error.</p>
+
+<h2 id="design-checks">Checks</h2>
+<p>DESIGN &gt; INSPECT &gt; Checks lists design health checks, recomputed after
+every edit; the status chip shows error and warning counts. Click a row to
+select its feature. A row may carry one Fix (for example <i>Change shape to
+Plug</i> for <code>seed_too_big</code>, <i>Move anchor onto the wall</i> for
+<code>seed_outside</code>, <i>Use a finer mesh</i> for
+<code>mesh_coarse</code>); a Fix is one Undo entry. Errors block Generate, and
+its tooltip names the first one. Warnings join the study warnings. Checks are
+advisory geometry: the engine decides energies and stability. Contact angles of
+90&deg; or more on a Tube wall are reported as unvalidated
+(<code>theta_unvalidated</code>).</p>
+
+<h2 id="regime-map">Regime maps</h2>
+<p>A regime map answers two questions for a set of starting shapes: where each
+shape exists, and which one has the least energy where several exist. It runs
+in two stages, existence first.</p>
+<ol>
+<li><b>Set up</b> (STUDY &gt; MAP &gt; Regime map). Check the families (fluid
+shapes) and give each a seed-volume list, tried in order. Set the contact angles
+(<code>10:10:80</code> or a list; wetting only, strictly between 0 and
+90&deg;), the V range, step and minimum step, an optional geometry parameter
+with its values (each value regenerates the design), and the events that end a
+branch: <code>unstable</code>, <code>wall_touch</code>,
+<code>self_proximity</code>, <code>loop_proximity</code>,
+<code>mirror_touch</code>, <code>class_change</code> (recorded, not
+terminal) and <code>solve_failed</code>. For a Drop family, <i>Split sleeve
+from &lt;drop&gt;</i> derives the two-piece sleeve at twice the volume. Each
+field edit is one Undo entry.</li>
+<li><b>Existence</b>. Run map shows the estimate (jobs &times; points) and asks
+before exceeding the project's sweep-point budget. Each job (geometry value
+&times; family &times; angle) continues a branch both ways from its seed: from an
+accepted state it steps V, solves, classifies and checks the events; a terminal
+event halves the step until the minimum step brackets the limit. Each job uses
+two private <code>-p1</code> engines, so a budget of <i>n</i> engines runs
+<i>n</i>/2 jobs at once. The Progress table shows family, angle, current V,
+accepted points and whether a boundary was found. Stop keeps the partial tables
+(their sidecars say <code>"complete": false</code>).</li>
+<li><b>Energy</b>. Set Stage to Energy and Run again. No engine runs: the stage
+reads the complete existence output of this design, adds the derived families
+and writes <code>winners.csv</code>. It refuses partial output or output of a
+different geometry.</li>
+<li><b>Results</b> (RESULTS &gt; REPORT &gt; Map). The map plots V* against the
+contact angle: existence bands per family after the first stage, regions by
+least-energy class after the second (ties hatched, class letters in each cell),
+with dashed existence boundaries labelled by cause. Hover for the classes and
+engine energies at a cell; click to inspect a point (class, signature, energy,
+areas, pressure, &lambda;<sub>min</sub>, events, run id). <i>Load state into the
+engine</i> asks before replacing the current model. The E-V plot shows the
+branches at the selected angle, dotted where they have negative eigenvalues. The
+existence table lists V*<sub>low</sub>, V*<sub>high</sub> and the cause at each
+end (<code>range_end</code> when the range ended first, <code>no_seed</code>
+when no seed converged). Export copies the tables, sidecars and a PNG of the
+map; Compare overlays an approved research trace (RESEARCH &gt; Figures).</li>
+</ol>
+<p>Classes and events are advisory; energies, volumes and eigenvalues come from
+engine records, and every point keeps its run id and dump.</p>
+<h3>Worked example: Problem 5</h3>
+<p>Problem 5 asks, for an elliptic tube, where a drop, a plug and a sleeve exist
+and which has the least energy where several do. Open template 17 (File &gt; New
+design from template &gt; Elliptic tube): an AR 2 ellipse at perimeter 2&pi;, gap
+energy on, contact angle <code>th</code>, the End drop, Side drop, Plug and
+Sleeve, and a regime block over 10&ndash;80&deg; and V* 0.1&ndash;7 with the
+split sleeve from the End drop. Check the seed volumes, then Run map. Review the
+existence table and the map bands before comparing energies: a branch that ends
+on <code>solve_failed</code> or <code>self_proximity</code> may need a finer
+mesh, not a conclusion. Then set Stage to Energy, Run, and read the winners. To
+cover several aspect ratios, set Geometry parameter to <code>AR</code> with
+values such as <code>1.1, 1.5, 2, 3</code> and switch maps with Geometry.</p>
+
 <h2 id="fluid-reference">Fluid reference and limits</h2>
 <p><strong>Workflow.</strong> Build or open a design, Save it, then Study &gt;
 Generate, Preview, Apply and Solve; read Results &gt; Update report. The engine

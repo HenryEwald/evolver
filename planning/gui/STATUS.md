@@ -1,13 +1,24 @@
 # Integrated GUI implementation status
 
-Capillary channels core through Task 18 implemented (2026-10-31, D-235):
-prism walls/fields, five starting shapes, volume ramps and pure design health
-checks. Task 13's prism/plug engine gates pass; Task 19's starting-shape
-physics gates are next and remain required before phase acceptance. Both
-pinned builds, CLI smoke, all unit suites and original template fingerprints
-pass. D-236 fixes fillet sectors; D-237 marks explicit symmetry intent for
-advisory health warnings. No new authoring UI yet. SELF-REVIEW; independent
-pending; checkpoint A after Task 34 remains pending.
+Capillary channels through Task 46 implemented (2026-11-03, D-235): prism Tube
+walls, five starting shapes, design Checks, the interface classifier and
+events, existence continuation, two-stage regime maps (MCP `regime_map_run`
+and STUDY > MAP > Regime map with the RESULTS > REPORT > Map view), and
+templates 16 (flattened tube) and 17 (elliptic tube, Problem 5). G-CC4 passes
+at all four angles ([Task 30 evidence](../fluid/validation/cc-task-30/checks.txt));
+F-30A, F-30C and F-30D stay open. Checkpoints B and C were approved by the user
+on 2026-11-03 ([B](../fluid/validation/checkpoint-B/),
+[C](../fluid/validation/checkpoint-C/)). Routes `channel-authoring` and
+`regime-map` pass; templates 16 and 17 pass the scoped template route with a
+CLI replay difference of 0. Reviews of Tasks 41-46 are SELF-REVIEW; independent
+review pending. Next: the campaign (Tasks 47-51), stopping for the user's
+existence review after Task 49. The full regression batch, numerics and package
+run once in Task 52.
+
+Earlier: capillary channels core through Task 18 (2026-10-31): prism
+walls/fields, five starting shapes, volume ramps and pure design health checks.
+D-236 fixes fillet sectors; D-237 marks explicit symmetry intent for advisory
+health warnings.
 See [the plan](../fluid/2026-10-23-capillary-channels-plan.md) and
 [research scaffold](../../research/jaron-2008/README.md). Review and actual
 validation results are recorded in [Task 18 evidence](../fluid/validation/cc-task-18/checks.txt).

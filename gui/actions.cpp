@@ -2694,23 +2694,23 @@ QList<ActionSpec> build()
     {   // CC-7 (Task 38): the design checks panel.
         auto spec=make("design.checks","Checks","Design","List design health checks with their fixes; errors block Generate.",
                        "fluid design checks warnings errors fix","../gui/user-guide.html","design-checks","","","",{},false);
-        spec.coverageRow="design.workspace";spec.ribbonTab="DESIGN";spec.ribbonGroup="INSPECT";spec.ribbonOrder=10;spec.icon="ev-checks";list.append(spec);
+        spec.coverageRow="design.channels";spec.ribbonTab="DESIGN";spec.ribbonGroup="INSPECT";spec.ribbonOrder=10;spec.icon="ev-checks";list.append(spec);
     }
     {   // CC-12 (Task 41): regime map setup and run.
         auto spec=make("design.regime_map","Regime map","Design","Set up a regime map over fluid shapes, contact angles and volumes: existence first, then energy.",
                        "fluid regime map existence energy plug drop sleeve","../gui/user-guide.html","regime-map","","","",{},false);
-        spec.coverageRow="design.study";spec.ribbonTab="STUDY";spec.ribbonGroup="MAP";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-regime";list.append(spec);
+        spec.coverageRow="design.regime_map";spec.ribbonTab="STUDY";spec.ribbonGroup="MAP";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-regime";list.append(spec);
         auto run=make("design.study_run_regime","Run map","Design","Run the regime map stage on private worker engines; Stop keeps partial results.",
                       "fluid regime map run existence energy","../gui/user-guide.html","regime-map","","","",{},false);
-        run.coverageRow="design.study";run.ribbonTab="STUDY";run.ribbonGroup="MAP";run.ribbonOrder=1;run.icon="ev-run";list.append(run);
+        run.coverageRow="design.regime_map";run.ribbonTab="STUDY";run.ribbonGroup="MAP";run.ribbonOrder=1;run.icon="ev-run";list.append(run);
         auto show=make("design.show_regime","Map","Design","Show the regime map results: map, E-V branches, existence table and point inspector.",
                        "fluid regime map results existence winners trace","../gui/user-guide.html","regime-map","","","",{},false);
-        show.coverageRow="design.study";show.ribbonTab="RESULTS";show.ribbonGroup="REPORT";show.ribbonOrder=1;show.icon="ev-map";list.append(show);
+        show.coverageRow="design.regime_map";show.ribbonTab="RESULTS";show.ribbonGroup="REPORT";show.ribbonOrder=1;show.icon="ev-map";list.append(show);
     }
     {   // CC-6 (Task 37): place a FluidShape on a Tube wall.
         auto spec=make("design.place_fluid","Place fluid","Design","Place a drop, plug, sleeve, bridge or blob on a Tube wall. Local design edit with Design Undo.",
                        "fluid place shape drop plug sleeve bridge blob channel","../gui/user-guide.html","place-fluid","","","",{},false);
-        spec.coverageRow="design.workspace";spec.ribbonTab="FLUID";spec.ribbonGroup="PLACE";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-place-fluid";list.append(spec);
+        spec.coverageRow="design.channels";spec.ribbonTab="FLUID";spec.ribbonGroup="PLACE";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-place-fluid";list.append(spec);
     }
     for(const auto &entry:QVector<QPair<QString,QString>>{{"critical_fill","Critical fill"},{"topology","Topology"}}) {
         auto spec=make("design."+entry.first,entry.second,"Design","Inspect engine probe records and advisory topology.",
