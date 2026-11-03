@@ -32,9 +32,10 @@ struct Driver:std::enable_shared_from_this<Driver> {
         while(next<jobs.size() && running<engines) {
             const auto item=jobs[next++]; ++running; auto self=shared_from_this(); auto once=std::make_shared<bool>(false); const int total=jobs.size();
             const auto label=item.geometry+" "+item.family+" theta "+QString::number(item.theta);
-            cancels.append(step(item,[self,label,total](double v) { self->job.setProgress(self->outcome.finished,total,label+" V* "+QString::number(v)); },[self,item,once](QJsonObject result,QString why) {
+            cancels.append(step(item,[self,label,total](double v,int accepted) { self->job.setProgress(self->outcome.finished,total,label+" V* "+QString::number(v,'g',17)+" points "+QString::number(accepted)); },[self,item,once,label,total](QJsonObject result,QString why) {
                 if(*once || !self->manager) return;
-                *once=true; addExistenceResult(item,result,&self->outcome);
+                *once=true; const int points=self->outcome.points.size(),boundaries=self->outcome.boundaries.size(); addExistenceResult(item,result,&self->outcome);
+                self->job.setProgress(self->outcome.finished+1,total,label+" done points "+QString::number(self->outcome.points.size()-points)+" boundaries "+QString::number(self->outcome.boundaries.size()-boundaries));
                 if(!why.isEmpty()) { self->outcome.complete=false; self->outcome.failures.append(QJsonObject{{"geometry",item.geometry},{"family",item.family},{"theta",item.theta},{"error",why}}); }
                 ++self->outcome.finished; --self->running;
                 QTimer::singleShot(0,self->manager.data(),[self] { self->pump(); });
@@ -171,7 +172,7 @@ void runRegimeMap(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,
             QString why; const auto prepared=existenceDesign(source,spec,&why); if(!prepared) { done({},why); return {}; }
             ExistenceJob job; job.design=*prepared; job.spec=spec; job.family=item.family; job.split=item.split; job.normalized=!source.reportScales.isDefault(); job.disabledEvents=disabled;
             job.plan.seeds=item.seeds; job.plan.directions={1,-1}; job.plan.settings.vMin=from; job.plan.settings.vMax=to; job.plan.settings.step=step; job.plan.settings.minStep=minimum; job.plan.maximum=sessions.policy.budget.sweepPoints;
-            job.plan.progress=[progress](double v,int) { progress(v); };
+            job.plan.progress=progress;
             return runExistenceJob(tools,sessions,pool,jobs,h,job,ctx,done);
         },[&sessions,&h,settings,source,folder](RegimeOutcome outcome) {
             QString why; if(!writeRegimeExistence(sessions,folder,source,settings,outcome,&why)) { h.fail(why,failure(why).structured); return; }

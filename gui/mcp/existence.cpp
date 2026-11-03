@@ -34,7 +34,7 @@ QString full(double x) { return std::isfinite(x)?QString::number(x,'g',17):QStri
 QJsonObject link(const QString &path) { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name","Existence points"},{"mimeType","text/csv"}}; }
 struct Driver:std::enable_shared_from_this<Driver> {
     QPointer<JobManager> manager; JobHandle &job; ExistencePlan plan; ExistenceRunner run; std::function<void(QJsonObject,QString)> done;
-    QJsonArray rows,branches; std::optional<ContinuationBranch> branch; StepOutcome seed; double seedV=NAN; int seedIndex=0,directionIndex=0,attempts=0; bool seeded=false,fresh=false,finished=false;
+    QJsonArray rows,branches; std::optional<ContinuationBranch> branch; StepOutcome seed; double seedV=NAN; int seedIndex=0,directionIndex=0,attempts=0,accepted=0; bool seeded=false,fresh=false,finished=false;
     explicit Driver(JobHandle &h):job(h) {}
     void closeBranch() {
         if(!branch) return;
@@ -75,7 +75,9 @@ struct Driver:std::enable_shared_from_this<Driver> {
         run(attempt,[self,once,attempt](StepOutcome outcome,QJsonObject row,QString why) {
             if(*once || !self->manager || self->finished) return;
             *once=true; row["v"]=full(attempt.v); row["direction"]=attempt.direction; row["seed"]=attempt.seed; if(!why.isEmpty()) { row["error"]=why; outcome.converged=false; }
-            self->rows.append(row); if(self->plan.progress) self->plan.progress(attempt.v,self->rows.size()); else self->job.setProgress(self->rows.size(),self->plan.maximum,"Existence points recorded");
+            self->rows.append(row); if(terminalCause(outcome).isEmpty()) ++self->accepted;
+            // Task 41: the regime driver shows accepted points per job.
+            if(self->plan.progress) self->plan.progress(attempt.v,self->accepted); else self->job.setProgress(self->rows.size(),self->plan.maximum,"Existence points recorded");
             if(self->job.cancelled()) { self->end("cancelled","Cancelled"); return; }
             if(attempt.seed) {
                 ++self->seedIndex;

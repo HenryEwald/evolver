@@ -9,7 +9,10 @@ QVector<RegimeJob> regimeJobs(const Fluid::RegimeSettings &, QString *why);
 double regimeEstimate(const Fluid::RegimeSettings &, int jobs, QString *why);
 // One finished existence job into table rows. Accepted points only.
 void addExistenceResult(const RegimeJob &, const QJsonObject &result, RegimeOutcome *);
-using RegimeProgress = std::function<void(double)>;
+// (current V*, accepted points). The job message reads "<label> V* <v> points <n>"
+// while a job runs and "<label> done points <p> boundaries <b>" when it ends,
+// with <label> = "<geometry> <family> theta <t>" (Fluid::regimeProgressUpdate).
+using RegimeProgress = std::function<void(double,int)>;
 using RegimeStep = std::function<std::function<void()>(const RegimeJob &, RegimeProgress, std::function<void(QJsonObject, QString)>)>;
 void driveRegimeMap(JobManager &, JobHandle &, QVector<RegimeJob>, int engines, RegimeStep, std::function<void(RegimeOutcome)>);
 bool writeRegimeExistence(SessionManager &, const QString &folder, const Fluid::FluidDesign &, const Fluid::RegimeSettings &, const RegimeOutcome &, QString *why);

@@ -2,6 +2,7 @@
 #include "../shell.h"
 #include "accelerationpanel.h"
 #include "criticalfillpanel.h"
+#include "regimepanel.h"
 #include <QStackedWidget>
 #include "../docktitle.h"
 #include "../theme.h"
@@ -642,18 +643,19 @@ void Shell::buildStudyForm(QFormLayout *form)
     auto run=new QWidget;auto runRow=new FlowLayout(run);
     studyButton("apply",runRow);studyButton("solve",runRow);studyButton("stop",runRow);form->addRow(run);
     header("Sweep");
-    auto mode=new QComboBox;mode->setObjectName("designSweepMode");mode->addItems({"Fill sweep","Critical fill","Parameter grid"});
+    auto mode=new QComboBox;mode->setObjectName("designSweepMode");mode->addItems({"Fill sweep","Critical fill","Parameter grid","Regime map"});
     mode->setCurrentIndex(property("designSweepMode").toInt());form->addRow("Mode",mode);
     auto critical=criticalFillPanel(*this);critical->setVisible(mode->currentIndex()==1);form->addRow(critical);
-    connect(mode,&QComboBox::activated,this,[this,mode,critical]{setProperty("designSweepMode",mode->currentIndex());critical->setVisible(mode->currentIndex()==1);});
+    auto map=regimePanel(*this);map->setVisible(mode->currentIndex()==3);form->addRow(map);
+    connect(mode,&QComboBox::activated,this,[this,mode,critical,map]{setProperty("designSweepMode",mode->currentIndex());critical->setVisible(mode->currentIndex()==1);map->setVisible(mode->currentIndex()==3);});
 
     auto sweep=new QPushButton(Actions::find("design.study_sweep")->title);sweep->setObjectName("designStudySweep");form->addRow(sweep);
     connect(sweep,&QPushButton::clicked,this,[this]{showSweepDialog();});
-    sweep->setVisible(mode->currentIndex()!=1);connect(mode,&QComboBox::activated,sweep,[mode,sweep]{sweep->setVisible(mode->currentIndex()!=1);});
+    sweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,sweep,[mode,sweep]{sweep->setVisible(mode->currentIndex()%2==0);});
     auto runSweep=new QPushButton(Actions::find("design.study_run_sweep")->title);runSweep->setObjectName("designStudyRunSweep");form->addRow(runSweep);
     runSweep->setEnabled(canRunSweep());runSweep->setToolTip("Apply the configured design before running fluid_sweep() through History. Stop requests safe cancellation.");
     connect(runSweep,&QPushButton::clicked,this,[this]{runFluidSweep();});
-    runSweep->setVisible(mode->currentIndex()!=1);connect(mode,&QComboBox::activated,runSweep,[mode,runSweep]{runSweep->setVisible(mode->currentIndex()!=1);});
+    runSweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,runSweep,[mode,runSweep]{runSweep->setVisible(mode->currentIndex()%2==0);});
     studyButton("detach",nullptr);
     const auto sweepCapability=Actions::availability(*Actions::find("fluid.sweep"),publishedValues(),haveEngineState());
     const QString reason=sweepCapability.state==Actions::Availability::Unknown?QString("Engine capability not yet published"):Fluid::sweepPrerequisite(designFacts());

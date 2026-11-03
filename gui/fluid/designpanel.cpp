@@ -3,6 +3,7 @@
 #include "checkspanel.h"
 #include "checksmodel.h"
 #include "placefluidpanel.h"
+#include "regimepanel.h"
 #include "commandwiring.h"
 #include "historybar.h"
 #include "../shell.h"
@@ -662,6 +663,7 @@ bool Shell::runDesignAction(const QString &id)
         if(operation=="solve")return solveDesignStudy();
         if(operation=="sweep"){showSweepDialog();return true;}
         if(operation=="run_sweep")return runFluidSweep();
+        if(operation=="run_regime")return ::runRegimeMap(*this);
         if(operation=="stop"){requestStop();return true;}
         if(operation=="detach")return detachDesignStudy();
         return false;
@@ -718,9 +720,11 @@ bool Shell::runDesignAction(const QString &id)
         return showDesignPanel("Fluid setup");
     if (operation == "show_mesh")
         return showDesignPanel("Mesh");
-    if(operation=="critical_fill") {
-        const auto windowSize=size();setProperty("designSweepMode",1);const bool shown=showDesignPanel("Study");
-        QTimer::singleShot(50,this,[this,windowSize]{if(!designMode||!designStudyDock||!designStudyDock->isVisible())return;resize(windowSize);auto scroll=qobject_cast<QScrollArea *>(designStudyDock->widget());auto panel=findChild<QWidget *>("criticalFillPanel");if(scroll&&panel){scroll->widget()->adjustSize();scroll->verticalScrollBar()->setValue(panel->mapTo(scroll->widget(),QPoint()).y());}});return shown;
+    if(operation=="critical_fill"||operation=="regime_map") {
+        // Task 41: the regime map is sweep mode 3 of the Study dock.
+        const bool map=operation=="regime_map";const auto name=map?QString("regimePanel"):QString("criticalFillPanel");
+        const auto windowSize=size();setProperty("designSweepMode",map?3:1);const bool shown=showDesignPanel("Study");
+        QTimer::singleShot(50,this,[this,windowSize,name]{if(!designMode||!designStudyDock||!designStudyDock->isVisible())return;resize(windowSize);auto scroll=qobject_cast<QScrollArea *>(designStudyDock->widget());auto panel=findChild<QWidget *>(name);if(scroll&&panel){scroll->widget()->adjustSize();scroll->verticalScrollBar()->setValue(panel->mapTo(scroll->widget(),QPoint()).y());}});return shown;
     }
     if(operation=="topology")return showDesignPanel("Results");
     if(operation=="place_fluid")return showPlaceFluid();

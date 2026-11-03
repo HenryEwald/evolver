@@ -26,7 +26,7 @@ RegimeOutcome drive(const QVector<RegimeJob> &items,int engines,bool cancel,int 
     JobManager jobs;QEventLoop loop;RegimeOutcome out;int active=0,calls=0;QString id;
     id=jobs.start("test",{},[&](JobHandle &job){
         driveRegimeMap(jobs,job,items,engines,[&](const RegimeJob &item,RegimeProgress progress,std::function<void(QJsonObject,QString)> done)->std::function<void()>{
-            ++active;++calls;if(peak)*peak=std::max(*peak,active);progress(1);if(cancel&&calls==2)jobs.cancel(id);
+            ++active;++calls;if(peak)*peak=std::max(*peak,active);progress(1,0);if(cancel&&calls==2)jobs.cancel(id);
             QTimer::singleShot(1,&jobs,[&active,item,done,cancel,&job]{--active;if(cancel&&job.cancelled())done(fakeResult(item.family,item.theta),"Cancelled");else done(fakeResult(item.family,item.theta),{});});
             return {};
         },[&](RegimeOutcome o){out=o;job.finish({});loop.quit();});
