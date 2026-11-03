@@ -39,6 +39,8 @@ target_compile_options(evolver-gui-unit PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall;-
 add_test(NAME gui-unit COMMAND evolver-gui-unit)
 target_sources(evolver-gui PRIVATE fluid/sweepdialog.cpp fluid/sweeppanel.cpp fluid/sweepplot.cpp fluid/sweepplotmodel.cpp verify_fluidsweep.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sweepplotmodel.cpp tests/test_sweepplot.cpp)
+target_sources(evolver-gui PRIVATE fluid/regimeplot.cpp fluid/regimeplotmodel.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/regimeplotmodel.cpp tests/test_regimeplot.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_startchoice.cpp)
 
 target_sources(evolver-gui PRIVATE responsive.cpp)
