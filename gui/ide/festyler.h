@@ -8,7 +8,13 @@
 
 #include <Qsci/qscilexercustom.h>
 
+#include <QHash>
+
 namespace Ide {
+
+// Task 12: a semantic style for one token, from the FeIndex of the current
+// revision (parameters, macro uses, procedure names).
+struct SemanticSpan { int column=0; int length=0; Style style=Style::Default; };
 
 class FeStyler : public QsciLexerCustom {
 public:
@@ -22,9 +28,12 @@ public:
     // brackets and the editor's indentation rules).
     LexedLine lexedLine(int line) const;
     LineState stateBefore(int line) const;
+    // Replaces the semantic overlay; the caller restyles the editor.
+    void setSemantic(QHash<int,QVector<SemanticSpan>> spans) { semantic=std::move(spans); }
 private:
     bool script;
     FeLexer lexer;
+    QHash<int,QVector<SemanticSpan>> semantic;    // by line
     void styleLine(int line,const QString &text,const LexedLine &lexed,long lineStart);
 };
 

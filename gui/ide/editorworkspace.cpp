@@ -4,6 +4,9 @@
 // card that delivers them.
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "ide/breadcrumbbar.h"
+#include "ide/feindex.h"
+#include "ide/outlinepanel.h"
 
 #include <QApplication>
 #include <QDir>
@@ -22,6 +25,8 @@
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QThread>
+#include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -80,7 +85,7 @@ QString regionName(Region r)
 }
 }
 
-EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent)
+EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Theme::current())
 {
     setObjectName("ideWorkspace");
     buildRibbon();
@@ -114,7 +119,10 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent)
     refreshStatus();
 }
 
-EditorWorkspace::~EditorWorkspace()=default;
+EditorWorkspace::~EditorWorkspace()
+{
+    for(const auto &t:indexThreads) if(t) t->wait();
+}
 
 void EditorWorkspace::buildRibbon()
 {
@@ -169,10 +177,9 @@ QWidget *EditorWorkspace::buildSide()
     side->addWidget(project);
     auto outlineBox=new QWidget; auto ol=new QVBoxLayout(outlineBox); ol->setContentsMargins(0,0,0,0); ol->setSpacing(0);
     ol->addWidget(panelHeader("Outline"));
-    outline=new QTreeView; outline->setObjectName("ideOutline"); outline->setHeaderHidden(true);
-    outline->setFrameShape(QFrame::NoFrame);
+    outline=new OutlinePanel;
+    outline->activatedAt=[this](int line,int column) { moveCaret(line,column); };
     ol->addWidget(outline);
-    ol->addWidget(placeholder("ideOutlinePlaceholder","The datafile outline arrives in Task 12."));
     side->addWidget(outlineBox);
     auto marks=new QWidget; auto ml=new QVBoxLayout(marks); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
     ml->addWidget(panelHeader("Bookmarks"));
@@ -191,12 +198,10 @@ QWidget *EditorWorkspace::buildCentre()
     tabs=new QTabBar; tabs->setObjectName("ideTabs"); tabs->setDocumentMode(true); tabs->setTabsClosable(true);
     tabs->setMovable(false); tabs->setExpanding(false);
     el->addWidget(tabs);
-    breadcrumbs=new QWidget; breadcrumbs->setObjectName("ideBreadcrumbs");
-    auto bl=new QHBoxLayout(breadcrumbs); bl->setContentsMargins(10,3,10,3);
-    crumbText=new QLabel; crumbText->setObjectName("ideBreadcrumbText");
-    crumbShape=new QLabel; crumbShape->setObjectName("ideBreadcrumbShape"); crumbShape->setEnabled(false);
-    bl->addWidget(crumbText); bl->addStretch(); bl->addWidget(crumbShape);
-    el->addWidget(breadcrumbs);
+    crumbBar=new BreadcrumbBar;
+    crumbBar->jump=[this](int line,int column) { moveCaret(line,column); };
+    crumbBar->fileChosen=[this](int index) { setCurrent(index); };
+    el->addWidget(crumbBar);
     pages=new QStackedWidget; pages->setObjectName("ideEditors");
     pages->addWidget(placeholder("ideEmpty","Open a datafile (.fe) or script (.cmd), or start a new one."));
     el->addWidget(pages,1);
@@ -210,7 +215,7 @@ QWidget *EditorWorkspace::buildCentre()
     centre->addWidget(bottom);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
-        pages->setCurrentIndex(index<0?0:index+1); refreshStatus(); checkDisk();
+        pages->setCurrentIndex(index<0?0:index+1); showIndex(index); refreshStatus(); checkDisk();
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
     return centre;
@@ -303,9 +308,15 @@ void EditorWorkspace::adopt(Doc doc)
         for(int i=0;i<docs.size();++i) if(docs[i].editor==editor) refreshTitle(i);
     });
     connect(editor,&QsciScintilla::cursorPositionChanged,this,[this](int,int) { refreshStatus(); });
-    connect(editor,&QsciScintilla::textChanged,this,[this,editor] {
+    // Task 12: the index runs 250 ms after the last edit (plan section 3).
+    auto timer=new QTimer(editor); timer->setSingleShot(true); timer->setInterval(250);
+    connect(timer,&QTimer::timeout,this,[this,editor] { runIndex(editor); });
+    docs.last().indexTimer=timer;
+    connect(editor,&QsciScintilla::textChanged,this,[this,editor,timer] {
         for(auto &d:docs) if(d.editor==editor) ++d.state.revision;
+        timer->start();
     });
+    runIndex(editor);
     tabs->setCurrentIndex(index);
     editor->setFocus();
 }
@@ -410,9 +421,11 @@ void EditorWorkspace::checkDisk()
     refreshTitle(index);
 }
 
-void EditorWorkspace::applyTheme(Theme::Scheme scheme)
+void EditorWorkspace::applyTheme(Theme::Scheme s)
 {
-    for(auto &d:docs) d.editor->applyTheme(scheme);
+    scheme=s;
+    for(auto &d:docs) d.editor->applyTheme(s);
+    showIndex(currentIndex());
 }
 
 void EditorWorkspace::refreshStatus()
@@ -421,7 +434,7 @@ void EditorWorkspace::refreshStatus()
     auto set=[&](const QString &name,const QString &text) { if(auto l=status.value(name)) l->setText(text); };
     if(index<0) {
         for(auto l:std::as_const(status)) l->clear();
-        crumbText->setText({}); crumbShape->setText({});
+        crumbBar->setPath({},-1,{},{}); outline->clearOutline();
         set("ideStatusSession","No document");
         return;
     }
@@ -439,12 +452,117 @@ void EditorWorkspace::refreshStatus()
     set("ideStatusEncoding",d.state.encodingName());
     set("ideStatusNewline",d.state.newlineName());
     set("ideStatusLanguage",d.editor->styler()->isScript()?"Evolver script":"Evolver datafile");
-    // file › section › element (Task 12 adds the token and the sibling menus).
-    static const QHash<Region,QString> singular{{Region::Vertices,"vertex"},{Region::Edges,"edge"},
-                                                {Region::Faces,"face"},{Region::Bodies,"body"}};
-    const QString sep=QString::fromUtf8("  ›  ");
-    crumbText->setText(name+sep+regionName(region)+
-                       (lexed.rowStart?sep+singular.value(region)+" "+QString::number(lexed.label):QString()));
+    refreshCrumbs();
+    if(d.index) outline->selectLine(line);
+}
+
+int EditorWorkspace::indexOfEditor(const FeEditor *editor) const
+{
+    for(int i=0;i<docs.size();++i) if(docs[i].editor==editor) return i;
+    return -1;
+}
+
+const FeIndex *EditorWorkspace::indexAt(int index) const
+{
+    if(index<0 || index>=docs.size() || !docs[index].index) return nullptr;
+    return docs[index].index->revision==docs[index].state.revision?docs[index].index.get():nullptr;
+}
+
+void EditorWorkspace::reindexNow(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    docs[index].indexTimer->stop();
+    runIndex(docs[index].editor);
+}
+
+// IDE-3b: FeIndex::build runs on a worker thread; the result comes back to
+// the GUI thread and is dropped when the text has changed since.
+void EditorWorkspace::runIndex(FeEditor *editor)
+{
+    const int index=indexOfEditor(editor);
+    if(index<0) return;
+    const QString text=editor->text(), path=docs[index].state.path;
+    const bool script=editor->styler()->isScript();
+    const quint64 revision=docs[index].state.revision;
+    QPointer<FeEditor> target(editor);
+    QThread *thread=QThread::create([this,target,text,path,script,revision] {
+        auto ix=std::make_shared<const FeIndex>(FeIndex::build(text,path,script,revision));
+        QMetaObject::invokeMethod(this,[this,target,ix] { if(target) indexReady(target,ix); },Qt::QueuedConnection);
+    });
+    connect(thread,&QThread::finished,thread,&QObject::deleteLater);
+    indexThreads.removeAll(nullptr);
+    indexThreads.append(thread);
+    thread->start();
+}
+
+void EditorWorkspace::indexReady(FeEditor *editor,std::shared_ptr<const FeIndex> ix)
+{
+    const int index=indexOfEditor(editor);
+    if(index<0 || ix->revision!=docs[index].state.revision) return;
+    docs[index].index=std::move(ix);
+    showIndex(index);
+    if(index==currentIndex()) refreshStatus();
+}
+
+void EditorWorkspace::showIndex(int index)
+{
+    if(index<0 || index>=docs.size()) { outline->clearOutline(); return; }
+    const auto &d=docs[index];
+    if(!d.index) { if(index==currentIndex()) outline->clearOutline(); return; }
+    const FeIndex &ix=*d.index;
+    // Semantic styles: parameters, macro uses and procedure names.
+    QHash<int,QVector<SemanticSpan>> spans;
+    auto styleFor=[](SymbolKind k) {
+        switch(k) {
+        case SymbolKind::Parameter: return Style::Parameter;
+        case SymbolKind::Macro: return Style::MacroUse;
+        case SymbolKind::Procedure: case SymbolKind::Function: return Style::Procedure;
+        default: return Style::Default;
+        }
+    };
+    for(const auto &r:ix.references) {
+        if(r.role!=u"use" || r.symbol<0) continue;
+        const Style s=styleFor(ix.symbols[r.symbol].kind);
+        if(s!=Style::Default) spans[r.range.line].append({r.range.column,r.range.endColumn-r.range.column,s});
+    }
+    for(const auto &sym:ix.symbols) {
+        if(sym.kind==SymbolKind::Macro) continue;
+        const Style s=styleFor(sym.kind);
+        if(s!=Style::Default) spans[sym.selection.line].append({sym.selection.column,sym.selection.endColumn-sym.selection.column,s});
+    }
+    d.editor->styler()->setSemantic(std::move(spans));
+    d.editor->recolor();
+    // Fold summaries (legend 7), drawn only while a section is folded.
+    QVector<InlayHint> hints;
+    for(const auto &h:d.editor->hints()) if(h.kind!=InlayHint::Kind::Fold) hints.append(h);
+    for(int s=0;s<ix.symbols.size();++s) if(ix.symbols[s].kind==SymbolKind::Section)
+        hints.append({ix.symbols[s].selection.line,foldSummary(ix,s),InlayHint::Kind::Fold});
+    d.editor->setHints(hints);
+    if(index==currentIndex()) {
+        outline->setOutline(buildOutline(ix,d.editor->text()),scheme);
+        outline->selectLine(d.editor->caretLine());
+    }
+}
+
+void EditorWorkspace::refreshCrumbs()
+{
+    const int index=currentIndex();
+    if(index<0) return;
+    const auto &d=docs[index];
+    QStringList files;
+    for(const auto &doc:docs) files<<(doc.untitled?doc.title:QFileInfo(doc.state.path).fileName());
+    int line=0,col=0; d.editor->getCursorPosition(&line,&col);
+    if(!d.index) { crumbBar->setPath(files,index,{},{}); return; }
+    crumbBar->setPath(files,index,breadcrumbPath(*d.index,line,col),shapeText(d.index->shape));
+}
+
+void EditorWorkspace::moveCaret(int line,int column)
+{
+    FeEditor *editor=currentEditor();
+    if(!editor || line<0) return;
+    editor->setCursorPosition(line,column);
+    editor->ensureLineVisible(line);
+    editor->setFocus();
 }
 
 void EditorWorkspace::ribbonAction(const QString &id)

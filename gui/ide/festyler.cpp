@@ -86,9 +86,10 @@ LexedLine FeStyler::lexedLine(int line) const
     return lexer.lexLine(stripEol(editor()->text(line)),stateBefore(line));
 }
 
-void FeStyler::styleLine(int,const QString &text,const LexedLine &l,long lineStart)
+void FeStyler::styleLine(int lineNumber,const QString &text,const LexedLine &l,long lineStart)
 {
     const auto off=byteOffsets(text);
+    const auto spans=semantic.value(lineNumber);
     startStyling(int(lineStart));
     int at=0;     // UTF-16 column styled so far
     // Lexical element overlay: the label, then the leading signed references
@@ -109,6 +110,8 @@ void FeStyler::styleLine(int,const QString &text,const LexedLine &l,long lineSta
                 style=negative?Style::NegativeReference:Style::Reference; negative=false; ++numbers;
             } else inRefs=false;
         }
+        // Semantic overlay (Task 12): only on the exact token it was built for.
+        for(const auto &s:spans) if(s.column==t.begin && s.length==t.length) { style=s.style; break; }
         setStyling(off[t.begin+t.length]-off[t.begin],int(style));
         at=t.begin+t.length;
     }

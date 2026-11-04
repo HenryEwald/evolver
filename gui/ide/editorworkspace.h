@@ -11,6 +11,7 @@
 #include <QPointer>
 #include <QWidget>
 #include <functional>
+#include <memory>
 
 class QFileSystemModel;
 class QLabel;
@@ -21,10 +22,15 @@ class QTabWidget;
 class QToolButton;
 class QTreeView;
 class QListWidget;
+class QThread;
+class QTimer;
 
 namespace Ide {
 
 class FeEditor;
+class FeIndex;
+class OutlinePanel;
+class BreadcrumbBar;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -52,6 +58,10 @@ public:
     void setCurrent(int index);
     void checkDisk();                           // reload or keep a file changed outside
     void applyTheme(Theme::Scheme);
+    // Task 12: the index of the document's current revision, or null while
+    // one is being built (IDE-3b).
+    const FeIndex *indexAt(int index) const;
+    void reindexNow(int index);                 // skips the 250 ms debounce
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -62,21 +72,24 @@ private:
         DocumentState state;
         QString title;           // untitled name
         bool untitled=false;
+        std::shared_ptr<const FeIndex> index;    // last result that matched its revision
+        QTimer *indexTimer=nullptr;
     };
     QVector<Doc> docs;
     QWidget *ribbonWidget=nullptr;
     QTabBar *tabs=nullptr;
     QStackedWidget *pages=nullptr;
-    QWidget *breadcrumbs=nullptr;
-    QLabel *crumbText=nullptr, *crumbShape=nullptr;
+    BreadcrumbBar *crumbBar=nullptr;
     QTreeView *projectTree=nullptr;
     QFileSystemModel *projectModel=nullptr;
-    QTreeView *outline=nullptr;
+    OutlinePanel *outline=nullptr;
     QListWidget *bookmarks=nullptr;
     QTabWidget *bottom=nullptr;
     QHash<QString,QLabel *> status;
     QHash<QString,QToolButton *> ribbonButtons;
     int untitledCount=0;
+    Theme::Scheme scheme;
+    QVector<QPointer<QThread>> indexThreads;
 
     void buildRibbon();
     QWidget *buildSide();
@@ -90,6 +103,12 @@ private:
     void rememberRecent(const QString &path);
     void ribbonAction(const QString &id);
     bool confirm(const QString &question);
+    int indexOfEditor(const FeEditor *) const;
+    void runIndex(FeEditor *);
+    void indexReady(FeEditor *,std::shared_ptr<const FeIndex>);
+    void showIndex(int index);                  // semantic styles, fold summaries, outline
+    void refreshCrumbs();
+    void moveCaret(int line,int column);
 };
 
 }

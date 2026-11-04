@@ -5,6 +5,8 @@
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "ide/breadcrumbbar.h"
+#include "ide/feindex.h"
 #include "theme.h"
 
 #include <QApplication>
@@ -16,6 +18,7 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QTabBar>
+#include <QTreeView>
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QtTest/QTest>
@@ -165,6 +168,46 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     check(tabs->tabText(0)=="mound.fe","the saved tab has no unsaved mark");
     ed->replaceLine(4,ed->lineText(4).replace("= 45","= 90"));
     ws->save(0,&why);
+
+    // Task 12: the index of the current revision drives semantic styles,
+    // the outline, the breadcrumbs and the fold summaries.
+    QElapsedTimer indexed; indexed.start();
+    while(!ws->indexAt(0) && indexed.elapsed()<5000) QTest::qWait(20);
+    check(ws->indexAt(0)!=nullptr,QString("the index arrives for the current revision (%1 ms)").arg(indexed.elapsed()));
+    check(styleOfWord(8,"angle")==int(Style::Parameter) && styleOfWord(13,"WALLT")==int(Style::MacroUse) &&
+          styleOfWord(64,"re;")==int(Style::Procedure),
+          QString("semantic styles: angle, WALLT and re (%1 %2 %3)").arg(styleOfWord(8,"angle"))
+              .arg(styleOfWord(13,"WALLT")).arg(styleOfWord(64,"re;")));
+    auto outlineView=ws->findChild<QTreeView *>("ideOutline");
+    QStringList top;
+    if(outlineView) for(int i=0;i<outlineView->model()->rowCount();++i) top<<outlineView->model()->index(i,0).data().toString();
+    check(top==QStringList({"Declarations","vertices","edges","faces","bodies","read"}),"outline top level: "+top.join(", "));
+    ed->setCursorPosition(51,14); QTest::qWait(50);
+    auto crumbBar=dynamic_cast<BreadcrumbBar *>(ws->findChild<QWidget *>("ideBreadcrumbs"));
+    const QString minus=QString(QChar(0x2212));
+    check(crumbBar && crumbBar->texts()==QStringList({"mound.fe","faces","face 2","edge "+minus+"10"}),
+          "breadcrumbs mound.fe > faces > face 2 > edge -10: "+(crumbBar?crumbBar->texts().join(" > "):QString()));
+    check(outlineView && outlineView->currentIndex().data().toString()=="face 2","the caret selects face 2 in the outline");
+    if(outlineView) {
+        const auto vertices=outlineView->model()->index(1,0);
+        emit outlineView->clicked(vertices); QTest::qWait(30);
+        int l=0,c=0; ed->getCursorPosition(&l,&c);
+        check(l==17,QString("clicking vertices in the outline moves the caret to line 18 (%1)").arg(l+1));
+    }
+    {   // A stale result is dropped: type, and the index waits for the new revision.
+        const quint64 before=ws->stateAt(0)->revision;
+        ed->setCursorPosition(6,0); QTest::keyClicks(ed,"x");
+        check(!ws->indexAt(0) && ws->stateAt(0)->revision>before,"an edit makes the shown index stale");
+        ed->undo();
+        indexed.restart(); while(!ws->indexAt(0) && indexed.elapsed()<5000) QTest::qWait(20);
+        check(ws->indexAt(0) && ws->indexAt(0)->revision==ws->stateAt(0)->revision,"the next index matches the new revision");
+    }
+    ed->setFirstVisibleLine(0); ed->setCursorPosition(17,0); ed->foldAtCaret(true); QTest::qWait(100);
+    bool foldHint=false;
+    for(const auto &h:ed->hints()) if(h.line==17 && h.kind==InlayHint::Kind::Fold && h.text.contains("12 vertices")) foldHint=true;
+    check(foldHint,"the vertices fold summary is ready");
+    check(ed->grab().save(out.filePath("editor-fold-dark.png")),"capture editor-fold-dark.png");
+    ed->foldAtCaret(false); QTest::qWait(30);
 
     // Captures for checkpoint A.
     ed->setFirstVisibleLine(0); ed->setCursorPosition(51,14);

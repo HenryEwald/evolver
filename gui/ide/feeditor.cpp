@@ -72,6 +72,8 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     setMarginType(MarginNumber,QsciScintilla::NumberMargin); setMarginWidth(MarginNumber,QStringLiteral("00000"));
     setMarginMarkerMask(MarginNumber,0);
     setFolding(BoxedTreeFoldStyle,MarginFold);
+    // A folded section shows its summary, not QScintilla's white line below it.
+    SendScintilla(SB::SCI_SETFOLDFLAGS,0UL);
     // Mockup gutter: a dim chevron on each fold header, no boxes or tree lines.
     for(int m=SB::SC_MARKNUM_FOLDEREND;m<=SB::SC_MARKNUM_FOLDEROPEN;++m) {
         const bool open=m==SB::SC_MARKNUM_FOLDEROPEN || m==SB::SC_MARKNUM_FOLDEROPENMID;
@@ -415,6 +417,8 @@ void FeEditor::paintEvent(QPaintEvent *e)
     const int height=int(SendScintilla(SB::SCI_TEXTHEIGHT,0UL));
     for(const auto &h:inlay) {
         if(h.line<0 || h.line>=lines() || !SendScintilla(SB::SCI_GETLINEVISIBLE,long(h.line))) continue;
+        // A fold summary shows only while its section is folded (legend 7).
+        if(h.kind==InlayHint::Kind::Fold && SendScintilla(SB::SCI_GETFOLDEXPANDED,long(h.line))) continue;
         const long display=SendScintilla(SB::SCI_VISIBLEFROMDOCLINE,long(h.line));
         if(display<first || display>first+shown) continue;
         const long end=SendScintilla(SB::SCI_GETLINEENDPOSITION,long(h.line));

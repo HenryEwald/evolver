@@ -1,0 +1,71 @@
+PASS real engine ready
+PASS fe/mound.fe read from the repository
+PASS the workspace selector names Editor in place of Author
+MEASURED Explore window 1600x1233
+MEASURED Editor minimum 356x301, ribbon 62
+PASS Editor workspace and its ribbon are shown
+PASS Explore docks are hidden in the Editor
+PASS the Editor fits the 1600 px route window (1600x1233)
+PASS opens a copy of fe/mound.fe 
+MEASURED open to editor 6 ms
+PASS the tab is titled mound.fe
+PASS status shows the encoding and newline (UTF-8, CRLF)
+PASS section words of lines 18, 32, 50, 58 and 61 are styled as sections
+PASS vertex and edge attributes are styled as attributes (7 7 7)
+PASS face references are styled with their sign
+PASS face 2's label on line 52 is styled as an element label
+PASS folding vertices hides lines 19-30 and keeps edges visible
+PASS unfolding shows the vertices again
+PASS Ctrl+Alt+Down adds carets (4)
+PASS typing with 4 carets inserts 4 characters
+PASS one Undo removes all four
+PASS Alt+drag makes a column selection
+PASS the ( on line 9 matches the last ) of the line
+PASS Ctrl+/ comments line 7
+PASS Ctrl+/ again restores it
+PASS { auto-closes to {} (zz := {})
+PASS Return inside {} indents 4 and moves } down
+PASS Undo returns to the opened text
+PASS saving the unchanged text writes identical bytes
+PASS save after one edit
+PASS only the edited line's bytes differ (1 lines)
+PASS the saved tab has no unsaved mark
+PASS the index arrives for the current revision (273 ms)
+PASS semantic styles: angle, WALLT and re (18 19 20)
+PASS outline top level: Declarations, vertices, edges, faces, bodies, read
+PASS breadcrumbs mound.fe > faces > face 2 > edge -10: mound.fe > faces > face 2 > edge −10
+PASS the caret selects face 2 in the outline
+PASS clicking vertices in the outline moves the caret to line 18 (18)
+PASS an edit makes the shown index stale
+PASS the next index matches the new revision
+PASS the vertices fold summary is ready
+PASS capture editor-fold-dark.png
+PASS capture editor-dark.png
+PASS capture editor-detail-dark.png
+PASS capture editor-light.png
+PASS capture editor-detail-light.png
+PASS leaving the Editor restores the Explore docks
+ROUTE PASS
+PASS ideoutline: mockup top level: Declarations,vertices,edges,faces,bodies,read
+PASS ideoutline: declarations in file order: angle,gravity_constant,WALLT,constraint 1
+PASS ideoutline: angle shows P and = 90
+PASS ideoutline: gravity_constant shows 0
+PASS ideoutline: WALLT is a macro
+PASS ideoutline: constraint 1 shows its comment
+PASS ideoutline: section counts 12, 16, 6, 1
+PASS ideoutline: face 2 with its loop
+PASS ideoutline: read lists the procedures
+PASS ideoutline: gogo with its comment
+PASS ideoutline: line 52 selects faces > face 2
+PASS ideoutline: line 13 selects constraint 1
+PASS ideoutline: a broken edge row keeps the outline (edges detail: 16, 0 errors)
+PASS ideoutline: vertices summary of legend 7: ⋯ 12 vertices · 4 on constraint 1 · 4 fixed
+PASS ideoutline: edges summary: ⋯ 16 edges · 4 on constraint 1 · 4 fixed
+PASS ideoutline: bodies summary: ⋯ 1 body
+PASS ideoutline: read summary
+PASS ideoutline: crumbs faces > face 2 > edge -10: faces > face 2 > edge −10
+PASS ideoutline: each crumb lists its siblings
+PASS ideoutline: crumbs in the header
+PASS ideoutline: shape text
+PASS ideoutline: a script lists procedures and variables
+1 suites, 22 passed, 0 failed
