@@ -6,6 +6,7 @@
 // Shell wires to Shell::dispatch (IDE-5).
 #include "ide/documentstate.h"
 #include "ide/fecompletion.h"
+#include "ide/manualindex.h"
 #include "ide/snippets.h"
 #include "theme.h"
 
@@ -26,6 +27,7 @@ class QTreeView;
 class QListWidget;
 class QThread;
 class QTimer;
+class QUrl;
 
 namespace Ide {
 
@@ -35,6 +37,7 @@ class OutlinePanel;
 class BreadcrumbBar;
 class CompletionPopup;
 class StructureHelp;
+class HoverCard;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -73,9 +76,19 @@ public:
     void triggerCompletion(FeEditor *,bool explicitly);
     void insertSnippetById(const QString &id);   // at the caret, on its own line
     std::function<QJsonArray()> engineSymbols;   // published values.symbols (read and script slots)
+    // Task 16: hover cards and F1. `openManual` replaces the system browser
+    // (the existing help route, QDesktopServices) in the routes.
+    HoverCard *hoverCard(int index) const;
+    void showHoverAt(FeEditor *,QPoint viewportPoint);
+    const ManualIndex &manualIndex();
+    bool openManualAtCaret();                   // F1
+    std::function<void(const QUrl &)> openManual;
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
+
+protected:
+    bool eventFilter(QObject *,QEvent *) override;
 
 private:
     struct Doc {
@@ -87,6 +100,7 @@ private:
         QTimer *indexTimer=nullptr;
         CompletionPopup *popup=nullptr;
         StructureHelp *structure=nullptr;
+        HoverCard *hover=nullptr;
         int structureDismissed=-1;             // header line of a block the user closed with Esc
         CompletionContext completion{};
     };
@@ -106,6 +120,9 @@ private:
     Theme::Scheme scheme;
     QVector<QPointer<QThread>> indexThreads;
     QVector<SnippetDef> snippets;
+    ManualIndex manual; bool manualLoaded=false;
+    QTimer *hoverTimer=nullptr, *hoverHideTimer=nullptr;
+    QPointer<FeEditor> hoverEditor; QPoint hoverPoint;
 
     void buildRibbon();
     QWidget *buildSide();

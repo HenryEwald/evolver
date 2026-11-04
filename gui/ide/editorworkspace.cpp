@@ -10,6 +10,8 @@
 #include "ide/completionpopup.h"
 #include "ide/fehover.h"
 #include "ide/structurehelp.h"
+#include "ide/hovercard.h"
+#include "actions.h"
 
 #include <QApplication>
 #include <QDir>
@@ -20,7 +22,10 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonArray>
+#include <QDesktopServices>
 #include <QKeyEvent>
+#include <QMouseEvent>
+#include <QUrl>
 #include <QMenu>
 #include <QStandardPaths>
 #include <QLabel>
@@ -95,6 +100,10 @@ QString regionName(Region r)
 EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Theme::current())
 {
     setObjectName("ideWorkspace");
+    hoverTimer=new QTimer(this); hoverTimer->setSingleShot(true); hoverTimer->setInterval(450);
+    connect(hoverTimer,&QTimer::timeout,this,[this] { if(hoverEditor) showHoverAt(hoverEditor,hoverPoint); });
+    hoverHideTimer=new QTimer(this); hoverHideTimer->setSingleShot(true); hoverHideTimer->setInterval(300);
+    connect(hoverHideTimer,&QTimer::timeout,this,[this] { for(auto &d:docs) d.hover->hide(); });
     // Built-in snippets, then the user's (plan 5.6).
     snippets=loadSnippets(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/snippets");
     buildRibbon();
@@ -594,9 +603,15 @@ void EditorWorkspace::attachWritingHelp(int index)
     d.popup->accepted=[this,editor](const CompletionItem &item) { acceptCompletion(editor,item); };
     d.popup->documentation=[this](const CompletionItem &item) { return completionDoc(item); };
     d.structure=new StructureHelp(editor->viewport());
+    d.hover=new HoverCard(editor->viewport());
+    d.hover->pointerInside=[this](bool inside) { if(inside) hoverHideTimer->stop(); else hoverHideTimer->start(); };
+    editor->viewport()->setMouseTracking(true);
+    editor->viewport()->installEventFilter(this);
     editor->keyFilter=[this,editor](QKeyEvent *e) {
         const int i=indexOfEditor(editor); if(i<0) return false;
         if(docs[i].popup->handleKey(e)) return true;
+        if(e->key()==Qt::Key_F1 && e->modifiers()==Qt::NoModifier) { openManualAtCaret(); return true; }
+        if(e->key()==Qt::Key_Escape && docs[i].hover->isVisible()) { docs[i].hover->hide(); return true; }
         const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
         if(e->key()==Qt::Key_Space && mods==Qt::ControlModifier) { triggerCompletion(editor,true); return true; }
         if(e->key()==Qt::Key_Space && mods==(Qt::ControlModifier|Qt::ShiftModifier)) { refreshStructure(editor,true); return true; }
@@ -642,6 +657,13 @@ QString EditorWorkspace::completionDoc(const CompletionItem &item) const
 {
     QString html="<b>"+item.label.toHtmlEscaped()+"</b>";
     if(!item.detail.isEmpty()) html+=" &mdash; "+item.detail.toHtmlEscaped();
+    // The manual excerpt of a keyword, when the index is loaded (Task 15).
+    if(manualLoaded && !item.snippet && (item.kindTag==u"kw" || item.kindTag==u"attr" || item.kindTag==u"method"))
+        if(const Topic *t=manual.find(item.label)) {
+            QString text=t->text; if(text.startsWith(t->title,Qt::CaseInsensitive)) text=text.mid(t->title.size()).trimmed();
+            html+="<br>"+(text.size()>220?text.left(219)+QChar(0x2026):text).toHtmlEscaped();
+            if(item.manualAnchor.isEmpty()) html+="<br><span style='color:#4c9be8'>"+(t->file+u'#'+t->anchor).toHtmlEscaped()+" &#8599;</span>";
+        }
     if(!item.manualAnchor.isEmpty())
         html+="<br><span style='color:#4c9be8'>"+QString(item.manualAnchor).remove("doc/").toHtmlEscaped()+" &#8599;</span>";
     return html;
@@ -650,6 +672,7 @@ QString EditorWorkspace::completionDoc(const CompletionItem &item) const
 void EditorWorkspace::triggerCompletion(FeEditor *editor,bool explicitly)
 {
     const int i=indexOfEditor(editor); if(i<0) return;
+    manualIndex();                              // documentation pane excerpts
     Doc &d=docs[i];
     const QString text=editor->text();
     std::shared_ptr<const FeIndex> ix=d.index;
@@ -743,6 +766,73 @@ void EditorWorkspace::insertSnippetById(const QString &id)
         editor->setFocus();
         return;
     }
+}
+
+HoverCard *EditorWorkspace::hoverCard(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].hover:nullptr;
+}
+
+const ManualIndex &EditorWorkspace::manualIndex()
+{
+    // The same doc/*.htm the help command and install.cpp use (plan 5.5).
+    if(!manualLoaded) { manual=ManualIndex::load(Actions::documentationRoot()); manualLoaded=true; }
+    return manual;
+}
+
+// Plan 5.3: a card opens after the pointer rests 450 ms on a token, stays
+// while the pointer is on it and closes 300 ms after the pointer leaves.
+bool EditorWorkspace::eventFilter(QObject *watched,QEvent *event)
+{
+    if(event->type()==QEvent::MouseMove || event->type()==QEvent::Leave) {
+        for(const auto &d:docs) {
+            if(watched!=d.editor->viewport()) continue;
+            if(event->type()==QEvent::Leave) { hoverTimer->stop(); if(d.hover->isVisible()) hoverHideTimer->start(); break; }
+            const QPoint p=static_cast<QMouseEvent *>(event)->position().toPoint();
+            if(d.hover->isVisible() && !d.hover->geometry().contains(p)) hoverHideTimer->start();
+            hoverEditor=d.editor; hoverPoint=p;
+            if(!(static_cast<QMouseEvent *>(event)->buttons())) hoverTimer->start();
+            break;
+        }
+    }
+    return QWidget::eventFilter(watched,event);
+}
+
+void EditorWorkspace::showHoverAt(FeEditor *editor,QPoint point)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    Doc &d=docs[i];
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMPOINTCLOSE,(unsigned long)point.x(),long(point.y()));
+    if(pos<0) { return; }
+    const int line=int(editor->SendScintilla(QsciScintillaBase::SCI_LINEFROMPOSITION,(unsigned long)pos));
+    const long start=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,(unsigned long)line);
+    const int column=int(QString::fromUtf8(editor->text(line).toUtf8().left(int(pos-start))).size());
+    const QString text=editor->text();
+    std::shared_ptr<const FeIndex> ix=d.index;
+    if(!ix) ix=std::make_shared<const FeIndex>(FeIndex::build(text,d.state.path,editor->styler()->isScript(),d.state.revision));
+    // Session values wait for Task 29: the card shows none until then (IDE-6).
+    const auto record=hoverAt(*ix,text,line,column,&manualIndex(),false,QString());
+    if(!record.valid) { d.hover->hide(); return; }
+    hoverHideTimer->stop();
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const long tokenPos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,(unsigned long)record.range.line)+
+                        editor->text(record.range.line).left(record.range.column).toUtf8().size();
+    const int x=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,tokenPos));
+    const int y=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,tokenPos));
+    d.hover->showRecord(record,QPoint(qMax(0,x-8),y+lineHeight+2),scheme==Theme::Scheme::Dark);
+}
+
+bool EditorWorkspace::openManualAtCaret()
+{
+    FeEditor *editor=currentEditor(); if(!editor) return false;
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    const QString word=keywordAt(editor->text(),editor->styler()->isScript(),line,column);
+    const Topic *t=word.isEmpty()?nullptr:manualIndex().find(word);
+    if(!t) { if(statusMessage) statusMessage(word.isEmpty()?"No keyword at the caret":"No manual topic for "+word); return false; }
+    QUrl url=QUrl::fromLocalFile(QDir(manualIndex().directory()).filePath(t->file));
+    url.setFragment(t->anchor);
+    if(openManual) openManual(url); else QDesktopServices::openUrl(url);
+    return true;
 }
 
 void EditorWorkspace::ribbonAction(const QString &id)
