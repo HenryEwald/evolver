@@ -1,0 +1,11 @@
+﻿PASS manualindex: MEASURED 1263 topics loaded in 117 ms
+PASS manualindex: loading takes under 300 ms (117 ms)
+PASS manualindex: hessian finds commands.htm#hessian: HESSIAN Main prompt command. Does one step using Newton's method with the Hessia
+PASS manualindex: no_refine finds elements.htm#no_refine
+PASS manualindex: topic text is plain and capped at 600
+PASS manualindex: every contexts.csv anchor resolves (0 missing) 
+PASS manualindex: search finds refine topics
+PASS manualindex: an unknown keyword has no topic
+1 suites, 8 passed, 0 failed
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites
