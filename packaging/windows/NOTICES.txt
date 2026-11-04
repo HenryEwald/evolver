@@ -13,10 +13,12 @@ Surface Evolver 2.30c
 
 Surface Evolver desktop GUI (evolver-gui.exe)
   The Windows desktop application and its engine bridge, built from this
-  repository's gui\ and src\bridge.c.
+  repository's gui\ and src\bridge.c. As a combined work, evolver-gui.exe is
+  distributed under the GNU General Public License version 3 (GPL-3.0.txt),
+  because it statically links QScintilla (below).
 
 Qt 6.8.3 (Qt6Core, Qt6Gui, Qt6Widgets, Qt6OpenGL, Qt6OpenGLWidgets,
-Qt6Network, Qt6Test, Qt6Svg and the platform, style, image-format and
+Qt6Network, Qt6Test, Qt6Svg, Qt6PrintSupport and the platform, style, image-format and
 icon-engine plugins)
   Copyright (C) The Qt Company Ltd. and other contributors.
   Used under the GNU Lesser General Public License version 3
@@ -35,6 +37,12 @@ by TDM-GCC 10.3.0
 MinGW-w64 runtime and winpthreads (libwinpthread-1.dll and the C runtime
 startup code linked into every executable)
   See MinGW-w64-runtime.txt and winpthreads.txt.
+
+QScintilla 2.14.1 (the Editor workspace's text editor, statically linked)
+  Copyright (c) Riverbank Computing Limited; includes Scintilla by Neil
+  Hodgson. GNU General Public License version 3 (QScintilla-LICENSE.txt).
+  Source: gui/third_party/qscintilla/ and
+  https://www.riverbankcomputing.com/software/qscintilla/.
 
 cJSON 1.7.19
   Copyright (c) 2009-2017 Dave Gamble and cJSON contributors.

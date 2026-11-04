@@ -99,6 +99,7 @@ $notices=@{
     'GCC-RUNTIME-EXCEPTION.txt'="$MinGW\licenses\gcc\COPYING.RUNTIME"
     'MinGW-w64-runtime.txt'="$MinGW\licenses\mingw-w64\COPYING.MinGW-w64-runtime.txt"
     'winpthreads.txt'="$MinGW\licenses\winpthreads\COPYING"
+    'QScintilla-LICENSE.txt'=(Join-Path $repo 'gui\third_party\qscintilla\LICENSE')
     'cJSON-LICENSE.txt'=(Join-Path $repo 'gui\protocol\vendor\LICENSE')
     'Lucide-LICENSE.txt'=(Join-Path $repo 'gui\resources\icons\lucide\LICENSE')
     'earcut-LICENSE.txt'=(Join-Path $repo 'gui\fluid\vendor\LICENSE-earcut')
