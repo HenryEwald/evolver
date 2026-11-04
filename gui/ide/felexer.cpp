@@ -81,6 +81,14 @@ bool inTable(KeywordTable table,QStringView lowerWord)
     return it!=tables().constEnd() && it->contains(table);
 }
 
+QStringList tableWords(KeywordTable table)
+{
+    QStringList out;
+    for(auto it=tables().cbegin();it!=tables().cend();++it) if(it->contains(table)) out<<it.key();
+    out.sort();
+    return out;
+}
+
 int LineState::pack() const
 {
     return int(quint32(region)&7u) | (inBlockComment?8:0) | (spliced?16:0) |

@@ -85,7 +85,7 @@ SymbolKind elementKind(Region r)
 
 FeIndex FeIndex::build(const QString &text,const QString &path,bool script,quint64 revision)
 {
-    FeIndex ix; ix.revision=revision;
+    FeIndex ix; ix.revision=revision; ix.script=script;
     // Lines keep their \r for byte offsets; the lexer sees them without it.
     const QStringList raw=text.split(u'\n');
     QVector<Line> lines(raw.size());
@@ -176,7 +176,10 @@ FeIndex FeIndex::build(const QString &text,const QString &path,bool script,quint
             if(w.isEmpty()) { if(commentText(l).isEmpty()) block=-1; continue; }
             const bool continues=block>=0 && (l.begin.spliced || l.begin.parenDepth>0 || isPartLine(w) ||
                                               (!l.text.isEmpty() && l.text[0].isSpace()));
-            if(continues) { ix.symbols[block].definition=lineRange(ix.symbols[block].definition.line,i); continue; }
+            if(continues) { ix.symbols[block].definition=lineRange(ix.symbols[block].definition.line,i);
+                if(isPartLine(w) && (w[0].lower==u"formula" || w[0].lower==u"function") && ix.symbols[block].value.isEmpty())
+                    ix.symbols[block].value=codeFrom(l,w[1].end);
+                continue; }
             block=-1;
             const QString &first=w[0].lower;
             if((first==u"parameter" || first==u"optimizing_parameter" || first==u"optimising_parameter") &&
@@ -249,6 +252,9 @@ FeIndex FeIndex::build(const QString &text,const QString &path,bool script,quint
         }
     }
     closeSection(int(lines.size())-1);
+    for(auto &s:ix.symbols)
+        if(s.kind==SymbolKind::Parameter || s.kind==SymbolKind::Macro || s.kind==SymbolKind::Quantity ||
+           s.kind==SymbolKind::MethodInstance || s.kind==SymbolKind::Variable) s.value=s.detail;
 
     // The importer: diagnostics, includes, the model shape and definition
     // ranges from its links (IDE-3b). A .cmd file is not a datafile.

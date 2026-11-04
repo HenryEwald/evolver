@@ -4,6 +4,7 @@
 // rules measured in 21c (src/datafile.lex, src/lexinit.c); it never decides
 // what a file means, which stays with FeIndex and the engine.
 #include <QString>
+#include <QStringList>
 #include <QStringView>
 #include <QVector>
 
@@ -57,5 +58,7 @@ private:
 enum class KeywordTable : quint8 { None, Datafile, Command, Toggle, Color, Internal, MathFunction,
     MathFunction2, Constant };
 bool inTable(KeywordTable, QStringView lowerWord);
+// Every word of one table, sorted (completion lists, Task 13).
+QStringList tableWords(KeywordTable);
 
 }

@@ -22,7 +22,9 @@ inline bool rangeContains(const Range &r,int line,int column)
     if(line==r.endLine && column>r.endColumn) return false;
     return true;
 }
-struct Symbol { SymbolKind kind; QString name; Range definition; Range selection; QString detail; int parent=-1; };
+// `value` is the declared value text: a parameter's value, a macro's body, a
+// constraint's formula, a quantity's definition (never evaluated).
+struct Symbol { SymbolKind kind; QString name; Range definition; Range selection; QString detail; int parent=-1; QString value; };
 struct Reference { int symbol; Range range; bool negative=false; QString role; };  // role: tail, head, edge, face, vertex, use
 // One element row: `refs` are the signed labels it lists (an edge's tail and
 // head, a face's edges or a simplex face's vertices, a body's faces), in order.
@@ -34,6 +36,7 @@ class FeIndex {
 public:
     static FeIndex build(const QString &text, const QString &path, bool script, quint64 revision);
     quint64 revision=0;
+    bool script=false;                           // built as a .cmd script (command language throughout)
     ModelShape shape;
     QVector<Symbol> symbols; QVector<Reference> references; QVector<ElementRow> rows;
     QVector<IndexDiagnostic> diagnostics;            // import diagnostics mapped to ranges

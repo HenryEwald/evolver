@@ -464,7 +464,7 @@ set_source_files_properties(verify_researchui.cpp PROPERTIES
 target_include_directories(evolver-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_sources(evolver-gui PRIVATE ide/felexer.cpp ide/fekeywords.cpp ide/documentstate.cpp ide/festylerpalette.cpp ide/festyler.cpp ide/feeditor.cpp ide/editorworkspace.cpp ideshell.cpp verify_idespike.cpp verify_ideeditor.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/felexer.cpp ide/fekeywords.cpp tests/test_fekeywords.cpp tests/test_felexer.cpp ide/documentstate.cpp tests/test_documentstate.cpp ide/festylerpalette.cpp tests/test_festyler.cpp)
-set(EVOLVER_IDE_TEST_SOURCES tests/test_felexer.cpp tests/test_fekeywords.cpp tests/test_documentstate.cpp tests/test_feindex.cpp tests/test_fetopology.cpp tests/test_ideoutline.cpp)
+set(EVOLVER_IDE_TEST_SOURCES tests/test_felexer.cpp tests/test_fekeywords.cpp tests/test_documentstate.cpp tests/test_feindex.cpp tests/test_fetopology.cpp tests/test_ideoutline.cpp tests/test_fecompletion.cpp)
 target_sources(evolver-gui PRIVATE ide/feindex.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/feindex.cpp tests/test_feindex.cpp)
 target_sources(evolver-gui PRIVATE ide/fetopology.cpp)
@@ -472,5 +472,7 @@ target_sources(evolver-gui-unit PRIVATE ide/fetopology.cpp tests/test_fetopology
 target_sources(evolver-gui PRIVATE ide/outlinemodel.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/outlinemodel.cpp tests/test_ideoutline.cpp)
 target_sources(evolver-gui PRIVATE ide/outlinepanel.cpp ide/breadcrumbbar.cpp)
+target_sources(evolver-gui PRIVATE ide/fecompletion.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/fecompletion.cpp tests/test_fecompletion.cpp)
 set_source_files_properties(${EVOLVER_IDE_TEST_SOURCES} PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
