@@ -1,8 +1,19 @@
 {
   "mcpServers": {
     "evolver": {
-      "command": "build-mcp-gui/gui/bin/evolver-mcp.exe",
-      "args": ["--mode", "auto", "--project", "research/veal-2026", "--job-hours", "12"]
+      "command": "build-mcp-cc47/gui/bin/evolver-mcp.exe",
+      "args": ["--mode", "auto", "--project", "research/jaron-2008", "--job-hours", "200", "--engines", "6", "--disk-gb", "8", "--sweep-points", "20000"]
+    },
+    "matlab": {
+      "command": "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task75\\matlab-mcp-server-windows-x64.exe",
+      "args": [
+        "--matlab-root=C:\\Program Files\\MATLAB\\R2025b",
+        "--initial-working-folder=C:\\Users\\Henry\\Documents\\evolver\\research\\jaron-2008",
+        "--matlab-display-mode=nodesktop",
+        "--matlab-session-mode=new",
+        "--disable-telemetry=true",
+        "--log-folder=C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\cc47-matlab-logs"
+      ]
     }
   }
 }

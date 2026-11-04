@@ -1,0 +1,75 @@
+{
+  "source": "figures/paper-fig13-AR1.5-theta40/published.png",
+  "advisory": true,
+  "approval": "pending",
+  "pixel_rows": [
+    672,
+    672,
+    672,
+    672,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5,
+    672.5
+  ],
+  "pixel_columns": [
+    374,
+    375,
+    376,
+    377,
+    378,
+    379,
+    380,
+    381,
+    382,
+    383,
+    384,
+    385,
+    386,
+    387,
+    388,
+    389,
+    390,
+    391
+  ],
+  "reference_status": "not_provided",
+  "source_pixel_sha256": "fad5d404774d4194557cc9670ac2e3427c2d17772ea223d555019f562b764638",
+  "source_pixel_size": [
+    971,
+    1196,
+    3
+  ],
+  "mask": {
+    "color": [
+      0,
+      0,
+      0
+    ],
+    "tolerance": 110,
+    "xRange": [
+      3.64,
+      3.92
+    ],
+    "columnStep": 1
+  },
+  "columns": [
+    "x",
+    "y"
+  ],
+  "units": {
+    "x": "V*",
+    "y": "E*"
+  },
+  "rows": 18,
+  "csv_sha256": "91a796dd320ee46e3d31b5cc31ad21b21b1e7e3a16cf30dd02bf3f31d7f86535"
+}

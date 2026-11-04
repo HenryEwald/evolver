@@ -570,29 +570,31 @@
     }
   ],
   "targets": [
-    {
-      "id": "J-01",
-      "scope": "validate",
-      "section": "paper Eq. 1; 2006 paper Eq. 13",
-      "figures": [],
-      "tool": "evolver",
-      "what": "Plug minimum volume vs θ, circular tube",
-      "published": {
+{
+  "id": "J-01",
+  "scope": "validate",
+  "section": "paper Eq. 1; 2006 paper Eq. 13",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Plug minimum volume vs θ, circular tube",
+  "published": {
         "kind": "text",
         "text": "paper Eq. 1; 2006 paper Eq. 13; V_min = 2πR³(1−sinθ)/cosθ − (2π/3)R³(2−3sinθ+sin³θ)/cos³θ for 0° < θ ≤ 90° (continuous limit at 90°)."
       },
-      "gate": {
-        "kind": "numeric",
-        "tolerance": null,
-        "fixed_at": null
+  "gate": {
+        "kind": "abs",
+        "tolerance": 0.05,
+        "fixed_at": "2026-11-03T23:00:00Z before the first target_evaluate",
+        "reason": "Same 0.05 V* absolute as G-CC4 (cc-task-30): existence bracket min_step 0.01 plus the self_proximity stop at 0.1 h (caps 0.02 apart are still valid plugs) and mesh 0.2 with 1 refinement (R-76). Engine value is the last existing volume of the bracket."
       },
-      "variants": [],
-      "result": "data/results/J-01.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
+  "variants": [],
+  "result": "data/results/J-01.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig6-plug-min/trace.csv","figures/pof-fig6-plug-min/calibration.json"]
+},
+{
       "id": "J-02",
       "scope": "validate",
       "section": "paper Eqs. 2-4; 2006 paper Eqs. 14-16",
@@ -604,9 +606,10 @@
         "text": "paper Eqs. 2-4; 2006 paper Eqs. 14-16; E = A_FS − A_WS cosθ, A_FS = 4πR²/(1+sinθ), A_WS = 4πR²(1−sinθ)/cosθ for 0° < θ ≤ 90° (continuous limit at 90°)."
       },
       "gate": {
-        "kind": "numeric",
-        "tolerance": null,
-        "fixed_at": null
+        "kind": "abs",
+        "tolerance": 0.02,
+        "fixed_at": "2026-11-03T23:00:00Z before the first target_evaluate",
+        "reason": "Energy compared at the run volume with the closed-form plug line E = E_min - 2 cos(theta) (V - V_min) (Eqs. 1-4). Pilot (run 20261103-221048-1, theta 20, V 2.1) differed by 2.4e-3 absolute at E 0.61 under R-76 settings; 0.02 is about 8 times that and about 1 percent of E_min at theta 20. Mesh check A-06 reports the discretisation error at a second mesh."
       },
       "variants": [],
       "result": "data/results/J-02.result.json",
@@ -614,82 +617,85 @@
       "review": null,
       "trace": null
     },
-    {
-      "id": "J-03",
-      "scope": "validate",
-      "section": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)",
-      "figures": [
+{
+  "id": "J-03",
+  "scope": "validate",
+  "section": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)",
+  "figures": [
         "PoF Fig. 16",
         "paper Fig. 6"
       ],
-      "tool": "evolver",
-      "what": "AR 1.0 minimum-energy map, wetting half",
-      "published": {
+  "tool": "evolver",
+  "what": "AR 1.0 minimum-energy map, wetting half",
+  "published": {
         "kind": "text",
         "text": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/J-03.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "J-04",
-      "scope": "validate",
-      "section": "Fig. 12, Fig. 4 (trace); stable for 0°-59°",
-      "figures": [
+  "variants": [],
+  "result": "data/results/J-03.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig16-OK/trace.csv","figures/pof-fig16-OK/calibration.json","figures/pof-fig16-IKC/trace.csv","figures/pof-fig16-IKC/calibration.json","figures/pof-fig16-CEFMO/trace.csv","figures/pof-fig16-CEFMO/calibration.json","figures/pof-fig16-HJ/trace.csv","figures/pof-fig16-HJ/calibration.json","figures/pof-fig16-AL/trace.csv","figures/pof-fig16-AL/calibration.json","figures/paper-fig6-OK/trace.csv","figures/paper-fig6-OK/calibration.json","figures/paper-fig6-IKC/trace.csv","figures/paper-fig6-IKC/calibration.json"]
+},
+{
+  "id": "J-04",
+  "scope": "validate",
+  "section": "Fig. 12, Fig. 4 (trace); stable for 0°-59°",
+  "figures": [
         "paper Fig. 12",
         "paper Fig. 4"
       ],
-      "tool": "evolver",
-      "what": "Sleeve existence region, AR 1.01",
-      "published": {
+  "tool": "evolver",
+  "what": "Sleeve existence region, AR 1.01",
+  "published": {
         "kind": "text",
         "text": "Fig. 12, Fig. 4 (trace); stable for 0°-59°"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/J-04.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "J-05",
-      "scope": "validate",
-      "section": "Fig. 13 (trace)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/J-04.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/paper-fig4-upper/trace.csv","figures/paper-fig4-upper/calibration.json","figures/paper-fig4-lower/trace.csv","figures/paper-fig4-lower/calibration.json","figures/paper-fig12-AR1.01-upper/trace.csv","figures/paper-fig12-AR1.01-upper/calibration.json","figures/paper-fig12-AR1.01-lower/trace.csv","figures/paper-fig12-AR1.01-lower/calibration.json"]
+},
+{
+  "id": "J-05",
+  "scope": "validate",
+  "section": "Fig. 13 (trace)",
+  "figures": [
         "paper Fig. 13"
       ],
-      "tool": "evolver",
-      "what": "Sleeve E-V",
-      "published": {
+  "tool": "evolver",
+  "what": "Sleeve E-V",
+  "published": {
         "kind": "text",
         "text": "Fig. 13 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/J-05.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null,
-      "scope_detail": "validate at AR 1.01; compare at 1.1, 1.5"
-    },
-    {
+  "variants": [],
+  "result": "data/results/J-05.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "scope_detail": "validate at AR 1.01; compare at 1.1, 1.5",
+  "figure_files": ["figures/paper-fig13-AR1.01-theta10/trace.csv","figures/paper-fig13-AR1.01-theta10/calibration.json","figures/paper-fig13-AR1.01-theta15/trace.csv","figures/paper-fig13-AR1.01-theta15/calibration.json","figures/paper-fig13-AR1.01-theta20/trace.csv","figures/paper-fig13-AR1.01-theta20/calibration.json","figures/paper-fig13-AR1.01-theta25/trace.csv","figures/paper-fig13-AR1.01-theta25/calibration.json","figures/paper-fig13-AR1.01-theta30/trace.csv","figures/paper-fig13-AR1.01-theta30/calibration.json","figures/paper-fig13-AR1.01-theta35/trace.csv","figures/paper-fig13-AR1.01-theta35/calibration.json","figures/paper-fig13-AR1.01-theta40/trace.csv","figures/paper-fig13-AR1.01-theta40/calibration.json","figures/paper-fig13-AR1.01-theta50/trace.csv","figures/paper-fig13-AR1.01-theta50/calibration.json","figures/paper-fig13-AR1.01-theta45/trace.csv","figures/paper-fig13-AR1.01-theta45/calibration.json","figures/paper-fig13-AR1.1-theta10/trace.csv","figures/paper-fig13-AR1.1-theta10/calibration.json","figures/paper-fig13-AR1.1-theta15/trace.csv","figures/paper-fig13-AR1.1-theta15/calibration.json","figures/paper-fig13-AR1.1-theta20/trace.csv","figures/paper-fig13-AR1.1-theta20/calibration.json","figures/paper-fig13-AR1.1-theta25/trace.csv","figures/paper-fig13-AR1.1-theta25/calibration.json","figures/paper-fig13-AR1.1-theta30/trace.csv","figures/paper-fig13-AR1.1-theta30/calibration.json","figures/paper-fig13-AR1.5-theta10/trace.csv","figures/paper-fig13-AR1.5-theta10/calibration.json","figures/paper-fig13-AR1.5-theta15/trace.csv","figures/paper-fig13-AR1.5-theta15/calibration.json","figures/paper-fig13-AR1.5-theta20/trace.csv","figures/paper-fig13-AR1.5-theta20/calibration.json","figures/paper-fig13-AR1.5-theta25/trace.csv","figures/paper-fig13-AR1.5-theta25/calibration.json","figures/paper-fig13-AR1.5-theta30/trace.csv","figures/paper-fig13-AR1.5-theta30/calibration.json","figures/paper-fig13-AR1.5-theta35/trace.csv","figures/paper-fig13-AR1.5-theta35/calibration.json","figures/paper-fig13-AR1.5-theta40/trace.csv","figures/paper-fig13-AR1.5-theta40/calibration.json"]
+},
+{
       "id": "J-06",
       "scope": "compare",
       "section": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0",
@@ -711,104 +717,108 @@
       "review": null,
       "trace": null
     },
-    {
-      "id": "J-08",
-      "scope": "compare",
-      "section": "Fig. 11 (side drop) and Fig. 10 (traces)",
-      "figures": [
+{
+  "id": "J-08",
+  "scope": "compare",
+  "section": "Fig. 11 (side drop) and Fig. 10 (traces)",
+  "figures": [
         "paper Fig. 11",
         "paper Fig. 10"
       ],
-      "tool": "evolver",
-      "what": "End drop E-V, AR 1.1, 1.5, 3.0, 5.0",
-      "published": {
+  "tool": "evolver",
+  "what": "End drop E-V, AR 1.1, 1.5, 3.0, 5.0",
+  "published": {
         "kind": "text",
         "text": "Fig. 11 (side drop) and Fig. 10 (traces)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/J-08.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "J-09",
-      "scope": "compare",
-      "section": "Fig. 15 (trace)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/J-08.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/paper-fig10-AR3-theta30/trace.csv","figures/paper-fig10-AR3-theta30/calibration.json","figures/paper-fig10-AR3-theta60/trace.csv","figures/paper-fig10-AR3-theta60/calibration.json","figures/paper-fig10-AR3-theta90/trace.csv","figures/paper-fig10-AR3-theta90/calibration.json","figures/paper-fig10-AR5-theta30/trace.csv","figures/paper-fig10-AR5-theta30/calibration.json","figures/paper-fig10-AR5-theta60/trace.csv","figures/paper-fig10-AR5-theta60/calibration.json","figures/paper-fig10-AR5-theta90/trace.csv","figures/paper-fig10-AR5-theta90/calibration.json"]
+},
+{
+  "id": "J-09",
+  "scope": "compare",
+  "section": "Fig. 15 (trace)",
+  "figures": [
         "paper Fig. 15"
       ],
-      "tool": "evolver",
-      "what": "AR 1.1 map",
-      "published": {
+  "tool": "evolver",
+  "what": "AR 1.1 map",
+  "published": {
         "kind": "text",
         "text": "Fig. 15 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/J-09.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "J-10",
-      "scope": "compare",
-      "section": "Fig. 16 (trace)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/J-09.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/paper-fig15-endcap-side/trace.csv","figures/paper-fig15-endcap-side/calibration.json","figures/paper-fig15-side-plug/trace.csv","figures/paper-fig15-side-plug/calibration.json","figures/paper-fig15-BC-plugmin/trace.csv","figures/paper-fig15-BC-plugmin/calibration.json","figures/paper-fig15-annulus-top/trace.csv","figures/paper-fig15-annulus-top/calibration.json","figures/paper-fig15-annulus-right/trace.csv","figures/paper-fig15-annulus-right/calibration.json","figures/paper-fig15-HI/trace.csv","figures/paper-fig15-HI/calibration.json"]
+},
+{
+  "id": "J-10",
+  "scope": "compare",
+  "section": "Fig. 16 (trace)",
+  "figures": [
         "paper Fig. 16"
       ],
-      "tool": "evolver",
-      "what": "AR 1.5 map",
-      "published": {
+  "tool": "evolver",
+  "what": "AR 1.5 map",
+  "published": {
         "kind": "text",
         "text": "Fig. 16 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/J-10.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "J-11",
-      "scope": "compare",
-      "section": "Fig. 17 (trace)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/J-10.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/paper-fig16-endcap-side/trace.csv","figures/paper-fig16-endcap-side/calibration.json","figures/paper-fig16-side-plug/trace.csv","figures/paper-fig16-side-plug/calibration.json","figures/paper-fig16-BC-plugmin/trace.csv","figures/paper-fig16-BC-plugmin/calibration.json","figures/paper-fig16-DE-dotted/trace.csv","figures/paper-fig16-DE-dotted/calibration.json","figures/paper-fig16-EF-dotted/trace.csv","figures/paper-fig16-EF-dotted/calibration.json","figures/paper-fig16-GH/trace.csv","figures/paper-fig16-GH/calibration.json","figures/paper-fig16-HI/trace.csv","figures/paper-fig16-HI/calibration.json","figures/paper-fig16-GF/trace.csv","figures/paper-fig16-GF/calibration.json","figures/paper-fig16-IF/trace.csv","figures/paper-fig16-IF/calibration.json"]
+},
+{
+  "id": "J-11",
+  "scope": "compare",
+  "section": "Fig. 17 (trace)",
+  "figures": [
         "paper Fig. 17"
       ],
-      "tool": "evolver",
-      "what": "AR 3.0 map",
-      "published": {
+  "tool": "evolver",
+  "what": "AR 3.0 map",
+  "published": {
         "kind": "text",
         "text": "Fig. 17 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/J-11.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
+  "variants": [],
+  "result": "data/results/J-11.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/paper-fig17-side-plug/trace.csv","figures/paper-fig17-side-plug/calibration.json","figures/paper-fig17-endcap-side/trace.csv","figures/paper-fig17-endcap-side/calibration.json","figures/paper-fig17-BC-plugmin/trace.csv","figures/paper-fig17-BC-plugmin/calibration.json","figures/paper-fig17-FE-lower/trace.csv","figures/paper-fig17-FE-lower/calibration.json","figures/paper-fig17-E-upper/trace.csv","figures/paper-fig17-E-upper/calibration.json","figures/paper-fig17-H-right/trace.csv","figures/paper-fig17-H-right/calibration.json"]
+},
+{
       "id": "J-12",
       "scope": "compare",
       "section": "text, IV.C.1",
@@ -830,7 +840,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "J-14",
       "scope": "validate",
       "section": "text, IV.A.3; 2006 paper sections III.B, III.C",
@@ -852,7 +862,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "J-16",
       "scope": "compare",
       "section": "text, IV.C.2 (stadium: plug, end-cap drop, side drop)",
@@ -874,131 +884,136 @@
       "review": null,
       "trace": null
     },
-    {
-      "id": "C-01",
-      "scope": "validate",
-      "section": "2006 paper Fig. 6 (curve CEFMO, trace), Fig. 11, section III.C",
-      "figures": [
+{
+  "id": "C-01",
+  "scope": "validate",
+  "section": "2006 paper Fig. 6 (curve CEFMO, trace), Fig. 11, section III.C",
+  "figures": [
         "PoF Fig. 6",
         "PoF Fig. 11"
       ],
-      "tool": "evolver",
-      "what": "Drop maximum volume vs θ, circular tube, with its cause: `loop_proximity` within one loop (wrap) below about 20°, `unstable` above; peak near 20°",
-      "published": {
+  "tool": "evolver",
+  "what": "Drop maximum volume vs θ, circular tube, with its cause: `loop_proximity` within one loop (wrap) below about 20°, `unstable` above; peak near 20°",
+  "published": {
         "kind": "text",
         "text": "2006 paper Fig. 6 (curve CEFMO, trace), Fig. 11, section III.C"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/C-01.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "C-02",
-      "scope": "validate",
-      "section": "2006 paper Fig. 6 (curve HJ, trace), section III.D",
-      "figures": [
+  "variants": [],
+  "result": "data/results/C-01.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig6-droplet-max/trace.csv","figures/pof-fig6-droplet-max/calibration.json"]
+},
+{
+  "id": "C-02",
+  "scope": "validate",
+  "section": "2006 paper Fig. 6 (curve HJ, trace), section III.D",
+  "figures": [
         "PoF Fig. 6"
       ],
-      "tool": "evolver",
-      "what": "Annulus maximum volume vs θ; the annulus outlasts the drop only below about 13°",
-      "published": {
+  "tool": "evolver",
+  "what": "Annulus maximum volume vs θ; the annulus outlasts the drop only below about 13°",
+  "published": {
         "kind": "text",
         "text": "2006 paper Fig. 6 (curve HJ, trace), section III.D"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/C-02.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "C-03",
-      "scope": "validate",
-      "section": "2006 paper Figs. 8, 10 (traces)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/C-02.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig6-annular-max/trace.csv","figures/pof-fig6-annular-max/calibration.json"]
+},
+{
+  "id": "C-03",
+  "scope": "validate",
+  "section": "2006 paper Figs. 8, 10 (traces)",
+  "figures": [
         "PoF Fig. 8",
         "PoF Fig. 10"
       ],
-      "tool": "evolver",
-      "what": "Annulus E-V and pressure vs V",
-      "published": {
+  "tool": "evolver",
+  "what": "Annulus E-V and pressure vs V",
+  "published": {
         "kind": "text",
         "text": "2006 paper Figs. 8, 10 (traces)"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/C-03.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "C-04",
-      "scope": "validate",
-      "section": "2006 paper Figs. 12, 13, 14 (traces)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/C-03.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig8-theta10/trace.csv","figures/pof-fig8-theta10/calibration.json","figures/pof-fig8-theta20/trace.csv","figures/pof-fig8-theta20/calibration.json","figures/pof-fig8-theta30/trace.csv","figures/pof-fig8-theta30/calibration.json","figures/pof-fig8-theta40/trace.csv","figures/pof-fig8-theta40/calibration.json","figures/pof-fig8-theta50/trace.csv","figures/pof-fig8-theta50/calibration.json","figures/pof-fig8-theta60/trace.csv","figures/pof-fig8-theta60/calibration.json","figures/pof-fig8-theta70/trace.csv","figures/pof-fig8-theta70/calibration.json","figures/pof-fig8-theta80/trace.csv","figures/pof-fig8-theta80/calibration.json","figures/pof-fig10-theta80/trace.csv","figures/pof-fig10-theta80/calibration.json","figures/pof-fig10-theta70/trace.csv","figures/pof-fig10-theta70/calibration.json"]
+},
+{
+  "id": "C-04",
+  "scope": "validate",
+  "section": "2006 paper Figs. 12, 13, 14 (traces)",
+  "figures": [
         "PoF Fig. 12",
         "PoF Fig. 13",
         "PoF Fig. 14"
       ],
-      "tool": "evolver",
-      "what": "Drop E-V, E over the free-sphere energy, pressure",
-      "published": {
+  "tool": "evolver",
+  "what": "Drop E-V, E over the free-sphere energy, pressure",
+  "published": {
         "kind": "text",
         "text": "2006 paper Figs. 12, 13, 14 (traces)"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/C-04.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "C-05",
-      "scope": "validate",
-      "section": "2006 paper Fig. 15 (trace; the 120° curves are not used)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/C-04.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig12-theta10/trace.csv","figures/pof-fig12-theta10/calibration.json","figures/pof-fig12-theta20/trace.csv","figures/pof-fig12-theta20/calibration.json","figures/pof-fig12-theta30/trace.csv","figures/pof-fig12-theta30/calibration.json","figures/pof-fig12-theta40/trace.csv","figures/pof-fig12-theta40/calibration.json","figures/pof-fig12-theta50/trace.csv","figures/pof-fig12-theta50/calibration.json","figures/pof-fig12-theta60/trace.csv","figures/pof-fig12-theta60/calibration.json","figures/pof-fig12-theta70/trace.csv","figures/pof-fig12-theta70/calibration.json","figures/pof-fig12-theta80/trace.csv","figures/pof-fig12-theta80/calibration.json","figures/pof-fig13-theta10/trace.csv","figures/pof-fig13-theta10/calibration.json","figures/pof-fig13-theta20/trace.csv","figures/pof-fig13-theta20/calibration.json","figures/pof-fig13-theta30/trace.csv","figures/pof-fig13-theta30/calibration.json","figures/pof-fig13-theta40/trace.csv","figures/pof-fig13-theta40/calibration.json","figures/pof-fig13-theta50/trace.csv","figures/pof-fig13-theta50/calibration.json","figures/pof-fig13-theta60/trace.csv","figures/pof-fig13-theta60/calibration.json","figures/pof-fig13-theta70/trace.csv","figures/pof-fig13-theta70/calibration.json","figures/pof-fig13-theta80/trace.csv","figures/pof-fig13-theta80/calibration.json","figures/pof-fig14-theta10/trace.csv","figures/pof-fig14-theta10/calibration.json","figures/pof-fig14-theta20/trace.csv","figures/pof-fig14-theta20/calibration.json","figures/pof-fig14-theta30/trace.csv","figures/pof-fig14-theta30/calibration.json","figures/pof-fig14-theta40/trace.csv","figures/pof-fig14-theta40/calibration.json","figures/pof-fig14-theta50/trace.csv","figures/pof-fig14-theta50/calibration.json","figures/pof-fig14-theta60/trace.csv","figures/pof-fig14-theta60/calibration.json","figures/pof-fig14-theta70/trace.csv","figures/pof-fig14-theta70/calibration.json","figures/pof-fig14-theta80/trace.csv","figures/pof-fig14-theta80/calibration.json"]
+},
+{
+  "id": "C-05",
+  "scope": "validate",
+  "section": "2006 paper Fig. 15 (trace; the 120° curves are not used)",
+  "figures": [
         "PoF Fig. 15"
       ],
-      "tool": "evolver",
-      "what": "Energies of drop, annulus and plug at θ = 10° and 60°",
-      "published": {
+  "tool": "evolver",
+  "what": "Energies of drop, annulus and plug at θ = 10° and 60°",
+  "published": {
         "kind": "text",
         "text": "2006 paper Fig. 15 (trace; the 120° curves are not used)"
       },
-      "gate": {
+  "gate": {
         "kind": "trace",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/C-05.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
+  "variants": [],
+  "result": "data/results/C-05.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig15-60drop/trace.csv","figures/pof-fig15-60drop/calibration.json","figures/pof-fig15-60ann/trace.csv","figures/pof-fig15-60ann/calibration.json","figures/pof-fig15-10drop-ann/trace.csv","figures/pof-fig15-10drop-ann/calibration.json","figures/pof-fig15-10plug/trace.csv","figures/pof-fig15-10plug/calibration.json","figures/pof-fig15-60plug/trace.csv","figures/pof-fig15-60plug/calibration.json"]
+},
+{
       "id": "C-06",
       "scope": "validate",
       "section": "2006 paper sections III.D, IV",
@@ -1020,31 +1035,33 @@
       "review": null,
       "trace": null
     },
-    {
-      "id": "C-07",
-      "scope": "validate",
-      "section": "2006 paper Fig. 7 (trace), section III.A",
-      "figures": [
+{
+  "id": "C-07",
+  "scope": "validate",
+  "section": "2006 paper Fig. 7 (trace), section III.A",
+  "figures": [
         "PoF Fig. 7"
       ],
-      "tool": "evolver",
-      "what": "Plug energy lines, slope −2 cos θ, pressure 2 cos θ independent of V, worked example (D-12)",
-      "published": {
+  "tool": "evolver",
+  "what": "Plug energy lines, slope −2 cos θ, pressure 2 cos θ independent of V, worked example (D-12)",
+  "published": {
         "kind": "text",
         "text": "2006 paper Fig. 7 (trace), section III.A; θ = 20°, R = 1: V_min = 1.840259, E_min = 1.095353, E(5) = −4.843018, E(2.5) = −0.144555 (computed; the 2006 paper prints −5 and −0.2, D-12)."
       },
-      "gate": {
-        "kind": "numeric",
-        "tolerance": null,
-        "fixed_at": null
+  "gate": {
+        "kind": "abs",
+        "tolerance": 0.02,
+        "fixed_at": "2026-11-03T23:00:00Z before the first target_evaluate",
+        "reason": "Same 0.02 absolute E* (and pressure, slope) as J-02: the pilot pressure error was 7e-4 on 1.879 and the energy error 2.4e-3. A plug line has no V dependence in slope or pressure, so one scalar bounds every metric."
       },
-      "variants": [],
-      "result": "data/results/C-07.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
+  "variants": [],
+  "result": "data/results/C-07.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/pof-fig7-theta10/trace.csv","figures/pof-fig7-theta10/calibration.json","figures/pof-fig7-theta20/trace.csv","figures/pof-fig7-theta20/calibration.json","figures/pof-fig7-theta30/trace.csv","figures/pof-fig7-theta30/calibration.json","figures/pof-fig7-theta40/trace.csv","figures/pof-fig7-theta40/calibration.json","figures/pof-fig7-theta50/trace.csv","figures/pof-fig7-theta50/calibration.json","figures/pof-fig7-theta60/trace.csv","figures/pof-fig7-theta60/calibration.json","figures/pof-fig7-theta70/trace.csv","figures/pof-fig7-theta70/calibration.json","figures/pof-fig7-theta80/trace.csv","figures/pof-fig7-theta80/calibration.json"]
+},
+{
       "id": "P5-1",
       "scope": "validate",
       "section": "computed",
@@ -1066,7 +1083,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "P5-2",
       "scope": "review",
       "section": "none (original)",
@@ -1088,7 +1105,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "P5-3",
       "scope": "review",
       "section": "none (original)",
@@ -1110,7 +1127,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "P5-4",
       "scope": "compare",
       "section": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19",
@@ -1139,7 +1156,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "P5-5",
       "scope": "review",
       "section": "Collicott's guidance U-8",
@@ -1161,7 +1178,7 @@
       "review": null,
       "trace": null
     },
-    {
+{
       "id": "P5-6",
       "scope": "review",
       "section": "Collicott's guidance U-9",
@@ -1183,103 +1200,107 @@
       "review": null,
       "trace": null
     },
-    {
-      "id": "T-1",
-      "scope": "compare",
-      "section": "thesis Fig. 5.18 (trace)",
-      "figures": [
+{
+  "id": "T-1",
+  "scope": "compare",
+  "section": "thesis Fig. 5.18 (trace)",
+  "figures": [
         "thesis Fig. 5.18"
       ],
-      "tool": "evolver",
-      "what": "AR 2.0 map",
-      "published": {
+  "tool": "evolver",
+  "what": "AR 2.0 map",
+  "published": {
         "kind": "text",
         "text": "thesis Fig. 5.18 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/T-1.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "T-2",
-      "scope": "compare",
-      "section": "thesis Fig. 5.19 (trace)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/T-1.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/thesis-fig5.18-FA/trace.csv","figures/thesis-fig5.18-FA/calibration.json","figures/thesis-fig5.18-left-solid/trace.csv","figures/thesis-fig5.18-left-solid/calibration.json","figures/thesis-fig5.18-ED/trace.csv","figures/thesis-fig5.18-ED/calibration.json","figures/thesis-fig5.18-GH/trace.csv","figures/thesis-fig5.18-GH/calibration.json"]
+},
+{
+  "id": "T-2",
+  "scope": "compare",
+  "section": "thesis Fig. 5.19 (trace)",
+  "figures": [
         "thesis Fig. 5.19"
       ],
-      "tool": "evolver",
-      "what": "AR 5.0 map",
-      "published": {
+  "tool": "evolver",
+  "what": "AR 5.0 map",
+  "published": {
         "kind": "text",
         "text": "thesis Fig. 5.19 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/T-2.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "T-3",
-      "scope": "compare",
-      "section": "thesis Fig. 5.8 (trace)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/T-2.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/thesis-fig5.19-FA/trace.csv","figures/thesis-fig5.19-FA/calibration.json","figures/thesis-fig5.19-BC/trace.csv","figures/thesis-fig5.19-BC/calibration.json","figures/thesis-fig5.19-FE/trace.csv","figures/thesis-fig5.19-FE/calibration.json","figures/thesis-fig5.19-ED/trace.csv","figures/thesis-fig5.19-ED/calibration.json"]
+},
+{
+  "id": "T-3",
+  "scope": "compare",
+  "section": "thesis Fig. 5.8 (trace)",
+  "figures": [
         "thesis Fig. 5.8"
       ],
-      "tool": "evolver",
-      "what": "Plug minimum volume vs θ at AR 1.0, 1.1, 1.5, 3.0, 5.0 (the AR 1.0 curve validates)",
-      "published": {
+  "tool": "evolver",
+  "what": "Plug minimum volume vs θ at AR 1.0, 1.1, 1.5, 3.0, 5.0 (the AR 1.0 curve validates)",
+  "published": {
         "kind": "text",
         "text": "thesis Fig. 5.8 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/T-3.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
-      "id": "T-4",
-      "scope": "compare",
-      "section": "thesis Fig. 5.9 (trace)",
-      "figures": [
+  "variants": [],
+  "result": "data/results/T-3.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/thesis-fig5.8-AR1.0/trace.csv","figures/thesis-fig5.8-AR1.0/calibration.json","figures/thesis-fig5.8-AR5.0/trace.csv","figures/thesis-fig5.8-AR5.0/calibration.json"]
+},
+{
+  "id": "T-4",
+  "scope": "compare",
+  "section": "thesis Fig. 5.9 (trace)",
+  "figures": [
         "thesis Fig. 5.9"
       ],
-      "tool": "evolver",
-      "what": "Minimum plug energy vs θ, same aspect ratios (AR 1.0 validates; D-08)",
-      "published": {
+  "tool": "evolver",
+  "what": "Minimum plug energy vs θ, same aspect ratios (AR 1.0 validates; D-08)",
+  "published": {
         "kind": "text",
         "text": "thesis Fig. 5.9 (trace)"
       },
-      "gate": {
+  "gate": {
         "kind": "review",
         "tolerance": null,
         "fixed_at": null
       },
-      "variants": [],
-      "result": "data/results/T-4.result.json",
-      "status": "not_started",
-      "review": null,
-      "trace": null
-    },
-    {
+  "variants": [],
+  "result": "data/results/T-4.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/thesis-fig5.9-AR1.0/trace.csv","figures/thesis-fig5.9-AR1.0/calibration.json","figures/thesis-fig5.9-AR3.0/trace.csv","figures/thesis-fig5.9-AR3.0/calibration.json","figures/thesis-fig5.9-AR5.0/trace.csv","figures/thesis-fig5.9-AR5.0/calibration.json"]
+},
+{
       "id": "T-5",
       "scope": "compare",
       "section": "thesis Fig. 5.10 (trace)",
@@ -1303,5 +1324,5 @@
       "review": null,
       "trace": null
     }
-  ]
+]
 }

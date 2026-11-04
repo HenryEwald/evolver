@@ -928,6 +928,12 @@ strip shows the results for the shape being placed; OK is disabled while an
 error shows. OK adds the shape as one Undo entry and suppresses the other shapes
 on the same host, because only one starting shape per host is generated. The
 starting mesh is the seed; Solve ramps the volume to the requested value.</p>
+<p>The Design view draws the seed mesh of the shape being placed, and of the
+active shape afterwards. A Tube wall that holds an active shape is drawn
+see-through so the liquid inside stays visible; clicks still land on the wall.
+A plug's free surface is just its two menisci, so seen from the side they are
+thin lines. To look inside, rotate the view or use DESIGN &gt; INSPECT &gt;
+Section, for example a side view with a cut through the tube axis.</p>
 <p>A wetting liquid gathers where the wall curvature is largest: a drop placed
 on the side of an ellipse drifts toward an end (<code>seed_drifts</code>). This
 is physics, not an error.</p>

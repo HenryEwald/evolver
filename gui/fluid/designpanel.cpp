@@ -622,6 +622,20 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
             t.rgba[2]=float(color.blueF());
         }
     }
+    // CC-6: a starting shape sits inside its Tube wall, so an opaque wall hides
+    // it. A Tube wall that hosts a shown, unsuppressed shape is drawn at the
+    // sketch-edit transparency. Picking ignores alpha, so the wall stays clickable.
+    QSet<Fluid::Id> shapeHosts;
+    for(const auto &f:shown.features)
+        if(f.kind==Fluid::FeatureKind::FluidShape&&!f.suppressed&&!designHidden.contains(f.id))
+            shapeHosts<<f.dims.value("host");
+    for(auto &t:scene.triangles) {
+        if(!shapeHosts.contains(t.feature))
+            continue;
+        const auto f=shown.feature(t.feature);
+        if(f&&f->kind==Fluid::FeatureKind::Extrude&&f->role==Fluid::Role::Wall&&f->dims.value("tube")=="inside")
+            t.rgba[3]=0.35f;
+    }
     if(!sketchEditing.isEmpty()) {
         bool wallVisible=false;
         for(const auto &feature:shown.features)

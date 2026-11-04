@@ -1,0 +1,275 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+[execution 1 completed: ok at NO_MODEL]
+Enter new datafile name (none to continue, q to quit): 
+Enter command: fluid_solve := {  // @author 73313f34-092b-58b1-a4b1-bd3ad1c4eabb
+more>   gap_constant := 1;  // @author a0772ba0-654f-5a40-9475-c305b7c4352f
+more>   local kk;  // @author 2c358692-54ad-5a50-a536-ad1093918bdb
+more>   for ( kk := 1 ; kk <= 10 and breakflag == 0 ; kk := kk + 1 ) {  // @author 59c2f157-eaa3-5d75-9713-ce411db54ff7 init e9c43562-5d2d-5a71-90a8-2c6c2aac30ec step 7302a408-59f4-5526-ab4e-f29a858dbb84
+more>     body[1].target := 1.2736408427842265 + (volume_Water - 1.2736408427842265)*kk/10;  // @author 07956d19-2f44-5057-950a-68e6cfe4e2f3
+more>     go 5;  // @author 9d17c3f2-ca4e-5b0e-9ba1-b462495f127f
+more>   };  // @author 59c2f157-eaa3-5d75-9713-ce411db54ff7
+more>   set pin_Water_axis target pin_Water_axis.value;  // @author 4043f590-752a-5b77-8f38-a7eead5e1bf2
+more>   conj_grad on;  // @author ae9fc0c6-73df-50e0-9198-2460ca94e560
+more>   refine edge where on_constraint 1;  // @author 5856c383-55bc-5709-bcf5-c8095a16aab4
+more>   go 300;  // @author 2df497f4-9120-5008-83e8-b8347fcb318a
+more>   'u';  // @author 64b1ecde-3037-5a4b-a1ac-a91702434830
+more>   'V';  // @author 22a714e7-265f-512e-aec0-c62dabfd0d54
+more>   go 300;  // @author 0e66d47c-b86b-5ac4-bcdc-ff75633e0b1a
+more>   'r';  // @author 3a28a812-4d89-50b4-b5bc-3bca43caef70
+more>   go 300;  // @author 9a468763-bcc9-523f-806b-43c95cb40660
+more>   'u';  // @author 231c3a5c-d886-5f1f-b5fa-611471d5c098
+more>   'V';  // @author 6739a3a5-cf00-5098-9cbe-9306bb3c872a
+more>   go 300;  // @author cb19a5fe-864d-5792-9823-026f9a223257
+more>   'r';  // @author 2d656a18-2165-5190-b33c-3a2b7d113d5d
+more>   go 300;  // @author 162f8e80-c1c6-5774-a0b4-5b03b4b9c54c
+more>   'u';  // @author e22b61c1-aa78-54c2-8b57-2a97b4b1c7d6
+more>   'V';  // @author e3c20a3b-186b-56e7-8fab-763a36f58f57
+more>   go 300;  // @author 84c25078-8c5a-5bcf-afae-b2c4b3f31f32
+more>   'r';  // @author e35fa154-2105-54e1-bc2b-a03dbbde94af
+more>   go 300;  // @author 1484e9e0-753a-5de3-b4d1-01fbf3a68224
+more>   edgeweed 0.0001;  // @author 1e0c4f2a-68f1-5817-9a66-8910b7e47433
+more>   areaweed 1e-08;  // @author 1f65b84f-0389-5421-8dc0-76e2dacbfbe8
+more>   'u';  // @author 0f3e33e0-9e54-5bae-a5d7-ed3615275655
+more>   conj_grad off;  // @author 9d82aed8-8c41-54bd-9c7d-3bc15b5678b6
+more>   go 40;  // @author 2c78d313-b591-5484-b169-cb3f0ecbc183
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 4000 and abs(gui_converge_previous - total_energy) > 1e-10 and breakflag == 0) };  // @author 218437c6-0141-5920-b7ac-74456ede0f55
+more>   gap_constant := 1;  // @author 6729e22c-980b-5bed-8216-432f1c54234a
+more>   go 5;  // @author d08046ec-ab79-5946-893e-7b1f1ee9ac70
+more> }  // @author 73313f34-092b-58b1-a4b1-bd3ad1c4eabb
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author f622dd40-c8c6-557c-8960-3540fd3d69b8
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 08f56bef-095f-5777-a203-40407c8d8727
+more>   contacttotal := 0;  // @author 1735be88-b2c1-5c02-8d45-05311c6ab5e4
+more>   weighted := 0;  // @author e28d1079-9d76-5b54-bd2e-edf1dc2723b1
+more>   sinsum := 0;  // @author 79c46bd5-d5da-5fd1-815f-9331fae2e9aa
+more>   amin := 180;  // @author 1db46a7b-05e5-5e32-a1c3-16d8c46ea735
+more>   amax := 0;  // @author cf973498-ecfe-51e7-8c72-f05b02cb2b7e
+more>   foreach edge ee where on_constraint 1 do {  // @author 07d4eace-a277-5ec7-bcc3-204c50bc2cf1
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 5ff3bdd5-8b43-5c9a-9fbb-08557aace1d9
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author e5368594-86e7-5d63-9ef9-a69a0e5c7f08
+more>       if nn > 0 then {  // @author 37d522c5-d777-536f-b3c9-7bd09ecb4d4c
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(-(((1*((((1*(((1*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))-(0))))/sqrt(((1*(((1*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))-(0))))^2+((1*(((1*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))-(0))))^2+9.9999999999999992e-25))))))) + ff.y*(-(((1*((((1*(((1*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))-(0))))/sqrt(((1*(((1*(((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))-(0))))^2+((1*(((1*(((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))-(0))))^2+9.9999999999999992e-25))))))) + ff.z*(-(0)))/nn;  // @author cbfd6654-bade-55b0-a00c-88f5f539e3c2
+more>         if cosine > 1 then {  // @author a9630969-3842-55a5-be31-b3b3af84c3ac
+more>           cosine := 1;  // @author 6910f290-4209-5aa6-95c4-b2a10ebae49f
+more>         };  // @author a9630969-3842-55a5-be31-b3b3af84c3ac
+more>         if cosine < -1 then {  // @author 03ca7907-db26-5a57-9b79-9e18aa62fa82
+more>           cosine := -1;  // @author 0664a136-5f0d-5fc3-ad78-d24a88d190e7
+more>         };  // @author 03ca7907-db26-5a57-9b79-9e18aa62fa82
+more>         ang := acos(cosine)*180/pi;  // @author 5735cf01-e9e0-5743-ba7c-5ff301ee9cbb
+more>         weighted += ang*ee.length;  // @author f1b979d9-1f0f-5e18-96dd-ef7de4c75b87
+more>         contacttotal += ee.length;  // @author c6d146df-ecf8-5ae6-b5aa-9cc7516d7946
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author ff791950-fed2-5f30-ba0a-9572e61a1ec7
+more>         if ang < amin then {  // @author 41d9bf2d-2532-5648-a4eb-87d446990d46
+more>           amin := ang;  // @author 18798404-3bef-5242-b212-c08d7b7aa6eb
+more>         };  // @author 41d9bf2d-2532-5648-a4eb-87d446990d46
+more>         if ang > amax then {  // @author 852a4bf8-39ec-5565-8018-f71627cc7059
+more>           amax := ang;  // @author c5299893-463d-55a3-a312-7821eaeb7f22
+more>         };  // @author 852a4bf8-39ec-5565-8018-f71627cc7059
+more>       };  // @author 37d522c5-d777-536f-b3c9-7bd09ecb4d4c
+more>     };  // @author 5ff3bdd5-8b43-5c9a-9fbb-08557aace1d9
+more>   };  // @author 07d4eace-a277-5ec7-bcc3-204c50bc2cf1
+more>   if contacttotal > 0 then {  // @author 2a46429c-a7c0-5741-9815-17d9fca92efa
+more>     printf "fluid_report wall 1 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author e44653cc-0cd4-551e-b305-e84e7c356f28
+more>   };  // @author 2a46429c-a7c0-5741-9815-17d9fca92efa
+more>   foreach vertex vv where on_constraint 1 do {  // @author 893eaf29-9b61-57f2-aacc-a02741897d99
+more>     printf "fluid_report vertex 1 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author 2f697760-925b-5ac2-89fa-944f9ff5f03f
+more>   };  // @author 893eaf29-9b61-57f2-aacc-a02741897d99
+more>   printf "fluid_report guard 1 count %d\n", count(vertex where hit_constraint 2,1);  // @author fa38a61c-6233-5440-b245-8758ef3b1197
+more>   printf "fluid_report quantity wetted_area_Water_Tube_0 %.17g\n", wetted_area_Water_Tube_0.value;  // @author 4fa7e627-e7dc-5791-b1c0-663244996e15
+more>   printf "fluid_report quantity contact_length_Water_Tube_0 %.17g\n", contact_length_Water_Tube_0.value;  // @author faf8adae-9ae7-535f-b059-4831d88ee1bd
+more>   hmax := -1e300;  // @author b3acaf3b-1b91-5984-af30-6067c4a62a26
+more>   hmin := 1e300;  // @author 0751acc7-b626-5ef8-a1d3-3413ea1f34df
+more>   foreach body[1].facet ff do {  // @author e0305785-164f-57fa-a6e8-552b64fe885e
+more>     foreach ff.vertex vv do {  // @author 3b2bb88f-ed85-52d8-98dd-4d4d20d4943c
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author 522f8913-394d-5454-acdd-1bdf327ec4f2
+more>       if ht > hmax then {  // @author feb002f1-d216-518b-85b6-f6cfe4b57611
+more>         hmax := ht;  // @author d07f88ee-fe53-578d-8343-1c9ad47b7f7e
+more>       };  // @author feb002f1-d216-518b-85b6-f6cfe4b57611
+more>       if ht < hmin then {  // @author 4f9786a1-e2be-5e83-9cf8-dfd978276ed6
+more>         hmin := ht;  // @author ad3c3859-f970-5ece-be39-9bcef7953f5c
+more>       };  // @author 4f9786a1-e2be-5e83-9cf8-dfd978276ed6
+more>     };  // @author 3b2bb88f-ed85-52d8-98dd-4d4d20d4943c
+more>   };  // @author e0305785-164f-57fa-a6e8-552b64fe885e
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author aab7ec37-dd9e-5935-8fb0-32e74bf10c22
+more>   printf "fluid_free_area %d %.17g\n", 1, sum(body[1].facets,area);  // @author 439f7d16-4412-545a-abb6-78f801a3071e
+more> }  // @author f622dd40-c8c6-557c-8960-3540fd3d69b8
+Enter command: 
+Enter command: // <<< design read
+Enter command: /* evolver-design 1
+more> {
+more>     "angles": [
+more>         {
+more>             "degrees": "cc_theta",
+more>             "fluid": "317cae71-3b0d-4ed2-bf56-ce61baa487fb",
+more>             "wall": "9cacb57f-ba1a-4f25-8a74-7b4544399906"
+more>         }
+more>     ],
+more>     "features": [
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": false,
+more>             "dims": {
+more>                 "extent": "infinite",
+more>                 "gap_constant": "1",
+more>                 "tube": "inside"
+more>             },
+more>             "distance": "4",
+more>             "fluid": "",
+more>             "gas_model": "fixed_volume",
+more>             "id": "9cacb57f-ba1a-4f25-8a74-7b4544399906",
+more>             "kind": "extrude",
+more>             "mesh_length": "",
+more>             "name": "Tube",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "wall",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "170ee415-034d-4484-ac0d-9a50a51d5d30",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         },
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": false,
+more>             "dims": {
+more>                 "host": "9cacb57f-ba1a-4f25-8a74-7b4544399906",
+more>                 "shape": "plug",
+more>                 "volume": "1.2741524746972694"
+more>             },
+more>             "distance": "",
+more>             "fluid": "317cae71-3b0d-4ed2-bf56-ce61baa487fb",
+more>             "gas_model": "fixed_volume",
+more>             "id": "bd93ceaa-cff0-4987-b2b3-db7720acfebd",
+more>             "kind": "fluid_shape",
+more>             "mesh_length": "",
+more>             "name": "Plug",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "liquid",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         }
+more>     ],
+more>     "fluids": [
+more>         {
+more>             "ambient": true,
+more>             "density": "1.204",
+more>             "id": "67a0368a-bf65-4276-a07d-7ebdab186354",
+more>             "name": "Air",
+more>             "source": "CRC Handbook of Chemistry and Physics",
+more>             "tension": "0"
+more>         },
+more>         {
+more>             "ambient": false,
+more>             "density": "998.21",
+more>             "id": "317cae71-3b0d-4ed2-bf56-ce61baa487fb",
+more>             "name": "Water",
+more>             "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+more>             "tension": "1"
+more>         }
+more>     ],
+more>     "format_version": 1,
+more>     "gravity": {
+more>         "bond": "0",
+more>         "direction": {
+more>             "x": "0",
+more>             "y": "0",
+more>             "z": "-1"
+more>         },
+more>         "enabled": false,
+more>         "magnitude": "9.80665"
+more>     },
+more>     "id": "fb804d29-5088-40e0-9e07-59eda60e6526",
+more>     "kind": "evolver-fluid-design",
+more>     "mesh": {
+more>         "order": "linear",
+more>         "target_length": "0.20000000000000001"
+more>     },
+more>     "name": "Channel physics",
+more>     "parameters": [
+more>         {
+more>             "expression": "80",
+more>             "id": "2dc5f566-5ba5-4576-9c9c-bb77d2d8c6dd",
+more>             "name": "th",
+more>             "runtime": true
+more>         },
+more>         {
+more>             "expression": "80",
+more>             "id": "3c30b02b-605f-4174-bdcd-4fbc3a5a7327",
+more>             "name": "cc_theta",
+more>             "runtime": true
+more>         }
+more>     ],
+more>     "sketches": [
+more>         {
+more>             "constraints": [
+more>             ],
+more>             "entities": [
+more>                 {
+more>                     "a": -1,
+more>                     "b": -1,
+more>                     "centre": 0,
+more>                     "construction": false,
+more>                     "id": 0,
+more>                     "kind": "circle",
+more>                     "radius": 1
+more>                 }
+more>             ],
+more>             "face_feature": "",
+more>             "face_index": -1,
+more>             "id": "170ee415-034d-4484-ac0d-9a50a51d5d30",
+more>             "name": "Profile",
+more>             "offset": "0",
+more>             "plane": "xy",
+more>             "points": [
+more>                 {
+more>                     "id": 0,
+more>                     "x": 0,
+more>                     "y": 0
+more>                 }
+more>             ]
+more>         }
+more>     ],
+more>     "study": {
+more>         "conjugate_gradient": true,
+more>         "convergence_iterations": 4000,
+more>         "iterations": 300,
+more>         "refinements": 3,
+more>         "tolerance": "1e-10"
+more>     },
+more>     "tensions": [
+more>     ],
+more>     "units": {
+more>         "density": "kg/m^3",
+more>         "force": "uN",
+more>         "length": "mm",
+more>         "pressure": "Pa",
+more>         "system": "dimensionless",
+more>         "tension": "mN/m"
+more>     }
+more> }
+more> */
+[execution 2 completed: ok at READY_MAIN]

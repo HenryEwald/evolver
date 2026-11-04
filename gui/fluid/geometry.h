@@ -1,6 +1,7 @@
 #pragma once
 #include "fluiddesign.h"
 #include "wallfields.h"
+#include <array>
 #include <functional>
 #include <memory>
 namespace Fluid {
@@ -20,6 +21,8 @@ struct Face {
     std::function<Vec3(double,double)> patch;
     bool patchForward = true;   // Revolved: grid orientation, independent of the physical radial normal
     int patchCols=0,patchRows=0; double patchWidth=0,patchHeight=0;
+    // CC-6: a FluidShape seed's free face has no patch; its seed mesh is drawn instead (display only).
+    QVector<std::array<Vec3,3>> displayTriangles;
 };
 struct Solid { Id feature; Role role; QVector<Face> faces; double volume = 0; QVector<Id> joined; };   // volume in SI (m^3); joined: features merged into this body
 QVector<Solid> evaluate(const FluidDesign &, QStringList *diagnostics);            // suppressed features skipped

@@ -118,7 +118,9 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             for(const auto &l:f.loops) for(int i=0;i<l.points.size();++i)line(l.points[i],l.points[(i+1)%l.points.size()],f.index);
             if(s.role==Role::PinnedEdge) continue;
             const auto &surface=f.surface;
-            if(f.patch) {
+            if(!f.displayTriangles.isEmpty()) {
+                for(const auto &t:f.displayTriangles)if(norm(cross(t[1]-t[0],t[2]-t[0]))>1e-24)triangle(f,t[0],t[1],t[2]);
+            } else if(f.patch) {
                 const int cols=qMin(128,qMax(8,f.patchCols)),rows=qMin(128,qMax(8,f.patchRows));
                 // CC-2: a prism patch is linear along its extrusion. Reuse
                 // each exact profile sample instead of inverting ellipse

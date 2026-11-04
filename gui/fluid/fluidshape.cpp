@@ -330,6 +330,7 @@ std::optional<Solid> fluidShapeSolid(const FluidDesign &d,const Feature &f,const
     const auto volume=f.dims.value("shape")=="blob"?std::optional<double>(shape.seedVolume):requestedVolume(d,f,e,&why);if(!volume)return fail(why);
     if(f.dims.value("shape")=="sleeve"){const auto anchor=e.length(f.dims.value("anchor_w","0"),&why),thickness=sleeveThickness(*host,f,e,&why);if(!anchor||!thickness)return fail(why);return sleeveSolid(*host,f,*volume,*anchor,*thickness,*h,&why);}
     Solid solid;solid.feature=f.id;solid.role=f.role;solid.volume=*volume;Face free;free.feature=f.id;free.surface.type=SurfaceType::Freeform;Face wall;wall.feature=f.id;wall.index=1;wall.surface.type=SurfaceType::Prism;wall.surface.prism=std::make_shared<const PrismProfile>(*host);wall.surface.point=host->c;wall.surface.axis=host->a;wall.outwardAway=true;
+    for(const auto &t:shape.mesh.triangles)free.displayTriangles.append({shape.mesh.vertices[t.v[0]].p,shape.mesh.vertices[t.v[1]].p,shape.mesh.vertices[t.v[2]].p});
     for(const auto &indices:shape.loops){Loop loop;loop.sampled=true;for(int index:indices)loop.points<<shape.mesh.vertices[index].p;loop.curveKind=QVector<int>(loop.points.size(),0);free.loops<<loop;wall.loops<<loop;}
     if(!shape.loops.isEmpty())wall.outward=prismNormal(*host,shape.mesh.vertices[shape.loops[0][0]].p);
     solid.faces<<free;if(!shape.loops.isEmpty())solid.faces<<wall;return solid;

@@ -12,6 +12,7 @@
 #include "fluid/placefluid.h"
 #include "fluid/placefluidpanel.h"
 #include "fluid/sketchcontroller.h"
+#include "fluid/sectionpanel.h"
 #include <QAbstractButton>
 #include <QAction>
 #include <QCheckBox>
@@ -269,6 +270,26 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
         if (auto label = shell.findChild<QLabel *>("placeVolumes")) log << shape << " seed label " << label->text() << " anchor " << shell.findChild<QLabel *>("placeAnchor")->text() << '|';
         if (auto label = shell.findChild<QLabel *>("placeReason")) log << " reason " << label->text() << '|';
         log << Qt::endl;
+        // The seed lies inside the Tube wall: the preview draws the host wall
+        // see-through so the seed's triangles are not hidden behind it.
+        const bool seen = wait([&] {
+            bool seed = false, opaqueHost = false;
+            for (const auto &t : shell.viewport->designScene().triangles) {
+                if (t.feature == host) opaqueHost |= t.rgba[3] == 1;
+                else seed = true;
+            }
+            return seed && !opaqueHost;
+        }, 20000);
+        {
+            int seedCount = 0, opaqueCount = 0, hostCount = 0;
+            for (const auto &t : shell.viewport->designScene().triangles) {
+                if (t.feature == host) { ++hostCount; opaqueCount += t.rgba[3] == 1; }
+                else ++seedCount;
+            }
+            log << shape << " preview triangles seed " << seedCount << " host " << hostCount << " opaque host " << opaqueCount
+                << " previewing " << shell.designPreviewing << '\n';
+        }
+        check(seen, "preview draws the " + shape + " seed through a see-through host wall");
         capture("place-" + shape);
         auto ok = shell.findChild<QPushButton *>("placeOk");
         if (ok && ok->isEnabled()) {
@@ -355,6 +376,22 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
     check(wait([&] { return !interfaceRow().isEmpty(); }, 120000), "Update report shows Interface shape: " + interfaceRow());
     log << "interface shape " << interfaceRow() << '\n';
     capture("results-report");
+    // INSPECT Section, a second way to see inside the tube: from the side (+Y),
+    // a Y cut through the axis shows the drop on the +X wall in profile.
+    const double side[3] = {0, 1, 0};
+    shell.viewport->standardView(side);
+    QTest::qWait(700);
+    if (!shell.designSectionPanel || !shell.designSectionPanel->isVisible()) shell.toggleDesignSection();
+    if (check(shell.designSectionPanel && shell.designSectionPanel->section().on, "INSPECT Section turns the local section on")) {
+        if (auto y = shell.designSectionPanel->findChild<QPushButton *>("designSectionAxisY")) y->click();
+        QTest::qWait(300);
+        capture("results-section");
+        if (auto flip = shell.designSectionPanel->findChild<QPushButton *>("designSectionFlip")) flip->click();
+        QTest::qWait(300);
+        capture("results-section-flipped");
+        shell.toggleDesignSection();
+        check(!shell.designSectionPanel->section().on, "INSPECT Section turns the local section off again");
+    }
     check(settle(active, 60000), "engine ready after the interface read");
     // D-170: the Results panel refuses stability in any engine started with -p
     // (this route's engine has -p1); then the refusal is the expected result.
