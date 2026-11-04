@@ -1,0 +1,30 @@
+﻿PASS snippets: the built-in library loads (21 snippets) 
+PASS snippets: next labels from mound: constraint 2, vertex 13, face 8
+PASS snippets: the wall gives the 6 lines of card L:
+constraint 2   /* wall */
+    formula: x = 0
+    energy:
+    e1: 0
+    e2: -cos(angle*pi/180)*z
+    e3: 0
+PASS snippets: the tab walk of card L: 2 | wall | x | 0 | -cos(angle*pi/180)*z | 0 | 
+PASS snippets: repeat at dim 2 gives 2 lines with a stop each: x1: 0
+x2: 0
+PASS snippets: stop 1 is mirrored twice: for ( inx := 1 ; inx <= 3 ; inx += 1 )
+PASS snippets: later lines take the caret's indent
+PASS snippets: a repeat without ${end} is refused: snippet bad: ${repeat:i} has no ${end}
+PASS snippets: an unknown name is refused: snippet bad: unknown ${nosuch}
+PASS snippets: a snippet without a prefix is refused: snippet bad has no prefix
+PASS snippets: a file with a bad entry is refused: 
+PASS snippets: printf keeps \n: printf "energy %g\n", total_energy;
+PASS snippets: boundary structure help: +x1 +x2 -x3
+PASS snippets: no structure help in the vertices section
+PASS snippets: periods gives the unit cell: periods
+ 1 0 0
+ 0 1 0
+ 0 0 1
+1 suites, 15 passed, 0 failed
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (258 suites, 9535 checks)
+PASS route ide-editor (ROUTE PASS)
+NOT RUN popup, structure help and tab walk in the real window: route ide-writing (Task 17)

@@ -7,6 +7,9 @@
 #include "ide/breadcrumbbar.h"
 #include "ide/feindex.h"
 #include "ide/outlinepanel.h"
+#include "ide/completionpopup.h"
+#include "ide/fehover.h"
+#include "ide/structurehelp.h"
 
 #include <QApplication>
 #include <QDir>
@@ -16,6 +19,10 @@
 #include <QFileSystemModel>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QJsonArray>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QStandardPaths>
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
@@ -45,8 +52,8 @@ const QVector<RibbonGroupDef> &ribbonGroups()
                  {"renumber","Renumber","refresh-cw",21},{"comment","Comment","pen-line",0}}},
         {"Navigate",{{"find","Find","search",20},{"replace","Replace","copy",20},{"symbol","Symbol","focus",19},
                      {"element","Element","box",19},{"back","Back","rotate-ccw",18},{"forward","Fwd","rotate-cw",18}}},
-        {"Insert",{{"snippet","Snippet","ev-library",14},{"constraint","Constraint","ev-constraint",14},
-                   {"quantity","Quantity","ev-parameter",14},{"elements","Elements","ev-mesh",14}}},
+        {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
+                   {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
         {"Run",{{"validate","Validate","ev-checks",24},{"apply","Apply","ev-apply",27},{"run_procedure","Run proc","play",27},
                 {"run_selection","Run sel.","step-forward",27},{"stop","Stop","ev-stop",27}}},
         {"View",{{"split","Split","grid-2x2",32},{"minimap","Minimap","layers",32},{"hints","Hints","info",12},
@@ -88,6 +95,8 @@ QString regionName(Region r)
 EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Theme::current())
 {
     setObjectName("ideWorkspace");
+    // Built-in snippets, then the user's (plan 5.6).
+    snippets=loadSnippets(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/snippets");
     buildRibbon();
     auto outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); outer->setSpacing(0);
     auto row=new QHBoxLayout; row->setContentsMargins(0,0,0,0); row->setSpacing(0);
@@ -312,6 +321,7 @@ void EditorWorkspace::adopt(Doc doc)
     auto timer=new QTimer(editor); timer->setSingleShot(true); timer->setInterval(250);
     connect(timer,&QTimer::timeout,this,[this,editor] { runIndex(editor); });
     docs.last().indexTimer=timer;
+    attachWritingHelp(int(docs.size())-1);
     connect(editor,&QsciScintilla::textChanged,this,[this,editor,timer] {
         for(auto &d:docs) if(d.editor==editor) ++d.state.revision;
         timer->start();
@@ -565,6 +575,176 @@ void EditorWorkspace::moveCaret(int line,int column)
     editor->setFocus();
 }
 
+CompletionPopup *EditorWorkspace::completionPopup(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].popup:nullptr;
+}
+
+StructureHelp *EditorWorkspace::structureHelp(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].structure:nullptr;
+}
+
+// Task 14 (plan 5.4-5.6): completion, structure help and snippets of one editor.
+void EditorWorkspace::attachWritingHelp(int index)
+{
+    Doc &d=docs[index];
+    FeEditor *editor=d.editor;
+    d.popup=new CompletionPopup(editor->viewport());
+    d.popup->accepted=[this,editor](const CompletionItem &item) { acceptCompletion(editor,item); };
+    d.popup->documentation=[this](const CompletionItem &item) { return completionDoc(item); };
+    d.structure=new StructureHelp(editor->viewport());
+    editor->keyFilter=[this,editor](QKeyEvent *e) {
+        const int i=indexOfEditor(editor); if(i<0) return false;
+        if(docs[i].popup->handleKey(e)) return true;
+        const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+        if(e->key()==Qt::Key_Space && mods==Qt::ControlModifier) { triggerCompletion(editor,true); return true; }
+        if(e->key()==Qt::Key_Space && mods==(Qt::ControlModifier|Qt::ShiftModifier)) { refreshStructure(editor,true); return true; }
+        if(e->key()==Qt::Key_Escape && docs[i].structure->isVisible() && !editor->snippetActive()) {
+            const FeIndex empty;
+            docs[i].structureDismissed=blockShape(docs[i].index?*docs[i].index:empty,editor->text(),editor->caretLine()).headerLine;
+            docs[i].structure->hide(); return true;
+        }
+        return false;
+    };
+    // Opens after 2 identifier characters, or after a space where a keyword
+    // or a reference is expected; refilters while open (plan 5.4).
+    connect(editor,&QsciScintillaBase::SCN_CHARADDED,this,[this,editor](int ch) {
+        const int i=indexOfEditor(editor); if(i<0) return;
+        const QChar c(ch);
+        if(docs[i].popup->isVisible() || c.isLetterOrNumber() || c==u'_' || c==u' ' || c==u'"') triggerCompletion(editor,false);
+    });
+    connect(editor,&QsciScintilla::cursorPositionChanged,this,[this,editor](int line,int column) {
+        const int i=indexOfEditor(editor); if(i<0) return;
+        const auto &ctx=docs[i].completion;
+        if(docs[i].popup->isVisible()) {
+            const int last=line;
+            int l=0,c=0; editor->getCursorPosition(&l,&c); Q_UNUSED(column);
+            if(l!=last || c<ctx.replaceBegin || c>qMax(ctx.replaceEnd,ctx.replaceBegin+int(ctx.prefix.size())+1)) docs[i].popup->hide();
+        }
+        refreshStructure(editor,false);
+    });
+}
+
+QStringList EditorWorkspace::fileCandidates(int index) const
+{
+    QStringList dirs;
+    if(index>=0 && index<docs.size() && !docs[index].untitled) dirs<<QFileInfo(docs[index].state.path).absolutePath();
+    else dirs<<QDir::currentPath();
+    for(const auto &p:qEnvironmentVariable("EVOLVERPATH").split(QDir::listSeparator(),Qt::SkipEmptyParts)) dirs<<p;
+    QStringList out;
+    for(const auto &dir:dirs) for(const auto &name:QDir(dir).entryList({"*.fe","*.cmd"},QDir::Files,QDir::Name))
+        if(!out.contains(name)) out<<name;
+    return out;
+}
+
+QString EditorWorkspace::completionDoc(const CompletionItem &item) const
+{
+    QString html="<b>"+item.label.toHtmlEscaped()+"</b>";
+    if(!item.detail.isEmpty()) html+=" &mdash; "+item.detail.toHtmlEscaped();
+    if(!item.manualAnchor.isEmpty())
+        html+="<br><span style='color:#4c9be8'>"+QString(item.manualAnchor).remove("doc/").toHtmlEscaped()+" &#8599;</span>";
+    return html;
+}
+
+void EditorWorkspace::triggerCompletion(FeEditor *editor,bool explicitly)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    Doc &d=docs[i];
+    const QString text=editor->text();
+    std::shared_ptr<const FeIndex> ix=d.index;
+    if(!ix) ix=std::make_shared<const FeIndex>(FeIndex::build(text,d.state.path,editor->styler()->isScript(),d.state.revision));
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    const CompletionContext ctx=detectContext(text,*ix,line,column);
+    const QString &x=ctx.expecting;
+    const bool afterSpace=column>0 && editor->lineText(line).mid(column-1,1)==u" ";
+    const bool spaceSlot=x==u"keyword" || x.startsWith(u"ref:") || x.startsWith(u"number:") || x==u"method" ||
+                         x==u"name:quantity";
+    const bool open=explicitly || d.popup->isVisible() || ctx.prefix.size()>=2 || (afterSpace && spaceSlot) || x==u"file";
+    if(!open || (ctx.prefix.isEmpty() && afterSpace && !spaceSlot && !explicitly)) { d.popup->hide(); return; }
+    QVector<CompletionItem> items=x.isEmpty()?QVector<CompletionItem>():
+        complete(ctx,*ix,engineSymbols?engineSymbols():QJsonArray(),x==u"file"?fileCandidates(i):QStringList());
+    // Snippets of this context whose prefix matches what is typed (plan 5.6).
+    QString snippetContext=ctx.contextName;
+    if(snippetContext.endsWith(u"_block") || snippetContext.endsWith(u"_decl")) snippetContext=QStringLiteral("header");
+    if(snippetContext==u"script") snippetContext=QStringLiteral("read");
+    static const QHash<QString,QString> sections{{"vertex_attr","vertices"},{"edge_attr","edges"},
+                                                  {"face_attr","faces"},{"body_attr","bodies"}};
+    snippetContext=sections.value(snippetContext,snippetContext);
+    if(x!=u"file" && (!ctx.prefix.isEmpty() || explicitly)) {
+        int at=0; while(at<items.size() && items[at].rank<=1) ++at;
+        for(const auto &s:snippets) {
+            if(s.context!=snippetContext || !s.prefix.startsWith(ctx.prefix,Qt::CaseInsensitive)) continue;
+            CompletionItem item{s.prefix,"snippet:"+s.id,QStringLiteral("snip"),s.title,QString(),1,true};
+            items.insert(at++,item);
+        }
+    }
+    d.completion=ctx;
+    if(items.isEmpty()) { d.popup->hide(); return; }
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,pos));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QString element=x.startsWith(u"attribute:")?x.mid(10):x.startsWith(u"ref:")?x.mid(4):QString();
+    d.popup->showItems(items,element,QPoint(qMax(0,px-24),py+lineHeight+2),scheme==Theme::Scheme::Dark);
+}
+
+void EditorWorkspace::acceptCompletion(FeEditor *editor,const CompletionItem &item)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    const auto ctx=docs[i].completion;
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    if(item.snippet) {
+        const QString id=item.insertText.mid(8);
+        const QString lead=editor->lineText(line).left(ctx.replaceBegin);
+        const FeIndex empty;
+        for(const auto &s:snippets) if(s.id==id) {
+            // Later lines take the caret line's indentation.
+            const auto env=snippetEnv(docs[i].index?*docs[i].index:empty,lead.trimmed().isEmpty()?lead:QString());
+            editor->insertSnippet(expandSnippet(s,env),line,ctx.replaceBegin,qMax(ctx.replaceEnd,column));
+            return;
+        }
+        return;
+    }
+    editor->replaceAtCarets(qMax(0,column-ctx.replaceBegin),qMax(0,ctx.replaceEnd-column),item.insertText);
+}
+
+void EditorWorkspace::refreshStructure(FeEditor *editor,bool explicitly)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    Doc &d=docs[i];
+    if(editor->styler()->isScript()) { d.structure->hide(); return; }
+    const FeIndex empty;
+    const int line=editor->caretLine();
+    const auto shape=blockShape(d.index?*d.index:empty,editor->text(),line);
+    if(!shape.valid) { d.structure->hide(); d.structureDismissed=-1; return; }
+    if(!explicitly && shape.headerLine==d.structureDismissed) return;
+    if(explicitly) d.structureDismissed=-1;
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,long(line));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    d.structure->showShape(shape,QPoint(px+40,py+lineHeight*2),scheme==Theme::Scheme::Dark);
+}
+
+void EditorWorkspace::insertSnippetById(const QString &id)
+{
+    FeEditor *editor=currentEditor(); if(!editor) return;
+    const int i=currentIndex();
+    for(const auto &s:snippets) if(s.id==id) {
+        int line=0,column=0; editor->getCursorPosition(&line,&column);
+        const QString current=editor->lineText(line);
+        if(!current.trimmed().isEmpty()) {
+            editor->insertAt(QStringLiteral("\n"),line,int(current.size()));
+            ++line; column=0;
+        } else column=int(current.size());
+        const FeIndex empty;
+        editor->insertSnippet(expandSnippet(s,snippetEnv(docs[i].index?*docs[i].index:empty,QString())),line,0,column);
+        editor->setFocus();
+        return;
+    }
+}
+
 void EditorWorkspace::ribbonAction(const QString &id)
 {
     FeEditor *editor=currentEditor();
@@ -579,6 +759,19 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.undo" && editor) editor->undo();
     else if(id=="editor.redo" && editor) editor->redo();
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
+    else if(id=="editor.constraint") insertSnippetById(QStringLiteral("constraint"));
+    else if(id=="editor.snippet" || id=="editor.quantity" || id=="editor.elements") {
+        // Insert menus: every snippet, the quantity family, or the element rows.
+        QMenu menu;
+        for(const auto &s:snippets) {
+            const bool row=s.context==u"vertices" || s.context==u"edges" || s.context==u"faces" || s.context==u"bodies";
+            if(id=="editor.quantity" && !s.id.startsWith(u"quantity_")) continue;
+            if(id=="editor.elements" && !row) continue;
+            const QString sid=s.id;
+            menu.addAction(s.title,this,[this,sid] { insertSnippetById(sid); });
+        }
+        if(auto b=ribbonButtons.value(id)) menu.exec(b->mapToGlobal(QPoint(0,b->height())));
+    }
 }
 
 }

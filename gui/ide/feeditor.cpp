@@ -10,6 +10,8 @@
 #include <QPainter>
 #include <QPainterPath>
 
+#include <algorithm>
+
 namespace Ide {
 namespace {
 using SB=QsciScintillaBase;
@@ -87,6 +89,13 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     changeTimer.setSingleShot(true); changeTimer.setInterval(300);
     connect(&changeTimer,&QTimer::timeout,this,[this] { updateChangeBar(); });
     connect(this,&QsciScintilla::textChanged,this,[this] { changeTimer.start(); });
+    // Task 14: snippet tab stops follow every edit; indicator 20 draws them.
+    connect(this,&QsciScintillaBase::SCN_MODIFIED,this,[this](int position,int type,const char *,int length,int,int,int,int,int,int) {
+        trackModification(position,type,length);
+    });
+    SendScintilla(SB::SCI_INDICSETSTYLE,20UL,long(SB::INDIC_ROUNDBOX));
+    SendScintilla(SB::SCI_INDICSETALPHA,20UL,60L);
+    SendScintilla(SB::SCI_INDICSETOUTLINEALPHA,20UL,160L);
     applyTheme(Theme::current());
 }
 
@@ -102,6 +111,7 @@ void FeEditor::applyTheme(Theme::Scheme s)
     setSelectionBackgroundColor(p.selection); setSelectionForegroundColor(p.text);
     setMarginsBackgroundColor(p.gutter); setMarginsForegroundColor(p.gutterText);
     setFoldMarginColors(p.foldMargin,p.foldMargin);
+    SendScintilla(SB::SCI_INDICSETFORE,20UL,p.changeModified);
     // QScintilla's marker colour setters skip markers it did not allocate, so
     // the fold markers are coloured through Scintilla directly.
     for(int m=SB::SC_MARKNUM_FOLDEREND;m<=SB::SC_MARKNUM_FOLDEROPEN;++m) {
@@ -323,6 +333,11 @@ void FeEditor::keyPressEvent(QKeyEvent *e)
     if(keyFilter && keyFilter(e)) return;
     const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
     const int key=e->key();
+    if(snippetActive()) {
+        if(key==Qt::Key_Tab && mods==Qt::NoModifier) { nextStop(1); return; }
+        if(key==Qt::Key_Backtab || (key==Qt::Key_Tab && mods==Qt::ShiftModifier)) { nextStop(-1); return; }
+        if(key==Qt::Key_Escape) { endSnippet(); return; }
+    }
     if(chordK) {
         chordK=false;
         if(mods==Qt::ControlModifier && key==Qt::Key_0) { foldAllSections(true); return; }
@@ -432,6 +447,129 @@ void FeEditor::paintEvent(QPaintEvent *e)
         painter.fillPath(path,bg);
         painter.setPen(fg); painter.drawText(box,Qt::AlignCenter,h.text);
     }
+}
+
+
+// Task 14: one replacement per caret, the word around each caret as the main
+// caret's [caret-before, caret+after), applied from the end as one undo step.
+void FeEditor::replaceAtCarets(int before,int after,const QString &text)
+{
+    const QByteArray bytes=text.toUtf8();
+    QVector<QPair<long,long>> edits;
+    const long n=SendScintilla(SB::SCI_GETSELECTIONS);
+    for(long i=0;i<n;++i) {
+        const long caret=SendScintilla(SB::SCI_GETSELECTIONNCARET,(unsigned long)i);
+        long b=caret, e=caret;
+        for(int k=0;k<before;++k) b=SendScintilla(SB::SCI_POSITIONBEFORE,(unsigned long)b);
+        for(int k=0;k<after;++k) e=SendScintilla(SB::SCI_POSITIONAFTER,(unsigned long)e);
+        edits.append({b,e});
+    }
+    std::sort(edits.begin(),edits.end());
+    for(int i=int(edits.size())-1;i>0;--i) if(edits[i].first<edits[i-1].second) edits.removeAt(i);
+    beginUndoAction();
+    for(int i=int(edits.size())-1;i>=0;--i) {
+        SendScintilla(SB::SCI_SETTARGETSTART,edits[i].first); SendScintilla(SB::SCI_SETTARGETEND,edits[i].second);
+        SendScintilla(SB::SCI_REPLACETARGET,uintptr_t(bytes.size()),bytes.constData());
+    }
+    endUndoAction();
+    long shift=0; bool first=true;
+    for(const auto &e:edits) {
+        const long caret=e.first+shift+bytes.size();
+        shift+=bytes.size()-(e.second-e.first);
+        if(first) SendScintilla(SB::SCI_SETSELECTION,(unsigned long)caret,caret);
+        else SendScintilla(SB::SCI_ADDSELECTION,(unsigned long)caret,caret);
+        first=false;
+    }
+}
+
+void FeEditor::insertSnippet(const Expansion &e,int line,int beginColumn,int endColumn)
+{
+    endSnippet();
+    const long b=bytePos(line,beginColumn), end=bytePos(line,endColumn);
+    const QByteArray bytes=e.text.toUtf8();
+    beginUndoAction();
+    SendScintilla(SB::SCI_SETTARGETSTART,b); SendScintilla(SB::SCI_SETTARGETEND,end);
+    SendScintilla(SB::SCI_REPLACETARGET,uintptr_t(bytes.size()),bytes.constData());
+    endUndoAction();
+    auto at=[&](int offset) { return b+long(e.text.left(offset).toUtf8().size()); };
+    for(const auto &s:e.stops) live.append({at(s.begin),at(s.end),s.number,s.repetition,s.mirror});
+    walk=walkOrder(e); walkAt=-1;
+    nextStop(1);
+}
+
+void FeEditor::endSnippet()
+{
+    live.clear(); walk.clear(); walkAt=-1;
+    SendScintilla(SB::SCI_SETINDICATORCURRENT,20UL);
+    SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,long(length()));
+}
+
+void FeEditor::nextStop(int direction)
+{
+    if(live.isEmpty() || walk.isEmpty()) return;
+    walkAt=qBound(0,walkAt+direction,int(walk.size())-1);
+    const auto s=live[walk[walkAt]];
+    SendScintilla(SB::SCI_SETSELECTION,(unsigned long)s.end,s.begin);
+    SendScintilla(SB::SCI_SCROLLCARET);
+    if(s.number==0) endSnippet();
+    else paintStops();
+}
+
+QString FeEditor::currentStopText() const
+{
+    if(walkAt<0 || walkAt>=walk.size()) return {};
+    const auto &s=live[walk[walkAt]];
+    return QString::fromUtf8(bytes(int(s.begin),int(s.end)).left(int(s.end-s.begin)));
+}
+
+// Stops follow the text: an insertion inside (or at the edges of) the stop
+// being typed widens it; any other stop shifts when the text lands before it.
+void FeEditor::trackModification(int position,int type,int length)
+{
+    if(live.isEmpty() || length<=0) return;
+    const bool insert=type & SB::SC_MOD_INSERTTEXT, remove=type & SB::SC_MOD_DELETETEXT;
+    if(!insert && !remove) return;
+    const int active=walkAt>=0 && walkAt<walk.size()?walk[walkAt]:-1;
+    for(int i=0;i<live.size();++i) {
+        auto &s=live[i];
+        const bool typed=mirroring?i==mirrorTarget:i==active;
+        if(insert) {
+            if(typed && position>=s.begin && position<=s.end) s.end+=length;
+            else if(position<=s.begin) { s.begin+=length; s.end+=length; }
+            else if(position<s.end) s.end+=length;
+        } else {
+            auto map=[&](long x) { return x<=position?x:(x>=position+length?x-length:long(position)); };
+            s.begin=map(s.begin); s.end=map(s.end);
+        }
+    }
+    if(!mirroring && active>=0) QTimer::singleShot(0,this,[this] { syncMirrors(); paintStops(); });
+}
+
+void FeEditor::syncMirrors()
+{
+    if(walkAt<0 || walkAt>=walk.size()) return;
+    const auto o=live[walk[walkAt]];
+    const QByteArray text=bytes(int(o.begin),int(o.end)).left(int(o.end-o.begin));
+    QVector<int> mirrors;
+    for(int i=0;i<live.size();++i)
+        if(live[i].mirror && live[i].number==o.number && live[i].repetition==o.repetition) mirrors.append(i);
+    std::sort(mirrors.begin(),mirrors.end(),[this](int a,int b) { return live[a].begin>live[b].begin; });
+    for(int i:mirrors) {
+        const auto m=live[i];
+        if(bytes(int(m.begin),int(m.end)).left(int(m.end-m.begin))==text) continue;
+        mirroring=true; mirrorTarget=i;
+        SendScintilla(SB::SCI_SETTARGETSTART,m.begin); SendScintilla(SB::SCI_SETTARGETEND,m.end);
+        SendScintilla(SB::SCI_REPLACETARGET,uintptr_t(text.size()),text.constData());
+        mirroring=false; mirrorTarget=-1;
+    }
+}
+
+void FeEditor::paintStops()
+{
+    SendScintilla(SB::SCI_SETINDICATORCURRENT,20UL);
+    SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,long(length()));
+    for(const auto &s:live) if(s.number!=0 && s.end>s.begin)
+        SendScintilla(SB::SCI_INDICATORFILLRANGE,(unsigned long)s.begin,s.end-s.begin);
 }
 
 }

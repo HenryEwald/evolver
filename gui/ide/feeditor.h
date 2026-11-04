@@ -4,6 +4,7 @@
 // sections 5.2 and 5.3. Behaviour that needs the index (completion, hover,
 // definitions) is reported through callbacks; the editor only edits text.
 #include "ide/festyler.h"
+#include "ide/snippets.h"
 #include "theme.h"
 
 #include <Qsci/qsciscintilla.h>
@@ -51,6 +52,17 @@ public:
     void foldAtCaret(bool fold);
     void foldAllSections(bool fold);
 
+    // Task 14: replace the word around every caret ([caret-before, caret+after)
+    // in UTF-16 characters of the main caret) with `text`, as one undo step.
+    void replaceAtCarets(int before,int after,const QString &text);
+    // Snippets (plan 5.6): replace [beginColumn, endColumn) of `line` with the
+    // expansion and start the tab walk; Tab and Shift+Tab move, Esc ends.
+    void insertSnippet(const Expansion &,int line,int beginColumn,int endColumn);
+    bool snippetActive() const { return !live.isEmpty(); }
+    void endSnippet();
+    void nextStop(int direction);
+    QString currentStopText() const;
+
     std::function<void(int line,int column)> definitionRequested;    // Ctrl+click, F12
     std::function<void(int line,Qt::KeyboardModifiers)> symbolMarginClicked;
     std::function<bool(QKeyEvent *)> keyFilter;                       // workspace shortcuts first
@@ -67,6 +79,12 @@ private:
     QStringList savedLines;
     QTimer changeTimer;
     QVector<InlayHint> inlay;
+    struct LiveStop { long begin=0, end=0; int number=0, repetition=0; bool mirror=false; };
+    QVector<LiveStop> live;              // byte positions, kept in step with edits
+    QVector<int> walk; int walkAt=-1; bool mirroring=false; int mirrorTarget=-1;
+    void trackModification(int position,int type,int length);
+    void syncMirrors();
+    void paintStops();
     bool chordK=false;
     // Alt+click adds a caret; Alt+drag stays Scintilla's rectangular selection.
     QPoint altPress; QVector<QPair<long,long>> altSnapshot; bool altClick=false;

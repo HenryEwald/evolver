@@ -5,6 +5,8 @@
 // text; anything that reaches the engine goes through the callbacks that
 // Shell wires to Shell::dispatch (IDE-5).
 #include "ide/documentstate.h"
+#include "ide/fecompletion.h"
+#include "ide/snippets.h"
 #include "theme.h"
 
 #include <QHash>
@@ -31,6 +33,8 @@ class FeEditor;
 class FeIndex;
 class OutlinePanel;
 class BreadcrumbBar;
+class CompletionPopup;
+class StructureHelp;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -62,6 +66,13 @@ public:
     // one is being built (IDE-3b).
     const FeIndex *indexAt(int index) const;
     void reindexNow(int index);                 // skips the 250 ms debounce
+    // Task 14: writing help of a document, for the routes.
+    CompletionPopup *completionPopup(int index) const;
+    StructureHelp *structureHelp(int index) const;
+    const QVector<SnippetDef> &snippetLibrary() const { return snippets; }
+    void triggerCompletion(FeEditor *,bool explicitly);
+    void insertSnippetById(const QString &id);   // at the caret, on its own line
+    std::function<QJsonArray()> engineSymbols;   // published values.symbols (read and script slots)
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -74,6 +85,10 @@ private:
         bool untitled=false;
         std::shared_ptr<const FeIndex> index;    // last result that matched its revision
         QTimer *indexTimer=nullptr;
+        CompletionPopup *popup=nullptr;
+        StructureHelp *structure=nullptr;
+        int structureDismissed=-1;             // header line of a block the user closed with Esc
+        CompletionContext completion{};
     };
     QVector<Doc> docs;
     QWidget *ribbonWidget=nullptr;
@@ -90,6 +105,7 @@ private:
     int untitledCount=0;
     Theme::Scheme scheme;
     QVector<QPointer<QThread>> indexThreads;
+    QVector<SnippetDef> snippets;
 
     void buildRibbon();
     QWidget *buildSide();
@@ -109,6 +125,11 @@ private:
     void showIndex(int index);                  // semantic styles, fold summaries, outline
     void refreshCrumbs();
     void moveCaret(int line,int column);
+    void attachWritingHelp(int index);
+    void acceptCompletion(FeEditor *,const CompletionItem &);
+    void refreshStructure(FeEditor *,bool explicitly);
+    QStringList fileCandidates(int index) const;
+    QString completionDoc(const CompletionItem &) const;
 };
 
 }
