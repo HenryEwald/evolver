@@ -18,7 +18,7 @@ enum class Style : int { Default=0, Comment, Number, String, Identifier, Keyword
 inline Style styleOf(Tok t) { return t==Tok::Space?Style::Default:Style(int(t)); }
 
 struct SyntaxPalette {
-    QColor background, text, currentLine, selection, gutter, gutterText, foldMargin, braceMatch, braceBad,
+    QColor background, text, currentLine, selection, gutter, gutterText, foldMargin, foldMarker, braceMatch, braceBad,
            changeModified, changeAdded, hintText, hintBackground, liveHintText, liveHintBackground;
     QColor style[int(Style::Count)];
     bool bold[int(Style::Count)]={};

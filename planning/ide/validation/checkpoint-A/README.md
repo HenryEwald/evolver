@@ -37,3 +37,11 @@ Deviations from the cards, for approval:
   page area), not a `QTabWidget`, so the breadcrumb bar can sit between the
   tabs and the editor as in the mockup.
 - The window keeps the main status bar under the Editor's own status row.
+
+Revision 2026-11-04, after review: the fold markers were QScintilla's boxed
+tree markers, drawn white with a black minus in both themes. They are now the
+mockup's dim chevrons (down when open, right when folded) with no tree lines,
+coloured `#8a93a0` in dark and `#6b7380` in light. QScintilla's marker colour
+setters skip markers it did not allocate, so `FeEditor::applyTheme` colours
+the fold markers through Scintilla directly. The captures above are from the
+rerun (route PASS).

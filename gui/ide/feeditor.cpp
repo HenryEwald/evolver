@@ -72,6 +72,13 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     setMarginType(MarginNumber,QsciScintilla::NumberMargin); setMarginWidth(MarginNumber,QStringLiteral("00000"));
     setMarginMarkerMask(MarginNumber,0);
     setFolding(BoxedTreeFoldStyle,MarginFold);
+    // Mockup gutter: a dim chevron on each fold header, no boxes or tree lines.
+    for(int m=SB::SC_MARKNUM_FOLDEREND;m<=SB::SC_MARKNUM_FOLDEROPEN;++m) {
+        const bool open=m==SB::SC_MARKNUM_FOLDEROPEN || m==SB::SC_MARKNUM_FOLDEROPENMID;
+        const bool closed=m==SB::SC_MARKNUM_FOLDER || m==SB::SC_MARKNUM_FOLDEREND;
+        SendScintilla(SB::SCI_MARKERDEFINE,(unsigned long)m,
+                      long(open?SB::SC_MARK_ARROWDOWN:closed?SB::SC_MARK_ARROW:SB::SC_MARK_EMPTY));
+    }
     connect(this,&QsciScintilla::marginClicked,this,[this](int margin,int line,Qt::KeyboardModifiers mods) {
         if(margin==MarginSymbol && symbolMarginClicked) symbolMarginClicked(line,mods);
     });
@@ -93,6 +100,12 @@ void FeEditor::applyTheme(Theme::Scheme s)
     setSelectionBackgroundColor(p.selection); setSelectionForegroundColor(p.text);
     setMarginsBackgroundColor(p.gutter); setMarginsForegroundColor(p.gutterText);
     setFoldMarginColors(p.foldMargin,p.foldMargin);
+    // QScintilla's marker colour setters skip markers it did not allocate, so
+    // the fold markers are coloured through Scintilla directly.
+    for(int m=SB::SC_MARKNUM_FOLDEREND;m<=SB::SC_MARKNUM_FOLDEROPEN;++m) {
+        SendScintilla(SB::SCI_MARKERSETFORE,(unsigned long)m,p.foldMarker);
+        SendScintilla(SB::SCI_MARKERSETBACK,(unsigned long)m,p.foldMarker);
+    }
     setMatchedBraceBackgroundColor(p.braceMatch); setMatchedBraceForegroundColor(p.text);
     setUnmatchedBraceBackgroundColor(p.braceBad); setUnmatchedBraceForegroundColor(p.text);
     setMarkerBackgroundColor(p.changeModified,ChangeModified); setMarkerForegroundColor(p.changeModified,ChangeModified);

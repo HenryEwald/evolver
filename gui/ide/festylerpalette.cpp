@@ -10,7 +10,7 @@ SyntaxPalette make(bool dark)
     if(dark) {
         p.background=QColor("#1e2228"); p.text=QColor("#d5dae1"); p.currentLine=QColor("#262d36");
         p.selection=QColor("#2c4a6e"); p.gutter=QColor("#1e2228"); p.gutterText=QColor("#8d97a3");
-        p.foldMargin=QColor("#1e2228"); p.braceMatch=QColor("#3b4656"); p.braceBad=QColor("#5a2a2a");
+        p.foldMargin=QColor("#1e2228"); p.foldMarker=QColor("#8a93a0"); p.braceMatch=QColor("#3b4656"); p.braceBad=QColor("#5a2a2a");
         p.changeModified=QColor("#3b8eea"); p.changeAdded=QColor("#4caf6a");
         p.hintText=QColor("#a6afbb"); p.hintBackground=QColor("#2b313a");
         p.liveHintText=QColor("#8fd3a5"); p.liveHintBackground=QColor("#22352b");
@@ -21,7 +21,7 @@ SyntaxPalette make(bool dark)
     } else {
         p.background=QColor("#ffffff"); p.text=QColor("#1f2328"); p.currentLine=QColor("#f2f5f9");
         p.selection=QColor("#cfe1f8"); p.gutter=QColor("#ffffff"); p.gutterText=QColor("#5b6472");
-        p.foldMargin=QColor("#ffffff"); p.braceMatch=QColor("#d8e4f2"); p.braceBad=QColor("#f6d0d0");
+        p.foldMargin=QColor("#ffffff"); p.foldMarker=QColor("#6b7380"); p.braceMatch=QColor("#d8e4f2"); p.braceBad=QColor("#f6d0d0");
         p.changeModified=QColor("#1f6fd1"); p.changeAdded=QColor("#2e8b47");
         p.hintText=QColor("#5b6472"); p.hintBackground=QColor("#eef1f5");
         p.liveHintText=QColor("#1d6b37"); p.liveHintBackground=QColor("#e3f3e8");
