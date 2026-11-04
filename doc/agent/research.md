@@ -83,7 +83,10 @@ Keep failed and cancelled evidence. Record actual checks and mark absent ones
 NOT RUN. Large tables and full-precision evidence belong in linked files.
 
 Every Evolver result needs its run ID and a passing `replay_cli` in a fresh CLI
-at relative energy tolerance `1e-12`. Read numerical values from authoritative
+at relative energy tolerance `1e-12`. Replay reads the final energy after the
+recorded commands, including older command files without an energy marker;
+the original evidence files and their hashes remain unchanged.
+Read numerical values from authoritative
 engine results and element pages. Viewport images and advisory topology are not
 numerical measurements. Fix each physics tolerance with its rationale at the
 first run; record a discrepancy rather than widening a failed gate. Include

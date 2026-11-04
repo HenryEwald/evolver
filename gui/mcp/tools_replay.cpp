@@ -85,7 +85,9 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
             auto drain=[process,output,errors] { *output+=process->readAllStandardOutput(); *errors+=process->readAllStandardError(); if(output->size()+errors->size()>1024*1024) process->kill(); };
             QObject::connect(process,&QProcess::readyReadStandardOutput,process,drain);
             QObject::connect(process,&QProcess::readyReadStandardError,process,drain);
-            QObject::connect(process,&QProcess::started,process,[process] { process->write("q\nq\n"); process->closeWriteChannel(); });
+            // Older producers (including existence points) have no energy marker.
+            // Read it after the intact recorded command file, without changing it.
+            QObject::connect(process,&QProcess::started,process,[process] { process->write("printf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy\nq\nq\n"); process->closeWriteChannel(); });
             QObject::connect(process,&QProcess::errorOccurred,process,[finish](QProcess::ProcessError e) mutable { if(e==QProcess::FailedToStart) finish("CLI failed to start"); });
             QObject::connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),process,[finish,drain](int code,QProcess::ExitStatus state) mutable { drain(); finish(code==0 && state==QProcess::NormalExit?QString():"CLI exit "+QString::number(code)); });
             h.setCancelHandler([p=QPointer<QProcess>(process)] { if(p) p->kill(); });

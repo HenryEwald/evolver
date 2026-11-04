@@ -92,7 +92,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
     ToolRegistry &tools; SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; FluidDesign design; ExistencePlan plan; QJsonObject spec; ToolContext ctx;
     QPointer<Workspace> w; QString id,root,body,volumeParameter,schedule; Id family; std::shared_ptr<const GeneratedStudy> study; std::shared_ptr<const PrismProfile> profile; QByteArray model;
-    ExistenceJob request; std::function<void(QJsonObject,QString)> finished; std::optional<Vec3> mirror;
+    ExistenceJob request; std::function<void(QJsonObject,QString)> finished; std::optional<Vec3> mirror; QElapsedTimer clock; double pointSeconds=0;
     QMap<QString,double> dumpVolumes; QMap<QString,QString> dumpSignatures; QString lastDump; double current=NAN; double tolerance=NAN,meshLength=NAN,proximity=0.5,wall=0.25; bool normalized=false,applied=false;
     Execution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),store(s.project),owner(&s),manager(&j) {}
     bool live() const { return owner && manager; }
@@ -110,6 +110,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         return toSI(Quantity::Volume,effectiveUnits(design.units).length,v)/std::pow(L0,3);
     }
     void prepare() {
+        clock.start();
         store.diskGb=sessions.policy.budget.diskGb; QString folder; root=store.create("existence",&folder); if(root.isEmpty()) { failJob(store.error()); return; }
         QString why; auto *worker=pool.acquire(&why); if(!worker) { stop({},why); return; }
         w=worker; id=sessions.addWorkspace(worker); auto self=shared_from_this();
@@ -305,8 +306,10 @@ struct Execution:std::enable_shared_from_this<Execution> {
         if(!store.writeArtifact(p->record.id,"run.cmd",p->commands.toUtf8())) { p->reply(p->outcome,p->row,store.error()); return; }
         auto evidence=p->row; evidence["provenance"]=QJsonObject{{"datafile_sha256",store.artifactHash(p->record.id,"model.fe")},{"commands_sha256",store.artifactHash(p->record.id,"run.cmd")}};
         ToolResult output{evidence,why,{},!why.isEmpty()};
-        const auto recorded=recordStudyRun(sessions,store,p->record,{},transcript,p->state,output,job.elapsedSeconds()-p->began);
+        const double elapsed=job.elapsedSeconds()-p->began;
+        const auto recorded=recordStudyRun(sessions,store,p->record,{},transcript,p->state,output,elapsed);
         if(recorded.structured.value("run_id")!=p->record.id) { p->reply(p->outcome,p->row,recorded.summary); return; }
+        pointSeconds+=elapsed;
         p->row["run_id"]=p->record.id; p->reply(p->outcome,p->row,why);
     }
     QByteArray csv(const QJsonArray &rows) const {
@@ -328,7 +331,16 @@ struct Execution:std::enable_shared_from_this<Execution> {
             if(result.isEmpty()) result={{"state","failed"},{"branches",QJsonArray{}},{"rows",QJsonArray{}},{"attempts",0}};
             const auto rows=result.value("rows").toArray();
             result["advisory"]=true; result["units"]=QJsonObject{{"energy","engine_energy"},{"free_area","m^2"},{"wetted_area","m^2"},{"pressure","Pa"},{"v_star","1"},{"e_star","1"}};
-            if(!self->store.writeArtifact(self->root,"existence.csv",self->csv(rows)) || !self->store.writeArtifact(self->root,"existence.json",QJsonDocument(result).toJson())) { self->failJob(self->store.error()); return; }
+            if(!self->store.writeArtifact(self->root,"existence.csv",self->csv(rows)) || !self->store.writeArtifact(self->root,"existence.json",QJsonDocument(result).toJson())) why=self->store.error();
+            auto status=self->store.readJson(self->root,"status.json");
+            if(!status) { self->failJob(self->store.error()); return; }
+            (*status)["status"]=self->job.cancelled()?"cancelled":why.isEmpty()?"ok":"failed";
+            (*status)["existence_state"]=result.value("state");
+            // Point runs already charge their measured solve time. The parent
+            // retains setup/cleanup time, including failures before any point.
+            (*status)["elapsed_s"]=std::max(0.0,self->clock.elapsed()/1000.0-self->pointSeconds);
+            if(!why.isEmpty()) (*status)["error"]=why;
+            if(!self->store.writeArtifact(self->root,"status.json",QJsonDocument(*status).toJson(),true)) { self->failJob(self->store.error()); return; }
             result["artifacts"]=QJsonArray{link(self->store.artifactPath(self->root,"existence.csv"))};
             if(!why.isEmpty()) result["error"]=why;
             self->finished(result,why);

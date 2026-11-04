@@ -1,10 +1,13 @@
 #include "unit.h"
 #include "mcp/existence.h"
+#include "mcp/runstore.h"
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTimer>
+#include <QTemporaryDir>
+#include <cmath>
 using namespace Mcp;
 using namespace Fluid;
 namespace {
@@ -60,4 +63,14 @@ UNIT_SUITE(existence){
 
     u.check(existenceSchema().value("required").toArray().size()==7,"required arguments");
     QString why;auto d=FluidDesign::empty();u.check(!existenceDesign(d,{{"family","x"}},&why)&&why.contains("FluidShape"),"unknown family refused");
+    {
+        QTemporaryDir tmp;Policy policy;policy.addRoot(tmp.path(),true);policy.budget.engines=0;
+        EnginePool pool(policy,[]{return new HeadlessWorkspace;});SessionManager sessions(pool,policy,tmp.path());JobManager jobs;ToolRegistry tools;QEventLoop loop;
+        jobs.start("existence_find",{},[&](JobHandle &h){runExistenceJob(tools,sessions,pool,jobs,h,{}, {},[&](QJsonObject result,QString error){h.fail(error,result);loop.quit();});});
+        QTimer::singleShot(5000,&loop,&QEventLoop::quit);loop.exec();
+        RunStore store(tmp.path());const auto parents=QDir(tmp.path()+"/runs").entryList(QDir::Dirs|QDir::NoDotAndDotDot);
+        const auto status=parents.size()==1?store.readJson(parents[0],"status.json"):std::nullopt;
+        u.check(status&&status->value("status")=="failed"&&status->value("existence_state")=="failed","existence parent finalizes even when no engine can start");
+        u.check(std::isfinite(store.recordedSeconds()),"finished existence parent leaves a finite durable budget after restart");
+    }
 }
