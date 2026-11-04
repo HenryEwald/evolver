@@ -1,0 +1,420 @@
+// Editor workspace (D-238): see feeditor.h. Keys follow plan section 5.2;
+// QScintilla's own defaults that clash (Ctrl+D duplicate, Ctrl+L cut line,
+// Ctrl+T transpose, Ctrl+Shift+L delete line) are intercepted here first.
+#include "ide/feeditor.h"
+
+#include <QApplication>
+#include <QFontDatabase>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+
+namespace Ide {
+namespace {
+using SB=QsciScintillaBase;
+
+QFont editorFont()
+{
+    const auto families=QFontDatabase::families();
+    QFont f(families.contains("Cascadia Mono")?QStringLiteral("Cascadia Mono"):QStringLiteral("Consolas"));
+    f.setStyleHint(QFont::Monospace); f.setFixedPitch(true); f.setPointSizeF(10);
+    return f;
+}
+
+QString leadingSpace(const QString &text)
+{
+    int i=0; while(i<text.size() && (text[i]==u' ' || text[i]==u'\t')) ++i;
+    return text.left(i);
+}
+
+bool opensBlockHeader(const LexedLine &l,const QString &text,Region region)
+{
+    if(region!=Region::Header) return false;
+    for(const auto &t:l.tokens) {
+        if(t.kind==Tok::Space) continue;
+        if(t.kind!=Tok::Keyword) return false;
+        const auto w=text.mid(t.begin,t.length).toLower();
+        return w==u"constraint" || w==u"boundary" || w==u"quantity" || w==u"method_instance";
+    }
+    return false;
+}
+
+QChar closerFor(QChar c)
+{
+    return c==u'('?u')':c==u'['?u']':c==u'{'?u'}':c==u'"'?u'"':QChar();
+}
+}
+
+FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
+{
+    setObjectName("ideEditor");
+    setUtf8(true); setEolMode(EolUnix);
+    lexerObject=new FeStyler(script,this);
+    setLexer(lexerObject);
+    setIndentationsUseTabs(false); setIndentationWidth(4); setTabWidth(4); setAutoIndent(false);
+    setBraceMatching(SloppyBraceMatch); setCaretLineVisible(true);
+    // Multi-cursor (Task 3): typing into every caret, paste into each, and
+    // virtual space for column selections.
+    SendScintilla(SB::SCI_SETMULTIPLESELECTION,1UL);
+    SendScintilla(SB::SCI_SETADDITIONALSELECTIONTYPING,1UL);
+    SendScintilla(SB::SCI_SETMULTIPASTE,1UL /* SC_MULTIPASTE_EACH */);
+    SendScintilla(SB::SCI_SETVIRTUALSPACEOPTIONS,1UL /* SCVS_RECTANGULARSELECTION */);
+    SendScintilla(SB::SCI_SETMOUSEDWELLTIME,450UL);
+    // Margins (plan 5.3): change bar, symbols, line numbers, folding.
+    setMarginType(MarginChange,QsciScintilla::SymbolMargin); setMarginWidth(MarginChange,3);
+    setMarginMarkerMask(MarginChange,(1<<ChangeModified)|(1<<ChangeAdded));
+    markerDefine(QsciScintilla::FullRectangle,ChangeModified);
+    markerDefine(QsciScintilla::FullRectangle,ChangeAdded);
+    setMarginType(MarginSymbol,QsciScintilla::SymbolMargin); setMarginWidth(MarginSymbol,16);
+    setMarginMarkerMask(MarginSymbol,~((1<<ChangeModified)|(1<<ChangeAdded)) & 0x01FFFFFF);
+    setMarginSensitivity(MarginSymbol,true);
+    setMarginType(MarginNumber,QsciScintilla::NumberMargin); setMarginWidth(MarginNumber,QStringLiteral("00000"));
+    setMarginMarkerMask(MarginNumber,0);
+    setFolding(BoxedTreeFoldStyle,MarginFold);
+    connect(this,&QsciScintilla::marginClicked,this,[this](int margin,int line,Qt::KeyboardModifiers mods) {
+        if(margin==MarginSymbol && symbolMarginClicked) symbolMarginClicked(line,mods);
+    });
+    changeTimer.setSingleShot(true); changeTimer.setInterval(300);
+    connect(&changeTimer,&QTimer::timeout,this,[this] { updateChangeBar(); });
+    connect(this,&QsciScintilla::textChanged,this,[this] { changeTimer.start(); });
+    applyTheme(Theme::current());
+}
+
+void FeEditor::applyTheme(Theme::Scheme s)
+{
+    scheme=s;
+    const auto &p=syntaxPalette(s);
+    const QFont font=editorFont();
+    lexerObject->applyPalette(p,font);
+    setFont(font); setMarginsFont(font);
+    setPaper(p.background); setColor(p.text);
+    setCaretForegroundColor(p.text); setCaretLineBackgroundColor(p.currentLine);
+    setSelectionBackgroundColor(p.selection); setSelectionForegroundColor(p.text);
+    setMarginsBackgroundColor(p.gutter); setMarginsForegroundColor(p.gutterText);
+    setFoldMarginColors(p.foldMargin,p.foldMargin);
+    setMatchedBraceBackgroundColor(p.braceMatch); setMatchedBraceForegroundColor(p.text);
+    setUnmatchedBraceBackgroundColor(p.braceBad); setUnmatchedBraceForegroundColor(p.text);
+    setMarkerBackgroundColor(p.changeModified,ChangeModified); setMarkerForegroundColor(p.changeModified,ChangeModified);
+    setMarkerBackgroundColor(p.changeAdded,ChangeAdded); setMarkerForegroundColor(p.changeAdded,ChangeAdded);
+    // Additional carets and selections in the same colours as the main one.
+    auto colour=[](const QColor &c) { return (unsigned long)(c.red()|(c.green()<<8)|(c.blue()<<16)); };
+    SendScintilla(SB::SCI_SETADDITIONALCARETFORE,colour(p.text));
+    SendScintilla(SB::SCI_SETADDITIONALSELBACK,colour(p.selection));
+    recolor();
+    viewport()->update();
+}
+
+QString FeEditor::lineText(int line) const
+{
+    QString t=text(line);
+    while(t.endsWith(u'\n') || t.endsWith(u'\r')) t.chop(1);
+    return t;
+}
+
+long FeEditor::bytePos(int line,int column) const
+{
+    const long start=const_cast<FeEditor *>(this)->SendScintilla(SB::SCI_POSITIONFROMLINE,long(line));
+    return start+lineText(line).left(column).toUtf8().size();
+}
+
+void FeEditor::replaceLine(int line,const QString &replacement)
+{
+    const long start=SendScintilla(SB::SCI_POSITIONFROMLINE,long(line));
+    const long end=SendScintilla(SB::SCI_GETLINEENDPOSITION,long(line));
+    const QByteArray bytes=replacement.toUtf8();
+    SendScintilla(SB::SCI_SETTARGETSTART,start); SendScintilla(SB::SCI_SETTARGETEND,end);
+    SendScintilla(SB::SCI_REPLACETARGET,uintptr_t(bytes.size()),bytes.constData());
+}
+
+int FeEditor::caretLine() const
+{
+    int line=0,index=0; getCursorPosition(&line,&index); return line;
+}
+
+int FeEditor::selectionCount() const
+{
+    return int(const_cast<FeEditor *>(this)->SendScintilla(SB::SCI_GETSELECTIONS));
+}
+
+QVector<QPair<long,long>> FeEditor::selections() const
+{
+    auto *self=const_cast<FeEditor *>(this);
+    QVector<QPair<long,long>> out;
+    const int n=selectionCount();
+    for(int i=0;i<n;++i) out.append({self->SendScintilla(SB::SCI_GETSELECTIONNCARET,(unsigned long)i),
+                                     self->SendScintilla(SB::SCI_GETSELECTIONNANCHOR,(unsigned long)i)});
+    return out;
+}
+
+void FeEditor::setSavedText(const QString &saved)
+{
+    savedLines=saved.split(u'\n');
+    updateChangeBar();
+}
+
+void FeEditor::updateChangeBar()
+{
+    markerDeleteAll(ChangeModified); markerDeleteAll(ChangeAdded);
+    const QStringList now=text().split(u'\n');
+    const int n=int(now.size()), m=int(savedLines.size());
+    int prefix=0; while(prefix<n && prefix<m && now[prefix]==savedLines[prefix]) ++prefix;
+    int suffix=0; while(suffix<n-prefix && suffix<m-prefix && now[n-1-suffix]==savedLines[m-1-suffix]) ++suffix;
+    const int changedNow=n-prefix-suffix, changedOld=m-prefix-suffix;
+    for(int i=0;i<changedNow;++i) markerAdd(prefix+i,i<changedOld?ChangeModified:ChangeAdded);
+    if(changedNow==0 && changedOld>0 && prefix<n) markerAdd(prefix,ChangeModified);   // a deletion
+}
+
+void FeEditor::setHints(const QVector<InlayHint> &hints)
+{
+    inlay=hints; viewport()->update();
+}
+
+void FeEditor::toggleLineComment()
+{
+    int lineFrom=0,indexFrom=0,lineTo=0,indexTo=0;
+    getSelection(&lineFrom,&indexFrom,&lineTo,&indexTo);
+    if(lineFrom<0) { lineFrom=lineTo=caretLine(); indexTo=1; }
+    if(lineTo>lineFrom && indexTo==0) --lineTo;
+    bool all=true; int indent=INT_MAX;
+    for(int l=lineFrom;l<=lineTo;++l) {
+        const QString t=lineText(l); if(t.trimmed().isEmpty()) continue;
+        all=all && t.trimmed().startsWith(u"//");
+        indent=qMin(indent,int(leadingSpace(t).size()));
+    }
+    if(indent==INT_MAX) return;
+    beginUndoAction();
+    for(int l=lineFrom;l<=lineTo;++l) {
+        QString t=lineText(l); if(t.trimmed().isEmpty()) continue;
+        if(all) {
+            const int at=int(t.indexOf(u"//"));
+            t.remove(at,t.mid(at,3)==u"// "?3:2);
+        } else t.insert(indent,u"// ");
+        replaceLine(l,t);
+    }
+    endUndoAction();
+}
+
+void FeEditor::toggleBlockComment()
+{
+    if(!hasSelectedText()) {
+        const int l=caretLine(); setSelection(l,0,l,int(lineText(l).size()));
+    }
+    const QString sel=selectedText();
+    if(sel.startsWith(u"/*") && sel.endsWith(u"*/") && sel.size()>=4) {
+        QString inner=sel.mid(2,sel.size()-4);
+        if(inner.startsWith(u' ')) inner.remove(0,1);
+        if(inner.endsWith(u' ')) inner.chop(1);
+        replaceSelectedText(inner);
+    } else replaceSelectedText("/* "+sel+" */");
+}
+
+void FeEditor::addNextOccurrence()
+{
+    const long caret=SendScintilla(SB::SCI_GETCURRENTPOS), anchor=SendScintilla(SB::SCI_GETANCHOR);
+    if(caret==anchor && selectionCount()==1) {
+        const long b=SendScintilla(SB::SCI_WORDSTARTPOSITION,(unsigned long)caret,1L);
+        const long e=SendScintilla(SB::SCI_WORDENDPOSITION,(unsigned long)caret,1L);
+        if(e>b) SendScintilla(SB::SCI_SETSELECTION,(unsigned long)e,b);
+        return;
+    }
+    SendScintilla(SB::SCI_TARGETWHOLEDOCUMENT);
+    SendScintilla(SB::SCI_SETSEARCHFLAGS,(unsigned long)SB::SCFIND_MATCHCASE);
+    SendScintilla(SB::SCI_MULTIPLESELECTADDNEXT);
+}
+
+void FeEditor::selectAllOccurrences()
+{
+    const long caret=SendScintilla(SB::SCI_GETCURRENTPOS), anchor=SendScintilla(SB::SCI_GETANCHOR);
+    if(caret==anchor) addNextOccurrence();
+    SendScintilla(SB::SCI_TARGETWHOLEDOCUMENT);
+    SendScintilla(SB::SCI_SETSEARCHFLAGS,(unsigned long)SB::SCFIND_MATCHCASE);
+    SendScintilla(SB::SCI_MULTIPLESELECTADDEACH);
+}
+
+void FeEditor::addCaretVertical(int direction)
+{
+    const long main=SendScintilla(SB::SCI_GETMAINSELECTION);
+    const long caret=SendScintilla(SB::SCI_GETSELECTIONNCARET,(unsigned long)main);
+    int line=0,index=0; lineIndexFromPosition(int(caret),&line,&index);
+    const int target=line+direction;
+    if(target<0 || target>=lines()) return;
+    const int column=qMin(index,int(lineText(target).size()));
+    const long pos=positionFromLineIndex(target,column);
+    SendScintilla(SB::SCI_ADDSELECTION,(unsigned long)pos,pos);
+    SendScintilla(SB::SCI_SETMAINSELECTION,(unsigned long)(selectionCount()-1));
+}
+
+void FeEditor::foldAtCaret(bool fold)
+{
+    int line=caretLine();
+    if(!(SendScintilla(SB::SCI_GETFOLDLEVEL,long(line))&SB::SC_FOLDLEVELHEADERFLAG))
+        line=int(SendScintilla(SB::SCI_GETFOLDPARENT,long(line)));
+    if(line>=0) SendScintilla(SB::SCI_FOLDLINE,(unsigned long)line,fold?0L:1L);
+}
+
+void FeEditor::foldAllSections(bool fold)
+{
+    SendScintilla(SB::SCI_FOLDALL,(unsigned long)(fold?0:1));
+}
+
+bool FeEditor::newlineIndent()
+{
+    if(selectionCount()!=1) return false;
+    int line=0,index=0; getCursorPosition(&line,&index);
+    const QString full=lineText(line), before=full.left(index), after=full.mid(index);
+    const QString indent=leadingSpace(full);
+    QString code=before; const int comment=int(code.indexOf(u"//")); if(comment>=0) code.truncate(comment);
+    const bool brace=code.trimmed().endsWith(u'{');
+    const auto lexed=lexerObject->lexedLine(line);
+    const bool block=opensBlockHeader(lexed,full,lexerObject->stateBefore(line).region) && after.trimmed().isEmpty();
+    const QString deeper=indent+((brace||block)?QStringLiteral("    "):QString());
+    beginUndoAction();
+    if(brace && after.trimmed().startsWith(u'}')) {
+        replaceSelectedText("\n"+deeper+"\n"+indent);
+        setCursorPosition(line+1,int(deeper.size()));
+    } else replaceSelectedText("\n"+deeper);
+    endUndoAction();
+    return true;
+}
+
+bool FeEditor::autoPair(QKeyEvent *e)
+{
+    if(selectionCount()!=1 || e->text().size()!=1) return false;
+    const QChar c=e->text()[0];
+    int line=0,index=0; getCursorPosition(&line,&index);
+    const QString full=lineText(line);
+    const QChar next=index<full.size()?full[index]:QChar(), prev=index>0?full[index-1]:QChar();
+    // Type over a closer that auto-close inserted.
+    if((c==u')' || c==u']' || c==u'}' || c==u'"') && next==c && !hasSelectedText()) {
+        setCursorPosition(line,index+1); return true;
+    }
+    const QChar closer=closerFor(c);
+    if(!closer.isNull()) {
+        if(hasSelectedText()) { replaceSelectedText(QString(c)+selectedText()+closer); return true; }
+        const bool roomy=next.isNull() || next.isSpace() || next==u')' || next==u']' || next==u'}' || next==u';' || next==u',';
+        if(c==u'"' && (prev.isLetterOrNumber() || prev==u'"')) return false;
+        if(!roomy) return false;
+        replaceSelectedText(QString(c)+closer); setCursorPosition(line,index+1); return true;
+    }
+    if(c==u'*' && prev==u'/' && (next.isNull() || next.isSpace()) && !hasSelectedText()) {
+        replaceSelectedText(QStringLiteral("*  */")); setCursorPosition(line,index+2); return true;
+    }
+    return false;
+}
+
+void FeEditor::keyPressEvent(QKeyEvent *e)
+{
+    if(keyFilter && keyFilter(e)) return;
+    const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+    const int key=e->key();
+    if(chordK) {
+        chordK=false;
+        if(mods==Qt::ControlModifier && key==Qt::Key_0) { foldAllSections(true); return; }
+        if(mods==Qt::ControlModifier && key==Qt::Key_J) { foldAllSections(false); return; }
+    }
+    if(mods==Qt::ControlModifier && key==Qt::Key_K) { chordK=true; return; }
+    if(mods==Qt::ControlModifier && key==Qt::Key_Slash) { toggleLineComment(); return; }
+    if(mods==(Qt::ShiftModifier|Qt::AltModifier) && key==Qt::Key_A) { toggleBlockComment(); return; }
+    if(mods==Qt::ControlModifier && key==Qt::Key_D) { addNextOccurrence(); return; }
+    if(mods==(Qt::ControlModifier|Qt::ShiftModifier) && key==Qt::Key_L) { selectAllOccurrences(); return; }
+    if(mods==(Qt::ControlModifier|Qt::AltModifier) && (key==Qt::Key_Up || key==Qt::Key_Down)) {
+        addCaretVertical(key==Qt::Key_Up?-1:1); return;
+    }
+    if(mods==(Qt::ControlModifier|Qt::ShiftModifier) && (key==Qt::Key_Backslash || key==Qt::Key_Bar)) {
+        moveToMatchingBrace(); return;
+    }
+    if(mods==(Qt::ControlModifier|Qt::ShiftModifier) && (key==Qt::Key_BracketLeft || key==Qt::Key_BraceLeft)) {
+        foldAtCaret(true); return;
+    }
+    if(mods==(Qt::ControlModifier|Qt::ShiftModifier) && (key==Qt::Key_BracketRight || key==Qt::Key_BraceRight)) {
+        foldAtCaret(false); return;
+    }
+    if(mods==Qt::ControlModifier && (key==Qt::Key_L || key==Qt::Key_T)) return;   // QScintilla line cut/transpose
+    if(key==Qt::Key_Escape && selectionCount()>1) {
+        const long main=SendScintilla(SB::SCI_GETMAINSELECTION);
+        const long caret=SendScintilla(SB::SCI_GETSELECTIONNCARET,(unsigned long)main);
+        SendScintilla(SB::SCI_SETSELECTION,(unsigned long)caret,caret);
+        return;
+    }
+    if(mods==Qt::NoModifier && (key==Qt::Key_Return || key==Qt::Key_Enter) && newlineIndent()) return;
+    if(mods==Qt::NoModifier && key==Qt::Key_Backspace && selectionCount()==1 && !hasSelectedText()) {
+        int line=0,index=0; getCursorPosition(&line,&index);
+        const QString full=lineText(line);
+        if(index>0 && index<full.size() && !closerFor(full[index-1]).isNull() && closerFor(full[index-1])==full[index]) {
+            beginUndoAction(); setSelection(line,index-1,line,index+1); removeSelectedText(); endUndoAction();
+            return;
+        }
+    }
+    if(e->text()==u"}" && selectionCount()==1 && !hasSelectedText()) {
+        int line=0,index=0; getCursorPosition(&line,&index);
+        const QString before=lineText(line).left(index);
+        if(before.trimmed().isEmpty() && before.endsWith(QStringLiteral("    "))) {
+            beginUndoAction(); setSelection(line,index-4,line,index); replaceSelectedText(QStringLiteral("}")); endUndoAction();
+            return;
+        }
+    }
+    if(autoPair(e)) return;
+    QsciScintilla::keyPressEvent(e);
+}
+
+void FeEditor::mousePressEvent(QMouseEvent *e)
+{
+    const QPoint at=e->position().toPoint();
+    if(e->button()==Qt::LeftButton && (e->modifiers()&Qt::ControlModifier) && !(e->modifiers()&Qt::AltModifier)) {
+        const long pos=SendScintilla(SB::SCI_POSITIONFROMPOINTCLOSE,(unsigned long)at.x(),long(at.y()));
+        if(pos>=0 && definitionRequested) {
+            int line=0,index=0; lineIndexFromPosition(int(pos),&line,&index);
+            setCursorPosition(line,index); definitionRequested(line,index); return;
+        }
+    }
+    altClick=e->button()==Qt::LeftButton && (e->modifiers()&Qt::AltModifier) && !(e->modifiers()&Qt::ControlModifier);
+    if(altClick) { altPress=at; altSnapshot=selections(); }
+    QsciScintilla::mousePressEvent(e);
+}
+
+void FeEditor::mouseReleaseEvent(QMouseEvent *e)
+{
+    QsciScintilla::mouseReleaseEvent(e);
+    if(!altClick) return;
+    altClick=false;
+    const QPoint at=e->position().toPoint();
+    if((at-altPress).manhattanLength()>3) return;      // a drag: keep the rectangular selection
+    const long pos=SendScintilla(SB::SCI_POSITIONFROMPOINT,(unsigned long)at.x(),long(at.y()));
+    if(altSnapshot.isEmpty()) return;
+    SendScintilla(SB::SCI_SETSELECTION,(unsigned long)altSnapshot[0].first,altSnapshot[0].second);
+    for(int i=1;i<altSnapshot.size();++i)
+        SendScintilla(SB::SCI_ADDSELECTION,(unsigned long)altSnapshot[i].first,altSnapshot[i].second);
+    SendScintilla(SB::SCI_ADDSELECTION,(unsigned long)pos,pos);
+}
+
+void FeEditor::paintEvent(QPaintEvent *e)
+{
+    QsciScintilla::paintEvent(e);
+    if(inlay.isEmpty()) return;
+    const auto &p=syntaxPalette(scheme);
+    QPainter painter(viewport());
+    painter.setRenderHint(QPainter::Antialiasing);
+    QFont font=QApplication::font(); font.setPointSizeF(qMax(7.5,font.pointSizeF()-0.5));
+    painter.setFont(font);
+    const QFontMetrics fm(font);
+    const long first=SendScintilla(SB::SCI_GETFIRSTVISIBLELINE), shown=SendScintilla(SB::SCI_LINESONSCREEN);
+    const int height=int(SendScintilla(SB::SCI_TEXTHEIGHT,0UL));
+    for(const auto &h:inlay) {
+        if(h.line<0 || h.line>=lines() || !SendScintilla(SB::SCI_GETLINEVISIBLE,long(h.line))) continue;
+        const long display=SendScintilla(SB::SCI_VISIBLEFROMDOCLINE,long(h.line));
+        if(display<first || display>first+shown) continue;
+        const long end=SendScintilla(SB::SCI_GETLINEENDPOSITION,long(h.line));
+        const int x=int(SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,end))+10;
+        const int y=int(SendScintilla(SB::SCI_POINTYFROMPOSITION,0UL,end));
+        const QColor fg=h.kind==InlayHint::Kind::Live?p.liveHintText:h.kind==InlayHint::Kind::Error?
+                        syntaxPalette(scheme).style[int(Style::Invalid)]:p.hintText;
+        const QColor bg=h.kind==InlayHint::Kind::Live?p.liveHintBackground:p.hintBackground;
+        const QRect box(x,y+1,fm.horizontalAdvance(h.text)+10,height-2);
+        QPainterPath path; path.addRoundedRect(box,3,3);
+        painter.fillPath(path,bg);
+        painter.setPen(fg); painter.drawText(box,Qt::AlignCenter,h.text);
+    }
+}
+
+}

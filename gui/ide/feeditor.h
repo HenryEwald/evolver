@@ -1,0 +1,81 @@
+#pragma once
+// Editor workspace (D-238): the QScintilla editor for one .fe or .cmd view.
+// Margins, keys and painting follow planning/ide/2026-11-04-fe-ide-plan.md
+// sections 5.2 and 5.3. Behaviour that needs the index (completion, hover,
+// definitions) is reported through callbacks; the editor only edits text.
+#include "ide/festyler.h"
+#include "theme.h"
+
+#include <Qsci/qsciscintilla.h>
+
+#include <QTimer>
+#include <functional>
+
+namespace Ide {
+
+struct InlayHint {
+    enum class Kind { Plain, Live, Error, Fold };
+    int line=0; QString text; Kind kind=Kind::Plain;
+};
+
+class FeEditor : public QsciScintilla {
+public:
+    // Marker numbers. 0-1 are the change bar (margin 0); the rest share the
+    // symbol margin (margin 1).
+    enum Marker { ChangeModified=0, ChangeAdded=1, ErrorMark=2, WarningMark=3, InfoMark=4, BookmarkMark=5,
+                  RunMark=6, BreakpointMark=7, BreakpointInactiveMark=8 };
+    enum Margin { MarginChange=0, MarginSymbol=1, MarginNumber=2, MarginFold=3 };
+
+    explicit FeEditor(bool script,QWidget *parent=nullptr);
+    FeStyler *styler() const { return lexerObject; }
+    void applyTheme(Theme::Scheme);
+
+    // Change bar baseline (the saved text, LF newlines).
+    void setSavedText(const QString &text);
+    // Inlay hints drawn after the line end (overlay; Scintilla 3.x has no
+    // end-of-line annotations, Task 3).
+    void setHints(const QVector<InlayHint> &);
+    const QVector<InlayHint> &hints() const { return inlay; }
+
+    QString lineText(int line) const;                 // without its newline
+    void replaceLine(int line,const QString &text);   // one line's text, newline kept
+    int caretLine() const;
+    int selectionCount() const;
+
+    // Editing commands also bound to keys (plan 5.2).
+    void toggleLineComment();
+    void toggleBlockComment();
+    void addNextOccurrence();
+    void selectAllOccurrences();
+    void addCaretVertical(int direction);
+    void foldAtCaret(bool fold);
+    void foldAllSections(bool fold);
+
+    std::function<void(int line,int column)> definitionRequested;    // Ctrl+click, F12
+    std::function<void(int line,Qt::KeyboardModifiers)> symbolMarginClicked;
+    std::function<bool(QKeyEvent *)> keyFilter;                       // workspace shortcuts first
+
+protected:
+    void keyPressEvent(QKeyEvent *) override;
+    void mousePressEvent(QMouseEvent *) override;
+    void mouseReleaseEvent(QMouseEvent *) override;
+    void paintEvent(QPaintEvent *) override;
+
+private:
+    FeStyler *lexerObject=nullptr;
+    Theme::Scheme scheme=Theme::Scheme::Dark;
+    QStringList savedLines;
+    QTimer changeTimer;
+    QVector<InlayHint> inlay;
+    bool chordK=false;
+    // Alt+click adds a caret; Alt+drag stays Scintilla's rectangular selection.
+    QPoint altPress; QVector<QPair<long,long>> altSnapshot; bool altClick=false;
+
+    bool autoPair(QKeyEvent *);
+    bool newlineIndent();
+    void updateChangeBar();
+    long bytePos(int line,int column) const;
+    QVector<QPair<long,long>> selections() const;
+};
+
+}

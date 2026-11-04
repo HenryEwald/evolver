@@ -8,6 +8,7 @@
 // one the engine publishes (`working_directory`, D-103); `whereami` cannot
 // show it, because it prints a stack trace at a debugging breakpoint.
 #include "shell.h"
+#include "ide/editorworkspace.h"
 #include "actions.h"
 #include "engine.h"
 #include "programs.h"
@@ -76,6 +77,8 @@ QStringList Shell::unsavedDocuments() const
 {
     QStringList list;
     if(!designUndo.isClean()) list<<"the Design document";
+    if(editorWorkspace)
+        for(const auto &name:editorWorkspace->unsavedNames()) list<<"the Editor document "+name;
     if(authorDocument && authorDocument->isDirty()) list<<"the Author model";
     else if(authorTextPending()) list<<"the Author model's typed text";
     if(programPanel && (programPanel->editor.modified() || programPanel->textPending()))

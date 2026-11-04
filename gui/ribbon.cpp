@@ -34,7 +34,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     workspace->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     workspace->setPopupMode(QToolButton::InstantPopup);
     auto menu = new QMenu(workspace);
-    const QStringList names = {"Explore / Evolve", "Author", "Design"};
+    const QStringList names = {"Explore / Evolve", "Editor", "Design"};
     for (int i = 0; i < names.size(); ++i)
         menu->addAction(names[i], this, [this, i] {
             if (workspaceChosen)

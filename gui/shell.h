@@ -22,6 +22,8 @@
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 namespace Fluid { class SeedSweepRunner; }
+namespace Ide { class EditorWorkspace; }
+class QStackedWidget;
 class ConsoleInput;
 class PlaceFluidPanel;
 class AiHelp;
@@ -167,6 +169,13 @@ public:
     QToolBar *ribbonHost = nullptr;
     QSpinBox *designRunCount = nullptr;
     bool designMode=false;
+    // D-238 Editor workspace (planning/ide/): replaces Author as workspace 1.
+    Ide::EditorWorkspace *editorWorkspace=nullptr;
+    QStackedWidget *centreStack=nullptr;
+    QToolBar *editorRibbonHost=nullptr;
+    bool editorMode=false;
+    void buildEditorWorkspace();
+    void setEditorMode(bool on);
     Fluid::Id designSelection;
     QSet<Fluid::Id> designHidden;
     QString designPath;

@@ -1,6 +1,6 @@
 # This directory is intentionally independent of the engine's C flags and ABI.
 cmake_minimum_required(VERSION 3.21)
-find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Test Network Svg)
+find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Test Network Svg PrintSupport)
 if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
                   CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "13.1.0"))
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
@@ -21,6 +21,8 @@ add_executable(evolver-gui WIN32 main.cpp install.cpp shell.cpp viewport.cpp cam
   verify_displayentry.cpp verify_displaytext.cpp verify_displaybackend.cpp verify_cameracommands.cpp verify_jiggle.cpp verify_gravity.cpp verify_optimization.cpp verify_topologysettings.cpp verify_topologytoggles.cpp verify_torusduplicate.cpp verify_mergerebody.cpp verify_deletedissolve.cpp verify_modelorder.cpp verify_runtimeattributes.cpp verify_elementcreation.cpp verify_elementorientation.cpp verify_quantitytools.cpp verify_elementreports.cpp verify_energyforce.cpp verify_infoqueries.cpp verify_geometryqueries.cpp verify_curvaturesettings.cpp verify_secondorder.cpp verify_flowmodels.cpp verify_numericsettings.cpp verify_outputsettings.cpp verify_debugger.cpp verify_memorydiagnostics.cpp verify_platformtoggles.cpp verify_optionalbuilds.cpp verify_usability.cpp verify_layout.cpp verify_package.cpp protocol/protocol.c protocol/vendor/cJSON.c)
 target_compile_features(evolver-gui PRIVATE cxx_std_17)
 target_link_libraries(evolver-gui PRIVATE Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test Qt6::Network)
+add_subdirectory(third_party/qscintilla)
+target_link_libraries(evolver-gui PRIVATE evolver-qscintilla)
 target_compile_definitions(evolver-gui PRIVATE CJSON_NESTING_LIMIT=16)
 set_target_properties(evolver-gui PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
@@ -456,4 +458,12 @@ if(TARGET evolver-mcp)
     COMPILE_DEFINITIONS "EVOLVER_MCP_BUILD_PATH=\"$<TARGET_FILE:evolver-mcp>\"")
 endif()
 set_source_files_properties(verify_researchui.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
+
+# D-238 Editor workspace (planning/ide/). Pure files go in both targets.
+target_include_directories(evolver-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_sources(evolver-gui PRIVATE ide/felexer.cpp ide/fekeywords.cpp ide/documentstate.cpp ide/festylerpalette.cpp ide/festyler.cpp ide/feeditor.cpp ide/editorworkspace.cpp ideshell.cpp verify_idespike.cpp verify_ideeditor.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/felexer.cpp ide/fekeywords.cpp tests/test_fekeywords.cpp tests/test_felexer.cpp ide/documentstate.cpp tests/test_documentstate.cpp ide/festylerpalette.cpp tests/test_festyler.cpp)
+set(EVOLVER_IDE_TEST_SOURCES tests/test_felexer.cpp tests/test_fekeywords.cpp tests/test_documentstate.cpp)
+set_source_files_properties(${EVOLVER_IDE_TEST_SOURCES} PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")

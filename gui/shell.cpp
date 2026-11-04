@@ -1,4 +1,6 @@
 #include "shell.h"
+#include "ide/editorworkspace.h"
+#include <QStackedWidget>
 #include "automation.h"
 #include "agentdock.h"
 #include "constraintview.h"
@@ -64,7 +66,12 @@ Shell::Shell()
     auto viewportLayout=new QVBoxLayout(viewportCentre);
     viewportLayout->setContentsMargins(0,0,0,0);
     viewportLayout->addWidget(viewport);
-    setCentralWidget(viewportCentre);
+    // D-238: the Editor workspace is a second page of the centre; the
+    // viewport page keeps its parent so its GL context is never recreated.
+    centreStack=new QStackedWidget(this);
+    centreStack->setObjectName("centreStack");
+    centreStack->addWidget(viewportCentre);
+    setCentralWidget(centreStack);
     auto dock = [this](const QString &title, const QString &name, QWidget *content,
                        Qt::DockWidgetArea area) {
         auto result = new QDockWidget(title,this);
@@ -910,6 +917,7 @@ void Shell::attachEngine(Engine *controller)
                 if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("theme",QStringList{"system","dark","light"}[i]);
                 Theme::apply(*qApp);setProperty("themeScheme",i);
                 if(browser)renderDesign();
+                if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
             });
             connect(themes,&QMenu::aboutToShow,this,[this,a,i] {a->setChecked(property("themeScheme").toInt()==i);});
         }

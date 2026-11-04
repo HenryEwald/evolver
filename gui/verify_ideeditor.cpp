@@ -1,0 +1,185 @@
+// Editor workspace Task 9 (D-238): the Editor core in the real window,
+// through the production workspace selector and editor. Checkpoint A
+// captures (dark and light) are written beside checks.txt.
+#include "engine.h"
+#include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "theme.h"
+
+#include <QApplication>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QLabel>
+#include <QTabBar>
+#include <QTemporaryDir>
+#include <QTextStream>
+#include <QtTest/QTest>
+
+using namespace Ide;
+namespace {
+using SB=QsciScintillaBase;
+QByteArray readAll(const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray(); }
+}
+
+int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
+{
+    QDir().mkpath(directory); const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) { log<<(ok?"PASS ":"FAIL ")<<name<<'\n'; log.flush(); passed&=ok; };
+    auto note=[&](const QString &text) { log<<"MEASURED "<<text<<'\n'; log.flush(); };
+    QElapsedTimer wait; wait.start();
+    while(!(active.ready && !active.busy()) && wait.elapsed()<30000) QTest::qWait(20);
+    check(active.ready,"real engine ready");
+
+    QTemporaryDir temp; const QString copy=QDir(temp.path()).filePath("mound.fe");
+    const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
+    { QFile f(copy); f.open(QIODevice::WriteOnly); f.write(original); }
+    check(!original.isEmpty(),"fe/mound.fe read from the repository");
+
+    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    check(mode && mode->itemText(1)=="Editor","the workspace selector names Editor in place of Author");
+    note(QString("Explore window %1x%2").arg(shell.width()).arg(shell.height()));
+    if(mode) mode->setCurrentIndex(1);
+    QTest::qWait(200);
+    if(shell.editorWorkspace) note(QString("Editor minimum %1x%2, ribbon %3")
+        .arg(shell.editorWorkspace->minimumSizeHint().width()).arg(shell.editorWorkspace->minimumSizeHint().height())
+        .arg(shell.editorWorkspace->ribbon()->sizeHint().height()));
+    auto *ws=shell.editorWorkspace;
+    check(ws && ws->isVisible() && shell.findChild<QWidget *>("ribbonPage_Editor") &&
+          shell.findChild<QWidget *>("ribbonPage_Editor")->isVisible(),"Editor workspace and its ribbon are shown");
+    if(!ws) { log<<"ROUTE FAIL\n"; return 1; }
+    for(const char *name:{"ideProjectTree","ideOutline","ideBookmarks","ideTabs","ideBreadcrumbs","ideBottom",
+                          "ideProblems","ideReferences","ideEngineOutput","ideSearch","ideConsole","idePreview",
+                          "ideInspector","ideStatusPosition","ideStatusEncoding","ideStatusNewline"})
+        if(!ws->findChild<QWidget *>(name)) check(false,QString("object %1 exists").arg(name));
+    check(!shell.modelDock->isVisible(),"Explore docks are hidden in the Editor");
+    check(shell.width()<=1600,QString("the Editor fits the 1600 px route window (%1x%2)").arg(shell.width()).arg(shell.height()));
+
+    QElapsedTimer opened; opened.start();
+    QString why;
+    check(ws->openFile(copy,&why),"opens a copy of fe/mound.fe "+why);
+    note(QString("open to editor %1 ms").arg(opened.elapsed()));
+    FeEditor *ed=ws->currentEditor();
+    if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
+    auto tabs=ws->findChild<QTabBar *>("ideTabs");
+    check(tabs && tabs->tabText(0)=="mound.fe","the tab is titled mound.fe");
+    auto label=[&](const char *name) { auto l=ws->findChild<QLabel *>(name); return l?l->text():QString(); };
+    check(label("ideStatusEncoding")=="UTF-8" && (label("ideStatusNewline")=="LF" || label("ideStatusNewline")=="CRLF"),
+          "status shows the encoding and newline ("+label("ideStatusEncoding")+", "+label("ideStatusNewline")+")");
+    ed->SendScintilla(SB::SCI_COLOURISE,0UL,-1L); QTest::qWait(50);
+
+    // Section words (1-based lines 18, 32, 50, 58, 61).
+    bool sections=true;
+    for(int line:{18,32,50,58,61}) {
+        const long pos=ed->SendScintilla(SB::SCI_POSITIONFROMLINE,long(line-1));
+        sections=sections && ed->SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)pos)==int(Style::SectionWord);
+    }
+    check(sections,"section words of lines 18, 32, 50, 58 and 61 are styled as sections");
+    auto styleOfWord=[&](int line,const QString &word) {
+        const int column=int(ed->lineText(line).indexOf(word));
+        return column<0?-1:int(ed->SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)ed->positionFromLineIndex(line,column)));
+    };
+    check(styleOfWord(18,"constraint")==int(Style::Attribute) && styleOfWord(32,"constraint")==int(Style::Attribute) &&
+          styleOfWord(26,"fixed")==int(Style::Attribute),
+          QString("vertex and edge attributes are styled as attributes (%1 %2 %3)")
+          .arg(styleOfWord(18,"constraint")).arg(styleOfWord(32,"constraint")).arg(styleOfWord(26,"fixed")));
+    check(styleOfWord(51,"-6")==int(Style::NegativeReference),"face references are styled with their sign");
+    const long face2=ed->SendScintilla(SB::SCI_POSITIONFROMLINE,51L);
+    check(ed->SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)face2)==int(Style::ElementLabel),
+          "face 2's label on line 52 is styled as an element label");
+
+    // Fold the vertices section.
+    ed->setCursorPosition(17,0); ed->foldAtCaret(true); QTest::qWait(50);
+    check(!ed->SendScintilla(SB::SCI_GETLINEVISIBLE,18L) && !ed->SendScintilla(SB::SCI_GETLINEVISIBLE,29L) &&
+          ed->SendScintilla(SB::SCI_GETLINEVISIBLE,31L),"folding vertices hides lines 19-30 and keeps edges visible");
+    ed->foldAtCaret(false); QTest::qWait(30);
+    check(ed->SendScintilla(SB::SCI_GETLINEVISIBLE,18L),"unfolding shows the vertices again");
+
+    // Four carets on vertices 5-8 (lines 23-26).
+    const QString before=ed->text();
+    ed->setFocus(); QTest::qWait(30);
+    ed->setCursorPosition(22,0);
+    for(int i=0;i<3;++i) QTest::keyClick(ed,Qt::Key_Down,Qt::ControlModifier|Qt::AltModifier);
+    check(ed->selectionCount()==4,QString("Ctrl+Alt+Down adds carets (%1)").arg(ed->selectionCount()));
+    QTest::keyClick(ed,Qt::Key_X);
+    const QString typed=ed->text();
+    check(typed.size()==before.size()+4 && ed->lineText(22).startsWith('x') && ed->lineText(25).startsWith('x'),
+          "typing with 4 carets inserts 4 characters");
+    QTest::keyClick(ed,Qt::Key_Escape);
+    ed->undo();
+    check(ed->text()==before,"one Undo removes all four");
+
+    // Alt+drag column selection.
+    auto pointOf=[&](int line,int column) {
+        const long pos=ed->positionFromLineIndex(line,column);
+        return QPoint(int(ed->SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,pos))+1,
+                      int(ed->SendScintilla(SB::SCI_POINTYFROMPOSITION,0UL,pos))+4);
+    };
+    ed->setFirstVisibleLine(10);
+    QTest::mousePress(ed->viewport(),Qt::LeftButton,Qt::AltModifier,pointOf(19,4));
+    QTest::mouseMove(ed->viewport(),pointOf(22,8)); QTest::qWait(30);
+    QTest::mouseRelease(ed->viewport(),Qt::LeftButton,Qt::AltModifier,pointOf(22,8));
+    check(ed->SendScintilla(SB::SCI_SELECTIONISRECTANGLE)!=0,"Alt+drag makes a column selection");
+    ed->setCursorPosition(0,0);
+
+    // Bracket match on line 9: `#define WALLT  (-cos(angle*pi/180))`.
+    const QString line9=ed->lineText(8);
+    const int open=int(line9.indexOf('(')), close=int(line9.lastIndexOf(')'));
+    const long openPos=ed->positionFromLineIndex(8,open);
+    check(ed->SendScintilla(SB::SCI_BRACEMATCH,(unsigned long)openPos,0L)==ed->positionFromLineIndex(8,close),
+          "the ( on line 9 matches the last ) of the line");
+
+    // Ctrl+/ toggles a line comment on line 7.
+    const QString line7=ed->lineText(6);
+    ed->setCursorPosition(6,3); QTest::keyClick(ed,Qt::Key_Slash,Qt::ControlModifier);
+    check(ed->lineText(6)=="// "+line7,"Ctrl+/ comments line 7");
+    QTest::keyClick(ed,Qt::Key_Slash,Qt::ControlModifier);
+    check(ed->lineText(6)==line7,"Ctrl+/ again restores it");
+
+    // Auto-close and auto-indent in the read section.
+    const int last=ed->lines()-1;
+    ed->setCursorPosition(last,int(ed->lineText(last).size()));
+    QTest::keyClicks(ed,"zz := ");
+    QTest::keyClick(ed,Qt::Key_BraceLeft,Qt::NoModifier,'{');
+    check(ed->lineText(last).endsWith("zz := {}"),"{ auto-closes to {} ("+ed->lineText(last)+")");
+    QTest::keyClick(ed,Qt::Key_Return);
+    check(ed->lineText(last+1)=="    " && ed->lineText(last+2)=="}","Return inside {} indents 4 and moves } down");
+    while(ed->isUndoAvailable() && ed->text()!=before) ed->undo();
+    check(ed->text()==before,"Undo returns to the opened text");
+
+    // Save: unchanged text saves the identical bytes; one edit changes one line.
+    check(ws->save(0,&why) && readAll(copy)==original,"saving the unchanged text writes identical bytes");
+    QString edited=ed->lineText(4); edited.replace("= 90","= 45"); ed->replaceLine(4,edited);
+    check(ws->save(0,&why),"save after one edit");
+    const QList<QByteArray> a=original.split('\n'), b=readAll(copy).split('\n');
+    int different=0; for(int i=0;i<qMin(a.size(),b.size());++i) if(a[i]!=b[i]) ++different;
+    check(a.size()==b.size() && different==1 && b[4].contains("= 45"),
+          QString("only the edited line's bytes differ (%1 lines)").arg(different));
+    check(tabs->tabText(0)=="mound.fe","the saved tab has no unsaved mark");
+    ed->replaceLine(4,ed->lineText(4).replace("= 45","= 90"));
+    ws->save(0,&why);
+
+    // Captures for checkpoint A.
+    ed->setFirstVisibleLine(0); ed->setCursorPosition(51,14);
+    for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {
+        Theme::setOverride(scheme); Theme::apply(*qApp); ws->applyTheme(scheme);
+        QTest::qWait(250);
+        const QString name=scheme==Theme::Scheme::Dark?"dark":"light";
+        check(shell.grab().save(out.filePath("editor-"+name+".png")),"capture editor-"+name+".png");
+        check(ed->grab().save(out.filePath("editor-detail-"+name+".png")),"capture editor-detail-"+name+".png");
+    }
+    Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
+    if(mode) mode->setCurrentIndex(0);
+    QTest::qWait(100);
+    check(shell.modelDock->isVisible() || !shell.modelDock->property("beforeEditorVisible").toBool(),
+          "leaving the Editor restores the Explore docks");
+    log<<(passed?"ROUTE PASS\n":"ROUTE FAIL\n");
+    return passed?0:1;
+}

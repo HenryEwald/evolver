@@ -1,3 +1,4 @@
+#include "ide/editorworkspace.h"
 #include <QSet>
 #include "placefluid.h"
 #include "checkspanel.h"
@@ -910,6 +911,17 @@ void Shell::followWorkspaceFile(int workspace)
             statusBar()->showMessage("Design opened "+name+" from Explore / Evolve");
         else if(!why.isEmpty())
             statusBar()->showMessage(why);
+        return;
+    }
+    if(workspace==1) {
+        // D-238: Explore / Evolve's datafile opens in the Editor.
+        buildEditorWorkspace();
+        if(modelOrigin==ModelOrigin::Datafile&&datafile(loadedModelPath)) {
+            QString why;
+            if(editorWorkspace->openFile(loadedModelPath,&why))
+                statusBar()->showMessage("Editor opened "+QFileInfo(loadedModelPath).fileName()+" from Explore / Evolve");
+            else statusBar()->showMessage(why);
+        }
         return;
     }
     if(workspace!=0||!datafile(designPath)||!engine)

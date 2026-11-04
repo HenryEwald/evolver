@@ -1,8 +1,10 @@
 # Integrated GUI implementation status
 
 Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): plan and
-mockup approved 2026-11-04; Task 1 done (route and coverage triage in
-`planning/ide/`), Task 2 (vendor QScintilla) next. See
+mockup approved 2026-11-04; Tasks 1-9 done (QScintilla 2.14.1 vendored, editor
+core, Editor replaces Author in the selector; route ide-editor passes).
+Checkpoint A captures wait for the user's approval in
+planning/ide/validation/checkpoint-A/; Task 10 next after approval. See
 [the plan](../ide/2026-11-04-fe-ide-plan.md).
 
 Capillary channels through Task 46 implemented (2026-11-03, D-235): prism Tube

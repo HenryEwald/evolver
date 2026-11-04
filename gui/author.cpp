@@ -554,11 +554,15 @@ void Shell::buildAuthorPanel()
                                      action->menu()->actions().first(),authorDock->toggleViewAction());
 
     auto mode=new QComboBox;
-    mode->setObjectName("workspaceMode"); mode->addItems({"Explore / Evolve","Author","Design"});
+    mode->setObjectName("workspaceMode"); mode->addItems({"Explore / Evolve","Editor","Design"});
     findChild<QToolBar *>("workspace")->addWidget(mode);
     connect(mode,&QComboBox::currentIndexChanged,this,[this](int index) {
+        // D-238: workspace 1 is the Editor; the Author docks stay hidden
+        // until Task 33 removes them.
         if(index!=2) setDesignMode(false);
-        setAuthorMode(index==1);
+        if(index!=1) setEditorMode(false);
+        setAuthorMode(false);
+        if(index==1) setEditorMode(true);
         if(index==2) setDesignMode(true);
     });
     // Only a user's choice carries the open .fe across; programmatic switches
