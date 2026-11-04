@@ -1,0 +1,86 @@
+coverage_file,id,decision,evidence_task
+gui/authoring/coverage.csv,lex.comments,editor,Task 9;Task 17
+gui/authoring/coverage.csv,lex.lines,editor,Task 9;Task 17
+gui/authoring/coverage.csv,lex.numbers,editor,Task 9;Task 17
+gui/authoring/coverage.csv,lex.strings,editor,Task 9;Task 17
+gui/authoring/coverage.csv,expr.constants,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.arithmetic,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.boolean,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.math_unary,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.math_binary,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.matrix,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.misc,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.aggregate,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.attributes,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.internal_variables,editor,Task 17;Task 34
+gui/authoring/coverage.csv,expr.quantity_values,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.variables,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.arrays,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.sequence,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.if,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.loops,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.flow,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.selectors,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.element_ops,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.io,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.files,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.procedures,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.functions,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.macros,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.exec,editor,Task 17;Task 34
+gui/authoring/coverage.csv,program.parallel,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.representation,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.model_order,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.parameters,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.vertices,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.edges,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.facets,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.bodies,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.facetedges,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.attributes,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.constraints,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.boundaries,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.quantities,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.methods,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.legacy_energies,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.torus,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.symmetry,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.metric,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.view,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.integration,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.tolerances,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.startup_program,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.macros,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.warning_control,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.evolution_settings,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.aliases,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.colors,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.methods_catalog,editor,Task 17;Task 34
+gui/authoring/coverage.csv,roundtrip.valid,editor,Task 6;Task 25
+gui/authoring/coverage.csv,roundtrip.invalid,editor,Task 6;Task 25
+gui/authoring/coverage.csv,roundtrip.opaque,editor,Task 6;Task 25
+gui/authoring/coverage.csv,data.identity_metadata,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.method_defaults,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.physical_settings,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.legacy_energy_aliases,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.element_qualifiers,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.display_defaults,editor,Task 17;Task 34
+gui/authoring/coverage.csv,data.integrand_aliases,editor,Task 17;Task 34
+gui/authoring/coverage.csv,language.non_actions,editor,Task 13;Task 17
+gui/authoring/coverage.csv,author.model_ir,exclusion,visual model IR no longer edited in the GUI; stays a library for Design
+gui/authoring/coverage.csv,author.program_ir,exclusion,visual program IR no longer edited in the GUI; stays a library for Design solves
+gui/authoring/coverage.csv,author.identity,editor,Task 29;Task 31
+gui/authoring/coverage.csv,author.runtime_binding,editor,Task 29;Task 31
+gui/authoring/coverage.csv,source.map,editor,Task 6;Task 9
+gui/authoring/coverage.csv,source.lossless,editor,Task 6;Task 9
+gui/authoring/coverage.csv,sync.text_visual,exclusion,no visual projection remains (D-238)
+gui/authoring/coverage.csv,source.includes,editor,Task 6;Task 9
+gui/authoring/coverage.csv,undo.document,editor,Task 9
+gui/authoring/coverage.csv,execution.engine_authority,editor,Task 31
+gui/authoring/coverage.csv,program.action_blocks,exclusion,visual action blocks removed; commands are typed text (D-238)
+gui/authoring/coverage.csv,integration.run_session,editor,Task 31
+gui/authoring/coverage.csv,integration.history_import,editor,Task 31
+gui/commands/coverage.csv,model.create_elements,editor,Task 27
+gui/commands/coverage.csv,program.control_flow,editor,Task 27;Task 34
+gui/commands/coverage.csv,program.io,editor,Task 27;Task 34
+gui/commands/coverage.csv,debug.interpreter,editor,Task 28;Task 34

@@ -1,5 +1,10 @@
 # Integrated GUI implementation status
 
+Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): plan and
+mockup approved 2026-11-04; Task 1 done (route and coverage triage in
+`planning/ide/`), Task 2 (vendor QScintilla) next. See
+[the plan](../ide/2026-11-04-fe-ide-plan.md).
+
 Capillary channels through Task 46 implemented (2026-11-03, D-235): prism Tube
 walls, five starting shapes, design Checks, the interface classifier and
 events, existence continuation, two-stage regime maps (MCP `regime_map_run`

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evolver Editor workspace - mockup v1</title>
+<style>
+:root{
+  --bg:#1e2228; --panel:#252a31; --panel2:#2b3139; --line:#363d47; --text:#d5dae1; --dim:#8a93a0; --faint:#5d6672;
+  --accent:#4c9be8; --accent2:#2f6db0; --sel:#2c4a6e; --curline:#262d36; --err:#f0605a; --warn:#e2b340; --info:#5fb3e6; --ok:#62c07a;
+  --sec:#d98ee6; --kw:#6aa9f0; --attr:#4ec9b0; --num:#b9d79a; --id:#76808d; --ref:#9cdcfe; --neg:#f2a66b; --cm:#6f9a5c;
+  --mac:#e0c27a; --par:#53c7ff; --fn:#dcdcaa; --cmd:#e8a3c8; --str:#ce9178;
+  --mono:"Cascadia Code","Cascadia Mono",Consolas,"Courier New",monospace; --ui:"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#14171b;color:var(--text);font:13px/1.4 var(--ui);padding:24px}
+h1{font-size:20px;margin:0 0 4px;font-weight:600}
+h2{font-size:16px;margin:36px 0 12px;font-weight:600}
+.sub{color:var(--dim);margin:0 0 18px;max-width:1100px}
+.b{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:9px;background:#f7c948;color:#1a1a1a;font:700 11px var(--ui);margin:0 4px;vertical-align:middle;flex:none;box-shadow:0 0 0 2px #14171b}
+/* window */
+.win{width:1480px;border:1px solid #0b0d10;border-radius:8px;overflow:hidden;background:var(--bg);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.title{height:32px;background:#1a1d22;display:flex;align-items:center;padding:0 12px;gap:12px;color:var(--dim);font-size:12px;border-bottom:1px solid #111}
+.title .menu span{margin-right:14px;color:var(--text)}
+.title .wc{margin-left:auto;letter-spacing:18px;color:var(--dim)}
+.tabsTop{display:flex;background:#1f2329;border-bottom:1px solid var(--line);padding:0 8px}
+.tabsTop div{padding:7px 16px;color:var(--dim);border-bottom:2px solid transparent}
+.tabsTop .on{color:#fff;border-bottom-color:var(--accent)}
+.ribbon{display:flex;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 8px 2px;gap:4px}
+.grp{display:flex;flex-direction:column;padding:0 10px;border-right:1px solid var(--line)}
+.grp .row{display:flex;gap:2px}
+.grp .lbl{color:var(--faint);font-size:11px;text-align:center;margin-top:2px}
+.btn{display:flex;flex-direction:column;align-items:center;padding:3px 7px;border-radius:4px;color:var(--text);font-size:11.5px;min-width:46px}
+.btn i{font-style:normal;font-size:17px;height:22px;color:#aeb8c6}
+.btn.pri i{color:var(--ok)}
+.btn:hover{background:var(--panel2)}
+.main{display:flex;height:1150px}
+.act{width:44px;background:#1b1f24;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:8px;gap:14px;color:var(--faint);font-size:17px}
+.act .on{color:#fff;border-left:2px solid var(--accent);padding-left:8px;margin-left:-10px}
+.side{width:262px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.ph{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:8px 12px 4px;display:flex;align-items:center}
+.ph .r{margin-left:auto;letter-spacing:6px;text-transform:none}
+.tree{padding:0 6px 6px;font-size:12.5px}
+.tree div{padding:2px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree .s{color:var(--dim)}
+.tree .on{background:var(--sel)}
+.tree .c{color:var(--faint);float:right;font-size:11.5px}
+.ic{display:inline-block;width:16px;text-align:center;margin-right:4px;font-size:11px;font-weight:700}
+.icP{color:var(--par)}.icM{color:var(--mac)}.icC{color:var(--kw)}.icV{color:#9fd36b}.icE{color:var(--ref)}.icF{color:var(--neg)}.icB{color:var(--sec)}.icR{color:var(--cmd)}.icQ{color:var(--attr)}
+.center{flex:1;display:flex;flex-direction:column;min-width:0}
+.etabs{display:flex;background:#1b1f24;border-bottom:1px solid var(--line);height:34px}
+.etabs div{padding:8px 14px;color:var(--dim);border-right:1px solid var(--line);font-size:12.5px}
+.etabs .on{background:var(--bg);color:#fff;border-top:2px solid var(--accent);padding-top:6px}
+.dot{color:#fff;margin-left:6px}
+.crumbs{height:26px;display:flex;align-items:center;padding:0 12px;color:var(--dim);font-size:12px;border-bottom:1px solid #20252c;gap:6px}
+.crumbs b{color:var(--text);font-weight:500}
+.crumbs .sep{color:var(--faint)}
+.edwrap{flex:1;display:flex;min-height:0;position:relative}
+.ed{flex:1;font:13px/18px var(--mono);padding-top:4px;overflow:hidden;position:relative}
+.ln{display:flex;height:18px;white-space:pre;position:relative}
+.ln.cur{background:var(--curline)}
+.g{width:74px;flex:none;display:flex;color:var(--faint);user-select:none}
+.g .mk{width:16px;text-align:center;font-size:11px}
+.g .no{width:36px;text-align:right;padding-right:6px}
+.g .fd{width:16px;text-align:center;color:var(--dim);font-size:10px}
+.g .chg{width:3px;margin-right:3px}
+.chg.m{background:#3b8eea}.chg.a{background:#4caf6a}
+.cur .g .no{color:#e6e6e6}
+.t{padding-left:6px}
+.sec{color:var(--sec);font-weight:700}.kw{color:var(--kw)}.attr{color:var(--attr)}.num{color:var(--num)}.id{color:var(--id)}
+.ref{color:var(--ref)}.neg{color:var(--neg)}.cm{color:var(--cm);font-style:italic}.mac{color:var(--mac);font-style:italic}
+.par{color:var(--par)}.fn{color:var(--fn)}.cmd{color:var(--cmd)}.str{color:var(--str)}.op{color:#c8cdd4}
+.hint{color:#8d96a3;background:#2b313a;border-radius:3px;padding:0 5px;margin-left:10px;font:11.5px/17px var(--ui);font-style:normal}
+.hint.live{color:#8fd3a5;background:#22352b}
+.sq{text-decoration:underline wavy var(--err);text-decoration-skip-ink:none;text-underline-offset:3px}
+.sqi{text-decoration:underline dotted var(--info);text-underline-offset:3px}
+.caret{border-left:2px solid #fff;margin-left:-1px}
+.bm{color:#5fb3e6}
+.run{color:var(--ok);font-size:10px}
+.fold{background:#303743;color:var(--dim);border-radius:3px;padding:0 6px;margin-left:8px;font:11.5px/17px var(--ui)}
+.secrule{position:absolute;left:74px;right:0;top:0;border-top:1px solid #343b46}
+.matchbr{outline:1px solid #6d7787;border-radius:2px;background:#2f3742}
+.hl{background:#3a3423;border-radius:2px}
+.selr{background:#264060}
+.mini{width:62px;background:#1b1f24;border-left:1px solid var(--line);position:relative}
+.mini div{position:absolute;left:8px;height:3px;border-radius:1px;opacity:.7}
+.mini .view{left:0;right:0;height:auto;background:rgba(255,255,255,.06);border:1px solid #39414c;opacity:1;border-radius:0}
+.hover{position:absolute;left:300px;top:0;width:470px;background:#252b33;border:1px solid #46505d;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.5);font:12.5px/1.45 var(--ui);z-index:5}
+.hover .hh{padding:8px 12px;border-bottom:1px solid #39414c;font-family:var(--mono);font-size:12.5px}
+.hover .hb{padding:8px 12px;color:#c3cad3}
+.hover .hb table{border-collapse:collapse;font-size:12px}
+.hover .hb td{padding:1px 10px 1px 0}
+.hover .hf{padding:6px 12px;border-top:1px solid #39414c;color:var(--accent);font-size:12px;display:flex;gap:16px}
+.k{display:inline-block;border:1px solid #4a5360;border-bottom-width:2px;border-radius:3px;padding:0 4px;font-size:10.5px;color:var(--dim);margin-left:3px;font-family:var(--ui)}
+.right{width:330px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.vp{height:300px;background:radial-gradient(ellipse at 50% 40%,#2c333d,#1b1f25);position:relative;border-bottom:1px solid var(--line)}
+.vp .cap{position:absolute;left:8px;top:6px;font-size:11px;color:var(--dim)}
+.vp .cap2{position:absolute;right:8px;top:6px;font-size:11px;color:var(--dim)}
+.insp{padding:8px 12px;font-size:12.5px;overflow:hidden}
+.insp h4{margin:2px 0 6px;font-size:13px}
+.insp table{width:100%;border-collapse:collapse}
+.insp td{padding:3px 0;border-bottom:1px solid #313843;vertical-align:top}
+.insp td:first-child{color:var(--dim);width:92px}
+.chip{display:inline-block;background:#323a45;border-radius:3px;padding:0 5px;margin:0 3px 2px 0;font-family:var(--mono);font-size:12px}
+.chip.n{color:var(--neg)}
+.abtn{display:inline-block;border:1px solid #46505d;border-radius:4px;padding:3px 9px;margin:8px 6px 0 0;font-size:12px;background:#2c333c}
+.bottom{height:196px;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+.btabs{display:flex;gap:4px;padding:0 10px;border-bottom:1px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+.btabs div{padding:7px 10px;color:var(--dim)}
+.btabs .on{color:#fff;border-bottom:1px solid #fff}
+.cnt{background:#3a424e;border-radius:8px;padding:0 6px;margin-left:4px;font-size:10.5px}
+.prob{font-size:12.5px;padding:4px 0}
+.prob div{padding:3px 14px;display:flex;gap:10px;align-items:baseline}
+.prob .on{background:#2a3340}
+.sev{width:14px;font-weight:700}
+.loc{color:var(--dim);font-family:var(--mono);font-size:12px;width:120px;flex:none}
+.src{color:var(--faint);margin-left:auto;font-size:11.5px}
+.fix{color:var(--accent);font-size:12px}
+.status{height:24px;background:#1a5fa8;color:#eaf3ff;display:flex;align-items:center;font-size:12px;padding:0 10px;gap:18px}
+.status .r{margin-left:auto;display:flex;gap:18px}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(3,476px);gap:26px;width:1480px}
+.card{background:var(--bg);border:1px solid #0b0d10;border-radius:8px;overflow:hidden}
+.card .ch{background:var(--panel);padding:9px 12px;font-weight:600;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.card .cd{padding:8px 12px 12px;color:#b9c1cb;font-size:12.5px}
+.code{font:12.5px/19px var(--mono);background:var(--bg);padding:8px 0;position:relative}
+.code .ln .g{width:44px}.code .ln .g .no{width:30px}
+.pop{position:absolute;background:#252b33;border:1px solid #46505d;border-radius:5px;box-shadow:0 10px 24px rgba(0,0,0,.5);z-index:3;font:12.5px/1.4 var(--ui)}
+.pop .it{display:flex;gap:8px;padding:3px 10px;align-items:center;white-space:nowrap}
+.pop .it.on{background:#2f4f78}
+.pop .it .d{margin-left:auto;color:var(--faint);font-size:11.5px;padding-left:16px}
+.pop .det{border-top:1px solid #39414c;padding:7px 10px;color:#b9c1cb;font-size:12px;white-space:normal}
+.tag{font:600 10px var(--ui);border-radius:3px;padding:1px 4px;background:#334;color:#cfd6e0}
+.tg-e{background:#24435a;color:#9cdcfe}.tg-f{background:#4a3524;color:#f2a66b}.tg-v{background:#2f4523;color:#9fd36b}.tg-b{background:#42284a;color:#d98ee6}
+.tick{color:var(--ok)}.no{color:var(--faint)}
+.mc{border-left:2px solid #fff;margin-left:-1px}
+.field{display:flex;gap:6px;padding:6px 10px;align-items:center}
+.inp{flex:1;background:#1b1f24;border:1px solid #46505d;border-radius:3px;padding:3px 7px;font-family:var(--mono);font-size:12.5px}
+.tog{border:1px solid #46505d;border-radius:3px;padding:1px 5px;font:11px var(--mono);color:var(--dim)}
+.tog.on{border-color:var(--accent);color:#fff;background:#24405f}
+.res{font-size:12.5px;padding:2px 10px}
+.res div{padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .f{color:#fff;font-weight:600}
+.res .x{background:#4a2a2a;text-decoration:line-through;color:#f1a5a0}
+.res .y{background:#23402b;color:#a6e3b5}
+.legend{width:1480px;display:grid;grid-template-columns:1fr 1fr;gap:6px 40px;margin-top:16px;color:#c3cad3}
+.legend div{display:flex;gap:6px;align-items:flex-start}
+.note{border-left:3px solid var(--accent);background:#1b2129;padding:10px 14px;width:1480px;color:#c3cad3;margin-top:18px}
+</style>
+</head>
+<body>
+
+<h1>Evolver Editor workspace &mdash; mockup v1 (for approval)</h1>
+<p class="sub">Replaces the <b>Author</b> ribbon tab. The workspace is a source-first IDE for <code>.fe</code> datafiles and <code>.cmd</code> scripts. The 3D viewport, inspector and engine session stay connected to the text. Yellow numbers point to the legend under the main window. All text is static mockup content, based on <code>fe/mound.fe</code>, with one typo added to show diagnostics.</p>
+
+<div class="win">
+  <div class="title"><span style="color:#7fb4ff">&#9670;</span> Surface Evolver &mdash; mound.fe &bull; Editor
+    <span class="menu" style="margin-left:18px"><span>File</span><span>Edit</span><span>Selection</span><span>View</span><span>Go</span><span>Run</span><span>Help</span></span>
+    <span class="wc">&#8212; &#9633; &#10005;</span></div>
+  <div class="tabsTop"><div>Explore / Evolve</div><div class="on">Editor <span class="b">1</span></div><div>Design</div></div>
+  <div class="ribbon">
+    <div class="grp"><div class="row">
+      <div class="btn"><i>&#10010;</i>New&#9662;</div><div class="btn"><i>&#128194;</i>Open</div><div class="btn"><i>&#128190;</i>Save</div><div class="btn"><i>&#10697;</i>Save all</div>
+    </div><div class="lbl">File</div></div>
+    <div class="grp"><div class="row">
+      <div class="btn"><i>&#8630;</i>Undo</div><div class="btn"><i>&#8631;</i>Redo</div><div class="btn"><i>&#9776;</i>Format</div><div class="btn"><i>&#8645;</i>Renumber</div><div class="btn"><i>//</i>Comment</div>
+    </div><div class="lbl">Edit</div></div>
+    <div class="grp"><div class="row">
+      <div class="btn"><i>&#128269;</i>Find</div><div class="btn"><i>&#8644;</i>Replace</div><div class="btn"><i>@</i>Symbol</div><div class="btn"><i>#</i>Element</div><div class="btn"><i>&#8592;</i>Back</div><div class="btn"><i>&#8594;</i>Fwd</div>
+    </div><div class="lbl">Navigate</div></div>
+    <div class="grp"><div class="row">
+      <div class="btn"><i>&#10063;</i>Snippet&#9662;</div><div class="btn"><i>&#8853;</i>Constraint</div><div class="btn"><i>&Sigma;</i>Quantity</div><div class="btn"><i>&#9651;</i>Elements&#9662;</div>
+    </div><div class="lbl">Insert <span class="b">2</span></div></div>
+    <div class="grp"><div class="row">
+      <div class="btn"><i>&#10003;</i>Validate</div><div class="btn pri"><i>&#9654;</i>Apply</div><div class="btn pri"><i>&#9655;</i>Run proc&#9662;</div><div class="btn"><i>&#8677;</i>Run sel.</div><div class="btn"><i style="color:#f0605a">&#9632;</i>Stop</div>
+    </div><div class="lbl">Run <span class="b">3</span></div></div>
+    <div class="grp" style="border:none"><div class="row">
+      <div class="btn"><i>&#9707;</i>Split</div><div class="btn"><i>&#9636;</i>Minimap</div><div class="btn"><i>&#8230;</i>Hints</div><div class="btn"><i>&#9881;</i>Settings</div>
+    </div><div class="lbl">View</div></div>
+  </div>
+
+  <div class="main">
+    <div class="act"><span class="on">&#128462;</span><span>&#128269;</span><span>&#9776;</span><span>&#9873;</span><span>&#9881;</span></div>
+
+    <div class="side">
+      <div class="ph">Project &mdash; fe <span class="r">+ &#8635;</span></div>
+      <div class="tree">
+        <div class="s">&#9662; &#128193; fe</div>
+        <div>&nbsp;&nbsp;&nbsp;&#128196; cube.fe</div>
+        <div class="on">&nbsp;&nbsp;&nbsp;&#128196; mound.fe <span class="c" style="color:var(--err)">1</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&#128196; mound_sweep.cmd <span class="c">read by mound.fe</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&#128196; tankex.fe</div>
+      </div>
+      <div class="ph" style="border-top:1px solid var(--line)">Outline <span class="b">4</span><span class="r">&#8645; &#9881;</span></div>
+      <div class="tree">
+        <div class="s">&#9662; Declarations</div>
+        <div>&nbsp;&nbsp;<span class="ic icP">P</span>angle <span class="c">= 90</span></div>
+        <div>&nbsp;&nbsp;<span class="ic icP">&#9881;</span>gravity_constant <span class="c">0</span></div>
+        <div>&nbsp;&nbsp;<span class="ic icM">#</span>WALLT <span class="c">macro</span></div>
+        <div>&nbsp;&nbsp;<span class="ic icC">C</span>constraint 1 <span class="c">table top</span></div>
+        <div class="s">&#9656; <span class="ic icV">V</span>vertices <span class="c">12</span></div>
+        <div class="s">&#9656; <span class="ic icE">E</span>edges <span class="c">16 &middot; <span style="color:var(--err)">1 error</span></span></div>
+        <div class="s">&#9662; <span class="ic icF">F</span>faces <span class="c">6</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;face 1 <span class="c">1 10 -5 -9</span></div>
+        <div class="on">&nbsp;&nbsp;&nbsp;&nbsp;face 2 <span class="c">2 11 -6 -10</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;face 3 <span class="c">3 12 -7 -11</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;face 4 &middot; 5 &middot; 7</div>
+        <div class="s">&#9656; <span class="ic icB">B</span>bodies <span class="c">1</span></div>
+        <div class="s">&#9662; <span class="ic icR">R</span>read</div>
+        <div>&nbsp;&nbsp;<span class="ic icR">&#402;</span>re</div>
+        <div>&nbsp;&nbsp;<span class="ic icR">&#402;</span>gogo <span class="c">typical evolution</span></div>
+        <div>&nbsp;&nbsp;<span class="ic icR">&#402;</span>gogo2 &middot; gogo3 &middot; gogo4 &middot; gogo5</div>
+      </div>
+      <div class="ph" style="border-top:1px solid var(--line)">Bookmarks</div>
+      <div class="tree">
+        <div><span class="bm">&#9873;</span> mound.fe:10 &nbsp;<span class="s">contact energy</span></div>
+        <div><span class="bm">&#9873;</span> mound.fe:64 &nbsp;<span class="s">gogo</span></div>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="etabs"><div class="on">mound.fe<span class="dot">&#9679;</span></div><div>mound_sweep.cmd</div><div style="color:var(--faint)">datafile.htm (manual)</div></div>
+      <div class="crumbs"><span class="b">5</span>mound.fe <span class="sep">&rsaquo;</span> faces <span class="sep">&rsaquo;</span> face 2 <span class="sep">&rsaquo;</span> <b>edge &minus;10</b>
+        <span style="margin-left:auto;color:var(--faint)">SOAPFILM &middot; LINEAR &middot; space dimension 3</span></div>
+      <div class="edwrap">
+        <div class="ed">
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">4</span><span class="fd"></span></span><span class="t"><span class="kw">PARAMETER</span> <span class="par">angle</span> <span class="op">=</span> <span class="num">90</span>    <span class="cm">// interior angle between plane and surface, degrees</span><span class="hint live">session: 90 <span class="b" style="width:15px;height:15px;font-size:10px">6</span></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">5</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">6</span><span class="fd"></span></span><span class="t"><span class="kw">gravity_constant</span> <span class="num">0</span>  <span class="cm">// start with gravity off</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">7</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">8</span><span class="fd"></span></span><span class="t"><span class="mac">#define</span> <span class="mac">WALLT</span>  <span class="op">(-</span><span class="fn">cos</span><span class="op">(</span><span class="par">angle</span><span class="op">*</span><span class="fn">pi</span><span class="op">/</span><span class="num">180</span><span class="op">))</span>  <span class="cm">// virtual tension of facet on plane</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">9</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="secrule"></span><span class="g"><span class="chg"></span><span class="mk bm">&#9873;</span><span class="no">10</span><span class="fd">&#9662;</span></span><span class="t"><span class="kw">constraint</span> <span class="num">1</span>   <span class="cm">/* the table top */</span><span class="hint">level set &middot; energy e1 e2 e3 &#10003; dim 3 &middot; used by 4 vertices, 4 edges</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">11</span><span class="fd"></span></span><span class="t">    <span class="kw">formula:</span> <span class="par">x3</span> <span class="op">=</span> <span class="num">0</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">12</span><span class="fd"></span></span><span class="t">    <span class="kw">energy:</span>  <span class="cm">// for contact angle</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">13</span><span class="fd"></span></span><span class="t">    <span class="kw">e1:</span> <span class="op">-(</span><span class="mac">WALLT</span><span class="op">*</span><span class="par">y</span><span class="op">)</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">14</span><span class="fd"></span></span><span class="t">    <span class="kw">e2:</span> <span class="num">0</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">15</span><span class="fd"></span></span><span class="t">    <span class="kw">e3:</span> <span class="num">0</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">16</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="secrule"></span><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">17</span><span class="fd">&#9656;</span></span><span class="t"><span class="sec">vertices</span><span class="fold">&#8943; 12 vertices &middot; 4 on constraint 1 &middot; 4 fixed <span class="b" style="width:15px;height:15px;font-size:10px">7</span></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">30</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="secrule"></span><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">31</span><span class="fd">&#9662;</span></span><span class="t"><span class="sec">edges</span>  <span class="cm">/* given by endpoints and attribute */</span><span class="hint">16 edges &middot; tail head</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">32</span><span class="fd"></span></span><span class="t"><span class="id"> 1</span>    <span class="ref">1</span>  <span class="ref">2</span>   <span class="attr">constraint</span> <span class="num">1</span>  <span class="cm">/* 4 edges on plane */</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">33</span><span class="fd"></span></span><span class="t"><span class="id"> 2</span>    <span class="ref">2</span>  <span class="ref">3</span>   <span class="attr">constraint</span> <span class="num">1</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">34</span><span class="fd"></span></span><span class="t"><span class="id"> 3</span>    <span class="ref">3</span>  <span class="ref">4</span>   <span class="attr">constraint</span> <span class="num">1</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">35</span><span class="fd"></span></span><span class="t"><span class="id"> 4</span>    <span class="ref">4</span>  <span class="ref">1</span>   <span class="attr">constraint</span> <span class="num">1</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">36</span><span class="fd"></span></span><span class="t"><span class="id"> 5</span>    <span class="ref">5</span>  <span class="ref">6</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">37</span><span class="fd"></span></span><span class="t"><span class="id"> 6</span>    <span class="ref"><span class="hl">6</span></span>  <span class="ref">7</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">38</span><span class="fd"></span></span><span class="t"><span class="id"> 7</span>    <span class="ref">7</span>  <span class="ref">8</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">39</span><span class="fd"></span></span><span class="t"><span class="id"> 8</span>    <span class="ref">8</span>  <span class="ref">5</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">40</span><span class="fd"></span></span><span class="t"><span class="id"> 9</span>    <span class="ref">1</span>  <span class="ref">5</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">41</span><span class="fd"></span></span><span class="t"><span class="id selr">10</span>    <span class="ref">2</span>  <span class="ref"><span class="hl">6</span></span><span class="hint">referenced by face 1 (+), face 2 (&minus;)</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">42</span><span class="fd"></span></span><span class="t"><span class="id">11</span>    <span class="ref">3</span>  <span class="ref">7</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">43</span><span class="fd"></span></span><span class="t"><span class="id">12</span>    <span class="ref">4</span>  <span class="ref">8</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">44</span><span class="fd"></span></span><span class="t"><span class="id">13</span>    <span class="ref">9</span> <span class="ref">10</span>   <span class="attr">no_refine</span>  <span class="attr">fixed</span>  <span class="cm">/* for table top */</span></span></div>
+<div class="ln"><span class="g"><span class="chg m"></span><span class="mk" style="color:var(--err)">&#10006;</span><span class="no">45</span><span class="fd"></span></span><span class="t"><span class="id">14</span>   <span class="ref">10</span> <span class="ref">11</span>   <span class="sq">no_refne</span>   <span class="attr">fixed</span>   <span class="hint" style="color:#f3a19d;background:#3b2526">unknown edge attribute &middot; did you mean no_refine? <span class="b" style="width:15px;height:15px;font-size:10px">8</span></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">46</span><span class="fd"></span></span><span class="t"><span class="id">15</span>   <span class="ref">11</span> <span class="ref">12</span>   <span class="attr">no_refine</span>  <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">47</span><span class="fd"></span></span><span class="t"><span class="id">16</span>   <span class="ref">12</span>  <span class="ref">9</span>   <span class="attr">no_refine</span>  <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">48</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="secrule"></span><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">49</span><span class="fd">&#9662;</span></span><span class="t"><span class="sec">faces</span>  <span class="cm">/* given by oriented edge loop */</span><span class="hint">6 faces &middot; oriented edge loops</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">50</span><span class="fd"></span></span><span class="t"><span class="id"> 1</span>    <span class="ref">1</span> <span class="ref">10</span> <span class="neg">-5</span>  <span class="neg">-9</span><span class="hint">&#10227; 1&rarr;2&rarr;6&rarr;5</span></span></div>
+<div class="ln cur"><span class="g"><span class="chg m"></span><span class="mk"></span><span class="no">51</span><span class="fd"></span></span><span class="t"><span class="id"> 2</span>    <span class="ref">2</span> <span class="ref">11</span> <span class="neg">-6</span> <span class="neg matchbr">-1<span class="caret"></span>0</span><span class="hint">&#10227; 2&rarr;3&rarr;7&rarr;6 <span class="b" style="width:15px;height:15px;font-size:10px">9</span></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">52</span><span class="fd"></span></span><span class="t"><span class="id"> 3</span>    <span class="ref">3</span> <span class="ref">12</span> <span class="neg">-7</span> <span class="neg">-11</span><span class="hint">&#10227; 3&rarr;4&rarr;8&rarr;7</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">53</span><span class="fd"></span></span><span class="t"><span class="id"> 4</span>    <span class="ref">4</span>  <span class="ref">9</span> <span class="neg">-8</span> <span class="neg">-12</span><span class="hint">&#10227; 4&rarr;1&rarr;5&rarr;8</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">54</span><span class="fd"></span></span><span class="t"><span class="id"> 5</span>    <span class="ref">5</span>  <span class="ref">6</span>  <span class="ref">7</span>   <span class="ref">8</span><span class="hint">&#10227; 5&rarr;6&rarr;7&rarr;8</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk" style="color:var(--info)">&#9432;</span><span class="no">55</span><span class="fd"></span></span><span class="t"><span class="id sqi"> 7</span>   <span class="ref">13</span> <span class="ref">14</span> <span class="ref">15</span>  <span class="ref">16</span>  <span class="attr">no_refine</span> <span class="attr">density</span> <span class="num">0</span> <span class="attr">fixed</span> <span class="cm">/* table top for display */</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">56</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="secrule"></span><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">57</span><span class="fd">&#9662;</span></span><span class="t"><span class="sec">bodies</span>  <span class="cm">/* one body, defined by its oriented faces */</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">58</span><span class="fd"></span></span><span class="t"><span class="id"> 1</span>    <span class="ref">1</span> <span class="ref"><span class="hl">2</span></span> <span class="ref">3</span> <span class="ref">4</span> <span class="ref">5</span>   <span class="attr">volume</span> <span class="num">1</span>  <span class="attr">density</span> <span class="num">1</span><span class="hint live">session volume 1 &middot; pressure 1.2516</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">59</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="secrule"></span><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">60</span><span class="fd">&#9662;</span></span><span class="t"><span class="sec">read</span><span class="hint">command language &middot; runs after load</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk run">&#9654;</span><span class="no">61</span><span class="fd"></span></span><span class="t"><span class="par">re</span> <span class="op">:=</span> <span class="op">{</span><span class="cmd">refine</span> <span class="kw">edges</span> <span class="kw">where</span> <span class="attr">on_constraint</span> <span class="num">1</span> <span class="op">}</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">62</span><span class="fd"></span></span><span class="t"></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk"></span><span class="no">63</span><span class="fd"></span></span><span class="t"><span class="cm">// Typical evolution</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="mk run">&#9654;</span><span class="no">64</span><span class="fd"></span></span><span class="t"><span class="par">gogo</span> <span class="op">:=</span> <span class="op">{</span> <span class="par">re</span>; <span class="cmd">g</span> <span class="num">5</span>; <span class="cmd">r</span>; <span class="cmd">g</span> <span class="num">5</span>; <span class="cmd">r</span>; <span class="cmd">g</span> <span class="num">5</span>; <span class="cmd">hessian</span>; <span class="cmd">hessian</span>; <span class="op">}</span> <span class="b" style="width:15px;height:15px;font-size:10px">10</span></span></div>
+
+          <!-- the real hover card: sits below line 51 -->
+          <div class="hover" style="left:372px;top:652px;width:400px">
+            <div class="hh"><span class="sec">edge</span> <span class="id">10</span> &nbsp;<span class="ref">2</span> <span class="op">&rarr;</span> <span class="ref">6</span> &nbsp;<span style="color:var(--dim);font-family:var(--ui);font-size:12px">line 41 &middot; used reversed here</span> <span class="b">11</span></div>
+            <div class="hb">
+              <table>
+                <tr><td style="color:var(--dim)">In face 2</td><td><span class="neg">&minus;10</span> runs vertex 6 &rarr; vertex 2 and closes the loop at vertex 2 <span class="tick">&#10003;</span></td></tr>
+                <tr><td style="color:var(--dim)">Also used</td><td>face 1 as <span class="ref">+10</span> (2 &rarr; 6)</td></tr>
+                <tr><td style="color:var(--dim)">Attributes</td><td>none; inherits nothing from constraint 1</td></tr>
+                <tr><td style="color:var(--dim)">Session</td><td>engine edge 10 &middot; length 1 <span style="color:var(--faint)">(published state, rev 12)</span></td></tr>
+              </table>
+            </div>
+            <div class="hf"><span>Go to definition<span class="k">F12</span></span><span>Find references<span class="k">Shift+F12</span></span><span>Show in viewport<span class="k">Alt+V</span></span></div>
+          </div>
+        </div>
+        <div class="mini">
+          <div class="view" style="top:250px;height:190px"></div>
+          <div style="top:14px;width:30px;background:var(--cm)"></div><div style="top:20px;width:40px;background:var(--cm)"></div>
+          <div style="top:32px;width:26px;background:var(--kw)"></div><div style="top:44px;width:36px;background:var(--mac)"></div>
+          <div style="top:56px;width:24px;background:var(--kw)"></div><div style="top:62px;width:18px;background:var(--kw)"></div><div style="top:68px;width:20px;background:var(--kw)"></div>
+          <div style="top:82px;width:22px;background:var(--sec)"></div>
+          <div style="top:88px;width:36px;background:var(--num)"></div><div style="top:94px;width:36px;background:var(--num)"></div><div style="top:100px;width:36px;background:var(--num)"></div><div style="top:106px;width:36px;background:var(--num)"></div><div style="top:112px;width:30px;background:var(--num)"></div><div style="top:118px;width:30px;background:var(--num)"></div><div style="top:124px;width:30px;background:var(--num)"></div><div style="top:130px;width:30px;background:var(--num)"></div>
+          <div style="top:150px;width:20px;background:var(--sec)"></div>
+          <div style="top:156px;width:34px;background:var(--ref)"></div><div style="top:162px;width:34px;background:var(--ref)"></div><div style="top:168px;width:34px;background:var(--ref)"></div><div style="top:174px;width:34px;background:var(--ref)"></div><div style="top:180px;width:16px;background:var(--ref)"></div><div style="top:186px;width:16px;background:var(--ref)"></div><div style="top:192px;width:16px;background:var(--ref)"></div><div style="top:198px;width:16px;background:var(--ref)"></div>
+          <div style="top:236px;width:38px;background:var(--attr)"></div><div style="top:242px;width:44px;height:4px;background:var(--err);opacity:1"></div><div style="top:248px;width:38px;background:var(--attr)"></div><div style="top:254px;width:38px;background:var(--attr)"></div>
+          <div style="top:270px;width:20px;background:var(--sec)"></div><div style="top:276px;width:24px;background:var(--neg)"></div><div style="top:282px;width:24px;background:var(--neg);opacity:1"></div><div style="top:288px;width:24px;background:var(--neg)"></div><div style="top:294px;width:24px;background:var(--neg)"></div><div style="top:300px;width:22px;background:var(--ref)"></div><div style="top:306px;width:44px;background:var(--attr)"></div>
+          <div style="top:322px;width:20px;background:var(--sec)"></div><div style="top:328px;width:44px;background:var(--attr)"></div>
+          <div style="top:344px;width:14px;background:var(--sec)"></div><div style="top:350px;width:40px;background:var(--cmd)"></div><div style="top:364px;width:44px;background:var(--cmd)"></div><div style="top:382px;width:44px;background:var(--cmd)"></div>
+          <div style="top:242px;left:auto;right:2px;width:6px;height:6px;border-radius:3px;background:var(--err);opacity:1"></div>
+          <div style="top:306px;left:auto;right:2px;width:6px;height:6px;border-radius:3px;background:var(--info);opacity:1"></div>
+        </div>
+      </div>
+
+      <div class="bottom">
+        <div class="btabs"><div class="on">Problems<span class="cnt">3</span></div><div>References</div><div>Engine output</div><div>Search</div><div>Console</div><span class="b" style="margin-top:6px">12</span>
+          <div style="margin-left:auto;text-transform:none;letter-spacing:0;color:var(--dim)">Filter: <span class="tog on">errors</span> <span class="tog on">warnings</span> <span class="tog on">info</span> &nbsp; Source: <span class="tog on">local</span> <span class="tog on">engine</span></div></div>
+        <div class="prob">
+          <div class="on"><span class="sev" style="color:var(--err)">&#10006;</span><span class="loc">mound.fe:45:16</span><span>Unknown edge attribute <code>no_refne</code>. Closest datafile keyword: <code>no_refine</code>.</span><span class="fix">&#128161; Replace with no_refine</span><span class="src">local &middot; datafile keyword table</span></div>
+          <div><span class="sev" style="color:var(--err)">&#10006;</span><span class="loc">mound.fe:45</span><span>Preview engine rejected the file at line 45 (engine message shown verbatim in Engine output).</span><span class="fix">Show engine text</span><span class="src">evolver-engine preview &middot; 0.4 s</span></div>
+          <div><span class="sev" style="color:var(--info)">&#9432;</span><span class="loc">mound.fe:55:2</span><span>Face labels skip 6. The engine renumbers faces on load unless it runs with <code>-i</code>.</span><span class="fix">Renumber faces&hellip;</span><span class="src">local &middot; topology</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="vp">
+        <span class="cap">Model preview <span class="b">13</span></span><span class="cap2">last valid parse &middot; synced</span>
+        <svg viewBox="0 0 340 280" width="330" height="290" style="position:absolute;left:0;top:10px">
+          <polygon points="195,243 302,174 150,126 43,195" fill="#3a424d" stroke="#6b7685" stroke-width="1"/>
+          <polygon points="165,165 216,181 216,125 165,109" fill="none" stroke="#596372" stroke-dasharray="3 3"/>
+          <polygon points="165,165 129,188 129,132 165,109" fill="none" stroke="#596372" stroke-dasharray="3 3"/>
+          <polygon points="180,204 129,188 129,132 180,148" fill="#5c7fa6" stroke="#cfe1f5" stroke-width="1"/>
+          <polygon points="216,181 180,204 180,148 216,125" fill="#e0a25a" stroke="#ffe2b8" stroke-width="1.2"/>
+          <polygon points="165,109 216,125 180,148 129,132" fill="#7aa0c8" stroke="#cfe1f5" stroke-width="1"/>
+          <line x1="216" y1="181" x2="216" y2="125" stroke="#ffd34d" stroke-width="4"/>
+          <line x1="198" y1="165" x2="232" y2="175" stroke="#fff" stroke-width="1.5"/>
+          <polygon points="232,175 224,169 222,177" fill="#fff"/>
+          <g font-family="Segoe UI" font-size="11" fill="#e8edf3">
+            <text x="220" y="195">2</text><text x="176" y="219">3</text><text x="220" y="120">6</text><text x="184" y="146">7</text>
+            <text x="236" y="156" fill="#ffd34d">edge 10</text><text x="190" y="190" fill="#3b2a12" font-weight="600">face 2</text>
+          </g>
+        </svg>
+      </div>
+      <div class="insp">
+        <h4>Face 2 <span style="color:var(--dim);font-weight:400">&middot; line 51</span></h4>
+        <table>
+          <tr><td>Edge loop</td><td><span class="chip">2</span><span class="chip">11</span><span class="chip n">&minus;6</span><span class="chip n">&minus;10</span></td></tr>
+          <tr><td>Vertices</td><td>2 &rarr; 3 &rarr; 7 &rarr; 6 <span class="tick">&#10003; closed</span></td></tr>
+          <tr><td>Normal</td><td>+x, outward from body 1</td></tr>
+          <tr><td>Bodies</td><td>body 1 as <span class="ref">+2</span></td></tr>
+          <tr><td>Attributes</td><td><span style="color:var(--faint)">none</span> &nbsp;<span style="color:var(--accent)">+ add&hellip;</span></td></tr>
+          <tr><td>Session</td><td>refined into 4 engine facets <span style="color:var(--faint)">(binding rev 12)</span></td></tr>
+        </table>
+        <span class="abtn">Reverse orientation</span><span class="abtn">Select in Explore</span><span class="abtn">Split face&hellip;</span>
+        <div style="margin-top:12px;color:var(--dim);font-size:11.5px">Changes made here are edits of the text. They land in the editor's Undo stack, like typing.</div>
+      </div>
+    </div>
+  </div>
+  <div class="status"><span>&#10006; 2 &nbsp; &#9888; 0 &nbsp; &#9432; 1</span><span>Ln 51, Col 18</span><span>faces &rsaquo; face 2</span><span>Preview: rejected line 45</span><span>Session: mound.fe applied, rev 12 &middot; text differs <span class="b" style="background:#fff">14</span></span>
+    <span class="r"><span>Spaces: 4</span><span>UTF-8</span><span>CRLF</span><span>Evolver datafile</span></span></div>
+</div>
+
+<div class="legend">
+  <div><span class="b">1</span><span><b>Editor tab replaces Author.</b> Explore / Evolve and Design stay as they are. The old Author tables, forms and builders retire. Their jobs move to the text plus the tools below.</span></div>
+  <div><span class="b">2</span><span><b>Insert.</b> Snippets and small wizards (constraint, boundary, quantity with method, element rows, torus periods) write ordinary text at the cursor.</span></div>
+  <div><span class="b">3</span><span><b>Run.</b> Validate uses a disposable preview engine. Apply reloads the file into the session. Run proc runs a <code>read</code> procedure through <code>Shell::dispatch</code>, so it is in History.</span></div>
+  <div><span class="b">4</span><span><b>Outline</b> follows the datafile structure: declarations, the four element sections with counts and errors, and the <code>read</code> procedures.</span></div>
+  <div><span class="b">5</span><span><b>Breadcrumbs</b> show section &rsaquo; element &rsaquo; token. Each crumb opens a list of its siblings.</span></div>
+  <div><span class="b">6</span><span><b>Session values.</b> Green hints show values the engine published (parameters, body volume and pressure). The GUI never computes them. They are hidden when the text differs from the applied model.</span></div>
+  <div><span class="b">7</span><span><b>Section folding</b> with a summary of what is inside. Element tables of 10,000 rows stay folded by default.</span></div>
+  <div><span class="b">8</span><span><b>Local diagnostics</b> come from the engine's own keyword tables. A lightbulb offers the fix.</span></div>
+  <div><span class="b">9</span><span><b>Face loop hints</b> resolve signed edges into the vertex chain and check that the loop closes. A broken loop is an error with a "flip sign" quick fix.</span></div>
+  <div><span class="b">10</span><span><b>Run gutter.</b> &#9654; on each procedure in <code>read</code>, and on <code>.cmd</code> scripts.</span></div>
+  <div><span class="b">11</span><span><b>Element hover.</b> Element numbers are symbols: hover, go to definition, find references and rename (renumber) work on them.</span></div>
+  <div><span class="b">12</span><span><b>Problems</b> merges local checks and preview-engine errors. Engine text is never rewritten; it is quoted in Engine output.</span></div>
+  <div><span class="b">13</span><span><b>Model preview and inspector.</b> The cursor's element is lit in the preview. Clicking in the preview moves the cursor to that element's line.</span></div>
+  <div><span class="b">14</span><span><b>Text versus session.</b> The status bar says when the text differs from what the session loaded, so stale values are never shown as current.</span></div>
+</div>
+
+<h2>Feature gallery</h2>
+<div class="gal">
+
+  <!-- 1 completion in element section -->
+  <div class="card">
+    <div class="ch">A. Context completion in an element row</div>
+    <div class="code" style="height:262px">
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">43</span><span class="fd"></span></span><span class="t"><span class="id">12</span>    <span class="ref">4</span>  <span class="ref">8</span></span></div>
+<div class="ln cur"><span class="g"><span class="chg"></span><span class="no">44</span><span class="fd"></span></span><span class="t"><span class="id">13</span>    <span class="ref">9</span> <span class="ref">10</span>   co<span class="caret"></span></span></div>
+      <div class="pop" style="left:150px;top:46px;width:310px">
+        <div class="it on"><span class="tag tg-e">attr</span>constraint <span class="d">edge attribute</span></div>
+        <div class="it"><span class="tag tg-e">attr</span>color <span class="d">edge attribute</span></div>
+        <div class="it"><span class="tag tg-e">attr</span>conducting_knot_energy<span class="d">edge attr</span></div>
+        <div class="it"><span class="tag">user</span>contact_t <span class="d">extra attribute (real)</span></div>
+        <div class="det"><b>constraint</b> <i>n</i> [, <i>m</i> &hellip;] &mdash; puts the edge on level-set constraints. Here: <b>1</b> table top (<code>x3 = 0</code>).<br><span style="color:var(--accent)">datafile.htm#edges &#8599;</span></div>
+      </div>
+    </div>
+    <div class="cd">The completer knows the section and column. In <code>edges</code> after two vertex numbers it offers edge attributes, the file's own extra attributes, and then the defined constraint numbers with their formulas. It never offers face-only keywords here.</div>
+  </div>
+
+  <!-- 2 method catalog -->
+  <div class="card">
+    <div class="ch">B. Quantity methods from the method catalog</div>
+    <div class="code" style="height:262px">
+<div class="ln cur"><span class="g"><span class="chg"></span><span class="no">18</span><span class="fd"></span></span><span class="t"><span class="kw">quantity</span> <span class="par">wet</span> <span class="kw">energy</span> <span class="kw">method</span> fac<span class="caret"></span></span></div>
+      <div class="pop" style="left:225px;top:27px;width:244px">
+        <div class="it on"><span class="tag tg-f">FACET</span>facet_area <span class="d"><span class="tick">&nabla; H</span></span></div>
+        <div class="it"><span class="tag tg-f">FACET</span>facet_scalar_integral<span class="d"><span class="tick">&nabla; H</span></span></div>
+        <div class="it"><span class="tag tg-f">FACET</span>facet_vector_integral<span class="d"><span class="tick">&nabla; H</span></span></div>
+        <div class="it"><span class="tag tg-f">FACET</span>facet_tension <span class="d"><span class="tick">&nabla; H</span></span></div>
+        <div class="it"><span class="tag tg-f">FACET</span>facet_2form_integral<span class="d"><span class="tick">&nabla;</span> <span class="no">H</span></span></div>
+        <div class="det">From <code>basic_gen_methods[]</code>. &nabla; gradient, H Hessian. Choosing an integral method inserts its <code>scalar_integrand:</code> line.</div>
+      </div>
+    </div>
+    <div class="cd">Method names, element types and gradient/Hessian support come from the generated catalog of <code>src/quantity.c</code>. Methods without a Hessian are marked, because <code>hessian</code> then fails.</div>
+  </div>
+
+  <!-- 3 structure help -->
+  <div class="card">
+    <div class="ch">C. Structure help for declaration blocks</div>
+    <div class="code" style="height:262px">
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">10</span><span class="fd">&#9662;</span></span><span class="t"><span class="kw">boundary</span> <span class="num">2</span> <span class="kw">parameters</span> <span class="num">1</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">11</span><span class="fd"></span></span><span class="t">    <span class="kw">x1:</span> <span class="fn">cos</span><span class="op">(</span><span class="par">p1</span><span class="op">)</span></span></div>
+<div class="ln cur"><span class="g"><span class="chg"></span><span class="no">12</span><span class="fd"></span></span><span class="t">    <span class="kw">x2:</span> <span class="caret"></span></span></div>
+      <div class="pop" style="left:60px;top:84px;width:400px;padding:8px 10px;font-size:12.5px">
+        <div style="font-family:var(--mono)"><span class="kw">boundary</span> n <span class="kw">parameters</span> k &nbsp; <span class="kw">x1:</span> &hellip; <b style="color:#fff;text-decoration:underline">x2:</b> &hellip; <span class="kw">x3:</span> &hellip;</div>
+        <div style="color:#b9c1cb;margin-top:6px">Needs one <code>x</code><i>i</i> line per space dimension (3 here). Parameters are <code>p1</code>&hellip;<code>p</code><i>k</i> (k = 1). Optional <code>energy:</code> and <code>content:</code> need one component per dimension.</div>
+        <div style="margin-top:6px"><span class="tick">&#10003;</span> x1 &nbsp; <span style="color:var(--warn)">&#9675;</span> x2 &nbsp; <span style="color:var(--warn)">&#9675;</span> x3</div>
+      </div>
+    </div>
+    <div class="cd">Blocks whose shape depends on the model (space dimension, string or soapfilm, parameter count) show a checklist while you type. A missing component is a warning until you leave the block.</div>
+  </div>
+
+  <!-- 4 face loop quick fix -->
+  <div class="card">
+    <div class="ch">D. Broken face loop with quick fix</div>
+    <div class="code" style="height:220px">
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">50</span><span class="fd"></span></span><span class="t"><span class="id"> 1</span>    <span class="ref">1</span> <span class="ref">10</span> <span class="neg">-5</span>  <span class="neg">-9</span><span class="hint">&#10227; 1&rarr;2&rarr;6&rarr;5</span></span></div>
+<div class="ln cur"><span class="g"><span class="chg m"></span><span class="no">51</span><span class="fd"></span></span><span class="t"><span class="id"> 2</span>    <span class="ref">2</span> <span class="ref">11</span>  <span class="ref sq">6</span> <span class="neg">-10</span><span class="hint" style="color:#f3a19d;background:#3b2526">loop breaks at vertex 7</span></span></div>
+      <div class="pop" style="left:80px;top:50px;width:380px">
+        <div class="det" style="border:none">Edge 11 ends at vertex <b>7</b>; edge <b>6</b> starts at vertex <b>6</b> (6 &rarr; 7). The reversed edge <b>&minus;6</b> starts at 7 and closes the loop 2&rarr;3&rarr;7&rarr;6.</div>
+        <div class="it on">&#128161; Change 6 to &minus;6</div>
+        <div class="it">&#128161; Reverse the whole loop</div>
+        <div class="it">Show loop in preview</div>
+      </div>
+    </div>
+    <div class="cd">Topology checks use only the integer labels in the file: loop closure, missing or duplicate labels, edges used by no face, body faces that do not close. They never evaluate expressions; the engine stays the authority.</div>
+  </div>
+
+  <!-- 5 multi cursor -->
+  <div class="card">
+    <div class="ch">E. Multi-cursor and column editing</div>
+    <div class="code" style="height:220px">
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">17</span><span class="fd">&#9662;</span></span><span class="t"><span class="sec">vertices</span><span class="hint">id &middot; x1 x2 x3 &middot; attributes</span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">22</span><span class="fd"></span></span><span class="t"><span class="id"> 5</span>   <span class="num">0.0</span>  <span class="num">0.0</span>  <span class="num">1.0</span>  <span class="attr">fixed</span><span class="mc"></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">23</span><span class="fd"></span></span><span class="t"><span class="id"> 6</span>   <span class="num">1.0</span>  <span class="num">0.0</span>  <span class="num">1.0</span>  <span class="attr">fixed</span><span class="mc"></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">24</span><span class="fd"></span></span><span class="t"><span class="id"> 7</span>   <span class="num">1.0</span>  <span class="num">1.0</span>  <span class="num">1.0</span>  <span class="attr">fixed</span><span class="mc"></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">25</span><span class="fd"></span></span><span class="t"><span class="id"> 8</span>   <span class="num">0.0</span>  <span class="num">1.0</span>  <span class="num">1.0</span>  <span class="attr">fixed</span><span class="mc"></span></span></div>
+<div class="ln"><span class="g"><span class="chg"></span><span class="no">26</span><span class="fd"></span></span><span class="t"><span class="id"> 9</span>   <span class="num">2.0</span>  <span class="num">2.0</span>  <span class="num">0.0</span>  <span class="attr">fixed</span></span></div>
+    </div>
+    <div class="cd">Alt+click adds a caret, Alt+drag makes a column selection, Ctrl+D adds the next match. "Select rows where&hellip;" puts a caret on every element row that matches a filter, for example <i>z = 1.0</i> or <i>has constraint 1</i>. Column hints name each coordinate.</div>
+  </div>
+
+  <!-- 6 format -->
+  <div class="card">
+    <div class="ch">F. Format: align element tables</div>
+    <div class="code" style="height:220px;display:flex">
+      <div style="flex:1;border-right:1px solid var(--line)">
+<div class="ln"><span class="t" style="color:var(--faint);font:11px var(--ui)">before</span></div>
+<div class="ln"><span class="t"><span class="id">13</span> <span class="ref">9</span> <span class="ref">10</span> <span class="attr">no_refine</span>  <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="t"><span class="id">14</span> <span class="ref">10</span> <span class="ref">11</span>    <span class="attr">no_refine</span> <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="t"><span class="id">15</span>  <span class="ref">11</span> <span class="ref">12</span> <span class="attr">no_refine</span>   <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="t"><span class="id">16</span> <span class="ref">12</span>  <span class="ref">9</span> <span class="attr">no_refine</span> <span class="attr">fixed</span></span></div>
+      </div>
+      <div style="flex:1">
+<div class="ln"><span class="t" style="color:var(--faint);font:11px var(--ui)">after</span></div>
+<div class="ln"><span class="t"><span class="id">13</span>   <span class="ref">9</span> <span class="ref">10</span>  <span class="attr">no_refine</span> <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="t"><span class="id">14</span>  <span class="ref">10</span> <span class="ref">11</span>  <span class="attr">no_refine</span> <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="t"><span class="id">15</span>  <span class="ref">11</span> <span class="ref">12</span>  <span class="attr">no_refine</span> <span class="attr">fixed</span></span></div>
+<div class="ln"><span class="t"><span class="id">16</span>  <span class="ref">12</span>  <span class="ref">9</span>  <span class="attr">no_refine</span> <span class="attr">fixed</span></span></div>
+      </div>
+    </div>
+    <div class="cd">Format aligns element columns, indents declaration blocks and <code>{ }</code> bodies in <code>read</code>, and keeps every token, number spelling and comment byte for byte. Format selection works on part of a file. A check refuses to save a format that changes the token stream.</div>
+  </div>
+
+  <!-- 7 find replace -->
+  <div class="card">
+    <div class="ch">G. Project find and replace, scoped by section</div>
+    <div style="background:var(--panel);font-size:12.5px">
+      <div class="field"><span class="inp">angle</span><span class="tog">Aa</span><span class="tog on">ab</span><span class="tog">.*</span></div>
+      <div class="field"><span class="inp">theta</span><span class="tog">Replace all</span></div>
+      <div class="field" style="color:var(--dim)">In: <span class="tog on">declarations</span><span class="tog">elements</span><span class="tog on">read / .cmd</span><span class="tog">comments</span> &nbsp;Files: <span class="inp" style="flex:none;width:90px">fe/*.fe</span></div>
+      <div class="res">
+        <div class="f">&#9662; mound.fe <span style="color:var(--faint);font-weight:400">4</span></div>
+        <div>&nbsp;&nbsp;4 &nbsp;PARAMETER <span class="x">angle</span><span class="y">theta</span> = 90</div>
+        <div>&nbsp;&nbsp;8 &nbsp;#define WALLT (-cos(<span class="x">angle</span><span class="y">theta</span>*pi/180))</div>
+        <div>&nbsp;67 &nbsp;gogo2 := { <span class="x">angle</span><span class="y">theta</span> := 45; re; &hellip;</div>
+        <div class="f">&#9656; mound_sweep.cmd <span style="color:var(--faint);font-weight:400">2</span></div>
+      </div>
+    </div>
+    <div class="cd">Scopes follow the Evolver grammar, so a search can skip comments or element rows. <b>Rename symbol (F2)</b> is separate: it renames a parameter, quantity, procedure or constraint number only where it is bound, and refuses a name that clashes with a keyword.</div>
+  </div>
+
+  <!-- 8 go to anything -->
+  <div class="card">
+    <div class="ch">H. Go to anything (Ctrl+P)</div>
+    <div style="background:var(--panel);padding-bottom:6px">
+      <div class="field"><span class="inp">face 7</span></div>
+      <div class="pop" style="position:static;box-shadow:none;border:none;background:transparent">
+        <div class="it on"><span class="tag tg-f">face</span>face 7 <span class="d">mound.fe:55 &middot; 13 14 15 16 &middot; fixed</span></div>
+        <div class="it"><span class="tag tg-e">edge</span>edge 7 <span class="d">mound.fe:38 &middot; 7 &rarr; 8</span></div>
+        <div class="it"><span class="tag tg-v">vertex</span>vertex 7 <span class="d">mound.fe:24 &middot; (1, 1, 1)</span></div>
+      </div>
+      <div style="padding:6px 12px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)">Prefixes: <code>@</code> symbol &middot; <code>v</code>/<code>e</code>/<code>f</code>/<code>b</code> element &middot; <code>:</code> line &middot; <code>&gt;</code> command palette &middot; <code>?</code> manual topic &middot; plain text = file name</div>
+    </div>
+    <div class="cd">One box for files, symbols, elements, lines, editor commands and manual topics. Ctrl+Shift+O lists the symbols in the current file. Ctrl+T searches symbols across the project.</div>
+  </div>
+
+  <!-- 9 manual hover -->
+  <div class="card">
+    <div class="ch">I. Manual on hover and on F1</div>
+    <div class="code" style="height:236px">
+<div class="ln cur"><span class="g"><span class="chg"></span><span class="no">64</span><span class="fd"></span></span><span class="t"><span class="par">gogo</span> <span class="op">:=</span> <span class="op">{</span> <span class="par">re</span>; <span class="cmd">g</span> <span class="num">5</span>; <span class="cmd">r</span>; <span class="cmd" style="text-decoration:underline">hessian</span>; &hellip;</span></div>
+      <div class="pop" style="left:120px;top:30px;width:340px">
+        <div class="det" style="border:none"><b style="font-family:var(--mono)">hessian</b> &mdash; command<br>Evaluates the Hessian of energy and constraints and makes one Newton step. Needs every energy and quantity to have a Hessian.<br><span style="color:var(--warn)">&#9888; quantity <code>wet</code> uses <code>facet_2form_integral</code>, which has no Hessian.</span></div>
+        <div class="it" style="color:var(--accent)">Open commands.htm#hessian in Help &#8599; <span class="d">F1</span></div>
+      </div>
+    </div>
+    <div class="cd">Hover text comes from the local manual in <code>doc/*.htm</code>, the same files the engine's <code>help</code> reads. F1 opens the full page beside the editor. Hovering a macro shows its expansion text, not a computed value.</div>
+  </div>
+
+  <!-- 10 run gutter -->
+  <div class="card">
+    <div class="ch">J. Run procedures and selections</div>
+    <div class="code" style="height:200px">
+<div class="ln cur"><span class="g"><span class="chg"></span><span class="no" style="color:var(--ok)">&#9654;64</span><span class="fd"></span></span><span class="t"><span class="par">gogo</span> <span class="op">:=</span> <span class="op">{</span> <span class="par">re</span>; <span class="cmd">g</span> <span class="num">5</span>; &hellip; <span class="op">}</span></span></div>
+      <div class="pop" style="left:44px;top:30px;width:270px">
+        <div class="it on">&#9654; Run <b>gogo</b> in session<span class="d">Ctrl+F5</span></div>
+        <div class="it">&#9655; Apply file, then run gogo</div>
+        <div class="it">&#9655; Run in preview engine</div>
+        <div class="it">&#9873; Add to Run configurations</div>
+      </div>
+      <div style="position:absolute;left:12px;right:12px;bottom:8px;background:#181b20;border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:11.5px/16px var(--mono);color:#b7c0ca">
+        &gt; gogo<br>15. area: 4.89842 energy: 4.89842 scale: 0.217<br><span style="color:var(--dim)">&hellip; output from the engine, unchanged</span></div>
+    </div>
+    <div class="cd">Runs go through <code>Shell::dispatch</code> and are recorded in History like console input. If the text differs from the loaded model, the menu asks to Apply first. Ctrl+Enter runs the selected lines.</div>
+  </div>
+
+  <!-- 11 references -->
+  <div class="card">
+    <div class="ch">K. Find references for an element</div>
+    <div style="background:var(--panel);font-size:12.5px;padding:6px 0 10px">
+      <div style="padding:2px 12px;color:var(--dim)">References to <b style="color:#fff">vertex 6</b> &middot; 1, 0, 1 &middot; line 23</div>
+      <div class="res">
+        <div class="f">&#9662; as an edge end <span style="color:var(--faint);font-weight:400">3</span></div>
+        <div>&nbsp;&nbsp;37 &nbsp;edge 5 &nbsp;5 &rarr; <b>6</b></div>
+        <div>&nbsp;&nbsp;38 &nbsp;edge 6 &nbsp;<b>6</b> &rarr; 7</div>
+        <div>&nbsp;&nbsp;41 &nbsp;edge 10 &nbsp;2 &rarr; <b>6</b></div>
+        <div class="f">&#9662; on face loops (through edges) <span style="color:var(--faint);font-weight:400">3</span></div>
+        <div>&nbsp;&nbsp;50 &nbsp;face 1 &nbsp;1&rarr;2&rarr;<b>6</b>&rarr;5</div>
+        <div>&nbsp;&nbsp;51 &nbsp;face 2 &nbsp;2&rarr;3&rarr;7&rarr;<b>6</b></div>
+        <div>&nbsp;&nbsp;54 &nbsp;face 5 &nbsp;5&rarr;<b>6</b>&rarr;7&rarr;8</div>
+        <div class="f">&#9656; in read commands <span style="color:var(--faint);font-weight:400">0</span></div>
+      </div>
+    </div>
+    <div class="cd">References follow the datafile's topology, direct and through edges. <b>Renumber</b> (rename an element label) rewrites every reference in the file, with a preview.</div>
+  </div>
+
+  <!-- 12 snippets -->
+  <div class="card">
+    <div class="ch">L. Snippets with tab stops</div>
+    <div class="code" style="height:200px">
+<div class="ln"><span class="g"><span class="chg a"></span><span class="no">20</span><span class="fd"></span></span><span class="t"><span class="kw">constraint</span> <span class="num" style="outline:1px solid var(--accent)">2</span>  <span class="cm">/* <span style="outline:1px dashed #6d7787">wall</span> */</span></span></div>
+<div class="ln"><span class="g"><span class="chg a"></span><span class="no">21</span><span class="fd"></span></span><span class="t">    <span class="kw">formula:</span> <span style="outline:1px dashed #6d7787"><span class="par">x</span> <span class="op">=</span> <span class="num">0</span></span></span></div>
+<div class="ln"><span class="g"><span class="chg a"></span><span class="no">22</span><span class="fd"></span></span><span class="t">    <span class="kw">energy:</span></span></div>
+<div class="ln"><span class="g"><span class="chg a"></span><span class="no">23</span><span class="fd"></span></span><span class="t">    <span class="kw">e1:</span> <span style="outline:1px dashed #6d7787"><span class="num">0</span></span></span></div>
+<div class="ln"><span class="g"><span class="chg a"></span><span class="no">24</span><span class="fd"></span></span><span class="t">    <span class="kw">e2:</span> <span style="outline:1px dashed #6d7787"><span class="op">-</span><span class="fn">cos</span><span class="op">(</span><span class="par">angle</span><span class="op">*</span><span class="fn">pi</span><span class="op">/</span><span class="num">180</span><span class="op">)*</span><span class="par">z</span></span></span></div>
+<div class="ln"><span class="g"><span class="chg a"></span><span class="no">25</span><span class="fd"></span></span><span class="t">    <span class="kw">e3:</span> <span style="outline:1px dashed #6d7787"><span class="num">0</span></span></span></div>
+      <div style="position:absolute;right:12px;bottom:10px;font-size:11.5px;color:var(--dim)">Tab next &middot; Shift+Tab back &middot; Esc done</div>
+    </div>
+    <div class="cd">"Contact-angle wall" snippet. The next free constraint number is filled in, and the number of <code>e</code><i>i</i> lines follows the space dimension. Snippets also cover a boundary, a quantity with method, a torus <code>periods</code> block, a refine loop and a new procedure. Users can add their own.</div>
+  </div>
+
+</div>
+
+<div class="note"><b>Not shown, but in the plan:</b> bracket matching for <code>( ) { } [ ]</code> and <code>/* */</code> (shown on line 51), auto-close of pairs and comments, auto-indent inside declaration blocks and <code>{ }</code>, toggle line and block comment, split editors, a diff against the file on disk, Back and Forward history, bookmarks, light and dark themes from <code>theme.cpp</code>, large-file mode for files such as <code>100grain.fe</code>, and <code>#include</code> / <code>read "file"</code> links that open the target.</div>
+
+</body>
+</html>
