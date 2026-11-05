@@ -11,8 +11,11 @@
 #include "ide/fehover.h"
 #include "ide/structurehelp.h"
 #include "ide/hovercard.h"
+#include "ide/referencespanel.h"
+#include "ide/peekview.h"
 #include "actions.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -56,7 +59,7 @@ const QVector<RibbonGroupDef> &ribbonGroups()
         {"Edit",{{"undo","Undo","ev-undo",0},{"redo","Redo","ev-redo",0},{"format","Format","layout-dashboard",25},
                  {"renumber","Renumber","refresh-cw",21},{"comment","Comment","pen-line",0}}},
         {"Navigate",{{"find","Find","search",20},{"replace","Replace","copy",20},{"symbol","Symbol","focus",19},
-                     {"element","Element","box",19},{"back","Back","rotate-ccw",18},{"forward","Fwd","rotate-cw",18}}},
+                     {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
         {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
                    {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
         {"Run",{{"validate","Validate","ev-checks",24},{"apply","Apply","ev-apply",27},{"run_procedure","Run proc","play",27},
@@ -80,6 +83,13 @@ QLabel *panelHeader(const QString &text)
     auto label=new QLabel(text.toUpper());
     label->setStyleSheet("QLabel { font-size: 10.5px; font-weight: 600; letter-spacing: 1px; padding: 6px 10px 2px 10px; }");
     return label;
+}
+
+// Bookmarks of one file (Task 18). The path is percent-encoded so it stays
+// one QSettings key instead of a group per folder.
+QString bookmarkKey(const QString &path)
+{
+    return QStringLiteral("ide/bookmarks/")+QString::fromLatin1(QUrl::toPercentEncoding(QFileInfo(path).absoluteFilePath()));
 }
 
 QString regionName(Region r)
@@ -202,6 +212,17 @@ QWidget *EditorWorkspace::buildSide()
     auto marks=new QWidget; auto ml=new QVBoxLayout(marks); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
     ml->addWidget(panelHeader("Bookmarks"));
     bookmarks=new QListWidget; bookmarks->setObjectName("ideBookmarks"); bookmarks->setFrameShape(QFrame::NoFrame);
+    connect(bookmarks,&QListWidget::itemActivated,this,[this](QListWidgetItem *item) {
+        jumpTo(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toInt(),0);
+    });
+    // F2 in the list toggles (removes) the selected bookmark (plan 5.2).
+    auto remove=new QAction(bookmarks); remove->setShortcut(Qt::Key_F2); remove->setShortcutContext(Qt::WidgetShortcut);
+    connect(remove,&QAction::triggered,this,[this] {
+        auto *item=bookmarks->currentItem(); if(!item) return;
+        const int i=indexOfPath(item->data(Qt::UserRole).toString());
+        if(i>=0) toggleBookmark(docs[i].editor,item->data(Qt::UserRole+1).toInt());
+    });
+    bookmarks->addAction(remove);
     ml->addWidget(bookmarks);
     side->addWidget(marks);
     side->setSizes({220,420,120});
@@ -226,7 +247,9 @@ QWidget *EditorWorkspace::buildCentre()
     centre->addWidget(editors);
     bottom=new QTabWidget; bottom->setObjectName("ideBottom"); bottom->setDocumentMode(true);
     bottom->addTab(placeholder("ideProblems","Problems arrive in Tasks 23 and 24."),"Problems");
-    bottom->addTab(placeholder("ideReferences","References arrive in Task 18."),"References");
+    references=new ReferencesPanel;
+    references->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
+    bottom->addTab(references,"References");
     bottom->addTab(placeholder("ideEngineOutput","Preview engine output arrives in Task 24."),"Engine output");
     bottom->addTab(placeholder("ideSearch","Project search arrives in Task 20."),"Search");
     bottom->addTab(placeholder("ideConsole","The session console arrives in Task 27."),"Console");
@@ -331,6 +354,19 @@ void EditorWorkspace::adopt(Doc doc)
     connect(timer,&QTimer::timeout,this,[this,editor] { runIndex(editor); });
     docs.last().indexTimer=timer;
     attachWritingHelp(int(docs.size())-1);
+    // Task 18: Ctrl+click goes to the definition; the marker column toggles a
+    // bookmark (Ctrl there is the breakpoint of Task 28).
+    editor->definitionRequested=[this,editor](int line,int column) { goToDefinition(editor,line,column); };
+    editor->symbolMarginClicked=[this,editor](int line,Qt::KeyboardModifiers mods) {
+        if(!(mods & Qt::ControlModifier)) toggleBookmark(editor,line);
+    };
+    if(!docs.last().untitled) {
+        QVector<Bookmark> saved;
+        for(const auto &v:QSettings().value(bookmarkKey(docs.last().state.path)).toList()) {
+            const auto m=v.toMap(); saved.append({m.value("line").toInt(),m.value("text").toString()});
+        }
+        restoreBookmarks(index,saved);
+    }
     // The manual index loads once, after the first open, not on the first keystroke.
     if(!manualLoaded) QTimer::singleShot(0,this,[this] { manualIndex(); });
     connect(editor,&QsciScintilla::textChanged,this,[this,editor,timer] {
@@ -373,6 +409,7 @@ bool EditorWorkspace::saveAs(int index,const QString &path,QString *why)
     d.state.markSaved(text); d.state.diskStamp=QFileInfo(path).lastModified();
     d.editor->setModified(false); d.editor->setSavedText(text);
     rememberRecent(d.state.path); refreshTitle(index); refreshStatus();
+    saveBookmarks(index); refreshBookmarkList();
     if(statusMessage) statusMessage("Saved "+QFileInfo(path).fileName());
     return true;
 }
@@ -407,12 +444,13 @@ bool EditorWorkspace::closeDocument(int index)
         const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
         if(!confirm(name+" has changes that are not saved. Close it and discard them?")) return false;
     }
+    saveBookmarks(index);
     FeEditor *editor=d.editor;
     docs.removeAt(index);
     tabs->removeTab(index);
     pages->removeWidget(editor); editor->deleteLater();
     pages->setCurrentIndex(tabs->currentIndex()<0?0:tabs->currentIndex()+1);
-    refreshStatus();
+    refreshStatus(); refreshBookmarkList();
     return true;
 }
 
@@ -437,8 +475,11 @@ void EditorWorkspace::checkDisk()
     if(!confirm(info.fileName()+" changed on disk. Reload it?"+
                 (d.editor->isModified()?" Your unsaved changes in the Editor will be lost.":""))) return;
     const QString path=d.state.path;
+    // Bookmarks find their line text again in the new text (Task 18).
+    const QVector<Bookmark> marks=currentBookmarks(index);
     d.state=DocumentState::fromBytes(bytes,path); d.state.diskStamp=info.lastModified();
     d.editor->setText(d.state.text()); d.editor->setSavedText(d.state.text()); d.editor->setModified(false);
+    restoreBookmarks(index,marks); saveBookmarks(index);
     refreshTitle(index);
 }
 
@@ -523,6 +564,7 @@ void EditorWorkspace::indexReady(FeEditor *editor,std::shared_ptr<const FeIndex>
     docs[index].index=std::move(ix);
     showIndex(index);
     if(index==currentIndex()) refreshStatus();
+    refreshBookmarkList();                      // marker lines follow edits
 }
 
 void EditorWorkspace::showIndex(int index)
@@ -614,6 +656,16 @@ void EditorWorkspace::attachWritingHelp(int index)
         const int i=indexOfEditor(editor); if(i<0) return false;
         if(docs[i].popup->handleKey(e)) return true;
         if(e->key()==Qt::Key_F1 && e->modifiers()==Qt::NoModifier) { openManualAtCaret(); return true; }
+        {   // Task 18 (plan 5.2): F12, Shift+F12, Alt+F12, Alt+Left/Right, Ctrl+F2.
+            const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+            int line=0,column=0; editor->getCursorPosition(&line,&column);
+            if(e->key()==Qt::Key_F12 && m==Qt::NoModifier) { goToDefinition(editor,line,column); return true; }
+            if(e->key()==Qt::Key_F12 && m==Qt::ShiftModifier) { findReferences(editor,line,column); return true; }
+            if(e->key()==Qt::Key_F12 && m==Qt::AltModifier) { peekDefinition(editor,line,column); return true; }
+            if(e->key()==Qt::Key_Left && m==Qt::AltModifier) { goBack(); return true; }
+            if(e->key()==Qt::Key_Right && m==Qt::AltModifier) { goForward(); return true; }
+            if(e->key()==Qt::Key_F2 && m==Qt::ControlModifier) { toggleBookmark(editor,line); return true; }
+        }
         if(e->key()==Qt::Key_Escape && docs[i].hover->isVisible()) { docs[i].hover->hide(); return true; }
         const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
         if(e->key()==Qt::Key_Space && mods==Qt::ControlModifier) { triggerCompletion(editor,true); return true; }
@@ -861,6 +913,8 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.undo" && editor) editor->undo();
     else if(id=="editor.redo" && editor) editor->redo();
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
+    else if(id=="editor.back") goBack();
+    else if(id=="editor.forward") goForward();
     else if(id=="editor.constraint") insertSnippetById(QStringLiteral("constraint"));
     else if(id=="editor.snippet" || id=="editor.quantity" || id=="editor.elements") {
         // Insert menus: every snippet, the quantity family, or the element rows.
@@ -874,6 +928,187 @@ void EditorWorkspace::ribbonAction(const QString &id)
         }
         if(auto b=ribbonButtons.value(id)) menu.exec(b->mapToGlobal(QPoint(0,b->height())));
     }
+}
+
+// Task 18 (plan 5.2, 5.3 and section 6 item 2): definitions, references,
+// peek, Back and Forward, bookmarks.
+Location EditorWorkspace::here() const
+{
+    const int i=currentIndex();
+    if(i<0) return {};
+    int line=0,column=0; docs[i].editor->getCursorPosition(&line,&column);
+    return {docs[i].untitled?docs[i].title:docs[i].state.path,line,column};
+}
+
+std::shared_ptr<const FeIndex> EditorWorkspace::indexOrBuild(int index) const
+{
+    const auto &d=docs[index];
+    if(d.index && d.index->revision==d.state.revision) return d.index;
+    return std::make_shared<const FeIndex>(FeIndex::build(d.editor->text(),d.state.path,d.editor->styler()->isScript(),d.state.revision));
+}
+
+// The file's own folder first, then EVOLVERPATH, as the engine looks for
+// `read` and `#include` files (src/utility.c path search).
+QString EditorWorkspace::resolveInclude(int index,const QString &spelling) const
+{
+    if(QFileInfo(spelling).isAbsolute()) return QFileInfo(spelling).isFile()?spelling:QString();
+    QStringList dirs;
+    if(!docs[index].untitled) dirs<<QFileInfo(docs[index].state.path).absolutePath();
+    dirs<<QDir::currentPath();
+    for(const auto &p:qEnvironmentVariable("EVOLVERPATH").split(QDir::listSeparator(),Qt::SkipEmptyParts)) dirs<<p;
+    for(const auto &dir:dirs) { const QString path=QDir(dir).filePath(spelling); if(QFileInfo(path).isFile()) return path; }
+    return {};
+}
+
+bool EditorWorkspace::jumpTo(const QString &path,int line,int column)
+{
+    const Location from=here();
+    int target=-1;
+    for(int i=0;i<docs.size();++i)
+        if((docs[i].untitled && docs[i].title==path) || (!docs[i].untitled && indexOfPath(path)==i)) target=i;
+    if(target<0) {
+        QString why;
+        if(!openFile(path,&why)) { if(statusMessage) statusMessage(why); return false; }
+        target=indexOfPath(path);
+    }
+    if(target<0) return false;
+    setCurrent(target);
+    FeEditor *editor=docs[target].editor;
+    line=qBound(0,line,qMax(0,editor->lines()-1));
+    editor->setCursorPosition(line,column);
+    editor->ensureLineVisible(line);
+    editor->setFocus();
+    history.record(from,here());
+    return true;
+}
+
+bool EditorWorkspace::goToDefinition(FeEditor *editor,int line,int column)
+{
+    const int i=indexOfEditor(editor); if(i<0) return false;
+    const QString include=includeAt(editor->lineText(line),column);
+    if(!include.isEmpty()) {
+        const QString path=resolveInclude(i,include);
+        if(path.isEmpty()) { if(statusMessage) statusMessage("Cannot find "+include+" beside the file or on EVOLVERPATH"); return false; }
+        return jumpTo(path,0,0);
+    }
+    const auto ix=indexOrBuild(i);
+    const int s=ix->symbolAt(line,column);
+    if(s<0 || ix->symbols[s].kind==SymbolKind::Section) { if(statusMessage) statusMessage("No definition at the caret"); return false; }
+    const Range &r=ix->symbols[s].selection;
+    return jumpTo(docs[i].untitled?docs[i].title:docs[i].state.path,r.line,r.column);
+}
+
+bool EditorWorkspace::findReferences(FeEditor *editor,int line,int column)
+{
+    const int i=indexOfEditor(editor); if(i<0) return false;
+    const auto ix=indexOrBuild(i);
+    const auto result=referencesFor(*ix,ix->symbolAt(line,column));
+    if(!result.valid) { if(statusMessage) statusMessage("No symbol or element label at the caret"); return false; }
+    references->setResult(result,docs[i].untitled?docs[i].title:docs[i].state.path,
+                          [editor](int l) { return editor->lineText(l); });
+    bottom->setCurrentWidget(references);
+    return true;
+}
+
+PeekView *EditorWorkspace::peekView(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].peek:nullptr;
+}
+
+bool EditorWorkspace::peekDefinition(FeEditor *editor,int line,int column)
+{
+    const int i=indexOfEditor(editor); if(i<0) return false;
+    const auto ix=indexOrBuild(i);
+    const int s=ix->symbolAt(line,column);
+    if(s<0 || ix->symbols[s].kind==SymbolKind::Section) { if(statusMessage) statusMessage("No definition at the caret"); return false; }
+    Doc &d=docs[i];
+    if(!d.peek) {
+        d.peek=new PeekView(editor->viewport(),editor->styler()->isScript());
+        d.peek->goTo=[this,editor](int target) {
+            const int k=indexOfEditor(editor); if(k<0) return;
+            jumpTo(docs[k].untitled?docs[k].title:docs[k].state.path,target,0);
+        };
+    }
+    const int target=ix->symbols[s].selection.line;
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,(unsigned long)line);
+    const int y=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+    d.peek->showAt(QString("%1:%2  %3").arg(name).arg(target+1).arg(ix->symbols[s].name),editor->text(),target,
+                   y+lineHeight,scheme==Theme::Scheme::Dark);
+    return true;
+}
+
+bool EditorWorkspace::goBack()
+{
+    if(!history.canBack()) return false;
+    const Location to=history.back(here());
+    LocationStack keep=history;                 // a step back is not itself a jump
+    const bool ok=jumpTo(to.path,to.line,to.column);
+    history=keep;
+    return ok;
+}
+
+bool EditorWorkspace::goForward()
+{
+    if(!history.canForward()) return false;
+    const Location to=history.forward(here());
+    LocationStack keep=history;
+    const bool ok=jumpTo(to.path,to.line,to.column);
+    history=keep;
+    return ok;
+}
+
+void EditorWorkspace::toggleBookmark(FeEditor *editor,int line)
+{
+    const int i=indexOfEditor(editor); if(i<0 || line<0) return;
+    editor->setBookmark(line,!editor->hasBookmark(line));
+    saveBookmarks(i);
+    refreshBookmarkList();
+}
+
+QVector<Bookmark> EditorWorkspace::currentBookmarks(int index) const
+{
+    QVector<Bookmark> out;
+    if(index<0 || index>=docs.size()) return out;
+    for(int line:docs[index].editor->bookmarkLines()) out.append({line,docs[index].editor->lineText(line)});
+    return out;
+}
+
+void EditorWorkspace::saveBookmarks(int index)
+{
+    if(index<0 || index>=docs.size() || docs[index].untitled) return;
+    QVariantList list;
+    for(const auto &b:currentBookmarks(index)) list.append(QVariantMap{{"line",b.line},{"text",b.text}});
+    QSettings settings;
+    if(list.isEmpty()) settings.remove(bookmarkKey(docs[index].state.path));
+    else settings.setValue(bookmarkKey(docs[index].state.path),list);
+}
+
+void EditorWorkspace::restoreBookmarks(int index,const QVector<Bookmark> &marks)
+{
+    if(index<0 || index>=docs.size()) return;
+    FeEditor *editor=docs[index].editor;
+    QStringList lines; for(int l=0;l<editor->lines();++l) lines<<editor->lineText(l);
+    for(const auto &b:marks) { const int line=reanchorBookmark(b,lines); if(line>=0) editor->setBookmark(line,true); }
+    refreshBookmarkList();
+}
+
+void EditorWorkspace::refreshBookmarkList()
+{
+    if(!bookmarks) return;
+    const int row=bookmarks->currentRow();
+    bookmarks->clear();
+    for(const auto &d:docs) {
+        const QString path=d.untitled?d.title:d.state.path;
+        const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+        for(int line:d.editor->bookmarkLines()) {
+            auto item=new QListWidgetItem(QString("%1:%2  %3").arg(name).arg(line+1).arg(d.editor->lineText(line).trimmed()));
+            item->setData(Qt::UserRole,path); item->setData(Qt::UserRole+1,line);
+            bookmarks->addItem(item);
+        }
+    }
+    if(row>=0 && row<bookmarks->count()) bookmarks->setCurrentRow(row);
 }
 
 }

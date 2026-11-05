@@ -6,6 +6,7 @@
 // Shell wires to Shell::dispatch (IDE-5).
 #include "ide/documentstate.h"
 #include "ide/fecompletion.h"
+#include "ide/idenavigation.h"
 #include "ide/manualindex.h"
 #include "ide/snippets.h"
 #include "theme.h"
@@ -38,6 +39,8 @@ class BreadcrumbBar;
 class CompletionPopup;
 class StructureHelp;
 class HoverCard;
+class ReferencesPanel;
+class PeekView;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -83,6 +86,18 @@ public:
     const ManualIndex &manualIndex();
     bool openManualAtCaret();                   // F1
     std::function<void(const QUrl &)> openManual;
+    // Task 18: definitions, references, peek, Back and Forward, bookmarks
+    // (plan 5.2 and 5.3, card K).
+    bool goToDefinition(FeEditor *,int line,int column);         // F12, Ctrl+click
+    bool findReferences(FeEditor *,int line,int column);         // Shift+F12
+    bool peekDefinition(FeEditor *,int line,int column);         // Alt+F12
+    bool jumpTo(const QString &path,int line,int column);        // records Back
+    bool goBack();                                               // Alt+Left
+    bool goForward();                                            // Alt+Right
+    void toggleBookmark(FeEditor *,int line);                    // Ctrl+F2, marker column
+    ReferencesPanel *referencesPanel() const { return references; }
+    PeekView *peekView(int index) const;
+    QListWidget *bookmarkList() const { return bookmarks; }
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -101,6 +116,7 @@ private:
         CompletionPopup *popup=nullptr;
         StructureHelp *structure=nullptr;
         HoverCard *hover=nullptr;
+        PeekView *peek=nullptr;                // created on the first Alt+F12
         int structureDismissed=-1;             // header line of a block the user closed with Esc
         CompletionContext completion{};
     };
@@ -123,6 +139,16 @@ private:
     ManualIndex manual; bool manualLoaded=false;
     QTimer *hoverTimer=nullptr, *hoverHideTimer=nullptr;
     QPointer<FeEditor> hoverEditor; QPoint hoverPoint;
+    ReferencesPanel *references=nullptr;
+    LocationStack history;
+
+    Location here() const;
+    std::shared_ptr<const FeIndex> indexOrBuild(int index) const;   // the current index, else a fresh one
+    QString resolveInclude(int index,const QString &spelling) const;
+    void saveBookmarks(int index);
+    void restoreBookmarks(int index,const QVector<Bookmark> &);
+    QVector<Bookmark> currentBookmarks(int index) const;
+    void refreshBookmarkList();
 
     void buildRibbon();
     QWidget *buildSide();

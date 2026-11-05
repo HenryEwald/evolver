@@ -42,6 +42,10 @@ public:
     void replaceLine(int line,const QString &text);   // one line's text, newline kept
     int caretLine() const;
     int selectionCount() const;
+    // Task 18: bookmarks are markers, so they follow edits inside the editor.
+    bool hasBookmark(int line) const;
+    void setBookmark(int line,bool on);
+    QVector<int> bookmarkLines() const;
 
     // Editing commands also bound to keys (plan 5.2).
     void toggleLineComment();

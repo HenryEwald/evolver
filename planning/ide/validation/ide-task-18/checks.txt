@@ -1,0 +1,3 @@
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (ctest gui-unit, exit 0)
+NOT RUN F12, Shift+F12, Alt+F12, Back and bookmarks in the real window: route ide-navigation (Task 22)

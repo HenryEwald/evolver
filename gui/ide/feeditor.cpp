@@ -71,6 +71,8 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     setMarginType(MarginSymbol,QsciScintilla::SymbolMargin); setMarginWidth(MarginSymbol,16);
     setMarginMarkerMask(MarginSymbol,~((1<<ChangeModified)|(1<<ChangeAdded)) & 0x01FFFFFF);
     setMarginSensitivity(MarginSymbol,true);
+    // Task 18: bookmarks (plan 5.3), Scintilla's own bookmark shape.
+    SendScintilla(SB::SCI_MARKERDEFINE,(unsigned long)BookmarkMark,long(SB::SC_MARK_BOOKMARK));
     setMarginType(MarginNumber,QsciScintilla::NumberMargin); setMarginWidth(MarginNumber,QStringLiteral("00000"));
     setMarginMarkerMask(MarginNumber,0);
     setFolding(BoxedTreeFoldStyle,MarginFold);
@@ -122,6 +124,8 @@ void FeEditor::applyTheme(Theme::Scheme s)
     setUnmatchedBraceBackgroundColor(p.braceBad); setUnmatchedBraceForegroundColor(p.text);
     setMarkerBackgroundColor(p.changeModified,ChangeModified); setMarkerForegroundColor(p.changeModified,ChangeModified);
     setMarkerBackgroundColor(p.changeAdded,ChangeAdded); setMarkerForegroundColor(p.changeAdded,ChangeAdded);
+    SendScintilla(SB::SCI_MARKERSETFORE,(unsigned long)BookmarkMark,p.changeModified);
+    SendScintilla(SB::SCI_MARKERSETBACK,(unsigned long)BookmarkMark,p.changeModified);
     // Additional carets and selections in the same colours as the main one.
     auto colour=[](const QColor &c) { return (unsigned long)(c.red()|(c.green()<<8)|(c.blue()<<16)); };
     SendScintilla(SB::SCI_SETADDITIONALCARETFORE,colour(p.text));
@@ -160,6 +164,27 @@ int FeEditor::caretLine() const
 int FeEditor::selectionCount() const
 {
     return int(const_cast<FeEditor *>(this)->SendScintilla(SB::SCI_GETSELECTIONS));
+}
+
+bool FeEditor::hasBookmark(int line) const
+{
+    return const_cast<FeEditor *>(this)->markersAtLine(line) & (1u<<BookmarkMark);
+}
+
+void FeEditor::setBookmark(int line,bool on)
+{
+    if(on==hasBookmark(line)) return;
+    // Through Scintilla: QScintilla's markerAdd refuses markers it did not allocate.
+    SendScintilla(on?SB::SCI_MARKERADD:SB::SCI_MARKERDELETE,(unsigned long)line,long(BookmarkMark));
+}
+
+QVector<int> FeEditor::bookmarkLines() const
+{
+    QVector<int> out;
+    auto *self=const_cast<FeEditor *>(this);
+    for(int line=self->markerFindNext(0,1u<<BookmarkMark);line>=0;line=self->markerFindNext(line+1,1u<<BookmarkMark))
+        out.append(line);
+    return out;
 }
 
 QVector<QPair<long,long>> FeEditor::selections() const
