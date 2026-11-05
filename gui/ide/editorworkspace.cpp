@@ -16,6 +16,7 @@
 #include "ide/gotobox.h"
 #include "ide/findbar.h"
 #include "ide/searchpanel.h"
+#include "ide/renamepreview.h"
 #include "actions.h"
 
 #include <QAction>
@@ -63,7 +64,7 @@ const QVector<RibbonGroupDef> &ribbonGroups()
         {"File",{{"new","New","ev-document",0},{"open","Open","folder-open",0},{"save","Save","save",0},
                  {"save_all","Save all","ev-save",0}}},
         {"Edit",{{"undo","Undo","ev-undo",0},{"redo","Redo","ev-redo",0},{"format","Format","layout-dashboard",25},
-                 {"renumber","Renumber","refresh-cw",21},{"comment","Comment","pen-line",0}}},
+                 {"renumber","Renumber","refresh-cw",0},{"comment","Comment","pen-line",0}}},
         {"Navigate",{{"find","Find","search",0},{"replace","Replace","copy",0},{"symbol","Symbol","focus",19},
                      {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
         {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
@@ -154,6 +155,7 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     gotoBox=new GoToBox(this);
     gotoBox->sources=[this](bool project) { return goToSources(project); };
     gotoBox->chosen=[this](const GoToCandidate &c) { goToChosen(c); };
+    renamer=new RenamePreview(this);              // Task 21
     refreshStatus();
 }
 
@@ -688,6 +690,7 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_T && m==Qt::ControlModifier) { openGoTo(QStringLiteral("@"),true); return true; }
             if(e->key()==Qt::Key_G && m==Qt::ControlModifier) { openGoTo(QStringLiteral(":")); return true; }
             // Task 20: find and replace.
+            if(e->key()==Qt::Key_F2 && m==Qt::NoModifier) { renameAtCaret(); return true; }   // Task 21
             if(e->key()==Qt::Key_F && m==Qt::ControlModifier) { openFind(false); return true; }
             if(e->key()==Qt::Key_H && m==Qt::ControlModifier) { openFind(true); return true; }
             if(e->key()==Qt::Key_F && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openProjectSearch(false); return true; }
@@ -944,6 +947,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.undo" && editor) editor->undo();
     else if(id=="editor.redo" && editor) editor->redo();
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
+    else if(id=="editor.renumber") renumberSectionAtCaret();
     else if(id=="editor.find") openFind(false);
     else if(id=="editor.replace") openFind(true);
     else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
@@ -1158,6 +1162,9 @@ const QVector<EditorCommand> &editorCommands()
         {"editor.save_all","Save all","Ctrl+Shift+S"},{"editor.comment","Toggle line comment","Ctrl+/"},
         {"editor.definition","Go to definition","F12"},{"editor.references","Find references","Shift+F12"},
         {"editor.peek","Peek definition","Alt+F12"},{"editor.back","Back","Alt+Left"},{"editor.forward","Forward","Alt+Right"},
+        {"editor.rename","Rename symbol or renumber element","F2"},{"editor.renumber","Renumber the section 1 to N",""},
+        {"editor.find","Find in file","Ctrl+F"},{"editor.replace","Replace in file","Ctrl+H"},
+        {"editor.project_search","Search the project","Ctrl+Shift+F"},
         {"editor.bookmark","Toggle bookmark","Ctrl+F2"},{"editor.symbol","Go to symbol in file","Ctrl+Shift+O"},
         {"editor.project_symbol","Go to symbol in project","Ctrl+T"},{"editor.line","Go to line","Ctrl+G"},
         {"editor.manual","Manual page for the keyword at the caret","F1"},{"editor.snippet","Insert snippet",""},
@@ -1277,6 +1284,8 @@ void EditorWorkspace::goToChosen(const GoToCandidate &c)
         else if(id=="editor.project_symbol") openGoTo(QStringLiteral("@"),true);
         else if(id=="editor.line") openGoTo(QStringLiteral(":"));
         else if(id=="editor.manual") openManualAtCaret();
+        else if(id=="editor.rename") renameAtCaret();
+        else if(id=="editor.project_search") openProjectSearch(false);
         else ribbonAction(id);
         return;
     }
@@ -1358,6 +1367,98 @@ int EditorWorkspace::replaceInProject(const QVector<FileMatches> &matches)
     if(statusMessage) statusMessage(QString("Replaced %1 matches").arg(done)+(failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
     projectSearch->runSearch();
     return done;
+}
+
+// Task 21 (IDE-7, plan section 6 items 2 and 10): rename and renumber, with
+// the preview first.
+bool EditorWorkspace::renameAtCaret()
+{
+    const int i=currentIndex(); FeEditor *editor=currentEditor();
+    if(i<0 || !editor) return false;
+    const QString path=docs[i].untitled?docs[i].title:docs[i].state.path;
+    const QString text=editor->text();
+    const auto ix=indexOrBuild(i);
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    const int s=ix->symbolAt(line,column);
+    if(s<0 || ix->symbols[s].kind==SymbolKind::Section || ix->symbols[s].kind==SymbolKind::File) {
+        if(statusMessage) statusMessage("No symbol or element label at the caret to rename");
+        return false;
+    }
+    const Symbol sym=ix->symbols[s];
+    const bool element=sym.kind==SymbolKind::Vertex || sym.kind==SymbolKind::Edge || sym.kind==SymbolKind::Face || sym.kind==SymbolKind::Body;
+    renamer->applied=[this,path](const RenamePlan &p) { applyRenamePlan(p,path); };
+    if(element) {
+        int label=-1; for(const auto &r:ix->rows) if(r.symbol==s) label=r.label;
+        const SymbolKind type=sym.kind;
+        renamer->planFor=[text,ix,type,label](const QString &name) {
+            bool ok=false; const int to=name.trimmed().toInt(&ok);
+            if(!ok) { RenamePlan p; p.refusal="a label is a positive integer"; return p; }
+            return renumberElement(text,*ix,type,label,to);
+        };
+        renamer->textOf=[text](const QString &) { return text; };
+        const QString word=type==SymbolKind::Vertex?"vertex":type==SymbolKind::Edge?"edge":type==SymbolKind::Face?"face":"body";
+        renamer->showPlan(QString("Renumber %1 %2 and every reference to it").arg(word).arg(label),QString::number(label),true);
+        return true;
+    }
+    // The open documents, then the project's .cmd scripts that are not open.
+    QHash<QString,QString> texts; QHash<QString,FeIndex> indexes;
+    for(int k=0;k<docs.size();++k) {
+        const QString p=docs[k].untitled?docs[k].title:docs[k].state.path;
+        texts.insert(p,docs[k].editor->text()); indexes.insert(p,*indexOrBuild(k));
+    }
+    for(const auto &f:searchFiles("*.cmd")) if(!texts.contains(f.path)) {
+        texts.insert(f.path,f.text); indexes.insert(f.path,FeIndex::build(f.text,f.path,true,0));
+    }
+    renamer->planFor=[texts,indexes,path,s](const QString &name) { return renameSymbol(texts,indexes,path,s,name.trimmed()); };
+    renamer->textOf=[texts,path](const QString &file) { return texts.value(file.isEmpty()?path:file); };
+    renamer->showPlan(QString("Rename %1 where it is bound").arg(sym.name),sym.name,true);
+    return true;
+}
+
+bool EditorWorkspace::renumberSectionAtCaret()
+{
+    const int i=currentIndex(); FeEditor *editor=currentEditor();
+    if(i<0 || !editor) return false;
+    const auto lexed=editor->styler()->lexedLine(editor->caretLine());
+    const Region region=lexed.sectionLine?lexed.end.region:editor->styler()->stateBefore(editor->caretLine()).region;
+    const SymbolKind type=region==Region::Vertices?SymbolKind::Vertex:region==Region::Edges?SymbolKind::Edge:
+                          region==Region::Faces?SymbolKind::Face:region==Region::Bodies?SymbolKind::Body:SymbolKind::Section;
+    if(type==SymbolKind::Section) { if(statusMessage) statusMessage("Put the caret in an element section to renumber it"); return false; }
+    const QString path=docs[i].untitled?docs[i].title:docs[i].state.path;
+    const QString text=editor->text();
+    const RenamePlan plan=renumberSection(text,*indexOrBuild(i),type);
+    renamer->planFor=[plan](const QString &) { return plan; };
+    renamer->textOf=[text](const QString &) { return text; };
+    renamer->applied=[this,path](const RenamePlan &p) { applyRenamePlan(p,path); };
+    renamer->showPlan(QString("Renumber the %1 section 1 to N in file order").arg(regionName(region)),QString(),false);
+    return true;
+}
+
+bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path)
+{
+    if(!plan.refusal.isEmpty() || plan.edits.isEmpty()) return false;
+    QStringList order; QHash<QString,QVector<TextEdit>> byFile;
+    for(int k=0;k<plan.edits.size();++k) {
+        const QString f=plan.files.value(k).isEmpty()?path:plan.files.value(k);
+        if(!byFile.contains(f)) order<<f;
+        byFile[f].append(plan.edits[k]);
+    }
+    QStringList failed;
+    for(const QString &f:order) {
+        int open=indexOfPath(f);
+        for(int k=0;k<docs.size();++k) if(docs[k].untitled && docs[k].title==f) open=k;
+        if(open>=0) { if(!docs[open].editor->applyTextEdits(byFile[f])) failed<<f; continue; }
+        // IDE-8: a closed file changes only at the edits.
+        QFile in(f); if(!in.open(QIODevice::ReadOnly)) { failed<<f; continue; }
+        const DocumentState state=DocumentState::fromBytes(in.readAll(),f); in.close();
+        bool ok=false; const QString text=applyEdits(state.text(),byFile[f],&ok);
+        const QByteArray bytes=state.toBytes(text);
+        QSaveFile out(f);
+        if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) failed<<f;
+    }
+    if(statusMessage) statusMessage(QString("%1 edits in %2 files").arg(plan.edits.size()).arg(order.size())+
+                                    (failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
+    return failed.isEmpty();
 }
 
 }

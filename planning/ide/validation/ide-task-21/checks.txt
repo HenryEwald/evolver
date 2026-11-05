@@ -1,0 +1,28 @@
+PASS ferename: 6 edits on lines 5, 9, 69, 72, 75 and 78: 5,9,69,72,75,78 
+PASS ferename: the comments on lines 3, 5 and 68 keep angle
+PASS ferename: the declaration and the macro body use theta
+PASS ferename: every edit names its file
+PASS ferename: edges is refused: edges is a datafile section word
+PASS ferename: k is refused (a single letter)
+PASS ferename: hessian is refused (a command)
+PASS ferename: 2angle is not an identifier
+PASS ferename: GOGO clashes with gogo, ignoring case
+PASS ferename: the same name is refused
+PASS ferename: a refusal has no edits
+PASS ferename: re: its definition and its five uses in gogo..gogo5: 6
+PASS ferename: WALLT: the #define and its use in e1: 2
+PASS ferename: use.cmd changes twice (not its comment), own.fe not at all: 2
+PASS ferename: edits on lines 42, 51 and 52: 42,51,52
+PASS ferename: line 42 is edge 20: 20  2 6  
+PASS ferename: faces 1 and 2 use 20 and -20: 1 1 20 -5 -9 / 2 2 11 -6 -20
+PASS ferename: an existing target label is refused
+PASS ferename: a missing label is refused
+PASS ferename: faces renumber: 
+PASS ferename: face 7 is now face 6
+PASS ferename: on the same line 56
+PASS ferename: the body still lists faces 1 to 5 (face 7 is a display face)
+PASS ferename: vertices already run 1 to 12
+1 suites, 24 passed, 0 failed
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (ctest gui-unit, exit 0)
+NOT RUN F2 preview, Apply and Undo in the real window: route ide-navigation (Task 22)

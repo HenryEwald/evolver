@@ -9,6 +9,7 @@
 #include "ide/idenavigation.h"
 #include "ide/fegoto.h"
 #include "ide/fesearch.h"
+#include "ide/ferename.h"
 #include "ide/manualindex.h"
 #include "ide/snippets.h"
 #include "theme.h"
@@ -47,6 +48,7 @@ class PeekView;
 class GoToBox;
 class FindBar;
 class SearchPanel;
+class RenamePreview;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -118,6 +120,12 @@ public:
     void openFind(bool replace);
     void openProjectSearch(bool replace);
     int replaceInProject(const QVector<FileMatches> &);   // asks first; the number replaced
+    // Task 21: F2 renames the symbol or renumbers the element at the caret;
+    // Renumber relabels the section 1..N. Both preview first (IDE-7).
+    bool renameAtCaret();
+    bool renumberSectionAtCaret();
+    RenamePreview *renamePreview() const { return renamer; }
+    bool applyRenamePlan(const RenamePlan &,const QString &path);
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -164,6 +172,7 @@ private:
     GoToBox *gotoBox=nullptr;
     FindBar *finder=nullptr;
     SearchPanel *projectSearch=nullptr;
+    RenamePreview *renamer=nullptr;
     QVector<SearchFile> searchFiles(const QString &filter);
     struct ProjectEntry { QDateTime stamp; QVector<GoToCandidate> symbols, elements; };
     QHash<QString,ProjectEntry> projectIndex;   // Ctrl+T, cached by file stamp
