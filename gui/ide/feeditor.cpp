@@ -94,7 +94,7 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     });
     changeTimer.setSingleShot(true); changeTimer.setInterval(300);
     connect(&changeTimer,&QTimer::timeout,this,[this] { updateChangeBar(); });
-    connect(this,&QsciScintilla::textChanged,this,[this] { changeTimer.start(); });
+    connect(this,&QsciScintilla::textChanged,this,[this] { if(!secondary) changeTimer.start(); });
     // Task 14: snippet tab stops follow every edit; indicator 20 draws them.
     connect(this,&QsciScintillaBase::SCN_MODIFIED,this,[this](int position,int type,const char *,int length,int,int,int,int,int,int) {
         trackModification(position,type,length);

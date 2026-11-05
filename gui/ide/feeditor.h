@@ -41,6 +41,9 @@ public:
 
     // Change bar baseline (the saved text, LF newlines).
     void setSavedText(const QString &text);
+    // Task 32: a split view shares the document, its markers included, so
+    // only the main view keeps the change bar.
+    void setSecondaryView(bool on) { secondary=on; }
     // Inlay hints drawn after the line end (overlay; Scintilla 3.x has no
     // end-of-line annotations, Task 3).
     void setHints(const QVector<InlayHint> &);
@@ -104,6 +107,7 @@ private:
     FeStyler *lexerObject=nullptr;
     Theme::Scheme scheme=Theme::Scheme::Dark;
     QStringList savedLines;
+    bool secondary=false;
     QTimer changeTimer;
     QVector<InlayHint> inlay;
     QHash<int,QString> markerTips;      // Task 28: marker-column tooltips by line

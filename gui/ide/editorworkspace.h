@@ -57,6 +57,7 @@ class SearchPanel;
 class RenamePreview;
 class ProblemsPanel;
 class EngineOutputView;
+class Minimap;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -206,6 +207,16 @@ public:
     std::function<QString(const QString &key)> sessionDetail;   // the binding's word on that element
 
 
+    // Task 32 (plan 5.1, IDE-9): the minimap, View › Split (a second view of
+    // the current document, SCI_SETDOCPOINTER) and large-file mode.
+    Minimap *minimapWidget() const { return minimap; }
+    FeEditor *splitEditor() const { return splitView; }
+    bool splitShown() const;
+    void setSplit(bool on);
+    void setMinimapShown(bool on);
+    bool largeFileMode(int index) const { return largeFile(index); }
+    void refreshOutline(int index);             // runs the index now, also in large-file mode
+
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
 
@@ -316,6 +327,10 @@ private:
     void pumpCommands();
     void refreshBreakpoints();
     bool largeFile(int index) const;               // IDE-9 thresholds
+    Minimap *minimap=nullptr;                      // Task 32
+    FeEditor *splitView=nullptr;                   // created on the first Split
+    QWidget *splitHost=nullptr;
+    void attachSplit();                            // shows the current document in the split view
     void startPreview(int index,bool forced);
     void previewFinished(FeEditor *,quint64 revision,const PreviewOutcome &,const QByteArray &out,const QByteArray &err);
     void refreshProblems(int index);               // Problems, squiggles, status

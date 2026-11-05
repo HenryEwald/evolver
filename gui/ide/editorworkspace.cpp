@@ -22,6 +22,8 @@
 #include "ide/felint.h"
 #include "ide/problemspanel.h"
 #include "ide/feformat.h"
+#include "ide/minimap.h"
+#include "ide/largefile.h"
 #include "authoring/validation.h"
 #include "actions.h"
 
@@ -81,10 +83,27 @@ const QVector<RibbonGroupDef> &ribbonGroups()
                    {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
         {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",0},{"run_procedure","Run proc","play",0},
                 {"run_selection","Run sel.","step-forward",0},{"stop","Stop","ev-stop",0}}},
-        {"View",{{"split","Split","grid-2x2",32},{"minimap","Minimap","layers",32},{"hints","Hints","info",12},
+        {"View",{{"split","Split","grid-2x2",0},{"minimap","Minimap","layers",0},{"hints","Hints","info",12},
                  {"settings","Settings","settings-2",32}}},
     };
     return groups;
+}
+
+// IDE-9: a large file opens with each element section folded at its header.
+void foldElementSections(FeEditor *e)
+{
+    e->SendScintilla(QsciScintillaBase::SCI_COLOURISE,0L,-1L);        // fold levels come from styling
+    const FeLexer lexer(e->styler()->isScript());
+    LineState state=lexer.initialState();
+    const QStringList lines=e->text().split(u'\n');
+    for(int line=0;line<lines.size();++line) {
+        QStringView text(lines[line]); if(text.endsWith(u'\r')) text.chop(1);
+        const LexedLine l=lexer.lexLine(text,state);
+        state=l.end;
+        if(l.sectionLine && FeLexer::isElementRegion(l.end.region) &&
+           e->SendScintilla(QsciScintillaBase::SCI_GETFOLDEXPANDED,(unsigned long)line))
+            e->SendScintilla(QsciScintillaBase::SCI_TOGGLEFOLD,(unsigned long)line);
+    }
 }
 
 QLabel *placeholder(const QString &name,const QString &text)
@@ -145,6 +164,8 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
         auto b=new QToolButton; b->setObjectName("ideActivity_"+name); b->setToolTip(name);
         Theme::themed(b,icon); b->setIconSize(QSize(20,20)); b->setAutoRaise(true); b->setCheckable(name=="Files");
         b->setChecked(name=="Files"); bar->addWidget(b);
+        if(name=="Outline")                     // IDE-9: the Outline button indexes a large file
+            connect(b,&QToolButton::clicked,this,[this] { if(largeFile(currentIndex())) refreshOutline(currentIndex()); });
     }
     bar->addStretch();
     row->addWidget(activity);
@@ -196,6 +217,7 @@ void EditorWorkspace::buildRibbon()
             if(item.task) { b->setEnabled(false); b->setToolTip(QString("%1 arrives in Task %2").arg(item.title).arg(item.task)); }
             else b->setToolTip(item.title);
             connect(b,&QToolButton::clicked,this,[this,id] { ribbonAction(id); });
+            if(id=="editor.split" || id=="editor.minimap") b->setCheckable(true);      // Task 32
             ribbonButtons.insert(id,b); buttons->addWidget(b);
         }
         column->addLayout(buttons);
@@ -269,7 +291,17 @@ QWidget *EditorWorkspace::buildCentre()
     el->addWidget(finder);
     pages=new QStackedWidget; pages->setObjectName("ideEditors");
     pages->addWidget(placeholder("ideEmpty","Open a datafile (.fe) or script (.cmd), or start a new one."));
-    el->addWidget(pages,1);
+    // Task 32: the editors, the minimap (62 px, plan 5.1) and the split view.
+    auto editorRow=new QSplitter(Qt::Horizontal); editorRow->setObjectName("ideEditorSplit"); editorRow->setChildrenCollapsible(false);
+    auto mainView=new QWidget; auto ml=new QHBoxLayout(mainView); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
+    ml->addWidget(pages,1);
+    minimap=new Minimap; ml->addWidget(minimap);
+    { const bool shown=QSettings().value("ide/minimap",true).toBool(); minimap->setVisible(shown);
+      if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(shown); }
+    editorRow->addWidget(mainView);
+    splitHost=new QWidget; splitHost->setObjectName("ideSplitHost"); auto sl=new QHBoxLayout(splitHost); sl->setContentsMargins(0,0,0,0);
+    editorRow->addWidget(splitHost); splitHost->hide();
+    el->addWidget(editorRow,1);
     centre->addWidget(editors);
     bottom=new QTabWidget; bottom->setObjectName("ideBottom"); bottom->setDocumentMode(true);
     problems=new ProblemsPanel;                 // Task 24
@@ -313,7 +345,7 @@ QWidget *EditorWorkspace::buildCentre()
     centre->addWidget(bottom);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
-        pages->setCurrentIndex(index<0?0:index+1); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
+        pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index)); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
         if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
@@ -495,13 +527,15 @@ void EditorWorkspace::adopt(Doc doc)
         const int i=indexOfEditor(editor); if(i<0) return;
         auto &d=docs[i];
         ++d.state.revision;
-        timer->start();
+        if(!largeFile(i)) timer->start();
         if(!largeFile(i)) preview->start();
         // Engine rows name lines of the text they checked: they leave with the first edit.
         if(d.previewResult.ran && d.previewRevision+1==d.state.revision) refreshProblems(i);
         else if(i==currentIndex()) refreshStatus();
     });
-    runIndex(editor);
+    // IDE-9: a large file is not indexed until asked; its element sections start folded.
+    if(!largeFile(index)) runIndex(editor);
+    else foldElementSections(editor);
     if(!largeFile(index)) preview->start();
     tabs->setCurrentIndex(index);
     editor->setFocus();
@@ -620,6 +654,7 @@ void EditorWorkspace::applyTheme(Theme::Scheme s)
 {
     scheme=s;
     for(auto &d:docs) d.editor->applyTheme(s);
+    minimap->setScheme(s); if(splitView) splitView->applyTheme(s);
     finder->applyTheme(s==Theme::Scheme::Dark); projectSearch->applyTheme(s==Theme::Scheme::Dark);
     problems->applyTheme(s); engineText->applyTheme(s); crumbBar->setDark(s==Theme::Scheme::Dark);
     showIndex(currentIndex());
@@ -676,7 +711,8 @@ void EditorWorkspace::refreshStatus()
     set("ideStatusIndent","Spaces: 4");
     set("ideStatusEncoding",d.state.encodingName());
     set("ideStatusNewline",d.state.newlineName());
-    set("ideStatusLanguage",d.editor->styler()->isScript()?"Evolver script":"Evolver datafile");
+    set("ideStatusLanguage",QString(d.editor->styler()->isScript()?"Evolver script":"Evolver datafile")+
+                            (largeFile(index)?QString::fromUtf8(" · large file"):QString()));
     refreshRunButtons();
     refreshCrumbs();
     if(d.index) outline->selectLine(line);
@@ -760,12 +796,15 @@ void EditorWorkspace::showIndex(int index)
         const Style s=styleFor(sym.kind);
         if(s!=Style::Default) spans[sym.selection.line].append({sym.selection.column,sym.selection.endColumn-sym.selection.column,s});
     }
+    if(largeFile(index)) spans.clear();           // IDE-9: lexer highlighting only
+    if(splitView && splitView->SendScintilla(QsciScintillaBase::SCI_GETDOCPOINTER)==d.editor->SendScintilla(QsciScintillaBase::SCI_GETDOCPOINTER))
+        splitView->styler()->setSemantic(spans);
     d.editor->styler()->setSemantic(std::move(spans));
     d.editor->recolor();
     // Fold summaries (legend 7), drawn only while a section is folded.
     QVector<InlayHint> hints;
     for(const auto &h:d.editor->hints()) if(h.kind!=InlayHint::Kind::Fold) hints.append(h);
-    for(int s=0;s<ix.symbols.size();++s) if(ix.symbols[s].kind==SymbolKind::Section)
+    if(!largeFile(index)) for(int s=0;s<ix.symbols.size();++s) if(ix.symbols[s].kind==SymbolKind::Section)
         hints.append({ix.symbols[s].selection.line,foldSummary(ix,s),InlayHint::Kind::Fold});
     d.editor->setHints(hints);
     d.editor->setRunLines(runLines(index));       // Task 27: ▶ on each read procedure (card J)
@@ -1123,6 +1162,8 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.format" && editor) formatDocument(currentIndex(),editor->hasSelectedText());
     else if(id=="editor.find") openFind(false);
     else if(id=="editor.replace") openFind(true);
+    else if(id=="editor.split") setSplit(!splitShown());              // Task 32
+    else if(id=="editor.minimap") setMinimapShown(!minimap->isVisible());
     else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
     else if(id=="editor.element") openGoTo(QString());
     else if(id=="editor.back") goBack();
@@ -1645,10 +1686,64 @@ bool EditorWorkspace::largeFile(int index) const
 {
     if(index<0 || index>=docs.size()) return false;
     FeEditor *e=docs[index].editor;
-    return e->length()>2*1024*1024 || e->lines()>40000;
+    return isLargeFile(e->length(),e->lines());
 }
 
-void EditorWorkspace::validateNow(int index) { startPreview(index,true); }
+void EditorWorkspace::validateNow(int index)
+{
+    if(largeFile(index)) refreshOutline(index);    // IDE-9: Validate also builds the index
+    startPreview(index,true);
+}
+
+// Task 32 (plan 5.1): View › Split shows the current document in a second
+// FeEditor beside the first. Both views share one Scintilla document
+// (QsciScintilla::setDocument is SCI_SETDOCPOINTER with the reference
+// counting), so an edit in either is the document's edit.
+bool EditorWorkspace::splitShown() const { return splitHost && !splitHost->isHidden(); }
+
+void EditorWorkspace::setSplit(bool on)
+{
+    if(auto b=ribbonButtons.value("editor.split")) b->setChecked(on);
+    if(!on) { splitHost->hide(); return; }
+    splitHost->show();
+    attachSplit();
+    if(auto *row=qobject_cast<QSplitter *>(splitHost->parentWidget())) {
+        const int total=row->width();
+        row->setSizes({total/2,total-total/2});
+    }
+}
+
+void EditorWorkspace::attachSplit()
+{
+    if(!splitShown()) return;
+    FeEditor *main=currentEditor();
+    if(!main) { splitHost->hide(); if(auto b=ribbonButtons.value("editor.split")) b->setChecked(false); return; }
+    const bool script=main->styler()->isScript();
+    if(!splitView || splitView->styler()->isScript()!=script) {
+        delete splitView;
+        splitView=new FeEditor(script); splitView->setObjectName("ideSplitEditor"); splitView->setSecondaryView(true);
+        splitHost->layout()->addWidget(splitView);
+        splitView->applyTheme(scheme);
+    }
+    splitView->setDocument(main->document());
+    splitView->setProperty("path",main->property("path"));
+}
+
+void EditorWorkspace::setMinimapShown(bool on)
+{
+    minimap->setVisible(on);
+    QSettings().setValue("ide/minimap",on);
+    if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
+}
+
+// IDE-9: in large-file mode the index runs only on request: Validate and the
+// Outline button.
+void EditorWorkspace::refreshOutline(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    docs[index].indexTimer->stop();
+    runIndex(docs[index].editor);
+}
 
 bool EditorWorkspace::previewRunning(int index) const
 {
@@ -1737,11 +1832,15 @@ void EditorWorkspace::refreshProblems(int index)
             const auto m=breaks.match(p.message);
             if(m.hasMatch()) hints.append({p.range.line,m.captured(0),InlayHint::Kind::Error});
         }
+        if(largeFile(index)) hints.clear();      // IDE-9: no inlay hints
         d.editor->setHints(hints);
     }
     if(index!=currentIndex()) return;
     const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
     problems->setProblems(name,d.merged);
+    { QVector<QPair<int,int>> dots;              // Task 32: the minimap dots
+      for(const auto &p:d.merged) if(p.range.line>=0) dots.append({p.range.line,p.severity});
+      minimap->setProblems(dots); }
     bottom->setTabText(bottom->indexOf(problems),d.merged.isEmpty()?QStringLiteral("Problems"):QString("Problems %1").arg(d.merged.size()));
     if(d.previewResult.ran && d.previewRevision==d.state.revision) {
         const int at=rejectedLine(d.previewResult);

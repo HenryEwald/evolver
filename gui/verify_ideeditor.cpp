@@ -7,6 +7,7 @@
 #include "ide/feeditor.h"
 #include "ide/breadcrumbbar.h"
 #include "ide/feindex.h"
+#include "ide/minimap.h"
 #include "theme.h"
 
 #include <QApplication>
@@ -18,6 +19,7 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QTabBar>
+#include <QToolButton>
 #include <QTreeView>
 #include <QTemporaryDir>
 #include <QTextStream>
@@ -208,6 +210,74 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     check(foldHint,"the vertices fold summary is ready");
     check(ed->grab().save(out.filePath("editor-fold-dark.png")),"capture editor-fold-dark.png");
     ed->foldAtCaret(false); QTest::qWait(30);
+
+    {   // Task 32: the minimap (plan 5.1, mockup `.mini`).
+        Minimap *map=ws->minimapWidget();
+        check(map && map->isVisible() && map->width()==62 && map->editor()==ed,"the 62 px minimap follows the current editor");
+        if(map) {
+            QTest::qWait(250);
+            const auto &bars=map->bars();
+            check(bars.size()==ed->lines(),QString("one minimap bar per line (%1 of %2)").arg(bars.size()).arg(ed->lines()));
+            check(bars.size()>51 && bars[17].style==Style::SectionWord && bars[19].style==Style::Number &&
+                  bars[51].style==Style::NegativeReference && bars[0].style==Style::Comment,
+                  "bars take the line's class: section, vertex coordinates, signed face references, comment");
+            ed->setFirstVisibleLine(0); QTest::qWait(30);
+            const QRect window=map->viewWindow();
+            check(window.top()==4 && window.height()>20,QString("the view window starts at the top (y %1, h %2)").arg(window.top()).arg(window.height()));
+            QTest::mouseClick(map,Qt::LeftButton,{},QPoint(30,map->height()-6)); QTest::qWait(30);
+            check(ed->firstVisibleLine()>0 && map->viewWindow().top()>window.top(),
+                  QString("a click near the end scrolls the editor (first line %1)").arg(ed->firstVisibleLine()+1));
+            auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_minimap");
+            if(button) { button->click(); QTest::qWait(30); }
+            check(button && !map->isVisible() && !button->isChecked(),"View › Minimap hides the minimap");
+            if(button) { button->click(); QTest::qWait(30); }
+            check(map->isVisible() && button && button->isChecked(),"View › Minimap shows it again");
+            ed->setFirstVisibleLine(0);
+        }
+    }
+    {   // Task 32: View › Split, a second view of the same document.
+        auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_split");
+        if(button) { button->click(); QTest::qWait(60); }
+        FeEditor *split=ws->splitEditor();
+        check(button && button->isChecked() && split && split->isVisible() && ws->splitShown(),"View › Split shows a second editor");
+        if(split) {
+            check(split->SendScintilla(SB::SCI_GETDOCPOINTER)==ed->SendScintilla(SB::SCI_GETDOCPOINTER),
+                  "both views share one Scintilla document");
+            check(split->mapToGlobal(QPoint()).x()>ed->mapToGlobal(QPoint()).x()+ed->width() && split->width()>200 && ed->width()>200,QString("the views are side by side (%1 px and %2 px)").arg(ed->width()).arg(split->width()));
+            const QString before=ed->text();
+            split->setCursorPosition(6,0); split->setFocus(); QTest::keyClicks(split,"q");
+            check(ed->lineText(6).startsWith('q') && ws->stateAt(0)->revision>0,"typing in the split view edits the document");
+            ed->undo();
+            check(ed->text()==before && split->text()==before,"Undo in the first view undoes it in both");
+            button->click(); QTest::qWait(30);
+            check(!split->isVisible() && !ws->splitShown(),"View › Split again closes the second view");
+        }
+    }
+    {   // Task 32 (IDE-9): a 50,000-line vertices file opens in large-file mode.
+        QStringList lines{QStringLiteral("// Task 32 large-file check"),QStringLiteral("vertices")};
+        for(int i=1;i<=50000;++i) lines<<QString("%1  %2 %3 0").arg(i).arg(i*0.001,0,'f',3).arg(i*0.002,0,'f',3);
+        lines<<QStringLiteral("edges")<<QStringLiteral("1  1 2")<<QString();
+        const QString big=QDir(temp.path()).filePath("large.fe");
+        { QFile f(big); f.open(QIODevice::WriteOnly); f.write(lines.join('\n').toUtf8()); }
+        QElapsedTimer opening; opening.start();
+        check(ws->openFile(big,&why),"opens the 50,000-line file "+why);
+        const int bi=ws->currentIndex(); FeEditor *be=ws->currentEditor();
+        check(ws->largeFileMode(bi),QString("it is in large-file mode (opened in %1 ms)").arg(opening.elapsed()));
+        QTest::qWait(600);
+        check(label("ideStatusLanguage").contains("large file"),"the status bar says large file: "+label("ideStatusLanguage"));
+        check(!ws->indexAt(bi),"the index does not run on open");
+        check(be && be->SendScintilla(SB::SCI_GETLINEVISIBLE,1L) && !be->SendScintilla(SB::SCI_GETLINEVISIBLE,2L) &&
+              !be->SendScintilla(SB::SCI_GETLINEVISIBLE,50001L),"the element sections start folded");
+        check(be && be->hints().isEmpty(),"no inlay hints in large-file mode");
+        be->setCursorPosition(0,0); QTest::keyClicks(be,"x"); QTest::qWait(600);
+        check(!ws->indexAt(bi),"an edit does not start the index");
+        be->undo();
+        ws->refreshOutline(bi);
+        QElapsedTimer indexed; indexed.start(); while(!ws->indexAt(bi) && indexed.elapsed()<10000) QTest::qWait(20);
+        check(ws->indexAt(bi) && be->hints().isEmpty(),QString("Outline refresh builds the index on request (%1 ms), still without hints").arg(indexed.elapsed()));
+        ws->closeDocument(bi); QTest::qWait(30);
+        check(ws->currentEditor()==ed,"closing it returns to mound.fe");
+    }
 
     // Captures for checkpoint A.
     ed->setFirstVisibleLine(0); ed->setCursorPosition(51,14);

@@ -1,0 +1,24 @@
+Task 32: Minimap, split view and large-file mode (D-238, IDE-9), 2026-11-05
+Base e97c7e23. Pinned kit, Release, build-ide-gui.
+
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS evolver-gui-unit largefile 8/8: thresholds (2 MiB and 40,000 lines are not
+     large, one over is), the generated 50,000-line vertices file is large, every
+     row starts with its label, FeLexer lexes it in 11 ms (budget 1 s)
+PASS evolver-gui-unit all suites: 269 suites, 9776 passed, 0 failed
+PASS routes (regressions.ps1, -Engine build-ide-native/bin/evolver-engine.exe):
+     ide-editor 66/66 (was 45; 21 new Task 32 checks), ide-writing 35/35,
+     ide-navigation 58/58, ide-diagnostics 54/54, ide-session 59/59
+
+New ide-editor checks (real window, mound.fe copy):
+  minimap: 62 px, follows the current editor, one bar per line (80 of 80),
+    classes section / vertex coordinates / signed face references / comment,
+    view window at the top, a click near the end scrolls the editor,
+    View > Minimap hides and shows it
+  split: View > Split shows a second FeEditor beside the first, both share one
+    Scintilla document (SCI_GETDOCPOINTER equal), typing in the split view edits
+    the document, Undo in the first view undoes it in both, Split again closes it
+  large file: a 50,000-line file opens in large-file mode (228 ms), the status
+    bar says "Evolver datafile · large file", no index on open or after an edit,
+    the vertices section starts folded, no inlay hints, Outline refresh builds
+    the index on request and still shows no hints
