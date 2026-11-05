@@ -1,0 +1,34 @@
+Task 28: breakpoints and the Debug prompt (D-238), 2026-11-05
+Base f1716d09. Pinned kit, Release, build-ide-gui.
+
+PASS build evolver-gui (exit 0)
+Manual smoke, run as part of --verify-ide-session in the real window off the desktop, on a
+temporary copy of fe/mound.fe applied from the Editor (transcript lines in History order):
+  > breakpoint gogo 65          (F9 on line 65; origin editor)
+  published values.breakpoints: [{procedure gogo, line 65, active true}]; marker drawn on line 65
+  > gogo                        (Ctrl+F5)
+  Debug ("gogo" line 65):      (Console tab shown, input focused, prompt buttons visible)
+  > q                           (Continue (q), registry debug.continue)
+  gogo finishes; prompt buttons hide
+  > unset breakpoints           (F9 again: unset_one_breakpoint is false, 2333; the others are set again)
+  published values.breakpoints: []
+Where am I is disabled with the published whereami reason.
+
+Route lines:
+  27:PASS F9 sends the breakpoint
+  28:PASS the engine publishes breakpoint gogo line 65
+  29:PASS History records the breakpoint command with origin editor
+  30:PASS the marker column shows the breakpoint on gogo
+  31:PASS Ctrl+F5 runs gogo and the engine stops at the breakpoint: Debug ("gogo" line 65):
+  32:PASS at the Debug prompt the Console tab is shown with the prompt buttons
+  33:PASS Where am I is off with the published reason: Unavailable in this engine: whereami crashes at a breakpoint (evaltree.c WHEREAMI_COMMAND_ reads a null return node) and prints nothing at the main prompt. The Debug prompt itself names the procedure and line. (capability "whereami")
+  34:PASS capture breakpoint-dark.png
+  35:PASS Continue (q) leaves the Debug prompt and gogo finishes
+  36:PASS Continue sent the ordinary prompt reply q
+  37:PASS the prompt buttons hide again
+  38:PASS F9 again clears it with unset breakpoints (unset_one_breakpoint is false)
+
+Line rule (copied from ProgramPanel::breakpointTarget): a breakpoint names a line of the file the
+engine read; Apply and Run script read the document's saved bytes, so the editor line + 1 is the
+file line. Breakpoints need the document in sync (5.8). The debugger route's engine checks are
+ported in Task 34.

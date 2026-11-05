@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QPlainTextEdit>
 #include <QStackedWidget>
 #include <QStatusBar>
@@ -47,11 +48,21 @@ void Shell::buildEditorWorkspace()
         s.engineId=quint64(quintptr(engine));
         s.generation=engine->stateGeneration; s.revision=engine->stateRevision;
         s.loadedPath=loadedModelPath;
+        s.breakpoints=engine->stateValues.value("breakpoints").toArray();   // Task 28
+        s.prompt=engine->promptFor();
         return s;
     };
     editorWorkspace->applyPath=[this](const QString &path,QString *why) { return applyEditorFile(path,why); };
     editorWorkspace->runCommand=[this](const QString &text) { return dispatch(text,"editor"); };
     editorWorkspace->stopRun=[this] { requestStop(); };
+    // Task 28: the Debug prompt replies are the registry's debug.* actions.
+    editorWorkspace->runActionId=[this](const QString &id) { return runAction(id,{},"editor"); };
+    editorWorkspace->actionUnavailable=[this](const QString &id) {
+        const auto *spec=Actions::find(id);
+        if(!spec || !engine) return QStringLiteral("no engine");
+        const auto status=Actions::availability(*spec,engine->stateValues,engine->haveState);
+        return status.usable()?QString():status.explanation;
+    };
     centreStack->addWidget(editorWorkspace);
     editorRibbonHost=new QToolBar("Editor ribbon",this);
     editorRibbonHost->setObjectName("editorRibbon");

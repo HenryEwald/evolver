@@ -17,6 +17,8 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -183,6 +185,58 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     while(!ws->inSync(doc) && t.elapsed()<30000) QTest::qWait(20);
     check(ws->inSync(doc) && readAll(copy).contains("PARAMETER angle = 45"),"F5 saves and applies the edit");
     idle(30000);
+
+    // 5. A breakpoint in gogo (F9), hit by Ctrl+F5, answered by Continue.
+    auto published=[&] { return shell.engine->stateValues.value("breakpoints").toArray(); };
+    ed->setFocus(); ed->setCursorPosition(gogoLine,0);
+    QTest::keyClick(ed,Qt::Key_F9);
+    check(idle(30000),"F9 sends the breakpoint");
+    shell.engine->queryState(); idle(10000);
+    {
+        const auto list=published();
+        const auto b=list.isEmpty()?QJsonObject():list.at(0).toObject();
+        check(list.size()==1 && b.value("procedure").toString()=="gogo" && b.value("line").toString()==QString::number(gogoLine+1) &&
+              b.value("active").toBool(),QString("the engine publishes breakpoint gogo line %1").arg(gogoLine+1));
+        bool sent=false;
+        for(const auto &r:shell.historyRecords) if(r.origin=="editor" && r.command==QString("breakpoint gogo %1").arg(gogoLine+1)) sent=true;
+        check(sent,"History records the breakpoint command with origin editor");
+    }
+    ws->sessionChanged(); QTest::qWait(50);
+    check(ed->hasBreakpoint(gogoLine),"the marker column shows the breakpoint on gogo");
+    QTest::keyClick(ed,Qt::Key_F5,Qt::ControlModifier);
+    t.restart();
+    while(!ws->atDebugPrompt() && t.elapsed()<60000) QTest::qWait(20);
+    ws->sessionChanged(); QTest::qWait(100);
+    auto *debugBar=shell.findChild<QWidget *>("ideDebugBar");
+    check(ws->atDebugPrompt() && shell.engine->promptFor().startsWith(QString("Debug (\"gogo\" line %1)").arg(gogoLine+1)),
+          "Ctrl+F5 runs gogo and the engine stops at the breakpoint: "+shell.engine->promptFor().trimmed());
+    check(bottom && bottom->currentWidget()==consolePage && debugBar && debugBar->isVisible(),
+          "at the Debug prompt the Console tab is shown with the prompt buttons");
+    auto *whereami=shell.findChild<QToolButton *>("ideDebugWhereami");
+    check(whereami && !whereami->isEnabled() && !whereami->toolTip().isEmpty(),"Where am I is off with the published reason: "+(whereami?whereami->toolTip():QString()));
+    if(bottom) bottom->setCurrentWidget(consolePage);
+    for(auto scheme:{Theme::Scheme::Dark}) {
+        Theme::setOverride(scheme); Theme::apply(*qApp); ws->applyTheme(scheme);
+        ed->setFirstVisibleLine(qMax(0,gogoLine-12)); QTest::qWait(200);
+        check(shell.grab().save(out.filePath("breakpoint-dark.png")),"capture breakpoint-dark.png");
+    }
+    Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
+    if(auto cont=shell.findChild<QToolButton *>("ideDebugContinue")) QTest::mouseClick(cont,Qt::LeftButton);
+    check(idle(180000) && !ws->atDebugPrompt(),"Continue (q) leaves the Debug prompt and gogo finishes");
+    bool continued=false;
+    for(const auto &r:shell.historyRecords) if(r.command=="q") continued=true;
+    check(continued,"Continue sent the ordinary prompt reply q");
+    ws->sessionChanged();
+    debugBar=shell.findChild<QWidget *>("ideDebugBar");
+    check(debugBar && !debugBar->isVisible(),"the prompt buttons hide again");
+    // Clearing it: the engine has no unset for one breakpoint (2333).
+    ed->setFocus(); ed->setCursorPosition(gogoLine,0);
+    QTest::keyClick(ed,Qt::Key_F9);
+    idle(30000); shell.engine->queryState(); idle(10000); ws->sessionChanged();
+    bool unsetAll=false;
+    for(const auto &r:shell.historyRecords) if(r.origin=="editor" && r.command=="unset breakpoints") unsetAll=true;
+    check(unsetAll && published().isEmpty() && !ed->hasBreakpoint(gogoLine),
+          "F9 again clears it with unset breakpoints (unset_one_breakpoint is false)");
 
     // Captures: the Editor with the Console tab, in both themes.
     if(bottom) bottom->setCurrentWidget(consolePage);

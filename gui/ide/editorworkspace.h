@@ -19,6 +19,7 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QHash>
+#include <QJsonArray>
 #include <QPointer>
 #include <QWidget>
 #include <functional>
@@ -163,6 +164,8 @@ public:
         bool busy=false, haveState=false, modelPresent=false;
         quint64 engineId=0, generation=0, revision=0;
         QString loadedPath;
+        QJsonArray breakpoints;     // Task 28: values.breakpoints as published
+        QString prompt;             // the engine's prompt text ("Debug (...)" at a breakpoint)
     };
     std::function<SessionView()> session;
     std::function<bool(const QString &path,QString *why)> applyPath;
@@ -181,6 +184,15 @@ public:
     void openRunMenu(int index,int line);                   // ▶ click (card J)
     void setConsoleWidget(QWidget *);                       // the session console, borrowed from Shell
     QWidget *takeConsoleWidget();                           // gives it back
+    // Task 28 (plan 5.8, protocol 21ax): F9 and Ctrl+click in the marker
+    // column toggle the engine's `breakpoint <procedure> <line>`; markers
+    // come from values.breakpoints. At the Debug prompt the Console takes
+    // focus and Continue, Step and Abort send the registry's prompt replies.
+    bool breakpointTarget(int index,int line,QString *procedure,int *fileLine,QString *why) const;
+    bool toggleBreakpoint(int index,int line,QString *why=nullptr);
+    bool atDebugPrompt() const;
+    std::function<bool(const QString &actionId)> runActionId;               // Shell::runAction(id, {}, "editor")
+    std::function<QString(const QString &actionId)> actionUnavailable;      // empty, or the published reason
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -281,6 +293,10 @@ private:
     SessionView sessionNow() const { return session?session():SessionView{}; }
     void finishPending(int index,const SessionView &);
     void refreshRunButtons();                      // the Run group follows plan 5.8
+    QStringList commandQueue;                      // Task 28: sent one at a time when the session is ready
+    QWidget *debugBar=nullptr;                     // Continue, Step, Abort, Where am I
+    void pumpCommands();
+    void refreshBreakpoints();
     bool largeFile(int index) const;               // IDE-9 thresholds
     void startPreview(int index,bool forced);
     void previewFinished(FeEditor *,quint64 revision,const PreviewOutcome &,const QByteArray &out,const QByteArray &err);

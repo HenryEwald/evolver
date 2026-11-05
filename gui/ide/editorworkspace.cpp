@@ -60,6 +60,8 @@
 #include <QRegularExpression>
 #include <QWidgetAction>
 
+#include <tuple>
+
 namespace Ide {
 namespace {
 struct RibbonItem { const char *id, *title, *icon; int task; };
@@ -290,6 +292,21 @@ QWidget *EditorWorkspace::buildCentre()
     // while the Editor is shown; it is the same widget, not a copy.
     consolePage=new QWidget; consolePage->setObjectName("ideConsole");
     { auto l=new QVBoxLayout(consolePage); l->setContentsMargins(0,0,0,0);
+      // Task 28: at the Debug prompt, the prompt replies the Program dock sent.
+      debugBar=new QWidget; debugBar->setObjectName("ideDebugBar");
+      auto row=new QHBoxLayout(debugBar); row->setContentsMargins(8,3,8,3);
+      auto where=new QLabel; where->setObjectName("ideDebugWhere"); row->addWidget(where,1);
+      for(const auto &b:{std::make_tuple("ideDebugContinue","Continue (q)","debug.continue"),
+                         std::make_tuple("ideDebugStep","Step (n)","debug.step"),
+                         std::make_tuple("ideDebugAbort","Abort command","debug.abort"),
+                         std::make_tuple("ideDebugWhereami","Where am I","debug.whereami")}) {
+          auto button=new QToolButton; button->setObjectName(std::get<0>(b)); button->setText(std::get<1>(b));
+          const QString id=std::get<2>(b);
+          connect(button,&QToolButton::clicked,this,[this,id] { if(runActionId) runActionId(id); });
+          row->addWidget(button);
+      }
+      debugBar->hide();
+      l->addWidget(debugBar);
       l->addWidget(placeholder("ideConsoleEmpty","The session console shows here while the Editor is open.")); }
     bottom->addTab(consolePage,"Console");
     centre->addWidget(bottom);
@@ -402,6 +419,7 @@ void EditorWorkspace::adopt(Doc doc)
         // Task 27: ▶ opens the Run menu (card J); elsewhere the column toggles a bookmark.
         if(!(mods & Qt::ControlModifier) && editor->hasRunMark(line)) { openRunMenu(indexOfEditor(editor),line); return; }
         if(!(mods & Qt::ControlModifier)) toggleBookmark(editor,line);
+        else toggleBreakpoint(indexOfEditor(editor),line);                    // Task 28: Ctrl+click
     };
     if(!docs.last().untitled) {
         QVector<Bookmark> saved;
@@ -759,6 +777,7 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_F5 && m==Qt::NoModifier) { if(editor->styler()->isScript()) runScript(i); else applyDocument(i); return true; }
             if(e->key()==Qt::Key_F5 && m==Qt::ControlModifier) { runProcedure(i,procedureAt(i,editor->caretLine())); return true; }
             if((e->key()==Qt::Key_Return || e->key()==Qt::Key_Enter) && m==Qt::ControlModifier) { runSelection(i); return true; }
+            if(e->key()==Qt::Key_F9 && m==Qt::NoModifier) { toggleBreakpoint(i,editor->caretLine()); return true; }   // Task 28
         }
         {   // Task 18 (plan 5.2): F12, Shift+F12, Alt+F12, Alt+Left/Right, Ctrl+F2.
             const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
@@ -1944,6 +1963,8 @@ void EditorWorkspace::sessionChanged()
 {
     const SessionView s=sessionNow();
     for(int i=0;i<docs.size();++i) finishPending(i,s);
+    refreshBreakpoints();
+    pumpCommands();
     refreshStatus();
 }
 
@@ -2013,6 +2034,113 @@ QWidget *EditorWorkspace::takeConsoleWidget()
     if(w) consolePage->layout()->removeWidget(w);
     if(auto empty=consolePage->findChild<QLabel *>("ideConsoleEmpty")) empty->show();
     return w;
+}
+
+
+// Task 28 (plan 5.8, protocol 21ax): breakpoints are the engine's own
+// `breakpoint <procedure> <line>`, sent through runCommand like any run.
+bool EditorWorkspace::breakpointTarget(int index,int line,QString *procedure,int *fileLine,QString *why) const
+{
+    auto refuse=[&](const QString &text) { if(why) *why=text; return false; };
+    if(index<0 || index>=docs.size() || !docs[index].index) return refuse("the document is not indexed yet");
+    const auto &d=docs[index];
+    const bool script=d.editor->styler()->isScript();
+    if(!script && d.editor->styler()->stateBefore(line).region!=Region::Read)
+        return refuse("a breakpoint goes on a line of a read procedure or a .cmd procedure");
+    const Symbol *owner=nullptr;
+    for(const auto &s:d.index->symbols)
+        if(s.kind==SymbolKind::Procedure && line>=s.definition.line && line<=s.definition.endLine) owner=&s;
+    if(!owner) return refuse("the line is not inside a procedure");
+    // As the Program dock's breakpointTarget: a breakpoint names a line of
+    // the file the engine read. Apply and Run script read this document's
+    // saved bytes (in sync), so the editor line is that file's line, from 1.
+    if(procedure) *procedure=owner->name;
+    if(fileLine) *fileLine=line+1;
+    return true;
+}
+
+bool EditorWorkspace::toggleBreakpoint(int index,int line,QString *why)
+{
+    auto refuse=[&](const QString &text) {
+        if(why) *why=text;
+        if(statusMessage) statusMessage("Breakpoint: "+text);
+        return false;
+    };
+    if(index<0 || index>=docs.size()) return refuse("no document");
+    const RunAvailability a=availability(index,RunAction::Breakpoint,{},line);
+    if(!a.enabled) return refuse(a.reason);
+    QString procedure; int fileLine=0; QString reason;
+    if(!breakpointTarget(index,line,&procedure,&fileLine,&reason)) return refuse(reason);
+    const SessionView s=sessionNow();
+    bool exists=false;
+    QVector<QPair<QString,int>> others;
+    for(const auto &v:s.breakpoints) {
+        const auto b=v.toObject();
+        const QString p=b.value("procedure").toString();
+        const int l=b.value("line").toString().toInt();
+        if(p==procedure && l==fileLine) exists=true;
+        else if(b.value("active").toBool()) others.append({p,l});
+    }
+    if(!exists) {
+        commandQueue<<QString("breakpoint %1 %2").arg(procedure).arg(fileLine);
+        if(statusMessage) statusMessage(QString("Breakpoint on %1 line %2").arg(procedure).arg(fileLine)+(s.canRun?QString():" (sent when the engine is ready)"));
+    } else {
+        // unset_one_breakpoint is false (its syntax is not in the grammar,
+        // 2333), so clearing one is `unset breakpoints` and then setting the
+        // others again, as the Program dock's Unset all did.
+        commandQueue<<QStringLiteral("unset breakpoints");
+        for(const auto &o:others) commandQueue<<QString("breakpoint %1 %2").arg(o.first).arg(o.second);
+        if(statusMessage) statusMessage(QString("Cleared %1 line %2 with unset breakpoints, then set the other %3 again: "
+                                                "the engine cannot unset one breakpoint (2333)")
+                                            .arg(procedure).arg(fileLine).arg(others.size()));
+    }
+    pumpCommands();
+    return true;
+}
+
+void EditorWorkspace::pumpCommands()
+{
+    if(commandQueue.isEmpty() || !runCommand) return;
+    if(!sessionNow().canRun) return;
+    runCommand(commandQueue.takeFirst());
+}
+
+bool EditorWorkspace::atDebugPrompt() const
+{
+    return sessionNow().prompt.trimmed().startsWith(QStringLiteral("Debug"));
+}
+
+void EditorWorkspace::refreshBreakpoints()
+{
+    const SessionView s=sessionNow();
+    for(int i=0;i<docs.size();++i) {
+        QVector<QPair<int,bool>> marks;
+        if(inSync(i) && docs[i].index) {
+            QSet<QString> defined;
+            for(const auto &sym:docs[i].index->symbols) if(sym.kind==SymbolKind::Procedure) defined.insert(sym.name);
+            for(const auto &v:s.breakpoints) {
+                const auto b=v.toObject();
+                if(!defined.contains(b.value("procedure").toString())) continue;
+                marks.append({b.value("line").toString().toInt()-1,b.value("active").toBool()});
+            }
+        }
+        docs[i].editor->setBreakpoints(marks);
+    }
+    // At the Debug prompt the Console takes focus and the prompt buttons show.
+    const bool debug=atDebugPrompt();
+    if(debugBar) {
+        const bool was=debugBar->isVisible();
+        debugBar->setVisible(debug);
+        if(auto label=debugBar->findChild<QLabel *>("ideDebugWhere")) label->setText(s.prompt.trimmed());
+        if(auto where=debugBar->findChild<QToolButton *>("ideDebugWhereami")) {
+            const QString reason=actionUnavailable?actionUnavailable(QStringLiteral("debug.whereami")):QString();
+            where->setEnabled(reason.isEmpty()); where->setToolTip(reason.isEmpty()?QStringLiteral("Print the stack trace"):reason);
+        }
+        if(debug && !was) {
+            bottom->setCurrentWidget(consolePage);
+            if(borrowedConsole) if(auto input=borrowedConsole->findChild<QLineEdit *>()) input->setFocus();
+        }
+    }
 }
 
 }

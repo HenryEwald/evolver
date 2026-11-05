@@ -9,7 +9,9 @@
 #include <QFontDatabase>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QHelpEvent>
 #include <QPainter>
+#include <QToolTip>
 #include <QPainterPath>
 
 #include <algorithm>
@@ -238,6 +240,25 @@ bool FeEditor::hasRunMark(int line) const
     return const_cast<FeEditor *>(this)->markersAtLine(line) & (1u<<RunMark);
 }
 
+// Task 28: breakpoint markers from the published list; a hollow one names
+// a procedure redefined since the breakpoint was set (protocol 21ax).
+void FeEditor::setBreakpoints(const QVector<QPair<int,bool>> &marks)
+{
+    SendScintilla(SB::SCI_MARKERDELETEALL,long(BreakpointMark));
+    SendScintilla(SB::SCI_MARKERDELETEALL,long(BreakpointInactiveMark));
+    markerTips.clear();
+    for(const auto &m:marks) {
+        if(m.first<0 || m.first>=lines()) continue;
+        SendScintilla(SB::SCI_MARKERADD,(unsigned long)m.first,long(m.second?BreakpointMark:BreakpointInactiveMark));
+        markerTips.insert(m.first,m.second?QStringLiteral("breakpoint"):QStringLiteral("breakpoint inactive: procedure redefined"));
+    }
+}
+
+bool FeEditor::hasBreakpoint(int line) const
+{
+    return const_cast<FeEditor *>(this)->markersAtLine(line) & ((1u<<BreakpointMark)|(1u<<BreakpointInactiveMark));
+}
+
 bool FeEditor::hasBookmark(int line) const
 {
     return const_cast<FeEditor *>(this)->markersAtLine(line) & (1u<<BookmarkMark);
@@ -445,6 +466,24 @@ bool FeEditor::autoPair(QKeyEvent *e)
         replaceSelectedText(QStringLiteral("*  */")); setCursorPosition(line,index+2); return true;
     }
     return false;
+}
+
+// Task 28: the marker column says what a breakpoint marker means. Tool
+// tips arrive at the viewport, which also holds the margins.
+bool FeEditor::viewportEvent(QEvent *e)
+{
+    if(e->type()==QEvent::ToolTip) {
+        const auto *h=static_cast<QHelpEvent *>(e);
+        const int left=marginWidth(MarginChange), right=left+marginWidth(MarginSymbol);
+        if(h->pos().x()>=left && h->pos().x()<right) {
+            const int height=qMax(1,int(SendScintilla(SB::SCI_TEXTHEIGHT,0UL)));
+            const long visible=SendScintilla(SB::SCI_GETFIRSTVISIBLELINE)+h->pos().y()/height;
+            const int line=int(SendScintilla(SB::SCI_DOCLINEFROMVISIBLE,(unsigned long)visible));
+            const QString tip=markerTips.value(line);
+            if(!tip.isEmpty()) { QToolTip::showText(h->globalPos(),tip,this); return true; }
+        }
+    }
+    return QsciScintilla::viewportEvent(e);
 }
 
 bool FeEditor::event(QEvent *e)

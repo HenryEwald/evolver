@@ -11,6 +11,7 @@
 
 #include <Qsci/qsciscintilla.h>
 
+#include <QHash>
 #include <QTimer>
 #include <functional>
 
@@ -56,6 +57,9 @@ public:
     // Task 27: ▶ on runnable procedure lines (card J).
     void setRunLines(const QVector<int> &lines);
     bool hasRunMark(int line) const;
+    // Task 28: (line, active) pairs; inactive ones are hollow.
+    void setBreakpoints(const QVector<QPair<int,bool>> &marks);
+    bool hasBreakpoint(int line) const;
     // Task 24 (plan 5.7): squiggles and the worst mark of each line.
     void setDiagnostics(const QVector<DiagnosticMark> &);
     // IDE-7: edits in UTF-16 offsets of text(), applied as one undo step.
@@ -90,6 +94,7 @@ protected:
     // Plan 5.2 keys belong to the editor while it has focus, before any
     // window shortcut with the same keys (Task 22: Ctrl+Shift+O is also Startup options).
     bool event(QEvent *) override;
+    bool viewportEvent(QEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
     void mousePressEvent(QMouseEvent *) override;
     void mouseReleaseEvent(QMouseEvent *) override;
@@ -101,6 +106,7 @@ private:
     QStringList savedLines;
     QTimer changeTimer;
     QVector<InlayHint> inlay;
+    QHash<int,QString> markerTips;      // Task 28: marker-column tooltips by line
     struct LiveStop { long begin=0, end=0; int number=0, repetition=0; bool mirror=false; };
     QVector<LiveStop> live;              // byte positions, kept in step with edits
     QVector<int> walk; int walkAt=-1; bool mirroring=false; int mirrorTarget=-1;
