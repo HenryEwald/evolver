@@ -8,6 +8,8 @@
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "viewport.h"
+#include "selection.h"
 #include "theme.h"
 
 #include <QApplication>
@@ -128,6 +130,67 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     check(session->text().startsWith("mound.fe applied, rev ") && !session->text().contains("differs"),"status: "+session->text());
     idle(30000);
 
+    // Task 29: session hints, the closed-loop hint, the binding, the
+    // inspector and the preview.
+    auto liveHint=[&](int line) {
+        for(const auto &h:ed->hints()) if(h.kind==InlayHint::Kind::Live && h.line==line) return h.text;
+        return QString();
+    };
+    int angleRow=-1, bodyRow=-1, face1=-1, face2=-1;
+    for(int i=0;i<ed->lines();++i) {
+        const QString l=ed->lineText(i).simplified();
+        if(l.startsWith("PARAMETER angle")) angleRow=i;
+        if(l.startsWith("1 1 2 3 4 5 volume")) bodyRow=i;
+        if(l.startsWith("1 1 10 -5 -9")) face1=i;
+        if(l.startsWith("2 2 11 -6 -10")) face2=i;
+    }
+    ws->sessionChanged(); QTest::qWait(50);
+    QString publishedAngle;
+    for(const auto &v:shell.engine->stateValues.value("parameters").toArray())
+        if(v.toObject().value("name").toString()=="angle") publishedAngle=v.toObject().value("value").toString();
+    check(angleRow>=0 && liveHint(angleRow)=="session: "+publishedAngle && publishedAngle=="90",
+          "the angle line shows the published value verbatim: "+liveHint(angleRow));
+    check(bodyRow>=0 && liveHint(bodyRow).startsWith("session volume "),"body 1 shows its published volume: "+liveHint(bodyRow));
+    ed->setCursorPosition(face1,0); QTest::qWait(50);
+    bool loopHint=false;
+    for(const auto &h:ed->hints()) if(h.line==face1 && h.text==QString::fromUtf8("⟳ 1→2→6→5")) loopHint=true;
+    check(loopHint,QString::fromUtf8("the caret on face 1 shows the closed loop ⟳ 1→2→6→5 (card D)"));
+    {
+        QElapsedTimer b; b.start();
+        while(shell.authorBinding.state!=Shell::AuthorBinding::State::Bound &&
+              shell.authorBinding.state!=Shell::AuthorBinding::State::Invalid && b.elapsed()<30000) QTest::qWait(20);
+        note(QString("binding %1 ms: %2").arg(b.elapsed()).arg(shell.authorBindingText()));
+        check(shell.authorBinding.state==Shell::AuthorBinding::State::Bound && shell.authorBinding.documentId==copy,
+              "the binding of the applied labels completes: "+shell.authorBindingText());
+    }
+    ed->setCursorPosition(face2,0); QTest::qWait(100);
+    auto *preview=shell.editorPreview;
+    const auto face2Entries=shell.authorBinding.byAuthor.value("face:2");
+    check(preview && !face2Entries.isEmpty() && preview->highlightType()==ElementKey::Facet,
+          QString("the caret on face 2 highlights its engine facet in the preview (%1 entries)").arg(face2Entries.size()));
+    auto *inspector=shell.findChild<QLabel *>("ideInspectorText");
+    check(inspector && inspector->text().contains("Face 2") && inspector->text().contains("Edge loop") &&
+          inspector->text().contains("closed") && inspector->text().contains("engine facet"),
+          "the inspector lists face 2's loop, closure and its engine facet");
+    auto *caption=shell.findChild<QLabel *>("idePreviewCaption");
+    check(caption && caption->text().startsWith(QString::fromUtf8("synced · rev")),"the preview caption: "+(caption?caption->text():QString()));
+    // A click on a facet in the preview moves the caret to its face row.
+    if(preview) {
+        QTest::qWait(300);
+        QPoint hit(-1,-1); Viewport::Pick found;
+        for(int y=10;y<preview->height() && hit.x()<0;y+=6)
+            for(int x=10;x<preview->width() && hit.x()<0;x+=6) {
+                const auto p=preview->pickAt(QPoint(x,y));
+                if(p.hit && p.type==ElementKey::Facet && !shell.editorKeyFor(p.type,p.id).isEmpty()) { hit=QPoint(x,y); found=p; }
+            }
+        const QString key=hit.x()>=0?shell.editorKeyFor(found.type,found.id):QString();
+        ed->setCursorPosition(0,0);
+        if(hit.x()>=0) { QTest::mouseClick(preview,Qt::LeftButton,Qt::NoModifier,hit); QTest::qWait(200); }
+        const QString caretRow=ed->lineText(ed->caretLine());
+        check(!key.isEmpty() && ws->elementKeyAt(doc,ed->caretLine())==key,
+              QString("a preview click on a facet (%1) moves the caret to its row: line %2 \"%3\"").arg(key).arg(ed->caretLine()+1).arg(caretRow.trimmed()));
+    }
+
     // 2. Run gogo through the ▶ menu.
     QStringList titles;
     ws->showMenu=[&](const QPoint &,QMenu *menu) {
@@ -175,6 +238,8 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     QTest::keyClicks(ed,"45");
     QTest::qWait(400);
     check(!ws->inSync(doc) && session->text().contains("text differs"),"after the edit the status says text differs: "+session->text());
+    check(liveHint(angleRow).isEmpty() && liveHint(bodyRow).isEmpty(),"the session hints hide while the text differs");
+    check(caption && caption->text()==QString::fromUtf8("last applied · text differs"),"the preview says last applied · text differs");
     {
         const auto a=ws->availability(doc,RunAction::RunProcedure,"gogo",gogoLine);
         check(a.enabled && a.needsSave && a.label=="Save, apply, then run gogo","a dirty document offers: "+a.label);
@@ -184,6 +249,8 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     QTest::keyClick(ed,Qt::Key_F5);
     while(!ws->inSync(doc) && t.elapsed()<30000) QTest::qWait(20);
     check(ws->inSync(doc) && readAll(copy).contains("PARAMETER angle = 45"),"F5 saves and applies the edit");
+    ws->sessionChanged(); QTest::qWait(50);
+    check(liveHint(angleRow)=="session: 45","after Apply the angle line shows session: 45");
     idle(30000);
 
     // 5. A breakpoint in gogo (F9), hit by Ctrl+F5, answered by Continue.

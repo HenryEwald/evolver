@@ -473,6 +473,13 @@ public:
     // D-238 Task 27: the Editor's Apply. The same load as Open (or a fresh
     // engine when the session one has ended), recorded as an Editor origin.
     bool applyEditorFile(const QString &path,QString *why);
+    // D-238 Task 29: the Editor binding reuses authorBinding, keyed by the
+    // applied file's datafile labels ("face:2") from its FeIndex, and the
+    // Editor's preview is a second, read-only view of the same snapshots.
+    void beginEditorBinding(quint64 fromGeneration,const QString &path);
+    QString editorBindingDetail(const QString &key) const;
+    QString editorKeyFor(int type,quint64 packedId) const;
+    Viewport *editorPreview=nullptr;
     // Runtime `dump` of the live surface. Source save and workspace save are
     // deliberately separate ideas (plan rule 8).
     bool saveSnapshot(const QString &path);

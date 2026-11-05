@@ -6,9 +6,15 @@
 #include "ide/editorworkspace.h"
 #include "actions.h"
 #include "engine.h"
+#include "viewport.h"
+#include "ide/feindex.h"
+#include "ide/fetopology.h"
+#include "ide/documentstate.h"
 
+#include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QPlainTextEdit>
@@ -50,6 +56,8 @@ void Shell::buildEditorWorkspace()
         s.loadedPath=loadedModelPath;
         s.breakpoints=engine->stateValues.value("breakpoints").toArray();   // Task 28
         s.prompt=engine->promptFor();
+        s.parameters=engine->stateValues.value("parameters").toArray();   // Task 29
+        s.bodies=engine->stateValues.value("bodies").toArray();
         return s;
     };
     editorWorkspace->applyPath=[this](const QString &path,QString *why) { return applyEditorFile(path,why); };
@@ -62,6 +70,35 @@ void Shell::buildEditorWorkspace()
         if(!spec || !engine) return QStringLiteral("no engine");
         const auto status=Actions::availability(*spec,engine->stateValues,engine->haveState);
         return status.usable()?QString():status.explanation;
+    };
+    // Task 29 (legend 13): a second, read-only view of the session's
+    // snapshots. It has no submitCommand, so its camera never reaches the
+    // engine; a click selects through the ordinary selection route and moves
+    // the caret to the element's row through the binding.
+    editorPreview=new Viewport;
+    editorPreview->setObjectName("idePreviewView");
+    editorPreview->setMinimumHeight(160);
+    editorPreview->picked=[this](const Viewport::Pick &pick) {
+        if(!pick.hit || !pick.id) return;
+        const QString key=editorKeyFor(pick.type,pick.id);
+        if(!key.isEmpty()) editorWorkspace->moveCaretToElement(loadedModelPath,key);
+        selectElement(pick.type,pick.id,pick.transformIndex,"the Editor preview");
+        editorPreview->setHighlight(pick.type,pick.id);
+    };
+    editorWorkspace->setPreviewWidget(editorPreview);
+    geometryShown=0; renderGeometry();                // the snapshot already published
+    editorWorkspace->caretElement=[this](const QString &key) {
+        const auto entries=authorBinding.state==AuthorBinding::State::Bound?authorBinding.byAuthor.value(key):QVector<AuthorBindingEntry>();
+        if(entries.isEmpty()) editorPreview->setHighlight(-1,0);
+        else editorPreview->setHighlight(entries.first().type,entries.first().packedId);
+    };
+    editorWorkspace->sessionDetail=[this](const QString &key) { return editorBindingDetail(key); };
+    editorWorkspace->selectInExplore=[this](const QString &key) {
+        if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
+        else setEditorMode(false);
+        QString message;
+        selectAuthorElement(key,&message);
+        statusBar()->showMessage(message,8000);
     };
     centreStack->addWidget(editorWorkspace);
     editorRibbonHost=new QToolBar("Editor ribbon",this);
@@ -105,13 +142,88 @@ bool Shell::applyEditorFile(const QString &path,QString *why)
     if(!engine) return refuse("there is no session engine");
     if(seedSweepRunning()) return refuse("a seed sweep is running");
     const QString absolute=QFileInfo(path).absoluteFilePath();
-    if(engine->failed || engine->finished) {
+    const bool fresh=engine->failed || engine->finished;
+    const quint64 before=fresh?0:engine->stateGeneration;
+    if(fresh) {
         // Plan 5.8, no session engine: start one with the file, keeping the
         // launch options the last engine ran with.
         if(!relaunchRequested) return refuse("this window cannot start an engine");
         relaunchRequested(engine->options,absolute);
     } else if(!openModel(absolute,"Editor Apply")) return refuse("the engine is not at a prompt that takes a model");
     modelOrigin=ModelOrigin::Editor;
+    beginEditorBinding(before,absolute);              // Task 29
     transcript->appendPlainText("[Editor Apply: loading "+QDir::toNativeSeparators(absolute)+"]");
     return true;
+}
+
+// Task 29 (plan section 6 item 8): authorBinding, rebased onto the Editor
+// document. The keys are the applied file's datafile labels from its FeIndex
+// ("face:2"), in place of the Author model's AuthorIds; the paging, the
+// structure check and the refusals in authorbinding.cpp are unchanged.
+void Shell::beginEditorBinding(quint64 fromGeneration,const QString &path)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)) return;
+    const QString text=Ide::DocumentState::fromBytes(file.readAll(),path).text();
+    const Ide::FeIndex ix=Ide::FeIndex::build(text,path,false,0);
+    AuthorBinding binding;
+    binding.documentId=path;
+    binding.fromGeneration=fromGeneration;
+    binding.state=AuthorBinding::State::Pending;
+    auto key=[](const char *word,int label) { return QString::fromLatin1(word)+u':'+QString::number(label); };
+    const bool simplex=ix.shape.representation==u"simplex";
+    for(int r=0;r<ix.rows.size();++r) {
+        const auto &row=ix.rows[r];
+        const QString label=QString::number(row.label);
+        switch(row.type) {
+        case Ide::SymbolKind::Vertex: binding.labels[ElementKey::Vertex].insert(label,key("vertex",row.label)); break;
+        case Ide::SymbolKind::Edge: {
+            binding.labels[ElementKey::Edge].insert(label,key("edge",row.label));
+            const auto ends=Ide::verticesOfEdge(ix,r);
+            if(ends.size()==2) binding.edgeEnds.insert(key("edge",row.label),{key("vertex",ends[0]),key("vertex",ends[1])});
+            break;
+        }
+        case Ide::SymbolKind::Face: {
+            binding.labels[ElementKey::Facet].insert(label,key("face",row.label));
+            QVector<QString> vertices;
+            if(simplex) for(int v:row.refs) vertices<<key("vertex",qAbs(v));
+            else for(int v:Ide::faceLoop(ix,r).vertices) vertices<<key("vertex",v);
+            binding.facetVertices.insert(key("face",row.label),vertices);
+            break;
+        }
+        case Ide::SymbolKind::Body: binding.labels[ElementKey::Body].insert(label,key("body",row.label)); break;
+        default: break;
+        }
+    }
+    authorBinding=binding;
+    bindingQueryInFlight=false;
+    renderAuthorBinding();
+}
+
+QString Shell::editorBindingDetail(const QString &key) const
+{
+    const auto &b=authorBinding;
+    if(b.state!=AuthorBinding::State::Bound) {
+        if(b.state==AuthorBinding::State::Invalid) return "binding invalid: "+b.reason;
+        return b.state==AuthorBinding::State::None?QString():QStringLiteral("binding the applied model...");
+    }
+    const auto entries=b.byAuthor.value(key);
+    if(entries.isEmpty()) return QString("no engine element (binding rev %1)").arg(b.revision);
+    const QString word=elementTypeWord(entries.first().type);
+    if(entries.size()==1)
+        return QString("engine %1[%2] (binding rev %3)").arg(word).arg(entries.first().ordinal).arg(b.revision);
+    return QString("made into %1 engine %2s (binding rev %3)").arg(entries.size()).arg(word).arg(b.revision);
+}
+
+// A picked ID carries the orientation bit (src/storage.h SIGNMASK); the
+// binding holds the unoriented IDs.
+QString Shell::editorKeyFor(int type,quint64 packedId) const
+{
+    const auto &b=authorBinding;
+    if(b.state!=AuthorBinding::State::Bound) return {};
+    const quint64 sign=packedId>0xffffffffULL?(1ULL<<58):0x08000000ULL;
+    const quint64 id=packedId&~sign;
+    for(auto it=b.byAuthor.cbegin();it!=b.byAuthor.cend();++it)
+        for(const auto &e:it.value()) if(e.type==type && (e.packedId&~sign)==id) return it.key();
+    return {};
 }

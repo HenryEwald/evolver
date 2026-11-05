@@ -166,6 +166,7 @@ public:
         QString loadedPath;
         QJsonArray breakpoints;     // Task 28: values.breakpoints as published
         QString prompt;             // the engine's prompt text ("Debug (...)" at a breakpoint)
+        QJsonArray parameters, bodies;   // Task 29: values.parameters and values.bodies as published
     };
     std::function<SessionView()> session;
     std::function<bool(const QString &path,QString *why)> applyPath;
@@ -193,6 +194,17 @@ public:
     bool atDebugPrompt() const;
     std::function<bool(const QString &actionId)> runActionId;               // Shell::runAction(id, {}, "editor")
     std::function<QString(const QString &actionId)> actionUnavailable;      // empty, or the published reason
+    // Task 29 (plan IDE-6, section 6 items 3, 5 and 8; legend 6 and 13):
+    // session hints, the preview and the inspector. Elements are named by
+    // keys "vertex:6", "edge:10", "face:2", "body:1" (the datafile labels).
+    QString elementKeyAt(int index,int line) const;          // the element row on that line, or empty
+    bool moveCaretToElement(const QString &path,const QString &key);   // a preview click
+    void setPreviewWidget(QWidget *);                       // Shell's preview view
+    QString previewCaption() const;
+    std::function<void(const QString &key)> caretElement;  // Shell highlights it in the preview
+    std::function<void(const QString &key)> selectInExplore;
+    std::function<QString(const QString &key)> sessionDetail;   // the binding's word on that element
+
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -295,6 +307,12 @@ private:
     void refreshRunButtons();                      // the Run group follows plan 5.8
     QStringList commandQueue;                      // Task 28: sent one at a time when the session is ready
     QWidget *debugBar=nullptr;                     // Continue, Step, Abort, Where am I
+    QWidget *previewPage=nullptr, *inspectorPage=nullptr;   // Task 29
+    QLabel *previewLabel=nullptr, *inspectorText=nullptr;
+    QToolButton *reverseButton=nullptr, *exploreButton=nullptr;
+    QString caretKey;                              // the element the caret is on
+    void refreshSessionHints(int index);
+    void refreshInspector();
     void pumpCommands();
     void refreshBreakpoints();
     bool largeFile(int index) const;               // IDE-9 thresholds

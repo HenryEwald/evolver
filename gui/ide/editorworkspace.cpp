@@ -6,6 +6,7 @@
 #include "ide/feeditor.h"
 #include "ide/breadcrumbbar.h"
 #include "ide/popupstyle.h"
+#include "ide/fetopology.h"
 #include "ide/feindex.h"
 #include "ide/outlinepanel.h"
 #include "ide/completionpopup.h"
@@ -322,8 +323,53 @@ QWidget *EditorWorkspace::buildCentre()
 QWidget *EditorWorkspace::buildRight()
 {
     auto right=new QSplitter(Qt::Vertical); right->setObjectName("ideRight");
-    right->addWidget(placeholder("idePreview","The model preview arrives in Task 29."));
-    right->addWidget(placeholder("ideInspector","The element inspector arrives in Task 29."));
+    // Task 29 (legend 13): the session's geometry, drawn by Shell's preview
+    // view, under a caption that says whether it matches the text.
+    previewPage=new QWidget; previewPage->setObjectName("idePreview");
+    {
+        auto l=new QVBoxLayout(previewPage); l->setContentsMargins(0,0,0,0); l->setSpacing(0);
+        l->addWidget(panelHeader("Model preview"));
+        previewLabel=new QLabel; previewLabel->setObjectName("idePreviewCaption");
+        previewLabel->setContentsMargins(10,2,10,4); l->addWidget(previewLabel);
+        l->addWidget(placeholder("idePreviewEmpty","Apply the document to see the session's model here."),1);
+    }
+    right->addWidget(previewPage);
+    // The inspector: the caret's element from the text, and the session's
+    // word on it through the binding. Its buttons are text edits (IDE-7).
+    inspectorPage=new QWidget; inspectorPage->setObjectName("ideInspector");
+    {
+        auto l=new QVBoxLayout(inspectorPage); l->setContentsMargins(0,0,0,0); l->setSpacing(0);
+        l->addWidget(panelHeader("Inspector"));
+        inspectorText=new QLabel; inspectorText->setObjectName("ideInspectorText");
+        inspectorText->setWordWrap(true); inspectorText->setTextFormat(Qt::RichText);
+        inspectorText->setAlignment(Qt::AlignLeft|Qt::AlignTop); inspectorText->setContentsMargins(10,6,10,6);
+        inspectorText->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        l->addWidget(inspectorText);
+        auto row=new QHBoxLayout; row->setContentsMargins(10,4,10,4);
+        reverseButton=new QToolButton; reverseButton->setObjectName("ideInspectorReverse"); reverseButton->setText("Reverse orientation");
+        exploreButton=new QToolButton; exploreButton->setObjectName("ideInspectorExplore"); exploreButton->setText("Select in Explore");
+        row->addWidget(reverseButton); row->addWidget(exploreButton); row->addStretch();
+        l->addLayout(row);
+        auto note=new QLabel("Changes made here are edits of the text. They land in the editor's Undo stack, like typing.");
+        note->setWordWrap(true); note->setEnabled(false); note->setContentsMargins(10,4,10,6);
+        l->addWidget(note);
+        l->addStretch(1);
+        connect(reverseButton,&QToolButton::clicked,this,[this] {
+            const int i=currentIndex();
+            if(i<0 || !docs[i].index || !caretKey.startsWith(u"face:")) return;
+            const int label=caretKey.section(u':',1).toInt();
+            for(int r=0;r<docs[i].index->rows.size();++r) {
+                const auto &row=docs[i].index->rows[r];
+                if(row.type!=SymbolKind::Face || row.label!=label) continue;
+                const auto edits=reverseLoopFix(docs[i].editor->text(),*docs[i].index,r);
+                if(!edits.isEmpty() && docs[i].editor->applyTextEdits(edits) && statusMessage)
+                    statusMessage(QString("Reversed face %1 (one Undo step)").arg(label));
+                return;
+            }
+        });
+        connect(exploreButton,&QToolButton::clicked,this,[this] { if(selectInExplore && !caretKey.isEmpty()) selectInExplore(caretKey); });
+    }
+    right->addWidget(inspectorPage);
     right->setSizes({300,500});
     return right;
 }
@@ -406,6 +452,16 @@ void EditorWorkspace::adopt(Doc doc)
         for(int i=0;i<docs.size();++i) if(docs[i].editor==editor) refreshTitle(i);
     });
     connect(editor,&QsciScintilla::cursorPositionChanged,this,[this](int,int) { refreshStatus(); });
+    // Task 29: the caret's element drives the inspector, the preview highlight
+    // and the closed-loop hint.
+    connect(editor,&QsciScintilla::cursorPositionChanged,this,[this,editor](int line,int) {
+        const int i=indexOfEditor(editor); if(i<0 || i!=currentIndex()) return;
+        const QString key=elementKeyAt(i,line);
+        refreshSessionHints(i);
+        if(key==caretKey) return;
+        caretKey=key; refreshInspector();
+        if(caretElement) caretElement(key);
+    });
     // Task 12: the index runs 250 ms after the last edit (plan section 3).
     auto timer=new QTimer(editor); timer->setSingleShot(true); timer->setInterval(250);
     connect(timer,&QTimer::timeout,this,[this,editor] { runIndex(editor); });
@@ -713,6 +769,12 @@ void EditorWorkspace::showIndex(int index)
         hints.append({ix.symbols[s].selection.line,foldSummary(ix,s),InlayHint::Kind::Fold});
     d.editor->setHints(hints);
     d.editor->setRunLines(runLines(index));       // Task 27: ▶ on each read procedure (card J)
+    refreshSessionHints(index);                   // Task 29
+    if(index==currentIndex()) {
+        const QString key=elementKeyAt(index,d.editor->caretLine());
+        if(key!=caretKey) { caretKey=key; if(caretElement) caretElement(key); }
+        refreshInspector();
+    }
     if(index==currentIndex()) {
         outline->setOutline(buildOutline(ix,d.editor->text()),scheme);
         outline->selectLine(d.editor->caretLine());
@@ -1964,6 +2026,8 @@ void EditorWorkspace::sessionChanged()
     const SessionView s=sessionNow();
     for(int i=0;i<docs.size();++i) finishPending(i,s);
     refreshBreakpoints();
+    refreshSessionHints(currentIndex());
+    refreshInspector();
     pumpCommands();
     refreshStatus();
 }
@@ -2141,6 +2205,175 @@ void EditorWorkspace::refreshBreakpoints()
             if(borrowedConsole) if(auto input=borrowedConsole->findChild<QLineEdit *>()) input->setFocus();
         }
     }
+}
+
+
+// Task 29 (plan IDE-6, section 6 items 3, 5 and 8): session hints, the
+// preview and the inspector. Elements are named by their datafile labels.
+namespace {
+QString keyWord(SymbolKind k)
+{
+    switch(k) {
+    case SymbolKind::Vertex: return QStringLiteral("vertex");
+    case SymbolKind::Edge: return QStringLiteral("edge");
+    case SymbolKind::Face: return QStringLiteral("face");
+    case SymbolKind::Body: return QStringLiteral("body");
+    default: return {};
+    }
+}
+QString signedText(int v) { return v<0?QString::fromUtf8("−%1").arg(-v):QString::number(v); }
+}
+
+QString EditorWorkspace::elementKeyAt(int index,int line) const
+{
+    if(index<0 || index>=docs.size() || !docs[index].index) return {};
+    for(const auto &row:docs[index].index->rows)
+        if(row.line==line && !keyWord(row.type).isEmpty()) return keyWord(row.type)+u':'+QString::number(row.label);
+    return {};
+}
+
+bool EditorWorkspace::moveCaretToElement(const QString &path,const QString &key)
+{
+    const int index=indexOfPath(path);
+    if(index<0 || !docs[index].index) return false;
+    const QString word=key.section(u':',0,0);
+    const int label=key.section(u':',1).toInt();
+    for(const auto &row:docs[index].index->rows) {
+        if(keyWord(row.type)!=word || row.label!=label) continue;
+        setCurrent(index);
+        docs[index].editor->setCursorPosition(row.line,0);
+        docs[index].editor->ensureLineVisible(row.line);
+        docs[index].editor->setFocus();
+        return true;
+    }
+    return false;
+}
+
+void EditorWorkspace::setPreviewWidget(QWidget *w)
+{
+    if(!w || !previewPage) return;
+    if(auto empty=previewPage->findChild<QLabel *>("idePreviewEmpty")) empty->hide();
+    static_cast<QVBoxLayout *>(previewPage->layout())->addWidget(w,1);
+}
+
+// "synced · rev N" when the text is what the session loaded; otherwise the
+// session's last applied geometry stays, labelled so.
+QString EditorWorkspace::previewCaption() const
+{
+    const int i=currentIndex();
+    if(i<0) return {};
+    if(docs[i].state.appliedSha256.isEmpty()) return QStringLiteral("not applied · Apply (F5) loads this document");
+    if(inSync(i)) return QString::fromUtf8("synced · rev %1").arg(sessionNow().revision);
+    return QString::fromUtf8("last applied · text differs");
+}
+
+// Live hints (legend 6): published parameter values and body volume and
+// pressure, only while in sync, verbatim. The closed-loop chain (card D) on
+// the caret's face row is local and always shown.
+void EditorWorkspace::refreshSessionHints(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    auto &d=docs[index];
+    QVector<InlayHint> hints;
+    for(const auto &h:d.editor->hints())
+        if(h.kind!=InlayHint::Kind::Live && !(h.kind==InlayHint::Kind::Plain && h.text.startsWith(QChar(0x27F3)))) hints.append(h);
+    if(d.index && !largeFile(index)) {
+        if(inSync(index)) {
+            const SessionView s=sessionNow();
+            QHash<QString,QString> values;
+            for(const auto &v:s.parameters) {
+                const auto p=v.toObject();
+                values.insert(p.value("name").toString().toLower(),p.value("value").toString());
+            }
+            for(const auto &sym:d.index->symbols)
+                if(sym.kind==SymbolKind::Parameter && values.contains(sym.name.toLower()))
+                    hints.append({sym.selection.line,"session: "+values.value(sym.name.toLower()),InlayHint::Kind::Live});
+            // Without -i the engine numbers bodies 1..N in file order.
+            int ordinal=0;
+            for(const auto &row:d.index->rows) {
+                if(row.type!=SymbolKind::Body) continue;
+                ++ordinal;
+                for(const auto &v:s.bodies) {
+                    const auto b=v.toObject();
+                    if(b.value("ordinal").toString().toInt()!=ordinal) continue;
+                    QString text="session volume "+b.value("volume").toString();
+                    if(!b.value("pressure").toString().isEmpty()) text+=QString::fromUtf8(" · pressure ")+b.value("pressure").toString();
+                    hints.append({row.line,text,InlayHint::Kind::Live});
+                }
+            }
+        }
+        const int line=d.editor->caretLine();
+        for(int r=0;r<d.index->rows.size();++r) {
+            const auto &row=d.index->rows[r];
+            if(row.type!=SymbolKind::Face || row.line!=line) continue;
+            const LoopResult loop=faceLoop(*d.index,r);
+            if(loop.closed && !loop.vertices.isEmpty())
+                hints.append({row.line,QString(QChar(0x27F3))+u' '+chainText(loop.vertices),InlayHint::Kind::Plain});
+        }
+    }
+    d.editor->setHints(hints);
+}
+
+void EditorWorkspace::refreshInspector()
+{
+    if(previewLabel) previewLabel->setText(previewCaption());
+    if(!inspectorText) return;
+    const int i=currentIndex();
+    reverseButton->setVisible(false); exploreButton->setEnabled(false);
+    if(i<0 || !docs[i].index || caretKey.isEmpty()) {
+        inspectorText->setText("<span style='color:#8a93a0'>Put the caret on a vertex, edge, face or body row.</span>");
+        return;
+    }
+    const auto &ix=*docs[i].index;
+    const QString word=caretKey.section(u':',0,0);
+    const int label=caretKey.section(u':',1).toInt();
+    int rowIndex=-1;
+    for(int r=0;r<ix.rows.size();++r) if(keyWord(ix.rows[r].type)==word && ix.rows[r].label==label) rowIndex=r;
+    if(rowIndex<0) { inspectorText->clear(); return; }
+    const auto &row=ix.rows[rowIndex];
+    const bool dark=scheme==Theme::Scheme::Dark;
+    const QString dim=dark?"#8a93a0":"#6b7380", ok=dark?"#62c07a":"#2e8b47", bad=dark?"#f0605a":"#c62828";
+    QStringList rows;
+    auto add=[&](const QString &caption,const QString &value) {
+        rows<<QString("<tr><td style='color:%1;padding-right:12px'>%2</td><td>%3</td></tr>").arg(dim,caption,value);
+    };
+    auto usedBy=[&](SymbolKind owner) {
+        QStringList out;
+        for(const auto &r:ix.rows) {
+            if(r.type!=owner) continue;
+            for(int ref:r.refs) if(qAbs(ref)==label) out<<QString("%1 %2 as %3").arg(keyWord(owner)).arg(r.label).arg(ref<0?"−":"+");
+        }
+        return out.isEmpty()?QStringLiteral("none"):out.join(", ");
+    };
+    if(row.type==SymbolKind::Face) {
+        QStringList chips; for(int ref:row.refs) chips<<signedText(ref);
+        add("Edge loop",chips.join("  "));
+        const LoopResult loop=faceLoop(ix,rowIndex);
+        add("Vertices",chainText(loop.vertices)+(loop.closed?QString(" <span style='color:%1'>✓ closed</span>").arg(ok):
+                                                 QString(" <span style='color:%1'>✗ %2</span>").arg(bad,loop.why.toHtmlEscaped())));
+        add("Bodies",usedBy(SymbolKind::Body));
+        reverseButton->setVisible(true);
+    } else if(row.type==SymbolKind::Edge) {
+        const auto ends=verticesOfEdge(ix,rowIndex);
+        if(ends.size()==2) add("Ends",QString("%1 → %2").arg(ends[0]).arg(ends[1]));
+        add("Faces",usedBy(SymbolKind::Face));
+    } else if(row.type==SymbolKind::Vertex) {
+        add("Row",docs[i].editor->lineText(row.line).trimmed().toHtmlEscaped());
+        add("Edges",usedBy(SymbolKind::Edge));
+    } else if(row.type==SymbolKind::Body) {
+        QStringList faces; for(int ref:row.refs) faces<<signedText(ref);
+        add("Faces",faces.join("  "));
+        QString why;
+        add("Closure",bodyCloses(ix,rowIndex,&why)?QString("<span style='color:%1'>✓ closed</span>").arg(ok):why.toHtmlEscaped());
+    }
+    add("Attributes",row.attributes.isEmpty()?QStringLiteral("none"):row.attributes.join(" ").toHtmlEscaped());
+    const QString session=!inSync(i)?QStringLiteral("text differs from the session; Apply to bind"):
+                          sessionDetail?sessionDetail(caretKey):QString();
+    if(!session.isEmpty()) add("Session",session.toHtmlEscaped());
+    exploreButton->setEnabled(inSync(i));
+    QString title=word; title[0]=title[0].toUpper();
+    inspectorText->setText(QString("<b>%1 %2</b> <span style='color:%3'>· line %4</span><table cellspacing='0' cellpadding='2' style='margin-top:6px'>%5</table>")
+                               .arg(title).arg(label).arg(dim).arg(row.line+1).arg(rows.join(QString())));
 }
 
 }

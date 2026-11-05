@@ -532,6 +532,9 @@ void Shell::renderGeometry()
     // reconfirm against the engine, so it only changes the label.
     viewport->liveFrame=engine->geometryProvisional;
     viewport->setSnapshot(snapshot,engine->geometryGeneration);
+    // D-238 Task 29: the Editor's preview draws the same snapshot through
+    // the same camera; it never commits one.
+    if(editorPreview) { editorPreview->camera=viewport->camera; editorPreview->setSnapshot(snapshot,engine->geometryGeneration); }
 }
 
 // The GUI is a display device, so it asks the engine to publish a display once
