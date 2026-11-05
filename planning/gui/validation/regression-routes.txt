@@ -139,3 +139,4 @@ regime-map
 ide-editor
 ide-writing
 ide-navigation
+ide-diagnostics

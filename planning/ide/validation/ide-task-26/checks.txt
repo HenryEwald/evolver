@@ -1,0 +1,57 @@
+PASS real engine ready
+PASS a temporary copy of fe/mound.fe
+PASS opens the copy
+PASS Problems, Engine output and the status fields exist
+PASS the preview engine checks the file after it opens
+MEASURED first preview 1276 ms after open: Preview: accepted 0.1 s
+PASS mound.fe is accepted: Preview: accepted 0.1 s
+PASS two local infos (skipped face 6, open body), no errors: ✖ 0  ⚠ 0  ⓘ 2
+PASS typed no_refne on line 46
+PASS the local error appears within 1 s (295 ms)
+PASS the mockup's Problems text: Unknown edge attribute no_refne. Closest datafile keyword: no_refine.
+PASS the status counts the error: ✖ 1  ⚠ 0  ⓘ 2
+PASS the preview engine answers within 5 s (1379 ms after the keystroke)
+PASS a fresh evolver.exe -x run of the same bytes: exit 0, WARNING 2110: Unexpected token: no_refne
+PASS the preview's verdict matches the CLI exit code (accepted 1, exit 0)
+PASS Engine output holds the CLI's first diagnostic line verbatim: WARNING 2110: Unexpected token: no_refne
+PASS the preview names line 46 for it
+RULING R-1 (Task 26): the card expects the preview to reject no_refne at line 46; the engine (and evolver.exe -x) only warn: "WARNING 2110: Unexpected token: no_refne", exit 0. The preview reports the warning at line 46 and is accepted; the rejection path is checked with card D's broken face loop below.
+PASS the status says accepted with 1 warning: Preview: accepted 0.1 s · 1 warning
+PASS face 2 now lists 6
+PASS the broken loop is an error within 1 s (283 ms)
+PASS card D's fixes in order: Change 6 to −6
+PASS the row says "loop breaks at vertex 7" after its text
+PASS the preview engine answers within 5 s (1286 ms after the keystroke)
+PASS evolver.exe -x rejects the same bytes: exit 2112, DATAFILE ERROR 2112: Inconsistency in face 2, edge 6 tail vertex disagrees with previous head.
+PASS the preview rejects at line 52: Preview: rejected line 52
+PASS Engine output holds the engine's error verbatim
+PASS and the CLI's first diagnostic line: WARNING 2110: Unexpected token: no_refne
+PASS Problems has the mockup's preview row at line 52
+PASS capture diagnostics-dark.png
+PASS capture problems-dark.png
+PASS capture engine-output-dark.png
+PASS capture card-D-dark.png
+PASS Ctrl+. lists card D's fixes: 💡 Change 6 to −6 | 💡 Reverse the whole loop
+PASS capture diagnostics-light.png
+PASS capture problems-light.png
+PASS capture engine-output-light.png
+PASS capture card-D-light.png
+PASS Ctrl+. lists card D's fixes: 💡 Change 6 to −6 | 💡 Reverse the whole loop
+PASS side by side card-D-side-by-side.png
+PASS Ctrl+. Replace with no_refine restores line 46 byte for byte (💡 Replace with no_refine)
+PASS the Problems row shows the lightbulb fix
+PASS the lightbulb's Change 6 to -6 restores the file byte for byte
+PASS both local errors are gone
+PASS the preview accepts the restored file: Preview: accepted 0.1 s
+PASS Ctrl+K Ctrl+F changes only the selected edge rows
+PASS the guard: the token stream is unchanged
+PASS edges 13-16 as in card F: 13   9 10  no_refine fixed  /* for table top */ / 16  12  9  no_refine fixed
+PASS redo gives the formatted rows back
+PASS side by side card-F-side-by-side.png
+PASS one Undo restores the bytes
+PASS Shift+Alt+F formats the whole file with the same tokens
+PASS and one Undo restores it
+PASS #define after read is an error (275 ms): #define works only in the datafile header, not after read. Use a variable (name := value) here.
+PASS Undo restores the file
+PASS the file on disk was never written
+ROUTE PASS

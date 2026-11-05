@@ -167,7 +167,7 @@ void FeEditor::setDiagnostics(const QVector<DiagnosticMark> &marks)
         const long b=bytePos(m.range.line,m.range.column);
         long e=bytePos(endLine,m.range.endColumn);
         if(e<=b) e=qMin(long(length()),b+1);
-        if(e>b) {
+        if(e>b && m.squiggle) {
             SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)(DiagnosticIndicator+s));
             SendScintilla(SB::SCI_INDICATORFILLRANGE,(unsigned long)b,e-b);
         }
@@ -439,19 +439,23 @@ bool FeEditor::event(QEvent *e)
 
 void FeEditor::keyPressEvent(QKeyEvent *e)
 {
-    if(keyFilter && keyFilter(e)) return;
     const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
     const int key=e->key();
-    if(snippetActive()) {
-        if(key==Qt::Key_Tab && mods==Qt::NoModifier) { nextStop(1); return; }
-        if(key==Qt::Key_Backtab || (key==Qt::Key_Tab && mods==Qt::ShiftModifier)) { nextStop(-1); return; }
-        if(key==Qt::Key_Escape) { endSnippet(); return; }
-    }
-    if(chordK) {
+    // The second key of a Ctrl+K chord comes before the workspace keys:
+    // Ctrl+K Ctrl+F formats the selection, it does not open Find. A bare
+    // modifier press (Ctrl pressed again) keeps the chord open.
+    const bool modifierOnly=key==Qt::Key_Control || key==Qt::Key_Shift || key==Qt::Key_Alt || key==Qt::Key_Meta;
+    if(chordK && !modifierOnly) {
         chordK=false;
         if(mods==Qt::ControlModifier && key==Qt::Key_0) { foldAllSections(true); return; }
         if(mods==Qt::ControlModifier && key==Qt::Key_J) { foldAllSections(false); return; }
         if(mods==Qt::ControlModifier && key==Qt::Key_F) { if(formatRequested) formatRequested(true); return; }   // Task 25
+    }
+    if(keyFilter && keyFilter(e)) return;
+    if(snippetActive()) {
+        if(key==Qt::Key_Tab && mods==Qt::NoModifier) { nextStop(1); return; }
+        if(key==Qt::Key_Backtab || (key==Qt::Key_Tab && mods==Qt::ShiftModifier)) { nextStop(-1); return; }
+        if(key==Qt::Key_Escape) { endSnippet(); return; }
     }
     if(mods==Qt::ControlModifier && key==Qt::Key_K) { chordK=true; return; }
     if(mods==Qt::ControlModifier && key==Qt::Key_Slash) { toggleLineComment(); return; }

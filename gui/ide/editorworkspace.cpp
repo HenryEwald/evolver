@@ -56,6 +56,8 @@
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
+#include <QRegularExpression>
+#include <QWidgetAction>
 
 namespace Ide {
 namespace {
@@ -566,6 +568,11 @@ void EditorWorkspace::refreshStatus()
         const int at=rejectedLine(d.previewResult);
         preview=d.previewResult.accepted?QString("Preview: accepted %1 s").arg(d.previewResult.seconds,0,'f',1):
                 at>0?QString("Preview: rejected line %1").arg(at):QStringLiteral("Preview: rejected");
+        // Task 26 (R-1): the engine warns, without refusing, about an unknown
+        // token in an element row; an accepted file says so.
+        int warnings=0; for(const auto &m:d.previewResult.messages) if(m.severity==u"warning") ++warnings;
+        if(d.previewResult.accepted && warnings)
+            preview+=QString::fromUtf8(" · %1 %2").arg(warnings).arg(warnings==1?"warning":"warnings");
     } else if(d.previewTimer && d.previewTimer->isActive()) preview=QStringLiteral("Preview: waiting");
     else if(largeFile(index)) preview=QStringLiteral("Preview: large file, Validate to check");
     set("ideStatusPreview",preview);
@@ -1605,8 +1612,18 @@ void EditorWorkspace::refreshProblems(int index)
     // already placed move with the edits until the next index arrives.
     if(freshIndex || !d.lint) {
         QVector<DiagnosticMark> marks;
-        for(const auto &p:d.merged) if(p.range.line>=0) marks.append({p.severity,p.range});
+        // An engine row names a line, not a token: it marks the gutter only.
+        for(const auto &p:d.merged) if(p.range.line>=0) marks.append({p.severity,p.range,p.source==SourceLocal});
         d.editor->setDiagnostics(marks);
+        // Card D: a broken face loop says where it breaks after the row.
+        QVector<InlayHint> hints;
+        for(const auto &h:d.editor->hints()) if(h.kind!=InlayHint::Kind::Error) hints.append(h);
+        static const QRegularExpression breaks(QStringLiteral("loop breaks at vertex \\d+"));
+        for(const auto &p:d.merged) if(p.code==u"IDE-L05") {
+            const auto m=breaks.match(p.message);
+            if(m.hasMatch()) hints.append({p.range.line,m.captured(0),InlayHint::Kind::Error});
+        }
+        d.editor->setHints(hints);
     }
     if(index!=currentIndex()) return;
     const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
@@ -1651,6 +1668,13 @@ bool EditorWorkspace::quickFixAtCaret()
     QMenu menu;
     for(const auto &p:docs[index].merged) {
         if(p.range.line<0 || line<p.range.line || line>p.range.endLine) continue;
+        bool any=false; for(const auto &f:p.fixes) any=any || !f.second.isEmpty();
+        if(!any) continue;
+        // Card D: the problem's text above its fixes.
+        auto *text=new QLabel(p.message); text->setWordWrap(true); text->setMaximumWidth(420); text->setMinimumWidth(320);
+        text->setContentsMargins(10,6,10,6); text->setObjectName("ideQuickFixText");
+        auto *head=new QWidgetAction(&menu); head->setDefaultWidget(text); head->setEnabled(false);
+        menu.addAction(head);
         for(int f=0;f<p.fixes.size();++f) {
             if(p.fixes[f].second.isEmpty()) continue;
             const Problem copy=p;

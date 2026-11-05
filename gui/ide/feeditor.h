@@ -17,7 +17,7 @@
 namespace Ide {
 
 // Task 24: one problem squiggle (severity 0 error, 1 warning, 2 info).
-struct DiagnosticMark { int severity=0; Range range; };
+struct DiagnosticMark { int severity=0; Range range; bool squiggle=true; };   // false: the gutter mark only
 
 struct InlayHint {
     enum class Kind { Plain, Live, Error, Fold };
