@@ -13,6 +13,7 @@
 #include "ide/manualindex.h"
 #include "ide/snippets.h"
 #include "ide/problemsmodel.h"
+#include "ide/runstate.h"
 #include "theme.h"
 
 #include <QDateTime>
@@ -152,6 +153,34 @@ public:
     // Task 25 (card F): Shift+Alt+F formats the document, Ctrl+K Ctrl+F the
     // selected lines; one undo step, refused when the tokens would change.
     bool formatDocument(int index,bool selection,QString *why=nullptr);
+    // Task 27 (plan IDE-5, IDE-6, 5.8, card J): Apply and runs. Shell fills
+    // the session view from its engine and sends through its own load and
+    // Shell::dispatch(text, "editor"); this widget never talks to the engine.
+    struct SessionView {
+        bool engine=false;          // a session engine process that has not ended
+        bool canLoad=false;         // at READY_MAIN or the startup file-name prompt
+        bool canRun=false;          // at READY_MAIN with a model
+        bool busy=false, haveState=false, modelPresent=false;
+        quint64 engineId=0, generation=0, revision=0;
+        QString loadedPath;
+    };
+    std::function<SessionView()> session;
+    std::function<bool(const QString &path,QString *why)> applyPath;
+    std::function<bool(const QString &command)> runCommand;
+    std::function<void()> stopRun;
+    void sessionChanged();                      // Shell: each published state and command end
+    RunState runStateAt(int index,int line=-1) const;
+    RunAvailability availability(int index,RunAction,const QString &procedure={},int line=-1) const;
+    bool inSync(int index) const;
+    bool applyDocument(int index,QString *why=nullptr);                         // F5
+    bool runProcedure(int index,const QString &name,QString *why=nullptr);     // Ctrl+F5, ▶
+    bool runSelection(int index,QString *why=nullptr);                         // Ctrl+Enter
+    bool runScript(int index,QString *why=nullptr);
+    QString procedureAt(int index,int line) const;          // the procedure defined on that line
+    QVector<int> runLines(int index) const;                 // lines that get ▶
+    void openRunMenu(int index,int line);                   // ▶ click (card J)
+    void setConsoleWidget(QWidget *);                       // the session console, borrowed from Shell
+    QWidget *takeConsoleWidget();                           // gives it back
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -182,6 +211,12 @@ private:
         QByteArray previewOut, previewErr;
         QVector<EngineMessage> session;
         QVector<Problem> merged;                           // what Problems and the squiggles show
+        // Task 27: an Apply or Run script waiting for the session to answer,
+        // and what to run once it has (Apply, then run).
+        bool applyPending=false, scriptPending=false;
+        quint64 applyEngine=0, applyBefore=0, appliedEngine=0;
+        QByteArray applySha;
+        QString thenRun;
     };
     QVector<Doc> docs;
     QWidget *ribbonWidget=nullptr;
@@ -241,6 +276,11 @@ private:
     void indexReady(FeEditor *,std::shared_ptr<const FeIndex>,std::shared_ptr<const QVector<LintIssue>>);
     ProblemsPanel *problems=nullptr;
     EngineOutputView *engineText=nullptr;
+    QWidget *consolePage=nullptr;                  // Task 27: the Console tab, hosting Shell's console
+    QPointer<QWidget> borrowedConsole;
+    SessionView sessionNow() const { return session?session():SessionView{}; }
+    void finishPending(int index,const SessionView &);
+    void refreshRunButtons();                      // the Run group follows plan 5.8
     bool largeFile(int index) const;               // IDE-9 thresholds
     void startPreview(int index,bool forced);
     void previewFinished(FeEditor *,quint64 revision,const PreviewOutcome &,const QByteArray &out,const QByteArray &err);

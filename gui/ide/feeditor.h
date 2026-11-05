@@ -53,6 +53,9 @@ public:
     bool hasBookmark(int line) const;
     void setBookmark(int line,bool on);
     QVector<int> bookmarkLines() const;
+    // Task 27: ▶ on runnable procedure lines (card J).
+    void setRunLines(const QVector<int> &lines);
+    bool hasRunMark(int line) const;
     // Task 24 (plan 5.7): squiggles and the worst mark of each line.
     void setDiagnostics(const QVector<DiagnosticMark> &);
     // IDE-7: edits in UTF-16 offsets of text(), applied as one undo step.

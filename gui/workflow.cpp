@@ -7,6 +7,7 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "ide/editorworkspace.h"
 #include "actions.h"
 #include "engine.h"
 #include "install.h"
@@ -240,6 +241,8 @@ QString Shell::modelOriginText() const
     switch(modelOrigin) {
     case ModelOrigin::Author:
         return "the Author model document, applied from "+name;
+    case ModelOrigin::Editor:
+        return "the Editor document "+name+", applied from its saved file";
     case ModelOrigin::Snapshot:
         return "a snapshot of an evolved surface ("+name+"); it is not the generator that produced it";
     case ModelOrigin::Datafile:
@@ -274,7 +277,7 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     return true;
 }
 
-bool Shell::openModel(const QString &path)
+bool Shell::openModel(const QString &path,const QString &origin)
 {
     if(path.isEmpty() || !engine) return false;
     const auto absolute=QFileInfo(path).absoluteFilePath();
@@ -283,7 +286,7 @@ bool Shell::openModel(const QString &path)
     // READY_MAIN. Anything else is refused rather than guessed at.
     bool sent=false;
     if(engine->inputContext()=="file_name")
-        sent=dispatch(QDir::fromNativeSeparators(absolute),"Open (startup prompt)");
+        sent=dispatch(QDir::fromNativeSeparators(absolute),origin+" (startup prompt)");
     else if(engine->ready) {
         // The READY_MAIN command text comes from the registry entry the Open
         // action and the action search both use.
@@ -294,7 +297,7 @@ bool Shell::openModel(const QString &path)
             transcript->appendPlainText("[Open not sent: "+problem+"]");
             return false;
         }
-        sent=dispatch(command,"Open");
+        sent=dispatch(command,origin);
     }
     else transcript->appendPlainText("[Open needs a ready engine boundary or the "
              "startup file-name prompt]");
@@ -434,6 +437,7 @@ void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
     if(viewport->sectionChanged)viewport->sectionChanged();
+    if(editorWorkspace && editorMode) editorWorkspace->sessionChanged();   // D-238 Task 27: Run group and Stop
     // Phase 22: tabbed dock titles scroll instead of eliding to "I..."; the
     // layout check found them unreadable at every scale factor.
     const auto docks=findChildren<QDockWidget *>();

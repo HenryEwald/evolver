@@ -140,3 +140,4 @@ ide-editor
 ide-writing
 ide-navigation
 ide-diagnostics
+ide-session

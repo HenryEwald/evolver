@@ -426,7 +426,8 @@ public:
     // dump or a restored checkpoint: an evolved surface, not a generator).
     // 21aa: Program is a model a program Run loaded (a load block) whose
     // file the shell could not resolve; a resolved one is a Datafile.
-    enum class ModelOrigin { None, Datafile, Author, Snapshot, Program };
+    // D-238 Task 27: Editor is a datafile the Editor workspace applied.
+    enum class ModelOrigin { None, Datafile, Author, Snapshot, Program, Editor };
     ModelOrigin modelOrigin=ModelOrigin::None;
     // The historyRecords index of the command that loaded it (-1: loaded
     // at launch) and the exact bytes that were loaded.
@@ -468,7 +469,10 @@ public:
     bool dispatch(const QString &command, const QString &origin);
     // Loads a model, honouring the two places the engine accepts one: the
     // startup file-name prompt and an ordinary `load` at READY_MAIN.
-    bool openModel(const QString &path);
+    bool openModel(const QString &path,const QString &origin=QStringLiteral("Open"));
+    // D-238 Task 27: the Editor's Apply. The same load as Open (or a fresh
+    // engine when the session one has ended), recorded as an Editor origin.
+    bool applyEditorFile(const QString &path,QString *why);
     // Runtime `dump` of the live surface. Source save and workspace save are
     // deliberately separate ideas (plan rule 8).
     bool saveSnapshot(const QString &path);

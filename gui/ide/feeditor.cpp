@@ -147,6 +147,22 @@ void FeEditor::applyTheme(Theme::Scheme s)
         painter.end();
         markerDefine(mark,ErrorMark+s);
     }
+    // Task 27 (card J, legend 10): a green ▶ on each runnable procedure line.
+    // Task 28: a red ● breakpoint, hollow when its procedure was redefined.
+    {
+        const QColor ok=scheme==Theme::Scheme::Dark?QColor("#62c07a"):QColor("#2e8b47");
+        const QColor bad=scheme==Theme::Scheme::Dark?QColor("#f0605a"):QColor("#c62828");
+        auto draw=[&](int marker,const std::function<void(QPainter &)> &paint) {
+            QImage mark(14,14,QImage::Format_ARGB32_Premultiplied); mark.fill(Qt::transparent);
+            QPainter painter(&mark); painter.setRenderHint(QPainter::Antialiasing); paint(painter); painter.end();
+            markerDefine(mark,marker);
+        };
+        draw(RunMark,[&](QPainter &p) {
+            QPolygonF play; play<<QPointF(4,3)<<QPointF(11,7)<<QPointF(4,11);
+            p.setPen(Qt::NoPen); p.setBrush(ok); p.drawPolygon(play); });
+        draw(BreakpointMark,[&](QPainter &p) { p.setPen(Qt::NoPen); p.setBrush(bad); p.drawEllipse(QRectF(2.5,2.5,9,9)); });
+        draw(BreakpointInactiveMark,[&](QPainter &p) { p.setPen(QPen(bad,1.5)); p.setBrush(Qt::NoBrush); p.drawEllipse(QRectF(3,3,8,8)); });
+    }
     recolor();
     viewport()->update();
 }
@@ -207,6 +223,19 @@ int FeEditor::caretLine() const
 int FeEditor::selectionCount() const
 {
     return int(const_cast<FeEditor *>(this)->SendScintilla(SB::SCI_GETSELECTIONS));
+}
+
+// Task 27: ▶ marks follow edits like bookmarks; the workspace resets them
+// from each index.
+void FeEditor::setRunLines(const QVector<int> &lines)
+{
+    SendScintilla(SB::SCI_MARKERDELETEALL,long(RunMark));
+    for(int line:lines) if(line>=0 && line<this->lines()) SendScintilla(SB::SCI_MARKERADD,(unsigned long)line,long(RunMark));
+}
+
+bool FeEditor::hasRunMark(int line) const
+{
+    return const_cast<FeEditor *>(this)->markersAtLine(line) & (1u<<RunMark);
 }
 
 bool FeEditor::hasBookmark(int line) const
@@ -431,7 +460,9 @@ bool FeEditor::event(QEvent *e)
             (m==CS && (key==Qt::Key_O || key==Qt::Key_F || key==Qt::Key_H || key==Qt::Key_L || key==Qt::Key_Space)) ||
             (m==A && (key==Qt::Key_Left || key==Qt::Key_Right || key==Qt::Key_F12)) ||
             ((m==Qt::NoModifier || m==S) && (key==Qt::Key_F12 || key==Qt::Key_F3)) ||
-            (m==Qt::NoModifier && (key==Qt::Key_F1 || key==Qt::Key_F2));
+            (m==Qt::NoModifier && (key==Qt::Key_F1 || key==Qt::Key_F2 || key==Qt::Key_F5 || key==Qt::Key_F9)) ||
+            // Task 27: F5 Apply is the Explore Run key elsewhere; Ctrl+F5 and Ctrl+Enter run.
+            (m==C && (key==Qt::Key_F5 || key==Qt::Key_Return || key==Qt::Key_Enter));
         if(owned) { e->accept(); return true; }
     }
     return QsciScintilla::event(e);

@@ -76,8 +76,8 @@ const QVector<RibbonGroupDef> &ribbonGroups()
                      {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
         {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
                    {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
-        {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",27},{"run_procedure","Run proc","play",27},
-                {"run_selection","Run sel.","step-forward",27},{"stop","Stop","ev-stop",27}}},
+        {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",0},{"run_procedure","Run proc","play",0},
+                {"run_selection","Run sel.","step-forward",0},{"stop","Stop","ev-stop",0}}},
         {"View",{{"split","Split","grid-2x2",32},{"minimap","Minimap","layers",32},{"hints","Hints","info",12},
                  {"settings","Settings","settings-2",32}}},
     };
@@ -286,7 +286,12 @@ QWidget *EditorWorkspace::buildCentre()
     projectSearch->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
     projectSearch->replaceAll=[this](const QVector<FileMatches> &m) { replaceInProject(m); };
     bottom->addTab(projectSearch,"Search");
-    bottom->addTab(placeholder("ideConsole","The session console arrives in Task 27."),"Console");
+    // Task 27: the Console tab borrows Shell's console (transcript and input)
+    // while the Editor is shown; it is the same widget, not a copy.
+    consolePage=new QWidget; consolePage->setObjectName("ideConsole");
+    { auto l=new QVBoxLayout(consolePage); l->setContentsMargins(0,0,0,0);
+      l->addWidget(placeholder("ideConsoleEmpty","The session console shows here while the Editor is open.")); }
+    bottom->addTab(consolePage,"Console");
     centre->addWidget(bottom);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
@@ -394,6 +399,8 @@ void EditorWorkspace::adopt(Doc doc)
     editor->definitionRequested=[this,editor](int line,int column) { goToDefinition(editor,line,column); };
     editor->formatRequested=[this,editor](bool selection) { formatDocument(indexOfEditor(editor),selection); };
     editor->symbolMarginClicked=[this,editor](int line,Qt::KeyboardModifiers mods) {
+        // Task 27: ▶ opens the Run menu (card J); elsewhere the column toggles a bookmark.
+        if(!(mods & Qt::ControlModifier) && editor->hasRunMark(line)) { openRunMenu(indexOfEditor(editor),line); return; }
         if(!(mods & Qt::ControlModifier)) toggleBookmark(editor,line);
     };
     if(!docs.last().untitled) {
@@ -552,6 +559,7 @@ void EditorWorkspace::refreshStatus()
         for(auto l:std::as_const(status)) l->clear();
         crumbBar->setPath({},-1,{},{}); outline->clearOutline();
         set("ideStatusSession","No document");
+        refreshRunButtons();
         return;
     }
     const auto &d=docs[index];
@@ -578,11 +586,24 @@ void EditorWorkspace::refreshStatus()
     } else if(d.previewTimer && d.previewTimer->isActive()) preview=QStringLiteral("Preview: waiting");
     else if(largeFile(index)) preview=QStringLiteral("Preview: large file, Validate to check");
     set("ideStatusPreview",preview);
-    set("ideStatusSession","Session: not applied");
+    // Task 27 (IDE-6): "mound.fe applied, rev N", and "text differs" once the
+    // text or the session has moved on.
+    {
+        const SessionView s=sessionNow();
+        QString session=QStringLiteral("Session: not applied");
+        if(d.applyPending) session=QStringLiteral("Session: applying");
+        else if(d.scriptPending) session=QStringLiteral("Session: reading script");
+        else if(!d.state.appliedSha256.isEmpty()) {
+            session=QString("%1 %2, rev %3").arg(name,d.editor->styler()->isScript()?"read":"applied").arg(s.revision);
+            if(!inSync(index)) session+=QString::fromUtf8(" · text differs");
+        }
+        set("ideStatusSession",session);
+    }
     set("ideStatusIndent","Spaces: 4");
     set("ideStatusEncoding",d.state.encodingName());
     set("ideStatusNewline",d.state.newlineName());
     set("ideStatusLanguage",d.editor->styler()->isScript()?"Evolver script":"Evolver datafile");
+    refreshRunButtons();
     refreshCrumbs();
     if(d.index) outline->selectLine(line);
 }
@@ -673,6 +694,7 @@ void EditorWorkspace::showIndex(int index)
     for(int s=0;s<ix.symbols.size();++s) if(ix.symbols[s].kind==SymbolKind::Section)
         hints.append({ix.symbols[s].selection.line,foldSummary(ix,s),InlayHint::Kind::Fold});
     d.editor->setHints(hints);
+    d.editor->setRunLines(runLines(index));       // Task 27: ▶ on each read procedure (card J)
     if(index==currentIndex()) {
         outline->setOutline(buildOutline(ix,d.editor->text()),scheme);
         outline->selectLine(d.editor->caretLine());
@@ -733,6 +755,10 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_V && m==(Qt::ControlModifier|Qt::ShiftModifier)) { validateNow(i); return true; }
             if(e->key()==Qt::Key_Period && m==Qt::ControlModifier) { quickFixAtCaret(); return true; }
             if(e->key()==Qt::Key_F && m==(Qt::ShiftModifier|Qt::AltModifier)) { formatDocument(i,false); return true; }   // Task 25
+            // Task 27 (plan 5.2): F5 Apply (Run script for a .cmd), Ctrl+F5 the procedure at the caret, Ctrl+Enter the selection.
+            if(e->key()==Qt::Key_F5 && m==Qt::NoModifier) { if(editor->styler()->isScript()) runScript(i); else applyDocument(i); return true; }
+            if(e->key()==Qt::Key_F5 && m==Qt::ControlModifier) { runProcedure(i,procedureAt(i,editor->caretLine())); return true; }
+            if((e->key()==Qt::Key_Return || e->key()==Qt::Key_Enter) && m==Qt::ControlModifier) { runSelection(i); return true; }
         }
         {   // Task 18 (plan 5.2): F12, Shift+F12, Alt+F12, Alt+Left/Right, Ctrl+F2.
             const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
@@ -1008,6 +1034,11 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
     else if(id=="editor.renumber") renumberSectionAtCaret();
     else if(id=="editor.validate") validateNow(currentIndex());
+    // Task 27: Apply (Run script for a .cmd), the procedure at the caret, the selection, Stop.
+    else if(id=="editor.apply") { const int i=currentIndex(); if(i>=0) { if(docs[i].editor->styler()->isScript()) runScript(i); else applyDocument(i); } }
+    else if(id=="editor.run_procedure") { const int i=currentIndex(); if(i>=0) runProcedure(i,procedureAt(i,docs[i].editor->caretLine())); }
+    else if(id=="editor.run_selection") runSelection(currentIndex());
+    else if(id=="editor.stop") { if(stopRun) stopRun(); }
     else if(id=="editor.format" && editor) formatDocument(currentIndex(),editor->hasSelectedText());
     else if(id=="editor.find") openFind(false);
     else if(id=="editor.replace") openFind(true);
@@ -1743,6 +1774,245 @@ bool EditorWorkspace::formatDocument(int index,bool selection,QString *why)
     if(!d.editor->applyTextEdits(edits)) { tell("Format refused: the edits overlap"); return false; }
     tell(QString("Formatted %1 %2").arg(edits.size()).arg(edits.size()==1?"line":"lines"));
     return true;
+}
+
+
+// Task 27 (plan IDE-5, IDE-6, 5.8, card J): Apply and the runs. Everything
+// that reaches the engine leaves through applyPath and runCommand, which
+// Shell sends through its startup load and Shell::dispatch(text, "editor").
+bool EditorWorkspace::inSync(int index) const
+{
+    if(index<0 || index>=docs.size()) return false;
+    const auto &d=docs[index];
+    const SessionView s=sessionNow();
+    return s.engine && s.haveState && d.appliedEngine==s.engineId && d.state.inSync(d.editor->text(),s.generation);
+}
+
+RunState EditorWorkspace::runStateAt(int index,int line) const
+{
+    RunState r;
+    if(index<0 || index>=docs.size()) return r;
+    const auto &d=docs[index];
+    const SessionView s=sessionNow();
+    r.engine=s.engine;
+    r.busy=s.engine && !s.canLoad;
+    r.script=d.editor->styler()->isScript();
+    r.untitled=d.untitled;
+    r.dirty=d.untitled || d.state.dirty(d.editor->text());
+    r.inSync=inSync(index);
+    if(line<0) line=d.editor->caretLine();
+    r.inRead=!r.script && d.editor->styler()->stateBefore(line).region==Region::Read;
+    return r;
+}
+
+RunAvailability EditorWorkspace::availability(int index,RunAction action,const QString &procedure,int line) const
+{
+    RunAvailability a=runAvailability(action,runStateAt(index,line),procedure);
+    // A run needs a model in the session: the file-name prompt has none.
+    const SessionView s=sessionNow();
+    if(a.enabled && action!=RunAction::Apply && !a.needsApply && s.engine && !s.canRun)
+        a={false,{},QStringLiteral("no model is loaded; Apply first")};
+    return a;
+}
+
+QString EditorWorkspace::procedureAt(int index,int line) const
+{
+    if(index<0 || index>=docs.size() || !docs[index].index) return {};
+    const auto &d=docs[index];
+    const bool script=d.editor->styler()->isScript();
+    for(const auto &s:d.index->symbols) {
+        if(s.kind!=SymbolKind::Procedure || s.selection.line!=line) continue;
+        if(!script && d.editor->styler()->stateBefore(line).region!=Region::Read) continue;
+        return s.name;
+    }
+    return {};
+}
+
+QVector<int> EditorWorkspace::runLines(int index) const
+{
+    QVector<int> out;
+    if(index<0 || index>=docs.size() || !docs[index].index) return out;
+    for(const auto &s:docs[index].index->symbols)
+        if(s.kind==SymbolKind::Procedure && !procedureAt(index,s.selection.line).isEmpty()) out<<s.selection.line;
+    return out;
+}
+
+bool EditorWorkspace::applyDocument(int index,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    auto refuse=[&](const QString &text) { d.thenRun.clear(); if(why) *why=text; if(statusMessage) statusMessage("Apply: "+text); return false; };
+    const RunAvailability a=availability(index,RunAction::Apply);
+    if(!a.enabled) return refuse(a.reason);
+    const QString name=QFileInfo(d.state.path).fileName();
+    if(a.needsSave) {
+        if(!confirm(name+" has unsaved changes. Save it, then load it into the simulation?")) return refuse("not saved");
+        QString problem;
+        if(!save(index,&problem)) return refuse(problem);
+    }
+    QFile file(d.state.path);
+    if(!file.open(QIODevice::ReadOnly)) return refuse(file.errorString());
+    const SessionView s=sessionNow();
+    d.applySha=DocumentState::sha256(file.readAll());
+    d.applyBefore=s.generation; d.applyEngine=s.engineId;
+    QString problem;
+    if(!applyPath || !applyPath(d.state.path,&problem)) return refuse(problem.isEmpty()?QStringLiteral("not sent"):problem);
+    d.applyPending=true; d.scriptPending=false;
+    refreshStatus();
+    return true;
+}
+
+bool EditorWorkspace::runScript(int index,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    auto refuse=[&](const QString &text) { d.thenRun.clear(); if(why) *why=text; if(statusMessage) statusMessage("Run script: "+text); return false; };
+    const RunAvailability a=availability(index,RunAction::RunScript);
+    if(!a.enabled) return refuse(a.reason);
+    if(a.needsSave) {
+        QString problem;
+        if(!confirm(QFileInfo(d.state.path).fileName()+" has unsaved changes. Save it, then run it?")) return refuse("not saved");
+        if(!save(index,&problem)) return refuse(problem);
+    }
+    QFile file(d.state.path);
+    if(!file.open(QIODevice::ReadOnly)) return refuse(file.errorString());
+    const QByteArray sha=DocumentState::sha256(file.readAll());
+    const SessionView before=sessionNow();
+    // The engine's own read command, with the path in forward slashes.
+    const QString command=QString("read \"%1\"").arg(QDir::fromNativeSeparators(QFileInfo(d.state.path).absoluteFilePath()));
+    if(!runCommand || !runCommand(command)) return refuse("the engine did not take the command");
+    d.applySha=sha; d.applyBefore=before.generation; d.applyEngine=before.engineId;
+    d.scriptPending=true; d.applyPending=false;
+    refreshStatus();
+    return true;
+}
+
+bool EditorWorkspace::runProcedure(int index,const QString &name,QString *why)
+{
+    if(index<0 || index>=docs.size() || name.isEmpty()) { if(why) *why="no procedure here"; return false; }
+    auto &d=docs[index];
+    const RunAvailability a=availability(index,RunAction::RunProcedure,name);
+    if(!a.enabled) { if(why) *why=a.reason; if(statusMessage) statusMessage("Run "+name+": "+a.reason); return false; }
+    if(!a.needsApply) {
+        if(runCommand && runCommand(name)) return true;
+        if(why) *why="the engine did not take the command";
+        return false;
+    }
+    d.thenRun=name;
+    return d.editor->styler()->isScript()?runScript(index,why):applyDocument(index,why);
+}
+
+bool EditorWorkspace::runSelection(int index,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    const RunAvailability a=availability(index,RunAction::RunSelection);
+    if(!a.enabled) { if(why) *why=a.reason; if(statusMessage) statusMessage("Run selection: "+a.reason); return false; }
+    QString text=d.editor->selectedText();
+    if(text.isEmpty()) text=d.editor->lineText(d.editor->caretLine());
+    text.replace(QStringLiteral("\r\n"),QStringLiteral("\n"));
+    while(text.endsWith(u'\n')) text.chop(1);
+    if(text.trimmed().isEmpty()) { if(why) *why="nothing to run"; return false; }
+    if(!runCommand || !runCommand(text)) { if(why) *why="the engine did not take the command"; return false; }
+    if(a.label.contains("text differs") && statusMessage)
+        statusMessage("Ran the selection; the session holds other text than this document (text differs)");
+    return true;
+}
+
+// An Apply is done when the session publishes a new generation (or a new
+// engine) at a boundary; a script read is done when its command ends.
+void EditorWorkspace::finishPending(int index,const SessionView &s)
+{
+    auto &d=docs[index];
+    if(!d.applyPending && !d.scriptPending) return;
+    if(s.busy || !s.haveState) return;
+    const bool moved=s.engineId!=d.applyEngine || s.generation!=d.applyBefore;
+    if(d.applyPending && !moved) return;
+    const bool same=QFileInfo(s.loadedPath).absoluteFilePath().compare(QFileInfo(d.state.path).absoluteFilePath(),Qt::CaseInsensitive)==0;
+    const bool loaded=d.scriptPending || (s.modelPresent && same);
+    const QString name=QFileInfo(d.state.path).fileName();
+    if(loaded) {
+        d.state.appliedSha256=d.applySha; d.state.appliedGeneration=s.generation; d.appliedEngine=s.engineId;
+        if(statusMessage) statusMessage(d.scriptPending?name+" was read into the session":name+" applied");
+    } else if(statusMessage) statusMessage("Apply of "+name+" did not load; see the Console");
+    d.applyPending=d.scriptPending=false;
+    const QString next=d.thenRun; d.thenRun.clear();
+    if(loaded && !next.isEmpty() && s.canRun && runCommand) runCommand(next);
+}
+
+void EditorWorkspace::sessionChanged()
+{
+    const SessionView s=sessionNow();
+    for(int i=0;i<docs.size();++i) finishPending(i,s);
+    refreshStatus();
+}
+
+void EditorWorkspace::refreshRunButtons()
+{
+    const SessionView s=sessionNow();
+    const int i=currentIndex();
+    // Ribbon buttons follow the 5.8 table for the current document.
+    auto enable=[&](const QString &id,const RunAvailability &a) {
+        if(auto b=ribbonButtons.value(id)) { b->setEnabled(a.enabled); b->setToolTip(a.enabled?a.label:a.reason); }
+    };
+    if(i>=0) {
+        const bool script=docs[i].editor->styler()->isScript();
+        enable("editor.apply",availability(i,script?RunAction::RunScript:RunAction::Apply));
+        const QString proc=procedureAt(i,docs[i].editor->caretLine());
+        RunAvailability rp=availability(i,RunAction::RunProcedure,proc);
+        if(proc.isEmpty()) rp={false,{},QStringLiteral("put the caret on a procedure line")};
+        enable("editor.run_procedure",rp);
+        enable("editor.run_selection",availability(i,RunAction::RunSelection));
+    } else for(const char *id:{"editor.apply","editor.run_procedure","editor.run_selection"})
+        enable(id,{false,{},QStringLiteral("no document")});
+    if(auto b=ribbonButtons.value("editor.stop")) {
+        b->setEnabled(s.engine && s.busy);
+        b->setToolTip(s.busy?QStringLiteral("Stop the running command"):QStringLiteral("nothing is running"));
+    }
+}
+
+void EditorWorkspace::openRunMenu(int index,int line)
+{
+    const QString name=procedureAt(index,line);
+    if(name.isEmpty()) return;
+    FeEditor *editor=docs[index].editor;
+    QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark)); menu.setToolTipsVisible(true);
+    const RunAvailability now=availability(index,RunAction::RunProcedure,name,line);
+    // Card J: run in the session (Ctrl+F5), or Apply first when the text differs.
+    QAction *run=menu.addAction(QString::fromUtf8("▶  ")+(now.enabled?now.label:"Run "+name+" in session"),
+                                this,[this,index,name] { runProcedure(index,name); });
+    run->setShortcut(QKeySequence(Qt::CTRL|Qt::Key_F5));
+    run->setEnabled(now.enabled);
+    if(!now.enabled) run->setToolTip(now.reason);
+    if(!now.needsApply && !editor->styler()->isScript()) {
+        const RunAvailability apply=availability(index,RunAction::Apply);
+        QAction *both=menu.addAction(QString::fromUtf8("▷  Apply file, then run ")+name,this,[this,index,name] {
+            docs[index].thenRun=name; applyDocument(index); });
+        both->setEnabled(apply.enabled);
+        if(!apply.enabled) both->setToolTip(apply.reason);
+    }
+    const long start=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,long(line));
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,start));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,start));
+    const int lh=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QPoint at=editor->viewport()->mapToGlobal(QPoint(qMax(0,px-8),py+lh));
+    if(showMenu) showMenu(at,&menu); else menu.exec(at);
+}
+
+void EditorWorkspace::setConsoleWidget(QWidget *w)
+{
+    if(!w || borrowedConsole==w) return;
+    if(auto empty=consolePage->findChild<QLabel *>("ideConsoleEmpty")) empty->hide();
+    borrowedConsole=w;
+    consolePage->layout()->addWidget(w); w->show();
+}
+
+QWidget *EditorWorkspace::takeConsoleWidget()
+{
+    QWidget *w=borrowedConsole; borrowedConsole=nullptr;
+    if(w) consolePage->layout()->removeWidget(w);
+    if(auto empty=consolePage->findChild<QLabel *>("ideConsoleEmpty")) empty->show();
+    return w;
 }
 
 }

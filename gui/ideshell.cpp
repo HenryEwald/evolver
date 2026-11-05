@@ -7,7 +7,10 @@
 #include "actions.h"
 #include "engine.h"
 
+#include <QDir>
 #include <QDockWidget>
+#include <QFileInfo>
+#include <QPlainTextEdit>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QToolBar>
@@ -28,6 +31,27 @@ void Shell::buildEditorWorkspace()
     // Task 24 (IDE-5): the preview engine is a fresh process of the session's
     // executable; it never receives text through the session.
     editorWorkspace->engineExecutable=[this] { return engine?engine->executablePath():QString(); };
+    // Task 27 (IDE-5, IDE-6): what the session holds, read from the engine's
+    // published state only, and the two routes out: the startup load and
+    // dispatch with the origin "editor", so History records every run.
+    editorWorkspace->session=[this] {
+        Ide::EditorWorkspace::SessionView s;
+        if(!engine) return s;
+        s.engine=!engine->failed && !engine->finished;
+        const bool fileName=engine->inputContext()=="file_name";
+        s.busy=s.engine && (engine->busy() || (!engine->ready && !fileName));
+        s.canLoad=s.engine && ((engine->ready && !engine->busy()) || fileName);
+        s.haveState=engine->haveState;
+        s.modelPresent=engine->haveState && engine->stateValues.value("model_present").toBool(true) && !fileName;
+        s.canRun=s.engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty() && s.modelPresent;
+        s.engineId=quint64(quintptr(engine));
+        s.generation=engine->stateGeneration; s.revision=engine->stateRevision;
+        s.loadedPath=loadedModelPath;
+        return s;
+    };
+    editorWorkspace->applyPath=[this](const QString &path,QString *why) { return applyEditorFile(path,why); };
+    editorWorkspace->runCommand=[this](const QString &text) { return dispatch(text,"editor"); };
+    editorWorkspace->stopRun=[this] { requestStop(); };
     centreStack->addWidget(editorWorkspace);
     editorRibbonHost=new QToolBar("Editor ribbon",this);
     editorRibbonHost->setObjectName("editorRibbon");
@@ -52,9 +76,31 @@ void Shell::setEditorMode(bool on)
         if(on) { bar->setProperty("beforeEditorVisible",bar->isVisible()); bar->hide(); }
         else if(bar->property("beforeEditorVisible").toBool()) bar->show();
     }
+    // Task 27: the Console tab borrows the console dock's widget (one
+    // transcript, one input) and gives it back on leaving.
+    if(on) { if(QWidget *console=consoleDock->widget()) { consoleDock->setWidget(nullptr); editorWorkspace->setConsoleWidget(console); } }
+    else if(QWidget *console=editorWorkspace->takeConsoleWidget()) consoleDock->setWidget(console);
     editorRibbonHost->setVisible(on);
     centreStack->setCurrentWidget(on?static_cast<QWidget *>(editorWorkspace):viewportCentre);
     if(!on) restoreState(property("beforeEditorLayout").toByteArray());
+    if(on) editorWorkspace->sessionChanged();
     statusBar()->showMessage(on?"Editor workspace - edits change only the text; Apply loads it into the simulation":
                                 "Explore / Evolve workspace - Editor documents stay open");
+}
+
+bool Shell::applyEditorFile(const QString &path,QString *why)
+{
+    auto refuse=[&](const QString &text) { if(why) *why=text; return false; };
+    if(!engine) return refuse("there is no session engine");
+    if(seedSweepRunning()) return refuse("a seed sweep is running");
+    const QString absolute=QFileInfo(path).absoluteFilePath();
+    if(engine->failed || engine->finished) {
+        // Plan 5.8, no session engine: start one with the file, keeping the
+        // launch options the last engine ran with.
+        if(!relaunchRequested) return refuse("this window cannot start an engine");
+        relaunchRequested(engine->options,absolute);
+    } else if(!openModel(absolute,"Editor Apply")) return refuse("the engine is not at a prompt that takes a model");
+    modelOrigin=ModelOrigin::Editor;
+    transcript->appendPlainText("[Editor Apply: loading "+QDir::toNativeSeparators(absolute)+"]");
+    return true;
 }

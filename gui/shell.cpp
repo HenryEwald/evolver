@@ -708,6 +708,8 @@ void Shell::attachEngine(Engine *controller)
         finishFluidSweep(outcome);
         // V13: a program Run learns its outcome from the same record.
         if(programPanel) programPanel->commandFinished(outcome,at);
+        // D-238 Task 27: an Editor Apply or script read may be waiting for this end.
+        if(editorWorkspace) editorWorkspace->sessionChanged();
         // A boundary snapshot arrives before the engine is ready again, so a
         // query queued while it was busy gets its turn here.
         QTimer::singleShot(0,this,[this] { pumpElementQueries();refreshConstraintView(*this); });
@@ -754,6 +756,7 @@ void Shell::attachEngine(Engine *controller)
         renderSession();
         refreshDesignGhosts();
         updateWorkflow();
+        if(editorWorkspace) editorWorkspace->sessionChanged();   // D-238 Task 27 (IDE-6)
         if(agentStateChanged) agentStateChanged();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };

@@ -1,0 +1,204 @@
+// Editor workspace Task 31 (D-238): the Editor and the session in the real
+// window, through the production keys, gutter and menus: Apply (F5), Run
+// procedure through the ▶ menu, Run selection from a script, "text differs"
+// after an edit, the shared Console, and History's "editor" origin. Every
+// number is compared with a fresh evolver.exe run of the same bytes.
+// Checkpoint E captures are written beside checks.txt.
+#include "engine.h"
+#include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "theme.h"
+
+#include <QApplication>
+#include <QComboBox>
+#include <QDir>
+#include <QDockWidget>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QPlainTextEdit>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QTabWidget>
+#include <QTemporaryDir>
+#include <QTextStream>
+#include <QToolButton>
+#include <QtTest/QTest>
+
+using namespace Ide;
+namespace {
+QByteArray readAll(const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray(); }
+bool writeAll(const QString &path,const QByteArray &b) { QFile f(path); return f.open(QIODevice::WriteOnly) && f.write(b)==b.size(); }
+
+// A fresh CLI run of `file` with `input` on stdin; all output.
+QString runCli(const QString &file,const QByteArray &input)
+{
+    QProcess p;
+    auto env=QProcessEnvironment::systemEnvironment();
+    env.insert("EVOLVERPATH",QDir::current().filePath("fe")+u';'+QDir::current().filePath("doc"));
+    p.setProcessEnvironment(env);
+    p.setWorkingDirectory(QFileInfo(file).absolutePath());
+    p.start(QDir::current().filePath("bin/evolver.exe"),{file});
+    if(!p.waitForStarted(10000)) return {};
+    p.write(input); p.closeWriteChannel();
+    if(!p.waitForFinished(120000)) { p.kill(); return {}; }
+    return QString::fromUtf8(p.readAllStandardOutput()+p.readAllStandardError());
+}
+
+QString lastMatch(const QString &text,const QRegularExpression &re)
+{
+    QString out;
+    for(auto it=re.globalMatch(text);it.hasNext();) out=it.next().captured(1);
+    return out;
+}
+}
+
+int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
+{
+    QDir().mkpath(directory); const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) { log<<(ok?"PASS ":"FAIL ")<<name<<'\n'; log.flush(); passed&=ok; };
+    auto note=[&](const QString &text) { log<<"MEASURED "<<text<<'\n'; log.flush(); };
+    auto idle=[&](int ms) {
+        QElapsedTimer t; t.start();
+        QTest::qWait(50);
+        while(!(shell.engine && shell.engine->ready && !shell.engine->busy()) && t.elapsed()<ms) QTest::qWait(20);
+        QTest::qWait(100);
+        return shell.engine && shell.engine->ready && !shell.engine->busy();
+    };
+    check(idle(30000),"real engine ready");
+
+    QTemporaryDir temp;
+    const QString copy=QDir(temp.path()).filePath("mound.fe");
+    const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
+    check(writeAll(copy,original),"a temporary copy of fe/mound.fe");
+    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    if(mode) mode->setCurrentIndex(1);
+    QTest::qWait(200);
+    auto *ws=shell.editorWorkspace;
+    QString why;
+    check(ws && ws->openFile(copy,&why),"opens the copy "+why);
+    FeEditor *ed=ws?ws->currentEditor():nullptr;
+    if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
+    ws->askYesNo=[](const QString &) { return true; };
+    const int doc=ws->currentIndex();
+    auto *session=shell.findChild<QLabel *>("ideStatusSession");
+    check(session && session->text()=="Session: not applied","before Apply the status says not applied: "+(session?session->text():QString()));
+    ws->reindexNow(doc);
+    { QElapsedTimer t; t.start(); while(!ws->indexAt(doc) && t.elapsed()<5000) QTest::qWait(20); QTest::qWait(100); }
+
+    // Console tab: the console dock's own widget, not a copy.
+    auto *bottom=shell.findChild<QTabWidget *>("ideBottom");
+    auto *consolePage=shell.findChild<QWidget *>("ideConsole");
+    check(consolePage && shell.transcript && consolePage->isAncestorOf(shell.transcript) && consolePage->isAncestorOf(shell.input),
+          "the Console tab holds the session transcript and input (shared)");
+
+    // ▶ on the read procedures (card J, legend 10).
+    int gogoLine=-1;
+    for(int i=0;i<ed->lines();++i) if(ed->lineText(i).startsWith("gogo :=")) gogoLine=i;
+    const QVector<int> runs=ws->runLines(doc);
+    check(gogoLine>=0 && runs.contains(gogoLine) && ed->hasRunMark(gogoLine) && runs.size()==6,
+          QString("the read procedures re, gogo .. gogo5 get a run mark (%1 lines, gogo on line %2)").arg(runs.size()).arg(gogoLine+1));
+    {
+        const auto a=ws->availability(doc,RunAction::RunProcedure,"gogo",gogoLine);
+        check(a.enabled && a.needsApply && a.label=="Apply file, then run gogo","before Apply the run menu offers: "+a.label);
+    }
+
+    // 1. Apply with F5.
+    const quint64 before=shell.engine->stateGeneration;
+    ed->setFocus(); ed->setCursorPosition(0,0);
+    QElapsedTimer t; t.start();
+    QTest::keyClick(ed,Qt::Key_F5);
+    while(!ws->inSync(doc) && t.elapsed()<30000) QTest::qWait(20);
+    note(QString("Apply to in sync: %1 ms").arg(t.elapsed()));
+    check(ws->inSync(doc) && shell.engine->stateGeneration!=before,"F5 applies the file and the document is in sync");
+    check(shell.modelOrigin==Shell::ModelOrigin::Editor && shell.modelOriginText().contains("Editor document"),
+          "the simulation records an Editor origin: "+shell.modelOriginText());
+    bool applyRecord=false;
+    for(const auto &r:shell.historyRecords) if(r.origin.startsWith("Editor Apply") && r.command.contains("mound.fe")) applyRecord=true;
+    check(applyRecord,"History records the load with origin Editor Apply");
+    check(session->text().startsWith("mound.fe applied, rev ") && !session->text().contains("differs"),"status: "+session->text());
+    idle(30000);
+
+    // 2. Run gogo through the ▶ menu.
+    QStringList titles;
+    ws->showMenu=[&](const QPoint &,QMenu *menu) {
+        for(auto *a:menu->actions()) titles<<a->text();
+        if(!menu->actions().isEmpty()) menu->actions().first()->trigger();
+    };
+    t.restart();
+    emit ed->marginClicked(FeEditor::MarginSymbol,gogoLine,Qt::NoModifier);
+    ws->showMenu=nullptr;
+    check(!titles.isEmpty() && titles[0].endsWith("Run gogo in session"),"the ▶ menu runs gogo in the session: "+titles.join(" | "));
+    check(idle(180000),QString("gogo finishes (%1 ms)").arg(t.elapsed()));
+    bool gogoRecord=false;
+    for(const auto &r:shell.historyRecords) if(r.origin=="editor" && r.command=="gogo") gogoRecord=true;
+    check(gogoRecord,"History records gogo with origin editor");
+
+    // 3. Run selection from an untitled script: the energy at 17 digits.
+    ws->newDocument("printf \"E=%.17g\\n\", total_energy\ng 5\nprintf \"E=%.17g\\n\", total_energy\n",true,"session.cmd");
+    FeEditor *script=ws->currentEditor();
+    const int scriptDoc=ws->currentIndex();
+    script->setFocus(); script->setCursorPosition(0,0);
+    QTest::keyClick(script,Qt::Key_Return,Qt::ControlModifier);
+    check(idle(30000),"Ctrl+Enter runs the current line of the script");
+    static const QRegularExpression energy(QStringLiteral("E=([-0-9.eE+]+)"));
+    const QString afterGogo=lastMatch(shell.transcript->toPlainText(),energy);
+    const QString cliGogo=lastMatch(runCli(copy,"gogo\nprintf \"E=%.17g\\n\", total_energy\nq\nq\n"),energy);
+    check(!afterGogo.isEmpty() && afterGogo==cliGogo,"the energy after gogo equals a fresh evolver.exe run: "+afterGogo+" vs "+cliGogo);
+    script->setSelection(1,0,2,int(script->lineText(2).size()));
+    QTest::keyClick(script,Qt::Key_Return,Qt::ControlModifier);
+    check(idle(60000),"Ctrl+Enter runs the selected lines");
+    const QString afterG5=lastMatch(shell.transcript->toPlainText(),energy);
+    const QString cliG5=lastMatch(runCli(copy,"gogo\ng 5\nprintf \"E=%.17g\\n\", total_energy\nq\nq\n"),energy);
+    check(!afterG5.isEmpty() && afterG5==cliG5,"after g 5 the energy equals the CLI: "+afterG5+" vs "+cliG5);
+    bool g5Record=false;
+    for(const auto &r:shell.historyRecords) if(r.origin=="editor" && r.command.startsWith("g 5")) g5Record=true;
+    check(g5Record,"Run selection of g 5 is in History with origin editor");
+    check(ws->availability(scriptDoc,RunAction::Apply).enabled==false,"a script is never applied as a model");
+
+    // 4. Edit angle: text differs; F5 saves and applies again.
+    ws->setCurrent(doc); ed->setFocus();
+    int angleLine=-1;
+    for(int i=0;i<ed->lines();++i) if(ed->lineText(i).startsWith("PARAMETER angle = 90")) angleLine=i;
+    check(angleLine>=0,"finds the angle parameter");
+    const int col=int(ed->lineText(angleLine).indexOf("90"));
+    ed->setSelection(angleLine,col,angleLine,col+2);
+    QTest::keyClicks(ed,"45");
+    QTest::qWait(400);
+    check(!ws->inSync(doc) && session->text().contains("text differs"),"after the edit the status says text differs: "+session->text());
+    {
+        const auto a=ws->availability(doc,RunAction::RunProcedure,"gogo",gogoLine);
+        check(a.enabled && a.needsSave && a.label=="Save, apply, then run gogo","a dirty document offers: "+a.label);
+        check(!ws->availability(doc,RunAction::RunSelection,{},angleLine).enabled,"Run selection is off for unsaved text outside read");
+    }
+    t.restart();
+    QTest::keyClick(ed,Qt::Key_F5);
+    while(!ws->inSync(doc) && t.elapsed()<30000) QTest::qWait(20);
+    check(ws->inSync(doc) && readAll(copy).contains("PARAMETER angle = 45"),"F5 saves and applies the edit");
+    idle(30000);
+
+    // Captures: the Editor with the Console tab, in both themes.
+    if(bottom) bottom->setCurrentWidget(consolePage);
+    for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {
+        Theme::setOverride(scheme); Theme::apply(*qApp); ws->applyTheme(scheme);
+        ed->setFirstVisibleLine(qMax(0,gogoLine-12)); ed->setCursorPosition(gogoLine,0); QTest::qWait(200);
+        const QString name=scheme==Theme::Scheme::Dark?"dark":"light";
+        check(shell.grab().save(out.filePath("session-"+name+".png")),"capture session-"+name+".png");
+    }
+    Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
+
+    // Leaving the Editor gives the console back to its dock.
+    if(mode) mode->setCurrentIndex(0);
+    QTest::qWait(200);
+    check(shell.consoleDock->widget() && shell.consoleDock->widget()->isAncestorOf(shell.transcript),
+          "leaving the Editor returns the console to its dock");
+    log<<(passed?"ROUTE PASS\n":"ROUTE FAIL\n");
+    return passed?0:1;
+}
