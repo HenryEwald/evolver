@@ -2,7 +2,6 @@
 #include "actions.h"
 #include "authoring/expression.h"
 #include "engine.h"
-#include "expressions.h"
 #include "shell.h"
 #include "viewport.h"
 #include <QAction>
@@ -101,14 +100,12 @@ int verifyInfoQueries(Shell &shell,Engine &active,const QString &executable,cons
     check(both("procedure info_proc(real arg) { print arg }") &&
           both("info_command := { print 17 }") &&
           both("define quantity info_total info_only method facet_area global"),"live procedure, command and quantity defined");
-    // These spellings are expression nodes, not standalone commands. Exercise
-    // the existing visual builder's actual Import control before reading them.
+    // These spellings are expression nodes, not standalone commands. D-238
+    // removed the visual builder; its parser reads them the same way.
     for(const auto &expression : QStringList{"datafilename","date_and_time","edge[1].length","facet[1].area","vertex[1].valence","edge[-1].oid","total info_total"}) {
-        shell.expressionPanel->importText->setText(expression);
-        shell.expressionPanel->importButton->click();
-        const auto &root=shell.expressionPanel->builder.root();
-        check(Authoring::Expressions::opaqueCoverage(root).isEmpty() &&
-              Authoring::Expressions::emitSource(root)==expression,expression+": demonstrated expression-builder node and exact emission");
+        const auto parsed=Authoring::Expressions::parse(expression);
+        check(parsed.expr && Authoring::Expressions::opaqueCoverage(*parsed.expr).isEmpty() &&
+              Authoring::Expressions::emitSource(*parsed.expr)==expression,expression+": demonstrated expression node and exact emission");
     }
     const auto energy=active.stateValues.value("total_energy"),counts=active.stateValues.value("counts");
     report("datafilename",{},"print datafilename","filename");

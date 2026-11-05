@@ -10,6 +10,7 @@
 #include "ide/feindex.h"
 #include "ide/fetopology.h"
 #include "ide/documentstate.h"
+#include "ide/feeditor.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -18,6 +19,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QPlainTextEdit>
+#include <QRegularExpression>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QToolBar>
@@ -226,4 +228,44 @@ QString Shell::editorKeyFor(int type,quint64 packedId) const
     for(auto it=b.byAuthor.cbegin();it!=b.byAuthor.cend();++it)
         for(const auto &e:it.value()) if(e.type==type && (e.packedId&~sign)==id) return it.key();
     return {};
+}
+
+// Task 33: the workspace selector, formerly built with the Author dock.
+// Workspace 1 is the Editor (D-238).
+void Shell::buildWorkspaceSelector()
+{
+    auto mode=new QComboBox;
+    mode->setObjectName("workspaceMode"); mode->addItems({"Explore / Evolve","Editor","Design"});
+    findChild<QToolBar *>("workspace")->addWidget(mode);
+    connect(mode,&QComboBox::currentIndexChanged,this,[this](int index) {
+        if(index!=2) setDesignMode(false);
+        if(index!=1) setEditorMode(false);
+        if(index==1) setEditorMode(true);
+        if(index==2) setDesignMode(true);
+    });
+    // Only a user's choice carries the open .fe across; programmatic switches
+    // (templates, Detach, verification routes) keep their own documents.
+    connect(mode,&QComboBox::activated,this,[this](int index) { followWorkspaceFile(index); });
+}
+
+// Task 33: a procedure of the Model tree opens at its definition in the
+// Editor (formerly the Source dock's procedure list).
+bool Shell::showProcedureInEditor(const QString &name)
+{
+    if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(1);
+    else setEditorMode(true);
+    if(!editorWorkspace || loadedModelPath.isEmpty()) return false;
+    int index=editorWorkspace->indexOfPath(loadedModelPath);
+    if(index<0) {
+        QString why;
+        if(!editorWorkspace->openFile(loadedModelPath,&why)) { statusBar()->showMessage(why,8000); return false; }
+        index=editorWorkspace->indexOfPath(loadedModelPath);
+    }
+    editorWorkspace->setCurrent(index);
+    const QStringList lines=editorWorkspace->editorAt(index)->text().split(u'\n');
+    const QRegularExpression definition("^\\s*"+QRegularExpression::escape(name)+"\\s*:=",
+                                        QRegularExpression::CaseInsensitiveOption);
+    for(int line=0;line<lines.size();++line)
+        if(definition.match(lines[line]).hasMatch()) return editorWorkspace->jumpTo(loadedModelPath,line,0);
+    return true;
 }

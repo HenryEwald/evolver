@@ -8,17 +8,17 @@ endif ()
 add_executable(evolver-gui WIN32 main.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
   workflow.cpp actions.cpp actionform.cpp actionshell.cpp constraintview.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
-  display.cpp sourceeditor.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
+  display.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
   authoring/modeldocument.cpp authoring/sourceimport.cpp authoring/validation.cpp
-  authoring/editordocument.cpp authoring/expression.cpp author.cpp authorbinding.cpp expressions.cpp declarations.cpp
-  authoring/methodcatalog.cpp quantities.cpp modelsettings.cpp authoring/symmetrycatalog.cpp
-  authoring/programdocument.cpp authoring/programsource.cpp programs.cpp
+  authoring/editordocument.cpp authoring/expression.cpp authorbinding.cpp
+  authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp
+  authoring/programdocument.cpp authoring/programsource.cpp
   verify.cpp engine.cpp verify_bridge.cpp verify_tankreference.cpp verify_livegeometry.cpp verify_constraintsurfaces.cpp verify_viewport.cpp verify_presentation.cpp
   verify_workflow.cpp verify_actions.cpp verify_selection.cpp verify_evolution.cpp
-  verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_source.cpp verify_files.cpp verify_checkpoints.cpp verify_authoring.cpp verify_expressions.cpp verify_constraints.cpp verify_quantities.cpp
-  verify_modelsettings.cpp verify_periodic.cpp verify_simplex.cpp verify_programs.cpp verify_control.cpp verify_procedures.cpp verify_roundtrip.cpp verify_integration.cpp verify_acceptance.cpp
-  verify_modeltext.cpp verify_binding.cpp verify_lexical.cpp verify_aliases.cpp verify_macros.cpp verify_internals.cpp verify_special.cpp verify_strings.cpp verify_references.cpp verify_integrands.cpp verify_elementvalues.cpp verify_elementflags.cpp verify_attributes.cpp verify_tolerances.cpp verify_evolutionsettings.cpp verify_quantitymethods.cpp verify_legacyenergies.cpp verify_physicalsettings.cpp verify_torusdisplay.cpp verify_viewtransforms.cpp verify_metricview.cpp verify_selectors.cpp verify_elementops.cpp verify_variables.cpp verify_arrays.cpp verify_targets.cpp verify_definitions.cpp verify_output.cpp verify_filecommands.cpp verify_startup.cpp verify_session.cpp verify_sessionfiles.cpp verify_externalio.cpp verify_runtime.cpp verify_geometrycalls.cpp verify_transformdefs.cpp
-  verify_displayentry.cpp verify_displaytext.cpp verify_displaybackend.cpp verify_cameracommands.cpp verify_jiggle.cpp verify_gravity.cpp verify_optimization.cpp verify_topologysettings.cpp verify_topologytoggles.cpp verify_torusduplicate.cpp verify_mergerebody.cpp verify_deletedissolve.cpp verify_modelorder.cpp verify_runtimeattributes.cpp verify_elementcreation.cpp verify_elementorientation.cpp verify_quantitytools.cpp verify_elementreports.cpp verify_energyforce.cpp verify_infoqueries.cpp verify_geometryqueries.cpp verify_curvaturesettings.cpp verify_secondorder.cpp verify_flowmodels.cpp verify_numericsettings.cpp verify_outputsettings.cpp verify_debugger.cpp verify_memorydiagnostics.cpp verify_platformtoggles.cpp verify_optionalbuilds.cpp verify_usability.cpp verify_layout.cpp verify_package.cpp protocol/protocol.c protocol/vendor/cJSON.c)
+  verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_files.cpp verify_checkpoints.cpp
+ 
+  verify_startup.cpp verify_session.cpp verify_sessionfiles.cpp verify_externalio.cpp
+  verify_displayentry.cpp verify_displaytext.cpp verify_displaybackend.cpp verify_cameracommands.cpp verify_jiggle.cpp verify_gravity.cpp verify_optimization.cpp verify_topologysettings.cpp verify_topologytoggles.cpp verify_torusduplicate.cpp verify_mergerebody.cpp verify_deletedissolve.cpp verify_modelorder.cpp verify_runtimeattributes.cpp verify_elementcreation.cpp verify_elementorientation.cpp verify_quantitytools.cpp verify_elementreports.cpp verify_energyforce.cpp verify_infoqueries.cpp verify_geometryqueries.cpp verify_curvaturesettings.cpp verify_secondorder.cpp verify_flowmodels.cpp verify_numericsettings.cpp verify_outputsettings.cpp verify_memorydiagnostics.cpp verify_platformtoggles.cpp verify_optionalbuilds.cpp verify_usability.cpp verify_layout.cpp verify_package.cpp protocol/protocol.c protocol/vendor/cJSON.c)
 target_compile_features(evolver-gui PRIVATE cxx_std_17)
 target_link_libraries(evolver-gui PRIVATE Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test Qt6::Network)
 add_subdirectory(third_party/qscintilla)
@@ -112,7 +112,7 @@ target_sources(evolver-gui-unit PRIVATE fluid/designscene.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_gizmo.cpp)
 target_sources(evolver-gui PRIVATE fluid/gizmo.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/gizmo.cpp)
-target_sources(evolver-gui PRIVATE verify_designworkspace.cpp)
+# D-238 Task 33: verify_designworkspace.cpp waits for Task 34.
 target_sources(evolver-gui-unit PRIVATE tests/test_designcommands.cpp fluid/designcommands.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_renderrules.cpp)
@@ -132,7 +132,7 @@ target_sources(evolver-gui PRIVATE sectiontool.cpp enginesectionpanel.cpp)
 
 target_sources(evolver-gui PRIVATE verify_section.cpp)
 
-target_sources(evolver-gui PRIVATE verify_chrome.cpp)
+# D-238 Task 33: verify_chrome.cpp waits for Task 34.
 
 target_sources(evolver-gui-unit PRIVATE tests/test_sketch.cpp)
 target_sources(evolver-gui PRIVATE fluid/sketch.cpp)
@@ -462,7 +462,7 @@ set_source_files_properties(verify_researchui.cpp PROPERTIES
 
 # D-238 Editor workspace (planning/ide/). Pure files go in both targets.
 target_include_directories(evolver-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_sources(evolver-gui PRIVATE ide/felexer.cpp ide/fekeywords.cpp ide/documentstate.cpp ide/festylerpalette.cpp ide/festyler.cpp ide/feeditor.cpp ide/editorworkspace.cpp ideshell.cpp verify_idespike.cpp verify_ideeditor.cpp)
+target_sources(evolver-gui PRIVATE ide/felexer.cpp ide/fekeywords.cpp ide/documentstate.cpp ide/festylerpalette.cpp ide/festyler.cpp ide/feeditor.cpp ide/editorworkspace.cpp ideshell.cpp verify_ideeditor.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/felexer.cpp ide/fekeywords.cpp tests/test_fekeywords.cpp tests/test_felexer.cpp ide/documentstate.cpp tests/test_documentstate.cpp ide/festylerpalette.cpp tests/test_festyler.cpp)
 set(EVOLVER_IDE_TEST_SOURCES tests/test_felexer.cpp tests/test_fekeywords.cpp tests/test_documentstate.cpp tests/test_feindex.cpp tests/test_fetopology.cpp tests/test_ideoutline.cpp tests/test_fecompletion.cpp tests/test_snippets.cpp tests/test_manualindex.cpp tests/test_fehover.cpp tests/test_idenavigation.cpp tests/test_gotobox.cpp tests/test_fesearch.cpp tests/test_ferename.cpp tests/test_felint.cpp tests/test_problemsmodel.cpp tests/test_feformat.cpp)
 target_sources(evolver-gui PRIVATE ide/feindex.cpp)

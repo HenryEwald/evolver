@@ -65,7 +65,6 @@
 #include <QDialogButtonBox>
 #include <QListWidget>
 #include "../engine.h"
-#include "../programs.h"
 #include "../authoring/editordocument.h"
 #include "../authoring/validation.h"
 

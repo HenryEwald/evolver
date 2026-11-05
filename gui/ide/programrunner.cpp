@@ -4,7 +4,7 @@
 #include "actions.h"
 #include "authoring/editordocument.h"
 #include "authoring/programsource.h"
-#include "expressions.h"
+#include "authoring/expression.h"
 #include "shell.h"
 
 #include <QDir>
@@ -94,16 +94,6 @@ bool ProgramRunner::run(const ProgramDocument &program,QString *why,CheckModel c
                                                           editor.modelRepresentation))) {
         if(why) *why="the program has errors";
         return false;
-    }
-    // V13: the transition is explicit.  A program checked against the Author
-    // model runs only on that model as it is now.
-    if(check==CheckModel::Author) {
-        if(!shell->authorDocument || shell->modelOrigin!=Shell::ModelOrigin::Author ||
-           !shell->authorDocument->appliedMatchesDocument()) {
-            if(why) *why=QString("the simulation does not hold the Author model document as it is now (it holds %1); "
-                                 "Apply the Author model first").arg(shell->modelOriginText());
-            return false;
-        }
     }
     if(!shell->engine->ready || shell->engine->busy() || !shell->engine->inputContext().isEmpty()) {
         if(why) *why="the simulation is busy or waiting for input";

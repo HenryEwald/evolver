@@ -13,7 +13,6 @@
 #include "engine.h"
 #include "authoring/editordocument.h"
 #include "authoring/validation.h"
-#include "programs.h"
 #include "consoletext.h"
 #include "responsive.h"
 #include "console/consoleinput.h"
@@ -212,7 +211,7 @@ Shell::Shell()
     refreshEngineChip();
     // VP4/VD-6: all committed sections use the ordinary shared dispatcher.
     viewport->sectionRefusal=[this]() -> QString {
-        if(designMode || viewport->authorMode || viewport->cameraMode==CameraMode::Local)return "Section plane requires the Explore / Evolve engine viewport";
+        if(designMode || viewport->cameraMode==CameraMode::Local)return "Section plane requires the Explore / Evolve engine viewport";
         if(!engine || !engine->stateValues.value("model_present").toBool() || !viewport->hasSnapshot())return "Section plane requires a loaded model";
         if(viewport->snapshot().spaceDimension!=3)return "Section plane requires space dimension 3";
         if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty())return "Section plane requires READY_MAIN; engine busy or at a prompt";
@@ -298,13 +297,11 @@ Shell::~Shell()
     }
     if(viewport) {
         viewport->picked=nullptr; viewport->submitCommand=nullptr;
-        viewport->cameraChanged=nullptr; viewport->authorClicked=nullptr;
+        viewport->cameraChanged=nullptr;
         viewport->sketchChanged = nullptr;
         viewport->sketchController = nullptr;
         viewport->contextRequested=nullptr; viewport->presentationChanged=nullptr;
     }
-    delete authorDocument;
-    delete authorApplyDirectory;
 }
 
 void Shell::renderState()
@@ -572,7 +569,6 @@ void Shell::resetLayout()
         return;
     }
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
-    if(authorDock) setAuthorMode(false);
     restoreState(initialLayout);
     for(auto dock : {modelDock,inspectorDock,consoleDock}) { dock->show(); dock->raise(); }
     input->setFocus();
@@ -712,7 +708,6 @@ void Shell::attachEngine(Engine *controller)
         finishFluidResults(outcome);
         finishFluidSweep(outcome);
         // V13: a program Run learns its outcome from the same record.
-        if(programPanel) programPanel->commandFinished(outcome,at);
         if(programRunner) programRunner->commandFinished(outcome,at);   // D-238 Task 30
         // D-238 Task 27: an Editor Apply or script read may be waiting for this end.
         if(editorWorkspace) editorWorkspace->sessionChanged();
@@ -721,9 +716,6 @@ void Shell::attachEngine(Engine *controller)
         QTimer::singleShot(0,this,[this] { pumpElementQueries();refreshConstraintView(*this); });
     };
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
-        addSourceDiagnostic(item.severity,item.code,item.text,item.sourceFile,
-                            item.line,item.sourceKind);
-        if(programPanel) programPanel->engineDiagnostic(item);
         if(programRunner) programRunner->engineDiagnostic(item);
         // D-238 Task 24: the Editor lists them for the document they name.
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
@@ -800,10 +792,9 @@ void Shell::attachEngine(Engine *controller)
         buildModelPanel();
         buildAnalysisPanel();
         buildDisplayPanel();
-        buildSourcePanel();
         buildFilesPanel();
         buildCheckpointsPanel();
-        buildAuthorPanel();
+        buildWorkspaceSelector();
         installContextMenus();
         // View actions share the engine's own camera operations, so each one is
         // the graphics command of the same name (src/grapher.c view_transform).
@@ -967,7 +958,6 @@ void Shell::attachEngine(Engine *controller)
         // toolbar exists. The constructor's snapshot is only the fixture shell.
         QTimer::singleShot(0,this,[this] {
             if(selectionDock)tabifyDockWidget(inspectorDock,selectionDock);
-            if(sourceDock)Responsive::tame(sourceDock->widget(),sourceDock->widget());
             resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
             resizeDocks({consoleDock},{180},Qt::Vertical);
             for(auto dock : {modelDock,inspectorDock,consoleDock}) dock->raise();

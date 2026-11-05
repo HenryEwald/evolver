@@ -204,7 +204,7 @@ public:
 
     // ---- VP6: hover pre-highlight and context menus ----------------------
     // Hover runs exactly the pickAt a click runs, at most once per painted
-    // frame, and never while a button is held or dragging, in Author or
+    // frame, and never while a button is held or dragging, in
     // Design mode, or without a snapshot. It is a local marker: nothing is
     // sent, and the selection is unchanged.
     Pick hover;
@@ -224,31 +224,6 @@ public:
     void setHighlight(int type, quint64 id);
     int highlightType() const { return highlight; }
 
-    // V04 author overlay. It is deliberately separate from `scene`: these are
-    // author IDs and editable coordinates, never engine primitives or IDs.
-    struct AuthorFacetOverlay {
-        QVector<int> vertices;
-        QVector3D centroid,normal;
-        bool valid=true,hasNormal=false,selected=false;
-    };
-    void setAuthorOverlay(const QVector<QVector3D> &points,
-                          const QVector<QPair<int,int>> &edges,
-                          const QVector<int> &selectedVertices,
-                          const QVector<int> &selectedEdges,
-                          const QVector<AuthorFacetOverlay> &facets={});
-    void clearAuthorOverlay();
-    // V08-03 periodic author overlay.  Points from `firstCopy` on are
-    // translated copies of author vertices (the wrapped head of an edge that
-    // crosses a cell face), drawn hollow with `copyLabels` such as "4 +a1";
-    // `cell` is the closed outline of the period cell.  -1: not periodic.
-    void setAuthorPeriodic(int firstCopy,const QVector<QString> &copyLabels,const QVector<QVector3D> &cell);
-    int authorCopyStart() const { return authorFirstCopy; }
-    const QVector<QString> &authorCopyText() const { return authorCopyLabels; }
-    const QVector<QVector3D> &authorOverlayPoints() const { return authorPoints; }
-    const QVector<QPair<int,int>> &authorOverlayEdges() const { return authorEdges; }
-    QPointF authorCoordinate(const QPoint &pixel) const;
-    std::function<void(const QPointF &)> authorClicked;
-    bool authorMode=false;
     // Owned by Shell; the viewport only routes input and draws its current view.
     Fluid::SketchController *sketchController = nullptr;
     std::function<void()> sketchChanged;
@@ -350,14 +325,6 @@ private:
     bool dragged = false;
     quint64 modelGeneration = 0;
     Camera loadedCamera;
-    QVector<QVector3D> authorPoints;
-    QVector<QPair<int,int>> authorEdges;
-    QVector<AuthorFacetOverlay> authorFacets;
-    QVector<int> authorSelectedVertices,authorSelectedEdges;
-    int authorFirstCopy=-1;
-    QVector<QString> authorCopyLabels;
-    QVector<QVector3D> authorCell;
-    QPointF authorPixel(const QVector3D &) const;
     QPoint hoverPixel;
     bool hoverRequested=false;
     class QTimer *hoverTip=nullptr;

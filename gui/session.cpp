@@ -11,7 +11,6 @@
 #include "ide/editorworkspace.h"
 #include "actions.h"
 #include "engine.h"
-#include "programs.h"
 #include "authoring/editordocument.h"
 #include <QAction>
 #include <QComboBox>
@@ -79,16 +78,6 @@ QStringList Shell::unsavedDocuments() const
     if(!designUndo.isClean()) list<<"the Design document";
     if(editorWorkspace)
         for(const auto &name:editorWorkspace->unsavedNames()) list<<"the Editor document "+name;
-    if(authorDocument && authorDocument->isDirty()) list<<"the Author model";
-    else if(authorTextPending()) list<<"the Author model's typed text";
-    if(programPanel && (programPanel->editor.modified() || programPanel->textPending()))
-        list<<"the program";
-    if(sourceTabs)
-        for(int i=0;i<sourceTabs->count();++i) {
-            auto edit=qobject_cast<QPlainTextEdit *>(sourceTabs->widget(i));
-            if(edit && edit->document()->isModified())
-                list<<"the source tab "+sourceTabs->tabText(i);
-        }
     return list;
 }
 

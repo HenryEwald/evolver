@@ -11,6 +11,8 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 
 #include <QAction>
 #include <QApplication>
@@ -392,8 +394,9 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
         file.open(QIODevice::WriteOnly|QIODevice::Truncate);
         file.write("print 1\n");
     }
-    shell.openSourceFile(unsavedPath);
-    if(auto edit=shell.currentSourceEditor()) edit->appendPlainText("print 2");
+    shell.buildEditorWorkspace();                           // D-238: the Editor owns source documents
+    shell.editorWorkspace->openFile(unsavedPath);
+    if(auto edit=shell.editorWorkspace->currentEditor()) edit->append("print 2\n");
     check(shell.unsavedDocuments().join(',').contains("unsaved.cmd"),
           "an edited source tab is an unsaved document");
     exitAction->trigger();

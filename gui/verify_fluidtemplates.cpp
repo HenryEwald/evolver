@@ -12,7 +12,6 @@
 #include "fluid/fluidshape.h"
 #include "fluid/prismwall.h"
 #include <cmath>
-#include "programs.h"
 #include "authoring/validation.h"
 #include <QAction>
 #include <QApplication>

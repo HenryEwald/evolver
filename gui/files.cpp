@@ -18,6 +18,8 @@
 #include "responsive.h"
 #include "actions.h"
 #include "engine.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
@@ -441,18 +443,17 @@ QJsonObject Shell::workspaceDocument() const
     document.insert("camera",camera);
 
     QJsonArray documents;
-    if(sourceTabs)
-        for(int i=0;i<sourceTabs->count();++i) {
-            auto editor=qobject_cast<QPlainTextEdit *>(sourceTabs->widget(i));
-            if(!editor) continue;
-            const auto path=editor->property("sourcePath").toString();
+    // D-238: the Editor's documents.
+    if(editorWorkspace)
+        for(int i=0;i<editorWorkspace->documentCount();++i) {
+            const auto path=editorWorkspace->pathAt(i);
             if(path.isEmpty()) continue;
             QJsonObject entry;
             entry.insert("path",path);
-            entry.insert("kind",editor->property("sourceKind").toString());
+            entry.insert("kind",editorWorkspace->editorAt(i)->styler()->isScript()?".cmd":".fe");
             // Unsaved text stays the client's; a workspace records that the
             // buffer was modified and never copies its contents (phase 18).
-            entry.insert("modified",editor->document()->isModified());
+            entry.insert("modified",editorWorkspace->editorAt(i)->isModified());
             documents.append(entry);
         }
     document.insert("documents",documents);
@@ -540,7 +541,7 @@ bool Shell::loadWorkspace(const QString &path)
     if(!layout.isEmpty()) restoreState(layout);
     for(const auto &entry : document.value("documents").toArray()) {
         const auto document=entry.toObject().value("path").toString();
-        if(QFileInfo(document).isFile()) openSourceFile(document);
+        if(QFileInfo(document).isFile()) { buildEditorWorkspace(); editorWorkspace->openFile(document); }
     }
     const auto files=document.value("files").toObject();
     lastSnapshotPath=files.value("last_snapshot").toString();
@@ -667,22 +668,24 @@ void Shell::buildFilesPanel()
     sourceButton->setToolTip("Writes the text in the active editor tab. The "
                              "engine has not seen it until you run the file.");
     connect(sourceButton,&QPushButton::clicked,this,[this] {
-        auto editor=currentSourceEditor();
-        if(!editor) { transcript->appendPlainText("[No source tab is open]"); return; }
-        const auto suggestion=editor->property("sourcePath").toString();
+        // D-238: the current Editor document.
+        const int index=editorWorkspace?editorWorkspace->currentIndex():-1;
+        if(index<0) { transcript->appendPlainText("[No Editor document is open]"); return; }
+        const auto suggestion=editorWorkspace->pathAt(index);
         const auto path=QFileDialog::getSaveFileName(this,
             "Save source (editor text, not engine state)",suggestion,
             "Evolver source (*.fe *.cmd);;All files (*)");
         if(path.isEmpty()) return;
         QString why;
-        const auto kind=editor->property("sourceKind").toString()==".fe"?
-            FileKind::Datafile:FileKind::CommandFile;
+        const auto kind=editorWorkspace->editorAt(index)->styler()->isScript()?
+            FileKind::CommandFile:FileKind::Datafile;
         if(overwriteRefused(this,path,kind,&why)) {
             transcript->appendPlainText("[Source save refused: "+why+"]");
             return;
         }
-        if(saveCurrentSource(path)) { lastSourceSavePath=QFileInfo(path).absoluteFilePath();
-                                      renderFiles(); }
+        if(editorWorkspace->saveAs(index,path,&why)) { lastSourceSavePath=QFileInfo(path).absoluteFilePath();
+                                                       renderFiles(); }
+        else transcript->appendPlainText("[Source save refused: "+why+"]");
     });
     savesForm->addRow("Source",sourceButton);
 
@@ -865,19 +868,20 @@ void Shell::renderFiles()
     auto shown=[](const QString &path) {
         return path.isEmpty()?QString("-"):QDir::toNativeSeparators(path);
     };
-    auto editor=currentSourceEditor();
+    const int sourceIndex=editorWorkspace?editorWorkspace->currentIndex():-1;     // D-238: the Editor document
+    Ide::FeEditor *editor=sourceIndex>=0?editorWorkspace->editorAt(sourceIndex):nullptr;
     QStringList lines;
     lines<<"<b>Source</b> (editor text): "+
-           (editor?(editor->document()->isModified()?QString("modified, the engine has not seen it"):
+           (editor?(editor->isModified()?QString("modified, the engine has not seen it"):
                                                      QString("saved")):
-                   QString("no source tab open"));
+                   QString("no Editor document open"));
     lines<<"<b>Fluid design</b> (GUI document): "+QString(designUndo.isClean()?"saved":"modified");
     if(!promptPlan.isEmpty())
         lines<<"<i>"+promptPlanName+" is answering the engine's prompts.</i>";
     if(!workspaceNote.isEmpty()) lines<<"<i>"+workspaceNote.toHtmlEscaped()+"</i>";
     status->setText(lines.join("<br>"));
     QStringList paths;
-    paths<<"Source (editor text): "+(editor?shown(editor->property("sourcePath").toString()):QString("-"));
+    paths<<"Source (editor text): "+(editor?shown(editorWorkspace->pathAt(sourceIndex)):QString("-"));
     paths<<"Runtime snapshot (engine dump): "+shown(lastSnapshotPath);
     paths<<"Fluid design (GUI document): "+shown(designPath);
     paths<<"Workspace (session setup): "+shown(lastWorkspacePath);

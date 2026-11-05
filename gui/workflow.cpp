@@ -12,7 +12,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "install.h"
-#include "programs.h"
+#include "authoring/sourceimport.h"
 #include "theme.h"
 #include "fluid/datafiledoc.h"
 #include "fluid/datafilescene.h"
@@ -539,8 +539,7 @@ void Shell::updateWorkflow()
     refreshActionAvailability();
     // The console itself is never disabled: answering a prompt is exactly what
     // it is for, and a visible usable console is a phase-06 recovery property.
-    // V13: the Program dock's Run waits on a pre-run checkpoint here.
-    if(programPanel) programPanel->pump();
+    // V13: a program Run (ProgramRunner, D-238 Task 30) waits on a pre-run checkpoint here.
     if(programRunner) programRunner->pump();
     if(input) input->setPlaceholderText(prompting?
         "Input needed ("+context+") - this line answers the engine's prompt":
@@ -614,4 +613,39 @@ void Shell::rebuildRecent()
         workflowSettings().remove("recentModels");
         rebuildRecent();
     });
+}
+
+// Moved from author.cpp by D-238 Task 33: the Design hand-off's load of a
+// validated datafile and the 21e engine file checks.
+bool Shell::applyValidatedSource(const QString &path,const QByteArray &source)
+{
+    if(seedSweepRunning())return false;
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)||file.readAll()!=source)return false;
+    return openModel(path);
+}
+
+Authoring::FileResolution Shell::engineFileResolution(const QString &spelling,const QString &kind) const
+{
+    // The engine runs in its working directory with the EVOLVERPATH it was
+    // launched with (engine.cpp); without one, this process's.
+    if(engine && !engine->workingDirectory().isEmpty())
+        return Authoring::resolveEngineFile(spelling,kind,QDir(engine->workingDirectory()).absolutePath(),
+                                            engine->searchPath());
+    return Authoring::resolveEngineFile(spelling,kind,QDir::currentPath(),qEnvironmentVariable("EVOLVERPATH"));
+}
+
+QString Shell::dynamicLibraryRefusal() const
+{
+    // src/userfunc.c load_library(): only an engine compiled with ENABLE_DLL
+    // loads a library; any other stops the datafile with error 2204.  The
+    // bridge publishes no dynamic_libraries capability, so it is unknown and
+    // a load_library model is not sent to an engine.
+    const auto capabilities=engine?engine->stateValues.value("capabilities").toObject():QJsonObject();
+    if(capabilities.value("dynamic_libraries").toBool()) return {};
+    return capabilities.contains("dynamic_libraries")?
+        QString("the engine reports dynamic_libraries false: it was not compiled with ENABLE_DLL and would stop "
+                "with error 2204"):
+        QString("this engine does not report a dynamic_libraries capability, so it is not known to load "
+                "libraries; builds without ENABLE_DLL (this repository's CMake defines none) stop with error 2204");
 }

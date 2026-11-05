@@ -201,6 +201,7 @@ int verifyIdeWriting(Shell &shell,Engine &active,const QString &directory)
     // Card I: the manual on hover and F1, with the no-Hessian warning.
     ed->replaceLine(6,"quantity wet energy method facet_2form_sq_integral");
     waitIndex();
+    ed->ensureLineVisible(64); QTest::qWait(30);       // Task 33: the window is shorter without the Author docks
     ws->showHoverAt(ed,pointAt(64,38));
     {   const auto &r=hover->record();
         bool warned=false; for(const auto &row:r.rows) if(row.state==2 && row.value.contains("wet")) warned=true;

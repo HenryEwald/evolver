@@ -6,7 +6,6 @@
 #include "engine.h"
 #include "viewport.h"
 #include "actions.h"
-#include "programs.h"
 #include "fluid/generator.h"
 #include "authoring/validation.h"
 #include "authoring/editordocument.h"

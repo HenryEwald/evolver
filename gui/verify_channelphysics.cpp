@@ -2,7 +2,6 @@
 #include "ide/programrunner.h"
 #include "engine.h"
 #include "viewport.h"
-#include "programs.h"
 #include "authoring/validation.h"
 #include "fluid/fluidshape.h"
 #include "fluid/meniscus.h"

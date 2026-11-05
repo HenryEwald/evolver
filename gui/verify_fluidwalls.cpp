@@ -4,7 +4,6 @@
 #include "viewport.h"
 #include "verifycapture.h"
 #include "actions.h"
-#include "programs.h"
 #include "authoring/validation.h"
 #include "fluid/generator.h"
 #include <QAbstractButton>

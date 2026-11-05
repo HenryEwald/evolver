@@ -6,6 +6,8 @@
 // are identified from their own bytes rather than from their names.
 #include "engine.h"
 #include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "actions.h"
 #include "camera.h"
 #include <QCoreApplication>
@@ -255,7 +257,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
               file.write("// phase 19 source document\nprint total_energy\n")>0,
               "a source document exists for the editor to own");
     }
-    check(shell.openSourceFile(sourceFile),"the source document opens in an editor tab");
+    shell.buildEditorWorkspace();                           // D-238: the Editor owns source documents
+    check(shell.editorWorkspace->openFile(sourceFile),"the source document opens in an Editor tab");
     check(Shell::fileKind(sourceFile)==Shell::FileKind::CommandFile,
           "the source document identifies itself as an Evolver command file");
 

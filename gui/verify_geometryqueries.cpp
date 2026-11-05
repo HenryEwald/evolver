@@ -2,7 +2,6 @@
 #include "actions.h"
 #include "authoring/expression.h"
 #include "engine.h"
-#include "expressions.h"
 #include "shell.h"
 #include "viewport.h"
 #include <QAction>
@@ -67,10 +66,8 @@ int verifyGeometryQueries(Shell &shell,Engine &active,const QString &executable,
     }
     check(both("load "+Actions::quoteString(cube)),"cube loaded identically");
     for(const auto &expression : QStringList{"vertex[1].mid_edge","vertex[1].mid_facet","edge[1].midv","vertex[1].tetra_point","vertex[1].triple_point","vertex[1].axial_point","edge[1].dihedral","vertex[1].sqcurve"}) {
-        shell.expressionPanel->importText->setText(expression);
-        shell.expressionPanel->importButton->click();
-        const auto &node=shell.expressionPanel->builder.root();
-        check(Authoring::Expressions::opaqueCoverage(node).isEmpty() && Authoring::Expressions::emitSource(node)==expression,expression+": demonstrated expression-builder node");
+        const auto parsed=Authoring::Expressions::parse(expression);     // D-238: the builder is removed; its parser
+        check(parsed.expr && Authoring::Expressions::opaqueCoverage(*parsed.expr).isEmpty() && Authoring::Expressions::emitSource(*parsed.expr)==expression,expression+": demonstrated expression node");
     }
     for(const auto &representation : QStringList{"soapfilm","string","simplex"}) {
         Authoring::Expressions::Context context; context.representation=representation;

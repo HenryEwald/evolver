@@ -20,7 +20,7 @@ class Shell;
 class ProgramRunner {
 public:
     explicit ProgramRunner(Shell *shell) : shell(shell) {}
-    enum class CheckModel { Loaded, Author };
+    enum class CheckModel { Loaded };            // D-238 Task 33: the Author model is gone
     // Run `program` as one `read` of its exact text (D-074/75).
     bool run(const Authoring::ProgramDocument &program,QString *why,CheckModel check=CheckModel::Loaded);
     void commandFinished(const QString &outcome,const QString &boundary);
