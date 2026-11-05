@@ -102,9 +102,9 @@ void CompletionPopup::showItems(const QVector<CompletionItem> &items,const QStri
         list->addItem(it);
     }
     if(items.isEmpty()) { hide(); return; }
-    setStyleSheet(dark?"#ideCompletion { background: #252b33; border: 1px solid #46505d; border-radius: 5px; }"
+    setStyleSheet(dark?"#ideCompletion { background: #252b33; border: 1px solid #6b7686; border-radius: 5px; }"
                        "#ideCompletionDoc { border-top: 1px solid #39414c; color: #b9c1cb; }"
-                      :"#ideCompletion { background: #ffffff; border: 1px solid #b8c0cc; border-radius: 5px; }"
+                      :"#ideCompletion { background: #ffffff; border: 1px solid #9aa4b2; border-radius: 5px; }"
                        "#ideCompletionDoc { border-top: 1px solid #d8dde4; color: #3a3f45; }");
     list->setCurrentRow(0);
     const int rows=qMin(8,int(items.size()));

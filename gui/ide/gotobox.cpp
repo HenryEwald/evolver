@@ -100,7 +100,7 @@ void GoToBox::open(const QString &prefix,bool projectScope,bool darkScheme)
                           "#ideGoToList { background: %1; border: none; }"
                           "#ideGoToHint { color: %3; font-size: 12px; padding: 6px 12px; border-top: 1px solid %4; background: %1;"
                           " border-bottom-left-radius: 5px; border-bottom-right-radius: 5px; }")
-                      .arg(p.popup.name(),p.popupBorder.name(),p.dim.name(),p.line.name()));
+                      .arg(p.popup.name(),popupFrame(dark).name(),p.dim.name(),p.line.name()));
     const QString code=QString("<span style=\"font-family:'Cascadia Code','Cascadia Mono',Consolas,monospace;color:%1\">%2</span>")
                            .arg(p.text.name());
     hint->setText("Prefixes: "+code.arg("@")+" symbol &middot; "+code.arg("v")+"/"+code.arg("e")+"/"+code.arg("f")+"/"+code.arg("b")+

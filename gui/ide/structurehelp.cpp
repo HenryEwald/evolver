@@ -26,9 +26,9 @@ QString StructureHelp::checklist() const { return plain; }
 void StructureHelp::showShape(const BlockShape &shape,QPoint topLeft,bool dark)
 {
     if(!shape.valid) { hide(); return; }
-    setStyleSheet(dark?"#ideStructureHelp { background: #252b33; border: 1px solid #46505d; border-radius: 5px; }"
+    setStyleSheet(dark?"#ideStructureHelp { background: #252b33; border: 1px solid #6b7686; border-radius: 5px; }"
                        "#ideStructureTitle { color: #6aa9f0; } #ideStructureText { color: #b9c1cb; }"
-                      :"#ideStructureHelp { background: #ffffff; border: 1px solid #b8c0cc; border-radius: 5px; }"
+                      :"#ideStructureHelp { background: #ffffff; border: 1px solid #9aa4b2; border-radius: 5px; }"
                        "#ideStructureTitle { color: #0b57b0; } #ideStructureText { color: #3a3f45; }");
     title->setText(shape.title);
     help->setText(shape.help);

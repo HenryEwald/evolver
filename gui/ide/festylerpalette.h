@@ -19,7 +19,8 @@ inline Style styleOf(Tok t) { return t==Tok::Space?Style::Default:Style(int(t));
 
 struct SyntaxPalette {
     QColor background, text, currentLine, selection, gutter, gutterText, foldMargin, foldMarker, braceMatch, braceBad,
-           changeModified, changeAdded, hintText, hintBackground, liveHintText, liveHintBackground;
+           changeModified, changeAdded, hintText, hintBackground, hintBorder, liveHintText, liveHintBackground,
+           liveHintBorder, errorHintText, errorHintBackground, errorHintBorder;
     QColor style[int(Style::Count)];
     bool bold[int(Style::Count)]={};
     bool italic[int(Style::Count)]={};

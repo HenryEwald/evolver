@@ -1,7 +1,10 @@
 // Editor workspace (D-238): see felint.h. The rules and their codes:
 //   IDE-L01 error    unknown word where the datafile expects a keyword
-//                    (src/datafile.lex tables, contexts.csv; nearest spelling)
-//   IDE-L02 error    undefined constraint, boundary or quantity reference
+//                    (src/datafile.lex tables, contexts.csv; nearest spelling);
+//                    warning in an element row, where the engine only warns
+//                    (WARNING 2110) and loads the file
+//   IDE-L02 error    undefined constraint or boundary reference; warning for
+//                    an undefined quantity in an element row (WARNING 2115)
 //   IDE-L03 error    undefined element reference (src/lexinit.c read_edges,
 //                    read_faces, read_bodies look labels up)
 //   IDE-L04 error    duplicate element label
@@ -11,8 +14,8 @@
 //   IDE-L08 info     skipped labels (the engine renumbers without -i)
 //   IDE-L09 warning  declaration block shape incomplete (structure help)
 //   IDE-L10 warning  hessian in read while a quantity's method has none
-//   IDE-L11 error    #define after read (the lexer expands macros only in
-//                    the header, a recorded pitfall)
+//   IDE-L11 warning  #define after read (the lexer expands macros only in
+//                    the header, a recorded pitfall; the engine warns, 2853)
 //   IDE-L12 warning  single-letter or keyword-clashing name
 #include "ide/felint.h"
 #include "ide/felexer.h"
@@ -134,7 +137,7 @@ QVector<LintIssue> lint(const QString &text,const FeIndex &ix)
         const Region region=l.begin.region;
         if(region==Region::Read || region==Region::Script) {
             if(!ix.script && w[0].kind==Tok::Macro && w[0].lower==u"#define")
-                issue(LintError,"IDE-L11","#define works only in the datafile header, not after read. Use a variable "
+                issue(LintWarning,"IDE-L11","#define works only in the datafile header, not after read. Use a variable "
                       "(name := value) here.",Range{i,w[0].begin,i,w[0].end});
             continue;
         }
@@ -145,7 +148,7 @@ QVector<LintIssue> lint(const QString &text,const FeIndex &ix)
                 if(w[k].kind!=Tok::Identifier || known(w[k].text)) continue;
                 const Range r{i,w[k].begin,i,w[k].end};
                 if(k>0 && w[k-1].lower==u"quantity") {
-                    if(!hasIncludes) issue(LintError,"IDE-L02",QString("Undefined quantity %1.").arg(w[k].text),r);
+                    if(!hasIncludes) issue(LintWarning,"IDE-L02",QString("Undefined quantity %1.").arg(w[k].text),r);
                     continue;
                 }
                 // A name in a `constraints a, b` or `boundary b` list.
@@ -162,7 +165,7 @@ QVector<LintIssue> lint(const QString &text,const FeIndex &ix)
                     region==Region::Vertices?SymbolKind::Vertex:region==Region::Edges?SymbolKind::Edge:
                     region==Region::Faces?SymbolKind::Face:SymbolKind::Body),w[k].text);
                 if(!near.isEmpty()) message+=QString(" Closest datafile keyword: %1.").arg(near[0]);
-                auto &is=issue(LintError,"IDE-L01",message,r);
+                auto &is=issue(LintWarning,"IDE-L01",message,r);
                 for(const auto &s:near.mid(0,3))
                     is.fixes.append({QString("Replace with %1").arg(s),{TextEdit{offset(i,w[k].begin),offset(i,w[k].end),s}}});
             }

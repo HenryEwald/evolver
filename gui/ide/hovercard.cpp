@@ -30,10 +30,10 @@ void HoverCard::showRecord(const HoverRecord &h,QPoint anchor,bool dark)
     if(!h.valid) { hide(); return; }
     const QString dim=dark?"#8a93a0":"#6b7380", ok=dark?"#62c07a":"#2e8b47", bad=dark?"#f0605a":"#c62828",
                   warn=dark?"#e2b340":"#8a6100", accent=dark?"#4c9be8":"#1f6fd1", title=dark?"#d98ee6":"#8a2ea6";
-    setStyleSheet(dark?"#ideHover { background: #252b33; border: 1px solid #46505d; border-radius: 6px; }"
+    setStyleSheet(dark?"#ideHover { background: #252b33; border: 1px solid #6b7686; border-radius: 6px; }"
                        "#ideHoverHeader { border-bottom: 1px solid #39414c; } #ideHoverBody { color: #c3cad3; }"
                        "#ideHoverFooter { border-top: 1px solid #39414c; }"
-                      :"#ideHover { background: #ffffff; border: 1px solid #b8c0cc; border-radius: 6px; }"
+                      :"#ideHover { background: #ffffff; border: 1px solid #9aa4b2; border-radius: 6px; }"
                        "#ideHoverHeader { border-bottom: 1px solid #d8dde4; } #ideHoverBody { color: #2b3036; }"
                        "#ideHoverFooter { border-top: 1px solid #d8dde4; }");
     const QString first=h.title.section(u' ',0,0), rest=h.title.section(u' ',1);

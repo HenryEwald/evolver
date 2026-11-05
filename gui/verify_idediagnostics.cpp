@@ -3,7 +3,8 @@
 // first Problems row), the preview engine against a fresh CLI run of the same
 // bytes, the quick fixes of Ctrl+. and of the Problems lightbulb, card D's
 // broken face loop, card F's format with its token guard, and #define after
-// read. Checkpoint D captures are written beside checks.txt.
+// read. The misspelling and #define are warnings, as in the engine.
+// Checkpoint D captures are written beside checks.txt.
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -141,11 +142,12 @@ int verifyIdeDiagnostics(Shell &shell,Engine &active,const QString &directory)
     check(ed->lineText(edge14).contains("no_refne") && !ed->lineText(edge14).contains("no_refine"),"typed no_refne on line 46");
     while(countCode(problemsNow(),"IDE-L01",edge14)==0 && typed.elapsed()<3000) QTest::qWait(10);
     const qint64 local=typed.elapsed();
-    check(countCode(problemsNow(),"IDE-L01",edge14)==1 && local<=1000,QString("the local error appears within 1 s (%1 ms)").arg(local));
+    check(countCode(problemsNow(),"IDE-L01",edge14)==1 && local<=1000,QString("the local warning appears within 1 s (%1 ms)").arg(local));
     QString l01;
     for(const auto &p:problemsNow()) if(p.code=="IDE-L01") l01=p.message;
     check(l01=="Unknown edge attribute no_refne. Closest datafile keyword: no_refine.","the mockup's Problems text: "+l01);
-    check(counts->text().startsWith(QString::fromUtf8("✖ 1")),"the status counts the error: "+counts->text());
+    check(counts->text().startsWith(QString::fromUtf8("✖ 0")) && !counts->text().contains(QString::fromUtf8("⚠ 0")),
+          "the status counts it as a warning, as the engine does (WARNING 2110): "+counts->text());
     const QByteArray typo=bytes();
     { const bool done=waitPreview(5000-int(typed.elapsed())); const qint64 ms=typed.elapsed();
       check(done && ms<=5000,QString("the preview engine answers within 5 s (%1 ms after the keystroke)").arg(ms)); }
@@ -229,7 +231,8 @@ int verifyIdeDiagnostics(Shell &shell,Engine &active,const QString &directory)
             const QImage drawn=menu->grab().toImage();
             const QPoint inside=ed->viewport()->mapFromGlobal(at);
             const int lh=int(ed->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
-            const QRect crop(0,qMax(0,inside.y()-4*lh),ed->viewport()->width()*3/5,4*lh+menu->height()+lh);
+            const QRect crop(0,qMax(0,inside.y()-4*lh),qMin(ed->viewport()->width(),qMax(ed->viewport()->width()*3/5,inside.x()+menu->width()+8)),
+                             4*lh+menu->height()+lh);
             QImage pic=ed->viewport()->grab(crop).toImage();
             QPainter p(&pic);                    // logical coordinates: the images carry their pixel ratio
             p.drawImage(QPoint(inside.x(),inside.y()-crop.y()),drawn);
@@ -267,7 +270,7 @@ int verifyIdeDiagnostics(Shell &shell,Engine &active,const QString &directory)
     check(bytes()==original,"the lightbulb's Change 6 to -6 restores the file byte for byte");
     t.restart();
     while(!(countCode(problemsNow(),"IDE-L05")==0 && countCode(problemsNow(),"IDE-L01")==0) && t.elapsed()<3000) QTest::qWait(20);
-    check(countCode(problemsNow(),"IDE-L05")==0 && countCode(problemsNow(),"IDE-L01")==0,"both local errors are gone");
+    check(countCode(problemsNow(),"IDE-L05")==0 && countCode(problemsNow(),"IDE-L01")==0,"the local error and warning are gone");
     { const bool done=waitPreview(6000); check(done && ws->previewOutcome(doc).accepted,"the preview accepts the restored file: "+status->text()); }
 
     // 5. Card F: format the edges (lines 33-48) with Ctrl+K Ctrl+F.
@@ -321,8 +324,8 @@ int verifyIdeDiagnostics(Shell &shell,Engine &active,const QString &directory)
     const qint64 defineMs=t.elapsed();
     Problem define;
     for(const auto &p:problemsNow()) if(p.code=="IDE-L11") define=p;
-    check(define.severity==LintError && define.range.line==last+1 && defineMs<=1000,
-          QString("#define after read is an error (%1 ms): %2").arg(defineMs).arg(define.message));
+    check(define.severity==LintWarning && define.range.line==last+1 && defineMs<=1000,
+          QString("#define after read is a warning, as in the engine (WARNING 2853) (%1 ms): %2").arg(defineMs).arg(define.message));
     for(int i=0;i<40 && bytes()!=original;++i) ed->undo();
     check(bytes()==original,"Undo restores the file");
     check(readAll(copy)==original,"the file on disk was never written");

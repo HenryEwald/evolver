@@ -1249,6 +1249,11 @@ Steps:
    `session volume <v> · pressure <p>` from `values.bodies`. They are drawn
    only when `inSync`. Values are strings exactly as published, never
    reformatted.
+   - Closed-loop hint (card D, plan section 6 item 3; added at checkpoint
+     D): the face row under the caret whose loop closes shows
+     `⟳ 1→2→6→5`, its vertices in loop order from `fetopology`. It is
+     local (no session needed) and drawn as a plain hint. A broken loop
+     keeps its red "loop breaks at vertex N" hint instead.
 2. Rebase `authorBinding` onto the Editor document: after Apply, bind by
    datafile labels from the `FeIndex` of the applied bytes, in place of
    `authorDocument`'s model. Keep the paging and refusal logic unchanged.

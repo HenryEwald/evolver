@@ -43,8 +43,8 @@ UNIT_SUITE(felint)
     // IDE-L01: the mockup's first Problems row, on the real line 46.
     const QString typo=edited(mound,"14 10 11 no_refine","14 10 11 no_refne");
     const auto l01=withCode(lintOf(typo),"IDE-L01");
-    u.check(l01.size()==1 && l01[0].severity==LintError && l01[0].range.line==45 && l01[0].range.column==9,
-            "no_refne is an error at line 46, column 10");
+    u.check(l01.size()==1 && l01[0].severity==LintWarning && l01[0].range.line==45 && l01[0].range.column==9,
+            "no_refne is a warning at line 46, column 10, as in the engine (2110)");
     u.check(l01.value(0).message=="Unknown edge attribute no_refne. Closest datafile keyword: no_refine.",
             "the message follows the mockup: "+l01.value(0).message);
     u.check(!l01.isEmpty() && l01[0].fixes.value(0).first=="Replace with no_refine" && fixed(typo,l01[0],0)==mound,
@@ -62,7 +62,7 @@ UNIT_SUITE(felint)
     const auto b02=withCode(lintOf(edited(mound,"4   0.0  1.0 0.0  constraint 1","4   0.0  1.0 0.0  boundary 2")),"IDE-L02");
     u.check(b02.size()==1 && b02[0].message=="Undefined boundary 2.","boundary 2 is undefined");
     const auto q02=withCode(lintOf(edited(mound,"5   5  6  7   8","5   5  6  7   8 quantity nosuch")),"IDE-L02");
-    u.check(q02.size()==1 && q02[0].message=="Undefined quantity nosuch.","quantity nosuch is undefined");
+    u.check(q02.size()==1 && q02[0].severity==LintWarning && q02[0].message=="Undefined quantity nosuch.","quantity nosuch is undefined");
     const QString vane=readFe("vanetank-zero-thickness.fe");
     u.check(withCode(lintOf(vane),"IDE-L02").isEmpty(),"named constraints (constraint tankout) resolve");
     const auto n02=withCode(lintOf(edited(vane,"1  0 0 HC+BB fixed constraints tankout","1  0 0 HC+BB fixed constraints tankou")),"IDE-L02");
@@ -130,7 +130,7 @@ UNIT_SUITE(felint)
 
     // IDE-L11: #define after read.
     const auto r11=withCode(lintOf(mound+"\n#define X 1\n"),"IDE-L11");
-    u.check(r11.size()==1 && r11[0].severity==LintError,"#define after read is an error");
+    u.check(r11.size()==1 && r11[0].severity==LintWarning,"#define after read is a warning, as in the engine (2853)");
     u.check(withCode(lintOf("#define X 1\n",true),"IDE-L11").isEmpty(),"a .cmd file is not checked for it");
 
     // IDE-L12: single-letter and keyword names.

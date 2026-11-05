@@ -553,12 +553,15 @@ void FeEditor::paintEvent(QPaintEvent *e)
         const long end=SendScintilla(SB::SCI_GETLINEENDPOSITION,long(h.line));
         const int x=int(SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,end))+10;
         const int y=int(SendScintilla(SB::SCI_POINTYFROMPOSITION,0UL,end));
-        const QColor fg=h.kind==InlayHint::Kind::Live?p.liveHintText:h.kind==InlayHint::Kind::Error?
-                        syntaxPalette(scheme).style[int(Style::Invalid)]:p.hintText;
-        const QColor bg=h.kind==InlayHint::Kind::Live?p.liveHintBackground:p.hintBackground;
-        const QRect box(x,y+1,fm.horizontalAdvance(h.text)+10,height-2);
+        // A chip with its own rim, so it never blends into the current-line band.
+        const bool live=h.kind==InlayHint::Kind::Live, error=h.kind==InlayHint::Kind::Error;
+        const QColor fg=live?p.liveHintText:error?p.errorHintText:p.hintText;
+        const QColor bg=live?p.liveHintBackground:error?p.errorHintBackground:p.hintBackground;
+        const QColor rim=live?p.liveHintBorder:error?p.errorHintBorder:p.hintBorder;
+        const QRectF box(x+0.5,y+1.5,fm.horizontalAdvance(h.text)+10,height-3);
         QPainterPath path; path.addRoundedRect(box,3,3);
         painter.fillPath(path,bg);
+        painter.setPen(QPen(rim,1)); painter.drawPath(path);
         painter.setPen(fg); painter.drawText(box,Qt::AlignCenter,h.text);
     }
 }

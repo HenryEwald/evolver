@@ -28,6 +28,33 @@ inline PopupPalette popupPalette(bool dark)
             QColor("#fbe0de"),QColor("#a8322b"),QColor("#ddf3e2"),QColor("#1f6b35")};
 }
 
+// The light frame of every floating popup (hover card, completion, structure
+// help, Go to anything, menus). The mockup's popups stand out from the text by
+// their border and shadow; a child widget gets no shadow, so the border is a
+// step lighter than the mockup's #46505d.
+inline QColor popupFrame(bool dark) { return dark?QColor("#6b7686"):QColor("#9aa4b2"); }
+
+inline QString popupFrameStyleSheet(const QString &root,bool dark,int radius=5)
+{
+    const PopupPalette p=popupPalette(dark);
+    return QString("#%1 { background: %2; border: 1px solid %3; border-radius: %4px; }")
+        .arg(root,p.popup.name(),popupFrame(dark).name()).arg(radius);
+}
+
+// .pop and .it for a QMenu: the quick fixes (card D), Insert and the
+// breadcrumb and Problems menus.
+inline QString menuStyleSheet(bool dark)
+{
+    const PopupPalette p=popupPalette(dark);
+    return QString("QMenu { background: %1; border: 1px solid %2; border-radius: 5px; padding: 3px 0px; color: %3; font-size: 12.5px; }"
+                   "QMenu::item { padding: 3px 14px 3px 10px; background: transparent; }"
+                   "QMenu::item:selected { background: %4; color: %5; }"
+                   "QMenu::item:disabled { color: %6; }"
+                   "QMenu::separator { height: 1px; background: %7; margin: 3px 0px; }"
+                   "QMenu QLabel { color: %3; }")
+        .arg(p.popup.name(),popupFrame(dark).name(),p.text.name(),p.selected.name(),p.white.name(),p.faint.name(),p.line.name());
+}
+
 // .inp and .tog, for QLineEdit and checkable QToolButton children of `root`.
 inline QString fieldStyleSheet(const QString &root,bool dark)
 {

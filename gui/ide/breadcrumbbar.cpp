@@ -1,5 +1,6 @@
 // Editor workspace (D-238): see breadcrumbbar.h.
 #include "ide/breadcrumbbar.h"
+#include "ide/popupstyle.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -36,7 +37,7 @@ void BreadcrumbBar::setPath(const QStringList &files,int file,const QVector<Crum
         QFont f=b->font(); f.setPointSizeF(qMax(7.5,f.pointSizeF()-0.5)); f.setBold(last); b->setFont(f);
         b->setStyleSheet("QToolButton { padding: 1px 3px; border: none; } QToolButton::menu-indicator { image: none; width: 0; }");
         auto menu=new QMenu(b);
-        QObject::connect(menu,&QMenu::aboutToShow,b,[menu,fill] { menu->clear(); fill(menu); });
+        QObject::connect(menu,&QMenu::aboutToShow,b,[this,menu,fill] { menu->setStyleSheet(menuStyleSheet(dark)); menu->clear(); fill(menu); });
         b->setMenu(menu);
         row->addWidget(b);
     };

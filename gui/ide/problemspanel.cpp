@@ -2,6 +2,7 @@
 // "✖  mound.fe:46:10  message  💡 fix  source" as in the mockup.
 #include "ide/problemspanel.h"
 #include "ide/festylerpalette.h"
+#include "ide/popupstyle.h"
 
 #include <QFontDatabase>
 #include <QHBoxLayout>
@@ -57,7 +58,7 @@ ProblemsPanel::ProblemsPanel(QWidget *parent) : QWidget(parent)
     connect(view,&QTreeWidget::customContextMenuRequested,this,[this](const QPoint &at) {
         const int row=view->indexOfTopLevelItem(view->itemAt(at));
         if(row<0 || row>=visible.size() || visible[row].fixes.isEmpty()) return;
-        QMenu menu;
+        QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
         const Problem p=visible[row];
         for(int f=0;f<p.fixes.size();++f)
             menu.addAction(p.fixes[f].first,this,[this,p,f] { if(fixRequested) fixRequested(p,f); });

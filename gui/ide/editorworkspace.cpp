@@ -5,6 +5,7 @@
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "ide/breadcrumbbar.h"
+#include "ide/popupstyle.h"
 #include "ide/feindex.h"
 #include "ide/outlinepanel.h"
 #include "ide/completionpopup.h"
@@ -163,6 +164,7 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     gotoBox->chosen=[this](const GoToCandidate &c) { goToChosen(c); };
     renamer=new RenamePreview(this);              // Task 21
     finder->applyTheme(scheme==Theme::Scheme::Dark); projectSearch->applyTheme(scheme==Theme::Scheme::Dark);
+    crumbBar->setDark(scheme==Theme::Scheme::Dark);
     refreshStatus();
 }
 
@@ -538,7 +540,7 @@ void EditorWorkspace::applyTheme(Theme::Scheme s)
     scheme=s;
     for(auto &d:docs) d.editor->applyTheme(s);
     finder->applyTheme(s==Theme::Scheme::Dark); projectSearch->applyTheme(s==Theme::Scheme::Dark);
-    problems->applyTheme(s); engineText->applyTheme(s);
+    problems->applyTheme(s); engineText->applyTheme(s); crumbBar->setDark(s==Theme::Scheme::Dark);
     showIndex(currentIndex());
 }
 
@@ -1016,7 +1018,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.constraint") insertSnippetById(QStringLiteral("constraint"));
     else if(id=="editor.snippet" || id=="editor.quantity" || id=="editor.elements") {
         // Insert menus: every snippet, the quantity family, or the element rows.
-        QMenu menu;
+        QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
         for(const auto &s:snippets) {
             const bool row=s.context==u"vertices" || s.context==u"edges" || s.context==u"faces" || s.context==u"bodies";
             if(id=="editor.quantity" && !s.id.startsWith(u"quantity_")) continue;
@@ -1665,7 +1667,7 @@ bool EditorWorkspace::quickFixAtCaret()
     if(index<0) return false;
     FeEditor *editor=docs[index].editor;
     int line=0,column=0; editor->getCursorPosition(&line,&column);
-    QMenu menu;
+    QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
     for(const auto &p:docs[index].merged) {
         if(p.range.line<0 || line<p.range.line || line>p.range.endLine) continue;
         bool any=false; for(const auto &f:p.fixes) any=any || !f.second.isEmpty();
