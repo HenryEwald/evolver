@@ -84,10 +84,16 @@ BlockShape blockShape(const FeIndex &ix,const QString &text,int line)
         const bool function=present.contains(QStringLiteral("function"));
         shape.parts.append({function?QStringLiteral("function"):QStringLiteral("formula"),
                             present.contains(QStringLiteral("formula")) || function});
-        if(present.contains(QStringLiteral("energy"))) for(int i=1;i<=dim;++i) add(QString("e%1").arg(i));
-        if(present.contains(QStringLiteral("content"))) for(int i=1;i<=dim;++i) add(QString("c%1").arg(i));
-        shape.help=QString("Needs formula: (the level set). Optional energy: and content: need one component per "
-                           "dimension (%1 here), e1..e%1 and c1..c%1.").arg(dim);
+        // doc/constrnt.htm: in the string model each integrand is a single
+        // component evaluated on vertices (fe/slidestr.fe has c1 only).
+        const int components=ix.shape.representation==u"string"?1:dim;
+        if(present.contains(QStringLiteral("energy"))) for(int i=1;i<=components;++i) add(QString("e%1").arg(i));
+        if(present.contains(QStringLiteral("content"))) for(int i=1;i<=components;++i) add(QString("c%1").arg(i));
+        shape.help=components==1 && dim!=1?
+            QStringLiteral("Needs formula: (the level set). In the string model, optional energy: and content: "
+                           "have a single component, e1 and c1."):
+            QString("Needs formula: (the level set). Optional energy: and content: need one component per "
+                    "dimension (%1 here), e1..e%1 and c1..c%1.").arg(dim);
     } else if(kind==u"boundary") {
         int k=1;
         for(int i=0;i+1<words.size();++i) if(words[i].toLower()==u"parameters") k=words[i+1].toInt();
