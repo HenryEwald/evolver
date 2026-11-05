@@ -75,6 +75,9 @@ public:
     std::function<bool(QKeyEvent *)> keyFilter;                       // workspace shortcuts first
 
 protected:
+    // Plan 5.2 keys belong to the editor while it has focus, before any
+    // window shortcut with the same keys (Task 22: Ctrl+Shift+O is also Startup options).
+    bool event(QEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
     void mousePressEvent(QMouseEvent *) override;
     void mouseReleaseEvent(QMouseEvent *) override;

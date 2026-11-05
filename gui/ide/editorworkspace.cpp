@@ -403,7 +403,7 @@ void EditorWorkspace::refreshTitle(int index)
     const auto &d=docs[index];
     const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
     const bool dirty=d.untitled?d.editor->length()>0 && d.editor->isModified():d.editor->isModified();
-    tabs->setTabText(index,name+(dirty?QStringLiteral(" â—"):QString()));
+    tabs->setTabText(index,name+(dirty?QStringLiteral(" ●"):QString()));
     tabs->setTabToolTip(index,d.untitled?d.title:d.state.path);
 }
 
@@ -496,7 +496,9 @@ void EditorWorkspace::checkDisk()
     const QString path=d.state.path;
     // Bookmarks find their line text again in the new text (Task 18).
     const QVector<Bookmark> marks=currentBookmarks(index);
-    d.state=DocumentState::fromBytes(bytes,path); d.state.diskStamp=info.lastModified();
+    // The revision keeps counting: an index of the old text must never match the new one (IDE-3).
+    const quint64 revision=d.state.revision;
+    d.state=DocumentState::fromBytes(bytes,path); d.state.diskStamp=info.lastModified(); d.state.revision=revision+1;
     d.editor->setText(d.state.text()); d.editor->setSavedText(d.state.text()); d.editor->setModified(false);
     restoreBookmarks(index,marks); saveBookmarks(index);
     refreshTitle(index);
@@ -524,7 +526,7 @@ void EditorWorkspace::refreshStatus()
     const auto lexed=d.editor->styler()->lexedLine(line);
     const Region region=lexed.sectionLine?lexed.end.region:d.editor->styler()->stateBefore(line).region;
     const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
-    set("ideStatusProblems",QString::fromUtf8("âœ– 0  âš  0  â“˜ 0"));
+    set("ideStatusProblems",QString::fromUtf8("✖ 0  ⚠ 0  ⓘ 0"));
     set("ideStatusPosition",QString("Ln %1, Col %2").arg(line+1).arg(col+1));
     set("ideStatusContext",regionName(region));
     set("ideStatusPreview","Preview: not run");
@@ -1017,7 +1019,7 @@ bool EditorWorkspace::jumpTo(const QString &path,int line,int column)
     editor->setCursorPosition(line,column);
     editor->ensureLineVisible(line);
     editor->setFocus();
-    history.record(from,here());
+    history.record(from,here(),true);       // a navigation command always pushes
     return true;
 }
 

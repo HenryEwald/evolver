@@ -375,6 +375,25 @@ bool FeEditor::autoPair(QKeyEvent *e)
     return false;
 }
 
+bool FeEditor::event(QEvent *e)
+{
+    if(e->type()==QEvent::ShortcutOverride) {
+        const auto *k=static_cast<QKeyEvent *>(e);
+        const auto m=k->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+        const int key=k->key();
+        const Qt::KeyboardModifiers C=Qt::ControlModifier, S=Qt::ShiftModifier, A=Qt::AltModifier, CS=C|S;
+        const bool owned=
+            (m==C && (key==Qt::Key_P || key==Qt::Key_T || key==Qt::Key_G || key==Qt::Key_F || key==Qt::Key_H ||
+                      key==Qt::Key_F2 || key==Qt::Key_Space || key==Qt::Key_Slash || key==Qt::Key_D)) ||
+            (m==CS && (key==Qt::Key_O || key==Qt::Key_F || key==Qt::Key_H || key==Qt::Key_L || key==Qt::Key_Space)) ||
+            (m==A && (key==Qt::Key_Left || key==Qt::Key_Right || key==Qt::Key_F12)) ||
+            ((m==Qt::NoModifier || m==S) && (key==Qt::Key_F12 || key==Qt::Key_F3)) ||
+            (m==Qt::NoModifier && (key==Qt::Key_F1 || key==Qt::Key_F2));
+        if(owned) { e->accept(); return true; }
+    }
+    return QsciScintilla::event(e);
+}
+
 void FeEditor::keyPressEvent(QKeyEvent *e)
 {
     if(keyFilter && keyFilter(e)) return;

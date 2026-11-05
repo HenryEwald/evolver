@@ -138,3 +138,4 @@ channel-physics
 regime-map
 ide-editor
 ide-writing
+ide-navigation

@@ -1,0 +1,57 @@
+PASS real engine ready
+PASS a project folder with mound.fe and mound_sweep.cmd
+PASS opens the copy of fe/mound.fe 
+PASS the index is ready
+PASS F12 from -10 on line 52 lands on edge 10, line 42 (line 42)
+PASS Alt+Left returns to line 52 (line 52)
+PASS Alt+Right goes forward to line 42 again
+PASS Shift+F12 on vertex 6 gives the card K groups: as an edge end 3 | on face loops (through edges) 3 | in read commands 0
+PASS the References tab shows them
+PASS capture card-K.png
+PASS activating face 2 in References moves the caret to line 52
+PASS Alt+F12 peeks edge 10 read-only
+PASS capture peek.png
+PASS Esc closes the peek and stays on line 52
+PASS Ctrl+F2 bookmarks line 45
+PASS an edit above moves the bookmark to line 46
+PASS the file changes outside the Editor
+PASS after the reload the bookmark is on edge 13, line 48 (48)
+PASS restoring the file puts it back on line 45
+PASS capture bookmarks.png
+PASS Ctrl+F2 again removes it (and its saved entry)
+PASS Ctrl+P opens Go to anything
+PASS face 7 first, then edge 7 and vertex 7: face 7, edge 7, vertex 7
+PASS capture card-H.png
+PASS Enter goes to face 7, line 56 (line 56)
+PASS Ctrl+Shift+O @gogo lists 5 procedures (5)
+PASS Ctrl+G :45 goes to line 45
+MEASURED project index of 2 files: 25 ms
+PASS Ctrl+T searches the project's symbols
+PASS Ctrl+F angle: 10 matches, every one in the file (10)
+PASS F3 moves to the next match
+PASS Shift+F3 moves back
+PASS capture find-bar.png
+PASS Esc closes the find bar
+PASS card G: angle outside comments: mound.fe 6, mound_sweep.cmd 2
+PASS the replace preview shows old and new: PARAMETER angle → theta = 90    // interior angle between plane and surface, degrees
+PASS capture card-G.png
+PASS Replace all asks with the counts: Replace 8 matches in 2 files? 1 open files change as edits you can undo; 1 closed files are written to disk now.
+PASS Cancel changes nothing, on disk or in the editor
+PASS opens mound_sweep.cmd beside it
+PASS F2 opens the rename preview with angle
+PASS edges is refused: edges is a datafile section word
+PASS theta: 6 edits in mound.fe and 2 in the script (6, 2)
+PASS capture rename-preview.png
+PASS Apply renames in both documents
+PASS the comments on lines 3 and 68 keep angle
+PASS one Undo in each document restores the bytes
+PASS the files on disk were never written
+PASS capture navigation-dark.png
+PASS side by side card-K-side-by-side.png
+PASS side by side card-H-side-by-side.png
+PASS side by side card-G-side-by-side.png
+PASS capture navigation-light.png
+ROUTE PASS
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (ctest gui-unit, exit 0; idenavigation 29 checks)
+NOT RUN full regression batch: Task 38

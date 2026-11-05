@@ -27,6 +27,8 @@ UNIT_SUITE(idenavigation)
         LocationStack s;
         u.check(!s.record({"a.fe",10},{"a.fe",20}),"a move of 10 lines does not push");
         u.check(s.record({"a.fe",10},{"a.fe",21}),"a move of 11 lines pushes");
+        { LocationStack t; u.check(t.record({"a.fe",51},{"a.fe",41},true) && t.canBack(),"a navigation command pushes a short move");
+          u.check(!t.record({"a.fe",41},{"a.fe",41},true),"staying put pushes nothing"); }
         u.check(s.record({"a.fe",21},{"b.fe",21}),"another file pushes");
         const Location b=s.back({"b.fe",21});
         u.check(b.path=="a.fe" && b.line==21 && s.canForward(),"Back returns the last place and allows Forward");

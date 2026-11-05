@@ -20,8 +20,10 @@ class LocationStack {
 public:
     static constexpr int capacity=50;
     static bool isJump(const Location &from,const Location &to);
-    // Records a move; returns true when `from` was pushed.
-    bool record(const Location &from,const Location &to);
+    // Records a move; returns true when `from` was pushed. `always` is for an
+    // explicit navigation command (F12, references, Go to), which pushes even
+    // a short move so Alt+Left returns (Task 22: face 2 to edge 10 is 10 lines).
+    bool record(const Location &from,const Location &to,bool always=false);
     bool canBack() const { return !past.isEmpty(); }
     bool canForward() const { return !future.isEmpty(); }
     // The place to go; `current` goes on the other stack. Empty path: none.

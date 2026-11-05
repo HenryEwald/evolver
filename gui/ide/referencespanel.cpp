@@ -19,6 +19,9 @@ ReferencesPanel::ReferencesPanel(QWidget *parent) : QWidget(parent)
     view->header()->hide(); view->setRootIsDecorated(true); view->setFrameShape(QFrame::NoFrame);
     view->setUniformRowHeights(true);
     view->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    // The line column fits five digits; group titles span all columns.
+    view->header()->setSectionResizeMode(0,QHeaderView::Fixed);
+    view->header()->resizeSection(0,view->fontMetrics().horizontalAdvance(QStringLiteral("00000"))+view->indentation()+12);
     connect(view,&QTreeWidget::itemActivated,this,[this](QTreeWidgetItem *item,int) {
         if(!item->parent() || !activatedAt) return;
         activatedAt(file,item->data(0,Qt::UserRole).toInt(),item->data(0,Qt::UserRole+1).toInt());
@@ -41,7 +44,7 @@ void ReferencesPanel::setResult(const ReferenceResult &r,const QString &path,con
     heading->setText(QString("References to <b>%1</b> &middot; line %2 &middot; %3 found")
                          .arg(r.subject.toHtmlEscaped()).arg(r.definitionLine+1).arg(total));
     for(const auto &g:r.groups) {
-        auto group=new QTreeWidgetItem(view,{g.title,QString::number(g.items.size())});
+        auto group=new QTreeWidgetItem(view,{QString("%1   %2").arg(g.title).arg(g.items.size())});
         QFont bold=group->font(0); bold.setBold(true); group->setFont(0,bold);
         for(const auto &i:g.items) {
             const QString detail=i.label.isEmpty()&&lineText?lineText(i.line).trimmed():i.detail;
@@ -50,7 +53,7 @@ void ReferencesPanel::setResult(const ReferenceResult &r,const QString &path,con
             row->setTextAlignment(0,Qt::AlignRight|Qt::AlignVCenter);
         }
         group->setExpanded(!g.items.isEmpty());
-        group->setFirstColumnSpanned(false);
+        group->setFirstColumnSpanned(true);      // card K: "as an edge end 3" over the rows
     }
 }
 

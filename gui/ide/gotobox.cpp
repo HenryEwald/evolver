@@ -56,6 +56,10 @@ void GoToBox::refresh()
         view->addItem(item);
     }
     if(view->count()) view->setCurrentRow(0);
+    // As tall as its rows (card H), up to 14 of them.
+    const int rowHeight=view->count()?view->sizeHintForRow(0):view->fontMetrics().height()+4;
+    view->setFixedHeight(rowHeight*qBound(1,int(view->count()),14)+6);
+    resize(width(),sizeHint().height());
 }
 
 void GoToBox::accept()

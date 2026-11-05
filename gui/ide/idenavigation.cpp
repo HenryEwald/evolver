@@ -12,9 +12,10 @@ bool LocationStack::isJump(const Location &from,const Location &to)
     return from.path!=to.path || qAbs(from.line-to.line)>10;
 }
 
-bool LocationStack::record(const Location &from,const Location &to)
+bool LocationStack::record(const Location &from,const Location &to,bool always)
 {
-    if(!isJump(from,to)) return false;
+    if(!always && !isJump(from,to)) return false;
+    if(from.path==to.path && from.line==to.line && from.column==to.column) return false;
     past.append(from);
     while(past.size()>capacity) past.removeFirst();
     future.clear();

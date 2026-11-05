@@ -1,0 +1,282 @@
+// Editor workspace Task 22 (D-238): navigation and search in the real window,
+// through the production keys, panels and popups: F12, Shift+F12 (card K),
+// Alt+F12, Back, bookmarks, Go to anything (card H), the find bar, project
+// search with its replace preview (card G) and the F2 rename preview with
+// Apply and Undo. Checkpoint C captures are written beside checks.txt.
+#include "engine.h"
+#include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/feindex.h"
+#include "ide/findbar.h"
+#include "ide/gotobox.h"
+#include "ide/peekview.h"
+#include "ide/referencespanel.h"
+#include "ide/renamepreview.h"
+#include "ide/searchpanel.h"
+#include "theme.h"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPainter>
+#include <QPushButton>
+#include <QTemporaryDir>
+#include <QTextStream>
+#include <QToolButton>
+#include <QTreeWidget>
+#include <QtTest/QTest>
+
+using namespace Ide;
+namespace {
+QByteArray readAll(const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray(); }
+bool writeAll(const QString &path,const QByteArray &b) { QFile f(path); return f.open(QIODevice::WriteOnly) && f.write(b)==b.size(); }
+
+bool sideBySide(const QString &mockup,const QRect &region,const QImage &capture,const QString &path)
+{
+    const QImage m=QImage(mockup).copy(region);
+    if(m.isNull() || capture.isNull()) return false;
+    const QImage c=capture.height()>m.height()*2?capture.scaledToHeight(m.height()*2,Qt::SmoothTransformation):capture;
+    QImage out(m.width()+c.width()+24,qMax(m.height(),c.height())+28,QImage::Format_RGB32);
+    out.fill(QColor("#15181c"));
+    QPainter p(&out);
+    p.setPen(QColor("#c3cad3"));
+    p.drawText(QPoint(8,16),"mockup"); p.drawText(QPoint(m.width()+20,16),"Editor");
+    p.drawImage(QPoint(4,24),m); p.drawImage(QPoint(m.width()+20,24),c);
+    p.end();
+    return out.save(path);
+}
+// A widget's own capture (device pixels follow the screen's ratio).
+QImage shot(QWidget *w) { return w->grab().toImage(); }
+}
+
+int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
+{
+    QDir().mkpath(directory); const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) { log<<(ok?"PASS ":"FAIL ")<<name<<'\n'; log.flush(); passed&=ok; };
+    auto note=[&](const QString &text) { log<<"MEASURED "<<text<<'\n'; log.flush(); };
+    QElapsedTimer wait; wait.start();
+    while(!(active.ready && !active.busy()) && wait.elapsed()<30000) QTest::qWait(20);
+    check(active.ready,"real engine ready");
+    const QString mockup=QDir::current().filePath("planning/ide/mockup-v1.png");
+
+    // A project folder with a copy of mound.fe and a script that uses angle.
+    QTemporaryDir temp;
+    const QString copy=QDir(temp.path()).filePath("mound.fe"), script=QDir(temp.path()).filePath("mound_sweep.cmd");
+    const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
+    const QByteArray sweep="// Sweep the contact angle.\r\nangle := 60; gogo\r\nprint angle\r\n";
+    check(writeAll(copy,original) && writeAll(script,sweep),"a project folder with mound.fe and mound_sweep.cmd");
+    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    if(mode) mode->setCurrentIndex(1);
+    QTest::qWait(200);
+    auto *ws=shell.editorWorkspace;
+    QString why;
+    check(ws && ws->openFile(copy,&why),"opens the copy of fe/mound.fe "+why);
+    FeEditor *ed=ws?ws->currentEditor():nullptr;
+    if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
+    ws->askYesNo=[](const QString &) { return true; };
+    auto waitIndex=[&] {
+        QElapsedTimer t; t.start();
+        while(!ws->indexAt(ws->currentIndex()) && t.elapsed()<5000) QTest::qWait(20);
+        return ws->indexAt(ws->currentIndex())!=nullptr;
+    };
+    check(waitIndex(),"the index is ready");
+    ed->setFocus(); QTest::qWait(50);
+    auto caret=[&] { int l=0,c=0; ws->currentEditor()->getCursorPosition(&l,&c); return l; };
+    const int face2=51, minus10=int(ed->lineText(face2).indexOf("-10"));
+
+    // F12 from face 2's -10 to edge 10 (line 42), Alt+Left back.
+    ed->setCursorPosition(face2,minus10+1);
+    QTest::keyClick(ed,Qt::Key_F12);
+    check(caret()==41,QString("F12 from -10 on line 52 lands on edge 10, line 42 (line %1)").arg(caret()+1));
+    QTest::keyClick(ed,Qt::Key_Left,Qt::AltModifier);
+    check(caret()==face2,QString("Alt+Left returns to line 52 (line %1)").arg(caret()+1));
+    QTest::keyClick(ed,Qt::Key_Right,Qt::AltModifier);
+    check(caret()==41,"Alt+Right goes forward to line 42 again");
+    QTest::keyClick(ed,Qt::Key_Left,Qt::AltModifier);
+
+    // Shift+F12 on vertex 6 (line 24): the card K groups.
+    ed->setCursorPosition(23,0);
+    QTest::keyClick(ed,Qt::Key_F12,Qt::ShiftModifier);
+    auto *refs=ws->referencesPanel();
+    const auto &r=refs->result();
+    QStringList groups; for(const auto &g:r.groups) groups<<QString("%1 %2").arg(g.title).arg(g.items.size());
+    check(r.valid && r.subject=="vertex 6" && groups==QStringList({"as an edge end 3","on face loops (through edges) 3","in read commands 0"}),
+          "Shift+F12 on vertex 6 gives the card K groups: "+groups.join(" | "));
+    check(refs->isVisible() && refs->tree()->topLevelItemCount()==3,"the References tab shows them");
+    QTest::qWait(100);
+    const QImage cardK=shot(refs);
+    check(cardK.save(out.filePath("card-K.png")),"capture card-K.png");
+    {   // Activating a row moves the caret there.
+        auto *row=refs->tree()->topLevelItem(1)->child(1);
+        refs->tree()->setCurrentItem(row);
+        emit refs->tree()->itemActivated(row,0);
+        check(caret()==51,"activating face 2 in References moves the caret to line 52");
+    }
+
+    // Alt+F12: the peek of edge 10 under face 2.
+    ed->setFocus(); ed->setFirstVisibleLine(30); ed->setCursorPosition(face2,minus10+1);
+    QTest::keyClick(ed,Qt::Key_F12,Qt::AltModifier);
+    PeekView *peek=ws->peekView(ws->currentIndex());
+    check(peek && peek->isVisible() && peek->targetLine()==41 && peek->editor()->isReadOnly(),"Alt+F12 peeks edge 10 read-only");
+    QTest::qWait(100);
+    const QImage peekShot=ed->viewport()->grab().toImage();
+    check(peekShot.save(out.filePath("peek.png")),"capture peek.png");
+    if(peek) QTest::keyClick(peek->editor(),Qt::Key_Escape);
+    check(peek && !peek->isVisible() && caret()==face2,"Esc closes the peek and stays on line 52");
+
+    // Bookmarks: Ctrl+F2 on edge 13, an edit above, then an edit outside.
+    ed->setFocus(); ed->setCursorPosition(44,0);
+    QTest::keyClick(ed,Qt::Key_F2,Qt::ControlModifier);
+    check(ed->bookmarkLines()==QVector<int>({44}) && ws->bookmarkList()->count()==1,"Ctrl+F2 bookmarks line 45");
+    ed->insertAt("// a note\n",10,0);
+    check(ed->bookmarkLines()==QVector<int>({45}),"an edit above moves the bookmark to line 46");
+    ed->undo(); QTest::qWait(50);
+    {   // Three lines added at the top on disk; the bookmark finds its text again.
+        QByteArray changed="// one\r\n// two\r\n// three\r\n"+original;
+        QTest::qWait(1100);                     // a new modification time
+        check(writeAll(copy,changed),"the file changes outside the Editor");
+        ws->checkDisk(); waitIndex();
+        check(ed->bookmarkLines()==QVector<int>({47}) && ed->lineText(47).startsWith("13"),
+              QString("after the reload the bookmark is on edge 13, line 48 (%1)").arg(ed->bookmarkLines().value(0)+1));
+        QTest::qWait(1100);
+        writeAll(copy,original); ws->checkDisk(); waitIndex();
+        check(ed->bookmarkLines()==QVector<int>({44}),"restoring the file puts it back on line 45");
+    }
+    const QImage marks=shot(ws->bookmarkList());
+    check(marks.save(out.filePath("bookmarks.png")),"capture bookmarks.png");
+    ed->setFocus(); ed->setCursorPosition(44,0);
+    QTest::keyClick(ed,Qt::Key_F2,Qt::ControlModifier);
+    check(ed->bookmarkLines().isEmpty() && ws->bookmarkList()->count()==0,"Ctrl+F2 again removes it (and its saved entry)");
+
+    // Ctrl+P face 7 (card H); Ctrl+Shift+O @gogo; Ctrl+G :45.
+    GoToBox *go=ws->goToBox();
+    ed->setFocus(); ed->setCursorPosition(0,0);
+    QTest::keyClick(ed,Qt::Key_P,Qt::ControlModifier);
+    check(go->isVisible() && go->input()->text().isEmpty(),"Ctrl+P opens Go to anything");
+    QTest::keyClicks(go->input(),"face 7");
+    QStringList rows; for(const auto &c:go->rows()) rows<<c.label;
+    check(rows.mid(0,3)==QStringList({"face 7","edge 7","vertex 7"}),"face 7 first, then edge 7 and vertex 7: "+rows.join(", "));
+    QTest::qWait(100);
+    const QImage cardH=shot(go);
+    check(cardH.save(out.filePath("card-H.png")),"capture card-H.png");
+    QTest::keyClick(go->input(),Qt::Key_Return);
+    check(!go->isVisible() && caret()==55,QString("Enter goes to face 7, line 56 (line %1)").arg(caret()+1));
+    ed->setFocus();
+    QTest::keyClick(ed,Qt::Key_O,Qt::ControlModifier|Qt::ShiftModifier);
+    QTest::keyClicks(go->input(),"gogo");
+    check(go->input()->text()=="@gogo" && go->rows().size()==5,QString("Ctrl+Shift+O @gogo lists 5 procedures (%1)").arg(go->rows().size()));
+    QTest::keyClick(go->input(),Qt::Key_Escape);
+    ed->setFocus();
+    QTest::keyClick(ed,Qt::Key_G,Qt::ControlModifier);
+    QTest::keyClicks(go->input(),"45"); QTest::keyClick(go->input(),Qt::Key_Return);
+    check(caret()==44,"Ctrl+G :45 goes to line 45");
+    ed->setFocus();
+    QTest::keyClick(ed,Qt::Key_T,Qt::ControlModifier);
+    {   QElapsedTimer t; t.start(); while(!ws->projectIndexReady() && t.elapsed()<10000) QTest::qWait(20);
+        note(QString("project index of 2 files: %1 ms").arg(t.elapsed())); }
+    QTest::keyClicks(go->input(),"gogo");
+    check(go->rows().size()==5 && go->projectScope(),"Ctrl+T searches the project's symbols");
+    QTest::keyClick(go->input(),Qt::Key_Escape);
+
+    // The find bar: Ctrl+F angle, F3, Esc.
+    ed->setFocus(); ed->setCursorPosition(0,0);
+    QTest::keyClick(ed,Qt::Key_F,Qt::ControlModifier);
+    FindBar *find=ws->findBar();
+    QTest::keyClicks(find->findEdit(),"angle");
+    const int inFile=int(ed->text().count("angle",Qt::CaseInsensitive));
+    check(find->isVisible() && find->matches().size()==inFile,QString("Ctrl+F angle: %1 matches, every one in the file (%2)").arg(find->matches().size()).arg(inFile));
+    QTest::keyClick(find->findEdit(),Qt::Key_F3);
+    check(find->current()==1,"F3 moves to the next match");
+    QTest::keyClick(find->findEdit(),Qt::Key_F3,Qt::ShiftModifier);
+    check(find->current()==0,"Shift+F3 moves back");
+    const QImage findShot=shot(find);
+    check(findShot.save(out.filePath("find-bar.png")),"capture find-bar.png");
+    QTest::keyClick(find->findEdit(),Qt::Key_Escape);
+    check(!find->isVisible(),"Esc closes the find bar");
+
+    // Card G: project search for angle without comments, the preview, Cancel.
+    ed->setFocus();
+    QTest::keyClick(ed,Qt::Key_F,Qt::ControlModifier|Qt::ShiftModifier);
+    SearchPanel *search=ws->searchPanel();
+    search->queryEdit()->setText("angle");
+    search->replaceEdit()->setText("theta");
+    search->findChild<QCheckBox *>("ideSearchComments")->setChecked(false);
+    search->runSearch();
+    QStringList files; for(const auto &f:search->matches()) files<<QString("%1 %2").arg(QFileInfo(f.path).fileName()).arg(f.matches.size());
+    check(files==QStringList({"mound.fe 6","mound_sweep.cmd 2"}),"card G: angle outside comments: "+files.join(", "));
+    bool preview=search->results()->topLevelItemCount()==2 &&
+                 search->results()->topLevelItem(0)->child(0)->text(1).contains(QString::fromUtf8("angle → theta"));
+    check(preview,"the replace preview shows old and new: "+(search->results()->topLevelItemCount()?search->results()->topLevelItem(0)->child(0)->text(1):QString()));
+    QTest::qWait(100);
+    const QImage cardG=shot(search);
+    check(cardG.save(out.filePath("card-G.png")),"capture card-G.png");
+    QString asked;
+    ws->askYesNo=[&](const QString &q) { asked=q; return false; };
+    search->findChild<QToolButton *>("ideSearchReplaceAll")->click();
+    check(asked.contains("Replace 8 matches in 2 files"),"Replace all asks with the counts: "+asked);
+    check(readAll(copy)==original && readAll(script)==sweep && ws->stateAt(ws->currentIndex())->toBytes(ed->text())==original,
+          "Cancel changes nothing, on disk or in the editor");
+    ws->askYesNo=[](const QString &) { return true; };
+
+    // F2 on angle: the rename preview over mound.fe and the open script, Apply, Undo.
+    check(ws->openFile(script,&why),"opens mound_sweep.cmd beside it");
+    FeEditor *sweepEditor=ws->currentEditor();
+    ws->setCurrent(ws->indexOfPath(copy)); ed=ws->currentEditor(); waitIndex();
+    ed->setFocus(); ed->setCursorPosition(4,int(ed->lineText(4).indexOf("angle"))+1);
+    QTest::keyClick(ed,Qt::Key_F2);
+    RenamePreview *rename=ws->renamePreview();
+    check(rename->isVisible() && rename->nameEdit()->text()=="angle","F2 opens the rename preview with angle");
+    rename->nameEdit()->setText("edges");
+    check(!rename->applyButton()->isEnabled(),"edges is refused: "+rename->plan().refusal);
+    rename->nameEdit()->setText("theta");
+    int inMound=0, inScript=0;
+    for(const auto &f:rename->plan().files) { if(f==QFileInfo(copy).absoluteFilePath()) ++inMound; if(f==QFileInfo(script).absoluteFilePath()) ++inScript; }
+    check(rename->applyButton()->isEnabled() && inMound==6 && inScript==2,
+          QString("theta: 6 edits in mound.fe and 2 in the script (%1, %2)").arg(inMound).arg(inScript));
+    QTest::qWait(100);
+    const QImage renameShot=shot(rename);
+    check(renameShot.save(out.filePath("rename-preview.png")),"capture rename-preview.png");
+    rename->applyButton()->click();
+    check(!rename->isVisible() && ed->lineText(4).startsWith("PARAMETER theta = 90") && sweepEditor->text().contains("print theta"),
+          "Apply renames in both documents");
+    check(ed->lineText(2).contains("Contact angle") && ed->lineText(67).contains("contact angle"),"the comments on lines 3 and 68 keep angle");
+    ed->undo(); sweepEditor->undo();
+    check(ws->stateAt(ws->indexOfPath(copy))->toBytes(ed->text())==original &&
+          ws->stateAt(ws->indexOfPath(script))->toBytes(sweepEditor->text())==sweep,"one Undo in each document restores the bytes");
+    check(readAll(copy)==original && readAll(script)==sweep,"the files on disk were never written");
+
+    // Full-window captures with References and the peek, dark and light.
+    ws->setCurrent(ws->indexOfPath(copy)); ed=ws->currentEditor();
+    for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {
+        Theme::setOverride(scheme); Theme::apply(*qApp); ws->applyTheme(scheme);
+        QTest::qWait(150);
+        ed->setFocus(); ed->setCursorPosition(23,0);
+        QTest::keyClick(ed,Qt::Key_F12,Qt::ShiftModifier);
+        ed->setFirstVisibleLine(30); ed->setCursorPosition(face2,minus10+1);
+        QTest::keyClick(ed,Qt::Key_F12,Qt::AltModifier);
+        QTest::qWait(150);
+        const QString name=scheme==Theme::Scheme::Dark?"dark":"light";
+        check(shell.grab().save(out.filePath("navigation-"+name+".png")),"capture navigation-"+name+".png");
+        if(peek) QTest::keyClick(peek->editor(),Qt::Key_Escape);
+        if(scheme==Theme::Scheme::Dark) {
+            check(sideBySide(mockup,QRect(526,2970,474,328),cardK,out.filePath("card-K-side-by-side.png")),"side by side card-K-side-by-side.png");
+            check(sideBySide(mockup,QRect(526,2583,474,362),cardH,out.filePath("card-H-side-by-side.png")),"side by side card-H-side-by-side.png");
+            check(sideBySide(mockup,QRect(26,2583,474,362),cardG,out.filePath("card-G-side-by-side.png")),"side by side card-G-side-by-side.png");
+        }
+    }
+    Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
+    if(mode) mode->setCurrentIndex(0);
+    QTest::qWait(100);
+    log<<(passed?"ROUTE PASS\n":"ROUTE FAIL\n");
+    return passed?0:1;
+}
