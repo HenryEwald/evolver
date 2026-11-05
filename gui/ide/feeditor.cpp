@@ -486,12 +486,18 @@ void FeEditor::insertSnippet(const Expansion &e,int line,int beginColumn,int end
 {
     endSnippet();
     const long b=bytePos(line,beginColumn), end=bytePos(line,endColumn);
-    const QByteArray bytes=e.text.toUtf8();
+    // New lines take the newline of the line they are typed on (IDE-8 keeps
+    // each line's own newline; a snippet never mixes them in).
+    const QString own=text(line);
+    const QString eol=own.endsWith(QStringLiteral("\r\n"))?QStringLiteral("\r\n"):own.endsWith(u'\n')?QStringLiteral("\n"):
+                      eolMode()==EolWindows?QStringLiteral("\r\n"):QStringLiteral("\n");
+    auto native=[&](const QString &t) { QString n=t; if(eol!=u"\n") n.replace(u'\n',eol); return n; };
+    const QByteArray bytes=native(e.text).toUtf8();
     beginUndoAction();
     SendScintilla(SB::SCI_SETTARGETSTART,b); SendScintilla(SB::SCI_SETTARGETEND,end);
     SendScintilla(SB::SCI_REPLACETARGET,uintptr_t(bytes.size()),bytes.constData());
     endUndoAction();
-    auto at=[&](int offset) { return b+long(e.text.left(offset).toUtf8().size()); };
+    auto at=[&](int offset) { return b+long(native(e.text.left(offset)).toUtf8().size()); };
     for(const auto &s:e.stops) live.append({at(s.begin),at(s.end),s.number,s.repetition,s.mirror});
     walk=walkOrder(e); walkAt=-1;
     nextStop(1);

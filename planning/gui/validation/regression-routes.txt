@@ -137,3 +137,4 @@ mcp-capture
 channel-physics
 regime-map
 ide-editor
+ide-writing

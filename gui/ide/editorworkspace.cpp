@@ -331,6 +331,8 @@ void EditorWorkspace::adopt(Doc doc)
     connect(timer,&QTimer::timeout,this,[this,editor] { runIndex(editor); });
     docs.last().indexTimer=timer;
     attachWritingHelp(int(docs.size())-1);
+    // The manual index loads once, after the first open, not on the first keystroke.
+    if(!manualLoaded) QTimer::singleShot(0,this,[this] { manualIndex(); });
     connect(editor,&QsciScintilla::textChanged,this,[this,editor,timer] {
         for(auto &d:docs) if(d.editor==editor) ++d.state.revision;
         timer->start();
@@ -603,6 +605,7 @@ void EditorWorkspace::attachWritingHelp(int index)
     d.popup->accepted=[this,editor](const CompletionItem &item) { acceptCompletion(editor,item); };
     d.popup->documentation=[this](const CompletionItem &item) { return completionDoc(item); };
     d.structure=new StructureHelp(editor->viewport());
+    d.popup->installEventFilter(this);          // the structure help steps aside while the popup is open
     d.hover=new HoverCard(editor->viewport());
     d.hover->pointerInside=[this](bool inside) { if(inside) hoverHideTimer->stop(); else hoverHideTimer->start(); };
     editor->viewport()->setMouseTracking(true);
@@ -725,6 +728,7 @@ void EditorWorkspace::acceptCompletion(FeEditor *editor,const CompletionItem &it
             // Later lines take the caret line's indentation.
             const auto env=snippetEnv(docs[i].index?*docs[i].index:empty,lead.trimmed().isEmpty()?lead:QString());
             editor->insertSnippet(expandSnippet(s,env),line,ctx.replaceBegin,qMax(ctx.replaceEnd,column));
+            refreshStructure(editor,false);
             return;
         }
         return;
@@ -737,6 +741,8 @@ void EditorWorkspace::refreshStructure(FeEditor *editor,bool explicitly)
     const int i=indexOfEditor(editor); if(i<0) return;
     Doc &d=docs[i];
     if(editor->styler()->isScript()) { d.structure->hide(); return; }
+    // One popup at a time: completion and the snippet walk cover the same block.
+    if(!explicitly && (d.popup->isVisible() || editor->snippetActive())) { d.structure->hide(); return; }
     const FeIndex empty;
     const int line=editor->caretLine();
     const auto shape=blockShape(d.index?*d.index:empty,editor->text(),line);
@@ -795,6 +801,12 @@ bool EditorWorkspace::eventFilter(QObject *watched,QEvent *event)
             break;
         }
     }
+    if(event->type()==QEvent::Show || event->type()==QEvent::Hide)
+        for(const auto &d:docs) if(watched==d.popup) {
+            if(event->type()==QEvent::Show) d.structure->hide();
+            else { FeEditor *editor=d.editor; QTimer::singleShot(0,this,[this,editor] { if(indexOfEditor(editor)>=0) refreshStructure(editor,false); }); }
+            break;
+        }
     return QWidget::eventFilter(watched,event);
 }
 
