@@ -1,4 +1,6 @@
 #include "ide/editorworkspace.h"
+#include "ide/documentstate.h"
+#include "ide/programrunner.h"
 #include <QSet>
 #include "placefluid.h"
 #include "checkspanel.h"
@@ -1078,15 +1080,15 @@ bool Shell::solveDesignStudy()
     }
     refreshDesignGhosts();
     if(!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration){studyStatus="Apply this design before Solve.";renderDesignPanels();return false;}
-    if(programPanel->keepUnsavedProgram("the generated solve program"))return false;
+    // D-238 Task 30: the solve runs through Shell's ProgramRunner, so the
+    // Program dock's own program is never replaced.
     // Apply already loaded the typed seam procedures. Re-emitting their large
     // definition tree here also rebuilds Program controls after dispatch, which
     // can starve delivery of live geometry. The hash/generation guard above
     // binds this action to exactly those applied procedures.
     auto program=generatedStudy->seam.enabled?Authoring::ProgramDocument::empty():generatedStudy->program;
     Authoring::Statement run;run.authorId=Authoring::newAuthorId();run.kind=Authoring::Statement::Kind::Action;run.actionId="fluid.solve";program.statements.append(run);
-    QString why;bool ok=programPanel->editor.load(program.serialize(),&why);
-    if(ok){programPanel->checkModel->setCurrentIndex(0);programPanel->refresh();ok=programPanel->runProgram(&why);}
+    QString why;const bool ok=programRunner->run(program,&why,ProgramRunner::CheckModel::Loaded);
     studyStatus=ok?"Solve submitted through Program; Stop requests safe cancellation.":"Solve refused: "+why;renderDesignPanels();return ok;
 }
 
@@ -1099,13 +1101,14 @@ bool Shell::detachDesignStudy()
         renderDesignPanels();
         return false;
     }
-    if(authorDocument->isDirty()&&!askDiscard("The Author document has unsaved changes."))return false;
-    QString why;
-    const bool ok=authorDocument->openSource(source,{},&why);
-    if(!ok){studyStatus=why;renderDesignPanels();return false;}
+    // D-238 Task 30: the generated source opens as an untitled Editor
+    // document; nothing is loaded until the user applies it.
+    buildEditorWorkspace();
+    const QString title=(designPath.isEmpty()?QStringLiteral("design"):QFileInfo(designPath).completeBaseName())+".fe";
+    editorWorkspace->newDocument(Ide::DocumentState::fromBytes(source).text(),false,title);
     loadedDesignHash.clear();loadedDesignPath.clear();loadedDesignGeneration=0;
     ghostCandidatePath.clear();ghostCandidateGeneration=0;viewport->setGhostScene({});
-    renderAuthor();if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(1);return true;
+    if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(1);return true;
 }
 
 Fluid::LifecycleFacts Shell::designFacts() const

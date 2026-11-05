@@ -50,6 +50,7 @@ class QScrollArea;
 class QTabWidget;
 class QComboBox;
 class Viewport;
+class ProgramRunner;
 class Engine;
 class QCloseEvent;
 class SolverPlot;
@@ -328,6 +329,8 @@ public:
     // the whole emitted program in a disposable engine; Run sends the whole
     // emitted .cmd to the simulation through the registry's `read` action.
     ProgramPanel *programPanel=nullptr;
+    // D-238 Task 30: whole-program Runs without the Program dock (Design Solve).
+    std::unique_ptr<ProgramRunner> programRunner;
     QDockWidget *programDock=nullptr;
     void buildProgramPanel();
     // ---- V13: author/run integration --------------------------------------

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "ide/programrunner.h"
 #include "engine.h"
 #include "viewport.h"
 #include "verifycapture.h"
@@ -251,8 +252,8 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
         check(QFileInfo::exists(generated), c.name + " generated datafile written");
         if (!passed)
             return 1;
-        if (auto program = shell.programPanel)
-            program->checkpointFirst->setChecked(false);
+        if (shell.programRunner)
+            shell.programRunner->checkpointFirst = false;
         button("designStudy_solve");
         check(shell.studyStatus.startsWith("Solve submitted"), c.name + " Solve: " + shell.studyStatus);
         check(wait([&] { return active.busy(); }, 20000) || active.ready, c.name + " Solve reaches the engine");

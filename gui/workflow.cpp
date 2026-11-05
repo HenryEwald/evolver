@@ -8,6 +8,7 @@
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
 #include "ide/editorworkspace.h"
+#include "ide/programrunner.h"
 #include "actions.h"
 #include "engine.h"
 #include "install.h"
@@ -540,6 +541,7 @@ void Shell::updateWorkflow()
     // it is for, and a visible usable console is a phase-06 recovery property.
     // V13: the Program dock's Run waits on a pre-run checkpoint here.
     if(programPanel) programPanel->pump();
+    if(programRunner) programRunner->pump();
     if(input) input->setPlaceholderText(prompting?
         "Input needed ("+context+") - this line answers the engine's prompt":
         ready?"Enter an Evolver command":

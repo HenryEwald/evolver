@@ -1,0 +1,55 @@
+Task 30: Design hand-off and ProgramRunner (D-238), 2026-11-05
+Base f62ff156. Pinned kit, Release, build-ide-gui.
+
+PASS build evolver-gui (exit 0)
+PASS evolver-gui-unit 268 suites, 9768 passed, 0 failed
+PASS routes (regressions.ps1, -Engine build-ide-native/bin/evolver-engine.exe):
+     mcp-equivalence 57/57, design-workspace 127/127, fluid-core 102/102,
+     fluid-physics 170/170, fluid-results 207/207, fluid-walls 159/159,
+     channel-authoring 128/128, fluid-templates (scoped 01-sessile-drop) 22/22,
+     ide-session 57/57
+PASS step 4: `rg -n solveDesignStudy gui` finds the declaration, the Study dispatch in
+     gui/fluid/designpanel.cpp, the definition and two visual-fixes route calls.
+     The MCP design_solve tool
+     (gui/mcp/tools_study.cpp) runs the applied schedule in its own owned
+     worker and never called solveDesignStudy or the Program dock, so nothing
+     was changed there.
+
+Design Solve on template 01 (01-sessile-drop, route fluid-templates scoped by
+EVOLVER_VERIFY_TEMPLATE, production Generate, Preview, Apply, Solve):
+  before (HEAD f62ff156, Program dock run):  energy 0.90514465511741737
+  after  (ProgramRunner):                    energy 0.90514465511741737
+  Both equal their fresh CLI replay at relative 0. The saved solve programs
+  differ only in @program/@author IDs (a template load gets a fresh design
+  ID, MD-11); every command line is identical.
+  (FM7.txt's 0.90514551739748927 predates the capillary-channels generator
+  changes and is not this base.)
+
+Notes:
+- ProgramRunner (gui/ide/programrunner.h/.cpp, no widgets) holds the logic of
+  ProgramPanel::runProgram, dispatchRun, commandFinished, engineDiagnostic,
+  noteRunLoad and pump, with the same guards: validation, busy/prompt,
+  checkpoint first (a member, default false as the dock's box), Stop. Shell
+  owns one and forwards the same three events it forwards to programPanel.
+- Solve no longer asks keepUnsavedProgram, because it no longer replaces the
+  Program dock's program. Status texts are unchanged.
+- Detach opens the generated source as an untitled Editor document named
+  <design>.fe (design.fe when unsaved) and switches to the Editor; nothing is
+  loaded. fluid-physics checks this in place of the Author import.
+- Routes that unchecked programPanel->checkpointFirst now clear
+  programRunner->checkpointFirst; fluid-templates saves runner->runEmission.
+
+Environment notes (not Task 30 defects):
+- mcp-equivalence resolves research/veal-2026 as <engine dir>/../.., so with
+  -Engine bin/evolver-engine.exe it points at Documents/, the folder check
+  fails and a modal warning blocks the route forever. It passes with the
+  engine staged at build-ide-native/bin/ (a copy of bin/evolver-engine.exe).
+  fluid-results looks for evolver.exe beside the engine; a copy is staged
+  there too. A hung mcp-equivalence process from the earlier session
+  (pid 41856, started 09:57) is still running; its exe was renamed to
+  evolver-gui.locked-41856.exe so the build could link.
+- channel-authoring failed 7 Extrude/Properties field checks once while
+  running beside three other routes, and passed 128/128 alone. Those fields
+  are fluid code this branch does not touch.
+- channel-physics was edited (checkpointFirst) but not run: it is the long
+  physics matrix and not in the card's check list.

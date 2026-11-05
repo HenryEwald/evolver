@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "ide/editorworkspace.h"
+#include "ide/programrunner.h"
 #include <QStackedWidget>
 #include "automation.h"
 #include "agentdock.h"
@@ -56,6 +57,7 @@
 Shell::Shell()
 {
     setWindowTitle("Surface Evolver — provisional desktop feasibility shell");
+    programRunner=std::make_unique<ProgramRunner>(this);   // D-238 Task 30
     resize(1280,800);
     setDockOptions(AllowNestedDocks | AllowTabbedDocks | AnimatedDocks);
     setDocumentMode(true);
@@ -711,6 +713,7 @@ void Shell::attachEngine(Engine *controller)
         finishFluidSweep(outcome);
         // V13: a program Run learns its outcome from the same record.
         if(programPanel) programPanel->commandFinished(outcome,at);
+        if(programRunner) programRunner->commandFinished(outcome,at);   // D-238 Task 30
         // D-238 Task 27: an Editor Apply or script read may be waiting for this end.
         if(editorWorkspace) editorWorkspace->sessionChanged();
         // A boundary snapshot arrives before the engine is ready again, so a
@@ -721,6 +724,7 @@ void Shell::attachEngine(Engine *controller)
         addSourceDiagnostic(item.severity,item.code,item.text,item.sourceFile,
                             item.line,item.sourceKind);
         if(programPanel) programPanel->engineDiagnostic(item);
+        if(programRunner) programRunner->engineDiagnostic(item);
         // D-238 Task 24: the Editor lists them for the document they name.
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
     };

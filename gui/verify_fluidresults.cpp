@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "ide/programrunner.h"
 #include "ribbon.h"
 #include "engine.h"
 #include "actions.h"
@@ -45,7 +46,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     auto relative=[&](double measured,double expected,double tolerance,const QString &name){const double error=std::fabs(measured-expected)/qMax(std::fabs(expected),1e-30);log<<name<<" measured "<<QString::number(measured,'g',17)<<" expected "<<QString::number(expected,'g',17)<<" relative "<<QString::number(error,'g',17)<<" tolerance "<<tolerance<<'\n';check(std::isfinite(error)&&error<=tolerance,name);};
     check(settle(),"real engine ready");check(shell.isVisible()&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real window exposed off desktop");check(shell.viewport->isValid(),"real OpenGL context");log<<"renderer "<<shell.viewport->renderer<<" GL "<<shell.viewport->version<<'\n';
     if(auto c=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))c->setChecked(false);
-    shell.programPanel->checkpointFirst->setChecked(false);
+    shell.programRunner->checkpointFirst=false;
     auto tab = [&](QString name) {
         if (name == "Create" || name == "Modify") {
             shell.ribbon->setCurrentTab("DESIGN");
