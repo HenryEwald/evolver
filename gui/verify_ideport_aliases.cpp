@@ -1,7 +1,8 @@
 // 21d gate: datafile spelling aliases.
 //
-// Through the real Author, Declarations and Model settings docks and the plain
-// CLI:
+// D-238 Task 34 (ide-port-aliases): the Author dock edits became the same
+// text edits made in the Editor, which saves, applies and runs them. Through
+// the Editor and the plain CLI:
 //   1. every datafile_keywords[] token of src/datafile.lex spelled more than
 //      one way is listed with the canonical keyword and coverage row the
 //      importer gives each spelling (lexer-aliases.csv); the colon spellings
@@ -14,18 +15,20 @@
 //      recorded with its canonical keyword; the same file respelled
 //      canonically imports as the same model, and the plain CLI (-p1) loads
 //      both with the same element counts and energy;
-//   3. visual edits of each fixture keep every alias spelling (the kept text
-//      equals the previous text with exactly that change; a new vertex goes
-//      into the `Vertex:` section, not a new one) and the patched file loads
-//      in the CLI with the changed values and the same energy;
-//   4. the Author dock names each alias spelling with its canonical meaning,
-//      and its Datafile manual button opens doc/datafile.htm, which documents
-//      the synonyms;
+//   3. text edits of each fixture in the Editor keep every alias spelling
+//      (the saved bytes equal the previous bytes with exactly that change; a
+//      new vertex goes into the `Vertex:` section) and the patched file loads
+//      in the CLI and in the session (Editor Apply) with the changed values
+//      and the same energy;
+//   4. doc/datafile.htm, which the Editor's manual index opens, documents the
+//      synonyms;
 //   5. the 25 sample datafiles are imported again: none keeps a source-only
 //      region of the three rows (corpus-aliases.csv).
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
-#include "declarations.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "engine.h"
 #include "shell.h"
 
@@ -93,7 +96,7 @@ QStringList spellings(const QVector<AliasSpelling> &aliases)
 
 }
 
-int verifyAliases(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortAliases(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -109,7 +112,6 @@ int verifyAliases(Shell &shell,Engine &active,const QString &engineExecutable,co
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readPath=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -148,29 +150,8 @@ int verifyAliases(Shell &shell,Engine &active,const QString &engineExecutable,co
     shell.checkpointRoot=evidence("checkpoints");
     shell.confirmDiscard=[&](const QString &) { return true; };
     for(const auto &sub: {"in","out","cli"}) { QDir(evidence(sub)).removeRecursively(); QDir().mkpath(evidence(sub)); }
-    shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(1);
-    auto *author=shell.authorDocument;
-    auto *status=shell.findChild<QLabel *>("authorStatus");
-    auto *textState=shell.findChild<QLabel *>("authorTextState");
-    auto *pane=shell.findChild<QPlainTextEdit *>("authorSource");
-    auto *vertexTable=shell.findChild<QTableWidget *>("authorVertexTable");
-    auto *edgeTable=shell.findChild<QTableWidget *>("authorEdgeTable");
-    auto *facetTable=shell.findChild<QTableWidget *>("authorFacetTable");
-    auto *bodyTable=shell.findChild<QTableWidget *>("authorBodyTable");
-    auto *coordinates=shell.findChild<QLineEdit *>("authorCoordinates");
-    auto *placeVertex=shell.findChild<QPushButton *>("authorPlaceVertex");
-    auto *volume=shell.findChild<QLineEdit *>("authorBodyVolume");
-    auto *parameterName=shell.findChild<QLineEdit *>("declParameterName");
-    auto *parameterValue=shell.findChild<QLineEdit *>("declParameterValue");
-    auto *setParameter=shell.findChild<QPushButton *>("declSetParameter");
-    auto *fix=shell.findChild<QPushButton *>("declFix");
-    auto *integralOrder2D=shell.findChild<QLineEdit *>("settingsIntegralOrder2D");
-    auto *applySettings=shell.findChild<QPushButton *>("settingsApply");
-    auto *manual=shell.findChild<QPushButton *>("authorManual");
-    check(author && status && textState && pane && vertexTable && edgeTable && facetTable && bodyTable &&
-          coordinates && placeVertex && volume && parameterName && parameterValue && setParameter && fix &&
-          integralOrder2D && applySettings && manual,
-          "the Author, Declarations and Model settings docks have every control this gate uses");
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
 
     // ---- 1. the lexer's alias table -------------------------------------------------------
     {
@@ -374,103 +355,79 @@ int verifyAliases(Shell &shell,Engine &active,const QString &engineExecutable,co
                   a.value(0));
     }
 
-    // ---- 3./4. visual edits keep the spellings; the editor names them -------------------------
-    auto selectOnly=[&](QTableWidget *table,const QList<int> &rows) {
-        for(auto *other: {vertexTable,edgeTable,facetTable,bodyTable}) other->clearSelection();
-        QTest::qWait(10);
-        for(const int row:rows) table->selectionModel()->select(table->model()->index(row,0),
-            QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        QTest::qWait(20);
-    };
-    auto fixEdge1=[&]() { selectOnly(edgeTable,{0}); click(fix); return true; };
-    auto bodyVolume=[&](const QString &value) {
-        return [&,value]() {
-            selectOnly(bodyTable,{0}); volume->setText(value); volume->setFocus();
-            QTest::keyClick(volume,Qt::Key_Return); QTest::qWait(20); return true;
-        };
-    };
-    struct Step { QString name; std::function<bool()> act; QByteArray from,to; };
+    // ---- 3./4. text edits in the Editor keep the spellings ---------------------------------------
+    // D-238 Task 34: each former dock gesture is the text change it made,
+    // typed into the Editor as one edit (one undo step).
+    struct Step { QString name; QByteArray from,to; };
     struct Journey { QString fixture; QVector<Step> steps; QString changed,expected; };
     QVector<Journey> journeys;
     journeys.append({"sections",{
-        {"Place vertex (2, 2, 2) inserts vertex 9 into the Vertex: section",[&] {
-            coordinates->setText("2, 2, 2"); click(placeVertex); return true; },
-         "8  0.0 1.0 1.0\n","8  0.0 1.0 1.0\n9  2  2  2\n"},
-        {"Fix on edge 1 adds one word to its line",fixEdge1,"1   1 2   \n","1   1 2 fixed   \n"},
-        {"body 1 volume 1.25 rewrites its value",bodyVolume("1.25"),"  volume 1\n","  volume 1.25\n"}},
+        {"vertex 9 at (2, 2, 2) goes into the Vertex: section","8  0.0 1.0 1.0\n","8  0.0 1.0 1.0\n9  2  2  2\n"},
+        {"fixed on edge 1 adds one word to its line","1   1 2   \n","1   1 2 fixed   \n"},
+        {"body 1 volume 1.25 rewrites its value","  volume 1\n","  volume 1.25\n"}},
         "printf \"21d changed %g %g %g\\n\", vertex[9].x, edge[1].fixed, body[1].target","21d changed 2 1 1.25"});
     journeys.append({"declarations",{
-        {"Declarations: parameter hh = 2 rewrites its value on the `parameters` line",[&] {
-            parameterName->setText("hh"); parameterValue->setText("2"); click(setParameter); return true; },
-         "parameters hh = 1\n","parameters hh = 2\n"},
-        {"Fix on edge 1 adds one word to its line",fixEdge1,"1   1 2   \n","1   1 2 fixed   \n"}},
+        {"parameter hh = 2 rewrites its value on the `parameters` line","parameters hh = 1\n","parameters hh = 2\n"},
+        {"fixed on edge 1 adds one word to its line","1   1 2   \n","1   1 2 fixed   \n"}},
         "printf \"21d changed %g %g %g\\n\", hh, edge[1].fixed, vertex[9].z","21d changed 2 1 2"});
     journeys.append({"integrands",{
-        {"Model settings: integral_order_2d 6 rewrites the value on the integration_order_2d line",[&] {
-            integralOrder2D->setText("6"); click(applySettings); return true; },
+        {"integral_order_2d 6 rewrites the value on the integration_order_2d line",
          "integration_order_2d 4\n","integration_order_2d 6\n"},
-        {"body 1 volume 2 rewrites its value; `tension 0` stays",bodyVolume("2"),
-         "  volume 1 tension 0\n","  volume 2 tension 0\n"}},
+        {"body 1 volume 2 rewrites its value; `tension 0` stays","  volume 1 tension 0\n","  volume 2 tension 0\n"}},
         "printf \"21d changed %g %g\\n\", integral_order_2d, body[1].target","21d changed 6 2"});
     journeys.append({"legacy",{
-        {"Fix on edge 1 adds one word to its line",fixEdge1,"1   1 2   \n","1   1 2 fixed   \n"}},
+        {"fixed on edge 1 adds one word to its line","1   1 2   \n","1   1 2 fixed   \n"}},
         "printf \"21d changed %g\\n\", edge[1].fixed","21d changed 1"});
     journeys.append({"sphere",{
-        // Not a Fix: fixing edge 1 (on constraint 1, with an energy integrand)
-        // changes the energy at load (measured 2.94280904158206 ->
+        // Not a fixed edge: fixing edge 1 (on constraint 1, with an energy
+        // integrand) changes the energy at load (measured 2.94280904158206 ->
         // 2.70710678118655), so the energy comparison would not hold.
-        {"body 1 volume 2 rewrites its value in the bodies: section",bodyVolume("2"),
+        {"body 1 volume 2 rewrites its value in the bodies: section",
          "1    1    volume 2*pi*rad^3/3  volconst","1    1    volume 2  volconst"}},
         "printf \"21d changed %g\\n\", body[1].target","21d changed 2"});
     for(const auto &journey:journeys) {
-        const QString tag=journey.fixture+" (Author dock): ";
+        const QString tag=journey.fixture+" (Editor): ";
         const auto input=evidence("in/"+journey.fixture+".fe");
+        const auto savedPath=evidence("out/"+journey.fixture+".fe");
         const auto original=readPath(input);
+        // The Editor saves to the out/ copy, so the in/ file stays the original.
+        writePath(savedPath,original);
         QString why;
-        author->newEmpty();
-        const bool opened=shell.openAuthorModel(input,&why);
-        shell.renderAuthor();
-        QTest::qWait(20);
-        const auto openedAliases=spellings(author->aliasSpellings());
-        const auto shown=textState->property("aliasSpellings").toStringList();
-        QStringList expectedShown;
-        for(const auto &alias:author->aliasSpellings()) {
-            const auto entry=QString("%1 = %2 (%3)").arg(alias.spelling,alias.canonical,alias.meaning);
-            if(!expectedShown.contains(entry)) expectedShown<<entry;
-        }
-        log<<tag<<"shown: "<<textState->text()<<'\n';
-        check(opened && author->source()==original && !openedAliases.isEmpty() && shown==expectedShown &&
-              textState->text().contains("Keyword spellings kept as written") &&
-              textState->text().contains(shown.value(0)),
-              tag+"Open keeps the exact bytes and the dock names each alias spelling with its canonical meaning ("+
-                  shown.join("; ")+") "+why);
+        const int doc=IdePort::open(shell,savedPath,&why);
+        Ide::FeEditor *ed=ws?ws->editorAt(doc):nullptr;
+        auto bytes=[&] { return ws->stateAt(doc)->toBytes(ed->text()); };
+        const auto openedAliases=spellings(SourceDocument::importRoot(original,input).aliasSpellings());
+        check(ed && bytes()==original && !openedAliases.isEmpty(),
+              tag+"Open keeps the exact bytes; the file has "+QString::number(openedAliases.size())+" alias spellings "+why);
+        if(!ed) continue;
         int step=0;
         for(const auto &item:journey.steps) {
             ++step;
-            const auto before=author->source();
-            const int entries=author->historySize();
-            const bool acted=item.act();
-            QTest::qWait(20);
-            const auto after=author->source();
+            const auto before=bytes();
             QByteArray expected=before;
             const auto from=lines(item.from),to=lines(item.to);
             const bool unique=expected.count(from)==1;
             expected.replace(from,to);
+            const QString text=ed->text();
+            QString find=QString::fromUtf8(item.from);
+            qsizetype at=text.indexOf(find);
+            if(at<0) { find.replace("\n","\r\n"); at=text.indexOf(find); }
+            QString replacement=QString::fromUtf8(item.to);
+            if(find.contains("\r\n")) replacement.replace("\n","\r\n");
+            const bool acted=at>=0 && ed->applyTextEdits({Ide::TextEdit{at,at+find.size(),replacement}});
+            QTest::qWait(20);
+            const auto after=bytes();
             const bool exact=unique && after==expected;
             if(!exact) {
                 writePath(evidence("out/"+journey.fixture+"-step"+QString::number(step)+"-got.fe"),after);
                 writePath(evidence("out/"+journey.fixture+"-step"+QString::number(step)+"-expected.fe"),expected);
             }
-            log<<tag<<"step "<<step<<" status: "<<status->text()<<'\n';
-            check(acted && exact && author->textPreserved() && author->historySize()==entries+1 &&
-                  spellings(author->aliasSpellings())==openedAliases &&
-                  pane->toPlainText()==QString::fromUtf8(after).replace("\r\n","\n"),
-                  tag+item.name+": the kept text equals the previous text with exactly that change and keeps every "
+            check(acted && exact && spellings(SourceDocument::importRoot(after,input).aliasSpellings())==openedAliases,
+                  tag+item.name+": the text equals the previous text with exactly that change and keeps every "
                       "alias spelling ("+QString::number(openedAliases.size())+")");
         }
-        const auto savedPath=evidence("out/"+journey.fixture+".fe");
-        check(shell.saveAuthorModel(savedPath,&why) && readPath(savedPath)==author->source(),
-              tag+"Save model .fe writes the patched text with its original spellings "+why);
+        check(ws->save(doc,&why) && readPath(savedPath)==bytes(),
+              tag+"Save writes the patched text with its original spellings "+why);
         const QStringList commands{countsLine,journey.changed};
         const auto patched=cli(savedPath,commands),opened0=cli(input,{countsLine});
         log<<tag<<"CLI original "<<opened0.join(" | ")<<"; patched "<<patched.join(" | ")<<'\n';
@@ -479,18 +436,25 @@ int verifyAliases(Shell &shell,Engine &active,const QString &engineExecutable,co
         check(sameEnergy && patched.value(1)==journey.expected,
               tag+"the plain CLI loads the patched file with the changed values ("+patched.value(1)+") and the same "
                   "energy at load as the original ("+opened0.value(0)+")");
-        while(author->canUndo()) author->undo();
-        shell.renderAuthor();
-        check(author->source()==original,tag+"Author Undo back to Open restores the opened bytes");
+        // Apply in the session, then the same two lines as the CLI.
+        QString printed;
+        const bool applied=IdePort::apply(shell,savedPath,60000,&why);
+        const bool ran=applied && IdePort::runText(shell,countsLine+"\n"+journey.changed+"\n",60000,&printed,&why);
+        const auto session=markedLines(printed.toUtf8());
+        log<<tag<<"session "<<session.join(" | ")<<'\n';
+        check(ran && session==patched,tag+"Apply in the session prints what the CLI printed "+why);
+        ws->setCurrent(doc);
+        while(ed->isUndoAvailable()) ed->undo();
+        check(bytes()==original,tag+"Editor Undo back to Open restores the opened bytes");
+        ed->setModified(false);
     }
     {
-        const auto url=manual->property("manualUrl").toString();
-        const auto page=readPath(QUrl(url).toLocalFile());
-        check(manual->isEnabled() && url.endsWith("/datafile.htm") && page.contains("Optimising_parameter\" is a synonym") &&
+        const auto page=readPath("doc/datafile.htm");
+        check(page.contains("Optimising_parameter\" is a synonym") &&
               page.contains("name=\"squared_curvature\"") && page.contains("(synonym: <tt>DENSITY</tt>)") &&
-              page.contains("synonyms for <tt>FORMULA</tt>"),
-              "help: the Author dock's Datafile manual button opens the local doc/datafile.htm ("+url+"), which names "
-              "the optimising_parameter, squared_curvature, tension/density and function/formula synonyms");
+              page.contains("synonyms for <tt>FORMULA</tt>") && ws->manualIndex().size()>0,
+              "help: the local doc/datafile.htm the Editor's manual index reads names the optimising_parameter, "
+              "squared_curvature, tension/density and function/formula synonyms");
     }
 
     // ---- 5. the sample corpus ------------------------------------------------------------------
@@ -519,8 +483,7 @@ int verifyAliases(Shell &shell,Engine &active,const QString &engineExecutable,co
                   .arg(invalid.isEmpty()?QString():"; not valid: "+invalid.join(", ")));
     }
 
-    author->newEmpty();
-    shell.renderAuthor();
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     log.flush();
     return passed?0:1;

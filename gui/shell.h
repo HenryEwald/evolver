@@ -881,7 +881,6 @@ int verifyQuantities(Shell &,Engine &,const QString &,const QString &);
 int verifyPeriodic(Shell &,Engine &,const QString &,const QString &);
 int verifySimplex(Shell &,Engine &,const QString &,const QString &);
 int verifyLexical(Shell &,Engine &,const QString &,const QString &);
-int verifyAliases(Shell &,Engine &,const QString &,const QString &);
 int verifyMacros(Shell &,Engine &,const QString &,const QString &);
 int verifyInternals(Shell &,Engine &,const QString &,const QString &);
 int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
@@ -890,7 +889,6 @@ int verifyReferences(Shell &,Engine &,const QString &,const QString &);   // 21i
 int verifyIntegrands(Shell &,Engine &,const QString &,const QString &);   // 21j
 int verifyElementValues(Shell &,Engine &,const QString &,const QString &);   // 21k
 int verifyElementFlags(Shell &,Engine &,const QString &,const QString &);    // 21l
-int verifyAttributes(Shell &,Engine &,const QString &,const QString &);      // 21m
 int verifyTolerances(Shell &,Engine &,const QString &,const QString &);      // 21n
 int verifyEvolutionSettings(Shell &,Engine &,const QString &,const QString &);   // 21o
 int verifyLegacyEnergies(Shell &,Engine &,const QString &,const QString &);   // 21q
@@ -901,9 +899,7 @@ int verifyMetricView(Shell &,Engine &,const QString &,const QString &);       //
 int verifySelectors(Shell &,Engine &,const QString &,const QString &);        // 21v
 int verifyElementOps(Shell &,Engine &,const QString &,const QString &);       // 21w
 int verifyVariables(Shell &,Engine &,const QString &,const QString &);        // 21x
-int verifyArrays(Shell &,Engine &,const QString &,const QString &);           // 21x-arrays
 int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
-int verifyDefinitions(Shell &,Engine &,const QString &,const QString &);      // 21y
 int verifyOutput(Shell &,Engine &,const QString &,const QString &);           // 21z
 int verifyFileCommands(Shell &,Engine &,const QString &,const QString &);     // 21aa
 int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 21ad
@@ -929,7 +925,6 @@ int verifyFluidMultiphase(Shell &,Engine &,const QString &);
 
 int verifySection(Shell &,Engine &,const QString &);
 
-int verifyChrome(Shell &,Engine &,const QString &);
 int verifySketch(Shell &,Engine &,const QString &);
 int verifySketchTools(Shell &, Engine &, const QString &);
 int verifyDesignCommands(Shell &, Engine &, const QString &);

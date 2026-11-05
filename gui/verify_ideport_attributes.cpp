@@ -1,32 +1,35 @@
 // 21m gate: extra attribute declarations and initial values.
 //
-// Through the real Declarations and Author docks, the active engine and the
-// plain CLI (bin/evolver.exe -p1):
+// D-238 Task 34 (ide-port-attributes): the Declarations and Author dock
+// gestures became the same text typed in the Editor. Through the Editor,
+// the active engine and the plain CLI (bin/evolver.exe -p1):
 //   1. what `define <element> attribute NAME TYPE[n]...` and an element
 //      line's initializer do is measured live on the CLI (datatypes, element
 //      types and their spellings, names, sizes, scalar and array values in
 //      every form the reader takes or refuses), and the author document
 //      accepts exactly what the reader takes and reads the same values; each
 //      accepted probe's canonical emission prints the same values;
-//   2. a vertex, an edge, a facet and a body attribute are declared with the
-//      Declarations dock and given values with the Author dock's value grid
-//      on a plain cube; the kept text, its canonical emission and the
-//      handwritten file print the same values (also after refining), a value
-//      on the wrong element type or a name the reader refuses is refused, the
-//      grid reads each value back, kept text takes value, clear, type and
-//      remove edits as byte patches, and Apply loads it;
+//   2. a vertex, an edge, a facet and a body attribute are declared and
+//      given values by typing in the Editor on a plain cube; the text equals
+//      the handwritten file, which with its canonical emission prints the
+//      same values (also after refining); value, clear, type and remove
+//      edits are byte patches undone exactly; Apply loads it in the session,
+//      which prints the same values;
 //   3. fe/mylarcube.fe, fe/relaxed.fe, fe/knotty.fe and fe/addload_example.fe
 //      import with every declaration typed and no data.attributes region;
-//      fe/mylarcube.fe's five declarations made again with the form on a
+//      fe/mylarcube.fe's five declarations typed back in the Editor on a
 //      copy without them print the same values and energies in the CLI;
-//      fe/relaxed.fe's ref_coord values set again with the grid read back as
-//      the handwritten ones (the CLI is built with MAXCOORD 4 and refuses the
-//      5-dimensional file, ERROR 1061);
+//      fe/relaxed.fe's ref_coord values typed back read as the handwritten
+//      ones (the CLI is built with MAXCOORD 4 and refuses the 5-dimensional
+//      file, ERROR 1061);
 //   4. the manual links, the author JSON and the sample corpus.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
 #include "shell.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -104,7 +107,7 @@ QStringList readScript(const QStringList &reads)
 
 }
 
-int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -327,146 +330,26 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
               "`2 * pp` one) and the value editor writes nested braces with 0 for an empty cell ("+text+")");
     }
 
-    // ---- 2. attributes declared and valued with the widgets on a plain cube ---------------------
-    shell.setAuthorMode(true);
-    auto &document=*shell.authorDocument;
-    auto *status=shell.findChild<QLabel *>("authorStatus");
-    auto *declStatus=shell.findChild<QLabel *>("declStatus");
-    auto *element=shell.findChild<QComboBox *>("declAttributeElement");
-    auto *name=shell.findChild<QLineEdit *>("declAttributeName");
-    auto *type=shell.findChild<QComboBox *>("declAttributeType");
-    auto *sizes=shell.findChild<QLineEdit *>("declAttributeSizes");
-    auto *declare=shell.findChild<QPushButton *>("declAddAttribute");
-    auto *update=shell.findChild<QPushButton *>("declUpdateAttribute");
-    auto *remove=shell.findChild<QPushButton *>("declRemoveAttribute");
-    auto *attributeTable=shell.findChild<QTableWidget *>("declAttributeTable");
-    auto *declManual=shell.findChild<QPushButton *>("declAttributeManual");
-    auto *choice=shell.findChild<QComboBox *>("authorAttribute");
-    auto *grid=shell.findChild<QTableWidget *>("authorAttributeEntries");
-    auto *setValue=shell.findChild<QPushButton *>("authorSetAttribute");
-    auto *clearValue=shell.findChild<QPushButton *>("authorClearAttribute");
-    auto *authorManual=shell.findChild<QPushButton *>("authorAttributeManual");
-    check(status && declStatus && element && name && type && sizes && declare && update && remove && attributeTable &&
-          declManual && choice && grid && setValue && clearValue && authorManual && element->count()==5 &&
-          type->count()==9 && choice->accessibleName()=="Extra attribute" &&
-          grid->accessibleName()=="Extra attribute value entries",
-          "the Declarations dock has the extra attribute form (5 element types, 9 numeric datatypes, sizes, Declare, "
-          "Update, Remove, Manual) and the Author dock the value row (attribute, entry grid, Set, Clear, Manual; "
-          "accessible names)");
+    // ---- 2. attributes declared and valued in the Editor on a plain cube ---------------------
+    // D-238 Task 34: the Declarations and Author dock gestures became the
+    // same declarations and initializers typed in the Editor.
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
     const auto plain=("parameter pp = 2\n"+QString::fromLatin1(cubeBody).arg("","","","")).toUtf8();
-    const auto plainPath=evidence("cube-plain.fe");
-    writePath(plainPath,plain);
+    const auto editorPath=evidence("cube-editor.fe");
+    writePath(evidence("cube-plain.fe"),plain);
+    writePath(editorPath,plain);
     QString why;
-    const bool opened=document.openSource(plain,plainPath,&why);
-    shell.renderAuthor();
-    auto tables={shell.authorVertexTable,shell.authorEdgeTable,shell.authorFacetTable,shell.authorBodyTable};
-    auto selectRows=[&](QTableWidget *table,const QList<int> &rows) {
-        for(auto *t: tables) t->clearSelection();
-        for(int row: rows)
-            table->selectionModel()->select(table->model()->index(row,0),QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        QTest::qWait(10);
+    const int doc=IdePort::open(shell,editorPath,&why);
+    Ide::FeEditor *ed=ws?ws->editorAt(doc):nullptr;
+    auto bytes=[&] { return ed?ws->stateAt(doc)->toBytes(ed->text()):QByteArray(); };
+    auto patch=[&](const QString &from,const QString &to) {
+        const QString text=ed->text();
+        const qsizetype at=text.indexOf(from);
+        return at>=0 && text.indexOf(from,at+1)<0 && ed->applyTextEdits({Ide::TextEdit{at,at+from.size(),to}});
     };
-    int entries=0;
-    auto entry=[&](auto gesture) {
-        const int size=document.historySize(),cursor=document.historyCursor();
-        gesture();
-        const bool added=document.historyCursor()!=cursor || document.historySize()!=size;
-        entries+=added;
-        return added;
-    };
-    auto declareWith=[&](const QString &e,const QString &n,const QString &t,const QString &s) {
-        shell.declarationDock->raise();
-        element->setCurrentText(e); name->setText(n); type->setCurrentText(t); sizes->setText(s);
-        return entry([&] { click(declare); });
-    };
-    auto chooseAttribute=[&](const QString &attribute) {
-        for(int i=0;i<choice->count();++i)
-            if(choice->itemText(i).startsWith(attribute+" (")) { choice->setCurrentIndex(i); break; }
-        shell.renderAuthor();
-    };
-    auto setCells=[&](QTableWidget *table,int row,const QString &attribute,const QStringList &cells) {
-        shell.authorDock->raise();
-        selectRows(table,{row});
-        chooseAttribute(attribute);
-        int k=0;
-        for(int r=0;r<grid->rowCount();++r) for(int c=0;c<grid->columnCount();++c)
-            if(auto *cell=grid->item(r,c)) cell->setText(cells.value(k++));
-        const bool added=entry([&] { click(setValue); });
-        if(!added) log<<"set "<<attribute<<" on row "<<row<<" not added: "<<status->text()<<'\n';
-        return added;
-    };
-    auto gridText=[&] {
-        QStringList cells;
-        for(int r=0;r<grid->rowCount();++r) for(int c=0;c<grid->columnCount();++c)
-            cells<<(grid->item(r,c)?grid->item(r,c)->text():QString());
-        return cells;
-    };
-    bool gestures=opened;
-    gestures&=declareWith("vertex","ref_coord","real","3");
-    gestures&=declareWith("vertex","old_vid","integer","");
-    gestures&=declareWith("edge","hooke_size","real","");
-    gestures&=declareWith("facet","form_factors","real","2 2");
-    gestures&=declareWith("body","bb","real","");
-    // Names and shapes the reader refuses: no Author entry.
-    QStringList declRefusals;
-    bool declRefused=true;
-    for(const auto &[n,s,code]: std::initializer_list<std::tuple<const char *,const char *,const char *>>{
-            {"density","","1067"},{"refine","","2328"},{"q","","2329"},{"ref_coord","","1067"},
-            {"a9","1 1 1 1 1 1 1 1 1","2566"},{"neg","-1","1069"}}) {
-        const bool added=declareWith("vertex",n,"real",s);
-        declRefusals<<QString(n)+": "+declStatus->text();
-        declRefused&=!added && declStatus->text().contains(code);
-    }
-    shell.authorDock->raise();
-    gestures&=setCells(shell.authorVertexTable,0,"ref_coord",{"0.5","2*pi","-3"});
-    gestures&=setCells(shell.authorVertexTable,1,"old_vid",{"7"});
-    gestures&=setCells(shell.authorEdgeTable,0,"hooke_size",{"0.25"});
-    gestures&=setCells(shell.authorFacetTable,0,"form_factors",{"1","2","3","4"});
-    gestures&=setCells(shell.authorBodyTable,0,"bb",{"2.5"});
-    // The grid reads the value back from the selected element.
-    selectRows(shell.authorFacetTable,{0});
-    chooseAttribute("form_factors");
-    const auto readBack=gridText();
-    const bool gridShape=grid->rowCount()==2 && grid->columnCount()==2 &&
-                         grid->verticalHeaderItem(1) && grid->verticalHeaderItem(1)->text()=="form_factors[2]";
-    // A value on the wrong element type is refused with the reader's behavior.
-    const bool wrong=!setCells(shell.authorEdgeTable,0,"ref_coord",{"1","2","3"});
-    const auto wrongText=status->text();
-    const auto &model=document.model();
-    const bool typed=model.attributes.size()==5 && model.vertices.value(0).properties.extras.size()==1 &&
-                     model.vertices.value(0).properties.extras.value(0).value=="{0.5, 2*pi, -3}" &&
-                     model.edges.value(0).properties.extras.value(0).value=="0.25" &&
-                     model.facets.value(0).properties.extras.value(0).value=="{{1, 2}, {3, 4}}" &&
-                     model.bodies.value(0).extras.value(0).value=="2.5";
-    const auto built=document.source();
-    const auto builtPath=evidence("cube-widgets.fe");
-    writePath(builtPath,built);
-    const auto builtText=QString::fromUtf8(built);
-    const bool spelled=builtText.contains("define vertex attribute ref_coord real[3]\n") &&
-                       builtText.contains("define facet attribute form_factors real[2][2]\n") &&
-                       builtText.contains("1  0.0 0.0 0.0 ref_coord {0.5, 2*pi, -3}\n") &&
-                       builtText.contains("2  1.0 0.0 0.0 old_vid 7\n") &&
-                       builtText.contains("1   1 2 hooke_size 0.25\n") &&
-                       builtText.contains("1   1 10 -5  -9 form_factors {{1, 2}, {3, 4}}\n") &&
-                       builtText.contains("volume 1 bb 2.5\n");
-    log<<"declaration refusals:\n";
-    for(const auto &line: declRefusals) log<<"  "<<line<<'\n';
-    log<<"wrong element type: "<<wrongText<<'\n';
-    log<<"widgets: opened "<<opened<<" ("<<why<<"), gestures "<<gestures<<", typed "<<typed<<", entries "<<entries
-       <<", grid read back "<<readBack.join(",")<<"; text:\n"<<builtText<<'\n';
-    check(gestures && typed && spelled && entries==10,
-          QString("five attributes declared with the Declarations form (vertex ref_coord real[3], vertex old_vid "
-                  "integer, edge hooke_size, facet form_factors real[2][2], body bb) and five values set with the "
-                  "entry grid on their elements: %1 Author entries, typed in the model and written as declarations "
-                  "and initializers (cube-widgets.fe)").arg(entries));
-    check(declRefused,"a name or shape the reader refuses is refused by the Declarations form with the engine's "
-                      "number and adds no Author entry (density 1067, refine 2328, q 2329, a second ref_coord 1067, "
-                      "nine dimensions 2566, size -1 1069)");
-    check(wrong && wrongText.contains("is a vertex attribute") && gridShape &&
-          readBack==QStringList({"1","2","3","4"}),
-          "a vertex attribute's value on an edge is refused (the edge reader misreads it) and the grid reads a "
-          "facet's 2 x 2 value back from the selection with its index headers");
-    // The widget-built text, its canonical emission and the handwritten file.
+    check(ed && bytes()==plain,"the Editor opens the plain cube with its exact bytes "+why);
+    if(!ed) { log<<"checks "<<count<<'\n'<<"RESULT FAIL\n"; return 1; }
     const QStringList cubeReads={"vertex[1].ref_coord[1]","vertex[1].ref_coord[2]","vertex[1].ref_coord[3]",
         "vertex[1].old_vid","vertex[2].old_vid","edge[1].hooke_size","edge[2].hooke_size","facet[1].form_factors[1][1]",
         "facet[1].form_factors[1][2]","facet[1].form_factors[2][1]","facet[1].form_factors[2][2]","body[1].bb"};
@@ -482,98 +365,78 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
     hand.replace("2  1.0 0.0 0.0\n","2  1.0 0.0 0.0 old_vid 7\n");
     const auto handPath=evidence("cube-handwritten.fe");
     writePath(handPath,hand.toUtf8());
-    const auto canonicalPath=evidence("cube-widgets-canonical.fe");
-    writePath(canonicalPath,model.emitCanonical().source);
+    // The declarations go after the parameter line, each value onto its row.
+    bool typed=patch("parameter pp = 2\n","parameter pp = 2\n"+probes.last().header);
+    for(const auto &[row,value]: std::initializer_list<std::pair<QString,QString>>{
+            {"1  0.0 0.0 0.0\n"," ref_coord {0.5, 2*pi, -3}"},{"2  1.0 0.0 0.0\n"," old_vid 7"},
+            {"1   1 2\n"," hooke_size 0.25"},{"1   1 10 -5  -9\n"," form_factors {{1, 2}, {3, 4}}"},{"volume 1\n"," bb 2.5"}}) {
+        QString to=row; to.insert(row.size()-1,value);
+        typed&=patch(row,to);
+    }
+    check(typed && ws->save(doc,&why) && readPath(editorPath)==hand.toUtf8(),
+          "five declarations and five values typed in the Editor give exactly the handwritten file "+why);
+    const auto imported=SourceDocument::importRoot(hand.toUtf8(),handPath).document();
+    const auto canonicalPath=evidence("cube-canonical.fe");
+    writePath(canonicalPath,imported.emitCanonical().source);
     const auto handValues=marked(cliOn("cube-handwritten",handPath,cubeScript));
-    const auto widgetValues=marked(cliOn("cube-widgets",builtPath,cubeScript));
-    const auto canonicalValues=marked(cliOn("cube-widgets-canonical",canonicalPath,cubeScript));
-    QStringList rows{"value\twidgets\tcanonical\thandwritten"};
+    const auto editorValues=marked(cliOn("cube-editor",editorPath,cubeScript));
+    const auto canonicalValues=marked(cliOn("cube-canonical",canonicalPath,cubeScript));
+    QStringList rows{"value\teditor\tcanonical\thandwritten"};
     int identical=0;
     for(auto it=handValues.cbegin();it!=handValues.cend();++it) {
         const auto key=it.key();
         const int index=key.startsWith('r') && key.mid(1).toInt()>0?key.mid(1).toInt()-1:-1;
-        rows<<(index>=0?cubeReads.value(index):key)+"\t"+widgetValues.value(key)+"\t"+canonicalValues.value(key)+"\t"+it.value();
-        identical+=widgetValues.value(key)==it.value() && canonicalValues.value(key)==it.value();
+        rows<<(index>=0?cubeReads.value(index):key)+"\t"+editorValues.value(key)+"\t"+canonicalValues.value(key)+"\t"+it.value();
+        identical+=editorValues.value(key)==it.value() && canonicalValues.value(key)==it.value();
     }
     writePath(evidence("cube-values.txt"),(rows.join('\n')+"\n").toUtf8());
     check(handValues.size()==cubeReads.size()+6 && identical==handValues.size() && handValues.value("r2")=="6.2831853071795862" &&
           handValues.value("r5")=="7" && handValues.value("r4")=="0",
-          QString("the widget-built cube, its canonical emission and the handwritten file print the same 12 attribute "
+          QString("the Editor's cube, its canonical emission and the handwritten file print the same 12 attribute "
                   "values, energy, and after r the vertex count and the sums of the inherited values, and the energy "
                   "after g 5: %1/%2 identical (cube-values.txt)").arg(identical).arg(handValues.size()));
-    // Kept text: value, clear, type and remove edits are byte patches.
+    // Text edits: value, clear, type and remove are byte patches; Undo restores.
     {
-        const auto before=document.source();
-        const bool changed=setCells(shell.authorVertexTable,0,"ref_coord",{"0.5","pi","-3"});
+        const auto before=bytes();
         auto expected=before; expected.replace("ref_coord {0.5, 2*pi, -3}","ref_coord {0.5, pi, -3}");
-        const bool exactValue=changed && document.source()==expected;
-        selectRows(shell.authorEdgeTable,{0});
-        chooseAttribute("hooke_size");
-        const bool cleared=entry([&] { click(clearValue); });
+        const bool exactValue=patch("ref_coord {0.5, 2*pi, -3}","ref_coord {0.5, pi, -3}") && bytes()==expected;
         auto expectedClear=expected; expectedClear.replace("1   1 2 hooke_size 0.25\n","1   1 2\n");
-        const bool exactClear=cleared && document.source()==expectedClear;
-        // Change bb's datatype with the Update button: only the type word changes.
-        shell.declarationDock->raise();
-        attributeTable->clearSelection();
-        attributeTable->selectRow(4);
-        QTest::qWait(10);
-        const bool loaded=name->text()=="bb";
-        type->setCurrentText("integer");
-        const bool retyped=entry([&] { click(update); });
+        const bool exactClear=patch("1   1 2 hooke_size 0.25\n","1   1 2\n") && bytes()==expectedClear;
         auto expectedType=expectedClear;
         expectedType.replace("define body attribute bb real\n","define body attribute bb integer\n");
-        const bool exactType=retyped && document.source()==expectedType;
-        // Remove old_vid: refused while vertex 2 holds a value, then removed.
-        attributeTable->clearSelection();
-        attributeTable->selectRow(1);
-        QTest::qWait(10);
-        const bool removeRefused=!entry([&] { click(remove); }) && declStatus->text().contains("still has a value");
-        shell.authorDock->raise();
-        selectRows(shell.authorVertexTable,{1});
-        chooseAttribute("old_vid");
-        entry([&] { click(clearValue); });
-        shell.declarationDock->raise();
-        attributeTable->clearSelection();
-        attributeTable->selectRow(1);
-        QTest::qWait(10);
-        const bool removed=entry([&] { click(remove); });
-        const auto afterRemove=QString::fromUtf8(document.source());
+        const bool exactType=patch("define body attribute bb real\n","define body attribute bb integer\n") &&
+                             bytes()==expectedType;
+        // old_vid: its value and its define line, in one edit.
+        const QString text=ed->text();
+        const qsizetype value=text.indexOf(" old_vid 7"),define=text.indexOf("define vertex attribute old_vid integer\n");
+        const bool removed=value>=0 && define>=0 &&
+            ed->applyTextEdits({Ide::TextEdit{value,value+10,QString()},Ide::TextEdit{define,define+40,QString()}});
+        const auto afterRemove=QString::fromUtf8(bytes());
         const bool exactRemove=removed && !afterRemove.contains("old_vid") &&
                                afterRemove.contains("define vertex attribute ref_coord real[3]\n");
-        auto *undo=shell.findChild<QPushButton *>("authorUndo");
-        log<<"kept text: value "<<exactValue<<" clear "<<exactClear<<" loaded "<<loaded<<" type "<<exactType
-           <<" remove refused "<<removeRefused<<" ("<<declStatus->text()<<") removed "<<exactRemove<<'\n';
-        if(!exactType) log<<"after type:\n"<<document.source()<<'\n';
-        for(int k=0;k<5;++k) click(undo);
-        check(exactValue && exactClear && loaded && exactType && removeRefused && exactRemove && document.source()==before,
-              "kept text: a changed grid cell rewrites only its bytes (2*pi -> pi), Clear removes exactly ' hooke_size "
-              "0.25', Update changes only bb's type word, Remove is refused while a vertex holds old_vid and then "
-              "takes its define line, and five Undos restore the text byte for byte");
+        log<<"text edits: value "<<exactValue<<" clear "<<exactClear<<" type "<<exactType<<" removed "<<exactRemove<<'\n';
+        for(int k=0;k<4;++k) ed->undo();
+        check(exactValue && exactClear && exactType && exactRemove && bytes()==before,
+              "text edits: a changed value rewrites only its bytes (2*pi -> pi), removing ' hooke_size 0.25' takes "
+              "exactly those bytes, bb's type word changes alone, old_vid's value and define line go in one edit, "
+              "and four Undos restore the text byte for byte");
+        ed->setModified(false);
     }
 
     // Apply: the active engine prints the handwritten file's values.
-    const auto generation=active.stateGeneration;
-    shell.authorDock->raise();
-    click(shell.findChild<QPushButton *>("authorApply"));
-    const bool applied=wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                                         active.ready && active.haveState; },120000) && document.appliedMatchesDocument();
-    const auto start=active.stdoutBytes.size();
-    const auto readCommands=readScript(cubeReads);
-    int sent=0;
-    for(const auto &command: readCommands) {
-        if(!shell.dispatch(command,"21m extra attributes")) break;
-        ++sent;
-        QTest::qWait(1);
-        if(!wait([&] { return (active.ready && !active.busy()) || active.failed || active.finished; })) break;
+    {
+        const auto readCommands=readScript(cubeReads);
+        QString printed;
+        const bool applied=IdePort::apply(shell,editorPath,120000,&why);
+        const bool ran=applied && IdePort::runText(shell,readCommands.join('\n')+"\n",120000,&printed,&why);
+        const auto activeValues=marked(printed.toUtf8());
+        int activeSame=0;
+        for(auto it=activeValues.cbegin();it!=activeValues.cend();++it) activeSame+=handValues.value(it.key())==it.value();
+        check(ran && activeValues.size()==readCommands.size() && activeSame==activeValues.size(),
+              QString("Apply loads the Editor's cube into the active simulation, and the active engine prints the "
+                      "handwritten file's attribute values and energy: %1/%2 identical %3").arg(activeSame)
+                  .arg(readCommands.size()).arg(why));
     }
-    wait([&] { return marked(active.stdoutBytes.mid(start)).size()>=readCommands.size(); },20000);
-    const auto activeValues=marked(active.stdoutBytes.mid(start));
-    int activeSame=0;
-    for(auto it=activeValues.cbegin();it!=activeValues.cend();++it) activeSame+=handValues.value(it.key())==it.value();
-    check(applied && sent==readCommands.size() && activeValues.size()==readCommands.size() &&
-          activeSame==activeValues.size(),
-          QString("Apply loads the widget-built cube into the active simulation, and the active engine prints the "
-                  "handwritten file's attribute values and energy: %1/%2 identical").arg(activeSame).arg(readCommands.size()));
 
     // ---- 3. the sample datafiles -------------------------------------------------------------
     {
@@ -581,11 +444,11 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
         int declarations=0,values=0;
         bool valid=true;
         for(const auto &file: {"mylarcube.fe","relaxed.fe","knotty.fe","addload_example.fe"}) {
-            const auto bytes=readPath(QString("fe/")+file);
-            const auto imported=SourceDocument::importRoot(bytes,root.filePath(QString("fe/")+file));
-            const auto regions=attributeRegions(imported,bytes);
+            const auto fileBytes=readPath(QString("fe/")+file);
+            const auto importedFile=SourceDocument::importRoot(fileBytes,root.filePath(QString("fe/")+file));
+            const auto regions=attributeRegions(importedFile,fileBytes);
             remaining<<regions;
-            const auto &m=imported.document();
+            const auto &m=importedFile.document();
             int fileValues=0;
             for(const auto &v: m.vertices) fileValues+=v.properties.extras.size();
             for(const auto &e: m.edges) fileValues+=e.properties.extras.size();
@@ -593,57 +456,42 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
             QStringList names;
             for(const auto &a: m.attributes) names<<a.element+" "+a.name+" "+a.type+attributeSizesText(a.sizes);
             declarations+=m.attributes.size(); values+=fileValues;
-            valid&=imported.currentTextValid() && !ModelDocument::hasErrors(m.validate());
+            valid&=importedFile.currentTextValid() && !ModelDocument::hasErrors(m.validate());
             details<<QString("%1: valid %2, %3 (%4 value(s)), %5 row regions").arg(file)
-                         .arg(imported.currentTextValid()).arg(names.join("; ")).arg(fileValues).arg(regions.size());
+                         .arg(importedFile.currentTextValid()).arg(names.join("; ")).arg(fileValues).arg(regions.size());
         }
         check(remaining.isEmpty() && valid && declarations==9 && values==3,
               "fe/mylarcube.fe, fe/relaxed.fe, fe/knotty.fe and fe/addload_example.fe import with no data.attributes "
               "source-only region: 9 typed declarations and relaxed.fe's 3 ref_coord values: "+details.join("; ")+
               (remaining.isEmpty()?QString():" - remaining: "+remaining.join(" | ")));
     }
-    {
-        // fe/mylarcube.fe without its five define lines: the Declarations
-        // form declares them again; the read section then runs on them.
-        // 21p: the copy without them is refused on open, since its
-        // relaxed_elastic_A quantities need poisson_ratio and form_factors
-        // (engine error 2165, measured by 21p); so the copy opened here also
-        // lacks those three quantities, which are declared again after the
-        // attributes.
-        const auto mylar=readPath("fe/mylarcube.fe");
-        auto without=QString::fromUtf8(mylar);
-        without.replace(QRegularExpression("(?m)^define [^\n]*\n"),QString());
-        const auto withoutPath=evidence("mylarcube-nodefines.fe");
-        writePath(withoutPath,without.toUtf8());
-        QString refusedWhy;
-        const bool refusedOpen=!document.openSource(without.toUtf8(),withoutPath,&refusedWhy) &&
-                               refusedWhy.contains("poisson_ratio");
-        auto withoutElastic=without;
-        withoutElastic.replace(QRegularExpression("(?m)^quantity stretch[12]? [^\n]*\n"),QString());
-        const auto withoutElasticPath=evidence("mylarcube-noelastic.fe");
-        writePath(withoutElasticPath,withoutElastic.toUtf8());
-        const bool openedMylar=document.openSource(withoutElastic.toUtf8(),withoutElasticPath,&why);
-        shell.renderAuthor();
-        const int before=entries;
-        bool declared=openedMylar && refusedOpen;
-        declared&=declareWith("facet","poisson_ratio","real","");
-        declared&=declareWith("facet","form_factors","real","3");
-        declared&=declareWith("vertex","ref_coord","real","3");
-        declared&=declareWith("vertex","old_vid","integer","");
-        declared&=declareWith("edge","old_eid","integer","");
-        for(const auto &[quantity,role,modulus,method]: std::initializer_list<std::tuple<QString,QString,QString,QString>>{
-                {"stretch","energy","10","relaxed_elastic_A"},{"stretch1","info_only","","relaxed_elastic1_A"},
-                {"stretch2","info_only","","relaxed_elastic2_A"}}) {
-            Quantity item; item.name=quantity; item.role=role; item.modulus=modulus;
-            QuantityMethod use; use.instance.method=method; use.instance.global=true;
-            item.methods<<use;
-            QString quantityWhy;
-            declared&=!document.declareQuantity(item,&quantityWhy).isEmpty();
-            if(!quantityWhy.isEmpty()) log<<"mylarcube quantity "<<quantity<<": "<<quantityWhy<<'\n';
+    // Lines `pattern` matches in `original` (LF text) are typed back into the
+    // Editor document opened from the copy without them, as one edit.
+    auto typeBack=[&](const QString &original,const QRegularExpression &pattern,const QString &path) {
+        QString without=original; without.replace(pattern,QString());
+        writePath(path,without.toUtf8());
+        const int index=IdePort::open(shell,path,&why);
+        Ide::FeEditor *editor=ws->editorAt(index);
+        if(!editor || editor->text()!=without) return QString();
+        QVector<Ide::TextEdit> edits; qsizetype removed=0;
+        for(auto it=pattern.globalMatch(original);it.hasNext();) {
+            const auto m=it.next();
+            edits.append({m.capturedStart()-removed,m.capturedStart()-removed,m.captured()});
+            removed+=m.capturedLength();
         }
-        log<<"mylarcube: the copy without its define lines is refused on open: "<<refusedWhy<<'\n';
-        const auto builtMylar=evidence("mylarcube-widgets.fe");
-        writePath(builtMylar,document.source());
+        if(!editor->applyTextEdits(edits) || !ws->save(index,&why)) return QString();
+        return QString::fromUtf8(readPath(path)).replace("\r\n","\n");
+    };
+    {
+        // fe/mylarcube.fe without its five define lines: typed back in the
+        // Editor, the read section runs on them again.
+        const auto mylar=QString::fromUtf8(readPath("fe/mylarcube.fe")).replace("\r\n","\n");
+        const QRegularExpression defines("(?m)^define [^\n]*\n");
+        auto withoutText=mylar; withoutText.replace(defines,QString());
+        const auto withoutPath=evidence("mylarcube-nodefines.fe");
+        writePath(withoutPath,withoutText.toUtf8());
+        const auto editorMylar=evidence("mylarcube-editor.fe");
+        const auto typedBack=typeBack(mylar,defines,editorMylar);
         const QStringList script={"printf \"21m load %.17g\n\", total_energy",
             "printf \"21m form %.17g\n\", sum(facet,form_factors[1])",
             "printf \"21m ref %.17g\n\", sum(vertex,ref_coord[1])",
@@ -651,75 +499,55 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
             "printf \"21m rvertices %d\n\", sum(vertex,1)","printf \"21m oldeid %d\n\", max(edge,old_eid)",
             "printf \"21m rform %.17g\n\", sum(facet,form_factors[2])","g 5",
             "printf \"21m g5 %.17g\n\", total_energy"};
-        const auto handValues=marked(cliOn("mylarcube-handwritten","fe/mylarcube.fe",script));
-        const auto widgetValues=marked(cliOn("mylarcube-widgets",builtMylar,script));
+        const auto handMylar=marked(cliOn("mylarcube-handwritten","fe/mylarcube.fe",script));
+        const auto editorValues=marked(cliOn("mylarcube-editor",editorMylar,script));
         const auto plainValues=marked(cliOn("mylarcube-nodefines",withoutPath,script));
-        QStringList mylarRows{"value\twidgets\tfe/mylarcube.fe\twithout the define lines"};
+        QStringList mylarRows{"value\teditor\tfe/mylarcube.fe\twithout the define lines"};
         int same=0;
-        for(auto it=handValues.cbegin();it!=handValues.cend();++it) {
-            mylarRows<<it.key()+"\t"+widgetValues.value(it.key())+"\t"+it.value()+"\t"+plainValues.value(it.key());
-            same+=widgetValues.value(it.key())==it.value();
+        for(auto it=handMylar.cbegin();it!=handMylar.cend();++it) {
+            mylarRows<<it.key()+"\t"+editorValues.value(it.key())+"\t"+it.value()+"\t"+plainValues.value(it.key());
+            same+=editorValues.value(it.key())==it.value();
         }
         writePath(evidence("mylarcube-values.txt"),(mylarRows.join('\n')+"\n").toUtf8());
-        const auto builtText=QString::fromUtf8(document.source());
-        const bool placed=builtText.indexOf("define edge attribute old_eid integer")<builtText.indexOf("quantity stretch ");
-        check(declared && entries-before==5 && placed && handValues.size()==8 && same==8 && plainValues.size()<8,
-              QString("fe/mylarcube.fe without its five define lines, opened in the Author document: the Declarations "
-                      "form declares them again (five Author entries, written above the quantities that read them; 21p: "
-                      "the copy without them is refused on open, as its relaxed_elastic_A quantities need poisson_ratio "
-                      "and form_factors, so those three quantities are declared again after the attributes); "
-                      "the CLI prints the same energy, attribute sums, refined counts and energy after r, g 5 as "
-                      "fe/mylarcube.fe (%1/%2 identical), and the copy without them does not run (mylarcube-values.txt)")
-                  .arg(same).arg(handValues.size()));
+        check(typedBack==mylar && handMylar.size()==8 && same==8 && plainValues.size()<8,
+              QString("fe/mylarcube.fe without its five define lines, opened in the Editor: typed back, the text is "
+                      "fe/mylarcube.fe again, the CLI prints the same energy, attribute sums, refined counts and energy "
+                      "after r, g 5 (%1/%2 identical), and the copy without them does not run (mylarcube-values.txt)")
+                  .arg(same).arg(handMylar.size()));
     }
     {
         // fe/relaxed.fe is space_dimension 5, which this CLI (MAXCOORD 4)
         // refuses (ERROR 1061); its values are checked in the author model:
-        // set again with the grid on a copy without them, the text imports as
-        // the same values as the handwritten file.
-        const auto relaxed=readPath("fe/relaxed.fe");
-        auto without=QString::fromUtf8(relaxed);
-        without.replace(QRegularExpression(" ref_coord [01] [01]"),QString());
-        const auto withoutPath=evidence("relaxed-novalues.fe");
-        writePath(withoutPath,without.toUtf8());
-        const bool openedRelaxed=document.openSource(without.toUtf8(),withoutPath,&why);
-        shell.renderAuthor();
-        const QVector<QStringList> refs={{"0","0"},{"1","0"},{"0","1"}};
-        bool set=openedRelaxed;
-        for(int k=0;k<3;++k) set&=setCells(shell.authorVertexTable,k,"ref_coord",refs[k]);
-        writePath(evidence("relaxed-widgets.fe"),document.source());
-        const auto hand=SourceDocument::importRoot(relaxed,root.filePath("fe/relaxed.fe")).document();
-        const auto again=SourceDocument::importRoot(document.source(),evidence("relaxed-widgets.fe")).document();
-        QStringList rows;
-        bool equal=hand.vertices.size()==3 && again.vertices.size()==3;
+        // typed back in the Editor on a copy without them, the text imports
+        // as the same values as the handwritten file.
+        const auto relaxedBytes=readPath("fe/relaxed.fe");
+        const auto relaxed=QString::fromUtf8(relaxedBytes).replace("\r\n","\n");
+        const auto typedBack=typeBack(relaxed,QRegularExpression(" ref_coord [01] [01]"),evidence("relaxed-editor.fe"));
+        const auto handModel=SourceDocument::importRoot(relaxedBytes,root.filePath("fe/relaxed.fe")).document();
+        const auto again=SourceDocument::importRoot(typedBack.toUtf8(),evidence("relaxed-editor.fe")).document();
+        QStringList relaxedRows;
+        bool equal=!typedBack.isEmpty() && handModel.vertices.size()==3 && again.vertices.size()==3;
         for(int k=0;equal && k<3;++k) {
-            const auto a=hand.vertices[k].properties.extras.value(0),b=again.vertices[k].properties.extras.value(0);
-            const auto &sizes=hand.attributes.value(1).sizes;
+            const auto a=handModel.vertices[k].properties.extras.value(0),b=again.vertices[k].properties.extras.value(0);
+            const auto &sizes=handModel.attributes.value(1).sizes;
             const auto x=parseAttributeInitializer(a.value,sizes).entries,y=parseAttributeInitializer(b.value,sizes).entries;
-            rows<<QString("vertex %1: fe/relaxed.fe '%2' -> %3; widgets '%4' -> %5").arg(k+1).arg(a.value,x.toList().join(","),
-                                                                                     b.value,y.toList().join(","));
+            relaxedRows<<QString("vertex %1: fe/relaxed.fe '%2' -> %3; Editor '%4' -> %5").arg(k+1).arg(a.value,x.toList().join(","),
+                                                                                         b.value,y.toList().join(","));
             equal&=x==y && !x.isEmpty();
         }
         const bool cli=QString::fromUtf8(cliOn("relaxed-handwritten","fe/relaxed.fe",{})).contains("1061");
-        check(set && equal && cli,
-              "fe/relaxed.fe without its ref_coord values: the grid sets them on its three vertices and the text reads "
-              "back the same entries as the handwritten file ("+rows.join("; ")+"); this CLI is built with MAXCOORD 4 "
+        check(typedBack==relaxed && equal && cli,
+              "fe/relaxed.fe without its ref_coord values: typed back in the Editor the text reads back the same "
+              "entries as the handwritten file ("+relaxedRows.join("; ")+"); this CLI is built with MAXCOORD 4 "
               "and refuses the 5-dimensional file (ERROR 1061), so no engine run compares it");
     }
 
     // ---- 4. the manual, JSON and the corpus ----------------------------------------------------
-    {
-        const QUrl declUrl(declManual->property("manualUrl").toString());
-        const QUrl authorUrl(authorManual->property("manualUrl").toString());
-        const bool declOk=declUrl.isLocalFile() && QFileInfo(declUrl.toLocalFile()).fileName()=="datafile.htm" &&
-            declUrl.fragment()=="extra decl" &&
-            QString::fromLatin1(readPath("doc/datafile.htm")).contains("<a name=\"extra decl\">");
-        const bool authorOk=authorUrl.isLocalFile() && QFileInfo(authorUrl.toLocalFile()).fileName()=="elements.htm" &&
-            authorUrl.fragment()=="extra attributes" &&
-            QString::fromLatin1(readPath("doc/elements.htm")).contains("<a name=\"extra attributes\">");
-        check(declOk && authorOk,"the Extra attribute manual buttons reach doc/datafile.htm#extra decl (declarations) "
-                                 "and doc/elements.htm#extra attributes (values)");
-    }
+    check(QString::fromLatin1(readPath("doc/datafile.htm")).contains("<a name=\"extra decl\">") &&
+          QString::fromLatin1(readPath("doc/elements.htm")).contains("<a name=\"extra attributes\">") &&
+          ws->manualIndex().size()>0,
+          "the manual the Editor's index reads has doc/datafile.htm#extra decl (declarations) and "
+          "doc/elements.htm#extra attributes (values)");
     {
         const auto json=SourceDocument::importRoot(readPath(handPath),handPath).document();
         QList<Diagnostic> ignored;
@@ -731,38 +559,35 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
               "(additive fields)");
     }
     {
-        QStringList rows{"file,valid,attributes,values,attribute_regions"};
+        QStringList corpusRows{"file,valid,attributes,values,attribute_regions"};
         int files=0,declared=0,regions=0;
         QStringList remainder;
         for(const auto &file: QDir(root.filePath("fe")).entryList({"*.fe"},QDir::Files,QDir::Name)) {
-            const auto bytes=readPath("fe/"+file);
-            const auto imported=SourceDocument::importRoot(bytes,root.filePath("fe/"+file));
-            const auto &m=imported.document();
+            const auto fileBytes=readPath("fe/"+file);
+            const auto importedFile=SourceDocument::importRoot(fileBytes,root.filePath("fe/"+file));
+            const auto &m=importedFile.document();
             int fileValues=0;
             for(const auto &v: m.vertices) fileValues+=v.properties.extras.size();
             for(const auto &e: m.edges) fileValues+=e.properties.extras.size();
             for(const auto &f: m.facets) fileValues+=f.properties.extras.size();
             for(const auto &b: m.bodies) fileValues+=b.extras.size();
-            const auto found=attributeRegions(imported,bytes);
+            const auto found=attributeRegions(importedFile,fileBytes);
             for(const auto &r: found) remainder<<file+": "+r;
             declared+=m.attributes.size(); regions+=found.size(); ++files;
-            rows<<QString("%1,%2,%3,%4,%5").arg(file).arg(imported.currentTextValid()).arg(m.attributes.size())
+            corpusRows<<QString("%1,%2,%3,%4,%5").arg(file).arg(importedFile.currentTextValid()).arg(m.attributes.size())
                       .arg(fileValues).arg(found.size());
         }
-        writePath(evidence("corpus-attributes.csv"),(rows.join('\n')+"\n").toUtf8());
+        writePath(evidence("corpus-attributes.csv"),(corpusRows.join('\n')+"\n").toUtf8());
         check(regions==0 && declared>=9,
               QString("the %1 sample datafiles hold no data.attributes source-only region (%2 typed declarations; "
                       "corpus-attributes.csv)%3").arg(files).arg(declared)
                   .arg(remainder.isEmpty()?QString():": "+remainder.join(" | ")));
     }
 
-    shell.declarationDock->raise();
+    ws->setCurrent(doc);
     QTest::qWait(100);
-    check(shell.declarationDock->grab().save(evidence("21m-declarations.png")),"Declarations dock screenshot saved");
-    shell.authorDock->raise();
-    QTest::qWait(100);
-    check(shell.authorDock->grab().save(evidence("21m-author.png")),"Author dock screenshot saved");
-    shell.setAuthorMode(false);
+    check(shell.grab().save(evidence("21m-editor.png")),"Editor screenshot saved");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

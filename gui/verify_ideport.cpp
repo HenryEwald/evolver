@@ -1,0 +1,103 @@
+// D-238 Task 34: steps shared by the ide-port-* routes (verify_ideport.h).
+#include "verify_ideport.h"
+#include "engine.h"
+#include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+
+#include <QComboBox>
+#include <QElapsedTimer>
+#include <QPlainTextEdit>
+#include <QtTest/QTest>
+
+namespace IdePort {
+
+Ide::EditorWorkspace *enter(Shell &shell)
+{
+    if(auto mode=shell.findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(1);
+    QTest::qWait(50);
+    if(!shell.editorWorkspace) return nullptr;
+    // A route answers the Editor's own questions (save before a run).
+    shell.editorWorkspace->askYesNo=[](const QString &) { return true; };
+    return shell.editorWorkspace;
+}
+
+void leave(Shell &shell)
+{
+    if(auto mode=shell.findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
+    QTest::qWait(50);
+}
+
+bool idle(Shell &shell,int ms)
+{
+    QElapsedTimer t; t.start();
+    QTest::qWait(50);
+    while(!(shell.engine && shell.engine->ready && !shell.engine->busy()) && t.elapsed()<ms) QTest::qWait(20);
+    QTest::qWait(100);
+    return shell.engine && shell.engine->ready && !shell.engine->busy();
+}
+
+int open(Shell &shell,const QString &path,QString *why)
+{
+    auto *ws=enter(shell);
+    if(!ws) { if(why) *why="no Editor workspace"; return -1; }
+    int index=ws->indexOfPath(path);
+    if(index<0 && !ws->openFile(path,why)) return -1;
+    index=ws->indexOfPath(path);
+    ws->setCurrent(index);
+    return index;
+}
+
+bool apply(Shell &shell,const QString &path,int ms,QString *why)
+{
+    const int index=open(shell,path,why);
+    if(index<0) return false;
+    auto *ws=shell.editorWorkspace;
+    if(!ws->applyDocument(index,why)) return false;
+    QElapsedTimer t; t.start();
+    while(!ws->inSync(index) && t.elapsed()<ms) QTest::qWait(20);
+    if(!ws->inSync(index)) { if(why) *why="the document did not reach sync"; return false; }
+    return idle(shell,ms);
+}
+
+namespace {
+// The transcript text a command added; the transcript only grows while a
+// route runs (no block limit is reached by these routes).
+struct Printed {
+    Shell &shell; int from;
+    explicit Printed(Shell &s) : shell(s), from(s.transcript?int(s.transcript->toPlainText().size()):0) {}
+    QString text() const { return shell.transcript?shell.transcript->toPlainText().mid(from):QString(); }
+};
+}
+
+bool runScript(Shell &shell,const QString &path,int ms,QString *printed,QString *why)
+{
+    const int index=open(shell,path,why);
+    if(index<0) return false;
+    if(!idle(shell,ms)) { if(why) *why="the session is busy"; return false; }
+    const Printed out(shell);
+    if(!shell.editorWorkspace->runScript(index,why)) return false;
+    const bool done=idle(shell,ms);
+    if(printed) *printed=out.text();
+    if(!done && why) *why="the script did not finish";
+    return done;
+}
+
+bool runText(Shell &shell,const QString &text,int ms,QString *printed,QString *why)
+{
+    auto *ws=enter(shell);
+    if(!ws) { if(why) *why="no Editor workspace"; return false; }
+    ws->newDocument(text,true,QStringLiteral("port.cmd"));
+    const int index=ws->currentIndex();
+    Ide::FeEditor *editor=ws->currentEditor();
+    editor->selectAll();
+    if(!idle(shell,ms)) { if(why) *why="the session is busy"; return false; }
+    const Printed out(shell);
+    if(!ws->runSelection(index,why)) return false;
+    const bool done=idle(shell,ms);
+    if(printed) *printed=out.text();
+    if(!done && why) *why="the selection did not finish";
+    return done;
+}
+
+}

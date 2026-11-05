@@ -1,7 +1,9 @@
 // 21y: prototypes, redefinitions and command lifetime in a real engine.
+// D-238 Task 34 (ide-port-definitions): the Program dock gestures became the
+// same handwritten source run from the Editor.
 #include "authoring/programsource.h"
 #include "engine.h"
-#include "programs.h"
+#include "verify_ideport.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -19,7 +21,7 @@
 
 using namespace Authoring;
 
-int verifyDefinitions(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortDefinitions(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -81,64 +83,6 @@ int verifyDefinitions(Shell &shell,Engine &active,const QString &engineExecutabl
         check(sample.valid && !target,QString("%1 imports without definition or macro source-only blocks").arg(fixture));
     }
 
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    check(panel && panel->blockKind && panel->callableName && panel->variableManual,
-          "Program dock exposes definition and manual controls");
-    if(panel) {
-        auto manual=[&] {
-            const QUrl url(panel->variableManualUrl());
-            QFile file(url.toLocalFile());
-            return file.open(QIODevice::ReadOnly) &&
-                   file.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8());
-        };
-        QTest::mouseClick(panel->newProgram,Qt::LeftButton);
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("procedure_prototype"));
-        panel->callableName->setText("visual_proc_21y");
-        QString why;
-        const auto proto=panel->formStatement(&why);
-        check(proto && proto->prototype && proto->kind==Statement::Kind::Procedure && manual(),
-              "procedure prototype form and manual link work");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        const auto id=panel->selectedBlock();
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("function_prototype"));
-        panel->callableName->setText("visual_func_21y");
-        const auto function=panel->formStatement(&why);
-        check(function && function->prototype && function->kind==Statement::Kind::Function && manual(),
-              "function prototype form and manual link work");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("permanent_command"));
-        panel->callableName->setText("visual_command_21y");
-        const auto command=panel->formStatement(&why);
-        check(command && command->kind==Statement::Kind::Command && command->spelling=="permanent" && manual(),
-              "permanent command form and manual link work");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        const auto visual=panel->editor.program().emitCommandFile().source;
-        const auto visualImport=importProgramText(visual);
-        save("visual.cmd",visual);
-        log<<"visual status "<<panel->status->text()<<" valid "<<visualImport.valid<<"\n";
-        for(const auto &diagnostic: visualImport.diagnostics)
-            log<<"visual diagnostic "<<diagnostic.message<<'\n';
-        log<<"visual source\n"<<visual<<'\n'; log.flush();
-        check(!id.isEmpty() && panel->editor.program().find(id) &&
-              visual.contains("procedure visual_proc_21y ( );") &&
-              visual.contains("visual_command_21y ::= {") && visualImport.valid,
-              "widget gestures emit typed prototype and permanent command");
-        QTest::mouseClick(panel->undo,Qt::LeftButton);
-        QTest::mouseClick(panel->redo,Qt::LeftButton);
-        check(panel->editor.program().find(id)!=nullptr,"undo and redo keep the prototype AuthorId");
-        const auto labels=panel->findChildren<QLabel *>();
-        bool rule=false;
-        for(const auto *label: labels) rule|=label->text().contains("survives load");
-        check(rule,"Program dock states the measured load rule");
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("call"));
-        panel->callTarget->setCurrentIndex(panel->callTarget->findData("engine-command:gogo"));
-        const auto engineMacro=panel->formStatement(&why);
-        check(engineMacro && engineMacro->verb=="command" && engineMacro->callee=="gogo" &&
-              panel->editor.program().statementSource(*engineMacro)=="gogo",
-              "published zero-argument macro has a visual bare-name call choice");
-    }
-
     const auto cli=QFileInfo(engineExecutable).dir().filePath("evolver.exe");
     auto run=[&](const QString &name) {
         QProcess process;
@@ -165,6 +109,29 @@ int verifyDefinitions(Shell &shell,Engine &active,const QString &engineExecutabl
     check(reports(handwrittenOut)==expected && reports(generatedOut)==expected &&
           !handwrittenOut.contains("ERROR") && !generatedOut.contains("ERROR"),
           "generated and handwritten source agree in real CLI; permanent command survives load");
+    // D-238 Task 34: the handwritten source, opened in the Editor and run in
+    // the session with Run script (`read`), prints what a CLI `read` of the
+    // same file prints. A `load` inside a read file ends that file, so the
+    // last call is not reached, unlike -f.
+    {
+        const QString path=QDir(directory).filePath("handwritten.cmd").replace('\\','/');
+        QProcess process;
+        process.setWorkingDirectory(root.absolutePath());
+        process.start(cli,{"-x","-p1",root.filePath("fe/cube.fe")});
+        QByteArray readOut;
+        if(process.waitForStarted(10000)) {
+            process.write(("read \""+path+"\"\nq\nq\n").toUtf8()); process.closeWriteChannel();
+            if(!process.waitForFinished(60000)) process.kill();
+            readOut=process.readAllStandardOutput()+process.readAllStandardError();
+        }
+        save("handwritten-read-stdout.txt",readOut);
+        QString printed,why;
+        const bool ran=IdePort::runScript(shell,path,60000,&printed,&why);
+        log<<"cli read "<<reports(readOut).join(" | ")<<"\neditor "<<reports(printed.toUtf8()).join(" | ")<<'\n';
+        check(ran && reports(printed.toUtf8())==reports(readOut) && reports(readOut)==expected.mid(0,4) &&
+              !printed.contains("ERROR"),"the handwritten source run from the Editor prints what a CLI read prints "+why);
+        IdePort::leave(shell);
+    }
 
     const QByteArray repeated=
         "procedure reused_21y(integer xx) { printf \"21y repeat %d\\n\", xx; }\n"

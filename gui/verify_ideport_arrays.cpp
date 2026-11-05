@@ -1,11 +1,14 @@
 // 21x-arrays gate: read-section attribute declarations and array operations.
+// D-238 Task 34 (ide-port-arrays): the Program and Declarations dock
+// gestures became the same source run and edited in the Editor.
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
-#include "declarations.h"
 #include "engine.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -24,7 +27,7 @@
 
 using namespace Authoring;
 
-int verifyArrays(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortArrays(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -72,34 +75,6 @@ int verifyArrays(Shell &shell,Engine &active,const QString &engineExecutable,con
           "generated array source reads back with the same bound blocks and AuthorIds");
     if(!difference.isEmpty()) log<<"roundtrip "<<difference<<'\n';
 
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    check(panel && panel->declarationElement && panel->dimensions && panel->variableManual,
-          "Program dock offers an element declaration form");
-    if(panel) {
-        QTest::mouseClick(panel->newProgram,Qt::LeftButton);
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("define_attribute"));
-        panel->declarationElement->setCurrentIndex(panel->declarationElement->findData("vertex"));
-        panel->variableName->setCurrentText("probevalue");
-        panel->dataType->setCurrentIndex(panel->dataType->findData("real"));
-        panel->dimensions->setPlainText("2");
-        QString why;
-        const auto form=panel->formStatement(&why);
-        const QUrl url(panel->variableManualUrl());
-        QFile manual(url.toLocalFile());
-        check(form && form->kind==Statement::Kind::DefineAttribute && form->values==QVector<QString>{"2"} &&
-              manual.open(QIODevice::ReadOnly) &&
-              manual.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8()),
-              "dock fields produce an indexed extra attribute and its Manual link works");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        const auto id=panel->selectedBlock();
-        QTest::mouseClick(panel->undo,Qt::LeftButton);
-        QTest::mouseClick(panel->redo,Qt::LeftButton);
-        check(!id.isEmpty() && panel->editor.program().find(id) &&
-              panel->editor.program().find(id)->kind==Statement::Kind::DefineAttribute,
-              "Undo and Redo preserve the declaration AuthorId");
-    }
-
     const auto cli=QFileInfo(engineExecutable).dir().filePath("evolver.exe");
     auto run=[&](const QString &name,const QString &model=QString()) {
         QProcess process;
@@ -118,6 +93,14 @@ int verifyArrays(Shell &shell,Engine &active,const QString &engineExecutable,con
           hand.contains("array sum 6 9") && made.contains("array sum 6 9") &&
           !hand.contains("ERROR") && !made.contains("ERROR") && !made.contains("syntax error"),
           "real CLI runs generated and handwritten declarations, scaling and addition with identical contents");
+    // D-238 Task 34: the handwritten declarations run from the Editor (Run
+    // script) print the same array contents in the session.
+    {
+        QString printed,why;
+        const bool ran=IdePort::runScript(shell,QDir(directory).filePath("handwritten.cmd"),60000,&printed,&why);
+        check(ran && printed.contains("array 4 6") && printed.contains("array sum 6 9") && !printed.contains("ERROR"),
+              "the handwritten declarations run from the Editor give the CLI's array contents "+why);
+    }
 
     const auto constraint=importProgramText("define constraint circle_con formula: x^2 + y^2 = 1\n");
     check(constraint.valid && constraint.opaque.isEmpty() &&
@@ -172,61 +155,42 @@ int verifyArrays(Shell &shell,Engine &active,const QString &engineExecutable,con
           importedHeader.opaqueRegions().isEmpty() && importedHeader.sourceBytes()==handwrittenHeader,
           "header arrays import as typed declarations with no source-only region or byte changes");
 
-    auto *declarations=shell.declarationPanel;
-    auto &author=*shell.authorDocument;
-    QString headerWhy;
-    const bool opened=author.openSource(cubeBytes,QDir(directory).filePath("dock-base.fe"),&headerWhy);
-    shell.renderAuthor();
-    check(opened && declarations && declarations->headerArrayTable && declarations->headerValues &&
-          declarations->headerArrayManual,"Declarations dock exposes a header array and value grid");
-    auto make=[&](const QString &name,const QString &type,const QString &sizes,const QStringList &values) {
-        declarations->headerName->setText(name); declarations->headerType->setCurrentText(type);
-        declarations->headerSizes->setText(sizes);
-        QTest::mouseClick(declarations->headerShape,Qt::LeftButton);
-        for(int i=0;i<values.size() && i<declarations->headerValues->rowCount();++i)
-            declarations->headerValues->item(i,1)->setText(values[i]);
-        QTest::mouseClick(declarations->addHeaderArray,Qt::LeftButton);
-    };
-    if(opened && declarations) {
-        make("headerreal","real","2 2",{"4","5","6",""});
-        log<<"real dock: "<<declarations->status->text()<<" rows="<<declarations->headerValues->rowCount()<<'\n';
-        make("headerints","integer","2",{"7",""});
-        log<<"integer dock: "<<declarations->status->text()<<" arrays="<<author.model().headerArrays.size()<<'\n';
-    }
-    const auto dockHeader=author.source();
-    check(author.model().headerArrays.size()==2 &&
-          author.model().headerArrays[0].initializer=="{{4, 5}, {6}}" &&
-          author.model().headerArrays[1].initializer=="{7}" &&
-          save("dock-header.fe",dockHeader),
-          "dock gestures generate real, integer and partial nested header initializers");
-    const auto dockImport=SourceDocument::importRoot(dockHeader,{},&author.model());
-    check(dockImport.currentTextValid() && dockImport.opaqueRegions().isEmpty() &&
-          dockImport.document().toJson()==author.model().toJson(),
-          "dock-generated header arrays reimport without source-only text and retain AuthorIds");
-    const auto url=QUrl(declarations?declarations->headerArrayManual->property("manualUrl").toString():QString());
-    QFile arrayManual(url.toLocalFile());
-    check(arrayManual.open(QIODevice::ReadOnly) && arrayManual.readAll().contains("name=\"arrays\""),
-          "header array Manual link reaches syntax.htm#arrays");
+    // D-238 Task 34: the header arrays are written in the Editor, applied in
+    // the session and read back by the same printf the CLI runs.
     save("header-values.cmd","printf \"hdr %g %g %g %g %g %g\\n\",headerreal[1][1],headerreal[1][2],"
                             "headerreal[2][1],headerreal[2][2],headerints[1],headerints[2]\n");
     const auto handValues=run("header-values.cmd",QDir(directory).filePath("handwritten-header.fe"));
-    const auto dockValues=run("header-values.cmd",QDir(directory).filePath("dock-header.fe"));
-    check(handValues.contains("hdr 4 5 6 0 7 0") && dockValues.contains("hdr 4 5 6 0 7 0") &&
-          !handValues.contains("ERROR") && !dockValues.contains("ERROR"),
-          "separate real engines give identical initialized entries, omitted zeros and no errors");
-    const auto firstId=author.model().headerArrays.value(0).authorId;
-    if(!firstId.isEmpty()) {
-        const auto before=author.source();
-        auto changed=author.model().headerArrays[0]; changed.initializer="{{4, 9}, {6}}";
-        const bool edited=author.updateHeaderArray(firstId,changed,&headerWhy);
-        QByteArray expected=before; expected.replace("{{4, 5}, {6}}","{{4, 9}, {6}}");
-        check(edited && author.source()==expected && author.model().headerArrays[0].authorId==firstId,
-              "editing one value preserves all unrelated header and model bytes and the AuthorId");
-        const bool undo=author.undo(),redo=author.redo();
-        check(undo && redo && author.model().headerArrays[0].authorId==firstId &&
-              author.model().headerArrays[0].initializer=="{{4, 9}, {6}}",
-              "Undo and Redo preserve the header array AuthorId");
+    check(handValues.contains("hdr 4 5 6 0 7 0") && !handValues.contains("ERROR"),
+          "the real CLI gives the initialized entries and omitted zeros with no errors");
+    QString why;
+    const QString headerPath=QDir(directory).filePath("handwritten-header.fe");
+    const int doc=IdePort::open(shell,headerPath,&why);
+    auto *ws=shell.editorWorkspace;
+    Ide::FeEditor *ed=ws?ws->editorAt(doc):nullptr;
+    auto bytes=[&] { return ws->stateAt(doc)->toBytes(ed->text()); };
+    check(ed && bytes()==handwrittenHeader,"the Editor opens the header arrays with their exact bytes "+why);
+    if(ed) {
+        QString printed;
+        const bool ran=IdePort::apply(shell,headerPath,60000,&why) &&
+                       IdePort::runScript(shell,QDir(directory).filePath("header-values.cmd"),60000,&printed,&why);
+        check(ran && printed.contains("hdr 4 5 6 0 7 0") && !printed.contains("ERROR"),
+              "Apply in the session gives the CLI's initialized entries and omitted zeros "+why);
+        ws->setCurrent(doc);
+        const auto before=bytes();
+        const qsizetype at=ed->text().indexOf("{{4,5},{6}}");
+        const bool edited=at>=0 && ed->applyTextEdits({Ide::TextEdit{at,at+11,"{{4,9},{6}}"}});
+        QByteArray expected=before; expected.replace("{{4,5},{6}}","{{4,9},{6}}");
+        check(edited && bytes()==expected,"editing one value in the Editor changes only that value's bytes");
+        ed->undo();
+        const bool undone=bytes()==before;
+        ed->redo();
+        check(undone && bytes()==expected,"Undo and Redo of the edit restore and repeat it exactly");
+        ed->undo(); ed->setModified(false);
     }
+    QFile arrayManual(root.filePath("doc/syntax.htm"));
+    check(arrayManual.open(QIODevice::ReadOnly) && arrayManual.readAll().contains("name=\"arrays\""),
+          "the manual the Editor's index reads has syntax.htm#arrays");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; log.flush();
     return passed?0:1;
 }

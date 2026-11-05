@@ -132,7 +132,6 @@ target_sources(evolver-gui PRIVATE sectiontool.cpp enginesectionpanel.cpp)
 
 target_sources(evolver-gui PRIVATE verify_section.cpp)
 
-# D-238 Task 33: verify_chrome.cpp waits for Task 34.
 
 target_sources(evolver-gui-unit PRIVATE tests/test_sketch.cpp)
 target_sources(evolver-gui PRIVATE fluid/sketch.cpp)
@@ -493,6 +492,8 @@ target_sources(evolver-gui-unit PRIVATE ide/problemsmodel.cpp tests/test_problem
 target_sources(evolver-gui PRIVATE ide/feformat.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/feformat.cpp tests/test_feformat.cpp)
 target_sources(evolver-gui PRIVATE ide/runstate.cpp ide/programrunner.cpp)
+# D-238 Task 34: the ide-port-* routes.
+target_sources(evolver-gui PRIVATE verify_ideport.cpp verify_ideport_definitions.cpp verify_ideport_chrome.cpp verify_ideport_debugger.cpp verify_ideport_aliases.cpp verify_ideport_arrays.cpp verify_ideport_attributes.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/runstate.cpp tests/test_runstate.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_largefile.cpp)
 set(EVOLVER_IDE_SNIPPETS ide/snippets/datafile.json ide/snippets/read.json)

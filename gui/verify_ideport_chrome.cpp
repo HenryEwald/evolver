@@ -1,10 +1,12 @@
 // VP5 / D-142: production chrome, real desktop OpenGL, and independent DPI children.
+// D-238 Task 34 (ide-port-chrome): the Author HUD check became the Editor's.
 #include "shell.h"
 #include "engine.h"
 #include "viewport.h"
 #include "viewporthud.h"
 #include "docktitle.h"
 #include "theme.h"
+#include "verify_ideport.h"
 #include <QApplication>
 #include <QAction>
 #include <QDir>
@@ -23,7 +25,7 @@
 #include <QWindow>
 #include <QtTest/QTest>
 
-int verifyChrome(Shell &shell,Engine &engine,const QString &directory)
+int verifyIdePortChrome(Shell &shell,Engine &engine,const QString &,const QString &directory)
 {
     QDir().mkpath(directory);const QDir out(QFileInfo(directory).absoluteFilePath());
     QFile checks(out.filePath("checks.txt"));if(!checks.open(QIODevice::WriteOnly|QIODevice::Text))return 2;
@@ -89,9 +91,9 @@ int verifyChrome(Shell &shell,Engine &engine,const QString &directory)
         if(a){a->trigger();a->trigger();}
     }
     check(shell.historyRecords.size()==history,"local HUD presentation leaves History unchanged");
-    shell.setAuthorMode(true);
-    check(wait([&]{return hud&&!hud->isVisible();},5000),"Author hides HUD");
-    shell.setAuthorMode(false);
+    IdePort::enter(shell);
+    check(wait([&]{return hud&&!hud->isVisible();},5000),"the Editor hides the HUD");
+    IdePort::leave(shell);
     check(wait([&]{return hud&&hud->isVisible();},5000),"Explore restores HUD");
     shell.resetLayout();
     for(int i=0;i<4;++i)check(shell.dispatch("refine","chrome fixture")&&ready(),"refine fixture "+QString::number(i));

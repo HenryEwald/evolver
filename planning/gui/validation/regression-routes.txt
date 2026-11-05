@@ -18,7 +18,7 @@ quantities
 periodic
 simplex
 lexical
-aliases
+ide-port-aliases
 macros
 internals
 special
@@ -27,7 +27,7 @@ references
 integrands
 element-values
 element-flags
-attributes
+ide-port-attributes
 tolerances
 evolution-settings
 quantity-methods
@@ -37,9 +37,9 @@ metric-view
 selectors
 element-ops
 variables
-arrays
+ide-port-arrays
 targets
-definitions
+ide-port-definitions
 output
 file-commands
 startup
@@ -77,7 +77,7 @@ second-order
 flow-models
 numeric-settings
 output-settings
-debugger
+ide-port-debugger
 memory-diagnostics
 platform-toggles
 optional-builds
@@ -90,7 +90,7 @@ visual-styles
 fluid-physics
 section
 fluid-multiphase
-chrome
+ide-port-chrome
 sketch
 model-tree
 fluid-results
