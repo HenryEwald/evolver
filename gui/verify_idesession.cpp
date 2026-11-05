@@ -1,8 +1,9 @@
 // Editor workspace Task 31 (D-238): the Editor and the session in the real
 // window, through the production keys, gutter and menus: Apply (F5), Run
 // procedure through the ▶ menu, Run selection from a script, "text differs"
-// after an edit, the shared Console, and History's "editor" origin. Every
-// number is compared with a fresh evolver.exe run of the same bytes.
+// after an edit, the shared Console, History's "editor" origin and Design
+// Detach. Every number is compared with a fresh evolver.exe run of the same
+// bytes.
 // Checkpoint E captures are written beside checks.txt.
 #include "engine.h"
 #include "shell.h"
@@ -11,6 +12,8 @@
 #include "viewport.h"
 #include "selection.h"
 #include "theme.h"
+#include "ide/documentstate.h"
+#include "fluid/templates.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -26,7 +29,9 @@
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QProcess>
+#include <QPushButton>
 #include <QRegularExpression>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTextStream>
@@ -174,6 +179,8 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
           "the inspector lists face 2's loop, closure and its engine facet");
     auto *caption=shell.findChild<QLabel *>("idePreviewCaption");
     check(caption && caption->text().startsWith(QString::fromUtf8("synced · rev")),"the preview caption: "+(caption?caption->text():QString()));
+    QTest::qWait(200);
+    check(shell.grab().save(out.filePath("preview-face2.png")),"capture preview-face2.png");
     // A click on a facet in the preview moves the caret to its face row.
     if(preview) {
         QTest::qWait(300);
@@ -314,6 +321,38 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
         check(shell.grab().save(out.filePath("session-"+name+".png")),"capture session-"+name+".png");
     }
     Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
+
+    // 6. Design Detach (Task 30): template 01's generated source opens as an
+    // untitled Editor document through the Study panel's own button, and
+    // nothing is loaded.
+    {
+        const auto library=Fluid::templateLibrary();
+        auto design=library.isEmpty()?std::nullopt:Fluid::loadTemplate(library.first().resource,&why);
+        check(design.has_value(),"loads template "+(library.isEmpty()?QString():library.first().resource)+" "+why);
+        if(design) {
+            shell.design=*design; shell.designPath.clear(); shell.designUndo.clear();
+            QStringList problems;
+            const QString expected=Ide::DocumentState::fromBytes(shell.designFileBytes(&problems)).text();
+            const int documents=ws->documentCount();
+            const auto generation=shell.engine->stateGeneration;
+            check(shell.showDesignPanel("Study"),"the Study panel opens");
+            QTest::qWait(100);
+            auto detach=shell.findChild<QPushButton *>("designStudy_detach");
+            check(detach!=nullptr,"Study detach production control");
+            if(detach) detach->click();
+            QTest::qWait(200);
+            const int i=ws->currentIndex();
+            auto tabs=ws->findChild<QTabBar *>("ideTabs");
+            check(shell.editorMode && ws->documentCount()==documents+1 && i==documents && ws->pathAt(i).isEmpty() &&
+                  ws->currentEditor() && ws->currentEditor()->text()==expected && problems.isEmpty(),
+                  "Detach opens the generated source as an untitled Editor document");
+            check(tabs && tabs->tabText(i).startsWith("design.fe"),"the detached document is named design.fe: "+(tabs?tabs->tabText(i):QString()));
+            check(shell.engine->stateGeneration==generation && shell.loadedDesignHash.isEmpty(),"Detach loads nothing");
+            check(shell.grab().save(out.filePath("detach.png")),"capture detach.png");
+            ws->closeDocument(i);                     // askYesNo discards the untitled copy
+            if(mode) mode->setCurrentIndex(1);
+        }
+    }
 
     // Leaving the Editor gives the console back to its dock.
     if(mode) mode->setCurrentIndex(0);

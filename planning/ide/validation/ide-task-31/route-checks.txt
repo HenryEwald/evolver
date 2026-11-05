@@ -1,0 +1,62 @@
+PASS real engine ready
+PASS a temporary copy of fe/mound.fe
+PASS opens the copy 
+PASS before Apply the status says not applied: Session: not applied
+PASS the Console tab holds the session transcript and input (shared)
+PASS the read procedures re, gogo .. gogo5 get a run mark (6 lines, gogo on line 65)
+PASS before Apply the run menu offers: Apply file, then run gogo
+MEASURED Apply to in sync: 28 ms
+PASS F5 applies the file and the document is in sync
+PASS the simulation records an Editor origin: the Editor document C:\Users\Henry\AppData\Local\Temp\evolver-gui-UJMWjs\mound.fe, applied from its saved file
+PASS History records the load with origin Editor Apply
+PASS status: mound.fe applied, rev 1
+PASS the angle line shows the published value verbatim: session: 90
+PASS body 1 shows its published volume: session volume 1 · pressure 0
+PASS the caret on face 1 shows the closed loop ⟳ 1→2→6→5 (card D)
+MEASURED binding 0 ms: Bound to generation 2 (revision 1): 12 of 12 vertices, 16 of 16 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 16 of 16, facet vertices 6 of 6. Selecting one author element selects its engine element.
+PASS the binding of the applied labels completes: Bound to generation 2 (revision 1): 12 of 12 vertices, 16 of 16 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 16 of 16, facet vertices 6 of 6. Selecting one author element selects its engine element.
+PASS the caret on face 2 highlights its engine facet in the preview (4 entries)
+PASS the inspector lists face 2's loop, closure and its engine facet
+PASS the preview caption: synced · rev 1
+PASS capture preview-face2.png
+PASS a preview click on a facet (face:2) moves the caret to its row: line 52 "2   2 11 -6 -10"
+PASS the ▶ menu runs gogo in the session: ▶  Run gogo in session | ▷  Apply file, then run gogo
+PASS gogo finishes (7 ms)
+PASS History records gogo with origin editor
+PASS Ctrl+Enter runs the current line of the script
+PASS the energy after gogo equals a fresh evolver.exe run: 3.8467589036770962 vs 3.8467589036770962
+PASS Ctrl+Enter runs the selected lines
+PASS after g 5 the energy equals the CLI: 3.8465883556210652 vs 3.8465883556210652
+PASS Run selection of g 5 is in History with origin editor
+PASS a script is never applied as a model
+PASS finds the angle parameter
+PASS after the edit the status says text differs: mound.fe applied, rev 4 · text differs
+PASS the session hints hide while the text differs
+PASS the preview says last applied · text differs
+PASS a dirty document offers: Save, apply, then run gogo
+PASS Run selection is off for unsaved text outside read
+PASS F5 saves and applies the edit
+PASS after Apply the angle line shows session: 45
+PASS F9 sends the breakpoint
+PASS the engine publishes breakpoint gogo line 65
+PASS History records the breakpoint command with origin editor
+PASS the marker column shows the breakpoint on gogo
+PASS Ctrl+F5 runs gogo and the engine stops at the breakpoint: Debug ("gogo" line 65):
+PASS at the Debug prompt the Console tab is shown with the prompt buttons
+PASS Where am I is off with the published reason: Unavailable in this engine: whereami crashes at a breakpoint (evaltree.c WHEREAMI_COMMAND_ reads a null return node) and prints nothing at the main prompt. The Debug prompt itself names the procedure and line. (capability "whereami")
+PASS capture breakpoint-dark.png
+PASS Continue (q) leaves the Debug prompt and gogo finishes
+PASS Continue sent the ordinary prompt reply q
+PASS the prompt buttons hide again
+PASS F9 again clears it with unset breakpoints (unset_one_breakpoint is false)
+PASS capture session-dark.png
+PASS capture session-light.png
+PASS loads template :/fluid/templates/01-sessile-drop.fe 
+PASS the Study panel opens
+PASS Study detach production control
+PASS Detach opens the generated source as an untitled Editor document
+PASS the detached document is named design.fe: design.fe ●
+PASS Detach loads nothing
+PASS capture detach.png
+PASS leaving the Editor returns the console to its dock
+ROUTE PASS
