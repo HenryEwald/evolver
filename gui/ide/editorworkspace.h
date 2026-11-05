@@ -7,10 +7,12 @@
 #include "ide/documentstate.h"
 #include "ide/fecompletion.h"
 #include "ide/idenavigation.h"
+#include "ide/fegoto.h"
 #include "ide/manualindex.h"
 #include "ide/snippets.h"
 #include "theme.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QPointer>
 #include <QWidget>
@@ -41,6 +43,7 @@ class StructureHelp;
 class HoverCard;
 class ReferencesPanel;
 class PeekView;
+class GoToBox;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -98,6 +101,13 @@ public:
     ReferencesPanel *referencesPanel() const { return references; }
     PeekView *peekView(int index) const;
     QListWidget *bookmarkList() const { return bookmarks; }
+    // Task 19: Go to anything (card H). `actionTitles` lists the registry's
+    // actions for ">" and `runAction` opens one; Shell sets both.
+    void openGoTo(const QString &prefix,bool projectScope=false);
+    GoToBox *goToBox() const { return gotoBox; }
+    bool projectIndexReady() const { return projectPending==0; }
+    std::function<QVector<QPair<QString,QString>>()> actionTitles;   // (id, title)
+    std::function<void(const QString &id)> runAction;
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -141,6 +151,13 @@ private:
     QPointer<FeEditor> hoverEditor; QPoint hoverPoint;
     ReferencesPanel *references=nullptr;
     LocationStack history;
+    GoToBox *gotoBox=nullptr;
+    struct ProjectEntry { QDateTime stamp; QVector<GoToCandidate> symbols, elements; };
+    QHash<QString,ProjectEntry> projectIndex;   // Ctrl+T, cached by file stamp
+    int projectPending=0;
+    GoToSources goToSources(bool projectScope);
+    void refreshProjectIndex();
+    void goToChosen(const GoToCandidate &);
 
     Location here() const;
     std::shared_ptr<const FeIndex> indexOrBuild(int index) const;   // the current index, else a fresh one

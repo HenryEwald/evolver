@@ -13,11 +13,13 @@
 #include "ide/hovercard.h"
 #include "ide/referencespanel.h"
 #include "ide/peekview.h"
+#include "ide/gotobox.h"
 #include "actions.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileDialog>
@@ -35,6 +37,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QSaveFile>
+#include <QSet>
 #include <QSettings>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -144,6 +147,10 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     connect(qApp,&QApplication::applicationStateChanged,this,[this](Qt::ApplicationState s) {
         if(s==Qt::ApplicationActive && isVisible()) checkDisk();
     });
+    // Task 19: Go to anything floats over the top of the workspace.
+    gotoBox=new GoToBox(this);
+    gotoBox->sources=[this](bool project) { return goToSources(project); };
+    gotoBox->chosen=[this](const GoToCandidate &c) { goToChosen(c); };
     refreshStatus();
 }
 
@@ -665,6 +672,11 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_Left && m==Qt::AltModifier) { goBack(); return true; }
             if(e->key()==Qt::Key_Right && m==Qt::AltModifier) { goForward(); return true; }
             if(e->key()==Qt::Key_F2 && m==Qt::ControlModifier) { toggleBookmark(editor,line); return true; }
+            // Task 19: Ctrl+P, Ctrl+Shift+O, Ctrl+T, Ctrl+G (QScintilla's Ctrl+T transpose is rebound, plan 5.2).
+            if(e->key()==Qt::Key_P && m==Qt::ControlModifier) { openGoTo(QString()); return true; }
+            if(e->key()==Qt::Key_O && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openGoTo(QStringLiteral("@")); return true; }
+            if(e->key()==Qt::Key_T && m==Qt::ControlModifier) { openGoTo(QStringLiteral("@"),true); return true; }
+            if(e->key()==Qt::Key_G && m==Qt::ControlModifier) { openGoTo(QStringLiteral(":")); return true; }
         }
         if(e->key()==Qt::Key_Escape && docs[i].hover->isVisible()) { docs[i].hover->hide(); return true; }
         const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
@@ -913,6 +925,8 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.undo" && editor) editor->undo();
     else if(id=="editor.redo" && editor) editor->redo();
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
+    else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
+    else if(id=="editor.element") openGoTo(QString());
     else if(id=="editor.back") goBack();
     else if(id=="editor.forward") goForward();
     else if(id=="editor.constraint") insertSnippetById(QStringLiteral("constraint"));
@@ -1109,6 +1123,143 @@ void EditorWorkspace::refreshBookmarkList()
         }
     }
     if(row>=0 && row<bookmarks->count()) bookmarks->setCurrentRow(row);
+}
+
+// Task 19 (plan 5.2, card H): Go to anything.
+namespace {
+struct EditorCommand { const char *id, *title, *key; };
+// ">" lists the workspace's own commands (their ActionSpec rows move to the
+// registry in Task 35), then the registry's titles.
+const QVector<EditorCommand> &editorCommands()
+{
+    static const QVector<EditorCommand> list{
+        {"editor.new","New document","Ctrl+N"},{"editor.open","Open file","Ctrl+O"},{"editor.save","Save","Ctrl+S"},
+        {"editor.save_all","Save all","Ctrl+Shift+S"},{"editor.comment","Toggle line comment","Ctrl+/"},
+        {"editor.definition","Go to definition","F12"},{"editor.references","Find references","Shift+F12"},
+        {"editor.peek","Peek definition","Alt+F12"},{"editor.back","Back","Alt+Left"},{"editor.forward","Forward","Alt+Right"},
+        {"editor.bookmark","Toggle bookmark","Ctrl+F2"},{"editor.symbol","Go to symbol in file","Ctrl+Shift+O"},
+        {"editor.project_symbol","Go to symbol in project","Ctrl+T"},{"editor.line","Go to line","Ctrl+G"},
+        {"editor.manual","Manual page for the keyword at the caret","F1"},{"editor.snippet","Insert snippet",""},
+        {"editor.constraint","Insert constraint",""},{"editor.quantity","Insert quantity",""},{"editor.elements","Insert element rows",""},
+    };
+    return list;
+}
+QStringList projectFiles(const QString &root)
+{
+    QStringList out;
+    if(root.isEmpty()) return out;
+    QDirIterator it(root,{"*.fe","*.cmd"},QDir::Files,QDirIterator::Subdirectories);
+    while(it.hasNext() && out.size()<500) out<<QFileInfo(it.next()).absoluteFilePath();
+    out.sort(Qt::CaseInsensitive);
+    return out;
+}
+}
+
+void EditorWorkspace::openGoTo(const QString &prefix,bool projectScope)
+{
+    if(projectScope) refreshProjectIndex();
+    gotoBox->open(prefix,projectScope,scheme==Theme::Scheme::Dark);
+}
+
+GoToSources EditorWorkspace::goToSources(bool projectScope)
+{
+    GoToSources src;
+    const QString root=projectModel->rootPath();
+    for(const auto &path:projectFiles(root)) {
+        GoToCandidate c; c.kind=QStringLiteral("file"); c.label=QFileInfo(path).fileName(); c.path=path; c.line=0;
+        c.detail=QDir(root).relativeFilePath(path);
+        src.files<<c;
+    }
+    const int current=currentIndex();
+    QSet<QString> open;
+    for(int i=0;i<docs.size();++i) {
+        const QString path=docs[i].untitled?docs[i].title:docs[i].state.path;
+        open.insert(QFileInfo(path).absoluteFilePath());
+        if(docs[i].untitled) { GoToCandidate c; c.kind=QStringLiteral("file"); c.label=c.path=docs[i].title; c.line=0; src.files<<c; }
+        if(i!=current && !projectScope) continue;
+        const auto ix=indexOrBuild(i);
+        src.symbols<<symbolCandidates(*ix,path);
+        if(i==current) {
+            QStringList lines; for(int l=0;l<docs[i].editor->lines();++l) lines<<docs[i].editor->lineText(l);
+            src.elements=elementCandidates(*ix,path,lines);
+            src.currentPath=path; src.lineCount=docs[i].editor->lines();
+        }
+    }
+    if(projectScope)
+        for(auto it=projectIndex.cbegin();it!=projectIndex.cend();++it)
+            if(!open.contains(it.key())) src.symbols<<it->symbols;
+    for(const auto &c:editorCommands()) {
+        GoToCandidate g; g.kind=QStringLiteral("command"); g.label=QString::fromUtf8(c.title); g.detail=QString::fromUtf8(c.key);
+        g.command=QString::fromUtf8(c.id); src.commands<<g;
+    }
+    if(actionTitles) for(const auto &[id,title]:actionTitles()) {
+        GoToCandidate g; g.kind=QStringLiteral("action"); g.label=title; g.detail=id; g.command="action:"+id; src.commands<<g;
+    }
+    for(const auto &t:manualIndex().all()) {
+        GoToCandidate g; g.kind=QStringLiteral("topic"); g.label=t.title.isEmpty()?t.anchor:t.title;
+        g.detail=t.file+u'#'+t.anchor; g.command="manual:"+t.file+u'#'+t.anchor; src.topics<<g;
+    }
+    return src;
+}
+
+// Ctrl+T: an FeIndex of every .fe and .cmd under the project root, built on a
+// worker and cached by file stamp (Task 19).
+void EditorWorkspace::refreshProjectIndex()
+{
+    QVector<QPair<QString,QDateTime>> missing;
+    const QStringList files=projectFiles(projectModel->rootPath());
+    for(const auto &path:files) {
+        const QDateTime stamp=QFileInfo(path).lastModified();
+        if(projectIndex.value(path).stamp!=stamp) missing.append({path,stamp});
+    }
+    for(auto it=projectIndex.begin();it!=projectIndex.end();) it=files.contains(it.key())?std::next(it):projectIndex.erase(it);
+    if(missing.isEmpty()) return;
+    ++projectPending;
+    QThread *thread=QThread::create([this,missing] {
+        QHash<QString,ProjectEntry> built;
+        for(const auto &[path,stamp]:missing) {
+            QFile f(path); if(!f.open(QIODevice::ReadOnly)) continue;
+            const QString text=DocumentState::fromBytes(f.readAll(),path).text();
+            const auto ix=FeIndex::build(text,path,path.endsWith(".cmd",Qt::CaseInsensitive),0);
+            built.insert(path,{stamp,symbolCandidates(ix,path),{}});
+        }
+        QMetaObject::invokeMethod(this,[this,built] {
+            for(auto it=built.cbegin();it!=built.cend();++it) projectIndex.insert(it.key(),it.value());
+            --projectPending;
+            if(gotoBox->isVisible() && gotoBox->projectScope()) gotoBox->reload();
+        },Qt::QueuedConnection);
+    });
+    connect(thread,&QThread::finished,thread,&QObject::deleteLater);
+    indexThreads.removeAll(nullptr);
+    indexThreads.append(thread);
+    thread->start();
+}
+
+void EditorWorkspace::goToChosen(const GoToCandidate &c)
+{
+    if(c.command.startsWith(u"action:")) { if(runAction) runAction(c.command.mid(7)); return; }
+    if(c.command.startsWith(u"manual:")) {
+        const QString target=c.command.mid(7);
+        QUrl url=QUrl::fromLocalFile(QDir(manualIndex().directory()).filePath(target.section(u'#',0,0)));
+        url.setFragment(target.section(u'#',1));
+        if(openManual) openManual(url); else QDesktopServices::openUrl(url);
+        return;
+    }
+    if(!c.command.isEmpty()) {
+        FeEditor *editor=currentEditor();
+        int line=0,column=0; if(editor) editor->getCursorPosition(&line,&column);
+        const QString &id=c.command;
+        if(id=="editor.definition" && editor) goToDefinition(editor,line,column);
+        else if(id=="editor.references" && editor) findReferences(editor,line,column);
+        else if(id=="editor.peek" && editor) peekDefinition(editor,line,column);
+        else if(id=="editor.bookmark" && editor) toggleBookmark(editor,line);
+        else if(id=="editor.project_symbol") openGoTo(QStringLiteral("@"),true);
+        else if(id=="editor.line") openGoTo(QStringLiteral(":"));
+        else if(id=="editor.manual") openManualAtCaret();
+        else ribbonAction(id);
+        return;
+    }
+    if(!c.path.isEmpty()) jumpTo(c.path,qMax(0,c.line),c.column);
 }
 
 }

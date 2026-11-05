@@ -4,6 +4,7 @@
 // on leaving.
 #include "shell.h"
 #include "ide/editorworkspace.h"
+#include "actions.h"
 
 #include <QDockWidget>
 #include <QStackedWidget>
@@ -15,6 +16,14 @@ void Shell::buildEditorWorkspace()
     if(editorWorkspace) return;
     editorWorkspace=new Ide::EditorWorkspace;
     editorWorkspace->statusMessage=[this](const QString &text) { statusBar()->showMessage(text,8000); };
+    // Task 19: ">" in Go to anything lists the registry and opens its form,
+    // which sends through Shell::dispatch like every other action.
+    editorWorkspace->actionTitles=[] {
+        QVector<QPair<QString,QString>> out;
+        for(const auto &a:Actions::all()) out.append({a.id,a.title});
+        return out;
+    };
+    editorWorkspace->runAction=[this](const QString &id) { openActionForm(id); };
     centreStack->addWidget(editorWorkspace);
     editorRibbonHost=new QToolBar("Editor ribbon",this);
     editorRibbonHost->setObjectName("editorRibbon");

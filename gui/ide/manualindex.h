@@ -20,6 +20,7 @@ public:
     const Topic *topic(const QString &file,const QString &anchor) const;
     QVector<const Topic *> search(QStringView) const;   // anchor or title contains the text
     int size() const { return int(topics.size()); }
+    const QVector<Topic> &all() const { return topics; }   // Task 19: "?" in Go to anything
     QString directory() const { return dir; }
 private:
     QString dir;

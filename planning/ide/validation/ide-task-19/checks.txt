@@ -1,0 +1,25 @@
+PASS gotobox: face 7 first, then edge 7 and vertex 7: face 7, edge 7, vertex 7
+PASS gotobox: face 7 is line 56: mound.fe:56 · 13 14 15 16 · no_refine density fixed
+PASS gotobox: face 7 shows its edges and fixed
+PASS gotobox: edge 7 runs 7 → 8: mound.fe:39 · 7 → 8
+PASS gotobox: vertex 7 shows its coordinates as written: mound.fe:25 · (1.0, 1.0, 1.0)
+PASS gotobox: f7 is face 7
+PASS gotobox: e 13 is edge 13
+PASS gotobox: v 7 puts vertex 7 first
+PASS gotobox: @gogo finds the 5 procedures: gogo, gogo2, gogo3, gogo4, gogo5
+PASS gotobox: all of them are procedures
+PASS gotobox: @WALLT is the macro
+PASS gotobox: @ alone lists every symbol of the file
+PASS gotobox: :45 goes to line 45
+PASS gotobox: a line past the end goes to the last line
+PASS gotobox: plain text ranks file names: mound.fe, mound_gravity.cmd, moundtest.fe
+PASS gotobox: mound.fe before mound_gravity.cmd and moundtest.fe
+PASS gotobox: the ranking is stable across runs
+PASS gotobox: equal scores keep the input order
+PASS gotobox: subsequence match, no match
+PASS gotobox: a word start beats a match inside a word
+PASS gotobox: matching ignores case
+1 suites, 21 passed, 0 failed
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (ctest gui-unit, exit 0)
+NOT RUN Ctrl+P, Ctrl+Shift+O, Ctrl+T and Ctrl+G in the real window: route ide-navigation (Task 22)
