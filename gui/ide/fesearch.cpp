@@ -1,0 +1,95 @@
+// Editor workspace Task 20 (D-238): see fesearch.h.
+#include "ide/fesearch.h"
+#include "ide/documentstate.h"
+#include "ide/felexer.h"
+
+#include <QRegularExpression>
+
+namespace Ide {
+
+QString expandReplacement(const QString &templ,const QStringList &groups)
+{
+    QString out;
+    for(int i=0;i<templ.size();++i) {
+        const QChar c=templ[i];
+        if((c==u'\\' || c==u'$') && i+1<templ.size() && templ[i+1].isDigit()) {
+            const int n=templ[i+1].digitValue(); out+=groups.value(n); ++i; continue;
+        }
+        if(c==u'\\' && i+1<templ.size() && templ[i+1]==u'\\') { out+=u'\\'; ++i; continue; }
+        out+=c;
+    }
+    return out;
+}
+
+QVector<SearchMatch> searchText(const QString &text,bool script,const QString &query,const SearchOptions &o,
+                                const QString *replacement,QString *error)
+{
+    QVector<SearchMatch> out;
+    if(query.isEmpty()) return out;
+    QString pattern=o.regex?query:QRegularExpression::escape(query);
+    if(o.wholeWord) pattern=QStringLiteral("\\b(?:")+pattern+QStringLiteral(")\\b");
+    QRegularExpression re(pattern,o.caseSensitive?QRegularExpression::NoPatternOption:QRegularExpression::CaseInsensitiveOption);
+    if(!re.isValid()) { if(error) *error=re.errorString(); return out; }
+    const QStringList lines=text.split(u'\n');
+    FeLexer lexer(script);
+    LineState state=lexer.initialState();
+    qsizetype offset=0;
+    for(int l=0;l<lines.size();++l) {
+        QString line=lines[l]; if(line.endsWith(u'\r')) line.chop(1);
+        const LexedLine lexed=lexer.lexLine(line,state);
+        const Region region=lexed.sectionLine?lexed.end.region:state.region;
+        auto it=re.globalMatch(line);
+        while(it.hasNext()) {
+            const auto m=it.next();
+            if(m.capturedLength()==0) continue;
+            const int col=int(m.capturedStart());
+            bool comment=false;
+            for(const auto &t:lexed.tokens) if(t.kind==Tok::Comment && col>=t.begin && col<t.begin+t.length) comment=true;
+            // A line that starts inside an open /* */ is a comment up to its first token.
+            if(!comment && state.inBlockComment && (lexed.tokens.isEmpty() || col<lexed.tokens.first().begin)) comment=true;
+            SearchScope scope=comment?SearchScope::Comments:
+                              FeLexer::isElementRegion(region)?SearchScope::Elements:
+                              region==Region::Read || region==Region::Script?SearchScope::Read:SearchScope::Declarations;
+            const bool keep=(scope==SearchScope::Comments && o.comments) || (scope==SearchScope::Elements && o.elements) ||
+                            (scope==SearchScope::Read && o.read) || (scope==SearchScope::Declarations && o.declarations);
+            if(!keep) continue;
+            SearchMatch s; s.line=l; s.column=col; s.length=int(m.capturedLength()); s.begin=offset+col;
+            s.scope=scope; s.lineText=line; s.matched=m.captured(0);
+            if(replacement) s.replacement=o.regex?expandReplacement(*replacement,m.capturedTexts()):*replacement;
+            out.append(s);
+        }
+        state=lexed.end;
+        offset+=lines[l].size()+1;
+    }
+    return out;
+}
+
+QVector<FileMatches> search(const QVector<SearchFile> &files,const QString &query,const SearchOptions &o,
+                            const QString *replacement,QString *error)
+{
+    QVector<FileMatches> out;
+    for(const auto &f:files) {
+        auto matches=searchText(f.text,f.script,query,o,replacement,error);
+        if(error && !error->isEmpty()) return {};
+        if(!matches.isEmpty()) out.append({f.path,std::move(matches)});
+    }
+    return out;
+}
+
+QVector<TextEdit> replaceEdits(const QVector<SearchMatch> &matches)
+{
+    QVector<TextEdit> edits;
+    for(const auto &m:matches) edits.append({m.begin,m.begin+m.length,m.replacement});
+    return edits;
+}
+
+QByteArray replaceInBytes(const QByteArray &bytes,const QString &path,const QVector<SearchMatch> &matches,bool *ok)
+{
+    const DocumentState state=DocumentState::fromBytes(bytes,path);
+    bool applied=false;
+    const QString text=applyEdits(state.text(),replaceEdits(matches),&applied);
+    if(ok) *ok=applied;
+    return applied?state.toBytes(text):bytes;
+}
+
+}

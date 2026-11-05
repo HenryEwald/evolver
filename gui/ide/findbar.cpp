@@ -1,0 +1,229 @@
+// Editor workspace Task 20 (D-238): see findbar.h. Matches come from the same
+// searchText the project search uses, with every scope on; indicator 21
+// highlights them.
+#include "ide/findbar.h"
+#include "ide/feeditor.h"
+
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+namespace Ide {
+namespace {
+using SB=QsciScintillaBase;
+constexpr int MatchIndicator=21;
+
+QToolButton *toggle(const QString &text,const QString &tip,const QString &name)
+{
+    auto b=new QToolButton; b->setText(text); b->setToolTip(tip); b->setCheckable(true); b->setAutoRaise(true);
+    b->setObjectName(name);
+    return b;
+}
+// UTF-16 offsets of `text` to UTF-8 byte positions, for sorted offsets.
+QVector<long> bytePositions(const QString &text,const QVector<qsizetype> &offsets)
+{
+    QVector<long> out; out.reserve(offsets.size());
+    long bytes=0; qsizetype from=0;
+    for(qsizetype o:offsets) { bytes+=long(QStringView(text).mid(from,o-from).toUtf8().size()); from=o; out.append(bytes); }
+    return out;
+}
+}
+
+FindBar::FindBar(QWidget *parent) : QWidget(parent)
+{
+    setObjectName("ideFindBar");
+    auto rows=new QVBoxLayout(this); rows->setContentsMargins(8,4,8,4); rows->setSpacing(3);
+    auto top=new QHBoxLayout; top->setSpacing(4);
+    findText=new QLineEdit; findText->setObjectName("ideFindText"); findText->setPlaceholderText("Find");
+    caseButton=toggle("Aa","Match case","ideFindCase");
+    wordButton=toggle("ab","Whole word","ideFindWord");
+    regexButton=toggle(".*","Regular expression","ideFindRegex");
+    selectionButton=toggle(QString::fromUtf8("⌶"),"Find in selection","ideFindSelection");
+    highlightButton=toggle(QString::fromUtf8("▤"),"Highlight all matches","ideFindHighlight"); highlightButton->setChecked(true);
+    count=new QLabel; count->setObjectName("ideFindCount"); count->setMinimumWidth(80);
+    auto prev=new QToolButton; prev->setText(QString::fromUtf8("↑")); prev->setToolTip("Previous match (Shift+F3)"); prev->setAutoRaise(true);
+    auto nextButton=new QToolButton; nextButton->setText(QString::fromUtf8("↓")); nextButton->setToolTip("Next match (F3)"); nextButton->setAutoRaise(true);
+    auto closeButton=new QToolButton; closeButton->setText(QString::fromUtf8("✕")); closeButton->setToolTip("Close (Esc)"); closeButton->setAutoRaise(true);
+    top->addWidget(findText,1);
+    for(auto *w:{caseButton,wordButton,regexButton,selectionButton,highlightButton}) top->addWidget(w);
+    top->addWidget(count); top->addWidget(prev); top->addWidget(nextButton); top->addWidget(closeButton);
+    replaceRow=new QWidget; auto bottom=new QHBoxLayout(replaceRow); bottom->setContentsMargins(0,0,0,0); bottom->setSpacing(4);
+    replaceText=new QLineEdit; replaceText->setObjectName("ideReplaceText"); replaceText->setPlaceholderText("Replace");
+    auto one=new QToolButton; one->setText("Replace"); one->setObjectName("ideReplaceOne"); one->setAutoRaise(true);
+    auto every=new QToolButton; every->setText("Replace all"); every->setObjectName("ideReplaceAll"); every->setAutoRaise(true);
+    bottom->addWidget(replaceText,1); bottom->addWidget(one); bottom->addWidget(every); bottom->addStretch();
+    rows->addLayout(top); rows->addWidget(replaceRow);
+    connect(findText,&QLineEdit::textChanged,this,[this] { refresh(); select(0); });
+    connect(replaceText,&QLineEdit::textChanged,this,[this] { refresh(); });
+    for(auto *b:{caseButton,wordButton,regexButton,selectionButton,highlightButton})
+        connect(b,&QToolButton::toggled,this,[this] { refresh(); });
+    connect(prev,&QToolButton::clicked,this,[this] { next(-1); });
+    connect(nextButton,&QToolButton::clicked,this,[this] { next(1); });
+    connect(closeButton,&QToolButton::clicked,this,[this] { dismiss(); });
+    connect(one,&QToolButton::clicked,this,[this] { replaceOne(); });
+    connect(every,&QToolButton::clicked,this,[this] { replaceAll(); });
+    findText->installEventFilter(this); replaceText->installEventFilter(this);
+    hide();
+}
+
+SearchOptions FindBar::options() const
+{
+    SearchOptions o;
+    o.caseSensitive=caseButton->isChecked(); o.wholeWord=wordButton->isChecked(); o.regex=regexButton->isChecked();
+    return o;
+}
+
+void FindBar::setOptions(const SearchOptions &o,bool inSelection,bool highlightAll)
+{
+    caseButton->setChecked(o.caseSensitive); wordButton->setChecked(o.wholeWord); regexButton->setChecked(o.regex);
+    selectionButton->setChecked(inSelection); highlightButton->setChecked(highlightAll);
+    refresh();
+}
+
+void FindBar::setEditor(FeEditor *e)
+{
+    if(editor==e) return;
+    if(editor) { editor->SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)MatchIndicator);
+                 editor->SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,editor->SendScintilla(SB::SCI_GETLENGTH)); }
+    editor=e;
+    if(editor) {
+        editor->SendScintilla(SB::SCI_INDICSETSTYLE,(unsigned long)MatchIndicator,long(SB::INDIC_ROUNDBOX));
+        editor->SendScintilla(SB::SCI_INDICSETFORE,(unsigned long)MatchIndicator,QColor("#e2b340"));
+        editor->SendScintilla(SB::SCI_INDICSETALPHA,(unsigned long)MatchIndicator,70L);
+        editor->SendScintilla(SB::SCI_INDICSETOUTLINEALPHA,(unsigned long)MatchIndicator,150L);
+        connect(editor,&QsciScintilla::textChanged,this,[this,e=editor.data()] { if(isVisible() && editor==e) refresh(); },Qt::UniqueConnection);
+    }
+}
+
+void FindBar::open(FeEditor *e,bool replace)
+{
+    setEditor(e);
+    replaceRow->setVisible(replace);
+    selectionBegin=selectionEnd=-1;
+    if(editor && editor->hasSelectedText()) {
+        const QString selected=editor->selectedText();
+        int l1=0,c1=0,l2=0,c2=0; editor->getSelection(&l1,&c1,&l2,&c2);
+        if(selected.contains(u'\n')) {
+            // A multi-line selection becomes the "in selection" range.
+            const QString all=editor->text();
+            auto offset=[&](int line,int col) { qsizetype o=0; for(int i=0;i<line;++i) o=all.indexOf(u'\n',o)+1; return o+col; };
+            selectionBegin=offset(l1,c1); selectionEnd=offset(l2,c2);
+            selectionButton->setChecked(true);
+        } else findText->setText(selected);
+    }
+    show();
+    findText->setFocus(); findText->selectAll();
+    refresh();
+}
+
+void FindBar::dismiss()
+{
+    hide();
+    if(editor) {
+        editor->SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)MatchIndicator);
+        editor->SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,editor->SendScintilla(SB::SCI_GETLENGTH));
+        editor->setFocus();
+    }
+}
+
+void FindBar::refresh()
+{
+    found.clear(); currentMatch=-1;
+    if(!editor) { count->clear(); return; }
+    QString error;
+    const QString replacement=replaceText->text();
+    found=searchText(editor->text(),editor->styler()->isScript(),findText->text(),options(),&replacement,&error);
+    if(selectionButton->isChecked() && selectionBegin>=0) {
+        QVector<SearchMatch> inside;
+        for(const auto &m:found) if(m.begin>=selectionBegin && m.begin+m.length<=selectionEnd) inside.append(m);
+        found=inside;
+    }
+    paintMatches();
+    if(!error.isEmpty()) count->setText("Bad pattern");
+    else if(findText->text().isEmpty()) count->clear();
+    else count->setText(found.isEmpty()?QStringLiteral("No results"):QString("%1 found").arg(found.size()));
+}
+
+void FindBar::paintMatches()
+{
+    if(!editor) return;
+    editor->SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)MatchIndicator);
+    editor->SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,editor->SendScintilla(SB::SCI_GETLENGTH));
+    if(!highlightButton->isChecked() || found.isEmpty()) return;
+    QVector<qsizetype> offsets; for(const auto &m:found) { offsets<<m.begin<<m.begin+m.length; }
+    const auto at=bytePositions(editor->text(),offsets);
+    for(int i=0;i<found.size();++i)
+        editor->SendScintilla(SB::SCI_INDICATORFILLRANGE,(unsigned long)at[2*i],at[2*i+1]-at[2*i]);
+}
+
+void FindBar::select(int index)
+{
+    if(!editor || index<0 || index>=found.size()) return;
+    currentMatch=index;
+    const auto at=bytePositions(editor->text(),{found[index].begin,found[index].begin+found[index].length});
+    editor->SendScintilla(SB::SCI_SETSEL,(unsigned long)at[0],at[1]);
+    editor->SendScintilla(SB::SCI_SCROLLCARET);
+    count->setText(QString("%1 of %2").arg(index+1).arg(found.size()));
+}
+
+bool FindBar::next(int direction)
+{
+    if(!editor) return false;
+    if(found.isEmpty()) refresh();
+    if(found.isEmpty()) return false;
+    // From the caret: the first match after it (or before it, going back).
+    const long caret=editor->SendScintilla(SB::SCI_GETSELECTIONSTART);
+    const long end=editor->SendScintilla(SB::SCI_GETSELECTIONEND);
+    const QString all=editor->text();
+    const qsizetype from=QString::fromUtf8(all.toUtf8().left(int(direction>0?end:caret))).size();
+    int pick=-1;
+    if(direction>0) { for(int i=0;i<found.size();++i) if(found[i].begin>=from) { pick=i; break; } if(pick<0) pick=0; }
+    else { for(int i=int(found.size())-1;i>=0;--i) if(found[i].begin<from) { pick=i; break; } if(pick<0) pick=int(found.size())-1; }
+    select(pick);
+    return true;
+}
+
+bool FindBar::replaceOne()
+{
+    if(!editor) return false;
+    if(currentMatch<0 || currentMatch>=found.size()) return next(1);
+    const SearchMatch m=found[currentMatch];
+    if(!editor->applyTextEdits({{m.begin,m.begin+m.length,m.replacement}})) return false;
+    const int at=currentMatch;
+    refresh();
+    // The next match after the replacement, so Replace walks the file.
+    for(int i=0;i<found.size();++i) if(found[i].begin>=m.begin+m.replacement.size()) { select(i); return true; }
+    if(!found.isEmpty()) select(qMin(at,int(found.size())-1));
+    return true;
+}
+
+int FindBar::replaceAll()
+{
+    if(!editor) return 0;
+    refresh();
+    const int n=int(found.size());
+    if(n && !editor->applyTextEdits(replaceEdits(found))) return 0;
+    refresh();
+    count->setText(QString("%1 replaced").arg(n));
+    return n;
+}
+
+bool FindBar::eventFilter(QObject *watched,QEvent *event)
+{
+    if(event->type()==QEvent::KeyPress) {
+        const auto *k=static_cast<QKeyEvent *>(event);
+        if(k->key()==Qt::Key_Escape) { dismiss(); return true; }
+        if(k->key()==Qt::Key_F3) { next(k->modifiers()&Qt::ShiftModifier?-1:1); return true; }
+        if(k->key()==Qt::Key_Return || k->key()==Qt::Key_Enter) {
+            if(watched==replaceText) { if(k->modifiers()&Qt::ControlModifier) replaceAll(); else replaceOne(); }
+            else next(k->modifiers()&Qt::ShiftModifier?-1:1);
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched,event);
+}
+
+}

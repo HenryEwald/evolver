@@ -14,6 +14,8 @@
 #include "ide/referencespanel.h"
 #include "ide/peekview.h"
 #include "ide/gotobox.h"
+#include "ide/findbar.h"
+#include "ide/searchpanel.h"
 #include "actions.h"
 
 #include <QAction>
@@ -34,6 +36,7 @@
 #include <QMenu>
 #include <QStandardPaths>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QSaveFile>
@@ -61,7 +64,7 @@ const QVector<RibbonGroupDef> &ribbonGroups()
                  {"save_all","Save all","ev-save",0}}},
         {"Edit",{{"undo","Undo","ev-undo",0},{"redo","Redo","ev-redo",0},{"format","Format","layout-dashboard",25},
                  {"renumber","Renumber","refresh-cw",21},{"comment","Comment","pen-line",0}}},
-        {"Navigate",{{"find","Find","search",20},{"replace","Replace","copy",20},{"symbol","Symbol","focus",19},
+        {"Navigate",{{"find","Find","search",0},{"replace","Replace","copy",0},{"symbol","Symbol","focus",19},
                      {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
         {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
                    {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
@@ -248,6 +251,8 @@ QWidget *EditorWorkspace::buildCentre()
     crumbBar->jump=[this](int line,int column) { moveCaret(line,column); };
     crumbBar->fileChosen=[this](int index) { setCurrent(index); };
     el->addWidget(crumbBar);
+    finder=new FindBar;                         // Task 20: above the editor
+    el->addWidget(finder);
     pages=new QStackedWidget; pages->setObjectName("ideEditors");
     pages->addWidget(placeholder("ideEmpty","Open a datafile (.fe) or script (.cmd), or start a new one."));
     el->addWidget(pages,1);
@@ -258,12 +263,17 @@ QWidget *EditorWorkspace::buildCentre()
     references->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
     bottom->addTab(references,"References");
     bottom->addTab(placeholder("ideEngineOutput","Preview engine output arrives in Task 24."),"Engine output");
-    bottom->addTab(placeholder("ideSearch","Project search arrives in Task 20."),"Search");
+    projectSearch=new SearchPanel;
+    projectSearch->files=[this](const QString &filter) { return searchFiles(filter); };
+    projectSearch->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
+    projectSearch->replaceAll=[this](const QVector<FileMatches> &m) { replaceInProject(m); };
+    bottom->addTab(projectSearch,"Search");
     bottom->addTab(placeholder("ideConsole","The session console arrives in Task 27."),"Console");
     centre->addWidget(bottom);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
         pages->setCurrentIndex(index<0?0:index+1); showIndex(index); refreshStatus(); checkDisk();
+        if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
     return centre;
@@ -391,7 +401,7 @@ void EditorWorkspace::refreshTitle(int index)
     const auto &d=docs[index];
     const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
     const bool dirty=d.untitled?d.editor->length()>0 && d.editor->isModified():d.editor->isModified();
-    tabs->setTabText(index,name+(dirty?QStringLiteral(" ●"):QString()));
+    tabs->setTabText(index,name+(dirty?QStringLiteral(" â—"):QString()));
     tabs->setTabToolTip(index,d.untitled?d.title:d.state.path);
 }
 
@@ -512,7 +522,7 @@ void EditorWorkspace::refreshStatus()
     const auto lexed=d.editor->styler()->lexedLine(line);
     const Region region=lexed.sectionLine?lexed.end.region:d.editor->styler()->stateBefore(line).region;
     const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
-    set("ideStatusProblems",QString::fromUtf8("✖ 0  ⚠ 0  ⓘ 0"));
+    set("ideStatusProblems",QString::fromUtf8("âœ– 0  âš  0  â“˜ 0"));
     set("ideStatusPosition",QString("Ln %1, Col %2").arg(line+1).arg(col+1));
     set("ideStatusContext",regionName(region));
     set("ideStatusPreview","Preview: not run");
@@ -677,6 +687,15 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_O && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openGoTo(QStringLiteral("@")); return true; }
             if(e->key()==Qt::Key_T && m==Qt::ControlModifier) { openGoTo(QStringLiteral("@"),true); return true; }
             if(e->key()==Qt::Key_G && m==Qt::ControlModifier) { openGoTo(QStringLiteral(":")); return true; }
+            // Task 20: find and replace.
+            if(e->key()==Qt::Key_F && m==Qt::ControlModifier) { openFind(false); return true; }
+            if(e->key()==Qt::Key_H && m==Qt::ControlModifier) { openFind(true); return true; }
+            if(e->key()==Qt::Key_F && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openProjectSearch(false); return true; }
+            if(e->key()==Qt::Key_H && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openProjectSearch(true); return true; }
+            if(e->key()==Qt::Key_F3 && (m==Qt::NoModifier || m==Qt::ShiftModifier)) {
+                if(finder->findEdit()->text().isEmpty()) { openFind(false); return true; }
+                finder->setEditor(editor); finder->next(m==Qt::ShiftModifier?-1:1); return true;
+            }
         }
         if(e->key()==Qt::Key_Escape && docs[i].hover->isVisible()) { docs[i].hover->hide(); return true; }
         const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
@@ -925,6 +944,8 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.undo" && editor) editor->undo();
     else if(id=="editor.redo" && editor) editor->redo();
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
+    else if(id=="editor.find") openFind(false);
+    else if(id=="editor.replace") openFind(true);
     else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
     else if(id=="editor.element") openGoTo(QString());
     else if(id=="editor.back") goBack();
@@ -1260,6 +1281,83 @@ void EditorWorkspace::goToChosen(const GoToCandidate &c)
         return;
     }
     if(!c.path.isEmpty()) jumpTo(c.path,qMax(0,c.line),c.column);
+}
+
+// Task 20 (plan 5.2, card G): find and replace.
+void EditorWorkspace::openFind(bool replace)
+{
+    FeEditor *editor=currentEditor(); if(!editor) return;
+    finder->open(editor,replace);
+}
+
+void EditorWorkspace::openProjectSearch(bool replace)
+{
+    bottom->setCurrentWidget(projectSearch);
+    if(FeEditor *editor=currentEditor(); editor && editor->hasSelectedText() && !editor->selectedText().contains(u'\n'))
+        projectSearch->queryEdit()->setText(editor->selectedText());
+    projectSearch->focusQuery(replace);
+}
+
+// "fe/*.fe" is that folder of the project root; "*.fe" searches every folder
+// under it. Open documents give their current text.
+QVector<SearchFile> EditorWorkspace::searchFiles(const QString &filter)
+{
+    const QString root=projectModel->rootPath();
+    QStringList paths;
+    const QStringList patterns=filter.split(u' ',Qt::SkipEmptyParts);
+    for(const QString &p:patterns.isEmpty()?QStringList{"*.fe","*.cmd"}:patterns) {
+        if(p.contains(u'/')) {
+            const QDir dir(QDir(root).filePath(p.section(u'/',0,-2)));
+            for(const auto &name:dir.entryList({p.section(u'/',-1)},QDir::Files,QDir::Name)) paths<<dir.absoluteFilePath(name);
+        } else {
+            QDirIterator it(root,{p},QDir::Files,QDirIterator::Subdirectories);
+            while(it.hasNext() && paths.size()<2000) paths<<QFileInfo(it.next()).absoluteFilePath();
+        }
+    }
+    paths.removeDuplicates();
+    std::sort(paths.begin(),paths.end(),[](const QString &a,const QString &b) { return a.compare(b,Qt::CaseInsensitive)<0; });
+    QVector<SearchFile> out;
+    for(const auto &path:paths) {
+        const bool script=path.endsWith(".cmd",Qt::CaseInsensitive);
+        const int open=indexOfPath(path);
+        if(open>=0) { out.append({path,docs[open].editor->text(),script}); continue; }
+        QFile f(path); if(!f.open(QIODevice::ReadOnly)) continue;
+        out.append({path,DocumentState::fromBytes(f.readAll(),path).text(),script});
+    }
+    // Untitled documents are part of the project search too.
+    for(const auto &d:docs) if(d.untitled) out.append({d.title,d.editor->text(),d.editor->styler()->isScript()});
+    return out;
+}
+
+int EditorWorkspace::replaceInProject(const QVector<FileMatches> &matches)
+{
+    int total=0, closed=0;
+    for(const auto &f:matches) { total+=int(f.matches.size()); bool open=false;
+        for(const auto &d:docs) if((d.untitled && d.title==f.path) || (!d.untitled && indexOfPath(f.path)>=0)) open=true;
+        if(!open) ++closed; }
+    if(!total) return 0;
+    if(!confirm(QString("Replace %1 matches in %2 files? %3 open files change as edits you can undo; %4 closed files are written to disk now.")
+                    .arg(total).arg(matches.size()).arg(matches.size()-closed).arg(closed))) return 0;
+    int done=0; QStringList failed;
+    for(const auto &f:matches) {
+        int open=indexOfPath(f.path);
+        for(int i=0;i<docs.size();++i) if(docs[i].untitled && docs[i].title==f.path) open=i;
+        if(open>=0) {
+            if(docs[open].editor->applyTextEdits(replaceEdits(f.matches))) done+=int(f.matches.size()); else failed<<f.path;
+            continue;
+        }
+        // IDE-8: a closed file changes only at its matches.
+        QFile in(f.path); if(!in.open(QIODevice::ReadOnly)) { failed<<f.path; continue; }
+        bool ok=false;
+        const QByteArray bytes=replaceInBytes(in.readAll(),f.path,f.matches,&ok);
+        in.close();
+        QSaveFile out(f.path);
+        if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) { failed<<f.path; continue; }
+        done+=int(f.matches.size());
+    }
+    if(statusMessage) statusMessage(QString("Replaced %1 matches").arg(done)+(failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
+    projectSearch->runSearch();
+    return done;
 }
 
 }

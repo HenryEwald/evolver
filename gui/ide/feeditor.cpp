@@ -178,6 +178,28 @@ void FeEditor::setBookmark(int line,bool on)
     SendScintilla(on?SB::SCI_MARKERADD:SB::SCI_MARKERDELETE,(unsigned long)line,long(BookmarkMark));
 }
 
+bool FeEditor::applyTextEdits(QVector<TextEdit> edits)
+{
+    const QString all=text();
+    bool ok=false; applyEdits(all,edits,&ok);           // validates order and overlap
+    if(!ok) return false;
+    if(edits.isEmpty()) return true;
+    std::sort(edits.begin(),edits.end(),[](const TextEdit &a,const TextEdit &b) { return a.begin<b.begin; });
+    // UTF-16 offsets to Scintilla's UTF-8 byte positions, in one pass.
+    QVector<QPair<long,long>> at; at.reserve(edits.size());
+    long bytes=0; qsizetype from=0;
+    auto advance=[&](qsizetype to) { bytes+=long(QStringView(all).mid(from,to-from).toUtf8().size()); from=to; return bytes; };
+    for(const auto &e:edits) { const long b=advance(e.begin); const long en=advance(e.end); at.append({b,en}); }
+    beginUndoAction();
+    for(int i=int(edits.size())-1;i>=0;--i) {
+        const QByteArray r=edits[i].replacement.toUtf8();
+        SendScintilla(SB::SCI_SETTARGETSTART,(unsigned long)at[i].first); SendScintilla(SB::SCI_SETTARGETEND,(unsigned long)at[i].second);
+        SendScintilla(SB::SCI_REPLACETARGET,uintptr_t(r.size()),r.constData());
+    }
+    endUndoAction();
+    return true;
+}
+
 QVector<int> FeEditor::bookmarkLines() const
 {
     QVector<int> out;

@@ -1,0 +1,23 @@
+PASS fesearch: with comments: the comment lines 3 and 68 match: 3,5,5,9,13,68,69,72,75,78
+PASS fesearch: without comments: lines 5, 9, 69, 72, 75, 78: 5,9,69,72,75,78
+PASS fesearch: header matches are declarations and read matches are read commands
+PASS fesearch: line 5 has one match in code and one in its comment
+PASS fesearch: the read scope alone
+PASS fesearch: fixed in element rows only
+PASS fesearch: case-sensitive
+PASS fesearch: whole word gogo is only the procedure gogo
+PASS fesearch: gogo as text is in all five procedure names
+PASS fesearch: gogo(\d) -> run_\1 gives run_2..run_5
+PASS fesearch: $1 inserts the group too
+PASS fesearch: the edits replace every match
+PASS fesearch: an invalid pattern reports its error
+PASS fesearch: \\ is a backslash
+PASS fesearch: two code matches in the CRLF file
+PASS fesearch: CRLF kept, the comment untouched: PARAMETER%20theta%20%3D%2090%0D%0A%2F%2F%20angle%20here%0D%0Aread%0D%0Ago%20%3A%3D%20%7B%20theta%20%3A%3D%2045%20%7D%0D%0A
+PASS fesearch: mixed newlines stay per line
+PASS fesearch: files with matches only, in order
+PASS fesearch: a .cmd file is read commands
+1 suites, 19 passed, 0 failed
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (ctest gui-unit, exit 0)
+NOT RUN find bar and project search in the real window: route ide-navigation (Task 22)

@@ -8,6 +8,7 @@
 #include "ide/fecompletion.h"
 #include "ide/idenavigation.h"
 #include "ide/fegoto.h"
+#include "ide/fesearch.h"
 #include "ide/manualindex.h"
 #include "ide/snippets.h"
 #include "theme.h"
@@ -44,6 +45,8 @@ class HoverCard;
 class ReferencesPanel;
 class PeekView;
 class GoToBox;
+class FindBar;
+class SearchPanel;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -108,6 +111,13 @@ public:
     bool projectIndexReady() const { return projectPending==0; }
     std::function<QVector<QPair<QString,QString>>()> actionTitles;   // (id, title)
     std::function<void(const QString &id)> runAction;
+    // Task 20: find and replace in the file (Ctrl+F, Ctrl+H) and the project
+    // (Ctrl+Shift+F, Ctrl+Shift+H), card G.
+    FindBar *findBar() const { return finder; }
+    SearchPanel *searchPanel() const { return projectSearch; }
+    void openFind(bool replace);
+    void openProjectSearch(bool replace);
+    int replaceInProject(const QVector<FileMatches> &);   // asks first; the number replaced
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -152,6 +162,9 @@ private:
     ReferencesPanel *references=nullptr;
     LocationStack history;
     GoToBox *gotoBox=nullptr;
+    FindBar *finder=nullptr;
+    SearchPanel *projectSearch=nullptr;
+    QVector<SearchFile> searchFiles(const QString &filter);
     struct ProjectEntry { QDateTime stamp; QVector<GoToCandidate> symbols, elements; };
     QHash<QString,ProjectEntry> projectIndex;   // Ctrl+T, cached by file stamp
     int projectPending=0;

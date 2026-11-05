@@ -5,6 +5,7 @@
 // definitions) is reported through callbacks; the editor only edits text.
 #include "ide/festyler.h"
 #include "ide/snippets.h"
+#include "ide/textedit.h"
 #include "theme.h"
 
 #include <Qsci/qsciscintilla.h>
@@ -46,6 +47,8 @@ public:
     bool hasBookmark(int line) const;
     void setBookmark(int line,bool on);
     QVector<int> bookmarkLines() const;
+    // IDE-7: edits in UTF-16 offsets of text(), applied as one undo step.
+    bool applyTextEdits(QVector<TextEdit> edits);
 
     // Editing commands also bound to keys (plan 5.2).
     void toggleLineComment();
