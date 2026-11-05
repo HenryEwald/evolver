@@ -17,7 +17,7 @@
 #include "theme.h"
 
 #include <QApplication>
-#include <QCheckBox>
+#include <QAbstractButton>
 #include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
@@ -210,13 +210,13 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
     SearchPanel *search=ws->searchPanel();
     search->queryEdit()->setText("angle");
     search->replaceEdit()->setText("theta");
-    search->findChild<QCheckBox *>("ideSearchComments")->setChecked(false);
+    search->findChild<QAbstractButton *>("ideSearchComments")->setChecked(false);
     search->runSearch();
     QStringList files; for(const auto &f:search->matches()) files<<QString("%1 %2").arg(QFileInfo(f.path).fileName()).arg(f.matches.size());
     check(files==QStringList({"mound.fe 6","mound_sweep.cmd 2"}),"card G: angle outside comments: "+files.join(", "));
     bool preview=search->results()->topLevelItemCount()==2 &&
-                 search->results()->topLevelItem(0)->child(0)->text(1).contains(QString::fromUtf8("angle → theta"));
-    check(preview,"the replace preview shows old and new: "+(search->results()->topLevelItemCount()?search->results()->topLevelItem(0)->child(0)->text(1):QString()));
+                 search->results()->topLevelItem(0)->child(0)->text(0).contains(QString::fromUtf8("angle → theta"));
+    check(preview,"the replace preview shows old and new: "+(search->results()->topLevelItemCount()?search->results()->topLevelItem(0)->child(0)->text(0):QString()));
     QTest::qWait(100);
     const QImage cardG=shot(search);
     check(cardG.save(out.filePath("card-G.png")),"capture card-G.png");
@@ -268,6 +268,17 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
         const QString name=scheme==Theme::Scheme::Dark?"dark":"light";
         check(shell.grab().save(out.filePath("navigation-"+name+".png")),"capture navigation-"+name+".png");
         if(peek) QTest::keyClick(peek->editor(),Qt::Key_Escape);
+        {   // Go to anything, the find bar and card G in this theme.
+            ed->setFocus(); QTest::keyClick(ed,Qt::Key_P,Qt::ControlModifier); QTest::keyClicks(go->input(),"face 7"); QTest::qWait(80);
+            check(shot(go).save(out.filePath("goto-"+name+".png")),"capture goto-"+name+".png");
+            QTest::keyClick(go->input(),Qt::Key_Escape);
+            ed->setFocus(); QTest::keyClick(ed,Qt::Key_F,Qt::ControlModifier); find->findEdit()->setText("angle"); QTest::qWait(80);
+            check(shot(find).save(out.filePath("find-"+name+".png")),"capture find-"+name+".png");
+            QTest::keyClick(find->findEdit(),Qt::Key_Escape);
+            ed->setFocus(); QTest::keyClick(ed,Qt::Key_F,Qt::ControlModifier|Qt::ShiftModifier);
+            search->queryEdit()->setText("angle"); search->replaceEdit()->setText("theta"); search->runSearch(); QTest::qWait(80);
+            check(shot(search).save(out.filePath("search-"+name+".png")),"capture search-"+name+".png");
+        }
         if(scheme==Theme::Scheme::Dark) {
             check(sideBySide(mockup,QRect(526,2970,474,328),cardK,out.filePath("card-K-side-by-side.png")),"side by side card-K-side-by-side.png");
             check(sideBySide(mockup,QRect(526,2583,474,362),cardH,out.filePath("card-H-side-by-side.png")),"side by side card-H-side-by-side.png");

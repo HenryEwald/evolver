@@ -33,6 +33,7 @@ public:
     const QVector<SearchMatch> &matches() const { return found; }
     int current() const { return currentMatch; }
     void refresh();                            // recount after an edit or an option change
+    void applyTheme(bool dark);                // popupstyle.h: .field, .inp, .tog
 protected:
     bool eventFilter(QObject *,QEvent *) override;
 private:

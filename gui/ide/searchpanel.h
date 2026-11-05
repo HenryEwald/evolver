@@ -3,17 +3,18 @@
 // in the Search tab of the bottom panel. Scopes are declarations, elements,
 // read/.cmd and comments; the results show the replacement beside the old
 // text; Replace all goes through the workspace, which confirms the counts
-// and writes closed files byte-exact (IDE-8).
+// and writes closed files byte-exact (IDE-8). Layout and colours follow the
+// card's .field, .inp, .tog and .res classes (popupstyle.h).
 #include "ide/fesearch.h"
 
 #include <QWidget>
 #include <functional>
 
-class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QToolButton;
 class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace Ide {
 
@@ -22,6 +23,7 @@ public:
     explicit SearchPanel(QWidget *parent=nullptr);
     void focusQuery(bool replace);
     void runSearch();
+    void applyTheme(bool dark);
     QLineEdit *queryEdit() const { return query; }
     QLineEdit *replaceEdit() const { return replacement; }
     QLineEdit *filesEdit() const { return filter; }
@@ -37,11 +39,13 @@ public:
 private:
     QLineEdit *query=nullptr, *replacement=nullptr, *filter=nullptr;
     QToolButton *caseButton=nullptr, *wordButton=nullptr, *regexButton=nullptr;
-    QCheckBox *declarations=nullptr, *elements=nullptr, *readScope=nullptr, *comments=nullptr;
+    QToolButton *declarations=nullptr, *elements=nullptr, *readScope=nullptr, *comments=nullptr;
     QLabel *summary=nullptr;
     QTreeWidget *tree=nullptr;
     QVector<FileMatches> found;
+    bool dark=true;
     void fill();
+    void setFileRow(QTreeWidgetItem *,bool expanded);
 };
 
 }

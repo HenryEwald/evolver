@@ -156,6 +156,7 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     gotoBox->sources=[this](bool project) { return goToSources(project); };
     gotoBox->chosen=[this](const GoToCandidate &c) { goToChosen(c); };
     renamer=new RenamePreview(this);              // Task 21
+    finder->applyTheme(scheme==Theme::Scheme::Dark); projectSearch->applyTheme(scheme==Theme::Scheme::Dark);
     refreshStatus();
 }
 
@@ -508,6 +509,7 @@ void EditorWorkspace::applyTheme(Theme::Scheme s)
 {
     scheme=s;
     for(auto &d:docs) d.editor->applyTheme(s);
+    finder->applyTheme(s==Theme::Scheme::Dark); projectSearch->applyTheme(s==Theme::Scheme::Dark);
     showIndex(currentIndex());
 }
 
@@ -1304,6 +1306,11 @@ void EditorWorkspace::openFind(bool replace)
 void EditorWorkspace::openProjectSearch(bool replace)
 {
     bottom->setCurrentWidget(projectSearch);
+    // Card G needs room for its results: the bottom panel grows to 320 px.
+    if(auto *split=qobject_cast<QSplitter *>(bottom->parentWidget())) {
+        const auto sizes=split->sizes();
+        if(sizes.size()==2 && sizes[1]<320) split->setSizes({qMax(200,sizes[0]+sizes[1]-320),320});
+    }
     if(FeEditor *editor=currentEditor(); editor && editor->hasSelectedText() && !editor->selectedText().contains(u'\n'))
         projectSearch->queryEdit()->setText(editor->selectedText());
     projectSearch->focusQuery(replace);

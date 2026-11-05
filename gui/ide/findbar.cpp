@@ -3,6 +3,7 @@
 // highlights them.
 #include "ide/findbar.h"
 #include "ide/feeditor.h"
+#include "ide/popupstyle.h"
 
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -18,7 +19,7 @@ constexpr int MatchIndicator=21;
 
 QToolButton *toggle(const QString &text,const QString &tip,const QString &name)
 {
-    auto b=new QToolButton; b->setText(text); b->setToolTip(tip); b->setCheckable(true); b->setAutoRaise(true);
+    auto b=new QToolButton; b->setText(text); b->setToolTip(tip); b->setCheckable(true); b->setFocusPolicy(Qt::NoFocus); b->setCursor(Qt::PointingHandCursor);
     b->setObjectName(name);
     return b;
 }
@@ -35,25 +36,26 @@ QVector<long> bytePositions(const QString &text,const QVector<qsizetype> &offset
 FindBar::FindBar(QWidget *parent) : QWidget(parent)
 {
     setObjectName("ideFindBar");
-    auto rows=new QVBoxLayout(this); rows->setContentsMargins(8,4,8,4); rows->setSpacing(3);
+    auto rows=new QVBoxLayout(this); rows->setContentsMargins(10,6,10,6); rows->setSpacing(6);
+    setAttribute(Qt::WA_StyledBackground,true);
     auto top=new QHBoxLayout; top->setSpacing(4);
     findText=new QLineEdit; findText->setObjectName("ideFindText"); findText->setPlaceholderText("Find");
     caseButton=toggle("Aa","Match case","ideFindCase");
     wordButton=toggle("ab","Whole word","ideFindWord");
     regexButton=toggle(".*","Regular expression","ideFindRegex");
-    selectionButton=toggle(QString::fromUtf8("⌶"),"Find in selection","ideFindSelection");
-    highlightButton=toggle(QString::fromUtf8("▤"),"Highlight all matches","ideFindHighlight"); highlightButton->setChecked(true);
+    selectionButton=toggle("in selection","Find in the selected lines only","ideFindSelection");
+    highlightButton=toggle("highlight","Highlight every match","ideFindHighlight"); highlightButton->setChecked(true);
     count=new QLabel; count->setObjectName("ideFindCount"); count->setMinimumWidth(80);
-    auto prev=new QToolButton; prev->setText(QString::fromUtf8("↑")); prev->setToolTip("Previous match (Shift+F3)"); prev->setAutoRaise(true);
-    auto nextButton=new QToolButton; nextButton->setText(QString::fromUtf8("↓")); nextButton->setToolTip("Next match (F3)"); nextButton->setAutoRaise(true);
-    auto closeButton=new QToolButton; closeButton->setText(QString::fromUtf8("✕")); closeButton->setToolTip("Close (Esc)"); closeButton->setAutoRaise(true);
+    auto prev=new QToolButton; prev->setText(QString::fromUtf8("↑")); prev->setToolTip("Previous match (Shift+F3)"); prev->setObjectName("ideFindPrevious");
+    auto nextButton=new QToolButton; nextButton->setText(QString::fromUtf8("↓")); nextButton->setToolTip("Next match (F3)"); nextButton->setObjectName("ideFindNext");
+    auto closeButton=new QToolButton; closeButton->setText(QString::fromUtf8("✕")); closeButton->setToolTip("Close (Esc)"); closeButton->setObjectName("ideFindClose");
     top->addWidget(findText,1);
     for(auto *w:{caseButton,wordButton,regexButton,selectionButton,highlightButton}) top->addWidget(w);
     top->addWidget(count); top->addWidget(prev); top->addWidget(nextButton); top->addWidget(closeButton);
     replaceRow=new QWidget; auto bottom=new QHBoxLayout(replaceRow); bottom->setContentsMargins(0,0,0,0); bottom->setSpacing(4);
     replaceText=new QLineEdit; replaceText->setObjectName("ideReplaceText"); replaceText->setPlaceholderText("Replace");
-    auto one=new QToolButton; one->setText("Replace"); one->setObjectName("ideReplaceOne"); one->setAutoRaise(true);
-    auto every=new QToolButton; every->setText("Replace all"); every->setObjectName("ideReplaceAll"); every->setAutoRaise(true);
+    auto one=new QToolButton; one->setText("Replace"); one->setObjectName("ideReplaceOne"); 
+    auto every=new QToolButton; every->setText("Replace all"); every->setObjectName("ideReplaceAll"); 
     bottom->addWidget(replaceText,1); bottom->addWidget(one); bottom->addWidget(every); bottom->addStretch();
     rows->addLayout(top); rows->addWidget(replaceRow);
     connect(findText,&QLineEdit::textChanged,this,[this] { refresh(); select(0); });
@@ -66,6 +68,7 @@ FindBar::FindBar(QWidget *parent) : QWidget(parent)
     connect(one,&QToolButton::clicked,this,[this] { replaceOne(); });
     connect(every,&QToolButton::clicked,this,[this] { replaceAll(); });
     findText->installEventFilter(this); replaceText->installEventFilter(this);
+    applyTheme(true);
     hide();
 }
 
@@ -74,6 +77,18 @@ SearchOptions FindBar::options() const
     SearchOptions o;
     o.caseSensitive=caseButton->isChecked(); o.wholeWord=wordButton->isChecked(); o.regex=regexButton->isChecked();
     return o;
+}
+
+void FindBar::applyTheme(bool dark)
+{
+    const PopupPalette p=popupPalette(dark);
+    // The arrows and the close button are plain glyphs, not chips.
+    setStyleSheet(fieldStyleSheet("ideFindBar",dark)+
+                  QString("#ideFindBar { border-bottom: 1px solid %1; }"
+                          "#ideFindBar #ideFindPrevious, #ideFindBar #ideFindNext, #ideFindBar #ideFindClose { border: none; background: transparent; font-size: 13px; color: %2; padding: 1px 4px; }"
+                          "#ideFindBar #ideFindPrevious:hover, #ideFindBar #ideFindNext:hover, #ideFindBar #ideFindClose:hover { color: %3; }"
+                          "#ideFindBar #ideFindCount { color: %2; font-size: 12px; }")
+                      .arg(p.line.name(),p.dim.name(),p.white.name()));
 }
 
 void FindBar::setOptions(const SearchOptions &o,bool inSelection,bool highlightAll)

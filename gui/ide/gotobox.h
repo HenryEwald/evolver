@@ -8,6 +8,7 @@
 #include <QFrame>
 #include <functional>
 
+class QLabel;
 class QLineEdit;
 class QListWidget;
 
@@ -31,6 +32,7 @@ protected:
 private:
     QLineEdit *edit=nullptr;
     QListWidget *view=nullptr;
+    QLabel *hint=nullptr;
     QVector<GoToCandidate> shown;
     GoToSources cache; bool project=false; bool dark=true;
     void accept();
