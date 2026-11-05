@@ -4,6 +4,8 @@
 #include "ide/feeditor.h"
 
 #include <QApplication>
+#include <QHash>
+#include <QImage>
 #include <QFontDatabase>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -98,6 +100,9 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     SendScintilla(SB::SCI_INDICSETSTYLE,20UL,long(SB::INDIC_ROUNDBOX));
     SendScintilla(SB::SCI_INDICSETALPHA,20UL,60L);
     SendScintilla(SB::SCI_INDICSETOUTLINEALPHA,20UL,160L);
+    SendScintilla(SB::SCI_INDICSETSTYLE,(unsigned long)DiagnosticIndicator,long(SB::INDIC_SQUIGGLE));
+    SendScintilla(SB::SCI_INDICSETSTYLE,(unsigned long)DiagnosticIndicator+1,long(SB::INDIC_SQUIGGLE));
+    SendScintilla(SB::SCI_INDICSETSTYLE,(unsigned long)DiagnosticIndicator+2,long(SB::INDIC_DOTS));
     applyTheme(Theme::current());
 }
 
@@ -130,8 +135,46 @@ void FeEditor::applyTheme(Theme::Scheme s)
     auto colour=[](const QColor &c) { return (unsigned long)(c.red()|(c.green()<<8)|(c.blue()<<16)); };
     SendScintilla(SB::SCI_SETADDITIONALCARETFORE,colour(p.text));
     SendScintilla(SB::SCI_SETADDITIONALSELBACK,colour(p.selection));
+    // Task 24 (plan 5.7): wavy red, wavy amber and dotted blue problem
+    // indicators, and the mockup's ✖ ⚠ ⓘ in the marker column.
+    for(int s=0;s<3;++s) {
+        SendScintilla(SB::SCI_INDICSETFORE,(unsigned long)(DiagnosticIndicator+s),colour(severityColour(scheme,s)));
+        QImage mark(14,14,QImage::Format_ARGB32_Premultiplied); mark.fill(Qt::transparent);
+        QPainter painter(&mark); painter.setRenderHint(QPainter::TextAntialiasing);
+        QFont f=painter.font(); f.setPixelSize(12); f.setBold(s==0); painter.setFont(f);
+        painter.setPen(severityColour(scheme,s));
+        painter.drawText(mark.rect(),Qt::AlignCenter,QString::fromUtf8(s==0?"✖":s==1?"⚠":"ⓘ"));
+        painter.end();
+        markerDefine(mark,ErrorMark+s);
+    }
     recolor();
     viewport()->update();
+}
+
+void FeEditor::setDiagnostics(const QVector<DiagnosticMark> &marks)
+{
+    for(int s=0;s<3;++s) {
+        SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)(DiagnosticIndicator+s));
+        SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,long(length()));
+        SendScintilla(SB::SCI_MARKERDELETEALL,long(ErrorMark+s));
+    }
+    QHash<int,int> worst;
+    const int count=lines();
+    for(const auto &m:marks) {
+        const int s=qBound(0,m.severity,2);
+        if(m.range.line<0 || m.range.line>=count) continue;
+        const int endLine=qBound(m.range.line,m.range.endLine,count-1);
+        const long b=bytePos(m.range.line,m.range.column);
+        long e=bytePos(endLine,m.range.endColumn);
+        if(e<=b) e=qMin(long(length()),b+1);
+        if(e>b) {
+            SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)(DiagnosticIndicator+s));
+            SendScintilla(SB::SCI_INDICATORFILLRANGE,(unsigned long)b,e-b);
+        }
+        worst[m.range.line]=qMin(worst.value(m.range.line,s),s);
+    }
+    for(auto it=worst.cbegin();it!=worst.cend();++it)
+        SendScintilla(SB::SCI_MARKERADD,(unsigned long)it.key(),long(ErrorMark+it.value()));
 }
 
 QString FeEditor::lineText(int line) const

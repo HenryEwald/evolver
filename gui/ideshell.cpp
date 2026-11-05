@@ -5,6 +5,7 @@
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "actions.h"
+#include "engine.h"
 
 #include <QDockWidget>
 #include <QStackedWidget>
@@ -24,6 +25,9 @@ void Shell::buildEditorWorkspace()
         return out;
     };
     editorWorkspace->runAction=[this](const QString &id) { openActionForm(id); };
+    // Task 24 (IDE-5): the preview engine is a fresh process of the session's
+    // executable; it never receives text through the session.
+    editorWorkspace->engineExecutable=[this] { return engine?engine->executablePath():QString(); };
     centreStack->addWidget(editorWorkspace);
     editorRibbonHost=new QToolBar("Editor ribbon",this);
     editorRibbonHost->setObjectName("editorRibbon");

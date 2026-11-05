@@ -26,5 +26,7 @@ struct SyntaxPalette {
 };
 
 const SyntaxPalette &syntaxPalette(Theme::Scheme);
+// Task 24: the colour of a problem severity (0 error, 1 warning, 2 info).
+QColor severityColour(Theme::Scheme, int severity);
 
 }

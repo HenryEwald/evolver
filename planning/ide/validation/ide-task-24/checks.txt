@@ -1,0 +1,23 @@
+Task 24: preview-engine validation and the Problems panel, 2026-11-05
+Base 2626cc44. Pinned kit (Qt 6.8.3, GCC 13.1.0), Release, build-ide-gui.
+
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS evolver-gui-unit problemsmodel: 23 passed, 0 failed (merge of local, importer, preview and
+     session rows; sort by place, severity, source; filters by severity and source; counts and
+     status text; rejected line; duplicate collapse; a preview that dies says why)
+PASS ctest -R gui-unit (all suites)
+PASS --verify-ide-editor 44 checks, --verify-ide-writing 35, --verify-ide-navigation 58
+     (real window off the desktop, real engine; no regression from the new bottom tabs)
+PASS visual: editor-dark.png of ide-editor shows Problems 2 (mound.fe skipped face 6 and the
+     open body, both info), the filter row, "Preview: accepted 0.1 s" and "x 0 ! 0 i 2"
+
+Wiring: lint runs with FeIndex on the worker thread (same revision); the preview is one
+Authoring::DisposableValidation per document (startDatafile with the document bytes, the
+session engine's executable, the document folder), started 1200 ms after the last edit, on
+save and on Validate (ribbon, Ctrl+Shift+V), never automatically in large-file mode (IDE-9).
+A newer start deletes the running one; an outcome of older text is dropped (IDE-3). Engine
+rows leave with the first edit. Session diagnostics come from Shell's engine->diagnostic for
+the open document named by source_file. Squiggles: indicators 21-23 (squiggle, squiggle,
+dots); gutter marks: drawn x, ! and i images in the marker column.
+
+NOT RUN: a route that drives the preview rejection and quick fixes; that is Task 26.

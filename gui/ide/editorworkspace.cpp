@@ -17,6 +17,9 @@
 #include "ide/findbar.h"
 #include "ide/searchpanel.h"
 #include "ide/renamepreview.h"
+#include "ide/felint.h"
+#include "ide/problemspanel.h"
+#include "authoring/validation.h"
 #include "actions.h"
 
 #include <QAction>
@@ -69,7 +72,7 @@ const QVector<RibbonGroupDef> &ribbonGroups()
                      {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
         {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
                    {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
-        {"Run",{{"validate","Validate","ev-checks",24},{"apply","Apply","ev-apply",27},{"run_procedure","Run proc","play",27},
+        {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",27},{"run_procedure","Run proc","play",27},
                 {"run_selection","Run sel.","step-forward",27},{"stop","Stop","ev-stop",27}}},
         {"View",{{"split","Split","grid-2x2",32},{"minimap","Minimap","layers",32},{"hints","Hints","info",12},
                  {"settings","Settings","settings-2",32}}},
@@ -261,11 +264,18 @@ QWidget *EditorWorkspace::buildCentre()
     el->addWidget(pages,1);
     centre->addWidget(editors);
     bottom=new QTabWidget; bottom->setObjectName("ideBottom"); bottom->setDocumentMode(true);
-    bottom->addTab(placeholder("ideProblems","Problems arrive in Tasks 23 and 24."),"Problems");
+    problems=new ProblemsPanel;                 // Task 24
+    problems->activated=[this](const Problem &p) {
+        if(p.range.line>=0) { if(!jumpTo(pathAt(currentIndex()),p.range.line,p.range.column)) moveCaret(p.range.line,p.range.column); }
+        else if(!p.fixes.isEmpty() && p.fixes[0].second.isEmpty()) bottom->setCurrentWidget(engineText);
+    };
+    problems->fixRequested=[this](const Problem &p,int fix) { applyFix(currentIndex(),p,fix); };
+    bottom->addTab(problems,"Problems");
     references=new ReferencesPanel;
     references->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
     bottom->addTab(references,"References");
-    bottom->addTab(placeholder("ideEngineOutput","Preview engine output arrives in Task 24."),"Engine output");
+    engineText=new EngineOutputView;
+    bottom->addTab(engineText,"Engine output");
     projectSearch=new SearchPanel;
     projectSearch->files=[this](const QString &filter) { return searchFiles(filter); };
     projectSearch->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
@@ -275,7 +285,7 @@ QWidget *EditorWorkspace::buildCentre()
     centre->addWidget(bottom);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
-        pages->setCurrentIndex(index<0?0:index+1); showIndex(index); refreshStatus(); checkDisk();
+        pages->setCurrentIndex(index<0?0:index+1); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
         if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
@@ -389,11 +399,23 @@ void EditorWorkspace::adopt(Doc doc)
     }
     // The manual index loads once, after the first open, not on the first keystroke.
     if(!manualLoaded) QTimer::singleShot(0,this,[this] { manualIndex(); });
-    connect(editor,&QsciScintilla::textChanged,this,[this,editor,timer] {
-        for(auto &d:docs) if(d.editor==editor) ++d.state.revision;
+    // Task 24: the preview engine checks 1200 ms after the last edit, except
+    // in large-file mode (IDE-9).
+    auto preview=new QTimer(editor); preview->setSingleShot(true); preview->setInterval(1200);
+    connect(preview,&QTimer::timeout,this,[this,editor] { const int i=indexOfEditor(editor); if(i>=0) startPreview(i,false); });
+    docs.last().previewTimer=preview;
+    connect(editor,&QsciScintilla::textChanged,this,[this,editor,timer,preview] {
+        const int i=indexOfEditor(editor); if(i<0) return;
+        auto &d=docs[i];
+        ++d.state.revision;
         timer->start();
+        if(!largeFile(i)) preview->start();
+        // Engine rows name lines of the text they checked: they leave with the first edit.
+        if(d.previewResult.ran && d.previewRevision+1==d.state.revision) refreshProblems(i);
+        else if(i==currentIndex()) refreshStatus();
     });
     runIndex(editor);
+    if(!largeFile(index)) preview->start();
     tabs->setCurrentIndex(index);
     editor->setFocus();
 }
@@ -431,6 +453,7 @@ bool EditorWorkspace::saveAs(int index,const QString &path,QString *why)
     rememberRecent(d.state.path); refreshTitle(index); refreshStatus();
     saveBookmarks(index); refreshBookmarkList();
     if(statusMessage) statusMessage("Saved "+QFileInfo(path).fileName());
+    if(!largeFile(index)) startPreview(index,false);      // Task 24: on save
     return true;
 }
 
@@ -465,6 +488,7 @@ bool EditorWorkspace::closeDocument(int index)
         if(!confirm(name+" has changes that are not saved. Close it and discard them?")) return false;
     }
     saveBookmarks(index);
+    delete d.preview.data();                    // stops its engine
     FeEditor *editor=d.editor;
     docs.removeAt(index);
     tabs->removeTab(index);
@@ -510,6 +534,7 @@ void EditorWorkspace::applyTheme(Theme::Scheme s)
     scheme=s;
     for(auto &d:docs) d.editor->applyTheme(s);
     finder->applyTheme(s==Theme::Scheme::Dark); projectSearch->applyTheme(s==Theme::Scheme::Dark);
+    problems->applyTheme(s); engineText->applyTheme(s);
     showIndex(currentIndex());
 }
 
@@ -528,10 +553,20 @@ void EditorWorkspace::refreshStatus()
     const auto lexed=d.editor->styler()->lexedLine(line);
     const Region region=lexed.sectionLine?lexed.end.region:d.editor->styler()->stateBefore(line).region;
     const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
-    set("ideStatusProblems",QString::fromUtf8("✖ 0  ⚠ 0  ⓘ 0"));
+    set("ideStatusProblems",countsText(countProblems(problemsAt(index))));
     set("ideStatusPosition",QString("Ln %1, Col %2").arg(line+1).arg(col+1));
     set("ideStatusContext",regionName(region));
-    set("ideStatusPreview","Preview: not run");
+    // Task 24: "checking", "accepted 0.4 s" or "rejected line N" for the
+    // current text; an outcome of older text is not shown.
+    QString preview=QStringLiteral("Preview: not run");
+    if(d.preview) preview=QStringLiteral("Preview: checking");
+    else if(d.previewResult.ran && d.previewRevision==d.state.revision) {
+        const int at=rejectedLine(d.previewResult);
+        preview=d.previewResult.accepted?QString("Preview: accepted %1 s").arg(d.previewResult.seconds,0,'f',1):
+                at>0?QString("Preview: rejected line %1").arg(at):QStringLiteral("Preview: rejected");
+    } else if(d.previewTimer && d.previewTimer->isActive()) preview=QStringLiteral("Preview: waiting");
+    else if(largeFile(index)) preview=QStringLiteral("Preview: large file, Validate to check");
+    set("ideStatusPreview",preview);
     set("ideStatusSession","Session: not applied");
     set("ideStatusIndent","Spaces: 4");
     set("ideStatusEncoding",d.state.encodingName());
@@ -572,7 +607,8 @@ void EditorWorkspace::runIndex(FeEditor *editor)
     QPointer<FeEditor> target(editor);
     QThread *thread=QThread::create([this,target,text,path,script,revision] {
         auto ix=std::make_shared<const FeIndex>(FeIndex::build(text,path,script,revision));
-        QMetaObject::invokeMethod(this,[this,target,ix] { if(target) indexReady(target,ix); },Qt::QueuedConnection);
+        auto issues=std::make_shared<const QVector<LintIssue>>(lint(text,*ix));     // Task 24: same revision
+        QMetaObject::invokeMethod(this,[this,target,ix,issues] { if(target) indexReady(target,ix,issues); },Qt::QueuedConnection);
     });
     connect(thread,&QThread::finished,thread,&QObject::deleteLater);
     indexThreads.removeAll(nullptr);
@@ -580,12 +616,14 @@ void EditorWorkspace::runIndex(FeEditor *editor)
     thread->start();
 }
 
-void EditorWorkspace::indexReady(FeEditor *editor,std::shared_ptr<const FeIndex> ix)
+void EditorWorkspace::indexReady(FeEditor *editor,std::shared_ptr<const FeIndex> ix,std::shared_ptr<const QVector<LintIssue>> issues)
 {
     const int index=indexOfEditor(editor);
     if(index<0 || ix->revision!=docs[index].state.revision) return;
     docs[index].index=std::move(ix);
+    docs[index].lint=std::move(issues);
     showIndex(index);
+    refreshProblems(index);
     if(index==currentIndex()) refreshStatus();
     refreshBookmarkList();                      // marker lines follow edits
 }
@@ -679,6 +717,11 @@ void EditorWorkspace::attachWritingHelp(int index)
         const int i=indexOfEditor(editor); if(i<0) return false;
         if(docs[i].popup->handleKey(e)) return true;
         if(e->key()==Qt::Key_F1 && e->modifiers()==Qt::NoModifier) { openManualAtCaret(); return true; }
+        {   // Task 24 (plan 5.2): Ctrl+Shift+V validates, Ctrl+. offers the quick fixes.
+            const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+            if(e->key()==Qt::Key_V && m==(Qt::ControlModifier|Qt::ShiftModifier)) { validateNow(i); return true; }
+            if(e->key()==Qt::Key_Period && m==Qt::ControlModifier) { quickFixAtCaret(); return true; }
+        }
         {   // Task 18 (plan 5.2): F12, Shift+F12, Alt+F12, Alt+Left/Right, Ctrl+F2.
             const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
             int line=0,column=0; editor->getCursorPosition(&line,&column);
@@ -952,6 +995,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.redo" && editor) editor->redo();
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
     else if(id=="editor.renumber") renumberSectionAtCaret();
+    else if(id=="editor.validate") validateNow(currentIndex());
     else if(id=="editor.find") openFind(false);
     else if(id=="editor.replace") openFind(true);
     else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
@@ -1468,6 +1512,175 @@ bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path
     if(statusMessage) statusMessage(QString("%1 edits in %2 files").arg(plan.edits.size()).arg(order.size())+
                                     (failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
     return failed.isEmpty();
+}
+
+
+// Task 24 (plan 5.7, IDE-5): local checks, the preview engine and Problems.
+bool EditorWorkspace::largeFile(int index) const
+{
+    if(index<0 || index>=docs.size()) return false;
+    FeEditor *e=docs[index].editor;
+    return e->length()>2*1024*1024 || e->lines()>40000;
+}
+
+void EditorWorkspace::validateNow(int index) { startPreview(index,true); }
+
+bool EditorWorkspace::previewRunning(int index) const
+{
+    return index>=0 && index<docs.size() && docs[index].preview;
+}
+
+PreviewOutcome EditorWorkspace::previewOutcome(int index) const
+{
+    if(index<0 || index>=docs.size()) return {};
+    const auto &d=docs[index];
+    return d.previewResult.ran && d.previewRevision==d.state.revision?d.previewResult:PreviewOutcome{};
+}
+
+// One DisposableValidation per document at a time; a newer revision deletes
+// the running one, which stops its engine. The bytes are the document's own
+// (IDE-8), checked in the document's folder so relative reads resolve.
+void EditorWorkspace::startPreview(int index,bool forced)
+{
+    if(index<0 || index>=docs.size()) return;
+    auto &d=docs[index];
+    d.previewTimer->stop();
+    if(largeFile(index) && !forced) { if(index==currentIndex()) refreshStatus(); return; }
+    delete d.preview.data();
+    const QString exe=engineExecutable?engineExecutable():QString();
+    const QString folder=d.untitled?QDir::currentPath():QFileInfo(d.state.path).absolutePath();
+    const QByteArray bytes=d.state.toBytes(d.editor->text());
+    auto *v=new Authoring::DisposableValidation(this);
+    d.preview=v; d.previewRevision=d.state.revision; d.previewResult={}; d.previewClock.start();
+    FeEditor *editor=d.editor; const quint64 revision=d.state.revision;
+    QPointer<QObject> token(v);
+    v->completed=[this,token,editor,revision](const Authoring::ValidationResult &r) {
+        PreviewOutcome o; o.ran=true; o.accepted=r.accepted; o.failure=r.failure;
+        for(const auto &m:r.engineDiagnostics) o.messages.append({m.severity,m.code,m.message,m.line});
+        const QByteArray out=r.stdoutBytes, err=r.stderrBytes;
+        // Not inside the validation's own call stack: it is deleted here.
+        QTimer::singleShot(0,this,[this,token,editor,revision,o,out,err] {
+            if(!token) return;                      // cancelled by a newer revision
+            const int i=indexOfEditor(editor);
+            if(i<0 || docs[i].preview!=token) { token->deleteLater(); return; }
+            PreviewOutcome done=o; done.seconds=docs[i].previewClock.elapsed()/1000.0;
+            token->deleteLater(); docs[i].preview=nullptr;
+            previewFinished(editor,revision,done,out,err);
+        });
+    };
+    if(index==currentIndex()) refreshStatus();
+    v->startDatafile(bytes,exe,folder);
+}
+
+void EditorWorkspace::previewFinished(FeEditor *editor,quint64 revision,const PreviewOutcome &outcome,
+                                      const QByteArray &out,const QByteArray &err)
+{
+    const int index=indexOfEditor(editor);
+    if(index<0) return;
+    auto &d=docs[index];
+    // IDE-3: an outcome of older text is dropped.
+    if(revision!=d.state.revision) { if(index==currentIndex()) refreshStatus(); return; }
+    d.previewResult=outcome; d.previewRevision=revision; d.previewOut=out; d.previewErr=err;
+    refreshProblems(index);
+}
+
+QVector<Problem> EditorWorkspace::problemsAt(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].merged:QVector<Problem>{};
+}
+
+void EditorWorkspace::refreshProblems(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    auto &d=docs[index];
+    const bool freshIndex=d.index && d.index->revision==d.state.revision;
+    const QVector<LintIssue> none;
+    d.merged=mergeProblems(d.editor->text(),d.lint?*d.lint:none,d.index?d.index->diagnostics:QVector<IndexDiagnostic>{},
+                           previewOutcome(index),d.session);
+    // Ranges of an older index would land on the wrong text; the squiggles
+    // already placed move with the edits until the next index arrives.
+    if(freshIndex || !d.lint) {
+        QVector<DiagnosticMark> marks;
+        for(const auto &p:d.merged) if(p.range.line>=0) marks.append({p.severity,p.range});
+        d.editor->setDiagnostics(marks);
+    }
+    if(index!=currentIndex()) return;
+    const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+    problems->setProblems(name,d.merged);
+    bottom->setTabText(bottom->indexOf(problems),d.merged.isEmpty()?QStringLiteral("Problems"):QString("Problems %1").arg(d.merged.size()));
+    if(d.previewResult.ran && d.previewRevision==d.state.revision) {
+        const int at=rejectedLine(d.previewResult);
+        const QString verdict=d.previewResult.accepted?QString("accepted %1 s").arg(d.previewResult.seconds,0,'f',1):
+                              at>0?QString("rejected line %1").arg(at):QStringLiteral("rejected");
+        engineText->setOutput(QString::fromUtf8("evolver-engine preview of %1 · %2").arg(name,verdict),d.previewOut,d.previewErr);
+    } else if(!d.previewResult.ran) engineText->setOutput({},{},{});
+    refreshStatus();
+}
+
+bool EditorWorkspace::applyFix(int index,const Problem &problem,int fix)
+{
+    if(index<0 || index>=docs.size() || fix<0 || fix>=problem.fixes.size()) return false;
+    if(problem.fixes[fix].second.isEmpty()) { bottom->setCurrentWidget(engineText); return true; }
+    auto &d=docs[index];
+    QVector<TextEdit> edits=problem.fixes[fix].second;
+    // The edits name offsets of the text the checks read: on newer text the
+    // same problem is found again and its fix taken from there (IDE-7).
+    if(!d.index || d.index->revision!=d.state.revision) {
+        const QString text=d.editor->text();
+        const FeIndex ix=FeIndex::build(text,d.state.path,d.editor->styler()->isScript(),d.state.revision);
+        edits.clear();
+        for(const auto &i:lint(text,ix))
+            if(i.code==problem.code && i.message==problem.message && fix<i.fixes.size()) { edits=i.fixes[fix].second; break; }
+        if(edits.isEmpty()) { if(statusMessage) statusMessage("That problem is no longer in the text"); return false; }
+    }
+    if(!d.editor->applyTextEdits(edits)) return false;
+    reindexNow(index);
+    return true;
+}
+
+bool EditorWorkspace::quickFixAtCaret()
+{
+    const int index=currentIndex();
+    if(index<0) return false;
+    FeEditor *editor=docs[index].editor;
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    QMenu menu;
+    for(const auto &p:docs[index].merged) {
+        if(p.range.line<0 || line<p.range.line || line>p.range.endLine) continue;
+        for(int f=0;f<p.fixes.size();++f) {
+            if(p.fixes[f].second.isEmpty()) continue;
+            const Problem copy=p;
+            menu.addAction(QString::fromUtf8("💡 ")+p.fixes[f].first,this,[this,index,copy,f] { applyFix(index,copy,f); });
+        }
+    }
+    if(menu.isEmpty()) { if(statusMessage) statusMessage("No quick fix on this line"); return false; }
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,pos));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QPoint at=editor->viewport()->mapToGlobal(QPoint(px,py+lineHeight));
+    if(showMenu) showMenu(at,&menu); else menu.exec(at);
+    return true;
+}
+
+void EditorWorkspace::sessionDiagnostic(const QString &severity,const QString &code,const QString &text,
+                                        const QString &sourceFile,int line)
+{
+    if(sourceFile.isEmpty()) return;
+    const int index=indexOfPath(sourceFile);
+    if(index<0) return;
+    auto &d=docs[index];
+    d.session.append({severity,code,text,line});
+    while(d.session.size()>200) d.session.removeFirst();
+    refreshProblems(index);
+}
+
+void EditorWorkspace::clearSessionDiagnostics(const QString &path)
+{
+    const int index=indexOfPath(path);
+    if(index<0 || docs[index].session.isEmpty()) return;
+    docs[index].session.clear();
+    refreshProblems(index);
 }
 
 }

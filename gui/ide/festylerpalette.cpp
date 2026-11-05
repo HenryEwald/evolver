@@ -44,3 +44,17 @@ const SyntaxPalette &syntaxPalette(Theme::Scheme scheme)
 }
 
 }
+
+namespace Ide {
+
+// Task 24: problem marks, the mockup's --err, --warn and --info in the dark
+// scheme and darker spellings of the same hues in the light one.
+QColor severityColour(Theme::Scheme scheme,int severity)
+{
+    const bool dark=scheme==Theme::Scheme::Dark;
+    if(severity==0) return dark?QColor("#f0605a"):QColor("#c62f2a");
+    if(severity==1) return dark?QColor("#e2b340"):QColor("#8a6400");
+    return dark?QColor("#5fb3e6"):QColor("#1f6fa8");
+}
+
+}

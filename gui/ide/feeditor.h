@@ -3,6 +3,7 @@
 // Margins, keys and painting follow planning/ide/2026-11-04-fe-ide-plan.md
 // sections 5.2 and 5.3. Behaviour that needs the index (completion, hover,
 // definitions) is reported through callbacks; the editor only edits text.
+#include "ide/feindex.h"
 #include "ide/festyler.h"
 #include "ide/snippets.h"
 #include "ide/textedit.h"
@@ -14,6 +15,9 @@
 #include <functional>
 
 namespace Ide {
+
+// Task 24: one problem squiggle (severity 0 error, 1 warning, 2 info).
+struct DiagnosticMark { int severity=0; Range range; };
 
 struct InlayHint {
     enum class Kind { Plain, Live, Error, Fold };
@@ -27,6 +31,8 @@ public:
     enum Marker { ChangeModified=0, ChangeAdded=1, ErrorMark=2, WarningMark=3, InfoMark=4, BookmarkMark=5,
                   RunMark=6, BreakpointMark=7, BreakpointInactiveMark=8 };
     enum Margin { MarginChange=0, MarginSymbol=1, MarginNumber=2, MarginFold=3 };
+    // Indicators 21-23: error, warning and info squiggles (20 is the snippet stops).
+    enum { DiagnosticIndicator=21 };
 
     explicit FeEditor(bool script,QWidget *parent=nullptr);
     FeStyler *styler() const { return lexerObject; }
@@ -47,6 +53,8 @@ public:
     bool hasBookmark(int line) const;
     void setBookmark(int line,bool on);
     QVector<int> bookmarkLines() const;
+    // Task 24 (plan 5.7): squiggles and the worst mark of each line.
+    void setDiagnostics(const QVector<DiagnosticMark> &);
     // IDE-7: edits in UTF-16 offsets of text(), applied as one undo step.
     bool applyTextEdits(QVector<TextEdit> edits);
 

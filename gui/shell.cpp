@@ -716,6 +716,8 @@ void Shell::attachEngine(Engine *controller)
         addSourceDiagnostic(item.severity,item.code,item.text,item.sourceFile,
                             item.line,item.sourceKind);
         if(programPanel) programPanel->engineDiagnostic(item);
+        // D-238 Task 24: the Editor lists them for the document they name.
+        if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {

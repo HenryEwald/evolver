@@ -12,9 +12,11 @@
 #include "ide/ferename.h"
 #include "ide/manualindex.h"
 #include "ide/snippets.h"
+#include "ide/problemsmodel.h"
 #include "theme.h"
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QPointer>
 #include <QWidget>
@@ -30,9 +32,11 @@ class QTabWidget;
 class QToolButton;
 class QTreeView;
 class QListWidget;
+class QMenu;
 class QThread;
 class QTimer;
 class QUrl;
+namespace Authoring { class DisposableValidation; }
 
 namespace Ide {
 
@@ -49,6 +53,8 @@ class GoToBox;
 class FindBar;
 class SearchPanel;
 class RenamePreview;
+class ProblemsPanel;
+class EngineOutputView;
 
 class EditorWorkspace : public QWidget {
 public:
@@ -126,6 +132,23 @@ public:
     bool renumberSectionAtCaret();
     RenamePreview *renamePreview() const { return renamer; }
     bool applyRenamePlan(const RenamePlan &,const QString &path);
+    // Task 24 (plan 5.7, IDE-5): local checks run with the index; the preview
+    // engine checks the bytes 1200 ms after the last edit, on save and on
+    // Validate (Ctrl+Shift+V), in a throwaway engine, never the session.
+    ProblemsPanel *problemsPanel() const { return problems; }
+    EngineOutputView *engineOutput() const { return engineText; }
+    QVector<Problem> problemsAt(int index) const;          // merged, unfiltered
+    void validateNow(int index);
+    bool previewRunning(int index) const;
+    PreviewOutcome previewOutcome(int index) const;        // of the current text, else ran=false
+    bool applyFix(int index,const Problem &,int fix);      // a fix without edits opens Engine output
+    bool quickFixAtCaret();                                 // Ctrl+.
+    // Session diagnostics from Shell's engine; kept for the document whose
+    // path the engine named (source_file).
+    void sessionDiagnostic(const QString &severity,const QString &code,const QString &text,const QString &sourceFile,int line);
+    void clearSessionDiagnostics(const QString &path);
+    std::function<QString()> engineExecutable;              // the session engine's executable
+    std::function<void(const QPoint &,QMenu *)> showMenu;   // tests replace QMenu::exec
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
@@ -147,6 +170,15 @@ private:
         PeekView *peek=nullptr;                // created on the first Alt+F12
         int structureDismissed=-1;             // header line of a block the user closed with Esc
         CompletionContext completion{};
+        std::shared_ptr<const QVector<LintIssue>> lint;   // with `index`, same revision
+        QTimer *previewTimer=nullptr;
+        QPointer<QObject> preview;                         // the running DisposableValidation
+        quint64 previewRevision=0;                         // of the running or last outcome
+        QElapsedTimer previewClock;
+        PreviewOutcome previewResult;
+        QByteArray previewOut, previewErr;
+        QVector<EngineMessage> session;
+        QVector<Problem> merged;                           // what Problems and the squiggles show
     };
     QVector<Doc> docs;
     QWidget *ribbonWidget=nullptr;
@@ -203,7 +235,13 @@ private:
     bool confirm(const QString &question);
     int indexOfEditor(const FeEditor *) const;
     void runIndex(FeEditor *);
-    void indexReady(FeEditor *,std::shared_ptr<const FeIndex>);
+    void indexReady(FeEditor *,std::shared_ptr<const FeIndex>,std::shared_ptr<const QVector<LintIssue>>);
+    ProblemsPanel *problems=nullptr;
+    EngineOutputView *engineText=nullptr;
+    bool largeFile(int index) const;               // IDE-9 thresholds
+    void startPreview(int index,bool forced);
+    void previewFinished(FeEditor *,quint64 revision,const PreviewOutcome &,const QByteArray &out,const QByteArray &err);
+    void refreshProblems(int index);               // Problems, squiggles, status
     void showIndex(int index);                  // semantic styles, fold summaries, outline
     void refreshCrumbs();
     void moveCaret(int line,int column);
