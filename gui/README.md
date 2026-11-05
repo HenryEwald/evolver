@@ -2093,3 +2093,8 @@ Veal designs. Requests and paired files remain in the route directory. Aliases
 Generated graph identities follow the immutable input (D-223); generation scopes
 and restores arithmetic settings so graphics state cannot change output (D-224).
 Missing campaign designs remain an incomplete campaign gate.
+
+Interface `self_proximity` checks include facet-interior intersections and
+edge-to-edge gaps as well as vertex-to-facet distances. Crossed facets have
+zero separation. Local neighbors on the same sheet remain excluded, and the
+event is advisory; it does not certify physical validity or convergence.

@@ -84,7 +84,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto relative=[](double x,double y){return std::abs(x-y)/qMax(qMax(std::abs(x),std::abs(y)),1e-30);};
     auto button=[&](const QString &name){auto b=shell.findChild<QPushButton *>(name);if(!check(b&&b->isEnabled(),"Study control "+name))return false;b->click();QTest::qWait(60);return true;};
     const auto group=qEnvironmentVariable("EVOLVER_CC_GROUP");
-    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob","limit-20","limit-40","limit-60","limit-80","sleeve-oracle","bridge-oracle","stability-plug","stability-sleeve5","stability-sleeve2","gap-plug","gap-sleeve","split","migrate"};
+    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob","limit-20","limit-40","limit-60","limit-80","limit-campaign-30","sleeve-oracle","bridge-oracle","stability-plug","stability-sleeve5","stability-sleeve2","gap-plug","gap-sleeve","split","migrate"};
     if(!check(group.isEmpty()||groups.contains(group),"verification scope "+(group.isEmpty()?QString("all"):group)))return 2;
     auto includes=[&](const QString &name){return group.isEmpty()||group==name;};
     // Allow the existing 4000-step certificate to finish on the fine mesh.
@@ -271,8 +271,10 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         if(!check(finished,name+" existence job finished"))return {};
         save(name+".existence.json",QJsonDocument(record->result).toJson());log<<name<<" existence state "<<record->state<<" "<<record->result.value("state").toString()<<" attempts "<<record->result.value("attempts").toInt()<<" error "<<record->result.value("error").toString()<<'\n';log.flush();return record->result;
     };
-    for(double theta:{20.,40.,60.,80.})if(includes(QString("limit-%1").arg(theta))){
-        const auto minimum=plugMinimum(theta,1);const double v=minimum.volume+1;auto d=fixture(false,theta,v,0.2,1);d.study.refinements=2;
+    const bool campaignLimit=group=="limit-campaign-30";
+    for(double theta:{20.,30.,40.,60.,80.})if((theta!=30&&includes(QString("limit-%1").arg(theta)))||(campaignLimit&&theta==30)){
+        const auto minimum=plugMinimum(theta,1);const double v=minimum.volume+(campaignLimit?0.3:1);auto d=fixture(false,theta,v,0.2,1);d.study.refinements=campaignLimit?1:2;
+        if(campaignLimit){d.study.tolerance="1e-8";log<<"R-76/R-77 campaign gate: h0.2, one refinement, CG300, certificate1e-8, cap4000, seed oracle+0.3; G-CC4 tolerance remains 0.05 V*.\n";log.flush();}
         const auto result=existence(QString("limit-t%1").arg(theta),d,d.features[1].id,{{"theta",theta},{"v0",QJsonArray{v}},{"v_min",std::max(0.01,minimum.volume-0.5)},{"v_max",v+1},{"step",0.1},{"min_step",0.01},{"directions","down"},{"disabled_events",QJsonArray{"unstable"}},{"thresholds",QJsonObject{{"proximity",0.1},{"wall",0.25}}}});
         // The cap gap is (V-Vmin)/(pi r^2), so a 0.5 h threshold would end the branch pi*0.5*h above Vmin
         // (0.052 at theta 20, h 0.033) while those plugs still exist. Faceted cap positions err by about

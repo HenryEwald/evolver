@@ -954,6 +954,10 @@ advisory geometry: the engine decides energies and stability. Contact angles of
 <p>A regime map answers two questions for a set of starting shapes: where each
 shape exists, and which one has the least energy where several exist. It runs
 in two stages, existence first.</p>
+<p><code>self_proximity</code> measures the gap between separate parts of the
+free surface, including facet interiors and edges. Intersecting facets have
+zero gap. Nearby facets along the same local sheet are excluded; the event
+remains an advisory mesh check.</p>
 <ol>
 <li><b>Set up</b> (STUDY &gt; MAP &gt; Regime map). Check the families (fluid
 shapes) and give each a seed-volume list, tried in order. Set the contact angles

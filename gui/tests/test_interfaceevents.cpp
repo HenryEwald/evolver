@@ -65,3 +65,22 @@ UNIT_SUITE(interfaceevents){
     for(int i=0;i+2<rings;++i)for(int j=0;j<sectors;++j){const int a=i*sectors+j,b=i*sectors+(j+1)%sectors,c=a+sectors,e=b+sectors;sphere.facets<<std::array<int,3>{a,b,e};sphere.facets<<std::array<int,3>{a,e,c};}
     QElapsedTimer timer;timer.start();const auto quick=detectEvents(sphere);const auto elapsed=timer.elapsed();u.check(quick.meanEdge>0,"large mesh completes");if(elapsed>=300)qWarning("interfaceevents: %d facets took %lld ms",int(sphere.facets.size()),qlonglong(elapsed));
 }
+UNIT_SUITE(interfaceeventsCrossings){
+    QStringList errors;auto base=input(tube(true),0.2,&errors);EventInput in;in.profile=base.profile;in.proximityFactor=0.1;in.facets={{{0,1,2}},{{3,4,5}}};
+    in.vertices={{-2,-2,0},{2,-2,0},{0,2,0},{-0.5,0,-1},{0.5,0,-1},{0,0,1}};
+    for(double scale:{1e-6,1.0,1e6}){auto moved=in;for(auto &p:moved.vertices)p=Vec3{p.z,p.x,p.y}*scale;const auto r=detectEvents(moved);
+        u.check(r.minSelfRatio==0&&r.events.contains("self_proximity"),"transverse sheets intersect after rotation/scaling "+QString::number(scale));}
+    auto far=in;for(int i=3;i<6;++i)far.vertices[i].z+=10;u.check(!detectEvents(far).events.contains("self_proximity"),"separated sheets remain clear");
+    in.vertices={{-2,-1,0},{2,-1,0},{0,2,0},{-2,1,0},{2,1,0},{0,-2,0}};
+    u.check(detectEvents(in).minSelfRatio==0,"coplanar crossing edges intersect without a contained vertex");
+    in.vertices={{-2,0,0},{2,0,0},{-3,-0.1,0},{0,-2,0.02},{0,2,0.02},{0.1,2,0.02}};
+    const auto near=detectEvents(in);u.near(near.minSelfRatio*near.meanEdge,0.02,1e-12,"edge interiors give the actual separated-sheet gap");u.check(near.events.contains("self_proximity"),"close edge interiors trigger self proximity");
+    // Task47 engine run 20261104-005710-1, facet rows 18 and 1042.
+    in.vertices={{0.30090830751283498,0.077762485096598152,-0.0071767955947990162},
+        {0.31103814188138074,0.034728304148118484,-0.0077588979051177818},
+        {0.22797791573286552,0.038844714870135202,0.012207154928846178},
+        {0.30091383827995039,0.077764267758339528,0.0071791890119343752},
+        {0.22798159762613332,0.038845498963189402,-0.012205665098834147},
+        {0.31104519672963349,0.034733953183637936,0.0077615984843886626}};
+    const auto engine=detectEvents(in);u.check(engine.minSelfRatio==0&&engine.events.contains("self_proximity"),"actual interpenetrating plug facets trigger self proximity");
+}

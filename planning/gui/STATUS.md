@@ -1,5 +1,14 @@
 # Integrated GUI implementation status
 
+Task 47 supplemental repair F-47D (2026-11-04): interface self-proximity now
+detects crossing facet interiors and close edges. The native known-answer
+theta30 plug boundary passes at the unchanged 0.05 V* tolerance; all three
+reported route runs pass fresh CLI replay at 1e-12. Both native builds,
+250 unit suites / 9389 checks and CLI smoke pass. The event remains advisory;
+solver, protocol and thresholds are unchanged. SELF-REVIEW; independent review
+pending. [Evidence](../fluid/validation/cc-task-47-F47D/checks.txt).
+The research campaign remains in progress with fixed tolerances.
+
 Capillary channels through Task 46 implemented (2026-11-03, D-235): prism Tube
 walls, five starting shapes, design Checks, the interface classifier and
 events, existence continuation, two-stage regime maps (MCP `regime_map_run`
