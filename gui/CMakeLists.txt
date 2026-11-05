@@ -493,7 +493,7 @@ target_sources(evolver-gui PRIVATE ide/feformat.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/feformat.cpp tests/test_feformat.cpp)
 target_sources(evolver-gui PRIVATE ide/runstate.cpp ide/programrunner.cpp)
 # D-238 Task 34: the ide-port-* routes.
-target_sources(evolver-gui PRIVATE verify_ideport.cpp verify_ideport_definitions.cpp verify_ideport_chrome.cpp verify_ideport_debugger.cpp verify_ideport_aliases.cpp verify_ideport_arrays.cpp verify_ideport_attributes.cpp)
+target_sources(evolver-gui PRIVATE verify_ideport.cpp verify_ideport_definitions.cpp verify_ideport_chrome.cpp verify_ideport_debugger.cpp verify_ideport_aliases.cpp verify_ideport_arrays.cpp verify_ideport_attributes.cpp verify_ideport_elementflags.cpp verify_ideport_elementops.cpp verify_ideport_elementvalues.cpp verify_ideport_evolutionsettings.cpp verify_ideport_filecommands.cpp verify_ideport_geometrycalls.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/runstate.cpp tests/test_runstate.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_largefile.cpp)
 set(EVOLVER_IDE_SNIPPETS ide/snippets/datafile.json ide/snippets/read.json)

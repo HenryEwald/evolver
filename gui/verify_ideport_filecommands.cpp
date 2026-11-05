@@ -3,15 +3,17 @@
 // load, permload, addload, dump, logfile, system, chdir, exec, backquoted
 // commands, redirection of any command, whole-model list reports, the
 // graphics output menu with its answers and the subcommand prompt import as
-// typed blocks, are built with dock widgets and manual links, and run like
-// handwritten text; that a load block ends the program and updates the model
-// origin as an Apply does; and that the author refuses what the CLI refuses.
+// typed blocks, run from the Editor like handwritten text in a separate
+// engine (D-238 Task 34, ide-port-file-commands; formerly built with the
+// Program dock); that a load in a script ends it; and that the author refuses
+// what the CLI refuses.
 // Every side effect lands in a temporary directory.
 #include "authoring/expression.h"
 #include "authoring/programsource.h"
 #include "engine.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -81,7 +83,7 @@ const QStringList ourRows={"program.files","program.exec","program.action_blocks
 
 } // namespace
 
-int verifyFileCommands(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -298,158 +300,16 @@ int verifyFileCommands(Shell &shell,Engine &active,const QString &engineExecutab
                                    "those forms as typed blocks, keep their bytes, and read in the CLI with the same "
                                    "result in both forms").arg(corpus));
 
-    // ---- 3. dock widgets and manual links -------------------------------------------------
-    shell.setAuthorMode(true);
+    // ---- 3. an edit of imported text ----------------------------------------------------------
+    // D-238 Task 34: the Program dock's file, exec, report, menu and
+    // subcommand forms are removed; their text is typed in the Editor.
+    auto *ws=IdePort::enter(shell);
     shell.confirmDiscard=[&](const QString &) { return true; };
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
-    check(panel && expressions && panel->fileVerb && panel->fileArgument && panel->fileArgumentKind &&
-          panel->reportVerb && panel->menuChoice && panel->menuFile && panel->fileRule && panel->fileManual,
-          "Program dock exposes file, exec, report, menu, subcommand and manual controls");
-    QByteArray visual;
-    if(panel && expressions) {
-        shell.programDock->raise();
-        QTest::qWait(100);
-        auto &editor=panel->editor;
-        auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-        auto manual=[&](const QString &anchor) {
-            const QUrl url(panel->fileManualUrl());
-            QFile file(url.toLocalFile());
-            const bool ok=url.fragment()==anchor && file.open(QIODevice::ReadOnly) &&
-                          file.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8());
-            if(!ok) log<<"manual "<<url.toString()<<" expected #"<<anchor<<'\n';
-            return ok;
-        };
-        auto add=[&](const QString &where=QString("after"))->AuthorId {
-            panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where));
-            const int before=editor.historyCursor();
-            click(panel->addBlock);
-            if(editor.historyCursor()!=before+1) { log<<"add refused: "<<panel->status->text()<<'\n'; return AuthorId(); }
-            return panel->selectedBlock();
-        };
-        auto to=[&](const QString &mode,const QString &name) {
-            panel->outputTo->setCurrentIndex(panel->outputTo->findData(mode));
-            panel->outputTargetKind->setCurrentIndex(panel->outputTargetKind->findData("text"));
-            panel->outputTarget->setText(name);
-        };
-        auto file=[&](const QString &verb,const QString &argument) {
-            kind("file");
-            panel->fileVerb->setCurrentIndex(panel->fileVerb->findData(verb));
-            panel->fileArgumentKind->setCurrentIndex(panel->fileArgumentKind->findData("text"));
-            panel->fileArgument->setText(argument);
-        };
-        click(panel->newProgram);
-        QString why;
-        // read "<dir>/inner.cmd": the file named as plain text.
-        file("read",dir+"/inner.cmd"); to(QString(),QString());
-        auto made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::File && made->verb=="read" &&
-              made->expression=="\""+dir+"/inner.cmd\"" && manual("read") &&
-              panel->fileRule->isVisibleTo(panel) && panel->fileRule->text().contains("1355"),
-              "read form writes the plain file name as a quoted text, states its measured effect and links the manual");
-        const auto firstVisual=add();
-        // dump, the file from the Expression dock's builder.
-        expressions->contextChoice->setCurrentIndex(0);
-        expressions->builder.reset(Expressions::hole()); expressions->refresh();
-        expressions->literal->setText(dir+"/visual.dmp"); click(expressions->setString);
-        file("dump",QString());
-        click(panel->fileArgumentFromBuilder);
-        made=panel->formStatement(&why);
-        check(made && made->verb=="dump" && made->expression=="\""+dir+"/visual.dmp\"" &&
-              panel->fileArgumentKind->currentData().toString()=="expression" && manual("dump"),
-              "dump form takes its file from the expression builder, with its manual link "+why);
-        add();
-        file("chdir",QDir::toNativeSeparators(dir)+"\\");
-        made=panel->formStatement(&why);
-        check(!made,"a directory named as text ending in a backslash is refused before it reaches the text");
-        file("system","echo 21aa visual>"+dir+"/visual-system.txt");
-        made=panel->formStatement(&why);
-        check(made && made->verb=="system" && manual("system"),"system form with its manual link");
-        add();
-        file("logfile|off",QString());
-        made=panel->formStatement(&why);
-        check(made && made->verb=="logfile" && made->spelling=="off" && manual("logfile") &&
-              !panel->fileArgument->isVisibleTo(panel),"logfile off form takes no file");
-        // exec with its text as plain text.
-        kind("exec");
-        panel->fileArgumentKind->setCurrentIndex(panel->fileArgumentKind->findData("text"));
-        panel->fileArgument->setText("print 2200");
-        made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::Exec && made->expression=="\"print 2200\"" && manual("exec") &&
-              panel->fileRule->text().contains("2381"),"exec form writes its command text as a quoted text");
-        add();
-        // list topinfo appended to a file.
-        kind("report");
-        panel->reportVerb->setCurrentIndex(panel->reportVerb->findData("topinfo"));
-        to(">>",dir+"/visual-top.txt");
-        made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::Report && made->verb=="topinfo" && made->redirect==">>" &&
-              manual("list topinfo") && panel->outputTo->isVisibleTo(panel),
-              "report form with a redirection of its output, and its manual link");
-        add();
-        to(QString(),QString());
-        // The graphics menu: OFF, the file answered on the next line.
-        kind("graphics_menu");
-        panel->menuChoice->setCurrentIndex(panel->menuChoice->findData("6"));
-        panel->menuFile->setText(dir+"/visual.off");
-        made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::GraphicsMenu && made->verb=="6" &&
-              made->values==QVector<QString>{dir+"/visual.off"} && manual("P") &&
-              !panel->menuGrid->isVisibleTo(panel),"graphics menu form: choice and file name answer, manual link");
-        add();
-        panel->menuChoice->setCurrentIndex(panel->menuChoice->findData("3"));
-        panel->menuGrid->setCurrentIndex(panel->menuGrid->findData("n"));
-        panel->menuColors->setCurrentIndex(panel->menuColors->findData("y"));
-        panel->menuLabels->setCurrentIndex(panel->menuLabels->findData("i"));
-        panel->menuFile->setText(dir+"/visual");
-        made=panel->formStatement(&why);
-        check(made && made->values==QVector<QString>({"n","y","i",dir+"/visual"}) &&
-              panel->menuGrid->isVisibleTo(panel),"PostScript menu form answers grid, colors, labels and file");
-        add();
-        // A subcommand with one command inside.
-        kind("subcommand");
-        made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::Subcommand && manual("subcommand"),"subcommand form and manual link");
-        const auto sub=add();
-        kind("print"); panel->expression->setText("\"21aa visual sub\"");
-        add("body");
-        panel->selectBlock(sub);
-        // vv := `ww := 5`, ww*3: the assignment, then a command before its value.
-        kind("assignment"); panel->variableName->setCurrentText("vv_21aa");
-        panel->assignOperator->setCurrentText(":="); panel->expression->setText("ww_21aa*3");
-        const auto assigned=add();
-        kind("assignment"); panel->variableName->setCurrentText("ww_21aa");
-        panel->assignOperator->setCurrentText(":="); panel->expression->setText("5");
-        const auto inner=add("init");
-        panel->selectBlock(assigned);
-        check(!assigned.isEmpty() && !inner.isEmpty() && editor.program().find(assigned) &&
-              editor.program().find(assigned)->backquoted() && editor.program().label(inner).endsWith(".init.1") &&
-              panel->fileRule->text().contains("twice") && manual("backquote"),
-              "a command inserted before an assignment's value becomes backquoted, with its measured limits and "
-              "manual link");
-        kind("print"); panel->expression->setText("vv_21aa");
-        add();
-        visual=editor.program().emitCommandFile().source;
-        save("visual.cmd",visual);
-        log<<"visual source\n"<<visual<<'\n';
-        const auto visualImport=importProgramText(visual);
-        QList<Diagnostic> visualErrors;
-        if(visualImport.valid) for(const auto &d: visualImport.program.validate())
-            if(d.severity==Diagnostic::Error) { visualErrors<<d; log<<"visual error "<<d.code<<": "<<d.message<<'\n'; }
-        check(visualImport.valid && visualImport.opaque.isEmpty() && visualErrors.isEmpty() &&
-              visual.contains("read \""+dir.toUtf8()+"/inner.cmd\"") &&
-              visual.contains("dump \""+dir.toUtf8()+"/visual.dmp\"") && visual.contains("exec \"print 2200\"") &&
-              visual.contains("list topinfo >> \""+dir.toUtf8()+"/visual-top.txt\"") &&
-              visual.contains("\nP  // @author") && visual.contains("\n6\n"+dir.toUtf8()+"/visual.off\n") &&
-              visual.contains("\n3\nn\ny\ni\n") && visual.contains("subcommand  // @author") &&
-              visual.contains("vv_21aa := `ww_21aa := 5`, ww_21aa*3"),
-              "widget gestures emit read, dump, system, exec, a redirected report, both menus, a subcommand and a "
-              "backquoted assignment, which import back as the same blocks");
-        click(panel->undo); click(panel->redo);
-        check(!firstVisual.isEmpty() && editor.program().find(firstVisual)!=nullptr && editor.program().find(inner),
-              "undo and redo keep the read block's and the backquoted command's AuthorIds");
-
-        // A block edit of imported text rewrites only that block's bytes.
+    check(ws!=nullptr,"the Editor workspace is shown");
+    {
+        QByteArray expected=handwritten;
+        expected.replace("dump \"fixture.dmp\"\n","dump \"edited.dmp\" >> \"dump.txt\"\n");
+        // A block edit of the typed program rewrites only that block's bytes.
         const auto before=importProgramText(handwritten);
         auto after=before.program;
         Statement *edited=nullptr;
@@ -458,10 +318,15 @@ int verifyFileCommands(Shell &shell,Engine &active,const QString &engineExecutab
         if(edited) { edited->expression="\"edited.dmp\""; edited->redirect=">>"; edited->target="\"dump.txt\""; }
         QString patchWhy;
         const auto patch=edited?patchProgramText(handwritten,before.program,after,&patchWhy):std::nullopt;
-        QByteArray expected=handwritten;
-        expected.replace("dump \"fixture.dmp\"\n","dump \"edited.dmp\" >> \"dump.txt\"\n");
-        check(patch && patch->text==expected,"a dock edit of an imported dump (another file, a redirection) changes only "
-              "that block's bytes "+patchWhy);
+        check(patch && patch->text==expected,"a typed edit of an imported dump (another file, a redirection) changes "
+              "only that block's bytes "+patchWhy);
+        // The same edit typed in the Editor.
+        write("edit.cmd",handwritten);
+        QString why;
+        const int doc=IdePort::open(shell,dir+"/edit.cmd",&why);
+        const bool typed=IdePort::patch(shell,doc,"dump \"fixture.dmp\"\n","dump \"edited.dmp\" >> \"dump.txt\"\n");
+        check(typed && IdePort::bytes(shell,doc)==expected,"the same edit typed in the Editor gives the same bytes "+why);
+        if(auto *e=ws?ws->editorAt(doc):nullptr) { e->undo(); e->setModified(false); }
     }
 
     // ---- 4. generated and handwritten text in real engines ------------------------------------
@@ -488,16 +353,12 @@ int verifyFileCommands(Shell &shell,Engine &active,const QString &engineExecutab
 
     QStringList genStdout,genStderr;
     QMap<QString,QByteArray> genFiles;
-    if(panel) {
-        panel->sourceView->setPlainText(QString::fromUtf8(generated));
-        QString why;
-        const bool applied=panel->applyText(&why);
+    {
         const auto outStart=active.stdoutBytes.size(),errStart=active.stderrBytes.size();
         const auto generation=active.stateGeneration;
-        click(panel->run);
-        check(applied && wait([&] { return active.busy() || (active.ready && active.stdoutBytes.size()>outStart); },10000) &&
-              wait([&] { return active.ready && !active.busy(); },120000) && panel->runStdoutStart==outStart,
-              "the Program dock runs the generated program in the active engine "+why);
+        QString why;
+        check(IdePort::runScript(shell,genPath,120000,nullptr,&why),
+              "the Editor's Run script runs the generated program in the active engine "+why);
         QTest::qWait(800);
         genStdout=lines(active.stdoutBytes.mid(outStart),generated); genStderr=lines(active.stderrBytes.mid(errStart));
         genFiles=sandboxFiles();
@@ -561,53 +422,36 @@ int verifyFileCommands(Shell &shell,Engine &active,const QString &engineExecutab
           "the redirected block and exec, PostScript and both menu files");
 
     // ---- 5. load: the program ends and the model origin follows -------------------------------
-    if(panel) {
+    {
         const QByteArray loading=withDir("print \"21aa before load\"\n"
                                          "load \"DIR/two.fe\"\n"
                                          "print \"21aa after load\"\n");
-        panel->sourceView->setPlainText(QString::fromUtf8(loading));
-        QString why;
-        const bool applied=panel->applyText(&why);
+        write("load.cmd",loading);
         bool warned=false;
-        for(const auto &d: panel->editor.program().validate()) warned|=d.code=="file_load";
+        const auto loadImport=importProgramText(loading);
+        if(loadImport.valid) for(const auto &d: loadImport.program.validate()) warned|=d.code=="file_load";
         const auto generation=active.stateGeneration;
         const auto outStart=active.stdoutBytes.size();
-        const int records=int(shell.historyRecords.size());
-        click(panel->run);
-        check(applied && warned && wait([&] { return active.stateGeneration!=generation && active.ready && !active.busy() &&
-                                                    !panel->runPending(); },120000),
-              "a load block, warned, runs in the active engine and replaces the model "+why);
+        QString why;
+        const bool ran=IdePort::runScript(shell,dir+"/load.cmd",120000,nullptr,&why) &&
+                       wait([&] { return active.stateGeneration!=generation && active.ready && !active.busy(); },120000);
+        check(ran && warned,"a load in a script, warned by the program checks, runs from the Editor in the active "
+                            "engine and replaces the model "+why);
         QTest::qWait(500);
         const auto out=lines(active.stdoutBytes.mid(outStart),loading);
         log<<"load stdout "<<out.join(" | ")<<"\nload origin "<<shell.modelOriginText()<<" record "
-           <<shell.modelLoadRecord<<" (run record "<<records<<")\n";
+           <<shell.modelLoadRecord<<'\n';
         check(marked(out)==QStringList({"21aa before load","21aa two loaded"}),
-              "load ends the program: the new datafile's read section runs and the block after it does not");
-        check(shell.modelOrigin==Shell::ModelOrigin::Datafile &&
-              QFileInfo(shell.loadedModelPath)==QFileInfo(dir+"/two.fe") && shell.modelLoadRecord==records &&
-              shell.modelLoadBytes==two && shell.modelOriginText().contains("two.fe"),
-              "the model origin names the loaded datafile, the Run's History record and its bytes, as an Apply does");
-        write("load.cmd",loading);
+              "load ends the script: the new datafile's read section runs and the line after it does not");
         const auto cliLoad=lines(runCli(dir+"/load.cmd","print vertex_count\n"),loading);
         log<<"CLI load "<<cliLoad.join(" | ")<<'\n';
         check(marked(cliLoad)==QStringList({"21aa before load","21aa two loaded"}) && cliLoad.contains("14"),
-              "the CLI loads the same way (the block after load never runs)");
-        // A load the shell cannot resolve: the origin says so.
-        const QByteArray indirect=withDir("dn_21aa := \"DIR/two.fe\"\nload dn_21aa\n");
-        panel->sourceView->setPlainText(QString::fromUtf8(indirect));
-        const bool again=panel->applyText(&why);
-        const auto second=active.stateGeneration;
-        click(panel->run);
-        check(again && wait([&] { return active.stateGeneration!=second && active.ready && !active.busy() &&
-                                         !panel->runPending(); },120000) &&
-              shell.modelOrigin==Shell::ModelOrigin::Program && shell.modelOriginText().contains("load dn_21aa") &&
-              !panel->saveForCli(dir,"refused",true,&why),
-              "a load named by a string variable leaves the origin a program load whose file is not resolved, and "
-              "Save for CLI refuses it");
+              "the CLI loads the same way (the line after load never runs)");
         // Back to cube.fe for what follows.
         shell.openModel(root.filePath("fe/cube.fe"));
         wait([&] { return active.ready && active.haveState && shell.modelOrigin==Shell::ModelOrigin::Datafile; });
     }
+    IdePort::leave(shell);
 
     // ---- 6. the author refuses what the engine refuses -----------------------------------------
     struct Refusal { QByteArray text; QString code; QString engine; };

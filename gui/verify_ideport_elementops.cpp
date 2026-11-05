@@ -7,21 +7,25 @@
 // corpus has no source-only block or node for program.element_ops, and the
 // programs that use these forms most keep their bytes, read back as the same
 // program and read in the CLI exactly like the handwritten files.  A program
-// built with the Program and Expression docks (extra and indexed attributes,
-// the enclosing element itself, a named element before the attribute,
-// quantity and method instance membership, valued unset, fix of a named
-// parameter, the new element operations and element creation) runs in the
-// active engine exactly like a handwritten file in a separate real engine and
-// in the CLI.  Invalid forms are explained before any engine as the engine
-// refuses them; a dock edit of imported text changes only its bytes; each
-// form has a local manual link.
+// written in the Editor (extra and indexed attributes, the enclosing element
+// itself, a named element before the attribute, quantity and method
+// instance membership, valued unset, fix of a named parameter, the new
+// element operations and element creation) and run with Run script in the
+// active engine prints exactly what the handwritten file prints in a separate
+// real engine and in the CLI (D-238 Task 34, ide-port-element-ops; formerly
+// built with the Program and Expression docks). Invalid forms are explained
+// before any engine as the engine refuses them; an Editor edit of imported
+// text changes only its bytes; each form has a local manual topic.
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
+#include "authoring/expression.h"
 #include "actions.h"
 #include "engine.h"
 #include "verify_sync.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -118,7 +122,7 @@ QVector<EngineSymbol> probeSymbols()
 
 }
 
-int verifyElementOps(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -483,7 +487,7 @@ int verifyElementOps(Shell &shell,Engine &active,const QString &engineExecutable
                   .arg(cliSame).arg(programs.size()).arg(notes.isEmpty()?QString():": differs for "+notes.join(", ")));
     }
 
-    // ---- 3. visual entry on the probe model --------------------------------------------------------
+    // ---- 3. the probe model in the active simulation ------------------------------------------------
     {
         const auto generation=active.stateGeneration;
         const bool opened=shell.openModel(root.absoluteFilePath(probeModel)) &&
@@ -492,245 +496,11 @@ int verifyElementOps(Shell &shell,Engine &active,const QString &engineExecutable
         check(opened,"the active simulation opens the probe model (fe/cube.fe with a constraint, extra attributes, "
                      "a named quantity, a method instance and an optimizing parameter)");
     }
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
-    check(panel && expressions && panel->extraAttribute && panel->attributeIndexes && panel->memberName &&
-          panel->fixMode && panel->attributeManual && panel->blockKind->findData("fix_named")>=0 &&
-          panel->elementAttribute->findData("@extra")>=0 && panel->elementAttribute->findData("quantity")>=0 &&
-          panel->elementAttribute->findData("method_instance")>=0 && panel->elementAttribute->findData("frontbody")>=0 &&
-          panel->elementVerb->findData("pop_edge_to_tri")>=0 && panel->elementVerb->findData("t1_edgeswap")>=0 &&
-          panel->elementVerb->findData("raw_vertex_average")>=0 && panel->elementVerb->findData("show_expr")>=0 &&
-          panel->setMode->findData("unset")>=0,
-          "the Program dock offers every set/unset keyword, an extra attribute by name with its indexes, quantity and "
-          "method instance membership, fix/unfix of a named quantity or parameter, the new element operations "
-          "(pops, raw averages, t1_edgeswap, show_expr) and a Manual link for the attribute");
-    shell.programDock->raise();
-    QTest::qWait(100);
-    auto &editor=panel->editor;
-    const auto &doc=[&]() -> const ProgramDocument & { return editor.program(); };
-    auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-    auto place=[&](const QString &where) { panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where)); };
-    auto select=[&](const AuthorId &id) { panel->selectBlock(id); QTest::qWait(10); };
-    auto combo=[&](QComboBox *box,const QString &data) { box->setCurrentIndex(box->findData(data)); };
-    auto add=[&](const QString &where)->AuthorId {
-        place(where);
-        const int before=editor.historyCursor();
-        click(panel->addBlock);
-        if(editor.historyCursor()!=before+1 || !panel->status->text().startsWith("Added")) {
-            log<<"add refused: "<<panel->status->text()<<'\n';
-            return AuthorId();
-        }
-        return panel->selectedBlock();
-    };
-    auto text=[&](const AuthorId &id) {
-        QString error;
-        const auto *s=doc().find(id);
-        return s?doc().statementSource(*s,&error):QString();
-    };
-    auto selector=[&](const QString &element,const QString &source,const QString &binding,const QString &where,
-                      const AuthorId &parent={},const QString &index={},
-                      const QVector<QPair<QString,QString>> &steps={}) {
-        combo(panel->selectorElement,element);
-        combo(panel->selectorSource,source);
-        panel->refresh();
-        combo(panel->selectorParent,parent.isEmpty()?QString("-"):parent);
-        panel->selectorSteps->setRowCount(0);
-        for(const auto &step: steps) {
-            click(panel->addStep);
-            const int r=panel->selectorSteps->rowCount()-1;
-            if(auto *type=qobject_cast<QComboBox *>(panel->selectorSteps->cellWidget(r,0)))
-                type->setCurrentIndex(type->findData(step.first));
-            panel->selectorSteps->item(r,1)->setText(step.second);
-        }
-        panel->selectorIndex->setText(index);
-        panel->selectorBinding->setText(binding);
-        panel->selectorWhere->setText(where);
-    };
-    // A set/unset or assignment attribute: a keyword, or an extra attribute by name, with indexes.
-    auto attribute=[&](const QString &name,const QString &indexes={}) {
-        if(panel->elementAttribute->findData(name)>=0 && name!="@extra") combo(panel->elementAttribute,name);
-        else { combo(panel->elementAttribute,"@extra"); panel->extraAttribute->setCurrentText(name); }
-        panel->attributeIndexes->setPlainText(indexes);
-    };
-    auto setBlock=[&](const QString &mode,const QString &name,const QString &indexes,const QString &value) {
-        kind("set_attribute"); combo(panel->setMode,mode); attribute(name,indexes);
-        panel->expression->setText(value);
-    };
-    auto member=[&](const QString &mode,const QString &which,const QString &name) {
-        kind("set_attribute"); combo(panel->setMode,mode); combo(panel->elementAttribute,which);
-        panel->memberName->setCurrentText(name); panel->expression->clear();
-    };
-    auto fresh=[&] {
-        expressions->contextChoice->setCurrentIndex(0);
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->filter->clear();
-    };
-    bool picked=true;
-    auto pick=[&](const QString &key) {
-        expressions->refresh();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                expressions->picker->setCurrentRow(i);
-                click(expressions->insert);
-                return true;
-            }
-        log<<"picker has no "<<key<<'\n';
-        picked=false;
-        return false;
-    };
-    auto literal=[&](const QString &lexeme) { expressions->literal->setText(lexeme); click(expressions->setLiteral); };
-    auto printf_=[&](const QString &format,const QString &values) {
-        kind("printf"); panel->format->setText(format); panel->values->setPlainText(values);
-    };
-    auto assign=[&](const QString &name,const QString &value) {
-        kind("assignment"); panel->variableName->setCurrentText(name); panel->assignOperator->setCurrentText(":=");
-        panel->expression->setText(value);
-    };
-
-    click(panel->newProgram);
-    QVector<AuthorId> ids;
-    // 1-2: extra attributes over a generator, with and without an index.
-    setBlock("set","vx",QString(),"2"); selector("vertex","all",QString(),"id <= 4");
-    ids<<add("after");
-    setBlock("set","vn","2","3"); selector("vertex","all",QString(),QString());
-    ids<<add("after");
-    // 3: foreach vertex vv where vv.id <= 2 do { vv.vn[3] := vv.id*10; set vv vn[1] vv.x+1 }
-    kind("foreach"); selector("vertex","all","vv","vv.id <= 2");
-    const auto idVv=add("after"); ids<<idVv;
-    kind("element_assign"); attribute("vn","3"); panel->assignOperator->setCurrentText(":=");
-    panel->expression->setText("vv.id*10"); selector("vertex","bound",QString(),QString(),idVv);
-    ids<<add("body");
-    setBlock("set","vn","1","vv.x+1"); selector("vertex","bound",QString(),QString(),idVv);
-    ids<<add("after");
-    // 4: facet[1].fx[1][2] := 7
-    select(idVv);
-    kind("element_assign"); attribute("fx","1\n2"); panel->assignOperator->setCurrentText(":=");
-    panel->expression->setText("7"); selector("facet","index",QString(),QString(),{},"1");
-    ids<<add("after");
-    // 5: foreach facet ff where ff.id == 2 do { set ff color red; ff.vertex[1].vx := 5; fix ff }
-    kind("foreach"); selector("facet","all","ff","ff.id == 2");
-    const auto idFf=add("after"); ids<<idFf;
-    setBlock("set","color",QString(),"red"); selector("facet","bound",QString(),QString(),idFf);
-    ids<<add("body");
-    kind("element_assign"); attribute("vx"); panel->assignOperator->setCurrentText(":=");
-    panel->expression->setText("5"); selector("vertex","path",QString(),QString(),idFf,{},{{"vertex","1"}});
-    ids<<add("after");
-    kind("element_verb"); combo(panel->elementVerb,"fix"); selector("facet","bound",QString(),QString(),idFf);
-    panel->expression->clear();
-    ids<<add("after");
-    select(idFf);
-    // 6-7: tension (density's other spelling); a named element before an extra attribute.
-    setBlock("set","tension",QString(),"2"); selector("facet","all",QString(),"id == 3");
-    ids<<add("after");
-    setBlock("set","ex",QString(),"ee.id*2"); selector("edge","all","ee","ee.id < 4");
-    ids<<add("after");
-    // 8-10: quantity and method instance membership.
-    member("set","quantity","qq"); selector("edge","all",QString(),"id <= 3");
-    ids<<add("after");
-    member("unset","quantity","qq"); selector("edge","all",QString(),"id == 1");
-    ids<<add("after");
-    member("set","method_instance","mm"); selector("facet","all",QString(),"id == 1");
-    ids<<add("after");
-    // 11-13: constraint on, valued unset, a facet color.
-    setBlock("set","constraint",QString(),"1"); selector("vertex","all",QString(),"id <= 2");
-    ids<<add("after");
-    setBlock("unset","constraint",QString(),"1"); selector("vertex","all",QString(),"id == 2");
-    ids<<add("after");
-    setBlock("set","frontcolor",QString(),"blue"); selector("facet","all",QString(),"id == 4");
-    ids<<add("after");
-    // 14-16: fix and unfix a named optimizing parameter.
-    kind("fix_named"); combo(panel->fixMode,"fix"); panel->memberName->setCurrentText("pp");
-    ids<<add("after");
-    printf_("21w pfixed %d\\n","pp.fixed");
-    ids<<add("after");
-    kind("fix_named"); combo(panel->fixMode,"unfix"); panel->memberName->setCurrentText("pp");
-    ids<<add("after");
-    // 17-18: element operations new in 21w.
-    kind("element_verb"); combo(panel->elementVerb,"raw_vertex_average"); selector("vertex","all",QString(),"id == 8");
-    panel->expression->clear();
-    ids<<add("after");
-    kind("element_verb"); combo(panel->elementVerb,"show_expr"); selector("facet","all",QString(),"id > 0");
-    ids<<add("after");
-    // 19-20: element creation, new_vertex built in the Expression dock.
-    kind("assignment"); panel->variableName->setCurrentText("nv"); panel->assignOperator->setCurrentText(":=");
-    fresh(); literal("0.5"); pick("create:new_vertex:3"); literal("0.5"); click(expressions->nextHole); literal("2");
-    const auto built=expressions->source->text();
-    click(panel->expressionFromBuilder);
-    ids<<add("after");
-    assign("ne","new_edge(5, nv)");
-    ids<<add("after");
-    printf_("21w new %d %d %.6g\\n","nv\nne\nedge[ne].length");
-    ids<<add("after");
-    printf_("21w values %g %g %g %g %g %g %g %g %g\\n",
-            "vertex[1].vx\nvertex[1].vn[2]\nvertex[2].vn[3]\nvertex[1].vn[1]\nfacet[1].fx[1][2]\nfacet[2].color\n"
-            "facet[2].vertex[1].vx\nfacet[3].density\nedge[2].ex");
-    ids<<add("after");
-    printf_("21w quantities %.17g %d %d %.17g\\n",
-            "qq.value\ncount(vertex where on_constraint 1, 1)\ncount(facet where fixed, 1)\ntotal_energy");
-    ids<<add("after");
-    kind("action"); combo(panel->actionChoice,"evolve.go");
-    panel->actionArguments=Actions::defaults(*Actions::find("evolve.go"));
-    panel->actionArguments.insert("count","3");
-    ids<<add("after");
-    printf_("21w evolved %.17g %.17g\\n","total_energy\nvertex[8].z");
-    ids<<add("after");
-    log<<"built creation expression: "<<built<<'\n';
-    const QStringList expected={
-        "set vertex vx 2 where id <= 4","set vertex vn[2] 3","foreach vertex vv where vv.id <= 2 do {",
-        "vv.vn[3] := vv.id*10","set vv vn[1] vv.x+1","facet[1].fx[1][2] := 7","foreach facet ff where ff.id == 2 do {",
-        "set ff color red","ff.vertex[1].vx := 5","fix ff","set facet tension 2 where id == 3",
-        "set edge ee ex ee.id*2 where ee.id < 4","set edge quantity qq where id <= 3",
-        "unset edge quantity qq where id == 1","set facet method_instance mm where id == 1",
-        "set vertex constraint 1 where id <= 2","unset vertex constraint 1 where id == 2",
-        "set facet frontcolor blue where id == 4","fix pp","printf \"21w pfixed %d\\n\", pp.fixed","unfix pp",
-        "raw_vertex_average vertex where id == 8","show_expr facet where id > 0","nv := new_vertex(0.5, 0.5, 2)",
-        "ne := new_edge(5, nv)"};
-    QStringList got;
-    for(int i=0;i<expected.size() && i<ids.size();++i) got<<text(ids[i]);
-    for(int i=0;i<expected.size();++i)
-        if(expected[i]!=got.value(i)) log<<"  block text: expected '"<<expected[i]<<"' got '"<<got.value(i)<<"'\n";
-    check(picked && !ids.contains(AuthorId()) && got==expected,
-          "built with dock widgets only (attribute, index and name fields, the set/unset, fix/unfix and operation "
-          "choices, the enclosing element and path selectors, the Expression dock's create new_vertex gesture): "+
-          expected.join(" / "));
-    {
-        const auto *indexed=doc().find(ids.value(5));
-        const auto *bound=doc().find(ids.value(4));
-        const auto *memberBlock=doc().find(ids.value(12));
-        const auto *fix=doc().find(ids.value(18));
-        check(indexed && indexed->attributeIndices==QVector<QString>({"1","2"}) && bound &&
-              bound->selector.source==ElementSelector::Source::Bound && bound->selector.parent==idVv &&
-              memberBlock && memberBlock->attribute=="quantity" && memberBlock->callee=="qq" && fix &&
-              fix->kind==Statement::Kind::FixNamed && fix->callee=="pp",
-              "the blocks are typed: attribute indexes as expressions, the enclosing element bound to block 3 by "
-              "AuthorId, the quantity membership names qq, fix names pp");
-    }
-    {
-        const auto diagnostics=doc().validate(editor.modelParameters,editor.engineSymbols,"soapfilm");
-        for(const auto &d: diagnostics)
-            log<<"program_diagnostic "<<(d.severity==Diagnostic::Error?"error ":"warning ")<<d.code<<" block "
-               <<doc().label(d.authorId)<<": "<<d.message<<'\n';
-        check(!ProgramDocument::hasErrors(diagnostics) && panel->run->isEnabled(),
-              "the program validates with no errors and Run is enabled");
-    }
 
     // ---- 4. generated and handwritten text run alike ------------------------------------------
-    const auto program=doc();
-    const auto emission=program.emitCommandFile();
-    save("v21w-generated.cmd",emission.source);
-    {
-        const auto again=importProgramText(emission.source,{});
-        QString difference;
-        check(again.valid && sameProgram(again.program,program,&difference) && sourceOnly(again.program)==0,
-              "the generated text imports back as the same program with no source-only block or node"+
-              (difference.isEmpty()?QString():" ("+difference+")"));
-        QList<Diagnostic> problems;
-        const auto loaded=ProgramDocument::deserialize(program.serialize(),&problems);
-        check(loaded && loaded->emitCommandFile().source==emission.source,
-              "Author JSON keeps every attribute index, quantity name and fix block (the reloaded program emits the "
-              "same bytes)");
-    }
+    // D-238 Task 34: the program the Program and Expression docks built is
+    // the handwritten reference program; its typed form's emission is the
+    // generated text, which the Editor runs in the active simulation.
     const QByteArray handwritten=
         "// 21w handwritten reference: the same program written by hand.\n"
         "set vertex vx 2 where id <= 4\n"
@@ -761,16 +531,36 @@ int verifyElementOps(Shell &shell,Engine &active,const QString &engineExecutable
         "g 3\n"
         "printf \"21w evolved %.17g %.17g\\n\", total_energy, vertex[8].z\n";
     save("v21w-handwritten.cmd",handwritten);
+    const auto typedImport=importProgramText(handwritten,{});
+    check(typedImport.valid && sourceOnly(typedImport.program)==0,
+          "the handwritten program imports as typed blocks with no source-only block or node");
+    const auto program=typedImport.program;
+    const auto emission=program.emitCommandFile();
+    save("v21w-generated.cmd",emission.source);
+    {
+        const auto again=importProgramText(emission.source,{});
+        QString difference;
+        check(again.valid && sameProgram(again.program,program,&difference) && sourceOnly(again.program)==0,
+              "the generated text imports back as the same program with no source-only block or node"+
+              (difference.isEmpty()?QString():" ("+difference+")"));
+        QList<Diagnostic> problems;
+        const auto loaded=ProgramDocument::deserialize(program.serialize(),&problems);
+        check(loaded && loaded->emitCommandFile().source==emission.source,
+              "Author JSON keeps every attribute index, quantity name and fix block (the reloaded program emits the "
+              "same bytes)");
+    }
     const auto runStart=active.stdoutBytes.size();
-    click(panel->run);
-    check(wait([&] { return active.busy() || (active.stdoutBytes.size()>runStart && active.ready); },10000) &&
-          wait([&] { return active.ready && !active.busy(); },180000),
-          "Run sends the generated program to the active simulation and it finishes");
+    const int activeDiagnostics=active.diagnostics.size();
+    {
+        QString why;
+        check(IdePort::runScript(shell,evidence("v21w-generated.cmd"),180000,nullptr,&why),
+              "the Editor's Run script sends the generated program to the active simulation and it finishes "+why);
+    }
     QTest::qWait(300);
     const auto guiBytes=active.stdoutBytes.mid(runStart);
     save("gui-run-stdout.txt",guiBytes);
     bool runErrors=false;
-    for(const auto &m: panel->mapped) runErrors|=m.origin=="run";
+    for(int i=activeDiagnostics;i<active.diagnostics.size();++i) runErrors|=active.diagnostics[i].severity=="error";
     Engine probe(nullptr);
     probe.launch(engineExecutable,root.absoluteFilePath(probeModel),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) &&
@@ -874,36 +664,30 @@ int verifyElementOps(Shell &shell,Engine &active,const QString &engineExecutable
               "(the graphics prompt reads the next line) are refused with the reason");
     }
 
-    // ---- 6. a dock edit of imported text changes only its bytes ----------------------------------
+    // ---- 6. an Editor edit of imported text changes only its bytes --------------------------------
     {
         const auto original=readFile("fe/quadbbox.cmd");
+        const auto copy=evidence("quadbbox-edited-editor.cmd");
+        save("quadbbox-edited-editor.cmd",original);
         QString why;
-        const bool opened=editor.openText(original,&why);
-        panel->refresh();
-        AuthorId target;
-        for(const auto &r: doc().rows())
-            if(target.isEmpty() && r.statement->kind==Statement::Kind::SetAttribute &&
-               r.statement->attribute=="ebox" && r.statement->attributeIndices.value(0)=="2*ii-1")
-                target=r.statement->authorId;
-        const auto before=text(target);
-        select(target);
-        const int cursor=editor.historyCursor();
-        const bool loaded=panel->attributeIndexes->toPlainText()=="2*ii-1" &&
-                          panel->extraAttribute->currentText()=="ebox";
-        if(loaded) panel->attributeIndexes->setPlainText("2*ii-1+0");
-        click(panel->updateBlock);
+        const int doc=IdePort::open(shell,copy,&why);
+        auto *ws=shell.editorWorkspace;
+        Ide::FeEditor *ed=ws?ws->editorAt(doc):nullptr;
+        const bool opened=ed && IdePort::bytes(shell,doc)==original;
         auto handEdited=original;
         const int at=handEdited.indexOf("ebox[2*ii-1]  v1");
         if(at>=0) handEdited.replace(at,QByteArray("ebox[2*ii-1]  v1").size(),"ebox[2*ii-1+0]  v1");
-        save("quadbbox-edited-generated.cmd",editor.source());
+        bool edited=false;
+        if(ed) {
+            const qsizetype where=ed->text().indexOf("ebox[2*ii-1]  v1");
+            edited=where>=0 && ed->applyTextEdits({Ide::TextEdit{where+11,where+11,"+0"}}) && ws->save(doc,&why);
+        }
         save("quadbbox-edited-handwritten.cmd",handEdited);
-        log<<"quadbbox.cmd index edit: "<<before<<" -> "<<text(target)<<" | "<<editor.lastPatch<<'\n';
-        check(opened && loaded && editor.historyCursor()==cursor+1 && editor.source()==handEdited && at>=0,
-              "fe/quadbbox.cmd opens in the Program dock with its extra attribute and index in the attribute fields; "
-              "editing the first ebox index (2*ii-1 to 2*ii-1+0) is one Author entry that changes only that index's "
-              "bytes: the text equals a hand-edited copy byte for byte");
-        const auto gen=native("quadbbox-edited-cli-generated",root.filePath("fe/cube.fe"),
-                              "read \""+evidence("quadbbox-edited-generated.cmd").toUtf8()+"\"\nprint eboxes\n");
+        check(opened && edited && readFile(copy)==handEdited && at>=0,
+              "fe/quadbbox.cmd opens in the Editor with its exact bytes; typing +0 after the first ebox index "
+              "(2*ii-1 to 2*ii-1+0) changes only those bytes: the saved text equals a hand-edited copy byte for byte "+why);
+        const auto gen=native("quadbbox-edited-cli-editor",root.filePath("fe/cube.fe"),
+                              "read \""+copy.toUtf8()+"\"\nprint eboxes\n");
         const auto hand=native("quadbbox-edited-cli-handwritten",root.filePath("fe/cube.fe"),
                                "read \""+evidence("quadbbox-edited-handwritten.cmd").toUtf8()+"\"\nprint eboxes\n");
         check(errors(gen).isEmpty() && outputLines(gen.toUtf8())==outputLines(hand.toUtf8()),
@@ -911,39 +695,27 @@ int verifyElementOps(Shell &shell,Engine &active,const QString &engineExecutable
               "with no error");
     }
 
-    // ---- 7. local manual links ---------------------------------------------------------------------
+    // ---- 7. local manual topics ---------------------------------------------------------------------
     {
-        auto reachable=[&](const QString &url,const QString &anchor) {
-            const QUrl u(url);
-            const auto page=QString::fromUtf8(readFile(u.toLocalFile()));
-            return u.isLocalFile() && u.fragment()==anchor && page.contains("name=\""+anchor+"\"");
-        };
-        kind("set_attribute"); combo(panel->setMode,"set"); combo(panel->elementAttribute,"color");
-        const auto set=panel->attributeManualUrl();
-        combo(panel->setMode,"unset");
-        const auto unset=panel->attributeManualUrl();
-        combo(panel->elementAttribute,"@extra");
-        const auto extra=panel->attributeManualUrl();
-        kind("fix_named"); combo(panel->fixMode,"fix");
-        const auto fix=panel->attributeManualUrl();
-        kind("element_verb");
-        const auto verbs=panel->selectorManualUrl();
-        QString creation;
-        expressions->refresh();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()=="create:new_vertex:3")
-                creation=expressions->picker->item(i)->data(Qt::UserRole+3).toString();
-        log<<"manual links "<<set<<" | "<<unset<<" | "<<extra<<" | "<<fix<<" | "<<verbs<<" | "<<creation<<'\n';
-        check(reachable(set,"set") && reachable(unset,"unset") && reachable(extra,"extra attributes") &&
-              reachable(fix,"fix") && reachable(verbs,"generators") && reachable(creation,"new_vertex"),
-              "the Program dock's attribute Manual opens doc/commands.htm#set, #unset or #fix and "
-              "doc/elements.htm#extra attributes, the selector Manual #generators, and the Expression dock's create "
-              "entries doc/commands.htm#new_vertex (and #new_edge, #new_facet, #new_body); each anchor exists");
+        // The Editor's hover and F1 read these topics (plan 5.5).
+        const auto &manual=shell.editorWorkspace->manualIndex();
+        QStringList found,missing;
+        for(const auto &[file,anchor]: std::initializer_list<std::pair<const char *,const char *>>{
+                {"commands.htm","set"},{"commands.htm","unset"},{"commands.htm","fix"},
+                {"elements.htm","extra attributes"},{"commands.htm","generators"},{"commands.htm","new_vertex"}}) {
+            const Ide::Topic *topic=manual.topic(file,anchor);
+            if(!topic) topic=manual.find(anchor);        // an anchor of that name in another page
+            (topic?found:missing)<<(topic?topic->file+"#"+topic->anchor:QString(file)+"#"+anchor);
+        }
+        check(missing.isEmpty(),"the manual index the Editor's hover and F1 use has "+found.join(", ")+
+              (missing.isEmpty()?QString():"; missing: "+missing.join(", ")));
         const auto coverage=QString::fromUtf8(readFile("gui/authoring/coverage.csv"));
         const auto line=coverage.section(QRegularExpression("\\n"+QRegularExpression::escape(row)+","),1,1)
                             .section('\n',0,0);
-        check(line.contains(",implemented_21w,"),"program.element_ops is implemented_21w in gui/authoring/coverage.csv");
+        check(line.contains(",implemented_21w,") || line.contains(",implemented_ide,"),
+              "program.element_ops is implemented in gui/authoring/coverage.csv");
     }
+    IdePort::leave(shell);
 
     log<<"checks "<<count<<'\n'<<(passed?"RESULT PASS":"RESULT FAIL")<<'\n';
     return passed?0:1;

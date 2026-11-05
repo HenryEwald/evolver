@@ -27,5 +27,14 @@ bool apply(Shell &,const QString &path,int ms,QString *why=nullptr);
 bool runScript(Shell &,const QString &path,int ms,QString *printed=nullptr,QString *why=nullptr);
 // Run selection: `text` in an untitled script, sent to the session as typed.
 bool runText(Shell &,const QString &text,int ms,QString *printed=nullptr,QString *why=nullptr);
+// The saved bytes of Editor document `index` (its own encoding and newlines).
+QByteArray bytes(Shell &,int index);
+// Replaces the one occurrence of `from` in document `index` with `to`, as one
+// Editor edit (one undo step). False when `from` is missing or not unique.
+bool patch(Shell &,int index,const QString &from,const QString &to);
+// Writes `original` (LF text) without the matches of `pattern` to `path`,
+// opens that copy in the Editor, types every match back at its place as one
+// edit and saves. Returns the saved text with LF newlines, or empty.
+QString typeBack(Shell &,const QString &original,const QString &pattern,const QString &path,QString *why=nullptr);
 
 }

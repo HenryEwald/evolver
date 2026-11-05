@@ -1,28 +1,31 @@
 // 21l gate: element flags and qualifiers.
 //
-// Through the real Author dock and Model settings dock, the active engine and
-// the plain CLI (bin/evolver.exe -p1):
+// D-238 Task 34 (ide-port-element-flags): the Author and Model settings
+// dock gestures became the same words typed in the Editor. Through the
+// Editor, the active engine and the plain CLI (bin/evolver.exe -p1):
 //   1. which flag each datafile element reader takes (vertex, edge, facet,
 //      body lines) and what the header's symmetric_content and area_fixed do
 //      is measured live on the CLI, and the author document accepts exactly
 //      the flags the reader takes; each accepted probe's canonical emission
 //      keeps efixed (its own token) and prints the same values, and the
 //      alias nodisplay reads as no_display (kept as spelled in kept text);
-//   2. every flag is set with the flag row on its element type (and
-//      symmetric_content with the Model settings check box) on a plain cube;
-//      the kept text and the canonical emission load in a real engine and
-//      print the same flags, energies and refined element counts as the
-//      handwritten file; a wrong element type is refused with the reader's
-//      warning; Clear removes exactly the flag's bytes; Apply loads it;
+//   2. every flag is typed on its element line (and symmetric_content in
+//      the header) of a plain cube in the Editor; the saved text and its
+//      canonical emission load in a real engine and print the same flags,
+//      energies and refined element counts as the handwritten file; text
+//      edits remove exactly a flag's bytes; Apply loads it in the session;
 //   3. fe/mound.fe, fe/quadm.fe, fe/sphere.fe and fe/tankex.fe import with no
 //      source-only region of the row; fe/sphere.fe's SYMMETRIC_CONTENT and
-//      fe/mound.fe's facet flags set again with the widgets on copies without
+//      fe/mound.fe's facet flags typed back in the Editor on copies without
 //      them print the same values as the handwritten files in the CLI;
 //   4. the manual links, the author JSON and the sample corpus.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
 #include "shell.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -87,7 +90,7 @@ QMap<QString,QString> marked(const QByteArray &bytes)
 
 }
 
-int verifyElementFlags(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortElementFlags(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -274,162 +277,97 @@ int verifyElementFlags(Shell &shell,Engine &active,const QString &engineExecutab
                   "and prints the same flags in the CLI: %1/%2%3").arg(emittedSame).arg(emitted)
               .arg(emitDiffer.isEmpty()?QString():"; differ: "+emitDiffer.join(" ")));
 
-    // ---- 2. every flag set with the widgets on a plain cube ----------------------------------
-    shell.setAuthorMode(true);
-    auto &document=*shell.authorDocument;
-    auto *status=shell.findChild<QLabel *>("authorStatus");
-    auto *flagKeyword=shell.findChild<QComboBox *>("authorFlagKeyword");
-    auto *setFlag=shell.findChild<QPushButton *>("authorSetFlag");
-    auto *clearFlag=shell.findChild<QPushButton *>("authorClearFlag");
-    auto *flagManual=shell.findChild<QPushButton *>("authorFlagManual");
-    auto *symmetric=shell.findChild<QCheckBox *>("settingsSymmetricContent");
-    auto *symmetricManual=shell.findChild<QPushButton *>("settingsSymmetricContentManual");
-    auto *applySettings=shell.findChild<QPushButton *>("settingsApply");
-    check(status && flagKeyword && setFlag && clearFlag && flagManual && symmetric && symmetricManual && applySettings &&
-          flagKeyword->count()==8 && flagKeyword->accessibleName()=="Element flag",
-          "the Author dock has the element flag row (8 flags, Set, Clear, Manual; accessible name) and Model "
-          "settings the symmetric_content check box with its manual button");
-    shell.authorDock->raise();
-    QTest::qWait(50);
+    // ---- 2. every flag typed in the Editor on a plain cube ------------------------------------
+    // D-238 Task 34: the flag row and the Model settings check box became the
+    // same words typed in the Editor.
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
     const auto plain=QString::fromLatin1(cubeBody).arg("","","","volume 1").toUtf8();
-    const auto plainPath=evidence("cube-plain.fe");
-    writePath(plainPath,plain);
+    writePath(evidence("cube-plain.fe"),plain);
+    const auto builtPath=evidence("cube-editor.fe");
+    writePath(builtPath,plain);
     QString why;
-    const bool opened=document.openSource(plain,plainPath,&why);
-    shell.renderAuthor();
-    auto tables={shell.authorVertexTable,shell.authorEdgeTable,shell.authorFacetTable,shell.authorBodyTable};
-    auto selectRows=[&](QTableWidget *table,const QList<int> &rows) {
-        for(auto *t: tables) t->clearSelection();
-        for(int row: rows)
-            table->selectionModel()->select(table->model()->index(row,0),QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        QTest::qWait(10);
-    };
-    int entries=0;
-    auto setOn=[&](QTableWidget *table,int row,const QString &flag,bool on=true) {
-        selectRows(table,{row});
-        flagKeyword->setCurrentText(flag);
-        const int size=document.historySize(),cursor=document.historyCursor();
-        click(on?setFlag:clearFlag);
-        const bool added=document.historyCursor()!=cursor || document.historySize()!=size;
-        entries+=added;
-        return added;
-    };
-    bool gestures=opened;
-    for(const auto &flag: {"fixed","bare","hit_partner"}) gestures&=setOn(shell.authorVertexTable,0,flag);
-    for(const auto &flag: {"efixed","no_refine","bare","noncontent"}) gestures&=setOn(shell.authorEdgeTable,0,flag);
-    for(const auto &flag: {"fixed","no_refine","noncontent","no_display"}) gestures&=setOn(shell.authorFacetTable,0,flag);
-    // Wrong element types: refused with the reader's warning, no Author entry.
-    QStringList refusals;
-    bool refusedAll=true;
-    for(const auto &[table,flag,code]: std::initializer_list<std::tuple<QTableWidget *,const char *,const char *>>{
-            {shell.authorVertexTable,"noncontent","2105"},{shell.authorVertexTable,"efixed","2105"},
-            {shell.authorEdgeTable,"hit_partner","2110"},{shell.authorEdgeTable,"nodisplay","2110"},
-            {shell.authorFacetTable,"bare","2115"},{shell.authorBodyTable,"fixed","2119"}}) {
-        const bool added=setOn(table,table==shell.authorVertexTable?1:0,flag);
-        const auto text=status->text();
-        refusals<<QString(flag)+": "+text;
-        refusedAll&=!added && text.contains(QString("warning ")+code);
-    }
-    for(auto &line: refusals) log<<"refusal "<<line<<'\n';
-    shell.settingsDock->raise();
-    QTest::qWait(20);
-    symmetric->setChecked(true);
-    click(applySettings);
-    ++entries;
-    shell.authorDock->raise();
-    const auto &model=document.model();
+    const int doc=IdePort::open(shell,builtPath,&why);
+    Ide::FeEditor *ed=ws?ws->editorAt(doc):nullptr;
+    check(ed && IdePort::bytes(shell,doc)==plain,"the Editor opens the plain cube with its exact bytes "+why);
+    if(!ed) { log<<"checks "<<count<<'\n'<<"RESULT FAIL\n"; return 1; }
+    auto patch=[&](int index,const QString &from,const QString &to) { return IdePort::patch(shell,index,from,to); };
+    bool typed=patch(doc,"vertices\n","symmetric_content\nvertices\n");
+    typed&=patch(doc,"1  0.0 0.0 0.0\n","1  0.0 0.0 0.0 fixed bare hit_partner\n");
+    typed&=patch(doc,"1   1 2\n","1   1 2 efixed no_refine bare noncontent\n");
+    typed&=patch(doc,"1   1 10 -5  -9\n","1   1 10 -5  -9 fixed no_refine noncontent no_display\n");
+    check(typed && ws->save(doc,&why),"11 flags typed on the element lines that take them (vertex 1: fixed, bare, "
+          "hit_partner; edge 1: efixed, no_refine, bare, noncontent; facet 1: fixed, no_refine, noncontent, "
+          "no_display) and symmetric_content in the header, saved (cube-editor.fe) "+why);
+    const auto built=readPath(builtPath);
+    const auto model=SourceDocument::importRoot(built,builtPath).document();
     const auto &vp=model.vertices.value(0).properties,&ep=model.edges.value(0).properties,
                &fp=model.facets.value(0).properties;
-    const bool typed=vp.fixed && vp.bare && vp.hitPartner && ep.fixed && ep.efixed && ep.noRefine && ep.bare &&
-                     ep.noncontent && fp.fixed && fp.noRefine && fp.noncontent && fp.noDisplay &&
-                     model.settings.symmetricContent;
-    const auto built=document.source();
-    const auto builtPath=evidence("cube-widgets.fe");
-    writePath(builtPath,built);
-    const auto builtText=QString::fromUtf8(built);
-    const bool spelled=builtText.contains("1  0.0 0.0 0.0 fixed bare hit_partner\n") &&
-                       builtText.contains("1   1 2 efixed no_refine bare noncontent\n") &&
-                       builtText.contains("1   1 10 -5  -9 fixed no_refine noncontent no_display\n") &&
-                       builtText.contains("symmetric_content");
-    log<<"widgets: opened "<<opened<<" ("<<why<<"), gestures "<<gestures<<", typed "<<typed<<", entries "<<entries
-       <<"; text:\n"<<builtText<<'\n';
-    check(gestures && typed && spelled && entries==12,
-          QString("11 flags set with the flag row on the element types that take them (vertex 1: fixed, bare, "
-                  "hit_partner; edge 1: efixed, no_refine, bare, noncontent; facet 1: fixed, no_refine, noncontent, "
-                  "no_display) and symmetric_content with the Model settings check box: %1 Author entries, each flag "
-                  "typed in the model and written with its spelling (cube-widgets.fe)").arg(entries));
-    check(refusedAll,"a flag on an element type whose reader ignores it is refused with that reader's warning and "
-                     "adds no Author entry: "+refusals.join("; "));
-    // The widget-built text, its canonical emission and the handwritten file.
+    check(vp.fixed && vp.bare && vp.hitPartner && ep.fixed && ep.efixed && ep.noRefine && ep.bare && ep.noncontent &&
+          fp.fixed && fp.noRefine && fp.noncontent && fp.noDisplay && model.settings.symmetricContent,
+          "the importer reads every typed flag and symmetric_content");
+    // The Editor's text, its canonical emission and the handwritten file.
     const auto handPath=evidence("probes/all.fe");
-    const auto canonicalPath=evidence("cube-widgets-canonical.fe");
+    const auto canonicalPath=evidence("cube-editor-canonical.fe");
     writePath(canonicalPath,model.emitCanonical().source);
     const auto hand=cliValues("cube-handwritten",handPath,evolveScript).first;
-    const auto widgets=cliValues("cube-widgets",builtPath,evolveScript).first;
-    const auto canonical=cliValues("cube-widgets-canonical",canonicalPath,evolveScript).first;
-    QStringList rows{"value\twidgets\tcanonical\thandwritten"};
+    const auto edited=cliValues("cube-editor",builtPath,evolveScript).first;
+    const auto canonical=cliValues("cube-editor-canonical",canonicalPath,evolveScript).first;
+    QStringList rows{"value\teditor\tcanonical\thandwritten"};
     int identical=0;
     for(auto it=hand.cbegin();it!=hand.cend();++it) {
-        rows<<it.key()+"\t"+widgets.value(it.key())+"\t"+canonical.value(it.key())+"\t"+it.value();
-        identical+=widgets.value(it.key())==it.value() && canonical.value(it.key())==it.value();
+        rows<<it.key()+"\t"+edited.value(it.key())+"\t"+canonical.value(it.key())+"\t"+it.value();
+        identical+=edited.value(it.key())==it.value() && canonical.value(it.key())==it.value();
     }
     writePath(evidence("cube-values.txt"),(rows.join('\n')+"\n").toUtf8());
     check(hand.size()==18 && identical==hand.size() && hand.value("redges")=="129" && hand.value("symc")=="1",
-          QString("the widget-built cube, its canonical emission and the handwritten file print the same 11 flags, "
+          QString("the Editor's cube, its canonical emission and the handwritten file print the same 11 flags, "
                   "symmetric_content (engine dump), energy and volume at load, element counts after r (129 edges: "
                   "edge 1 and facet 1 are not refined) and energy after g 5: %1/%2 identical (cube-values.txt)")
               .arg(identical).arg(hand.size()));
-    // Kept text: Clear removes exactly the flag's bytes; clearing fixed drops efixed.
+    // Text edits remove exactly a flag's bytes; Undo restores them.
     {
-        const auto before=document.source();
-        const bool cleared=setOn(shell.authorEdgeTable,0,"bare",false);
+        const auto before=IdePort::bytes(shell,doc);
         auto expected=before; expected.replace("1   1 2 efixed no_refine bare noncontent\n","1   1 2 efixed no_refine noncontent\n");
-        const bool exact=cleared && document.source()==expected;
-        setOn(shell.authorEdgeTable,0,"fixed",false);
-        const bool unfixed=!document.model().edges.value(0).properties.fixed &&
-                           !document.model().edges.value(0).properties.efixed &&
-                           QString::fromUtf8(document.source()).contains("1   1 2 no_refine noncontent\n");
-        click(shell.findChild<QPushButton *>("authorUndo"));
-        click(shell.findChild<QPushButton *>("authorUndo"));
-        check(exact && unfixed && document.source()==before,
-              "kept text: Clear bare removes exactly ' bare' from edge 1, clearing fixed also drops the efixed "
-              "spelling, and two Undos restore the text byte for byte");
+        const bool exact=patch(doc,"1   1 2 efixed no_refine bare noncontent\n","1   1 2 efixed no_refine noncontent\n") &&
+                         IdePort::bytes(shell,doc)==expected;
+        const bool unfixed=patch(doc,"1   1 2 efixed no_refine noncontent\n","1   1 2 no_refine noncontent\n") &&
+                           !SourceDocument::importRoot(IdePort::bytes(shell,doc),builtPath).document().edges.value(0).properties.fixed;
+        ed->undo(); ed->undo();
+        check(exact && unfixed && IdePort::bytes(shell,doc)==before,
+              "text edits: removing ' bare' from edge 1 takes exactly its bytes, removing efixed unfixes the edge, "
+              "and two Undos restore the text byte for byte");
+        ed->setModified(false);
         // The handwritten file spells nodisplay: a flag edit keeps it.
-        const auto hand=readPath(evidence("probes/all.fe"));
-        const bool handOpened=document.openSource(hand,evidence("probes/all.fe"),&why);
-        shell.renderAuthor();
-        setOn(shell.authorFacetTable,0,"no_refine",false);
-        auto handExpected=hand;
+        const auto handBytes=readPath(handPath);
+        const auto handCopy=evidence("probes/all-editor.fe");
+        writePath(handCopy,handBytes);
+        const int handDoc=IdePort::open(shell,handCopy,&why);
+        auto handExpected=handBytes;
         handExpected.replace("-9 fixed no_refine noncontent nodisplay\n","-9 fixed noncontent nodisplay\n");
-        const bool kept=document.source()==handExpected && document.model().facets.value(0).properties.noDisplay;
-        click(shell.findChild<QPushButton *>("authorUndo"));
-        check(handOpened && kept && document.source()==hand,
-              "kept text: in the handwritten file (facet 1 spelled nodisplay) clearing no_refine removes only its "
+        const bool kept=patch(handDoc,"-9 fixed no_refine noncontent nodisplay\n","-9 fixed noncontent nodisplay\n") &&
+                        IdePort::bytes(shell,handDoc)==handExpected &&
+                        SourceDocument::importRoot(handExpected,handCopy).document().facets.value(0).properties.noDisplay;
+        if(ws->editorAt(handDoc)) { ws->editorAt(handDoc)->undo(); }
+        check(handDoc>=0 && kept && IdePort::bytes(shell,handDoc)==handBytes,
+              "text edits: in the handwritten file (facet 1 spelled nodisplay) removing no_refine takes only its "
               "bytes and the alias spelling nodisplay stays; Undo restores the file");
-        document.openSource(built,builtPath,&why);
-        shell.renderAuthor();
+        if(ws->editorAt(handDoc)) ws->editorAt(handDoc)->setModified(false);
     }
 
     // Apply: the active engine prints the handwritten file's flags.
-    const auto generation=active.stateGeneration;
-    click(shell.findChild<QPushButton *>("authorApply"));
-    const bool applied=wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                                         active.ready && active.haveState; },120000) && document.appliedMatchesDocument();
-    const auto start=active.stdoutBytes.size();
-    int sent=0;
-    for(const auto &command: flagScript) {
-        if(!shell.dispatch(command,"21l element flags")) break;
-        ++sent;
-        QTest::qWait(1);
-        if(!wait([&] { return (active.ready && !active.busy()) || active.failed || active.finished; })) break;
+    {
+        QString printed;
+        const bool applied=IdePort::apply(shell,builtPath,120000,&why);
+        const bool ran=applied && IdePort::runText(shell,flagScript.join('\n')+"\n",120000,&printed,&why);
+        const auto activeValues=marked(printed.toUtf8());
+        int activeSame=0;
+        for(auto it=activeValues.cbegin();it!=activeValues.cend();++it) activeSame+=hand.value(it.key())==it.value();
+        check(ran && activeValues.size()==flagScript.size() && activeSame==activeValues.size(),
+              QString("Apply loads the Editor's cube into the active simulation, and the active engine prints the "
+                      "handwritten file's flags, energy and volume: %1/%2 identical %3").arg(activeSame)
+                  .arg(flagScript.size()).arg(why));
     }
-    wait([&] { return marked(active.stdoutBytes.mid(start)).size()>=flagScript.size(); },20000);
-    const auto activeValues=marked(active.stdoutBytes.mid(start));
-    int activeSame=0;
-    for(auto it=activeValues.cbegin();it!=activeValues.cend();++it) activeSame+=hand.value(it.key())==it.value();
-    check(applied && sent==flagScript.size() && activeValues.size()==flagScript.size() && activeSame==activeValues.size(),
-          QString("Apply loads the widget-built cube into the active simulation, and the active engine prints the "
-                  "handwritten file's flags, energy and volume: %1/%2 identical").arg(activeSame).arg(flagScript.size()));
 
     // ---- 3. the sample datafiles -------------------------------------------------------------
     {
@@ -466,90 +404,72 @@ int verifyElementFlags(Shell &shell,Engine &active,const QString &engineExecutab
         "printf \"21l volume %.17g\\n\", body[1].volume","g 5","printf \"21l g5 %.17g\\n\", total_energy",
         "printf \"21l g5volume %.17g\\n\", body[1].volume","r","g 5","printf \"21l rg5 %.17g\\n\", total_energy"};
     {
-        const auto sphere=readPath("fe/sphere.fe");
-        auto without=QString::fromUtf8(sphere);
-        without.replace(QRegularExpression("(?m)^SYMMETRIC_CONTENT[^\\n]*\\n"),QString());
+        // fe/sphere.fe without SYMMETRIC_CONTENT: typed back in the Editor.
+        const auto sphere=QString::fromUtf8(readPath("fe/sphere.fe")).replace("\r\n","\n");
+        auto without=sphere; without.replace(QRegularExpression("(?m)^SYMMETRIC_CONTENT[^\\n]*\\n"),QString());
         const auto withoutPath=evidence("sphere-nosymmetric.fe");
         writePath(withoutPath,without.toUtf8());
-        const bool openedSphere=document.openSource(without.toUtf8(),withoutPath,&why);
-        shell.renderAuthor();
-        shell.settingsDock->raise();
-        QTest::qWait(20);
-        const bool uncheckedFirst=!symmetric->isChecked();
-        symmetric->setChecked(true);
-        click(applySettings);
-        shell.authorDock->raise();
-        const auto builtSphere=evidence("sphere-widgets.fe");
-        writePath(builtSphere,document.source());
+        const auto builtSphere=evidence("sphere-editor.fe");
+        const auto typedBack=IdePort::typeBack(shell,sphere,"(?m)^SYMMETRIC_CONTENT[^\\n]*\\n",builtSphere,&why);
         const auto handValues=marked(cliOn("sphere-handwritten","fe/sphere.fe",sphereScript));
-        const auto widgetValues=marked(cliOn("sphere-widgets",builtSphere,sphereScript));
+        const auto editorValues=marked(cliOn("sphere-editor",builtSphere,sphereScript));
         const auto plainValues=marked(cliOn("sphere-nosymmetric",withoutPath,sphereScript));
-        QStringList sphereRows{"value\twidgets\tfe/sphere.fe\twithout symmetric_content"};
+        QStringList sphereRows{"value\teditor\tfe/sphere.fe\twithout symmetric_content"};
         int same=0;
         for(auto it=handValues.cbegin();it!=handValues.cend();++it) {
-            sphereRows<<it.key()+"\t"+widgetValues.value(it.key())+"\t"+it.value()+"\t"+plainValues.value(it.key());
-            same+=widgetValues.value(it.key())==it.value();
+            sphereRows<<it.key()+"\t"+editorValues.value(it.key())+"\t"+it.value()+"\t"+plainValues.value(it.key());
+            same+=editorValues.value(it.key())==it.value();
         }
         writePath(evidence("sphere-values.txt"),(sphereRows.join('\n')+"\n").toUtf8());
         const bool matters=plainValues.value("g5")!=handValues.value("g5");
-        check(openedSphere && uncheckedFirst && document.model().settings.symmetricContent && handValues.size()==5 &&
-              same==5 && matters,
-              QString("fe/sphere.fe without SYMMETRIC_CONTENT, opened in the Author dock: the Model settings check box "
-                      "sets symmetric_content (one Author entry); the CLI prints the same energy and volume as "
-                      "fe/sphere.fe at load, after g 5 and after r, g 5 (%1/%2 identical), and the copy without it "
-                      "evolves differently (g 5: %3 against %4; sphere-values.txt)")
-                  .arg(same).arg(handValues.size()).arg(plainValues.value("g5"),handValues.value("g5")));
+        check(typedBack==sphere && without!=sphere && handValues.size()==5 && same==5 && matters,
+              QString("fe/sphere.fe without SYMMETRIC_CONTENT, opened in the Editor: typed back, the text is "
+                      "fe/sphere.fe again; the CLI prints the same energy and volume as fe/sphere.fe at load, after "
+                      "g 5 and after r, g 5 (%1/%2 identical), and the copy without it evolves differently (g 5: %3 "
+                      "against %4; sphere-values.txt) %5")
+                  .arg(same).arg(handValues.size()).arg(plainValues.value("g5"),handValues.value("g5"),why));
     }
     {
-        const auto mound=readPath("fe/mound.fe");
-        auto without=QString::fromUtf8(mound);
-        without.replace("no_refine density 0 fixed","density 0");
-        const auto withoutPath=evidence("mound-noflags.fe");
-        writePath(withoutPath,without.toUtf8());
-        const bool openedMound=document.openSource(without.toUtf8(),withoutPath,&why);
-        shell.renderAuthor();
-        int row=-1;
-        for(int k=0;k<document.model().facets.size();++k) if(document.model().facets[k].sourceLabel=="7") row=k;
-        const bool set=row>=0 && setOn(shell.authorFacetTable,row,"no_refine") && setOn(shell.authorFacetTable,row,"fixed");
-        const auto builtMound=evidence("mound-widgets.fe");
-        writePath(builtMound,document.source());
+        // fe/mound.fe without facet 7's no_refine and fixed: typed back in the Editor.
+        const auto mound=QString::fromUtf8(readPath("fe/mound.fe")).replace("\r\n","\n");
+        auto without=mound; without.replace("no_refine density 0 fixed","density 0");
+        const auto builtMound=evidence("mound-editor.fe");
+        writePath(builtMound,without.toUtf8());
+        const int moundDoc=IdePort::open(shell,builtMound,&why);
+        const bool set=moundDoc>=0 && IdePort::patch(shell,moundDoc," density 0 "," no_refine density 0 fixed ") &&
+                       ws->save(moundDoc,&why) &&
+                       QString::fromUtf8(readPath(builtMound)).replace("\r\n","\n")==mound;
         const QStringList moundScript={"printf \"21l load %.17g\\n\", total_energy","r",
             "printf \"21l rfacets %d\\n\", sum(facet,1)","g 10","printf \"21l g10 %.17g\\n\", total_energy",
             "printf \"21l fixedfacets %d\\n\", sum(facet where fixed,1)"};
         const auto handValues=marked(cliOn("mound-handwritten","fe/mound.fe",moundScript));
-        const auto widgetValues=marked(cliOn("mound-widgets",builtMound,moundScript));
-        QStringList moundRows{"value\twidgets\tfe/mound.fe"};
+        const auto editorValues=marked(cliOn("mound-editor",builtMound,moundScript));
+        QStringList moundRows{"value\teditor\tfe/mound.fe"};
         int same=0;
         for(auto it=handValues.cbegin();it!=handValues.cend();++it) {
-            moundRows<<it.key()+"\t"+widgetValues.value(it.key())+"\t"+it.value();
-            same+=widgetValues.value(it.key())==it.value();
+            moundRows<<it.key()+"\t"+editorValues.value(it.key())+"\t"+it.value();
+            same+=editorValues.value(it.key())==it.value();
         }
         writePath(evidence("mound-values.txt"),(moundRows.join('\n')+"\n").toUtf8());
-        check(openedMound && set && handValues.size()==4 && same==4,
-              QString("fe/mound.fe without facet 7's no_refine and fixed: both set again with the flag row; the CLI "
-                      "prints the same energy, refined facet count, fixed facet count and energy after r, g 10 as "
-                      "fe/mound.fe (%1/%2 identical; mound-values.txt)").arg(same).arg(handValues.size()));
+        check(set && handValues.size()==4 && same==4,
+              QString("fe/mound.fe without facet 7's no_refine and fixed: both typed back in the Editor give "
+                      "fe/mound.fe again; the CLI prints the same energy, refined facet count, fixed facet count and "
+                      "energy after r, g 10 as fe/mound.fe (%1/%2 identical; mound-values.txt) %3")
+                  .arg(same).arg(handValues.size()).arg(why));
     }
 
     // ---- 4. the manual, JSON, the other spellings of the row and the corpus ------------------
     {
-        const auto elements=QString::fromLatin1(readPath("doc/elements.htm"));
+        // The Editor's hover and F1 read the manual index (plan 5.5).
+        const auto &manual=ws->manualIndex();
         QStringList reached,missing;
-        for(int i=0;i<flagKeyword->count();++i) {
-            flagKeyword->setCurrentIndex(i);
-            const QUrl url(flagManual->property("manualUrl").toString());
-            const bool ok=url.isLocalFile() && QFileInfo(url.toLocalFile()).fileName()=="elements.htm" &&
-                          QFileInfo::exists(url.toLocalFile()) &&
-                          elements.contains("<a name=\""+url.fragment()+"\">");
-            (ok?reached:missing)<<flagKeyword->currentText()+"#"+url.fragment();
+        for(const auto &flag: {"fixed","bare","hit_partner","efixed","no_refine","noncontent","no_display",
+                               "symmetric_content"}) {
+            const auto *topic=manual.find(flag);
+            (topic?reached:missing)<<QString(flag)+(topic?"="+topic->file+"#"+topic->anchor:QString());
         }
-        const QUrl symmetricUrl(symmetricManual->property("manualUrl").toString());
-        const bool symmetricOk=symmetricUrl.isLocalFile() && symmetricUrl.fragment()=="symmetric_content" &&
-            QString::fromLatin1(readPath("doc/datafile.htm")).contains("<a name=\"symmetric_content\">");
-        check(missing.isEmpty() && symmetricOk,
-              "the Element flag manual button reaches doc/elements.htm at each flag's section ("+reached.join(", ")+
-              ") and the Symmetric content manual button doc/datafile.htm#symmetric_content"+
-              (missing.isEmpty()?QString():"; missing: "+missing.join(", ")));
+        check(missing.isEmpty(),"the Editor's manual index has a topic for each flag and symmetric_content ("+
+              reached.join(", ")+")"+(missing.isEmpty()?QString():"; missing: "+missing.join(", ")));
     }
     {
         auto json=SourceDocument::importRoot(readPath(handPath),handPath).document();
@@ -607,10 +527,10 @@ int verifyElementFlags(Shell &shell,Engine &active,const QString &engineExecutab
                   .arg(remainder.isEmpty()?QString():": "+remainder.join(" | ")));
     }
 
-    shell.authorDock->raise();
+    ws->setCurrent(doc);
     QTest::qWait(100);
-    check(shell.authorDock->grab().save(evidence("21l-element-flags.png")),"Author dock screenshot saved as evidence");
-    shell.setAuthorMode(false);
+    check(shell.grab().save(evidence("21l-element-flags.png")),"Editor screenshot saved as evidence");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

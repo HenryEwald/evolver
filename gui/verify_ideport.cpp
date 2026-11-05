@@ -7,6 +7,8 @@
 
 #include <QComboBox>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QRegularExpression>
 #include <QPlainTextEdit>
 #include <QtTest/QTest>
 
@@ -81,6 +83,43 @@ bool runScript(Shell &shell,const QString &path,int ms,QString *printed,QString 
     if(printed) *printed=out.text();
     if(!done && why) *why="the script did not finish";
     return done;
+}
+
+QByteArray bytes(Shell &shell,int index)
+{
+    auto *ws=shell.editorWorkspace;
+    Ide::FeEditor *editor=ws?ws->editorAt(index):nullptr;
+    return editor?ws->stateAt(index)->toBytes(editor->text()):QByteArray();
+}
+
+bool patch(Shell &shell,int index,const QString &from,const QString &to)
+{
+    auto *ws=shell.editorWorkspace;
+    Ide::FeEditor *editor=ws?ws->editorAt(index):nullptr;
+    if(!editor) return false;
+    const QString text=editor->text();
+    const qsizetype at=text.indexOf(from);
+    return at>=0 && text.indexOf(from,at+1)<0 && editor->applyTextEdits({Ide::TextEdit{at,at+from.size(),to}});
+}
+
+QString typeBack(Shell &shell,const QString &original,const QString &pattern,const QString &path,QString *why)
+{
+    const QRegularExpression expression(pattern);
+    QString without=original; without.replace(expression,QString());
+    { QFile file(path); if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate) || file.write(without.toUtf8())<0) return {}; }
+    const int index=open(shell,path,why);
+    auto *ws=shell.editorWorkspace;
+    Ide::FeEditor *editor=ws?ws->editorAt(index):nullptr;
+    if(!editor || editor->text()!=without) { if(why && editor) *why="the copy did not open as written"; return {}; }
+    QVector<Ide::TextEdit> edits; qsizetype removed=0;
+    for(auto it=expression.globalMatch(original);it.hasNext();) {
+        const auto m=it.next();
+        edits.append({m.capturedStart()-removed,m.capturedStart()-removed,m.captured()});
+        removed+=m.capturedLength();
+    }
+    if(!editor->applyTextEdits(edits) || !ws->save(index,why)) return {};
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly)?QString::fromUtf8(file.readAll()).replace("\r\n","\n"):QString();
 }
 
 bool runText(Shell &shell,const QString &text,int ms,QString *printed,QString *why)

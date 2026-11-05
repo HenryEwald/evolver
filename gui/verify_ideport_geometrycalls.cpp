@@ -4,14 +4,16 @@
 // built-in call blocks in their sample programs and keep the programs' bytes;
 // that vertex_merge and facet_merge, the same grammar family, are typed too;
 // that the checks refuse or warn on the argument forms the engine rejects or
-// silently retargets; that Program dock widgets build each call with its
-// measured effect and local manual section; and that handwritten and generated
-// text give the same topology, orientation, wraps and energies in separate real
-// engines and the CLI.
+// silently retargets; that each call has its local manual topic; and that
+// handwritten and generated text give the same topology, orientation, wraps
+// and energies in separate real engines, the CLI and, applied and run from
+// the Editor, the active engine (D-238 Task 34, ide-port-geometry-calls).
 #include "authoring/expression.h"
 #include "authoring/programsource.h"
 #include "engine.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -124,7 +126,7 @@ QStringList calls(const ProgramDocument &program)
 
 } // namespace
 
-int verifyGeometryCalls(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortGeometryCalls(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -291,58 +293,20 @@ int verifyGeometryCalls(Shell &shell,Engine &active,const QString &engineExecuta
               "typed: "+value.diagnostics.value(0).message);
     }
 
-    // ---- 3. Program dock gestures ------------------------------------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    int offered=0;
-    if(panel) for(const auto &c: ProgramDocument::geometryCommands()) offered+=panel->callTarget->findData("builtin:"+c.verb)>=0;
-    check(panel && panel->blockKind->findData("call")>=0 && offered==4,
-          "the Program dock offers the four geometry commands as built-in call targets");
-    if(panel) {
-        auto click=[&](QPushButton *b) { QTest::mouseClick(b,Qt::LeftButton); QTest::qWait(30); };
-        click(panel->newProgram);
-        bool manuals=true,effects=true,previews=true,refused=true;
-        QStringList built;
-        auto manual=[&] {
-            const QUrl url(panel->fileManualUrl());
-            QFile file(url.toLocalFile());
-            return file.open(QIODevice::ReadOnly) && file.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8());
-        };
-        const QMap<QString,QString> arguments={{"wrap_vertex","1\n31"},{"vertex_merge","7\n12"},
-                                               {"edge_merge","2\n-9"},{"facet_merge","1\n-5"}};
+    // ---- 3. the Editor ---------------------------------------------------------------------------
+    // D-238 Task 34: the Program dock's call forms are removed; the four
+    // geometry calls are typed in the Editor, whose hover and F1 name their
+    // manual topics, and the scripts run from it in the active engine (4).
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    {
+        QStringList found,missing;
         for(const auto &c: ProgramDocument::geometryCommands()) {
-            panel->blockKind->setCurrentIndex(panel->blockKind->findData("call"));
-            panel->callTarget->setCurrentIndex(panel->callTarget->findData("builtin:"+c.verb));
-            panel->callArguments->setPlainText("1");
-            QTest::qWait(20);
-            QString why;
-            refused&=!panel->formStatement(&why) && why.contains("engine error "+c.syntaxError);
-            if(!manual()) { manuals=false; log<<"  manual missing for "<<c.verb<<' '<<panel->fileManualUrl()<<'\n'; }
-            panel->callArguments->setPlainText(arguments.value(c.verb));
-            QTest::qWait(20);
-            const auto s=panel->formStatement(&why);
-            Statement shown; shown.kind=Statement::Kind::Call; shown.verb="builtin"; shown.callee=c.verb;
-            effects&=!panel->fileRule->isHidden() && panel->fileRule->text()==ProgramDocument::fileEffect(shown) &&
-                     panel->callArguments->placeholderText().startsWith(c.first);
-            if(!manual()) { manuals=false; log<<"  manual missing for "<<c.verb<<' '<<panel->fileManualUrl()<<'\n'; }
-            previews&=s.has_value() && geometryCall(*s) && s->callee==c.verb && s->values.size()==2;
-            if(s) built<<panel->editor.program().statementSource(*s);
-            click(panel->addBlock);
+            const auto *topic=ws?ws->manualIndex().find(c.verb):nullptr;
+            (topic?found:missing)<<c.verb+(topic?"="+topic->file+"#"+topic->anchor:QString());
         }
-        log<<"dock calls: "<<built.join(" | ")<<'\n';
-        check(refused,"the dock refuses a geometry call without two arguments with the engine's syntax error");
-        check(manuals,"every geometry command opens an existing local manual anchor");
-        check(effects && previews,"the dock shows each command's argument roles and measured effect");
-        const auto visual=panel->editor.program().emitCommandFile().source;
-        save("visual.cmd",visual);
-        const auto visualImport=importProgramText(visual);
-        check(built==QStringList({"wrap_vertex(1, 31)","vertex_merge(7, 12)","edge_merge(2, -9)","facet_merge(1, -5)"}) &&
-              visualImport.valid && calls(visualImport.program)==built,
-              "widget gestures emit the four calls, which import back typed");
-        const auto first=panel->editor.program().statements.isEmpty()?AuthorId():
-                         panel->editor.program().statements.first().authorId;
-        click(panel->undo); click(panel->redo);
-        check(!first.isEmpty() && panel->editor.program().find(first),"undo and redo keep the blocks' AuthorIds");
+        check(found.size()==4 && missing.isEmpty(),"every geometry command has a local manual topic in the Editor's "
+              "index: "+found.join(", ")+(missing.isEmpty()?QString():"; missing: "+missing.join(", ")));
     }
 
     // ---- 4. real engines and the CLI -----------------------------------------------------------
@@ -416,7 +380,27 @@ int verifyGeometryCalls(Shell &shell,Engine &active,const QString &engineExecuta
               QString("%1: handwritten and generated text give the same topology, orientation and energies in "
                       "separate real engines and the CLI (largest relative difference %2, 1e-9 allowed)")
                   .arg(name).arg(largest));
+        // D-238 Task 34: the model applied from the Editor and the script run
+        // from it (Run script) in the active engine.
+        {
+            QString why;
+            const auto copy=QDir(directory).absoluteFilePath(name+"-model.fe");
+            QFile::remove(copy);
+            QFile::copy(model,copy);
+            const bool applied=IdePort::apply(shell,copy,120000,&why);
+            const auto out=shell.engine->stdoutBytes.size(),err=shell.engine->stderrBytes.size();
+            const bool ran=applied && IdePort::runScript(shell,QDir(directory).absoluteFilePath(name+".cmd"),120000,nullptr,&why);
+            QTest::qWait(800);
+            const auto session=marked(shell.engine->stdoutBytes.mid(out)+shell.engine->stderrBytes.mid(err));
+            save(name+"-editor.txt",session.join('\n').toUtf8());
+            double editorLargest=0;
+            check(ran && agree(engineHand,session,&editorLargest),
+                  QString("%1: the model applied and the script run from the Editor give the same topology, "
+                          "orientation and energies in the active engine (largest relative difference %2) %3")
+                      .arg(name).arg(editorLargest).arg(why));
+        }
     }
+    IdePort::leave(shell);
 
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; log.flush();
     return passed?0:1;

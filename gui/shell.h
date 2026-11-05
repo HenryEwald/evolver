@@ -887,21 +887,16 @@ int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
 int verifyStrings(Shell &,Engine &,const QString &,const QString &);   // 21h
 int verifyReferences(Shell &,Engine &,const QString &,const QString &);   // 21i
 int verifyIntegrands(Shell &,Engine &,const QString &,const QString &);   // 21j
-int verifyElementValues(Shell &,Engine &,const QString &,const QString &);   // 21k
-int verifyElementFlags(Shell &,Engine &,const QString &,const QString &);    // 21l
 int verifyTolerances(Shell &,Engine &,const QString &,const QString &);      // 21n
-int verifyEvolutionSettings(Shell &,Engine &,const QString &,const QString &);   // 21o
 int verifyLegacyEnergies(Shell &,Engine &,const QString &,const QString &);   // 21q
 int verifyPhysicalSettings(Shell &,Engine &,const QString &,const QString &);   // 21r
 int verifyTorusDisplay(Shell &,Engine &,const QString &,const QString &);   // 21t1
 int verifyViewTransforms(Shell &,Engine &,const QString &,const QString &);   // 21t2
 int verifyMetricView(Shell &,Engine &,const QString &,const QString &);       // 21u
 int verifySelectors(Shell &,Engine &,const QString &,const QString &);        // 21v
-int verifyElementOps(Shell &,Engine &,const QString &,const QString &);       // 21w
 int verifyVariables(Shell &,Engine &,const QString &,const QString &);        // 21x
 int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
 int verifyOutput(Shell &,Engine &,const QString &,const QString &);           // 21z
-int verifyFileCommands(Shell &,Engine &,const QString &,const QString &);     // 21aa
 int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 21ad
 int verifySession(Shell &,Engine &,const QString &,const QString &);         // 21ae
 int verifySessionFiles(Shell &,Engine &,const QString &,const QString &);    // 21af
@@ -910,7 +905,6 @@ int verifyDisplayEntry(Shell &,Engine &,const QString &,const QString &);    // 
 int verifyDisplayText(Shell &,Engine &,const QString &,const QString &);     // 21ah1
 int verifyDisplayBackend(Shell &,Engine &,const QString &,const QString &);  // 21ah2
 int verifyRuntimeCommands(Shell &,Engine &,const QString &,const QString &); // 21ac1
-int verifyGeometryCalls(Shell &,Engine &,const QString &,const QString &);   // 21ac2
 int verifyTransformDefinitions(Shell &,Engine &,const QString &,const QString &);   // 21ac3
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);

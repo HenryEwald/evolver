@@ -1,30 +1,30 @@
 // 21k gate: element values and the orientation preview.
 //
-// Through the real Author dock, Constraints dock and Expression builder, the
-// active engine, disposable engines and the plain CLI (bin/evolver.exe -p1):
+// D-238 Task 34 (ide-port-element-values): the Author, Constraints and
+// Expression dock gestures became text typed in the Editor. Through the
+// Editor, the active engine, a separate engine and the plain CLI (-p1):
 //   1. what the datafile reader takes, ignores or refuses in an element line
 //      (color, frontcolor, backcolor, density/tension, tag, original, opacity,
 //      pressure, volconst, body density) is measured live on the CLI, and
 //      the author document accepts exactly the forms the reader takes; each
 //      accepted probe's canonical emission prints the same values in the CLI;
-//   2. the V14 blank-document cube with parameter-valued coordinates: the
-//      report shows every facet normal and which side of the body it faces,
-//      Make body assembles the shell outward, a reversed body is an inward_body
-//      warning, Preview names the engine's volume sign and Apply is refused;
-//      after Reverse body the applied model matches the handwritten reference
-//      in two real engines, and an explicit `original` still binds;
+//   2. the V14 reference cube (parameter-valued coordinates) opened in the
+//      Editor with `original 101` typed on vertex 1, applied in the active
+//      simulation, prints what the handwritten reference prints in a
+//      separate real engine;
 //   3. fe/phelanc.fe's colors and fe/catbody.fe's volconst import with no
-//      source-only region; set again with the widgets (color swatches, the
-//      builder) on copies without them, they print the same values as the
-//      handwritten files in the CLI; a kept-text value edit changes only its
-//      bytes and Undo restores them;
+//      source-only region; typed back in the Editor on copies without them,
+//      they print the same values as the handwritten files in the CLI; a
+//      value edit changes only its bytes and Undo restores them;
 //   4. the manual link, the author JSON and the sample corpus.
 #include "authoring/editordocument.h"
 #include "authoring/expression.h"
 #include "authoring/sourceimport.h"
-#include "declarations.h"
 #include "engine.h"
-#include "expressions.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -95,7 +95,7 @@ QMap<QString,QString> marked(const QByteArray &bytes)
 
 }
 
-int verifyElementValues(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -293,152 +293,33 @@ int verifyElementValues(Shell &shell,Engine &active,const QString &engineExecuta
           QString("every accepted probe's canonical emission prints the same values in the CLI: %1/%2%3")
               .arg(emittedSame).arg(emitted).arg(emitDiffer.isEmpty()?QString():"; differ: "+emitDiffer.join(" ")));
 
-    // ---- 2. the V14 blank-document cube: orientation preview and Apply ----------------------
-    shell.setAuthorMode(true);
-    auto &document=*shell.authorDocument;
-    auto *decl=shell.declarationPanel;
-    auto *builder=shell.expressionPanel;
-    auto *status=shell.findChild<QLabel *>("authorStatus");
-    auto *keyword=shell.findChild<QComboBox *>("authorValueKeyword");
-    auto *valueText=shell.findChild<QLineEdit *>("authorValueText");
-    auto *valueColor=shell.findChild<QComboBox *>("authorValueColor");
-    auto *setValue=shell.findChild<QPushButton *>("authorSetValue");
-    auto *clearValue=shell.findChild<QPushButton *>("authorClearValue");
-    auto *fromBuilder=shell.findChild<QPushButton *>("authorValueFromBuilder");
-    auto *valueManual=shell.findChild<QPushButton *>("authorValueManual");
-    check(decl && builder && keyword && valueText && valueColor && setValue && clearValue && fromBuilder && valueManual,
-          "the Author dock has the element value form (keyword, value, From builder, color swatches, Set, Clear, "
-          "Manual)");
-    shell.authorDock->raise();
-    QTest::qWait(50);
-    shell.findChild<QComboBox *>("authorRepresentation")->setCurrentText("soapfilm");
-    shell.findChild<QSpinBox *>("authorDimension")->setValue(3);
-    click(shell.findChild<QPushButton *>("authorNewEmpty"));
-    shell.declarationDock->raise();
-    decl->parameterName->setText("side"); decl->parameterValue->setText("1");
-    click(decl->setParameter);
-    decl->constraintLabel->setText(QString());
-    decl->constraintFormula->setText("z = 0");
-    click(decl->addConstraint);
-    shell.authorDock->raise();
-    auto *coordinates=shell.findChild<QLineEdit *>("authorCoordinates");
-    for(const auto &corner: {"0, 0, 0","side, 0, 0","side, side, 0","0, side, 0",
-                             "0, 0, side","side, 0, side","side, side, side","0, side, side"}) {
-        coordinates->setText(corner);
-        click(shell.findChild<QPushButton *>("authorPlaceVertex"));
-    }
-    auto tables={shell.authorVertexTable,shell.authorEdgeTable,shell.authorFacetTable,shell.authorBodyTable};
-    auto selectRows=[&](QTableWidget *table,const QList<int> &rows) {
-        for(auto *t: tables) t->clearSelection();
-        for(int row: rows)
-            table->selectionModel()->select(table->model()->index(row,0),QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        QTest::qWait(10);
-    };
-    for(const auto &pair: QList<QPair<int,int>>{{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}}) {
-        selectRows(shell.authorVertexTable,{pair.first,pair.second});
-        click(shell.findChild<QPushButton *>("authorConnect"));
-    }
-    for(const auto &face: QList<QList<int>>{{0,1,2,3},{4,5,6,7},{0,9,4,8},{1,10,5,9},{2,11,6,10},{3,8,7,11}}) {
-        selectRows(shell.authorEdgeTable,face);
-        click(shell.findChild<QPushButton *>("authorMakeFacet"));
-    }
-    selectRows(shell.authorVertexTable,{0,1,2,3});
-    shell.declarationDock->raise();
-    decl->refresh();
-    decl->assignConstraint->setCurrentIndex(decl->assignConstraint->findData(document.model().constraints.value(0).authorId));
-    click(decl->putOnConstraint);
-    shell.authorDock->raise();
-    int normals=0;
-    for(const auto &f: document.report().facets) normals+=f.hasNormal;
-    check(document.model().vertices.size()==8 && document.model().vertices[6].coordinates==QVector<QString>({"side","side","side"}) &&
-          document.model().facets.size()==6 && normals==6,
-          QString("the V14 blank-document cube from widgets (vertex 7 = side, side, side): %1 of 6 facets show a numeric "
-                  "normal in the report (V14: 0 of 6), the coordinates evaluated with side = 1").arg(normals));
-    selectRows(shell.authorFacetTable,{0,1,2,3,4,5});
-    shell.findChild<QLineEdit *>("authorBodyVolume")->setText("1");
-    click(shell.findChild<QPushButton *>("authorMakeBody"));
-    shell.renderAuthor();
-    auto bodyReport=[&] { return document.report().bodies.value(0); };
-    auto hasWarning=[&](const QString &code) {
-        for(const auto &d: document.report().diagnostics) if(d.code==code) return true;
-        return false;
-    };
-    // Each facet row names the side of the enclosed region its own normal
-    // faces; checked against the cube's centre, independently of the body.
-    auto sidesAgree=[&] {
-        int agree=0;
-        const auto report=document.report();
-        for(int row=0;row<report.facets.size();++row) {
-            const auto &f=report.facets[row];
-            const bool out=QVector3D::dotProduct(f.normal,f.centroid-QVector3D(0.5f,0.5f,0.5f))>0;
-            const auto text=shell.authorFacetTable->item(row,2)->text();
-            agree+=f.hasNormal && text.contains(out?"out of body 1":"into body 1");
-        }
-        return agree;
-    };
-    const auto built=bodyReport();
-    const auto bodyRow=shell.authorBodyTable->item(0,3)->text(),facetRow=shell.authorFacetTable->item(0,2)->text();
-    const int sides=sidesAgree();
-    check(document.model().bodies.size()==1 && built.volume && std::fabs(*built.volume-1)<1e-12 &&
-          !hasWarning("inward_body") && bodyRow.contains("outward (encloses 1)") && sides==6,
-          QString("Make body assembles the six facets outward: the body row reads '%1'; %2 of 6 facet rows name the side "
-                  "of the body their normal faces (facet 1, used as -1: '%3') (V14 assembled it inward)")
-              .arg(bodyRow).arg(sides).arg(facetRow));
-    // A parameter change moves the advisory geometry.
-    shell.declarationDock->raise();
-    decl->parameterName->setText("side"); decl->parameterValue->setText("2");
-    click(decl->setParameter);
-    const auto doubled=bodyReport();
-    decl->parameterValue->setText("1");
-    click(decl->setParameter);
-    shell.authorDock->raise();
-    check(doubled.volume && std::fabs(*doubled.volume-8)<1e-12 && bodyReport().volume && *bodyReport().volume==1,
-          "with side = 2 the report's body encloses 8, and 1 again with side = 1 (the parameter value is substituted)");
-    // A reversed body: the warning, Preview's engine sign and a refused Apply.
-    selectRows(shell.authorBodyTable,{0});
-    click(shell.findChild<QPushButton *>("authorReverseBody"));
-    shell.renderAuthor();
-    QString inwardMessage;
-    for(const auto &d: document.report().diagnostics) if(d.code=="inward_body") inwardMessage=d.message;
-    const auto inwardRow=shell.authorBodyTable->item(0,3)->text();
-    const int inwardSides=sidesAgree();
-    const bool inwardValid=document.report().valid;
-    check(inwardMessage.contains("enclose volume -1") && inwardRow.contains("inward") && inwardSides==6 && inwardValid,
-          QString("after Reverse body the report warns before any engine (body row '%1', %2 of 6 facet sides, valid %3): %4")
-              .arg(inwardRow).arg(inwardSides).arg(inwardValid).arg(inwardMessage.left(200)));
-    shell.previewAuthor(false);
-    const bool previewDone=wait([&] { return shell.authorValidation==nullptr; },120000);
-    const auto previewText=status->text();
-    check(previewDone && previewText.contains("with a warning") &&
-          previewText.contains("body 1 loads with volume -1 against target 1"),
-          "Preview asks the disposable engine and states its volume sign: "+previewText.left(220));
-    const auto generation=active.stateGeneration;
-    click(shell.findChild<QPushButton *>("authorApply"));
-    const bool applyDone=wait([&] { return shell.authorValidation==nullptr; },120000);
-    QTest::qWait(300);
-    check(applyDone && status->text().startsWith("Apply refused") && active.stateGeneration==generation &&
-          !document.appliedMatchesDocument(),
-          "Apply of the inward body is refused and the active simulation is unchanged: "+status->text().left(160));
-    selectRows(shell.authorBodyTable,{0});
-    click(shell.findChild<QPushButton *>("authorReverseBody"));
-    // An explicit original on vertex 1: the binding follows it.
-    selectRows(shell.authorVertexTable,{0});
-    keyword->setCurrentText("original"); valueText->setText("101");
-    click(setValue);
-    check(document.model().vertices.value(0).properties.original=="101" && !hasWarning("inward_body") &&
-          QString::fromUtf8(document.source()).contains("constraint 1  original 101"),
-          "Reverse body again, and vertex 1 takes original 101 from the value form (one Author entry)");
-    const auto modelPath=evidence("v14-cube-outward.fe");
+    // ---- 2. the V14 cube typed in the Editor, applied against the reference ------------------
+    // D-238 Task 34: the Author dock built this cube with its tables; the
+    // Editor document is the handwritten V14 reference with an explicit
+    // `original 101` typed on vertex 1, which must not change the physics.
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
     QString why;
-    const bool saved=shell.saveAuthorModel(modelPath,&why);
-    click(shell.findChild<QPushButton *>("authorApply"));
-    check(saved && wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                                     active.ready && active.haveState; }) && document.appliedMatchesDocument(),
-          "Apply loads the outward cube into the active simulation");
-    const bool bound=wait([&] { return shell.findChild<QLabel *>("authorBinding")->text().startsWith("Bound"); },30000);
-    const auto bindingText=shell.findChild<QLabel *>("authorBinding")->text();
-    check(bound && bindingText.contains("8 of 8 vertices"),
-          "the binding binds all 8 vertices, vertex 1 by its original 101: "+bindingText.left(140));
+    const auto reference=readPath("planning/gui/fixtures/authoring/v14-blank-cube.fe");
+    const auto modelPath=evidence("v14-cube-outward.fe");
+    writePath(modelPath,reference);
+    const int cubeDoc=IdePort::open(shell,modelPath,&why);
+    Ide::FeEditor *ed=ws?ws->editorAt(cubeDoc):nullptr;
+    check(ed && IdePort::bytes(shell,cubeDoc)==reference,"the Editor opens a copy of the V14 reference cube "+why);
+    if(!ed) { log<<"checks "<<count<<'\n'<<"RESULT FAIL\n"; return 1; }
+    bool originTyped=false;
+    {
+        const QString text=ed->text();
+        const qsizetype vertices=text.indexOf(QRegularExpression("(?m)^vertices"));
+        const qsizetype rowEnd=vertices<0?-1:text.indexOf('\n',text.indexOf('\n',vertices)+1);
+        originTyped=rowEnd>0 && ed->applyTextEdits({Ide::TextEdit{rowEnd,rowEnd,"  original 101"}}) && ws->save(cubeDoc,&why);
+    }
+    const auto typed=SourceDocument::importRoot(readPath(modelPath),modelPath).document();
+    check(originTyped && typed.vertices.value(0).properties.original=="101",
+          "vertex 1 takes original 101 typed at the end of its line, saved "+why);
+    const auto generation=active.stateGeneration;
+    check(IdePort::apply(shell,modelPath,120000,&why) && active.stateGeneration>generation,
+          "Apply loads the typed cube into the active simulation "+why);
     const QStringList cubeScript={
         "printf \"21k load %.17g\\n\", total_energy","printf \"21k loadvolume %.17g\\n\", body[1].volume",
         "g 10","printf \"21k g10 %.17g\\n\", total_energy","printf \"21k g10volume %.17g\\n\", body[1].volume",
@@ -449,23 +330,22 @@ int verifyElementValues(Shell &shell,Engine &active,const QString &engineExecuta
     probe.launch(engineExecutable,root.filePath("planning/gui/fixtures/authoring/v14-blank-cube.fe"),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) &&
           probe.ready && !probe.failed,"a separate real engine loads the handwritten V14 reference");
-    auto run=[&](Engine &engine,bool viaShell) {
-        int sent=0;
-        for(const auto &command: cubeScript) {
-            if(!(viaShell?shell.dispatch(command,"21k element values"):engine.submit(command))) break;
-            ++sent;
-            QTest::qWait(1);
-            if(!wait([&] { return (engine.ready && !engine.busy()) || engine.failed || engine.finished; })) break;
-        }
-        return sent;
-    };
-    const int sentGenerated=run(active,true),sentHand=run(probe,false);
-    wait([&] { return marked(active.stdoutBytes).size()>=7 && marked(probe.stdoutBytes).size()>=7; },20000);
-    const auto cubeCompare=compare(marked(active.stdoutBytes),marked(probe.stdoutBytes));
-    writePath(evidence("v14-cube-engines.txt"),("value\tauthored (active engine)\thandwritten (separate engine)\tresult\n"+
+    QString printed;
+    const bool ranEditor=IdePort::runText(shell,cubeScript.join('\n')+"\n",180000,&printed,&why);
+    int sentHand=0;
+    for(const auto &command: cubeScript) {
+        if(!probe.submit(command)) break;
+        ++sentHand;
+        QTest::qWait(1);
+        if(!wait([&] { return (probe.ready && !probe.busy()) || probe.failed || probe.finished; })) break;
+    }
+    wait([&] { return marked(probe.stdoutBytes).size()>=7; },20000);
+    const auto editorValues=marked(printed.toUtf8());
+    const auto cubeCompare=compare(editorValues,marked(probe.stdoutBytes));
+    writePath(evidence("v14-cube-engines.txt"),("value\tEditor document (active engine)\thandwritten (separate engine)\tresult\n"+
                                                 cubeCompare.rows.join('\n')+"\n").toUtf8());
-    check(sentGenerated==cubeScript.size() && sentHand==cubeScript.size() && cubeCompare.values==7 &&
-          cubeCompare.within==7 && marked(active.stdoutBytes).value("loadvolume")=="1",
+    check(ranEditor && sentHand==cubeScript.size() && cubeCompare.values==7 &&
+          cubeCompare.within==7 && editorValues.value("loadvolume")=="1",
           QString("the applied cube and the handwritten reference print the same energy, volume and bottom residual at "
                   "load, after g 10 and after r, g 10: %1/%2 within 1e-12 (%3 identical; v14-cube-engines.txt)")
               .arg(cubeCompare.within).arg(cubeCompare.values).arg(cubeCompare.identical));
@@ -491,173 +371,76 @@ int verifyElementValues(Shell &shell,Engine &active,const QString &engineExecuta
                       "volume 1.1) import with no source-only region of the element rows or their values; what "
                       "remains source-only is another row's: %1").arg(remaining.join(", ")));
     }
-    // phelanc: the colors set again with the swatches on a copy without them.
-    const auto colorless=QString::fromUtf8(phelanc).replace(QRegularExpression(" color \\d+ backcolor \\d+"),QString());
-    const auto colorlessPath=evidence("phelanc-colorless.fe");
-    writePath(colorlessPath,colorless.toUtf8());
-    const bool openedPlain=document.openSource(colorless.toUtf8(),colorlessPath,&why);
-    shell.renderAuthor();
-    const auto handFacets=SourceDocument::importRoot(phelanc,root.filePath("fe/phelanc.fe")).document().facets;
-    auto chooseColor=[&](const QString &number) {
-        for(const auto &item: colors()) if(QString::number(item.value)==number && !item.swatch.isEmpty()) {
-            const int index=valueColor->findData(item.name);
-            if(index<0) return false;
-            valueColor->setCurrentIndex(index);
-            emit valueColor->activated(index);
-            return true;
-        }
-        return false;
-    };
-    // The Author history keeps its last 100 entries, so each gesture is counted
-    // by the Author entry it adds.
-    int gesturesSet=0;
-    auto setCounted=[&] {
-        const auto before=document.historyActions().value(document.historyActions().size()-1);
-        const int size=document.historySize(),cursor=document.historyCursor();
-        click(setValue);
-        gesturesSet+=document.historyCursor()!=cursor || document.historySize()!=size ||
-                     document.historyActions().value(document.historyActions().size()-1)!=before;
-    };
-    bool swatches=openedPlain;
-    for(int row=0;row<handFacets.size() && swatches;++row) {
-        selectRows(shell.authorFacetTable,{row});
-        keyword->setCurrentText("color");
-        swatches&=chooseColor(handFacets[row].properties.color);
-        setCounted();
-        keyword->setCurrentText("backcolor");
-        swatches&=chooseColor(handFacets[row].properties.backColor);
-        swatches&=keyword->currentText()=="backcolor";
-        setCounted();
-    }
-    const auto phelancBuilt=document.source();
-    const auto phelancBuiltPath=evidence("phelanc-widgets.fe");
-    writePath(phelancBuiltPath,phelancBuilt);
-    int sameValues=0;
-    for(int k=0;k<handFacets.size() && k<document.model().facets.size();++k) {
-        const auto &a=document.model().facets[k].properties,&b=handFacets[k].properties;
-        auto number=[](const QString &text) {
-            const auto *named=findColor(text);
-            return named?named->value:text.toInt();
-        };
-        sameValues+=number(a.color)==number(b.color) && number(a.backColor)==number(b.backColor);
-    }
+    // phelanc: the colors typed back in the Editor on a copy without them.
+    const auto phelancText=QString::fromUtf8(phelanc).replace("\r\n","\n");
+    const auto colorless=QString(phelancText).replace(QRegularExpression(" color \\d+ backcolor \\d+"),QString());
+    const auto phelancBuiltPath=evidence("phelanc-editor.fe");
+    const auto phelancTyped=IdePort::typeBack(shell,phelancText," color \\d+ backcolor \\d+",phelancBuiltPath,&why);
     const QStringList colorScript={
         "printf \"21k front %.17g\\n\", sum(facet, frontcolor*id)","printf \"21k back %.17g\\n\", sum(facet, backcolor*id*id)",
         "printf \"21k load %.17g\\n\", total_energy","g 5","printf \"21k g5 %.17g\\n\", total_energy",
         "printf \"21k volume %.17g\\n\", body[3].volume"};
     const auto phelancHand=marked(cliOn("phelanc-handwritten","fe/phelanc.fe",colorScript));
-    const auto phelancWidgets=marked(cliOn("phelanc-widgets",phelancBuiltPath,colorScript));
-    const auto phelancCompare=compare(phelancWidgets,phelancHand);
-    writePath(evidence("phelanc-values.txt"),("value\twidgets\tfe/phelanc.fe\tresult\n"+phelancCompare.rows.join('\n')+"\n").toUtf8());
-    log<<"phelanc: opened "<<openedPlain<<", swatches "<<swatches<<", facets with the same colors "<<sameValues
-       <<", gestures that added an Author entry "<<gesturesSet<<'\n';
-    check(swatches && sameValues==54 && gesturesSet==108 && phelancCompare.values==5 &&
+    const auto phelancEditor=marked(cliOn("phelanc-editor",phelancBuiltPath,colorScript));
+    const auto phelancCompare=compare(phelancEditor,phelancHand);
+    writePath(evidence("phelanc-values.txt"),("value\tEditor\tfe/phelanc.fe\tresult\n"+phelancCompare.rows.join('\n')+"\n").toUtf8());
+    check(colorless!=phelancText && phelancTyped==phelancText && phelancCompare.values==5 &&
           phelancCompare.within==5 && phelancCompare.identical==5,
-          QString("fe/phelanc.fe without its colors, opened in the Author dock: 54 facets take color and backcolor from "
-                  "the swatch list (108 gestures, each one Author entry, no typed value); the CLI prints the same color sums, energy "
-                  "and volume as fe/phelanc.fe (%1/%2 identical; phelanc-values.txt)")
-              .arg(phelancCompare.identical).arg(phelancCompare.values));
-    const auto builtLines=QString::fromUtf8(phelancBuilt).split('\n'),handLines=QString::fromUtf8(phelanc).split('\n');
-    int differentLines=0;
-    for(int k=0;k<qMax(builtLines.size(),handLines.size());++k)
-        differentLines+=builtLines.value(k).simplified()!=handLines.value(k).simplified();
-    log<<"phelanc: widget-built text differs from fe/phelanc.fe in "<<differentLines<<" line(s) beyond whitespace\n";
-    check(differentLines==54,
-          QString("the widget-built text differs from fe/phelanc.fe only on the 54 facet lines (%1), where the swatch "
-                  "names replace the numbers (color blue for color 1)").arg(differentLines));
+          QString("fe/phelanc.fe without its colors, opened in the Editor: the 54 facets' color and backcolor typed "
+                  "back give fe/phelanc.fe again; the CLI prints the same color sums, energy and volume as "
+                  "fe/phelanc.fe (%1/%2 identical; phelanc-values.txt) %3")
+              .arg(phelancCompare.identical).arg(phelancCompare.values).arg(why));
 
-    // catbody: volconst built in the Expression builder on a copy without it.
-    const auto novolconst=QString::fromUtf8(catbody).replace("volconst 2*pi*rmax^2*zmax   ",QString());
-    const auto novolconstPath=evidence("catbody-novolconst.fe");
-    writePath(novolconstPath,novolconst.toUtf8());
-    const bool openedCat=document.openSource(novolconst.toUtf8(),novolconstPath,&why);
-    shell.renderAuthor();
-    auto pickKey=[&](const QString &key) {
-        builder->filter->setText(key.section(':',1));
-        for(int i=0;i<builder->picker->count();++i)
-            if(builder->picker->item(i)->data(Qt::UserRole+2).toString().compare(key,Qt::CaseInsensitive)==0) {
-                builder->picker->setCurrentRow(i); click(builder->insert); return true;
-            }
-        return false;
-    };
-    auto combine=[&](const QString &op) {
-        builder->operatorChoice->setCurrentIndex(builder->operatorChoice->findData(op)); click(builder->combine);
-    };
-    auto literal=[&](const QString &text) { builder->literal->setText(text); click(builder->setLiteral); };
-    auto selectRoot=[&] {
-        if(auto *top=builder->tree->topLevelItem(0)) { builder->tree->setCurrentItem(top); QTest::qWait(10); }
-    };
-    builder->builder.reset(hole()); builder->contextChoice->setCurrentIndex(1); builder->refresh();
-    literal("2"); combine("*");
-    bool gestures=pickKey("constant:pi");
-    selectRoot(); combine("*"); gestures&=pickKey("symbol:RMAX");
-    combine("^"); literal("2");
-    selectRoot(); combine("*"); gestures&=pickKey("symbol:ZMAX");
-    const auto volconstText=builder->builder.source();
-    selectRows(shell.authorBodyTable,{0});
-    keyword->setCurrentText("volconst");
-    click(fromBuilder);
-    const bool fromBuilderOk=valueText->text()==volconstText;
-    click(setValue);
-    log<<"catbody: opened "<<openedCat<<" ("<<why<<"), gestures "<<gestures<<", builder '"<<volconstText
-       <<"', value field '"<<valueText->text()<<"', body volconst '"<<document.model().bodies.value(0).volconst
-       <<"', status "<<status->text().left(200)<<'\n';
-    const auto catBuilt=document.source();
-    const auto catBuiltPath=evidence("catbody-widgets.fe");
-    writePath(catBuiltPath,catBuilt);
-    check(openedCat && gestures && fromBuilderOk && document.model().bodies.value(0).volconst==volconstText &&
-          shell.authorBodyTable->item(0,2)->text().contains("volconst "+volconstText),
-          "fe/catbody.fe without its volconst: volconst = "+volconstText+" built in the Expression builder (picker, "
-          "operators, literals), taken by From builder and set on body 1; the body row shows it");
+    // catbody: volconst typed back in the Editor on a copy without it.
+    const auto catText=QString::fromUtf8(catbody).replace("\r\n","\n");
+    const auto catBuiltPath=evidence("catbody-editor.fe");
+    const auto catTyped=IdePort::typeBack(shell,catText,"volconst 2\\*pi\\*rmax\\^2\\*zmax   ",catBuiltPath,&why);
+    check(catTyped==catText && SourceDocument::importRoot(catTyped.toUtf8(),catBuiltPath).document().bodies.value(0).volconst==
+                               "2*pi*rmax^2*zmax",
+          "fe/catbody.fe without its volconst: volconst 2*pi*rmax^2*zmax typed back on body 1 in the Editor gives "
+          "fe/catbody.fe again "+why);
     const QStringList catScript={"printf \"21k load %.17g\\n\", total_energy","printf \"21k loadvolume %.17g\\n\", body[1].volume",
         "printf \"21k volconst %.17g\\n\", body[1].volconst","u","r","g 5","r","g 5",
         "printf \"21k g5 %.17g\\n\", total_energy","printf \"21k g5volume %.17g\\n\", body[1].volume",
         "printf \"21k g5pressure %.17g\\n\", body[1].pressure"};
     const auto catHand=marked(cliOn("catbody-handwritten","fe/catbody.fe",catScript));
-    const auto catWidgets=marked(cliOn("catbody-widgets",catBuiltPath,catScript));
-    const auto catCompare=compare(catWidgets,catHand);
-    writePath(evidence("catbody-values.txt"),("value\twidgets\tfe/catbody.fe\tresult\n"+catCompare.rows.join('\n')+"\n").toUtf8());
+    const auto catEditor=marked(cliOn("catbody-editor",catBuiltPath,catScript));
+    const auto catCompare=compare(catEditor,catHand);
+    writePath(evidence("catbody-values.txt"),("value\tEditor\tfe/catbody.fe\tresult\n"+catCompare.rows.join('\n')+"\n").toUtf8());
     check(catCompare.values==6 && catCompare.within==6,
-          QString("the widget-built catbody and fe/catbody.fe print the same volconst, energy, volume and pressure at load "
+          QString("the Editor's catbody and fe/catbody.fe print the same volconst, energy, volume and pressure at load "
                   "and after u, r, g 5, r, g 5 in the CLI: %1/%2 within 1e-12 (%3 identical, worst %4; catbody-values.txt)")
               .arg(catCompare.within).arg(catCompare.values).arg(catCompare.identical).arg(catCompare.worst,0,'g',3));
 
-    // ---- 4. kept-text patches, the manual, JSON and the corpus ------------------------------
+    // ---- 4. text edits, the manual, JSON and the corpus ----------------------------------------
     {
-        document.openSource(catbody,root.filePath("fe/catbody.fe"),&why);
-        shell.renderAuthor();
-        selectRows(shell.authorBodyTable,{0});
-        keyword->setCurrentText("volconst"); valueText->setText("2*pi*rmax^2*zmax*1");
-        click(setValue);
+        const auto copy=evidence("catbody-edit.fe");
+        writePath(copy,catbody);
+        const int doc=IdePort::open(shell,copy,&why);
         auto expected=catbody; expected.replace("volconst 2*pi*rmax^2*zmax ","volconst 2*pi*rmax^2*zmax*1 ");
-        const bool edited=document.source()==expected;
-        keyword->setCurrentText("pressure"); valueText->setText("1");
-        click(setValue);
-        const bool refused=status->text().contains("1203") && document.model().bodies.value(0).pressure.isEmpty();
-        click(shell.findChild<QPushButton *>("authorUndo"));
-        check(edited && refused && document.source()==catbody,
-              "kept text: a volconst edit changes only its bytes, pressure next to a target volume is refused with "
-              "error 1203, and Undo restores fe/catbody.fe byte for byte");
-        document.openSource(phelanc,root.filePath("fe/phelanc.fe"),&why);
-        shell.renderAuthor();
-        selectRows(shell.authorFacetTable,{0});
-        keyword->setCurrentText("backcolor"); chooseColor("4");
-        const auto before=document.source();
-        keyword->setCurrentText("tag"); valueText->setText("7");
-        click(setValue);
-        const bool tagged=QString::fromUtf8(document.source()).contains("\n1 1 2 5 11 25 color 1 backcolor 4 tag 7");
-        click(clearValue);
-        check(tagged && document.source()==before,
-              "kept text: tag 7 is added to facet 1 after its colors, and Clear removes exactly those bytes");
+        const bool edited=IdePort::patch(shell,doc,"volconst 2*pi*rmax^2*zmax ","volconst 2*pi*rmax^2*zmax*1 ") &&
+                          IdePort::bytes(shell,doc)==expected;
+        if(auto *e=ws->editorAt(doc)) { e->undo(); e->setModified(false); }
+        check(edited && IdePort::bytes(shell,doc)==catbody,
+              "text edit: a volconst edit changes only its bytes, and Undo restores fe/catbody.fe byte for byte");
+        const auto phelancCopy=evidence("phelanc-edit.fe");
+        writePath(phelancCopy,phelanc);
+        const int pdoc=IdePort::open(shell,phelancCopy,&why);
+        const auto before=IdePort::bytes(shell,pdoc);
+        const bool tagged=IdePort::patch(shell,pdoc,"\n1 1 2 5 11 25 color 1 backcolor 4","\n1 1 2 5 11 25 color 1 backcolor 4 tag 7") &&
+                          QString::fromUtf8(IdePort::bytes(shell,pdoc)).contains("1 1 2 5 11 25 color 1 backcolor 4 tag 7");
+        if(auto *e=ws->editorAt(pdoc)) { e->undo(); e->setModified(false); }
+        check(tagged && IdePort::bytes(shell,pdoc)==before,
+              "text edit: tag 7 typed on facet 1 after its colors, and Undo removes exactly those bytes");
     }
-    const auto manualUrl=QUrl(valueManual->property("manualUrl").toString());
-    const auto manual=QString::fromLatin1(readPath("doc/datafile.htm"));
-    check(manualUrl.isLocalFile() && QFileInfo(manualUrl.toLocalFile()).fileName()=="datafile.htm" &&
-          manualUrl.fragment()=="faces section" && QFileInfo::exists(manualUrl.toLocalFile()) &&
-          manual.contains("<a name=\"faces section\">") && manual.contains("<a name=\"bodies section\">") &&
-          manual.contains("<a name=\"edges section\">") && manual.contains("<a name=\"vertices section\">"),
-          "the Element values manual button reaches doc/datafile.htm#faces section (the vertices, edges, faces and "
-          "bodies section anchors are present)");
+    {
+        const auto manual=QString::fromLatin1(readPath("doc/datafile.htm"));
+        check(manual.contains("<a name=\"faces section\">") && manual.contains("<a name=\"bodies section\">") &&
+              manual.contains("<a name=\"edges section\">") && manual.contains("<a name=\"vertices section\">") &&
+              ws->manualIndex().topic("datafile.htm","faces section"),
+              "the Editor's manual index has doc/datafile.htm#faces section (the vertices, edges, faces and bodies "
+              "section anchors are present)");
+    }
     {
         auto json=SourceDocument::importRoot(readPath("fe/cube.fe"),root.filePath("fe/cube.fe")).document();
         if(!json.facets.isEmpty()) {
@@ -707,10 +490,10 @@ int verifyElementValues(Shell &shell,Engine &active,const QString &engineExecuta
                   .arg(files).arg(values).arg(remainder.size()));
     }
 
-    shell.authorDock->raise();
+    ws->setCurrent(cubeDoc);
     QTest::qWait(100);
-    check(shell.authorDock->grab().save(evidence("21k-element-values.png")),"Author dock screenshot saved as evidence");
-    shell.setAuthorMode(false);
+    check(shell.grab().save(evidence("21k-element-values.png")),"Editor screenshot saved as evidence");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

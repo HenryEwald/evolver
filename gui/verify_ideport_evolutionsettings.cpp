@@ -1,7 +1,8 @@
 // 21o gate: evolution settings in datafiles.
 //
-// Through the real Model settings dock, the active engine and the plain CLI
-// (bin/evolver.exe -p1):
+// D-238 Task 34 (ide-port-evolution-settings): the Model settings dock became
+// the same header lines typed in the Editor. Through the Editor, the active
+// engine and the plain CLI (bin/evolver.exe -p1):
 //   1. what the header lines autopop, autopop_quartic, autochop,
 //      area_normalization, effective_area, jiggle, runge_kutta, diffusion,
 //      scale [fixed] (and conj_grad) do is measured live on the CLI (the
@@ -14,17 +15,19 @@
 //      toggle states and scale and evolves identically in the CLI; Apply
 //      loads it into the active engine, whose state snapshot reports the same
 //      scale mode, scale and area normalization;
-//   3. the same four settings authored with the widgets on the file without
-//      them report and evolve the same, kept text takes each change as a byte
-//      patch, and every other setting (quartic autopop, effective area,
-//      jiggle, Runge-Kutta, diffusion with an expression) authored with the
-//      widgets reports the same as its handwritten file; the scale line never
-//      lands directly after a parameter;
+//   3. the same four settings typed back in the Editor on the file without
+//      them report and evolve the same, text edits are byte patches undone
+//      exactly, and every other setting (quartic autopop, effective area,
+//      jiggle, Runge-Kutta, diffusion with an expression) typed in the
+//      Editor gives its handwritten file, which reports the same;
 //   4. the manual links, the author JSON and the sample corpus.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
-#include "modelsettings.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QCheckBox>
@@ -115,7 +118,7 @@ QStringList dumpedEvolution(const QByteArray &dump)
 
 }
 
-int verifyEvolutionSettings(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortEvolutionSettings(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -377,237 +380,143 @@ int verifyEvolutionSettings(Shell &shell,Engine &active,const QString &engineExe
                    grainOriginal.values.value("g50scale"))
               .arg(grainSame).arg(grainOriginal.values.size()));
 
-    // ---- 3. the widgets ----------------------------------------------------------------------
-    shell.setAuthorMode(true);
-    auto &document=*shell.authorDocument;
-    auto *panel=shell.settingsPanel;
-    auto *settingsStatus=shell.findChild<QLabel *>("settingsStatus");
-    check(panel && settingsStatus && panel->evolutionAutopop && panel->applyEvolution &&
-          panel->evolutionManuals.size()==9 && panel->evolutionScale->accessibleName()=="Scale" &&
-          panel->evolutionAreaNormalization->text().startsWith("Area normalization") &&
-          panel->evolutionJiggle->text().startsWith("Jiggle each iteration") &&
-          panel->evolutionDiffusion->toolTip().contains("diffusion step") && panel->evolutionNote &&
-          panel->evolutionNote->text().contains("conj_grad"),
-          "the Model settings dock has the Evolution settings group: autopop, autopop_quartic, autochop and its "
-          "length, area_normalization, effective_area, jiggle, runge_kutta, diffusion and its coefficient, scale "
-          "and fixed, each with a manual button, Apply evolution settings and the conj_grad note; titles and "
-          "meanings come from the phase-13 action registry where it has the runtime control");
-    int entries=0;
-    auto entry=[&](auto gesture) {
-        const int size=document.historySize(),cursor=document.historyCursor();
-        gesture();
-        const bool added=document.historyCursor()!=cursor || document.historySize()!=size;
-        entries+=added;
-        return added;
-    };
-    struct Form {
-        bool autopop=false,quartic=false,areaNormalization=false,effectiveArea=false,jiggle=false,rungeKutta=false;
-        bool autochop=false,diffusion=false,fixed=false;
-        QString length,coefficient,scale;
-    };
-    auto applyForm=[&](const Form &f) {
-        shell.settingsDock->raise();
-        panel->evolutionAutopop->setChecked(f.autopop);
-        panel->evolutionAutopopQuartic->setChecked(f.quartic);
-        panel->evolutionAreaNormalization->setChecked(f.areaNormalization);
-        panel->evolutionEffectiveArea->setChecked(f.effectiveArea);
-        panel->evolutionJiggle->setChecked(f.jiggle);
-        panel->evolutionRungeKutta->setChecked(f.rungeKutta);
-        panel->evolutionAutochop->setChecked(f.autochop);
-        panel->evolutionAutochopLength->setText(f.length);
-        panel->evolutionDiffusion->setChecked(f.diffusion);
-        panel->evolutionDiffusionCoefficient->setText(f.coefficient);
-        panel->evolutionScale->setText(f.scale);
-        panel->evolutionScaleFixed->setChecked(f.fixed);
-        return entry([&] { click(panel->applyEvolution); });
-    };
-    // 100grain without its four settings lines.
-    // (The checkout may have CRLF newlines; the kept text keeps them.)
-    const QByteArray nl=grain.contains("\r\n")?"\r\n":"\n";
-    auto plainGrain=QString::fromUtf8(grain).remove(QRegularExpression(
-        "(?m)^(autopop|autochop|area_normalization|scale)\\b[^\\n]*\\n")).toUtf8();
+    // ---- 3. the settings typed in the Editor -------------------------------------------------
+    // D-238 Task 34: the Model settings dock's Evolution group became the
+    // same header lines typed in the Editor.
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    QString why;
+    // 100grain without its four settings lines, typed back.
+    const QString settingLines="(?m)^(autopop|autochop|area_normalization|scale)\\b[^\\n]*\\n";
+    const auto grainText=QString::fromUtf8(grain).replace("\r\n","\n");
+    auto plainGrain=QString::fromUtf8(grain).remove(QRegularExpression(settingLines)).toUtf8();
     const auto plainPath=evidence("100grain-plain.fe");
     writePath(plainPath,plainGrain);
-    QString why;
-    const bool opened=document.openSource(plainGrain,plainPath,&why) && plainGrain.size()<grain.size()-60;
-    shell.renderAuthor();
-    // Refused with no Author entry: autochop without a length, a fixed scale
-    // without a value.
-    Form grainForm;
-    grainForm.autopop=true; grainForm.autochop=true; grainForm.areaNormalization=true;
-    grainForm.fixed=true; grainForm.scale="5e-006";
-    const bool noLength=!applyForm(grainForm);
-    const auto noLengthText=settingsStatus->text();
-    grainForm.length="0.015000"; grainForm.scale="";
-    const bool noScale=!applyForm(grainForm);
-    const auto noScaleText=settingsStatus->text();
-    grainForm.scale="5e-006";
-    const bool set=applyForm(grainForm);
-    const auto built=document.source();
-    const auto builtPath=evidence("100grain-widgets.fe");
-    writePath(builtPath,built);
-    const auto builtText=QString::fromUtf8(built);
-    const auto &e=document.model().settings.evolution;
-    const bool typed=e.autopop && e.autochop=="0.015000" && e.areaNormalization && e.scale=="5e-006" && e.scaleFixed;
-    const bool placed=QString(builtText).replace("\r\n","\n").contains(
-        "0.0 1.0\n\n\nautopop\nautochop 0.015000\narea_normalization\nscale 5e-006 fixed\nVERTICES");
-    log<<"refusals: no autochop length: "<<noLengthText<<"; fixed scale without a value: "<<noScaleText<<'\n';
-    log<<"widgets on 100grain-plain.fe: opened "<<opened<<" ("<<why<<"), set "<<set<<", typed "<<typed<<", placed "
-       <<placed<<", entries "<<entries<<'\n';
-    check(opened && set && typed && placed && entries==1 && noLength && noLengthText.contains("1080") && noScale &&
-          noScaleText.contains("1103"),
+    const auto builtPath=evidence("100grain-editor.fe");
+    const auto typedBack=IdePort::typeBack(shell,grainText,settingLines,builtPath,&why);
+    const auto builtModel=SourceDocument::importRoot(readPath(builtPath),builtPath).document();
+    const auto &e=builtModel.settings.evolution;
+    check(plainGrain.size()<grain.size()-60 && typedBack==grainText && e.autopop && e.autochop=="0.015000" &&
+          e.areaNormalization && e.scale=="5e-006" && e.scaleFixed,
           "on 100grain-plain.fe (fe/100grain.fe without its four setting lines) autopop, autochop 0.015000, "
-          "area_normalization and scale 5e-006 fixed are set with the dock as one Author entry and written at the "
-          "end of the header, after the period matrix; autochop without a length (1080) and a fixed scale without a "
-          "value (1103) are refused with no entry (100grain-widgets.fe)");
-    const auto widgetReport=reportOf("100grain-widgets",builtPath,evolve);
-    const auto widgetCanonicalPath=evidence("100grain-widgets-canonical.fe");
-    writePath(widgetCanonicalPath,document.model().emitCanonical().source);
-    const auto widgetCanonical=reportOf("100grain-widgets-canonical",widgetCanonicalPath,evolve);
+          "area_normalization and scale 5e-006 fixed typed back in the Editor give fe/100grain.fe again "
+          "(100grain-editor.fe) "+why);
+    const auto editorReport=reportOf("100grain-editor",builtPath,evolve);
+    const auto editorCanonicalPath=evidence("100grain-editor-canonical.fe");
+    writePath(editorCanonicalPath,builtModel.emitCanonical().source);
+    const auto editorCanonical=reportOf("100grain-editor-canonical",editorCanonicalPath,evolve);
     const auto plainReport=reportOf("100grain-plain",plainPath,evolve);
-    check(widgetReport.values==grainOriginal.values && widgetReport.dumped==grainOriginal.dumped &&
-          widgetCanonical.values==grainOriginal.values && widgetCanonical.dumped==grainOriginal.dumped &&
+    check(editorReport.values==grainOriginal.values && editorReport.dumped==grainOriginal.dumped &&
+          editorCanonical.values==grainOriginal.values && editorCanonical.dumped==grainOriginal.dumped &&
           plainReport.values.value("g50energy")!=grainOriginal.values.value("g50energy") &&
           plainReport.values.value("autopop")=="0",
-          QString("the widget-built text and its canonical emission report the handwritten fe/100grain.fe's toggle "
+          QString("the Editor's text and its canonical emission report the handwritten fe/100grain.fe's toggle "
                   "states, scale and dumped header lines and evolve identically (g 50: energy %1); the plain file, "
                   "with the defaults, ends at %2")
-              .arg(widgetReport.values.value("g50energy"),plainReport.values.value("g50energy")));
-    // Kept text: byte patches, and Undo.
+              .arg(editorReport.values.value("g50energy"),plainReport.values.value("g50energy")));
+    // Text edits: byte patches, and Undo.
+    const int grainDoc=IdePort::open(shell,builtPath,&why);
     {
-        const auto before=document.source();
-        auto form=grainForm;
-        form.length="0.02";
-        const bool changedLength=applyForm(form);
+        Ide::FeEditor *ed=ws->editorAt(grainDoc);
+        auto bytes=[&] { return IdePort::bytes(shell,grainDoc); };
+        int edits=0;      // undone below; a refused patch adds no undo step
+        auto patch=[&](const QString &from,const QString &to) {
+            const bool ok=IdePort::patch(shell,grainDoc,from,to); edits+=ok; return ok;
+        };
+        const QByteArray nl="\n";      // typeBack wrote the Editor copy with LF newlines
+        // fe/100grain.fe's autopop line ends with spaces, kept by the edits.
+        const QString autopopLine=grainText.section('\n',grainText.left(grainText.indexOf("\nautopop")+1).count('\n'),
+                                                    grainText.left(grainText.indexOf("\nautopop")+1).count('\n'));
+        const auto before=bytes();
         auto expected=before; expected.replace("autochop 0.015000","autochop 0.02");
-        const bool exactLength=changedLength && document.source()==expected;
-        form.fixed=false;
-        const bool optimizing=applyForm(form);
+        const bool exactLength=patch("autochop 0.015000","autochop 0.02") && bytes()==expected;
         expected.replace("scale 5e-006 fixed","scale 5e-006");
-        const bool exactOptimizing=optimizing && document.source()==expected;
-        form.scale="1e-5"; form.fixed=true;
-        const bool changedScale=applyForm(form);
+        const bool exactOptimizing=patch("scale 5e-006 fixed\n","scale 5e-006\n") && bytes()==expected;
         expected.replace("scale 5e-006","scale 1e-5 fixed");
-        const bool exactScale=changedScale && document.source()==expected;
-        form.autopop=false;
-        const bool removed=applyForm(form);
-        expected.replace(nl+"autopop"+nl,nl);
-        const bool exactRemoved=removed && document.source()==expected;
-        form.jiggle=true;
-        const bool added=applyForm(form);
+        const bool exactScale=patch("scale 5e-006\n","scale 1e-5 fixed\n") && bytes()==expected;
+        { QByteArray line=nl; line+=autopopLine.toUtf8(); line+=nl; expected.replace(line,nl); }
+        const bool exactRemoved=autopopLine.startsWith("autopop") && patch("\n"+autopopLine+"\n","\n") && bytes()==expected;
         expected.replace("scale 1e-5 fixed"+nl,"jiggle"+nl+"scale 1e-5 fixed"+nl);
-        const bool exactAdded=added && document.source()==expected;
-        auto *undo=shell.findChild<QPushButton *>("authorUndo");
-        shell.authorDock->raise();
-        for(int k=0;k<5;++k) click(undo);
-        log<<"kept text: length "<<exactLength<<" optimizing "<<exactOptimizing<<" scale "<<exactScale<<" removed "
+        const bool exactAdded=patch("scale 1e-5 fixed\n","jiggle\nscale 1e-5 fixed\n") && bytes()==expected;
+        for(int k=0;k<edits && ed;++k) ed->undo();
+        log<<"autopop line ["<<autopopLine<<"] edits "<<edits<<'\n';
+        log<<"text edits: length "<<exactLength<<" optimizing "<<exactOptimizing<<" scale "<<exactScale<<" removed "
            <<exactRemoved<<" added "<<exactAdded<<'\n';
-        if(!exactAdded) log<<"after add:\n"<<QString::fromUtf8(document.source()).left(600)<<'\n';
-        check(exactLength && exactOptimizing && exactScale && exactRemoved && exactAdded && document.source()==before,
-              "kept text: the autochop length and the scale change only their bytes, fixed off and on changes only "
-              "that word, an unticked autopop takes its line, a ticked jiggle adds its line among the others, and "
-              "five Undos restore the text byte for byte");
+        check(ed && exactLength && exactOptimizing && exactScale && exactRemoved && exactAdded && bytes()==before,
+              "text edits: the autochop length and the scale change only their bytes, removing and adding fixed "
+              "changes only that word, deleting the autopop line takes its line, a typed jiggle line goes among "
+              "the others, and five Undos restore the text byte for byte");
+        if(ed) ed->setModified(false);
     }
 
     // Apply: the active engine's state snapshot and printed values.
     {
         const auto generation=active.stateGeneration;
-        shell.authorDock->raise();
-        click(shell.findChild<QPushButton *>("authorApply"));
-        const bool applied=wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                                             active.ready && active.haveState; },180000) &&
-                           document.appliedMatchesDocument();
+        const bool applied=IdePort::apply(shell,builtPath,180000,&why) && active.stateGeneration>generation;
         const auto solver=active.stateValues.value("solver").toObject();
         const bool snapshot=solver.value("scale_mode").toString()=="fixed" &&
                             solver.value("scale").toString().toDouble()==5e-6 &&
                             solver.value("area_normalization").toBool() && !solver.value("jiggle").toBool() &&
                             !solver.value("runge_kutta").toBool() && !solver.value("diffusion").toBool();
-        const auto start=active.stdoutBytes.size();
         const auto script=readScript();
-        int sent=0;
-        for(const auto &command: script) {
-            if(!shell.dispatch(command,"21o evolution settings")) break;
-            ++sent;
-            QTest::qWait(1);
-            if(!wait([&] { return (active.ready && !active.busy()) || active.failed || active.finished; })) break;
-        }
-        wait([&] { return marked(active.stdoutBytes.mid(start)).size()>=script.size(); },20000);
-        const auto activeValues=marked(active.stdoutBytes.mid(start));
+        QString printed;
+        const bool ran=applied && IdePort::runText(shell,script.join('\n')+"\n",180000,&printed,&why);
+        const auto activeValues=marked(printed.toUtf8());
         int same=0;
         for(auto it=activeValues.cbegin();it!=activeValues.cend();++it)
             same+=grainOriginal.values.value(it.key())==it.value();
         log<<"active solver snapshot: scale_mode "<<solver.value("scale_mode").toString()<<", scale "
            <<solver.value("scale").toString()<<", area_normalization "<<solver.value("area_normalization").toBool()<<'\n';
-        check(applied && snapshot && sent==script.size() && activeValues.size()==script.size() &&
-              same==activeValues.size(),
-              QString("Apply loads the widget-built 100grain into the active simulation; its state snapshot reports "
+        check(ran && snapshot && activeValues.size()==script.size() && same==activeValues.size(),
+              QString("Apply loads the Editor's 100grain into the active simulation; its state snapshot reports "
                       "scale_mode fixed, scale 5e-06 and area_normalization on (jiggle, runge_kutta and diffusion "
-                      "off), and it prints the original file's toggles, lengths and scale: %1/%2 identical")
-                  .arg(same).arg(script.size()));
+                      "off), and it prints the original file's toggles, lengths and scale: %1/%2 identical %3")
+                  .arg(same).arg(script.size()).arg(why));
     }
 
-    // Every other setting with the widgets, on a cube with a parameter.
+    // Every other setting typed in the Editor, on a cube with a parameter.
     {
         const auto cubePlain=("parameter pp = 2\n\n"+QString::fromLatin1(cubeBody)).toUtf8();
-        const auto cubePlainPath=evidence("cube-plain.fe");
-        writePath(cubePlainPath,cubePlain);
-        const bool openedCube=document.openSource(cubePlain,cubePlainPath,&why);
-        shell.renderAuthor();
-        entries=0;
-        // A scale that reads the parameter, with nothing to stand between it and
-        // the parameter line, is refused; one that reads none goes above it.
-        Form form; form.scale="pp/20";
-        const bool readsRefused=!applyForm(form);
-        const auto readsText=settingsStatus->text();
-        form.scale="0.05";
-        const bool above=applyForm(form) && document.source().startsWith("scale 0.05\nparameter pp = 2\n");
-        const auto aboveReport=reportOf("cube-scale-above",[&] {
-            const auto p=evidence("cube-scale-above.fe"); writePath(p,document.source()); return p; }());
-        form.quartic=true; form.effectiveArea=true; form.jiggle=true; form.rungeKutta=true; form.diffusion=true;
-        form.coefficient="pp/10"; form.scale="pp/20"; form.fixed=true;
-        const bool all=applyForm(form);
-        const auto cubeBuilt=document.source();
-        const auto cubeBuiltPath=evidence("cube-widgets.fe");
-        writePath(cubeBuiltPath,cubeBuilt);
+        writePath(evidence("cube-plain.fe"),cubePlain);
+        const auto cubeBuiltPath=evidence("cube-editor.fe");
+        writePath(cubeBuiltPath,cubePlain);
+        const int cubeDoc=IdePort::open(shell,cubeBuiltPath,&why);
+        const bool typed=cubeDoc>=0 && IdePort::patch(shell,cubeDoc,"parameter pp = 2\n\n",
+            "parameter pp = 2\n\nautopop_quartic\neffective_area\njiggle\nrunge_kutta\ndiffusion pp/10\nscale pp/20 fixed\n") &&
+            ws->save(cubeDoc,&why);
         const auto cubeHand=("parameter pp = 2\n\nautopop_quartic\neffective_area\njiggle\nrunge_kutta\n"
                              "diffusion pp/10\nscale pp/20 fixed\n"+QString::fromLatin1(cubeBody)).toUtf8();
         const auto cubeHandPath=evidence("cube-handwritten.fe");
         writePath(cubeHandPath,cubeHand);
-        const auto cubeCanonicalPath=evidence("cube-widgets-canonical.fe");
-        writePath(cubeCanonicalPath,document.model().emitCanonical().source);
+        const auto cubeModel=SourceDocument::importRoot(readPath(cubeBuiltPath),cubeBuiltPath).document();
+        const auto cubeCanonicalPath=evidence("cube-editor-canonical.fe");
+        writePath(cubeCanonicalPath,cubeModel.emitCanonical().source);
         const auto hand=reportOf("cube-handwritten",cubeHandPath);
-        const auto widgets=reportOf("cube-widgets",cubeBuiltPath);
-        const auto canonical=reportOf("cube-widgets-canonical",cubeCanonicalPath);
+        const auto edited=reportOf("cube-editor",cubeBuiltPath);
+        const auto canonical=reportOf("cube-editor-canonical",cubeCanonicalPath);
         QString cubeWhy;
-        const bool cubeAgrees=agrees(document.model(),hand,&cubeWhy);
-        const auto builtCube=QString::fromUtf8(cubeBuilt);
-        const bool notAfter=!builtCube.contains("pp = 2\nscale");
-        log<<"cube: opened "<<openedCube<<", reads-parameter refusal: "<<readsText<<"; text:\n"<<builtCube.left(400)<<'\n';
-        check(openedCube && readsRefused && readsText.contains("pscale") && above &&
-              aboveReport.values.value("scale")=="0.050000000000000003" && all && entries==2 && cubeAgrees &&
-              widgets.values==hand.values && widgets.dumped==hand.dumped && canonical.values==hand.values &&
-              canonical.dumped==hand.dumped && notAfter && hand.values.value("diffusion_coeff")=="0.20000000000000001",
-              QString("on a cube with parameter pp: scale pp/20 alone is refused (it would follow the parameter line, "
-                      "which reads it as its pscale), scale 0.05 is written above the parameter and loads; then "
-                      "autopop_quartic, effective_area, jiggle, runge_kutta, diffusion pp/10 and scale pp/20 fixed, "
-                      "set with the dock, report the handwritten file's values and dumped lines (widgets, canonical "
-                      "emission, handwritten)%1 (cube-*.fe)").arg(cubeWhy.isEmpty()?QString():": "+cubeWhy));
+        const bool cubeAgrees=agrees(cubeModel,hand,&cubeWhy);
+        check(typed && readPath(cubeBuiltPath)==cubeHand && cubeAgrees && edited.values==hand.values &&
+              edited.dumped==hand.dumped && canonical.values==hand.values && canonical.dumped==hand.dumped &&
+              hand.values.value("diffusion_coeff")=="0.20000000000000001",
+              QString("on a cube with parameter pp: autopop_quartic, effective_area, jiggle, runge_kutta, diffusion "
+                      "pp/10 and scale pp/20 fixed typed in the Editor give the handwritten file, which with its "
+                      "canonical emission reports the same values and dumped lines%1 (cube-*.fe) %2")
+                  .arg(cubeWhy.isEmpty()?QString():": "+cubeWhy,why));
     }
 
     // ---- 4. the manual, JSON and the corpus ----------------------------------------------------
     {
+        // The Editor's hover and F1 read these topics (plan 5.5).
         QStringList reached,missing;
-        for(auto *button: panel->evolutionManuals) {
-            const QUrl url(button->property("manualUrl").toString());
-            const auto file=url.toLocalFile();
-            const auto html=QString::fromLatin1(readPath(file));
-            const bool ok=url.isLocalFile() && QFileInfo(file).dir().dirName()=="doc" &&
-                          html.contains("name=\""+url.fragment()+"\"");
-            (ok?reached:missing)<<QFileInfo(file).fileName()+"#"+url.fragment();
+        for(const auto &word: {"autopop","autopop_quartic","autochop","area_normalization","effective_area","jiggle",
+                               "runge_kutta","diffusion","scale"}) {
+            const auto *topic=ws->manualIndex().find(word);
+            (topic?reached:missing)<<QString(word)+(topic?"="+topic->file+"#"+topic->anchor:QString());
         }
         log<<"manual: "<<reached.join(", ")<<'\n';
         check(missing.isEmpty() && reached.size()==9,
-              "each evolution setting's manual button reaches its doc/*.htm section: "+reached.join(", ")+
+              "each evolution setting has a manual topic in the Editor's index: "+reached.join(", ")+
               (missing.isEmpty()?QString():"; missing: "+missing.join(", ")));
     }
     {
@@ -642,12 +551,10 @@ int verifyEvolutionSettings(Shell &shell,Engine &active,const QString &engineExe
                   .arg(remainder.isEmpty()?QString():": "+remainder.join(" | ")));
     }
 
-    shell.settingsDock->raise();
-    if(auto *scroll=qobject_cast<QScrollArea *>(shell.settingsDock->widget()))
-        scroll->ensureWidgetVisible(panel->applyEvolution);
+    ws->setCurrent(grainDoc);
     QTest::qWait(100);
-    check(shell.settingsDock->grab().save(evidence("21o-settings.png")),"Model settings dock screenshot saved");
-    shell.setAuthorMode(false);
+    check(shell.grab().save(evidence("21o-settings.png")),"Editor screenshot saved");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

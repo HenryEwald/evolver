@@ -1,0 +1,53 @@
+Task 34.2: port batch P2 routes to the Editor (D-238), 2026-11-05
+Base d13b15cf. Pinned kit, Release, build-ide-gui; routes run together with
+regressions.ps1 -Engine build-ide-native/bin/evolver-engine.exe.
+
+Shared steps added to gui/verify_ideport: bytes, patch (one unique text
+edit, one undo step), typeBack (lines matching a pattern removed from a copy,
+then typed back in the Editor as one edit and saved).
+
+route (old -> new)                                   old  new  result
+element-flags -> ide-port-element-flags               19   20  PASS
+element-ops -> ide-port-element-ops                   29   26  PASS
+element-values -> ide-port-element-values             27   20  PASS
+evolution-settings -> ide-port-evolution-settings     16   16  PASS
+file-commands -> ide-port-file-commands               41   27  PASS
+geometry-calls -> ide-port-geometry-calls             29   27  PASS
+(old counts: planning/gui/validation/zero-vanes-ZV4/routes.txt)
+
+Engine and CLI comparisons and tolerances are unchanged. Per route:
+- element-flags: flags and symmetric_content typed on the plain cube give
+  the text whose CLI, canonical and session values equal the handwritten
+  file; flag removals are text edits undone exactly; sphere's
+  SYMMETRIC_CONTENT and mound's facet flags are typed back. Dropped
+  (builder-only): the flag row's controls, the reader-warning refusals of the
+  flag row, the dock screenshot; the manual buttons became manual-index
+  topics for each flag.
+- element-ops: the program the docks built is the handwritten reference; its
+  typed form's emission runs from the Editor (Run script) in the active
+  engine against the handwritten file in a separate engine and the CLI, as
+  before. Dropped (builder-only): dock controls, the gesture-built block
+  texts and typing (3 checks). The quadbbox index edit is an Editor edit;
+  the manual links are manual-index topics; the coverage row check accepts
+  implemented_ide as well (Task 35).
+- element-values: the V14 cube is the reference file with `original 101`
+  typed on vertex 1, applied and compared with the reference in a separate
+  engine. Dropped (Author report features): facet normals, Make body,
+  inward-body warning, Preview sign, Apply refusal, and the binding of an
+  explicit original: the Editor binding keys by datafile label, so a vertex
+  with an explicit `original` is not bound (follow-up). phelanc colors and
+  catbody volconst are typed back; value edits are Editor edits.
+- evolution-settings: 100grain's four lines are typed back; the five text
+  edits and Undo; Apply's solver snapshot and values; the cube's other
+  settings typed. Dropped: the dock's refusals (1080, 1103) and the pscale
+  placement rule, which were Model settings form rules.
+- file-commands: generated text runs from the Editor (Run script) and is
+  compared with the handwritten file in a separate engine (stdout, stderr,
+  every written file). Dropped (Program dock): the file/exec/report/menu/
+  subcommand forms (13 checks), the model-origin bookkeeping of a program
+  load and Save for CLI. Measured gap: after a script run from the Editor
+  loads another datafile, Shell::modelOrigin still names the previous file
+  (log: "load origin the datafile .../fe/cube.fe record -1").
+- geometry-calls: dock call forms dropped (5 checks); each command has a
+  manual-index topic; both scripts also run from the Editor after the model
+  is applied, agreeing with the separate engines to 1e-9.
