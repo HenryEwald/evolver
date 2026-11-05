@@ -451,6 +451,7 @@ void FeEditor::keyPressEvent(QKeyEvent *e)
         chordK=false;
         if(mods==Qt::ControlModifier && key==Qt::Key_0) { foldAllSections(true); return; }
         if(mods==Qt::ControlModifier && key==Qt::Key_J) { foldAllSections(false); return; }
+        if(mods==Qt::ControlModifier && key==Qt::Key_F) { if(formatRequested) formatRequested(true); return; }   // Task 25
     }
     if(mods==Qt::ControlModifier && key==Qt::Key_K) { chordK=true; return; }
     if(mods==Qt::ControlModifier && key==Qt::Key_Slash) { toggleLineComment(); return; }

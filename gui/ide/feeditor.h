@@ -81,6 +81,7 @@ public:
     std::function<void(int line,int column)> definitionRequested;    // Ctrl+click, F12
     std::function<void(int line,Qt::KeyboardModifiers)> symbolMarginClicked;
     std::function<bool(QKeyEvent *)> keyFilter;                       // workspace shortcuts first
+    std::function<void(bool selection)> formatRequested;              // Ctrl+K Ctrl+F (Task 25)
 
 protected:
     // Plan 5.2 keys belong to the editor while it has focus, before any

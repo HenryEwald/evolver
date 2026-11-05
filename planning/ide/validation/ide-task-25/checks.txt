@@ -1,0 +1,21 @@
+Task 25: formatter with the token guard (gui/ide/feformat.*), 2026-11-05
+Base d6496812. Pinned kit (Qt 6.8.3, GCC 13.1.0), Release, build-ide-gui.
+
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS evolver-gui-unit feformat: 24 passed, 0 failed
+     card F before and after exactly; formatting twice equals once (mound.fe and every sample);
+     every fe/*.fe and fe/*.cmd (82 files) passes the guard; a range format changes only its
+     lines; CRLF preserved through DocumentState (mound.fe); vertex coordinates on their decimal
+     points; references right-justified; constraint parts indented 4; read bodies 4 per depth;
+     single-line procedures, block-comment rows, spliced rows, rows with strings and coordinates
+     written with spaces left alone; the guard sees joined words, comment text and number spelling
+PASS ctest -R gui-unit (all suites)
+
+Engine cross-check (bin/evolver.exe, g 2 then printf "%.17g" total_energy), each sample that
+the formatter changes, original against formatted (EVOLVER_FORMAT_OUT dump of the unit test):
+  30 files: identical energy to 17 digits
+  crystal.fe, relaxed.fe: the same engine error before and after (DATAFILE ERROR 1386: Cannot
+  open Wulff vector file octa.wlf; ERROR 1061: Space dimension too high, MAXCOORD 4)
+
+Wiring (needed by Task 26): ribbon Format, Shift+Alt+F (document), Ctrl+K Ctrl+F (selected
+lines); one edit per changed line through FeEditor::applyTextEdits, one undo step (IDE-7).

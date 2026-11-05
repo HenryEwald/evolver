@@ -149,6 +149,9 @@ public:
     void clearSessionDiagnostics(const QString &path);
     std::function<QString()> engineExecutable;              // the session engine's executable
     std::function<void(const QPoint &,QMenu *)> showMenu;   // tests replace QMenu::exec
+    // Task 25 (card F): Shift+Alt+F formats the document, Ctrl+K Ctrl+F the
+    // selected lines; one undo step, refused when the tokens would change.
+    bool formatDocument(int index,bool selection,QString *why=nullptr);
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog

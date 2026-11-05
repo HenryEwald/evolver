@@ -19,6 +19,7 @@
 #include "ide/renamepreview.h"
 #include "ide/felint.h"
 #include "ide/problemspanel.h"
+#include "ide/feformat.h"
 #include "authoring/validation.h"
 #include "actions.h"
 
@@ -66,7 +67,7 @@ const QVector<RibbonGroupDef> &ribbonGroups()
     static const QVector<RibbonGroupDef> groups{
         {"File",{{"new","New","ev-document",0},{"open","Open","folder-open",0},{"save","Save","save",0},
                  {"save_all","Save all","ev-save",0}}},
-        {"Edit",{{"undo","Undo","ev-undo",0},{"redo","Redo","ev-redo",0},{"format","Format","layout-dashboard",25},
+        {"Edit",{{"undo","Undo","ev-undo",0},{"redo","Redo","ev-redo",0},{"format","Format","layout-dashboard",0},
                  {"renumber","Renumber","refresh-cw",0},{"comment","Comment","pen-line",0}}},
         {"Navigate",{{"find","Find","search",0},{"replace","Replace","copy",0},{"symbol","Symbol","focus",19},
                      {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
@@ -387,6 +388,7 @@ void EditorWorkspace::adopt(Doc doc)
     // Task 18: Ctrl+click goes to the definition; the marker column toggles a
     // bookmark (Ctrl there is the breakpoint of Task 28).
     editor->definitionRequested=[this,editor](int line,int column) { goToDefinition(editor,line,column); };
+    editor->formatRequested=[this,editor](bool selection) { formatDocument(indexOfEditor(editor),selection); };
     editor->symbolMarginClicked=[this,editor](int line,Qt::KeyboardModifiers mods) {
         if(!(mods & Qt::ControlModifier)) toggleBookmark(editor,line);
     };
@@ -721,6 +723,7 @@ void EditorWorkspace::attachWritingHelp(int index)
             const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
             if(e->key()==Qt::Key_V && m==(Qt::ControlModifier|Qt::ShiftModifier)) { validateNow(i); return true; }
             if(e->key()==Qt::Key_Period && m==Qt::ControlModifier) { quickFixAtCaret(); return true; }
+            if(e->key()==Qt::Key_F && m==(Qt::ShiftModifier|Qt::AltModifier)) { formatDocument(i,false); return true; }   // Task 25
         }
         {   // Task 18 (plan 5.2): F12, Shift+F12, Alt+F12, Alt+Left/Right, Ctrl+F2.
             const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
@@ -996,6 +999,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.comment" && editor) editor->toggleLineComment();
     else if(id=="editor.renumber") renumberSectionAtCaret();
     else if(id=="editor.validate") validateNow(currentIndex());
+    else if(id=="editor.format" && editor) formatDocument(currentIndex(),editor->hasSelectedText());
     else if(id=="editor.find") openFind(false);
     else if(id=="editor.replace") openFind(true);
     else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
@@ -1681,6 +1685,38 @@ void EditorWorkspace::clearSessionDiagnostics(const QString &path)
     if(index<0 || docs[index].session.isEmpty()) return;
     docs[index].session.clear();
     refreshProblems(index);
+}
+
+
+// Task 25 (card F, IDE-7, IDE-8): format through text edits, one per
+// changed line, applied as one undo step.
+bool EditorWorkspace::formatDocument(int index,bool selection,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    const QString text=d.editor->text();
+    const auto ix=indexOrBuild(index);
+    int from=-1, to=-1;
+    if(selection) {
+        int l1=-1,c1=0,l2=-1,c2=0; d.editor->getSelection(&l1,&c1,&l2,&c2);
+        if(l1<0) { l1=l2=d.editor->caretLine(); c2=1; }
+        from=l1; to=(c2==0 && l2>l1)?l2-1:l2;
+    }
+    const FormatResult r=format(text,*ix,from,to);
+    auto tell=[&](const QString &m) { if(why) *why=m; if(statusMessage) statusMessage(m); };
+    if(!r.refusal.isEmpty()) { tell("Format refused: "+r.refusal); return false; }
+    if(!r.changed) { tell("Already formatted"); return true; }
+    const QStringList a=text.split(u'\n'), b=r.text.split(u'\n');
+    if(a.size()!=b.size()) { tell("Format refused: the line count would change"); return false; }
+    QVector<TextEdit> edits;
+    qsizetype at=0;
+    for(int i=0;i<a.size();++i) {
+        if(a[i]!=b[i]) edits.append({at,at+a[i].size(),b[i]});
+        at+=a[i].size()+1;
+    }
+    if(!d.editor->applyTextEdits(edits)) { tell("Format refused: the edits overlap"); return false; }
+    tell(QString("Formatted %1 %2").arg(edits.size()).arg(edits.size()==1?"line":"lines"));
+    return true;
 }
 
 }
