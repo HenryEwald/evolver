@@ -1,0 +1,50 @@
+Task 34.6: port batch P6 routes to the Editor (D-238), 2026-11-06
+Base f0200fe7. Pinned kit, Release, build-ide-gui; routes run together with
+regressions.ps1 -Engine build-ide-native/bin/evolver-engine.exe.
+
+Batch: P6 without variables (ported in 34.5), plus selectors (moved from P5).
+
+route (old -> new)                                   old  new  result
+selectors -> ide-port-selectors                       31   29  PASS
+tolerances -> ide-port-tolerances                     17   15  PASS
+torus-display -> ide-port-torus-display               52   48  PASS
+transform-definitions -> ide-port-transform-definitions 24 19  PASS
+view-transforms -> ide-port-view-transforms           27   26  PASS
+(old counts: planning/gui/validation/zero-vanes-ZV4/routes.txt)
+
+Engine and CLI comparisons and tolerances are unchanged. Per route:
+- selectors: the program the Program and Expression docks built is typed in
+  the Editor and run with Run script; the active engine, a separate engine
+  and the CLI print the same lines; session errors are read from the
+  Editor's Problems. The order.cmd step edit is an Editor edit. Manual links
+  became manual-index topics; the coverage check accepts implemented_ide
+  (Task 35). Dropped (builder-only): the dock controls check, the
+  gesture-built block texts (folded into the typed-program check), the
+  rename-by-AuthorId of the dock (the Editor has no AuthorId binding).
+- tolerances: optimizing_parameter with pdelta and pscale, both tolerances
+  and suppress_warning 1639 typed in the Editor give the handwritten file
+  byte for byte; the CLI comparisons, the kept-text edits (six Editor edits,
+  six Undos) and Apply are as before; the 2102 and pdelta refusals and the
+  warning-list effect run on an authoring document; the quantity tolerance
+  is typed on cvol's line. Dropped (builder-only): the dock controls check
+  and one of the two dock screenshots (an Editor screenshot instead).
+- torus-display: each mode typed as the first read-section line of a
+  twointor copy, checked byte for byte; Validate replaces Preview; the
+  generated-against-handwritten engine runs are unchanged; Apply from the
+  Editor; the change and clear are Editor edits. Dropped (builder-only): the
+  dock's mode choice list (manual topics instead), the three periodic
+  summary texts; the reopened Author document check became an Author JSON
+  round trip of the Editor's model.
+- transform-definitions: the four definitions the dock built are typed in
+  the Editor and import typed with no error; manual links became
+  manual-index topics. Dropped (builder-only): the dock kind check, the
+  dock's refusals of a second command, of another command and of a
+  single-letter name (typed, `t := show facet` is kept as written for the
+  engine to judge), the effect texts, the undo AuthorId check.
+- view-transforms: the colour, swap and value edits are one Editor edit
+  checked byte for byte (and one Undo); the fourth matrix is typed and now
+  equals the hand-grown fixture byte for byte (the dock regenerated the
+  declaration); refusals run on an authoring document; the manual link is a
+  manual-index topic. Dropped (builder-only): the dock's matrix table check.
+
+RESULT PASS

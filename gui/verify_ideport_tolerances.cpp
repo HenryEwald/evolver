@@ -1,7 +1,8 @@
 // 21n gate: parameters, tolerances and warning controls.
 //
-// Through the real Declarations, Model settings and Quantities docks, the
-// active engine and the plain CLI (bin/evolver.exe -p1):
+// Through the Editor (D-238 Task 34, ide-port-tolerances; the Declarations,
+// Model settings and Quantities docks are removed), the active engine and the
+// plain CLI (bin/evolver.exe -p1):
 //   1. what `optimizing_parameter` / `parameter` with pdelta and pscale,
 //      `constraint_tolerance`, `scale_limit` and `suppress_warning` /
 //      `unsuppress_warning` do is measured live on the CLI (values printed
@@ -9,19 +10,22 @@
 //      author document accepts exactly what the reader takes and holds the
 //      same values; each accepted probe's canonical emission prints the same;
 //   2. on a fixture whose top face lies on `z = hh`, hh is made optimizing
-//      with pdelta and pscale in the Declarations dock, the tolerances are set
-//      and a warning is suppressed in the Model settings dock; the kept text,
-//      its canonical emission and the handwritten file print the same values
-//      and evolve identically (hh and the energy after r, g 10), the warning
-//      stays silent, kept text takes each change as a byte patch, and Apply
-//      loads it into the active engine;
-//   3. a fixed quantity's target tolerance set with the Quantities dock reads
-//      back from the CLI;
-//   4. the manual links, the author JSON and the sample corpus.
+//      with pdelta and pscale, the tolerances are set and a warning is
+//      suppressed, typed in the Editor; the text, its canonical emission and
+//      the handwritten file print the same values and evolve identically (hh
+//      and the energy after r, g 10), the warning stays silent, each kept-text
+//      change is one Editor edit, and Apply loads it into the active engine;
+//   3. a fixed quantity's target tolerance typed in the Editor reads back
+//      from the CLI;
+//   4. the manual topics, the author JSON and the sample corpus.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
 #include "shell.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -142,7 +146,7 @@ QVector<int> dumpedWarnings(const QByteArray &dump)
 
 }
 
-int verifyTolerances(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortTolerances(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -158,7 +162,6 @@ int verifyTolerances(Shell &shell,Engine &active,const QString &engineExecutable
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readPath=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -347,145 +350,74 @@ int verifyTolerances(Shell &shell,Engine &active,const QString &engineExecutable
           QString("every accepted probe's canonical emission prints the same values and warnings in the CLI: %1/%2%3")
               .arg(emittedSame).arg(emitted).arg(emitDiffer.isEmpty()?QString():"; differ: "+emitDiffer.join(" ")));
 
-    // ---- 2. the optimizing fixture authored with the widgets -----------------------------------
-    shell.setAuthorMode(true);
-    auto &document=*shell.authorDocument;
-    auto *declStatus=shell.findChild<QLabel *>("declStatus");
-    auto *settingsStatus=shell.findChild<QLabel *>("settingsStatus");
-    auto *parameterTable=shell.findChild<QTableWidget *>("declParameterTable");
-    auto *optimizing=shell.findChild<QCheckBox *>("declParameterOptimizing");
-    auto *delta=shell.findChild<QLineEdit *>("declParameterDelta");
-    auto *scale=shell.findChild<QLineEdit *>("declParameterScale");
-    auto *setOptimization=shell.findChild<QPushButton *>("declSetOptimization");
-    auto *optimizationManual=shell.findChild<QPushButton *>("declOptimizationManual");
-    auto *tolerance=shell.findChild<QLineEdit *>("settingsConstraintTolerance");
-    auto *limit=shell.findChild<QLineEdit *>("settingsScaleLimit");
-    auto *applyTolerances=shell.findChild<QPushButton *>("settingsApplyTolerances");
-    auto *toleranceManual=shell.findChild<QPushButton *>("settingsConstraintToleranceManual");
-    auto *limitManual=shell.findChild<QPushButton *>("settingsScaleLimitManual");
-    auto *warningTable=shell.findChild<QTableWidget *>("settingsWarningTable");
-    auto *warningNumber=shell.findChild<QSpinBox *>("settingsWarningNumber");
-    auto *suppress=shell.findChild<QPushButton *>("settingsSuppressWarning");
-    auto *unsuppress=shell.findChild<QPushButton *>("settingsUnsuppressWarning");
-    auto *changeWarning=shell.findChild<QPushButton *>("settingsUpdateWarning");
-    auto *removeWarning=shell.findChild<QPushButton *>("settingsRemoveWarning");
-    auto *warningManual=shell.findChild<QPushButton *>("settingsWarningManual");
-    auto *suppressed=shell.findChild<QLabel *>("settingsSuppressedWarnings");
-    check(declStatus && settingsStatus && parameterTable && optimizing && delta && scale && setOptimization &&
-          optimizationManual && tolerance && limit && applyTolerances && toleranceManual && limitManual &&
-          warningTable && warningNumber && suppress && unsuppress && changeWarning && removeWarning && warningManual &&
-          suppressed && parameterTable->columnCount()==4 && delta->accessibleName()=="Parameter pdelta" &&
-          tolerance->accessibleName()=="Constraint tolerance" && warningNumber->accessibleName()=="Warning number",
-          "the Declarations dock has the optimization row (Optimizing, pdelta, pscale, Set optimization, Manual; an "
-          "Optimization column) and the Model settings dock the Tolerances and warnings group (constraint tolerance, "
-          "scale limit, Apply tolerances, the warning line table, number, Suppress, Unsuppress, Change, Remove, "
-          "manuals; accessible names)");
-    int entries=0;
-    auto entry=[&](auto gesture) {
-        const int size=document.historySize(),cursor=document.historyCursor();
-        gesture();
-        const bool added=document.historyCursor()!=cursor || document.historySize()!=size;
-        entries+=added;
-        return added;
-    };
-    auto selectParameter=[&](const QString &name) {
-        shell.declarationDock->raise();
-        parameterTable->clearSelection();
-        for(int row=0;row<parameterTable->rowCount();++row)
-            if(parameterTable->item(row,0) && parameterTable->item(row,0)->text()==name) parameterTable->selectRow(row);
-        QTest::qWait(10);
-    };
-    auto optimize=[&](const QString &name,bool on,const QString &d,const QString &s) {
-        selectParameter(name);
-        optimizing->setChecked(on); delta->setText(d); scale->setText(s);
-        return entry([&] { click(setOptimization); });
-    };
-    auto tolerances=[&](const QString &t,const QString &l) {
-        shell.settingsDock->raise();
-        tolerance->setText(t); limit->setText(l);
-        return entry([&] { click(applyTolerances); });
-    };
-    auto warningLine=[&](QPushButton *button,int number) {
-        shell.settingsDock->raise();
-        warningNumber->setValue(number);
-        return entry([&] { click(button); });
-    };
-    auto selectWarning=[&](int row) {
-        warningTable->clearSelection();
-        warningTable->selectRow(row);
-        QTest::qWait(10);
-    };
+    // ---- 2. the optimizing fixture typed in the Editor ------------------------------------------
+    // D-238 Task 34: the Declarations, Model settings and Quantities docks are
+    // removed. Their gestures are the same lines typed in the Editor; their
+    // refusals are the authoring validator's, on a document of the same text.
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
     const auto plain=("parameter hh = 1.2\n"+QString::fromLatin1(liftBody)).toUtf8();
     const auto plainPath=evidence("lift-plain.fe");
     writePath(plainPath,plain);
-    QString why;
-    const bool opened=document.openSource(plain,plainPath,&why);
-    shell.renderAuthor();
-    bool gestures=opened;
-    gestures&=optimize("hh",true,"0.001","0.5");
-    gestures&=tolerances("1e-10","0.2");
-    gestures&=warningLine(suppress,1639);
-    // What the author refuses: a tolerance the engine replaces (2102) and an
-    // expression that does not parse; no Author entry.
-    const bool negative=!tolerances("-1","0.2");
-    const auto negativeText=settingsStatus->text();
-    const bool badDelta=!optimize("hh",true,"0.001*","0.5");
-    const auto badDeltaText=declStatus->text();
-    // Unsuppress and suppress again in the table, then remove both lines.
-    shell.settingsDock->raise();
-    tolerance->setText("1e-10");
-    const bool effects=warningLine(unsuppress,1639) && warningLine(suppress,2021);
-    const auto effectText=QStringList{warningTable->item(1,2)?warningTable->item(1,2)->text():QString(),
-                                      suppressed->text()};
-    selectWarning(2);
-    const bool removedOne=entry([&] { click(removeWarning); });
-    selectWarning(1);
-    const bool removedTwo=entry([&] { click(removeWarning); });
-    const auto &model=document.model();
-    const bool typed=model.parameters.size()==1 && model.parameters[0].optimizing &&
-                     model.parameters[0].delta=="0.001" && model.parameters[0].scale=="0.5" &&
-                     model.settings.constraintTolerance=="1e-10" && model.settings.scaleLimit=="0.2" &&
-                     model.warningControls.size()==1 && model.warningControls[0].suppress &&
-                     model.warningControls[0].number==1639 && model.suppressedWarnings()==QVector<int>({1639});
-    const auto built=document.source();
-    const auto builtPath=evidence("lift-widgets.fe");
-    writePath(builtPath,built);
-    const auto builtText=QString::fromUtf8(built);
-    const bool spelled=builtText.startsWith("suppress_warning 1639\n") &&
-                       builtText.contains("optimizing_parameter hh = 1.2 pdelta = 0.001 pscale = 0.5\n") &&
-                       builtText.contains("constraint_tolerance 1e-10\n") && builtText.contains("scale_limit 0.2\n");
-    log<<"refusals: tolerance -1: "<<negativeText<<"; pdelta 0.001*: "<<badDeltaText<<'\n';
-    log<<"warning table: "<<effectText.join(" | ")<<'\n';
-    log<<"widgets: opened "<<opened<<" ("<<why<<"), gestures "<<gestures<<", typed "<<typed<<", entries "<<entries
-       <<"; text:\n"<<builtText<<'\n';
-    check(gestures && typed && spelled && entries==7 && effects && removedOne && removedTwo,
-          QString("on lift-plain.fe hh is made optimizing with pdelta 0.001 and pscale 0.5 (Declarations), "
-                  "constraint_tolerance 1e-10 and scale_limit 0.2 applied and warning 1639 suppressed (Model settings); "
-                  "an unsuppress and a second suppress are added and removed again: %1 Author entries, typed in the "
-                  "model and written as datafile lines, the warning line above every other (lift-widgets.fe)")
-              .arg(entries));
-    check(negative && negativeText.contains("2102") && badDelta && !badDeltaText.isEmpty() &&
-          effectText.value(0).contains("printed again") && effectText.value(1).contains("2021"),
-          "a constraint tolerance the engine replaces (-1, warning 2102) and a pdelta that does not parse are refused "
-          "with no Author entry; the warning table states each line's effect and the list the engine holds");
-    // The widget-built text, its canonical emission and the handwritten file.
-    const QStringList liftReads={"hh","hh.pdelta","hh.pscale","hh.fixed","constraint_tolerance","scale_limit"};
-    auto liftScript=readScript(liftReads);
-    liftScript<<"r"<<"g 10"<<"printf \"21n g10hh %.17g\\n\", hh"<<"printf \"21n g10energy %.17g\\n\", total_energy"
-              <<"g 5"<<"printf \"21n g15hh %.17g\\n\", hh"<<"printf \"21n g15energy %.17g\\n\", total_energy"<<warn;
     const auto hand=("suppress_warning 1639\n\noptimizing_parameter hh = 1.2 pdelta = 0.001 pscale = 0.5\n"
                      "constraint_tolerance 1e-10\nscale_limit 0.2\n"+QString::fromLatin1(liftBody)).toUtf8();
     const auto handPath=evidence("lift-handwritten.fe");
     writePath(handPath,hand);
-    const auto canonicalPath=evidence("lift-widgets-canonical.fe");
+    const auto builtPath=evidence("lift-editor.fe");
+    writePath(builtPath,plain);
+    QString why;
+    const int doc=ws?IdePort::open(shell,builtPath,&why):-1;
+    Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+    const bool typed=ed && IdePort::patch(shell,doc,"parameter hh = 1.2\n",
+        "suppress_warning 1639\n\noptimizing_parameter hh = 1.2 pdelta = 0.001 pscale = 0.5\n"
+        "constraint_tolerance 1e-10\nscale_limit 0.2\n") && ws->save(doc,&why);
+    const auto built=IdePort::bytes(shell,doc);
+    const auto builtImport=SourceDocument::importRoot(built,builtPath);
+    const auto &model=builtImport.document();
+    const bool modelTyped=model.parameters.size()==1 && model.parameters[0].optimizing &&
+                          model.parameters[0].delta=="0.001" && model.parameters[0].scale=="0.5" &&
+                          model.settings.constraintTolerance=="1e-10" && model.settings.scaleLimit=="0.2" &&
+                          model.warningControls.size()==1 && model.warningControls[0].suppress &&
+                          model.warningControls[0].number==1639 && model.suppressedWarnings()==QVector<int>({1639});
+    check(typed && built==hand && builtImport.currentTextValid() && modelTyped,
+          "on a copy of lift-plain.fe, hh made optimizing with pdelta 0.001 and pscale 0.5, constraint_tolerance "
+          "1e-10, scale_limit 0.2 and suppress_warning 1639 typed in the Editor as one edit give the handwritten "
+          "file byte for byte, typed in the model (lift-editor.fe) "+why);
+    {
+        // The validator's refusals: a tolerance the engine replaces (2102), a
+        // pdelta that does not parse; the warning effects it states.
+        EditorDocument document;
+        document.openSource(plain,plainPath,&why);
+        auto s=document.model().settings; s.constraintTolerance="-1";
+        QString negativeText;
+        const bool negative=!document.setModelSettings(s,&negativeText);
+        QString badDeltaText;
+        const bool badDelta=!document.setParameterOptimization(document.model().parameters.value(0).authorId,true,
+                                                              "0.001*","0.5",&badDeltaText);
+        const auto unsuppress=document.addWarningControl(false,1639,&why);
+        const auto second=document.addWarningControl(true,2021,&why);
+        const auto suppressedList=document.model().suppressedWarnings();
+        log<<"refusals: tolerance -1: "<<negativeText<<"; pdelta 0.001*: "<<badDeltaText<<'\n';
+        check(negative && negativeText.contains("2102") && badDelta && !badDeltaText.isEmpty() &&
+              !unsuppress.isEmpty() && !second.isEmpty() && suppressedList==QVector<int>({2021}),
+              "a constraint tolerance the engine replaces (-1, warning 2102) and a pdelta that does not parse are "
+              "refused by the validator; an unsuppress and a second suppress leave the engine holding 2021 only");
+    }
+    // The Editor's text, its canonical emission and the handwritten file.
+    const QStringList liftReads={"hh","hh.pdelta","hh.pscale","hh.fixed","constraint_tolerance","scale_limit"};
+    auto liftScript=readScript(liftReads);
+    liftScript<<"r"<<"g 10"<<"printf \"21n g10hh %.17g\\n\", hh"<<"printf \"21n g10energy %.17g\\n\", total_energy"
+              <<"g 5"<<"printf \"21n g15hh %.17g\\n\", hh"<<"printf \"21n g15energy %.17g\\n\", total_energy"<<warn;
+    const auto canonicalPath=evidence("lift-editor-canonical.fe");
     writePath(canonicalPath,model.emitCanonical().source);
     const auto handOut=cliOn("lift-handwritten",handPath,liftScript);
-    const auto widgetOut=cliOn("lift-widgets",builtPath,liftScript);
-    const auto canonicalOut=cliOn("lift-widgets-canonical",canonicalPath,liftScript);
+    const auto widgetOut=cliOn("lift-editor",builtPath,liftScript);
+    const auto canonicalOut=cliOn("lift-editor-canonical",canonicalPath,liftScript);
     const auto plainOut=cliOn("lift-plain",plainPath,liftScript);
     const auto handValues=marked(handOut),widgetValues=marked(widgetOut),canonicalValues=marked(canonicalOut),
                plainValues=marked(plainOut);
-    QStringList table{"value\twidgets\tcanonical\thandwritten\tplain (hh fixed, defaults)"};
+    QStringList table{"value\teditor\tcanonical\thandwritten\tplain (hh fixed, defaults)"};
     int identical=0;
     for(auto it=handValues.cbegin();it!=handValues.cend();++it) {
         const auto key=it.key();
@@ -503,54 +435,41 @@ int verifyTolerances(Shell &shell,Engine &active,const QString &engineExecutable
     const bool moved=handValues.value("g10hh").toDouble()<1.19 && plainValues.value("g10hh").toDouble()==1.2;
     check(handValues.size()==liftReads.size()+5 && identical==handValues.size() && silent && moved &&
           handValues.value("r2").toDouble()==0.001 && handValues.value("r5").toDouble()==1e-10,
-          QString("the widget-built fixture, its canonical emission and the handwritten file print the same hh, pdelta, "
+          QString("the Editor's fixture, its canonical emission and the handwritten file print the same hh, pdelta, "
                   "pscale, fixed flag, constraint_tolerance, scale_limit and energy, and evolve identically (hh and "
                   "energy after r, g 10 and g 5 more: hh moves from 1.2 to %1, while the plain file's fixed hh stays); "
                   "WARNING 1639 is silent in all three and printed for the plain file: %2/%3 identical "
                   "(lift-values.txt)").arg(handValues.value("g15hh")).arg(identical).arg(handValues.size()));
-    // Kept text: pdelta, tolerance and warning number edits are byte patches.
+    // Kept text: pdelta, tolerance and warning number edits are Editor edits.
     {
-        const auto before=document.source();
-        const bool changedDelta=optimize("hh",true,"0.002","0.5");
-        auto expected=before; expected.replace("pdelta = 0.001","pdelta = 0.002");
-        const bool exactDelta=changedDelta && document.source()==expected;
-        const bool changedTolerance=tolerances("1e-11","0.2");
-        expected.replace("constraint_tolerance 1e-10","constraint_tolerance 1e-11");
-        const bool exactTolerance=changedTolerance && document.source()==expected;
-        selectWarning(0);
-        warningNumber->setValue(1640);
-        const bool changedNumber=entry([&] { click(changeWarning); });
-        expected.replace("suppress_warning 1639","suppress_warning 1640");
-        const bool exactNumber=changedNumber && document.source()==expected;
-        const bool cleared=tolerances("","0.2");
-        expected.replace("constraint_tolerance 1e-11\n","");
-        const bool exactCleared=cleared && document.source()==expected;
-        selectWarning(0);
-        const bool removed=entry([&] { click(removeWarning); });
-        const auto afterRemove=QString::fromUtf8(document.source());
-        const bool exactRemove=removed && !afterRemove.contains("suppress_warning") &&
-                               afterRemove.contains("optimizing_parameter hh = 1.2 pdelta = 0.002 pscale = 0.5");
-        const bool fixedAgain=optimize("hh",false,"0.002","0.5");
-        const bool exactFixed=fixedAgain && document.source().contains("\nparameter hh = 1.2 pdelta = 0.002 pscale = 0.5");
-        auto *undo=shell.findChild<QPushButton *>("authorUndo");
-        shell.authorDock->raise();
-        for(int k=0;k<6;++k) click(undo);
+        const auto before=IdePort::bytes(shell,doc);
+        auto expected=before;
+        const bool exactDelta=IdePort::patch(shell,doc,"pdelta = 0.001","pdelta = 0.002") &&
+                              IdePort::bytes(shell,doc)==expected.replace("pdelta = 0.001","pdelta = 0.002");
+        const bool exactTolerance=IdePort::patch(shell,doc,"constraint_tolerance 1e-10","constraint_tolerance 1e-11") &&
+            IdePort::bytes(shell,doc)==expected.replace("constraint_tolerance 1e-10","constraint_tolerance 1e-11");
+        const bool exactNumber=IdePort::patch(shell,doc,"suppress_warning 1639","suppress_warning 1640") &&
+            IdePort::bytes(shell,doc)==expected.replace("suppress_warning 1639","suppress_warning 1640");
+        const bool exactCleared=IdePort::patch(shell,doc,"constraint_tolerance 1e-11\n","") &&
+            IdePort::bytes(shell,doc)==expected.replace("constraint_tolerance 1e-11\n","");
+        const bool exactRemove=IdePort::patch(shell,doc,"suppress_warning 1640\n","") &&
+            !IdePort::bytes(shell,doc).contains("suppress_warning");
+        const bool exactFixed=IdePort::patch(shell,doc,"optimizing_parameter hh","parameter hh") &&
+            IdePort::bytes(shell,doc).contains("\nparameter hh = 1.2 pdelta = 0.002 pscale = 0.5") &&
+            !SourceDocument::importRoot(IdePort::bytes(shell,doc),builtPath).document().parameters.value(0).optimizing;
+        if(ed) for(int k=0;k<6;++k) ed->undo();
         log<<"kept text: delta "<<exactDelta<<" tolerance "<<exactTolerance<<" number "<<exactNumber<<" cleared "
            <<exactCleared<<" remove "<<exactRemove<<" fixed "<<exactFixed<<'\n';
-        if(!exactFixed) log<<"after fixed:\n"<<document.source()<<'\n';
         check(exactDelta && exactTolerance && exactNumber && exactCleared && exactRemove && exactFixed &&
-              document.source()==before,
-              "kept text: a pdelta, a constraint tolerance and a warning number change only their bytes, an emptied "
-              "tolerance takes its line, Remove takes the warning line, Optimizing off changes only the keyword "
-              "(optimizing_parameter -> parameter), and six Undos restore the text byte for byte");
+              IdePort::bytes(shell,doc)==before,
+              "kept text: a pdelta, a constraint tolerance and a warning number change only their bytes, the emptied "
+              "tolerance and the warning line are deleted, optimizing_parameter -> parameter makes hh fixed, and six "
+              "Undos restore the text byte for byte");
     }
 
     // Apply: the active engine prints the handwritten file's values.
     const auto generation=active.stateGeneration;
-    shell.authorDock->raise();
-    click(shell.findChild<QPushButton *>("authorApply"));
-    const bool applied=wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                                         active.ready && active.haveState; },120000) && document.appliedMatchesDocument();
+    const bool applied=IdePort::apply(shell,builtPath,120000,&why) && active.stateGeneration>generation;
     const auto start=active.stdoutBytes.size();
     const auto readCommands=readScript(liftReads);
     int sent=0;
@@ -566,66 +485,55 @@ int verifyTolerances(Shell &shell,Engine &active,const QString &engineExecutable
     for(auto it=activeValues.cbegin();it!=activeValues.cend();++it) activeSame+=handValues.value(it.key())==it.value();
     check(applied && sent==readCommands.size() && activeValues.size()==readCommands.size() &&
           activeSame==activeValues.size(),
-          QString("Apply loads the widget-built fixture into the active simulation, and the active engine prints the "
-                  "handwritten file's hh, pdelta, pscale, fixed flag, tolerances and energy: %1/%2 identical")
-              .arg(activeSame).arg(readCommands.size()));
+          QString("Apply loads the Editor's fixture into the active simulation, and the active engine prints the "
+                  "handwritten file's hh, pdelta, pscale, fixed flag, tolerances and energy: %1/%2 identical %3")
+              .arg(activeSame).arg(readCommands.size()).arg(why));
 
-    // ---- 3. a fixed quantity's target tolerance, set with the Quantities dock ------------------
+    // ---- 3. a fixed quantity's target tolerance, typed in the Editor ------------------------
     {
         const auto plainQuantity=QString::fromLatin1(quantityCube).arg("").toUtf8();
         const auto handQuantity=QString::fromLatin1(quantityCube).arg(" tolerance 1e-6").toUtf8();
         const auto plainQuantityPath=evidence("quantity-plain.fe"),handQuantityPath=evidence("quantity-handwritten.fe");
         writePath(plainQuantityPath,plainQuantity);
         writePath(handQuantityPath,handQuantity);
-        const bool openedQuantity=document.openSource(plainQuantity,plainQuantityPath,&why);
-        shell.renderAuthor();
-        shell.quantityDock->raise();
-        auto *quantityTable=shell.findChild<QTableWidget *>("quantityTable");
-        auto *quantityTolerance=shell.findChild<QLineEdit *>("quantityTolerance");
-        auto *quantityUpdate=shell.findChild<QPushButton *>("quantityUpdate");
-        bool set=openedQuantity && quantityTable && quantityTolerance && quantityUpdate && quantityTable->rowCount()==1;
-        if(set) {
-            quantityTable->clearSelection();
-            quantityTable->selectRow(0);
-            QTest::qWait(10);
-            quantityTolerance->setText("-1");
-            const bool refused=!entry([&] { click(quantityUpdate); });
-            quantityTolerance->setText("1e-6");
-            set&=refused && entry([&] { click(quantityUpdate); });
-        }
-        const auto builtQuantity=document.source();
-        const auto builtQuantityPath=evidence("quantity-widgets.fe");
-        writePath(builtQuantityPath,builtQuantity);
+        const auto builtQuantityPath=evidence("quantity-editor.fe");
+        writePath(builtQuantityPath,plainQuantity);
+        // The validator refuses -1 as the engine does.
+        EditorDocument document;
+        document.openSource(plainQuantity,plainQuantityPath,&why);
+        auto q=document.model().quantities.value(0); q.tolerance="-1";
+        const bool refused=!document.model().quantities.isEmpty() &&
+                           !document.updateQuantity(document.model().quantities[0].authorId,q,&why);
+        log<<"quantity tolerance -1: "<<why<<'\n';
+        // The line typed in the Editor.
+        const int qdoc=IdePort::open(shell,builtQuantityPath,&why);
+        const bool set=qdoc>=0 && IdePort::patch(shell,qdoc,"quantity cvol fixed = 1 method",
+                                                 "quantity cvol fixed = 1 tolerance 1e-6 method") && ws->save(qdoc,&why);
+        const auto builtQuantity=IdePort::bytes(shell,qdoc);
         const QStringList script={"printf \"21n tolerance %.17g\\n\", cvol.tolerance",
                                   "printf \"21n target %.17g\\n\", cvol.target","g 5",
                                   "printf \"21n value %.17g\\n\", cvol.value",
                                   "printf \"21n energy %.17g\\n\", total_energy"};
         const auto handQ=marked(cliOn("quantity-handwritten",handQuantityPath,script));
-        const auto widgetQ=marked(cliOn("quantity-widgets",builtQuantityPath,script));
+        const auto widgetQ=marked(cliOn("quantity-editor",builtQuantityPath,script));
         const auto plainQ=marked(cliOn("quantity-plain",plainQuantityPath,script));
-        log<<"quantity: widgets "<<QStringList(widgetQ.values()).join(" ")<<"; handwritten "
+        log<<"quantity: editor "<<QStringList(widgetQ.values()).join(" ")<<"; handwritten "
            <<QStringList(handQ.values()).join(" ")<<"; plain "<<QStringList(plainQ.values()).join(" ")<<'\n';
-        check(set && builtQuantity==handQuantity && handQ.size()==4 && widgetQ==handQ &&
+        check(refused && set && builtQuantity==handQuantity && handQ.size()==4 && widgetQ==handQ &&
               handQ.value("tolerance").toDouble()==1e-6 && plainQ.value("tolerance").toDouble()<0,
-              "a fixed quantity's target tolerance: the Quantities dock refuses -1 and sets 1e-6 on cvol as one Author "
-              "entry, the kept text becomes the handwritten file byte for byte, and the CLI prints the same "
-              "tolerance (1e-06; unset it reads "+plainQ.value("tolerance")+", the target_tolerance default applies), "
-              "target, value and energy after g 5 (quantity-*.fe)");
+              "a fixed quantity's target tolerance: the validator refuses -1; `tolerance 1e-6` typed on cvol's line "
+              "in the Editor gives the handwritten file byte for byte, and the CLI prints the same tolerance (1e-06; "
+              "unset it reads "+plainQ.value("tolerance")+", the target_tolerance default applies), target, value "
+              "and energy after g 5 (quantity-*.fe)");
     }
 
     // ---- 4. the manual, JSON and the corpus ----------------------------------------------------
-    {
-        const auto datafile=QString::fromLatin1(readPath("doc/datafile.htm"));
-        auto reaches=[&](QPushButton *button,const QString &anchor) {
-            const QUrl url(button->property("manualUrl").toString());
-            return url.isLocalFile() && QFileInfo(url.toLocalFile()).fileName()=="datafile.htm" &&
-                   url.fragment()==anchor && datafile.contains("<a name=\""+anchor+"\">");
-        };
-        check(reaches(optimizationManual,"optimizing_parameter") && reaches(toleranceManual,"constraint_tolerance decl") &&
-              reaches(limitManual,"scale_limit") && reaches(warningManual,"suppress_warning"),
-              "the manual buttons reach doc/datafile.htm#optimizing_parameter, #constraint_tolerance decl, "
-              "#scale_limit and #suppress_warning");
-    }
+    check(ws && ws->manualIndex().topic("datafile.htm","optimizing_parameter") &&
+          ws->manualIndex().topic("datafile.htm","constraint_tolerance decl") &&
+          ws->manualIndex().topic("datafile.htm","scale_limit") &&
+          ws->manualIndex().topic("datafile.htm","suppress_warning"),
+          "the Editor's manual index has doc/datafile.htm#optimizing_parameter, #constraint_tolerance decl, "
+          "#scale_limit and #suppress_warning");
     {
         const auto json=SourceDocument::importRoot(hand,handPath).document();
         QList<Diagnostic> ignored;
@@ -661,14 +569,8 @@ int verifyTolerances(Shell &shell,Engine &active,const QString &engineExecutable
                   .arg(remainder.isEmpty()?QString():": "+remainder.join(" | ")));
     }
 
-    shell.declarationDock->raise();
-    QTest::qWait(100);
-    check(shell.declarationDock->grab().save(evidence("21n-declarations.png")),"Declarations dock screenshot saved");
-    shell.settingsDock->raise();
-    if(auto *scroll=qobject_cast<QScrollArea *>(shell.settingsDock->widget())) scroll->ensureWidgetVisible(warningTable);
-    QTest::qWait(100);
-    check(shell.settingsDock->grab().save(evidence("21n-settings.png")),"Model settings dock screenshot saved");
-    shell.setAuthorMode(false);
+    check(ws && ws->grab().save(evidence("21n-editor.png")),"Editor screenshot saved");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

@@ -5,10 +5,11 @@
 // Two fixtures are written here by hand on fe/cube.fe: three direct matrices
 // (color red, swap_colors, none) and two generators (swap_colors, none).  Each
 // imports with no source-only region and is re-emitted.  The direct fixture
-// is opened in the Author and edited only through the Model settings dock's
-// matrix table: a color value, a swap dropped, a swap added and a matrix
+// is opened in the Editor (D-238 Task 34, ide-port-view-transforms; the Model
+// settings dock is removed) and edited as text:
+// a color value, a swap dropped, a swap added and a matrix
 // value change in place, byte for byte against an independently edited copy;
-// a fourth matrix with its own color replaces the declaration's lines.  The
+// a fourth matrix with its own color is typed after the third.  The
 // generated and handwritten files run in the native CLI, whose dump prints
 // every matrix and its color, and in the real engine, which publishes the
 // transform counts; energies print at %.17g.  double_axial_point is probed on
@@ -16,7 +17,10 @@
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
-#include "modelsettings.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -38,7 +42,7 @@
 
 using namespace Authoring;
 
-int verifyViewTransforms(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortViewTransforms(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -53,7 +57,6 @@ int verifyViewTransforms(Shell &shell,Engine &active,const QString &engineExecut
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readFile=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -232,41 +235,41 @@ int verifyViewTransforms(Shell &shell,Engine &active,const QString &engineExecut
               "the author imports both and warns with the engine's reading of each");
     }
 
-    // ---- 3. visual edits of the imported matrices ----------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.settingsPanel;
-    auto &document=*shell.authorDocument;
+    // ---- 3. Editor edits of the imported matrices -------------------------------------
+    // D-238 Task 34: the Model settings dock's matrix table is removed; its
+    // edits are the same text changes made in the Editor as one edit.
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
     QString why;
-    check(document.openSource(direct,directPath,&why) && document.textPreserved(),
-          "the direct fixture opens in the Author with its text kept");
-    shell.renderAuthor();
-    shell.settingsDock->raise();
-    const int side=4;
-    auto *table=panel->viewTransformTable;
-    auto mode=[&](int k) { return qobject_cast<QComboBox *>(table->cellWidget(k*side,0)); };
-    check(panel->viewTransformKind->currentData().toString()=="view_transforms" &&
-          panel->viewTransformCount->value()==3 && table->rowCount()==12 && mode(0) && mode(1) && mode(2) &&
-          mode(0)->currentData().toString()=="color" && table->item(0,1)->text()=="red" &&
-          mode(1)->currentData().toString()=="swap" && mode(2)->currentData().toString().isEmpty() &&
-          table->item(2*side,5)->text()=="2",
-          "the dock's matrix table shows the three imported matrices with their color, swap and values");
-    table->item(0,1)->setText("magenta");
-    mode(1)->setCurrentIndex(mode(1)->findData(""));
-    mode(2)->setCurrentIndex(mode(2)->findData("swap"));
-    table->item(2*side,5)->setText("3");
-    const int cursor=document.historyCursor();
-    click(panel->applyPeriodic);
+    save("direct-handwritten.fe",direct);
+    const int doc=ws?IdePort::open(shell,directPath,&why):-1;
+    Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+    check(ed && IdePort::bytes(shell,doc)==direct,"the direct fixture opens in the Editor with its exact bytes "+why);
     // The same edits made by hand to the fixture's text.
     QByteArray handEdited=direct;
     handEdited.replace("color red"+eol,"color magenta"+eol);
     handEdited.replace("swap_colors"+eol+"1 0 0 0"+eol+"0 -1","1 0 0 0"+eol+"0 -1");
     handEdited.replace(eol+"1 0 0 2"+eol,eol+"swap_colors"+eol+"1 0 0 3"+eol);
-    const auto edited=document.source();
-    log<<"edit status: "<<panel->status->text()<<'\n';
-    check(document.historyCursor()==cursor+1 && edited==handEdited,
-          "a color value, a dropped swap, an added swap and a matrix value set in the dock are one Author entry; the "
-          "kept text equals the fixture edited by hand, byte for byte");
+    {
+        const QString t=ed?ed->text():QString();
+        QVector<Ide::TextEdit> edits;
+        auto edit=[&](const QString &from,const QString &to) {
+            const auto at=t.indexOf(from);
+            if(at>=0 && t.indexOf(from,at+1)<0) edits.append({at,at+from.size(),to});
+        };
+        edit("color red\n","color magenta\n");
+        edit("swap_colors\n1 0 0 0\n0 -1","1 0 0 0\n0 -1");
+        edit("\n1 0 0 2\n","\nswap_colors\n1 0 0 3\n");
+        const bool typed=ed && edits.size()==3 && ed->applyTextEdits(edits);
+        const auto edited=IdePort::bytes(shell,doc);
+        bool one=false;
+        if(ed) { ed->undo(); one=IdePort::bytes(shell,doc)==direct; ed->redo(); }
+        check(typed && one && edited==handEdited && IdePort::bytes(shell,doc)==handEdited,
+              "a color value, a dropped swap, an added swap and a matrix value typed in the Editor are one edit; the "
+              "text equals the fixture edited by hand, byte for byte");
+    }
+    const auto edited=IdePort::bytes(shell,doc);
     const auto editedImport=SourceDocument::importRoot(edited,directPath);
     check(editedImport.currentTextValid() && editedImport.opaqueRegions().isEmpty() &&
           editedImport.document().settings.viewTransformColors==QVector<QString>({"magenta","",""}) &&
@@ -277,42 +280,46 @@ int verifyViewTransforms(Shell &shell,Engine &active,const QString &engineExecut
     const auto editedHand=nativeRun("direct-edited-handwritten",handEdited);
     check(sameRun(editedGen,editedHand) && editedGen.block.value(1)=="color magenta" &&
           editedGen.block.count("swap_colors")==1,
-          "the edited generated and handwritten files dump the same matrices and colors with identical energies");
+          "the edited Editor and handwritten files dump the same matrices and colors with identical energies");
 
-    // A fourth matrix: the declaration's lines are replaced.
-    panel->viewTransformCount->setValue(4);
-    check(table->rowCount()==16 && mode(3),"a fourth matrix adds four identity rows to the table");
-    mode(3)->setCurrentIndex(mode(3)->findData("color"));
-    table->item(3*side,1)->setText("green");
-    table->item(3*side+1,5)->setText("2");
-    click(panel->applyPeriodic);
-    const auto grown=document.source();
-    log<<"grow status: "<<panel->status->text()<<'\n';
-    const auto grownImport=SourceDocument::importRoot(grown,directPath);
-    const auto &gg=grownImport.document().settings;
-    check(grownImport.currentTextValid() && grownImport.opaqueRegions().isEmpty() && gg.viewTransforms.size()==4 &&
-          gg.viewTransformColors.value(3)=="green" && gg.viewTransforms[3][1][3]=="2" &&
-          grown.startsWith(direct.left(direct.indexOf("view_transforms"))) &&
-          grown.endsWith(cube),
-          "a fourth matrix with color green regenerates only the declaration; the comment above and the cube below "
-          "are kept");
+    // A fourth matrix, typed after the third.
     QByteArray grownHand=handEdited;
     grownHand.replace("view_transforms 3","view_transforms 4");
     grownHand.replace(eol+"1 0 0 3"+eol+"0 1 0 0"+eol+"0 0 1 0"+eol+"0 0 0 1"+eol,
                       eol+"1 0 0 3"+eol+"0 1 0 0"+eol+"0 0 1 0"+eol+"0 0 0 1"+eol+
                       "color green"+eol+"1 0 0 0"+eol+"0 1 0 2"+eol+"0 0 1 0"+eol+"0 0 0 1"+eol);
+    {
+        const QString t=ed?ed->text():QString();
+        const QString third="\n1 0 0 3\n0 1 0 0\n0 0 1 0\n0 0 0 1\n";
+        const auto countAt=t.indexOf("view_transforms 3"),thirdAt=t.indexOf(third);
+        const bool typed=ed && countAt>=0 && thirdAt>countAt &&
+            ed->applyTextEdits({Ide::TextEdit{countAt,countAt+17,"view_transforms 4"},
+                                Ide::TextEdit{thirdAt+third.size(),thirdAt+third.size(),
+                                              "color green\n1 0 0 0\n0 1 0 2\n0 0 1 0\n0 0 0 1\n"}});
+        check(typed,"the fourth matrix and the new count are typed in the Editor as one edit");
+    }
+    const auto grown=IdePort::bytes(shell,doc);
+    const auto grownImport=SourceDocument::importRoot(grown,directPath);
+    const auto &gg=grownImport.document().settings;
+    check(grownImport.currentTextValid() && grownImport.opaqueRegions().isEmpty() && gg.viewTransforms.size()==4 &&
+          gg.viewTransformColors.value(3)=="green" && gg.viewTransforms[3][1][3]=="2" && grown==grownHand &&
+          grown.endsWith(cube),
+          "a fourth matrix with color green imports with no source-only region; the text equals the hand-grown "
+          "fixture and the cube below is kept");
     const auto grownGen=nativeRun("direct-grown-generated",grown);
     const auto grownHandRun=nativeRun("direct-grown-handwritten",grownHand);
     check(sameRun(grownGen,grownHandRun) && grownGen.block.value(0)=="VIEW_TRANSFORMS 4" &&
           grownGen.counts.startsWith("5 ") && grownGen.block.contains("color green"),
-          "the four-matrix generated and handwritten files dump the same matrices and colors, transform_count 5 and "
+          "the four-matrix Editor and handwritten files dump the same matrices and colors, transform_count 5 and "
           "identical energies");
     const auto grownState=engineState(evidence("direct-grown-generated.fe"));
     check(!grownState.isEmpty() && grownState==engineState(evidence("direct-grown-handwritten.fe")) &&
           grownState.contains("transform_count 5"),
           "both four-matrix files publish transform_count 5 in the real engine");
-    // Refusals before any engine.
+    // Refusals before any engine, on an authoring document of the Editor's text.
     {
+        EditorDocument document;
+        document.openSource(grown,directPath,&why);
         auto s=document.model().settings;
         s.viewTransformColors[3]=" ";
         why.clear();
@@ -324,14 +331,12 @@ int verifyViewTransforms(Shell &shell,Engine &active,const QString &engineExecut
         check(emptyColor && generatorColor && document.source()==grown,
               "a color mode with no color and a color on a generator are refused; the text is unchanged");
     }
-    const auto *manual=panel->findChild<QPushButton *>("settingsViewTransformManual");
-    const QUrl manualUrl(manual?manual->property("manualUrl").toString():QString());
-    const auto datafile=readFile(manualUrl.toLocalFile());
-    check(manual && manual->isEnabled() && manualUrl.fileName()=="datafile.htm" &&
-          datafile.contains("<a name=\"view_transforms\"></a>") && datafile.contains("<a name=\"swap_colors\"></a>") &&
-          datafile.contains("view_transform_generators"),
-          "the view transform manual link opens the local doc/datafile.htm, which documents view_transforms, "
-          "swap_colors and the generators");
+    check(ws && ws->manualIndex().topic("datafile.htm","view_transforms") &&
+          ws->manualIndex().topic("datafile.htm","swap_colors") &&
+          readFile("doc/datafile.htm").contains("view_transform_generators"),
+          "the Editor's manual index has doc/datafile.htm's view_transforms and swap_colors topics; the page "
+          "documents the generators");
+    if(ed) ed->setModified(false);
 
     // ---- 4. double_axial_point ----------------------------------------------------------
     const auto twointor=readFile("fe/twointor.fe");
@@ -381,11 +386,8 @@ int verifyViewTransforms(Shell &shell,Engine &active,const QString &engineExecut
     }
 
     shell.confirmDiscard=nullptr;
-    shell.settingsDock->raise();
-    QTest::qWait(150);
-    check(shell.settingsDock->grab().save(evidence("view-transforms-settings.png")),
-          "Model settings dock screenshot saved as evidence");
-    shell.setAuthorMode(false);
+    check(ws && ws->grab().save(evidence("view-transforms-editor.png")),"Editor screenshot saved as evidence");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

@@ -3,15 +3,19 @@
 // audit (fe/phelanc.fe's `dodecs:= show facet ff where ...`, `bunch :=
 // transform_expr "abc"`, `few := transforms off`, ...) import as typed command
 // definitions that keep their names and spelling and the read section's bytes;
-// that a dock edit and the canonical emission preserve the other bytes; that
-// the measured engine rules are refused or explained; that Program dock
-// widgets build each form with its measured effect and local manual section;
+// that an edit and the canonical emission preserve the other bytes; that
+// the measured engine rules are refused or explained; that the forms typed in
+// the Editor (D-238 Task 34, ide-port-transform-definitions; the Program dock is
+// removed) import typed and each has its local manual section;
 // and that handwritten and generated definitions give the same transform and
 // display state in separate real engines and the CLI.
 #include "authoring/programsource.h"
 #include "actions.h"
 #include "engine.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -117,7 +121,7 @@ QByteArray fixture(const QString &directory)
 
 } // namespace
 
-int verifyTransformDefinitions(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortTransformDefinitions(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -275,7 +279,7 @@ int verifyTransformDefinitions(Shell &shell,Engine &active,const QString &engine
                                               "definitions warn of the measured graphics prompt (%1 warnings)")
                                           .arg(prompts));
     }
-    // Byte-preserving dock edits of an imported argument and a where condition.
+    // Byte-preserving typed-block edits (patchProgramText) of an imported argument and a where condition.
     {
         auto after=imported.program;
         walkAll(after.statements,[&](const Statement &) {});
@@ -297,7 +301,7 @@ int verifyTransformDefinitions(Shell &shell,Engine &active,const QString &engine
         expected.replace("column2:= show facet ff where max(ff.body,id==5 or id==6)",
                          "column2:= show facet ff where max(ff.body,id==5)");
         check(patch && patch->text==expected && expected!=readBytes,
-              "dock edits of bunch's word and column2's where condition change only those bytes "+why);
+              "typed-block edits of bunch's word and column2's where condition change only those bytes "+why);
     }
     // Canonical emission (Format) and its reimport.
     {
@@ -353,150 +357,44 @@ int verifyTransformDefinitions(Shell &shell,Engine &active,const QString &engine
               "';' ends the definition as in the engine: the print is a block of its own");
     }
 
-    // ---- 4. Program dock gestures -------------------------------------------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    check(panel && panel->blockKind->findData("bare_command")>=0 && panel->elementVerb->findData("show")>=0,
-          "the Program dock offers a definition without braces and the show element operation");
+    // ---- 4. the definitions typed in the Editor -----------------------------------------------------
+    // D-238 Task 34: the Program dock is removed. The four definitions its
+    // gestures built are typed in the Editor; the manual buttons are
+    // manual-index topics.
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
+    check(ws && !ws->manualIndex().search(u"command definition").isEmpty() && ws->manualIndex().find("show") &&
+          ws->manualIndex().find("transform_expr") && ws->manualIndex().topic("toggle.htm","transforms"),
+          "the Editor's manual index has the command definition, show, transform_expr and toggle.htm#transforms topics");
     QByteArray visual;
-    if(panel) {
-        auto &editor=panel->editor;
-        auto click=[&](QPushButton *b) { QTest::mouseClick(b,Qt::LeftButton); QTest::qWait(30); };
-        auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-        auto place=[&](const QString &where) { panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where)); };
-        auto combo=[&](QComboBox *box,const QString &data) { box->setCurrentIndex(box->findData(data)); };
-        auto select=[&](const AuthorId &id) { panel->selectBlock(id); QTest::qWait(10); };
-        auto add=[&](const QString &where)->AuthorId {
-            place(where);
-            const int before=editor.historyCursor();
-            click(panel->addBlock);
-            if(editor.historyCursor()!=before+1 || !panel->status->text().startsWith("Added")) {
-                log<<"  add refused: "<<panel->status->text()<<'\n';
-                return AuthorId();
-            }
-            return panel->selectedBlock();
-        };
-        auto reachable=[&](const QString &url) {
-            const QUrl u(url);
-            QFile file(u.toLocalFile());
-            return file.open(QIODevice::ReadOnly) && file.readAll().contains(("name=\""+u.fragment()+"\"").toUtf8());
-        };
-        auto selector=[&](const QString &binding,const QString &where) {
-            combo(panel->selectorElement,"facet");
-            combo(panel->selectorSource,"all");
-            panel->refresh();
-            panel->selectorSteps->setRowCount(0);
-            panel->selectorIndex->setText(QString());
-            panel->selectorBinding->setText(binding);
-            panel->selectorWhere->setText(where);
-        };
-        click(panel->newProgram);
-        bool manuals=true,effects=true;
-        QStringList urls;
-        auto definition=[&](const QString &name)->AuthorId {
-            kind("bare_command");
-            panel->callableName->setText(name);
-            QTest::qWait(20);
-            urls<<panel->variableManualUrl()<<panel->fileManualUrl();
-            manuals&=reachable(panel->variableManualUrl()) && QUrl(panel->variableManualUrl()).fragment()=="command definition" &&
-                     reachable(panel->fileManualUrl());
-            effects&=!panel->fileRule->isHidden() && panel->fileRule->text().contains("name := command");
-            return add("after");
-        };
-        const auto dodecs=definition("view_dodecs");
-        select(dodecs);
-        kind("element_verb"); combo(panel->elementVerb,"show");
-        selector("ff","max(ff.body,id==1 or id==2)");
-        QTest::qWait(20);
-        {
-            effects&=!panel->fileRule->isHidden() && panel->fileRule->text().contains("graphics command prompt");
-            urls<<panel->selectorManualUrl()<<panel->fileManualUrl();
-            manuals&=reachable(panel->selectorManualUrl()) && panel->selectorManualUrl().endsWith("#show") &&
-                     reachable(panel->fileManualUrl());
-        }
-        const auto dodecsBody=add("body");
-        // A second command, or a command the form does not take, is refused.
-        select(dodecs);
-        kind("action"); combo(panel->actionChoice,"evolve.go");
-        panel->actionArguments=Actions::defaults(*Actions::find("evolve.go"));
-        place("body");
-        const int beforeRefusal=editor.historyCursor();
-        click(panel->addBlock);
-        const bool refusedSecond=editor.historyCursor()==beforeRefusal &&
-                                 panel->status->text().contains("holds one command");
-        log<<"  second command: "<<panel->status->text()<<'\n';
-        select(dodecs);
-        const auto bunch=definition("gen_bunch");
-        select(bunch);
-        kind("action"); combo(panel->actionChoice,"display.transform_expr");
-        panel->actionArguments=Actions::defaults(*Actions::find("display.transform_expr"));
-        panel->actionArguments.insert("expression","abc");
-        panel->refresh();
-        QTest::qWait(20);
-        effects&=!panel->fileRule->isHidden() && panel->fileRule->text().contains("transform_count");
-        urls<<panel->fileManualUrl();
-        manuals&=reachable(panel->fileManualUrl()) && panel->fileManualUrl().endsWith("#transform_expr");
-        const auto bunchBody=add("body");
-        select(bunch);
-        const auto few=definition("hide_copies");
-        select(few);
-        kind("action"); combo(panel->actionChoice,"display.transforms");
-        panel->actionArguments=Actions::defaults(*Actions::find("display.transforms"));
-        panel->actionArguments.insert("state","off");
-        panel->refresh();
-        QTest::qWait(20);
-        effects&=!panel->fileRule->isHidden() && panel->fileRule->text().contains("Transform showing");
-        urls<<panel->fileManualUrl();
-        manuals&=reachable(panel->fileManualUrl()) && panel->fileManualUrl().endsWith("toggle.htm#transforms");
-        // A command the form does not take inside an empty definition.
-        kind("action"); combo(panel->actionChoice,"evolve.go");
-        panel->actionArguments=Actions::defaults(*Actions::find("evolve.go"));
-        place("body");
-        const int beforeOther=editor.historyCursor();
-        click(panel->addBlock);
-        const bool refusedOther=editor.historyCursor()==beforeOther && panel->status->text().contains("in braces");
-        log<<"  other command: "<<panel->status->text()<<'\n';
-        kind("action"); combo(panel->actionChoice,"display.transforms");
-        panel->actionArguments=Actions::defaults(*Actions::find("display.transforms"));
-        panel->actionArguments.insert("state","off");
-        const auto fewBody=add("body");
-        select(few);
-        const auto all=definition("view_all");
-        select(all);
-        kind("element_verb"); combo(panel->elementVerb,"show");
-        selector(QString(),QString());
-        const auto allBody=add("body");
-        kind("bare_command"); panel->callableName->setText("t");
+    if(ws) {
+        const QString text="view_dodecs := show facet ff where max(ff.body,id==1 or id==2)\n"
+                           "gen_bunch := transform_expr \"abc\"\nhide_copies := transforms off\nview_all := show facet\n";
+        const QString path=QDir(directory).absoluteFilePath("visual.cmd");
+        save("visual.cmd",QByteArray());
         QString why;
-        const bool letter=!panel->formStatement(&why) && why.contains("3660");
-        log<<"dock manual links: "<<urls.join(" | ")<<'\n';
-        check(!dodecs.isEmpty() && !dodecsBody.isEmpty() && !bunch.isEmpty() && !bunchBody.isEmpty() &&
-              !few.isEmpty() && !fewBody.isEmpty() && !all.isEmpty() && !allBody.isEmpty(),
-              "widget gestures build four definitions without braces, each with its one command inside");
-        check(refusedSecond && refusedOther && letter,
-              "the dock refuses a second command, a command other than the view commands, and a single-letter "
-              "name (engine error 3660)");
-        check(manuals,"each form opens an existing local manual anchor (command definition, show, transform_expr, "
-                      "toggle.htm#transforms)");
-        check(effects,"the dock shows each form's measured effect");
-        visual=editor.program().emitCommandFile().source;
-        save("visual.cmd",visual);
+        const int doc=IdePort::open(shell,path,&why);
+        Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+        const bool typed=ed && ed->applyTextEdits({Ide::TextEdit{0,0,text}}) && ws->save(doc,&why);
+        visual=IdePort::bytes(shell,doc);
         const auto visualImport=importProgramText(visual);
         const QMap<QString,QString> builtDefs={
             {"view_dodecs","view_dodecs := show facet ff where max(ff.body,id==1 or id==2)"},
             {"gen_bunch","gen_bunch := transform_expr \"abc\""},{"hide_copies","hide_copies := transforms off"},
             {"view_all","view_all := show facet"}};
-        log<<"dock definitions: "<<QStringList(bareDefinitions(editor.program()).values()).join(" | ")<<'\n';
         bool noErrors=visualImport.valid;
         for(const auto &d: visualImport.valid?visualImport.program.validate():QList<Diagnostic>())
             noErrors&=d.severity!=Diagnostic::Error;
-        check(bareDefinitions(editor.program())==builtDefs && visualImport.valid &&
-              bareDefinitions(visualImport.program)==builtDefs && visualImport.program.find(dodecsBody) &&
-              noErrors,
-              "the dock's program emits the four definitions on one line each, which import back typed with the "
-              "same AuthorIds and no error");
-        click(panel->undo); click(panel->redo);
-        check(editor.program().find(dodecs) && editor.program().find(allBody),"undo and redo keep the blocks' AuthorIds");
+        log<<"Editor definitions: "<<QStringList(bareDefinitions(visualImport.program).values()).join(" | ")<<'\n';
+        check(typed && visualImport.valid && bareDefinitions(visualImport.program)==builtDefs && noErrors &&
+              opaqueCount(visualImport.program)==0,
+              "four definitions without braces typed in the Editor, one command inside each, import typed with no "
+              "error "+why);
+        // The dock form refused a single-letter name (3660); typed, `t := show
+        // facet` is kept as written for the engine to judge (builder-only check
+        // dropped).
+        if(ed) ed->setModified(false);
     }
 
     // ---- 5. real engines and the CLI ----------------------------------------------------------------

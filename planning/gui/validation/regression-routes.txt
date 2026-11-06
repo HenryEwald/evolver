@@ -28,13 +28,13 @@ ide-port-integrands
 ide-port-element-values
 ide-port-element-flags
 ide-port-attributes
-tolerances
+ide-port-tolerances
 ide-port-evolution-settings
 ide-port-quantity-methods
-torus-display
-view-transforms
+ide-port-torus-display
+ide-port-view-transforms
 ide-port-metric-view
-selectors
+ide-port-selectors
 ide-port-element-ops
 ide-port-variables
 ide-port-arrays
@@ -47,7 +47,7 @@ session
 session-files
 ide-port-runtime-commands
 ide-port-geometry-calls
-transform-definitions
+ide-port-transform-definitions
 workflow
 shell
 external-io

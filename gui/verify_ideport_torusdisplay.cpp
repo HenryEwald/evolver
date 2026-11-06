@@ -2,10 +2,11 @@
 // visual startup setting.
 //
 // The engine has these as commands only (src/evalmore.c RAW_CELLS_,
-// CLIPPED_CELLS_, CONNECTED_CELLS_), so the Model settings dock writes the
-// chosen mode as the first line of the read section.  fe/twointor.fe, which
-// keeps a read program (gogo), is opened in the Author; each mode is chosen
-// in the dock, previewed, and the saved text is run in a real engine beside
+// CLIPPED_CELLS_, CONNECTED_CELLS_), so the mode is typed in the Editor (D-238
+// Task 34, ide-port-torus-display; the Model settings dock is removed) as
+// the first line of the read section.  fe/twointor.fe, which
+// keeps a read program (gogo), is opened in the Editor; each mode is typed,
+// validated, and the saved text is run in a real engine beside
 // an independently written file with the command typed after `read`.  Both
 // engines publish the same display mode, geometry counts, toggle values and
 // energies, before and after evolution.  The kept text is patched in place:
@@ -14,7 +15,10 @@
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
-#include "modelsettings.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -33,7 +37,7 @@
 
 using namespace Authoring;
 
-int verifyTorusDisplay(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortTorusDisplay(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -48,7 +52,6 @@ int verifyTorusDisplay(Shell &shell,Engine &active,const QString &engineExecutab
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readFile=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -78,46 +81,37 @@ int verifyTorusDisplay(Shell &shell,Engine &active,const QString &engineExecutab
     const auto program=original.mid(readAt+marker.size());
     check(readAt>0 && program.contains("gogo := {"),"fe/twointor.fe keeps a read program (gogo) after `read`");
 
-    shell.setAuthorMode(true);
-    auto *panel=shell.settingsPanel;
-    auto &document=*shell.authorDocument;
-    check(panel && panel->torusDisplay && panel->torusDisplay->count()==4 &&
-          panel->torusDisplay->itemData(0).toString().isEmpty() &&
-          panel->torusDisplay->itemData(1).toString()=="raw_cells" &&
-          panel->torusDisplay->itemData(2).toString()=="clipped" &&
-          panel->torusDisplay->itemData(3).toString()=="connected",
-          "the Model settings dock offers the engine default and the three display modes as a choice");
-    const auto *manual=panel?panel->findChild<QPushButton *>("settingsTorusDisplayManual"):nullptr;
-    const QUrl manualUrl(manual?manual->property("manualUrl").toString():QString());
-    const auto toggle=readFile(manualUrl.toLocalFile());
-    check(manual && manual->isEnabled() && manualUrl.isLocalFile() && manualUrl.fileName()=="toggle.htm" &&
-          toggle.contains("<a name=\"clipped\"></a>") && toggle.contains("<a name=\"raw_cells\"></a>") &&
-          toggle.contains("<a name=\"connected\"></a>"),
-          "the display mode manual link opens the local doc/toggle.htm, which documents all three modes");
-    shell.settingsDock->raise();
-
-    // ---- 2. open twointor in the Author; choose each mode -----------------------------
-    QString why;
+    // D-238 Task 34: the Model settings dock is removed. Each display mode is
+    // typed in the Editor as the first read-section line of a twointor copy.
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[](const QString &) { return true; };
-    check(document.openSource(original,twoPath,&why) && document.textPreserved() &&
-          document.model().settings.torusDisplay.isEmpty(),
-          "twointor opens in the Author with its text kept and no startup display mode");
-    shell.renderAuthor();
+    auto *ws=IdePort::enter(shell);
+    check(ws && ws->manualIndex().topic("toggle.htm","clipped") && ws->manualIndex().topic("toggle.htm","raw_cells") &&
+          ws->manualIndex().topic("toggle.htm","connected"),
+          "the Editor's manual index has doc/toggle.htm's clipped, raw_cells and connected topics");
+
+    // ---- 2. open twointor in the Editor; type each mode -------------------------------
+    QString why;
+    const QString copyPath=evidence("twointor.fe");
+    save("twointor.fe",original);
+    const int doc=IdePort::open(shell,copyPath,&why);
+    Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+    check(ed && IdePort::bytes(shell,doc)==original &&
+          SourceDocument::importRoot(original,twoPath).document().settings.torusDisplay.isEmpty(),
+          "twointor opens in the Editor with its exact bytes and no startup display mode "+why);
     QHash<QString,QByteArray> saved;
     const QStringList modes={"raw_cells","clipped","connected"};
+    QString previous;
     for(const auto &mode:modes) {
-        const int cursor=document.historyCursor();
-        panel->torusDisplay->setCurrentIndex(panel->torusDisplay->findData(mode));
-        click(panel->applyPeriodic);
-        const auto text=document.source();
+        const bool typed=previous.isEmpty()?IdePort::patch(shell,doc,"\nread\n","\nread\n"+mode+"\n")
+                                           :IdePort::patch(shell,doc,"\nread\n"+previous+"\n","\nread\n"+mode+"\n");
+        previous=mode;
+        const auto text=IdePort::bytes(shell,doc);
         const auto expected=original.left(readAt+marker.size())+mode.toUtf8()+eol+program;
-        check(document.model().settings.torusDisplay==mode && document.historyCursor()==cursor+1 &&
-              panel->status->text().startsWith("Periodic settings applied") && text==expected,
-              "choosing "+mode+" in the dock is one Author entry that writes `"+mode+
-              "` as the first read-section line; every other byte, the gogo program included, is unchanged");
-        check(panel->periodicDomain->text().contains("display starts in "+mode+" mode"),
-              "the periodic summary states the "+mode+" startup display");
         const auto again=SourceDocument::importRoot(text,twoPath);
+        check(typed && again.document().settings.torusDisplay==mode && text==expected,
+              "typing "+mode+" in the Editor as the first read-section line is one edit; every other byte, the gogo "
+              "program included, is unchanged");
         QString linked;
         for(const auto &link:again.links(again.document().authorId))
             if(link.role=="torus_display") linked=QString::fromUtf8(text.mid(link.byteBegin,link.byteEnd-link.byteBegin));
@@ -126,23 +120,21 @@ int verifyTorusDisplay(Shell &shell,Engine &active,const QString &engineExecutab
               again.readSection()->hasCode,
               "the saved "+mode+" text imports the mode as a linked model setting; the read section is still a program");
         const auto generation=active.stateGeneration;
-        click(shell.findChild<QPushButton *>("authorPreview"));
-        check(wait([&] { return shell.authorValidation==nullptr; }) &&
-              shell.findChild<QLabel *>("authorStatus")->text().contains("accepted") &&
-              active.stateGeneration==generation,
-              mode+": Preview accepts the text in a disposable engine; the active simulation is unchanged");
+        ws->validateNow(doc);
+        wait([&] { return !ws->previewRunning(doc); },60000);
+        check(ws->previewOutcome(doc).ran && ws->previewOutcome(doc).accepted && active.stateGeneration==generation,
+              mode+": Validate accepts the text in the preview engine; the active simulation is unchanged");
         saved.insert(mode,text);
         check(save("twointor-"+mode+"-generated.fe",text),"generated "+mode+" text saved as evidence");
     }
 
     // ---- 3. saved startup state: Author JSON, canonical emission ------------------------
     {
-        const auto json=document.serializeDocument();
-        EditorDocument reopened;
-        check(reopened.openDocument(json,&why) && reopened.model().settings.torusDisplay=="connected" &&
-              reopened.source()==document.source(),
-              "the saved author document reopens with the connected startup mode and the same text");
-        const auto canonical=document.model().emitCanonical().source;
+        const auto current=SourceDocument::importRoot(IdePort::bytes(shell,doc),twoPath);
+        const auto json=ModelDocument::deserialize(current.document().serialize(),nullptr);
+        check(json && json->settings.torusDisplay=="connected",
+              "the Editor's model survives Author JSON with the connected startup mode");
+        const auto canonical=current.document().emitCanonical().source;
         check(canonical.endsWith("\nread\nconnected\n") &&
               SourceDocument::importRoot(canonical,"canonical.fe").document().settings.torusDisplay=="connected",
               "canonical emission writes the mode after `read` and imports it back");
@@ -239,24 +231,22 @@ int verifyTorusDisplay(Shell &shell,Engine &active,const QString &engineExecutab
     // ---- 5. Apply to the active simulation --------------------------------------------
     {
         const auto generation=active.stateGeneration;
-        click(shell.findChild<QPushButton *>("authorApply"));
-        check(wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                                active.ready && active.haveState; }) &&
+        check(ws->save(doc,&why) && IdePort::apply(shell,copyPath,120000,&why) && active.stateGeneration>generation &&
               active.stateValues.value("display").toObject().value("torus_display_mode").toString()=="connected",
               "Apply loads the connected text into the active simulation, which publishes torus_display_mode "
-              "\"connected\"");
+              "\"connected\" "+why);
     }
 
     // ---- 6. kept-text edits: change, clear; refusals ------------------------------------
     {
-        panel->torusDisplay->setCurrentIndex(panel->torusDisplay->findData("clipped"));
-        click(panel->applyPeriodic);
-        check(document.source()==saved.value("clipped"),
-              "changing connected to clipped rewrites only the mode word");
-        panel->torusDisplay->setCurrentIndex(0);
-        click(panel->applyPeriodic);
-        check(document.source()==original && document.model().settings.torusDisplay.isEmpty(),
-              "choosing the engine default removes the line; the text is byte-identical to fe/twointor.fe");
+        IdePort::patch(shell,doc,"\nread\nconnected\n","\nread\nclipped\n");
+        check(IdePort::bytes(shell,doc)==saved.value("clipped"),
+              "changing connected to clipped in the Editor rewrites only the mode word");
+        IdePort::patch(shell,doc,"\nread\nclipped\n","\nread\n");
+        check(IdePort::bytes(shell,doc)==original &&
+              SourceDocument::importRoot(IdePort::bytes(shell,doc),twoPath).document().settings.torusDisplay.isEmpty(),
+              "deleting the mode line gives text byte-identical to fe/twointor.fe");
+        if(ed) ed->setModified(false);
         QByteArray spelled=original;
         spelled.replace(marker,marker+"clipped_cells  // start clipped"+eol);
         const auto alias=SourceDocument::importRoot(spelled,twoPath);
@@ -292,11 +282,8 @@ int verifyTorusDisplay(Shell &shell,Engine &active,const QString &engineExecutab
               "clipped on a non-periodic model is accepted with the engine's no-effect warning 1254");
     }
     shell.confirmDiscard=nullptr;
-    shell.settingsDock->raise();
-    QTest::qWait(150);
-    check(shell.settingsDock->grab().save(evidence("torus-display-settings.png")),
-          "Model settings dock screenshot saved as evidence");
-    shell.setAuthorMode(false);
+    check(ws->grab().save(evidence("torus-display-editor.png")),"Editor screenshot saved as evidence");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

@@ -7,21 +7,25 @@
 // their canonical text reads back as the same program and reads in the CLI
 // exactly like the handwritten file; the sample corpus and the V10a fixtures
 // have no source-only block or node for program.selectors or
-// expr.aggregate.  A program built with the Program and Expression docks
-// (facetedge generators and subelements, paths from an indexed element and
+// expr.aggregate.  A program typed in the Editor (D-238 Task 34,
+// ide-port-selectors; the Program and Expression docks are removed) (facetedge generators and subelements, paths from an indexed element and
 // from an enclosing element, a path attribute assignment and set, a named
 // single element, histogram and loghistogram over paths and facetedges,
-// aggregates over relative and indexed generators) runs in the active engine
-// exactly like a handwritten file in a separate real engine and in the CLI.
-// Invalid forms are explained before any engine, as the engine refuses them;
-// a step edit of imported text changes only its bytes; each form has a local
-// manual link.
+// aggregates over relative and indexed generators) runs with Run script in the
+// active engine exactly like a handwritten file in a separate real engine and
+// in the CLI.  Invalid forms are explained before any engine, as the engine
+// refuses them; a step edit of imported text in the Editor changes only its
+// bytes; each form has a manual topic.
+#include "authoring/expression.h"
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
 #include "actions.h"
 #include "engine.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
+#include "ide/problemsmodel.h"
 #include "shell.h"
 
 #include <QCheckBox>
@@ -104,7 +108,7 @@ const QStringList rows={"program.selectors","expr.aggregate"};
 
 }
 
-int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortSelectors(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -119,7 +123,6 @@ int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readFile=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -419,232 +422,82 @@ int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,
               "source-only block or node for these rows");
     }
 
-    // ---- 4. visual entry: the Program and Expression docks -------------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
-    check(panel && expressions && panel->selectorSteps && panel->addStep && panel->removeStep &&
-          panel->selectorManual && expressions->aggregateManual &&
-          panel->selectorSource->findData("path")>=0 && panel->selectorElement->findData("facetedge")>=0 &&
-          panel->elementVerb->findData("histogram")>=0 && panel->elementVerb->findData("loghistogram")>=0,
-          "the Program dock offers facetedge generators, a subelement path (a steps table of element and index), "
-          "histogram and loghistogram operations and a manual link; the Expression dock an aggregate manual link");
-    shell.programDock->raise();
-    QTest::qWait(100);
-    auto &editor=panel->editor;
-    const auto &doc=[&]() -> const ProgramDocument & { return editor.program(); };
-    auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-    auto place=[&](const QString &where) { panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where)); };
-    auto select=[&](const AuthorId &id) { panel->selectBlock(id); QTest::qWait(10); };
-    auto combo=[&](QComboBox *box,const QString &data) { box->setCurrentIndex(box->findData(data)); };
-    auto add=[&](const QString &where)->AuthorId {
-        place(where);
-        const int before=editor.historyCursor();
-        click(panel->addBlock);
-        if(editor.historyCursor()!=before+1 || !panel->status->text().startsWith("Added")) {
-            log<<"add refused: "<<panel->status->text()<<'\n';
-            return AuthorId();
-        }
-        return panel->selectedBlock();
-    };
-    auto text=[&](const AuthorId &id) {
-        QString error;
-        const auto *s=doc().find(id);
-        return s?doc().statementSource(*s,&error):QString();
-    };
-    // A generator: element and source, then the path steps, parent, name and where.
-    auto selector=[&](const QString &element,const QString &source,const QString &binding,const QString &where,
-                      const AuthorId &parent={},const QString &index={},
-                      const QVector<QPair<QString,QString>> &steps={}) {
-        combo(panel->selectorElement,element);
-        combo(panel->selectorSource,source);
-        panel->refresh();
-        combo(panel->selectorParent,parent.isEmpty()?QString("-"):parent);
-        panel->selectorSteps->setRowCount(0);
-        for(const auto &step: steps) {
-            click(panel->addStep);
-            const int row=panel->selectorSteps->rowCount()-1;
-            if(auto *type=qobject_cast<QComboBox *>(panel->selectorSteps->cellWidget(row,0)))
-                type->setCurrentIndex(type->findData(step.first));
-            panel->selectorSteps->item(row,1)->setText(step.second);
-        }
-        panel->selectorIndex->setText(index);
-        panel->selectorBinding->setText(binding);
-        panel->selectorWhere->setText(where);
-    };
-    auto fresh=[&] {
-        expressions->contextChoice->setCurrentIndex(0);
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->filter->clear();
-    };
-    bool picked=true;
-    auto pick=[&](const QString &key) {
-        expressions->refresh();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                expressions->picker->setCurrentRow(i);
-                click(expressions->insert);
-                return true;
-            }
-        log<<"picker has no "<<key<<'\n';
-        picked=false;
-        return false;
-    };
-    auto literal=[&](const QString &lexeme) { expressions->literal->setText(lexeme); click(expressions->setLiteral); };
-    auto aggregate=[&](const QString &function,const QString &generator) {
-        expressions->aggregateChoice->setCurrentText(function);
-        expressions->generatorChoice->setCurrentText(generator);
-        expressions->binding->clear(); expressions->withPredicate->setChecked(false);
-        click(expressions->aggregate);
-    };
-    auto ofIndexed=[&](const QString &type,const QString &index) {
-        expressions->elementChoice->setCurrentText(type); expressions->elementIndex->setText(index);
-        click(expressions->ofIndexed);
-    };
-    auto ofNamed=[&](const QString &name) {
-        expressions->refresh();
-        const int at=expressions->elementName->findData(name);
-        if(at<0) { log<<"no element name "<<name<<" in scope\n"; picked=false; return; }
-        expressions->elementName->setCurrentIndex(at);
-        click(expressions->ofNamed);
-    };
-    auto through=[&](const QString &type) {
-        expressions->elementChoice->setCurrentText(type);
-        click(expressions->throughSubelement);
-    };
-    auto hasErrors=[](const QList<Diagnostic> &diagnostics) {
-        for(const auto &d: diagnostics) if(d.severity==Diagnostic::Error) return true;
-        return false;
-    };
-    QStringList built; bool builderClean=true;
-    auto take=[&] {
-        built<<expressions->source->text();
-        if(hasErrors(expressions->diagnostics())) {
-            builderClean=false;
-            log<<"builder errors for "<<expressions->source->text()<<": "<<expressions->diagnostics().first().message<<'\n';
-        }
-    };
-    auto printf_=[&](const QString &format,const QString &values) {
-        kind("printf"); panel->format->setText(format); panel->values->setPlainText(values);
-    };
-
-    click(panel->newProgram);
-    // 1: foreach facetedge fe where fe.id <= 3 do printf ... fe.edge[1].id, fe.facet[1].id
-    kind("foreach"); selector("facetedge","all","fe","fe.id <= 3");
-    const auto idFe=add("after");
-    printf_("21v fe %d %d %d\\n","fe.id\nfe.edge[1].id\nfe.facet[1].id");
-    add("body");
-    // 2: foreach edge[1].vertex[2].edge ee do printf ...
-    select(idFe);
-    kind("foreach"); selector("edge","path","ee",QString(),{},{},{{"edge","1"},{"vertex","2"},{"edge",""}});
-    const auto idPath=add("after");
-    printf_("21v path %d\\n","ee.id");
-    add("body");
-    // 3: foreach facet ff where ff.id <= 2 do foreach ff.vertex[1].edge fe2 do printf ...
-    select(idPath);
-    kind("foreach"); selector("facet","all","ff","ff.id <= 2");
-    const auto idFf=add("after");
-    kind("foreach"); selector("edge","path","fe2",QString(),idFf,{},{{"vertex","1"},{"edge",""}});
-    const auto idRel=add("body");
-    printf_("21v rel %d %d\\n","ff.id\nfe2.id");
-    add("body");
-    // 4: foreach vertex[3] vv do printf ... x, vv.x (a named single element; x is its default name's)
-    select(idFf);
-    kind("foreach"); selector("vertex","index","vv",QString(),{},"3");
-    const auto idSingle=add("after");
-    printf_("21v single %g %g\\n","x\nvv.x");
-    add("body");
-    // 5: edge[3].vertex[2].z := 1.02 (a path attribute assignment)
-    select(idSingle);
-    kind("element_assign"); selector("edge","path",QString(),QString(),{},{},{{"edge","3"},{"vertex","2"}});
-    combo(panel->elementAttribute,"z"); panel->assignOperator->setCurrentText(":="); panel->expression->setText("1.02");
-    const auto idAssign=add("after");
-    // 6: set edge[1].vertex fixed
-    kind("set_attribute"); combo(panel->setMode,"set");
-    selector("edge","path",QString(),QString(),{},{},{{"edge","1"},{"vertex",""}});
-    combo(panel->elementAttribute,"fixed");
-    const auto idSet=add("after");
-    printf_("21v fixed %d %.17g\\n","count(vertex where fixed, 1)\nvertex[4].z");
-    add("after");
-    // 7-9: aggregates over indexed and relative generators, built in the Expression dock.
-    kind("print"); fresh(); pick("attribute:x"); aggregate("sum","vertices"); ofIndexed("edge","1");
-    take(); click(panel->expressionFromBuilder);
-    const auto idSum=add("after");
-    kind("print"); fresh(); pick("attribute:area"); aggregate("max","facets"); ofIndexed("edge","1"); through("vertex");
-    literal("2"); take(); click(panel->expressionFromBuilder);
-    const auto idMax=add("after");
-    kind("foreach"); selector("facet","all","ff2","ff2.id == 1");
-    const auto idFf2=add("after");
-    kind("print"); place("body"); fresh(); pick("attribute:length"); aggregate("sum","edges"); ofNamed("ff2");
-    through("vertex"); literal("1"); take(); click(panel->expressionFromBuilder);
-    const auto idRelSum=add("body");
-    // 10-12: histogram over a path, loghistogram over facetedges, list of a facetedge
-    select(idFf2);
-    kind("element_verb"); combo(panel->elementVerb,"histogram");
-    selector("edge","path","ee3",QString(),{},{},{{"edge","1"},{"vertex","2"},{"edge",""}});
-    panel->expression->setText("ee3.length");
-    const auto idHist=add("after");
-    kind("element_verb"); combo(panel->elementVerb,"loghistogram"); selector("facetedge","all",QString(),"id < 5");
-    panel->expression->setText("id");
-    const auto idLog=add("after");
-    kind("element_verb"); combo(panel->elementVerb,"list"); selector("facetedge","all",QString(),"id == 2");
-    panel->expression->clear();
-    const auto idList=add("after");
-    printf_("21v end %.17g\\n","total_energy");
-    add("after");
-    log<<"built expressions: "<<built.join(" | ")<<'\n';
-    const QStringList expected={
-        "foreach facetedge fe where fe.id <= 3 do {","foreach edge[1].vertex[2].edge ee do {",
-        "foreach ff.vertex[1].edge fe2 do {","foreach vertex[3] vv do {","edge[3].vertex[2].z := 1.02",
-        "set edge[1].vertex fixed","print sum(edge[1].vertices, x)","print max(edge[1].vertex[2].facets, area)",
-        "print sum(ff2.vertex[1].edges, length)","histogram(edge[1].vertex[2].edge ee3, ee3.length)",
-        "loghistogram(facetedge where id < 5,id)","list facetedge where id == 2"};
-    const QStringList got={text(idFe),text(idPath),text(idRel),text(idSingle),text(idAssign),text(idSet),text(idSum),
-                           text(idMax),text(idRelSum),text(idHist),text(idLog),text(idList)};
-    for(int i=0;i<expected.size();++i)
-        if(expected[i]!=got.value(i)) log<<"  block text: expected '"<<expected[i]<<"' got '"<<got.value(i)<<"'\n";
-    check(picked && builderClean && got==expected,
-          "built with dock widgets only (steps table, element and operation choices, Expression-dock gestures Of "
-          "element[index], Of named element and Through subelement): "+expected.join(" / "));
+    // ---- 4. the program typed in the Editor ------------------------------------------------------
+    // D-238 Task 34: the Program and Expression docks are removed. The
+    // program their widgets built (facetedge generators and subelements,
+    // paths from an indexed and from an enclosing element, a path assignment
+    // and set, a named single element, aggregates, histograms) is typed in the
+    // Editor and run with Run script.
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    const QByteArray typedProgram=
+        "foreach facetedge fe where fe.id <= 3 do {\n"
+        "    printf \"21v fe %d %d %d\\n\", fe.id, fe.edge[1].id, fe.facet[1].id\n"
+        "}\n"
+        "foreach edge[1].vertex[2].edge ee do {\n"
+        "    printf \"21v path %d\\n\", ee.id\n"
+        "}\n"
+        "foreach facet ff where ff.id <= 2 do {\n"
+        "    foreach ff.vertex[1].edge fe2 do {\n"
+        "        printf \"21v rel %d %d\\n\", ff.id, fe2.id\n"
+        "    }\n"
+        "}\n"
+        "foreach vertex[3] vv do {\n"
+        "    printf \"21v single %g %g\\n\", x, vv.x\n"
+        "}\n"
+        "edge[3].vertex[2].z := 1.02\n"
+        "set edge[1].vertex fixed\n"
+        "printf \"21v fixed %d %.17g\\n\", count(vertex where fixed, 1), vertex[4].z\n"
+        "print sum(edge[1].vertices, x)\n"
+        "print max(edge[1].vertex[2].facets, area)\n"
+        "foreach facet ff2 where ff2.id == 1 do {\n"
+        "    print sum(ff2.vertex[1].edges, length)\n"
+        "}\n"
+        "histogram(edge[1].vertex[2].edge ee3, ee3.length)\n"
+        "loghistogram(facetedge where id < 5,id)\n"
+        "list facetedge where id == 2\n"
+        "printf \"21v end %.17g\\n\", total_energy\n";
+    const QString programPath=evidence("v21v-generated.cmd");
+    save("v21v-generated.cmd",QByteArray());
+    QString why;
+    const int programDoc=ws?IdePort::open(shell,programPath,&why):-1;
+    Ide::FeEditor *programEditor=programDoc>=0?ws->editorAt(programDoc):nullptr;
+    const bool typed=programEditor && programEditor->applyTextEdits({Ide::TextEdit{0,0,QString::fromUtf8(typedProgram)}}) &&
+                     ws->save(programDoc,&why) && readFile(programPath).replace("\r\n","\n")==typedProgram;
+    const auto typedImport=importProgramText(typedProgram,{});
+    const auto &program=typedImport.program;
     {
-        const auto *path=doc().find(idPath);
-        const auto *rel=doc().find(idRel);
-        const auto *assign=doc().find(idAssign);
-        const auto *hist=doc().find(idHist);
-        check(path && path->selector.source==ElementSelector::Source::Path && path->selector.parent.isEmpty() &&
-              path->selector.steps.size()==3 && rel && rel->selector.parent==idFf &&
-              rel->selector.source==ElementSelector::Source::Path && assign && assign->selector.single() &&
-              hist && hist->kind==Statement::Kind::ElementVerb && hist->selector.binding=="ee3",
-              "the path blocks are typed: steps with their indexes, the relative one bound to block 3 by AuthorId, "
-              "the assignment's path names one element, the histogram names its element ee3");
-    }
-    {
-        const auto diagnostics=doc().validate(editor.modelParameters,editor.engineSymbols,"soapfilm");
+        const Statement *path=nullptr,*ff=nullptr,*rel=nullptr,*assign=nullptr,*hist=nullptr,*single=nullptr;
+        for(const auto &s: program.statements) {
+            if(s.kind==Statement::Kind::Foreach && s.selector.binding=="ee") path=&s;
+            if(s.kind==Statement::Kind::Foreach && s.selector.binding=="ff") { ff=&s; if(!s.body.isEmpty()) rel=&s.body.first(); }
+            if(s.kind==Statement::Kind::Foreach && s.selector.binding=="vv") single=&s;
+            if(s.kind==Statement::Kind::ElementVerb && s.selector.binding=="ee3") hist=&s;
+            if(!assign && s.selector.single() && s.kind!=Statement::Kind::Foreach) assign=&s;
+        }
+        check(typed && typedImport.valid && sourceOnly(program)==0 && path &&
+              path->selector.source==ElementSelector::Source::Path && path->selector.parent.isEmpty() &&
+              path->selector.steps.size()==3 && ff && rel && rel->selector.parent==ff->authorId &&
+              rel->selector.source==ElementSelector::Source::Path && assign && single && hist,
+              "the program typed in the Editor imports typed with no source-only block: the path blocks with their "
+              "steps and indexes, the relative path bound to its enclosing foreach, the assignment's path naming one "
+              "element, the named single vertex and the histogram's element ee3 "+why);
+        const auto diagnostics=program.validate({},{},"soapfilm");
         for(const auto &d: diagnostics)
             log<<"program_diagnostic "<<(d.severity==Diagnostic::Error?"error ":"warning ")<<d.code<<" block "
-               <<doc().label(d.authorId)<<": "<<d.message<<'\n';
-        check(!ProgramDocument::hasErrors(diagnostics) && panel->run->isEnabled(),
-              "the program validates with no errors and Run is enabled");
+               <<program.label(d.authorId)<<": "<<d.message<<'\n';
+        check(!ProgramDocument::hasErrors(diagnostics),"the program validates with no errors");
     }
-    // Rename ff: the relative path follows by AuthorId.
-    select(idFf);
-    panel->renameTo->setText("fa");
-    click(panel->renameElement);
-    check(text(idRel)=="foreach fa.vertex[1].edge fe2 do {","renaming block 3's element to fa renames the path of "
-                                                              "block 3.1, which is bound to it by AuthorId");
-    select(idFf);
-    panel->renameTo->setText("ff");
-    click(panel->renameElement);
 
     // ---- 5. generated and handwritten text run alike ------------------------------------------
-    const auto program=doc();
     const auto emission=program.emitCommandFile();
-    save("v21v-generated.cmd",emission.source);
     {
         const auto again=importProgramText(emission.source,{});
         QString difference;
         check(again.valid && sameProgram(again.program,program,&difference) && sourceOnly(again.program)==0,
-              "the generated text imports back as the same program with no source-only block or node"+
+              "the canonical text imports back as the same program with no source-only block or node"+
               (difference.isEmpty()?QString():" ("+difference+")"));
         const auto json=program.serialize();
         QList<Diagnostic> problems;
@@ -673,15 +526,14 @@ int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,
         "printf \"21v end %.17g\\n\", total_energy\n";
     save("v21v-handwritten.cmd",handwritten);
     const auto runStart=active.stdoutBytes.size();
-    click(panel->run);
-    check(wait([&] { return active.busy() || (active.stdoutBytes.size()>runStart && active.ready); },10000) &&
-          wait([&] { return active.ready && !active.busy(); },180000),
-          "Run sends the generated program to the active simulation and it finishes");
+    check(IdePort::runScript(shell,programPath,180000,nullptr,&why),
+          "Run script sends the Editor's program to the active simulation and it finishes "+why);
     QTest::qWait(300);
     const auto guiBytes=active.stdoutBytes.mid(runStart);
     save("gui-run-stdout.txt",guiBytes);
     bool runErrors=false;
-    for(const auto &m: panel->mapped) runErrors|=m.origin=="run";
+    for(const auto &p: programDoc>=0?ws->problemsAt(programDoc):QVector<Ide::Problem>{})
+        runErrors|=p.source==Ide::SourceSession && p.severity==Ide::LintError;
     Engine probe(nullptr);
     probe.launch(engineExecutable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) &&
@@ -697,7 +549,7 @@ int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,
     QStringList handCodes;
     for(int i=diagnosticsBefore;i<probe.diagnostics.size();++i)
         if(probe.diagnostics[i].severity=="error") handCodes<<probe.diagnostics[i].code;
-    const auto guiOutput=results(guiBytes,emission.source),handOutput=results(handBytes,handwritten);
+    const auto guiOutput=results(guiBytes,typedProgram),handOutput=results(handBytes,handwritten);
     {
         QFile table(evidence("output-compare.txt"));
         table.open(QIODevice::WriteOnly|QIODevice::Text);
@@ -735,7 +587,7 @@ int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,
                               "read \""+evidence("v21v-generated.cmd").toUtf8()+"\"\n");
         const auto hand=native("cli-handwritten",root.filePath("fe/cube.fe"),
                                "read \""+evidence("v21v-handwritten.cmd").toUtf8()+"\"\n");
-        const auto g=results(gen.toUtf8(),emission.source),h=results(hand.toUtf8(),handwritten);
+        const auto g=results(gen.toUtf8(),typedProgram),h=results(hand.toUtf8(),handwritten);
         check(errors(gen).isEmpty() && errors(hand).isEmpty() && g==h && g.filter(QRegularExpression("^21v ")).size()>=12,
               QString("the native CLI prints the same %1 lines for the generated and the handwritten file, with no "
                       "error").arg(g.size()));
@@ -795,33 +647,25 @@ int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,
         check(!hist.valid,"a histogram without its value is refused on import (engine error 2402)");
     }
 
-    // ---- 7. a dock edit of imported text changes only its bytes ----------------------------------
+    // ---- 7. an Editor edit of imported text changes only its bytes ---------------------------------
     {
         const auto original=readFile("fe/order.cmd");
-        QString why;
-        const bool opened=editor.openText(original,&why);
-        panel->refresh();
-        AuthorId target;
-        for(const auto &row: doc().rows())
-            if(target.isEmpty() && row.statement->selector.source==ElementSelector::Source::Path)
-                target=row.statement->authorId;
-        const auto before=text(target);
-        select(target);
-        const int cursor=editor.historyCursor();
-        const bool loaded=panel->selectorSteps->rowCount()==2 && panel->selectorSteps->item(0,1) &&
-                          panel->selectorSteps->item(0,1)->text()=="e_id";
-        if(loaded) panel->selectorSteps->item(0,1)->setText("e_id+0");
-        click(panel->updateBlock);
+        save("order.cmd",original);
+        const int doc=ws?IdePort::open(shell,evidence("order.cmd"),&why):-1;
+        const bool opened=doc>=0 && IdePort::bytes(shell,doc)==original;
+        const bool edited=opened && IdePort::patch(shell,doc,"foreach edge[e_id].vertex","foreach edge[e_id+0].vertex");
         auto handEdited=original;
         handEdited.replace("foreach edge[e_id].vertex","foreach edge[e_id+0].vertex");
-        save("order-edited-generated.cmd",editor.source());
+        const auto editedBytes=IdePort::bytes(shell,doc);
+        save("order-edited-generated.cmd",editedBytes);
         save("order-edited-handwritten.cmd",handEdited);
-        log<<"order.cmd path edit: "<<before<<" -> "<<text(target)<<" | "<<editor.lastPatch<<'\n';
-        check(opened && loaded && editor.historyCursor()==cursor+1 && editor.source()==handEdited &&
-              original.count("foreach edge[e_id].vertex")==1,
-              "fe/order.cmd opens in the Program dock with its path's steps in the table; editing the first step's "
-              "index (edge[e_id].vertex to edge[e_id+0].vertex) is one Author entry that changes only that "
-              "index's bytes: the text equals a hand-edited copy byte for byte");
+        const auto reread=importProgramText(editedBytes,{});
+        check(edited && editedBytes==handEdited && original.count("foreach edge[e_id].vertex")==1 && reread.valid &&
+              sourceOnly(reread.program)==0,
+              "fe/order.cmd opens in the Editor; editing the first path step's index (edge[e_id].vertex to "
+              "edge[e_id+0].vertex) is one edit that changes only that index's bytes: the text equals a hand-edited "
+              "copy byte for byte and imports typed");
+        if(doc>=0) ws->editorAt(doc)->setModified(false);
         const auto gen=native("order-edited-cli-generated",root.filePath("fe/cube.fe"),
                               "read \""+evidence("order-edited-generated.cmd").toUtf8()+"\"\n");
         const auto hand=native("order-edited-cli-handwritten",root.filePath("fe/cube.fe"),
@@ -830,33 +674,25 @@ int verifySelectors(Shell &shell,Engine &active,const QString &engineExecutable,
               "the edited text reads in the CLI like the hand-edited copy, with no error");
     }
 
-    // ---- 8. local manual links ---------------------------------------------------------------------
+    // ---- 8. local manual topics ---------------------------------------------------------------------
     {
-        kind("foreach");
-        const auto generators=panel->selectorManualUrl();
-        kind("element_verb"); combo(panel->elementVerb,"histogram");
-        const auto histogram=panel->selectorManualUrl();
-        const auto aggregates=expressions->aggregateManual->property("manualUrl").toString();
-        auto reachable=[&](const QString &url,const QString &anchor) {
-            const QUrl u(url);
-            const auto page=QString::fromUtf8(readFile(u.toLocalFile()));
-            return u.isLocalFile() && u.fragment()==anchor && page.contains("name=\""+anchor+"\"");
-        };
-        log<<"manual links "<<generators<<" | "<<histogram<<" | "<<aggregates<<'\n';
-        check(reachable(generators,"generators") && reachable(histogram,"histogram") &&
-              reachable(aggregates,"aggregate functions"),
-              "the Program dock's selector Manual opens doc/commands.htm#generators (#histogram for a histogram "
-              "block) and the Expression dock's aggregate Manual doc/syntax.htm#aggregate functions; each anchor "
-              "exists in the local manual");
+        check(ws && ws->manualIndex().topic("commands.htm","generators") &&
+              ws->manualIndex().topic("commands.htm","histogram") &&
+              ws->manualIndex().topic("syntax.htm","aggregate functions"),
+              "the Editor's manual index has doc/commands.htm#generators and #histogram and doc/syntax.htm#aggregate "
+              "functions");
         const auto coverage=QString::fromUtf8(readFile("gui/authoring/coverage.csv"));
         bool rowsDone=true;
         for(const auto &row: rows) {
             const auto line=coverage.section(QRegularExpression("\\n"+QRegularExpression::escape(row)+","),1,1)
                                 .section('\n',0,0);
-            rowsDone&=line.contains(",implemented_21v,");
+            rowsDone&=line.contains(",implemented_21v,") || line.contains(",implemented_ide,");
         }
-        check(rowsDone,"program.selectors and expr.aggregate are implemented_21v in gui/authoring/coverage.csv");
+        check(rowsDone,"program.selectors and expr.aggregate are implemented (implemented_21v, or implemented_ide "
+                       "after Task 35) in gui/authoring/coverage.csv");
     }
+    if(programEditor) programEditor->setModified(false);
+    IdePort::leave(shell);
 
     log<<"checks "<<count<<'\n'<<(passed?"RESULT PASS":"RESULT FAIL")<<'\n';
     return passed?0:1;
