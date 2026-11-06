@@ -1,14 +1,15 @@
 // 21x-targets gate: named attribute assignments (a quantity's target,
 // modulus, tolerance or volconst, a method instance's modulus, a variable's
-// pdelta or pscale) as typed Assignment blocks, the dock target picker,
+// pdelta or pscale) as typed Assignment blocks, typed in the Editor (D-238
+// Task 34, ide-port-targets; the Program dock and its target picker are removed),
 // and real-engine replay.
 //
 //  1. a handwritten fixture (other spellings and spacing) imports as typed
 //     blocks with no opaque region, keeps its bytes, and an edit rewrites
 //     only the edited block;
-//  2. the dock builds the same program from pickers; each Manual link
-//     reaches its anchor; Undo and Redo keep the AuthorId;
-//  3. Run in the active engine, the handwritten file and the generated file
+//  2. the same program is typed in the Editor; each attribute has a manual
+//     topic in the Editor's index;
+//  3. Run script in the active engine, the handwritten file and the generated file
 //     in the CLI print the same attribute values, and the engine's published
 //     quantity state agrees;
 //  4. wrong owner/attribute pairs and operators are refused with the
@@ -17,8 +18,12 @@
 //     canonical knotty read section sets the same moduli as the original.
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
+#include "authoring/sourceimport.h"
 #include "engine.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -69,7 +74,7 @@ const QRegularExpression targetForm("\\b[A-Za-z_][A-Za-z0-9_]*\\s*\\.\\s*(target
 
 }
 
-int verifyTargets(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortTargets(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -85,7 +90,6 @@ int verifyTargets(Shell &shell,Engine &active,const QString &engineExecutable,co
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto evidence=[&](const QString &name) { return QDir(directory).absoluteFilePath(name); };
     auto readPath=[&](const QString &path) {
@@ -160,137 +164,97 @@ int verifyTargets(Shell &shell,Engine &active,const QString &engineExecutable,co
           "the handwritten fixture imports as 10 typed attribute assignments with owner and attribute spelling "
           "kept, no opaque region, and the same bytes");
 
-    // ---- 2. the model in the Author document and the active engine; dock gestures ---------------
+    // ---- 2. the model applied from the Editor; the program typed in the Editor -----------------
+    // D-238 Task 34: the Program dock and its target picker are removed. The
+    // model opens in the Editor and is applied (F5); the program the picker
+    // built is typed in the Editor; the model's names come from the published
+    // state, as ProgramRunner reads them.
     QString why;
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
-    const bool authored=shell.openAuthorModel(model,&why);
+    auto *ws=IdePort::enter(shell);
     const auto generation=active.stateGeneration;
-    const bool opened=shell.openModel(model) &&
-        wait([&] { return active.ready && !active.busy() && active.haveState && active.stateGeneration>generation &&
-                          active.stateValues.value("model_present").toBool(); });
-    check(authored && opened,"the measurement model opens in the Author document and loads in the active engine"+
+    const bool opened=ws && IdePort::apply(shell,model,60000,&why) && active.stateGeneration>generation &&
+                      active.stateValues.value("model_present").toBool();
+    check(opened,"the measurement model opens in the Editor and Apply loads it in the active engine"+
           (why.isEmpty()?QString():" ("+why+")"));
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    panel->refresh();
-    auto &editor=panel->editor;
+    QStringList modelParameters;
+    for(const auto &p: active.stateValues.value("parameters").toArray()) modelParameters<<p.toObject().value("name").toString();
+    QVector<EngineSymbol> engineSymbols;
+    for(const auto &value: active.stateValues.value("symbols").toArray()) {
+        EngineSymbol symbol; symbol.name=value.toObject().value("name").toString();
+        symbol.kind=value.toObject().value("kind").toString();
+        if(!symbol.name.isEmpty()) engineSymbols.append(symbol);
+    }
+    for(const auto &value: active.stateValues.value("quantities").toArray()) {
+        EngineSymbol quantity; quantity.name=value.toObject().value("name").toString(); quantity.kind="quantity";
+        if(!quantity.name.isEmpty()) engineSymbols.append(quantity);
+        for(const auto &m: value.toObject().value("methods").toArray()) {
+            EngineSymbol instance; instance.name=m.toObject().value("name").toString(); instance.kind="method_instance";
+            if(!instance.name.isEmpty()) engineSymbols.append(instance);
+        }
+    }
+    // The model's own declarations (the Program dock added the Author
+    // model's); a global method instance is not in the published quantities.
     {
-        const auto diagnostics=imported.program.validate(editor.modelParameters,editor.engineSymbols);
+        const auto declaredImport=SourceDocument::importRoot(modelText,model);
+        const auto &declared=declaredImport.document();
+        for(const auto &m: declared.methodInstances) { EngineSymbol s; s.name=m.name; s.kind="method_instance"; engineSymbols.append(s); }
+        for(const auto &q: declared.quantities) { EngineSymbol s; s.name=q.name; s.kind="quantity"; engineSymbols.append(s); }
+    }
+    {
+        const auto diagnostics=imported.program.validate(modelParameters,engineSymbols);
         QStringList problems;
         for(const auto &d: diagnostics) problems<<d.code+": "+d.message;
         check(!ProgramDocument::hasErrors(diagnostics) && problems.isEmpty(),
               "with the model's symbols the handwritten fixture validates with no diagnostic"+
               (problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
     }
-    // Edit one value: only that block's bytes change.
+    // Edit one value in the Editor: only that line's bytes change.
     {
-        auto after=imported.program;
-        Statement *edited=nullptr;
-        for(auto &s: after.statements) if(s.attributeTarget() && s.callee=="ELEN") edited=&s;
-        QString patchWhy;
-        std::optional<ProgramPatch> patch;
-        if(edited) { edited->expression="5"; patch=patchProgramText(handwritten,imported.program,after,&patchWhy); }
+        const auto copy=evidence("handwritten-edit.cmd");
+        writePath(copy,handwritten);
+        const int doc=IdePort::open(shell,copy,&why);
+        const bool edited=doc>=0 && IdePort::patch(shell,doc,"ELEN.modulus  :=  4","ELEN.modulus  :=  5");
         auto expected=handwritten;
         expected.replace("ELEN.modulus  :=  4","ELEN.modulus  :=  5");
-        log<<"patched: "<<(patch?QString::fromUtf8(patch->text).split('\n').value(6):patchWhy)<<'\n';
-        check(patch && patch->text==expected && patch->changed.size()==1,
-              "editing one value rewrites only that block's bytes; the other spellings and spacing stay");
+        check(edited && IdePort::bytes(shell,doc)==expected,
+              "editing one value in the Editor rewrites only that line's bytes; the other spellings and spacing stay");
+        if(doc>=0) ws->editorAt(doc)->setModified(false);
     }
-
-    struct Target { QString owner,attribute,op,value; };
-    const QList<Target> built={
-        {"qvol","target",":=","0.75"},{"qarea","modulus",":=","3"},{"qarea","modulus","*=","2"},
-        {"qvol","tolerance",":=","0.001"},{"qvol","volconst",":=","0.25"},{"elen","modulus",":=","4"},
-        {"opt21","pdelta",":=","0.02"},{"opt21","pscale",":=","5"},{"side21","pdelta",":=","0.3"},
-        {"side21","pscale","+=","2"}};
-    check(panel->assignTarget && panel->targetOwner && panel->targetAttribute && panel->variableManual,
-          "Program dock has target, owner, attribute and Manual controls");
-    click(panel->newProgram);
-    panel->blockKind->setCurrentIndex(panel->blockKind->findData("assignment"));
-    panel->assignTarget->setCurrentIndex(panel->assignTarget->findData("attribute"));
-    QStringList owners;
-    for(int i=0;i<panel->targetOwner->count();++i) owners<<panel->targetOwner->itemText(i);
-    log<<"owner picker: "<<owners.join(" | ")<<'\n';
-    auto pickOwner=[&](const QString &name) {
-        for(int i=0;i<panel->targetOwner->count();++i)
-            if(panel->targetOwner->itemData(i,Qt::UserRole+1).toString()==name) {
-                panel->targetOwner->setCurrentIndex(i); return true;
-            }
-        return false;
-    };
-    auto manualReachesAnchor=[&] {
-        const QUrl url(panel->variableManualUrl());
-        QFile file(url.toLocalFile());
-        return !url.fragment().isEmpty() && file.open(QIODevice::ReadOnly) &&
-               file.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8());
-    };
-    int made=0,manuals=0;
-    QStringList manualLog;
-    QVector<AuthorId> ids;
-    for(const auto &t: built) {
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("assignment"));
-        panel->assignTarget->setCurrentIndex(panel->assignTarget->findData("attribute"));
-        const bool owner=pickOwner(t.owner);
-        panel->targetAttribute->setCurrentIndex(panel->targetAttribute->findText(t.attribute));
-        panel->assignOperator->setCurrentText(t.op);
-        panel->expression->setText(t.value);
-        QString formWhy;
-        const auto form=panel->formStatement(&formWhy);
-        const bool manual=manualReachesAnchor();
-        manuals+=manual;
-        manualLog<<t.owner+"."+t.attribute+" -> "+panel->variableManualUrl().section('/',-1);
-        if(owner && form && form->attributeTarget()) {
-            click(panel->addBlock);
-            const auto id=panel->selectedBlock();
-            const auto *s=editor.program().find(id);
-            if(s && s->attributeTarget() && s->callee==t.owner && s->attribute==t.attribute) { ++made; ids<<id; }
-        } else log<<"not built "<<t.owner<<"."<<t.attribute<<": "<<formWhy<<'\n';
+    {
+        QStringList missing;
+        for(const auto &word: {"target","modulus","tolerance","volconst","pdelta","pscale"})
+            if(!ws || !ws->manualIndex().find(word)) missing<<word;
+        check(missing.isEmpty(),"each assigned attribute has a topic in the Editor's manual index"+
+              (missing.isEmpty()?QString():" (missing: "+missing.join(", ")+")"));
     }
-    log<<"manual links: "<<manualLog.join(" | ")<<'\n';
-    check(made==10,"10 attribute assignments built with the target picker (owner and attribute from lists, "
-                   "operator and value fields), no raw Evolver syntax");
-    check(manuals==10,"each built target's Manual link reaches its local doc anchor: 10/10");
-    panel->blockKind->setCurrentIndex(panel->blockKind->findData("printf"));
-    panel->format->setText("21x-targets %g %g %g %g %g %g %g %g %g\\n");
-    panel->values->setPlainText("qvol.target\nqarea.modulus\nqvol.tolerance\nqvol.volconst\nelen.modulus\n"
-                                "opt21.pdelta\nopt21.pscale\nside21.pdelta\nside21.pscale");
-    click(panel->addBlock);
-    const auto printId=panel->selectedBlock();
-    const auto diagnostics=editor.program().validate(editor.modelParameters,editor.engineSymbols);
-    QStringList problems;
-    for(const auto &d: diagnostics) problems<<d.code+": "+d.message;
-    check(editor.program().statements.size()==11 && !printId.isEmpty() && !ProgramDocument::hasErrors(diagnostics) &&
-          panel->run->isEnabled(),
-          "the dock program (10 assignments and a printf) validates"+
-          (problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
-    if(!ids.isEmpty()) {
-        const auto id=ids[5];
-        click(panel->undo); click(panel->redo);
-        const auto *s=editor.program().find(id);
-        check(s && s->attributeTarget() && s->callee=="elen" && s->attribute=="modulus",
-              "Undo and Redo keep a target block's AuthorId, owner and attribute");
-        panel->selectBlock(id);
-        panel->loadForm(*s);
-        check(panel->assignTarget->currentData().toString()=="attribute" &&
-              panel->targetOwner->currentData(Qt::UserRole+1).toString()=="elen" &&
-              panel->targetAttribute->currentText()=="modulus",
-              "selecting a target block loads its owner and attribute into the pickers");
-    }
-    const auto generated=editor.program().emitCommandFile().source;
-    writePath(evidence("generated.cmd"),generated);
+    const QByteArray typedProgram=
+        "qvol.target := 0.75\nqarea.modulus := 3\nqarea.modulus *= 2\nqvol.tolerance := 0.001\n"
+        "qvol.volconst := 0.25\nelen.modulus := 4\nopt21.pdelta := 0.02\nopt21.pscale := 5\nside21.pdelta := 0.3\n"
+        "side21.pscale += 2\n"
+        "printf \"21x-targets %g %g %g %g %g %g %g %g %g\\n\", qvol.target, qarea.modulus, qvol.tolerance, "
+        "qvol.volconst, elen.modulus, opt21.pdelta, opt21.pscale, side21.pdelta, side21.pscale\n";
+    writePath(evidence("generated.cmd"),QByteArray());
+    const int programDoc=IdePort::open(shell,evidence("generated.cmd"),&why);
+    Ide::FeEditor *programEditor=programDoc>=0?ws->editorAt(programDoc):nullptr;
+    const bool programTyped=programEditor && programEditor->applyTextEdits({Ide::TextEdit{0,0,QString::fromUtf8(typedProgram)}}) &&
+                     ws->save(programDoc,&why);
+    const auto generated=readPath(evidence("generated.cmd")).replace("\r\n","\n");
     const auto reread=importProgramText(generated);
     int rereadTargets=0;
     walkAll(reread.program.statements,[&](const Statement &s) { rereadTargets+=s.attributeTarget(); });
-    check(reread.valid && reread.opaque.isEmpty() && rereadTargets==10,
-          "the generated source imports back as 10 typed attribute assignments");
+    const auto diagnostics=reread.program.validate(modelParameters,engineSymbols);
+    QStringList problems;
+    for(const auto &d: diagnostics) problems<<d.code+": "+d.message;
+    check(programTyped && generated==typedProgram && reread.valid && reread.opaque.isEmpty() && rereadTargets==10 &&
+          reread.program.statements.size()==11 && !ProgramDocument::hasErrors(diagnostics),
+          "the program typed in the Editor (10 attribute assignments and a printf) imports as typed blocks and "
+          "validates"+(problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
 
     // ---- 3. real engines --------------------------------------------------------------------------
     const auto runStart=active.stdoutBytes.size();
-    const auto before=active.stateGeneration;
-    click(panel->run);
-    const bool ran=wait([&] { return active.busy() || (active.stdoutBytes.size()>runStart && active.ready); },10000) &&
-                   wait([&] { return active.ready && !active.busy(); },180000);
-    wait([&] { return active.stateGeneration>before; },10000);
+    const bool ran=IdePort::runScript(shell,evidence("generated.cmd"),180000,nullptr,&why);
     QTest::qWait(300);
     const auto guiLines=targetLines(active.stdoutBytes.mid(runStart));
     writePath(evidence("gui-run-stdout.txt"),active.stdoutBytes.mid(runStart));
@@ -300,8 +264,8 @@ int verifyTargets(Shell &shell,Engine &active,const QString &engineExecutable,co
        <<"\ncli (hand): "<<cliHand.join(" | ")<<'\n';
     const QStringList expected={"21x-targets 0.75 6 0.001 0.25 4 0.02 5 0.3 3"};
     check(ran && guiLines==expected && cliGenerated==expected && cliHand==expected,
-          "Run in the active engine and the generated and handwritten files in the CLI print the same attribute "
-          "values: "+expected.first());
+          "Run script from the Editor in the active engine and the generated and handwritten files in the CLI print "
+          "the same attribute values: "+expected.first()+" "+why);
     QMap<QString,QJsonObject> state;
     for(const auto &q: active.stateValues.value("quantities").toArray())
         state.insert(q.toObject().value("name").toString(),q.toObject());
@@ -335,37 +299,18 @@ int verifyTargets(Shell &shell,Engine &active,const QString &engineExecutable,co
         const auto one=importProgramText(r.text.toUtf8());
         QString author;
         if(one.valid && one.opaque.isEmpty() && !one.program.statements.isEmpty())
-            for(const auto &d: one.program.validate(editor.modelParameters,editor.engineSymbols))
+            for(const auto &d: one.program.validate(modelParameters,engineSymbols))
                 if(d.message.contains("engine error "+r.code)) author=d.message;
         const bool ok=engineCode==r.code && !author.isEmpty();
         agreed+=ok;
         log<<"  "<<r.text<<": author \""<<author<<"\", engine "<<engineCode<<'\n';
     }
-    check(agreed==refusals.size(),QString("the author refuses each wrong owner/attribute pair or operator with the "
-          "engine's error and the CLI gives the same code: %1/%2").arg(agreed).arg(refusals.size()));
-    {
-        click(panel->newProgram);
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("assignment"));
-        panel->assignTarget->setCurrentIndex(panel->assignTarget->findData("attribute"));
-        QStringList lists;
-        bool listsOk=true;
-        for(const auto &owner: {QStringLiteral("qarea"),QStringLiteral("elen"),QStringLiteral("side21")}) {
-            pickOwner(owner);
-            QStringList items;
-            for(int i=0;i<panel->targetAttribute->count();++i) items<<panel->targetAttribute->itemText(i);
-            lists<<owner+": "+items.join(",");
-            listsOk&=items==ProgramDocument::attributeTargets(panel->targetOwnerKind()) && !items.isEmpty();
-        }
-        pickOwner("qarea");
-        panel->targetAttribute->setCurrentIndex(panel->targetAttribute->findText("modulus"));
-        panel->assignOperator->setCurrentText("::=");
-        panel->expression->setText("1");
-        QString formWhy;
-        const bool refused=!panel->formStatement(&formWhy) && formWhy.contains("3372");
-        log<<"attribute lists: "<<lists.join(" | ")<<"; ::= refusal: "<<formWhy<<'\n';
-        check(listsOk && refused,"the attribute picker lists only what the owner's kind accepts, and the dock "
-                                 "refuses ::= with the engine's error 3372");
-    }
+    check(agreed==refusals.size(),QString("the program validator refuses each wrong owner/attribute pair or operator "
+          "with the engine's error and the CLI gives the same code: %1/%2").arg(agreed).arg(refusals.size()));
+    check(ProgramDocument::attributeTargets("quantity")==QStringList({"target","modulus","tolerance","volconst"}) &&
+          ProgramDocument::attributeTargets("method_instance")==QStringList({"modulus"}) &&
+          ProgramDocument::attributeTargets("variable")==QStringList({"pdelta","pscale"}),
+          "the assignable attributes per owner kind are the ones the engine accepts");
 
     // ---- 5. corpus and knotty -----------------------------------------------------------------------
     int files=0,typed=0,sourceOnly=0,knottyTyped=0,mylarTyped=0;

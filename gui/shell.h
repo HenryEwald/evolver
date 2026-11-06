@@ -877,15 +877,10 @@ int verifyAnalysis(Shell &,Engine &,const QString &);
 int verifyDisplay(Shell &,Engine &,const QString &);
 int verifyFiles(Shell &,Engine &,const QString &);
 int verifyCheckpoints(Shell &,Engine &,const QString &);
-int verifySimplex(Shell &,Engine &,const QString &,const QString &);
-int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
-int verifyStrings(Shell &,Engine &,const QString &,const QString &);   // 21h
 int verifyTolerances(Shell &,Engine &,const QString &,const QString &);      // 21n
 int verifyTorusDisplay(Shell &,Engine &,const QString &,const QString &);   // 21t1
 int verifyViewTransforms(Shell &,Engine &,const QString &,const QString &);   // 21t2
 int verifySelectors(Shell &,Engine &,const QString &,const QString &);        // 21v
-int verifyVariables(Shell &,Engine &,const QString &,const QString &);        // 21x
-int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
 int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 21ad
 int verifySession(Shell &,Engine &,const QString &,const QString &);         // 21ae
 int verifySessionFiles(Shell &,Engine &,const QString &,const QString &);    // 21af
@@ -893,7 +888,6 @@ int verifyExternalIO(Shell &,Engine &,const QString &,const QString &);      // 
 int verifyDisplayEntry(Shell &,Engine &,const QString &,const QString &);    // 21ah
 int verifyDisplayText(Shell &,Engine &,const QString &,const QString &);     // 21ah1
 int verifyDisplayBackend(Shell &,Engine &,const QString &,const QString &);  // 21ah2
-int verifyRuntimeCommands(Shell &,Engine &,const QString &,const QString &); // 21ac1
 int verifyTransformDefinitions(Shell &,Engine &,const QString &,const QString &);   // 21ac3
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

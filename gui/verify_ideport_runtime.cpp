@@ -4,13 +4,17 @@
 // hessian_seek, reorder_storage, clipped), and the later u N, V N and
 // g <expression> forms, import as typed Runtime blocks in
 // their sample programs, keep the programs' bytes and execution order, are
-// built with Program dock widgets that show the spelling, arguments, measured
-// effect and local manual section, and that handwritten and generated text
+// typed in the Editor (D-238 Task 34, ide-port-runtime-commands; the Program
+// dock is removed) with each form's local manual section, and that handwritten
+// and generated text
 // print the same output and numerical state in a separate real engine, the
 // active engine and the CLI.
 #include "authoring/programsource.h"
 #include "engine.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -69,7 +73,7 @@ QVector<double> numbers(const QStringList &lines)
 
 } // namespace
 
-int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -264,48 +268,34 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
         check(!runtime,"recalc and reorder_storage with an argument are not typed (the engine reads no argument)");
     }
 
-    // ---- 3. Program dock gestures ------------------------------------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    check(panel && panel->blockKind->findData("runtime")>=0 && panel->runtimeVerb &&
-          panel->runtimeVerb->count()==ProgramDocument::runtimeCommands().size(),
-          "the Program dock offers a runtime command kind with all twelve forms");
-    if(panel) {
-        auto click=[&](QPushButton *b) { QTest::mouseClick(b,Qt::LeftButton); QTest::qWait(30); };
-        click(panel->newProgram);
-        bool manuals=true,effects=true,previews=true;
-        QStringList built;
-        auto manual=[&] {
-            const QUrl url(panel->fileManualUrl());
-            QFile file(url.toLocalFile());
-            return file.open(QIODevice::ReadOnly) &&
-                   file.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8());
-        };
+    // ---- 3. the Editor -------------------------------------------------------------------------
+    // D-238 Task 34: the Program dock is removed. The twelve forms its
+    // gestures built are typed in the Editor; each form's manual section is a
+    // topic of the Editor's manual index.
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    {
+        QStringList missing;
         for(const auto &c: ProgramDocument::runtimeCommands()) {
-            panel->blockKind->setCurrentIndex(panel->blockKind->findData("runtime"));
-            panel->runtimeVerb->setCurrentIndex(panel->runtimeVerb->findData(c.verb));
-            // g's runtime form is the expression count; a literal g N is the registry's Run iterations.
-            panel->condition->setText(c.argument=="count"?"1":c.verb=="g"?"1+1":c.argument=="repeat"?"2":QString());
-            if(c.argument=="state") panel->runtimeState->setCurrentIndex(panel->runtimeState->findData("off"));
-            QTest::qWait(20);
-            QString why;
-            const auto s=panel->formStatement(&why);
-            Statement shown; shown.kind=Statement::Kind::Runtime; shown.verb=c.verb;
-            const bool ok=manual() && !panel->fileRule->isHidden() &&
-                          panel->fileRule->text()==ProgramDocument::fileEffect(shown);
-            if(!manual()) { manuals=false; log<<"  manual missing for "<<c.verb<<' '<<panel->fileManualUrl()<<'\n'; }
-            effects&=ok;
-            previews&=s.has_value() && s->kind==Statement::Kind::Runtime && s->verb==c.verb &&
-                      !panel->runtimeState->isHidden()==(c.argument=="state") &&
-                      !panel->condition->isHidden()==(c.argument=="count" || c.argument=="repeat");
-            if(s) built<<panel->editor.program().statementSource(*s);
-            click(panel->addBlock);
+            const auto file=c.manual.section('#',0,0),anchor=c.manual.section('#',1);
+            if(!ws || !ws->manualIndex().topic(file,anchor)) missing<<c.verb+" ("+c.manual+")";
         }
-        log<<"dock forms: "<<built.join(" | ")<<'\n';
-        check(manuals,"every runtime form opens an existing local manual anchor");
-        check(effects && previews,"the dock shows each form's spelling field, count or state, and measured effect");
-        const auto visual=panel->editor.program().emitCommandFile().source;
-        save("visual.cmd",visual);
+        check(ws && missing.isEmpty() && ProgramDocument::runtimeCommands().size()==12,
+              "every one of the twelve runtime forms has its local manual section in the Editor's manual index"+
+              (missing.isEmpty()?QString():" (missing: "+missing.join(", ")+")"));
+    }
+    if(ws) {
+        const QString visualText="g 1+1\nU 2\nr 1\nu 1\nV 1\nrecalc\nquiet off\nautodisplay\nconj_grad\nhessian_seek\n"
+                                 "reorder_storage\nclipped\n";
+        const QString path=QDir(directory).absoluteFilePath("visual.cmd");
+        save("visual.cmd",QByteArray());
+        QString why;
+        const int doc=IdePort::open(shell,path,&why);
+        Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+        const bool typed=ed && ed->applyTextEdits({Ide::TextEdit{0,0,visualText}}) && ws->save(doc,&why);
+        const auto visual=IdePort::bytes(shell,doc);
         const auto visualImport=importProgramText(visual);
         QStringList visualVerbs;
         walkAll(visualImport.program.statements,[&](const Statement &s) {
@@ -313,15 +303,10 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
         });
         QStringList allVerbs;
         for(const auto &c: ProgramDocument::runtimeCommands()) allVerbs<<c.verb;
-        check(built==QStringList({"g 1+1","U 2","r 1","u 1","V 1","recalc","quiet off","autodisplay","conj_grad",
-                                  "hessian_seek","reorder_storage","clipped"}) && visualImport.valid &&
-                  visualVerbs==allVerbs,
-              "widget gestures emit g 1+1, U 2, r 1, u 1, V 1, recalc, quiet off and the bare forms, which import "
-              "back typed");
-        const auto first=panel->editor.program().statements.isEmpty()?AuthorId():
-                         panel->editor.program().statements.first().authorId;
-        click(panel->undo); click(panel->redo);
-        check(!first.isEmpty() && panel->editor.program().find(first),"undo and redo keep the blocks' AuthorIds");
+        check(typed && visualImport.valid && visualImport.opaque.isEmpty() && visualVerbs==allVerbs,
+              "g 1+1, U 2, r 1, u 1, V 1, recalc, quiet off and the bare forms typed in the Editor import as twelve "
+              "typed runtime blocks "+why);
+        if(ed) ed->setModified(false);
     }
 
     // ---- 4. real engines: separate engine, active engine and CLI ------------------------------
@@ -339,15 +324,11 @@ int verifyRuntimeCommands(Shell &shell,Engine &active,const QString &engineExecu
     probe.stop(); wait([&] { return probe.finished; },10000);
 
     QStringList activeGen;
-    if(panel) {
-        panel->sourceView->setPlainText(QString::fromUtf8(generated));
+    if(ws) {
         QString why;
-        const bool applied=panel->applyText(&why);
         const auto outStart=active.stdoutBytes.size(),errStart=active.stderrBytes.size();
-        QTest::mouseClick(panel->run,Qt::LeftButton);
-        check(applied && wait([&] { return active.busy() || (active.ready && active.stdoutBytes.size()>outStart); },10000) &&
-              wait([&] { return active.ready && !active.busy(); },120000),
-              "the Program dock runs the generated program in the active engine "+why);
+        check(IdePort::runScript(shell,QDir(directory).absoluteFilePath("generated.cmd"),120000,nullptr,&why),
+              "Run script in the Editor runs the generated program in the active engine "+why);
         QTest::qWait(800);
         activeGen=marked(active.stdoutBytes.mid(outStart)+active.stderrBytes.mid(errStart));
     }

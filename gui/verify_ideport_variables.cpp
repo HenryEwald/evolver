@@ -1,8 +1,12 @@
-// 21x variable-family gate: typed import, dock fields and real-engine replay.
+// 21x variable-family gate: typed import, Editor typing and real-engine replay
+// (D-238 Task 34, ide-port-variables; the Program dock is removed).
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
 #include "engine.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -20,7 +24,7 @@
 
 using namespace Authoring;
 
-int verifyVariables(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortVariables(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -85,68 +89,36 @@ int verifyVariables(Shell &shell,Engine &active,const QString &engineExecutable,
           roundtrip.program.emitCommandFile().source==generated,
           "generated source imports back as the same typed program");
 
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    check(panel && panel->variableManual && panel->localNames && panel->blockKind && panel->assignOperator,
-          "Program dock has variable, local-list and Manual controls");
-    if(panel) {
-        auto manualReachesAnchor=[&] {
-            const QUrl url(panel->variableManualUrl());
-            QFile file(url.toLocalFile());
-            return file.open(QIODevice::ReadOnly) &&
-                   file.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8());
-        };
-        QTest::mouseClick(panel->newProgram,Qt::LeftButton);
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("assignment"));
-        panel->variableName->setCurrentText("permv");
-        panel->assignOperator->setCurrentText("::=");
-        panel->expression->setText("7");
+    // D-238 Task 34: the Program dock is removed. The blocks its fields built
+    // are typed in the Editor; the Manual links are manual-index topics.
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
+    check(ws && ws->manualIndex().find("local") && ws->manualIndex().find("define") &&
+          !ws->manualIndex().search(u"permanent").isEmpty(),
+          "the Editor's manual index has the permanent assignment, define and local topics");
+    if(ws) {
+        const QString visualText="permv ::= 7\ndefine scalar real\nprocedure localtest() { local first, second }\n";
+        const QString path=QDir(directory).absoluteFilePath("visual.cmd");
+        save("visual.cmd",QByteArray());
         QString why;
-        const auto form=panel->formStatement(&why);
-        check(form && form->kind==Statement::Kind::Assignment && form->assignOperator=="::=" &&
-              manualReachesAnchor(),
-              "dock fields build a permanent assignment and its Manual link reaches commands.htm");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        const auto permId=panel->selectedBlock();
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("define_array"));
-        panel->variableName->setCurrentText("scalar");
-        panel->dimensions->clear();
-        const auto scalar=panel->formStatement(&why);
-        check(scalar && scalar->kind==Statement::Kind::DefineArray && scalar->values.isEmpty() &&
-              manualReachesAnchor(),
-              "dock fields build a scalar define and its Manual link reaches syntax.htm");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        const auto scalarId=panel->selectedBlock();
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("procedure"));
-        panel->callableName->setText("localtest");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        const auto procedureId=panel->selectedBlock();
-        panel->blockKind->setCurrentIndex(panel->blockKind->findData("local"));
-        panel->variableName->setCurrentText("first");
-        panel->localNames->setPlainText("second");
-        panel->insertWhere->setCurrentIndex(panel->insertWhere->findData("body"));
-        const auto local=panel->formStatement(&why);
-        check(local && local->kind==Statement::Kind::Local && local->values==QVector<QString>{"second"} &&
-              manualReachesAnchor(),
-              "dock fields build two bound locals and its Manual link reaches commands.htm");
-        QTest::mouseClick(panel->addBlock,Qt::LeftButton);
-        const auto localId=panel->selectedBlock();
-        const auto &visual=panel->editor.program();
-        const auto *bound=visual.find(localId);
-        const auto *procedure=visual.find(procedureId);
-        check(!permId.isEmpty() && !scalarId.isEmpty() && !procedureId.isEmpty() && bound &&
+        const int doc=IdePort::open(shell,path,&why);
+        Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+        const bool typed=ed && ed->applyTextEdits({Ide::TextEdit{0,0,visualText}}) && ws->save(doc,&why);
+        const auto visual=importProgramText(IdePort::bytes(shell,doc));
+        const Statement *perm=nullptr,*scalar=nullptr,*procedure=nullptr;
+        for(const auto &s: visual.program.statements) {
+            if(s.kind==Statement::Kind::Assignment && s.assignOperator=="::=") perm=&s;
+            if(s.kind==Statement::Kind::DefineArray && s.values.isEmpty()) scalar=&s;
+            if(s.kind==Statement::Kind::Procedure) procedure=&s;
+        }
+        const Statement *bound=procedure && procedure->body.size()==1?&procedure->body.first():nullptr;
+        check(typed && visual.valid && visual.opaque.isEmpty() && perm && scalar && bound &&
               bound->kind==Statement::Kind::Local && bound->parameters.size()==1 &&
-              procedure && procedure->body.size()==1 &&
-              importProgramText(visual.emitCommandFile().source).valid,
-              "Add block gestures create a typed permanent value, scalar definition and two local entities");
-        const auto localEntity=bound?bound->variable:AuthorId();
-        const auto secondEntity=bound && !bound->parameters.isEmpty()?bound->parameters.first():AuthorId();
-        QTest::mouseClick(panel->undo,Qt::LeftButton);
-        QTest::mouseClick(panel->redo,Qt::LeftButton);
-        const auto *restored=panel->editor.program().find(localId);
-        check(restored && restored->variable==localEntity &&
-              restored->parameters==QVector<AuthorId>{secondEntity},
-              "Undo and Redo restore both local declaration AuthorIds");
+              !ProgramDocument::hasErrors(visual.program.validate()),
+              "a permanent assignment, a scalar definition and a procedure with two locals typed in the Editor import "
+              "as typed blocks "+why);
+        if(ed) ed->setModified(false);
     }
     const auto invalid=importProgramText("alpha := 1\nalpha ::= 2\n");
     check(!ProgramDocument::variableNameProblem("g21").isEmpty() && invalid.valid &&

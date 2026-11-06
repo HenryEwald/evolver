@@ -1,6 +1,7 @@
 // 21g gate: matrix and special expression functions.
 //
-// Through the real Expression builder and Program dock, a separate real
+// Through the Editor (D-238 Task 34, ide-port-special; the Expression builder
+// and Program dock are removed), the expression validator, a separate real
 // engine and the plain CLI (bin/evolver.exe -p1), on fe/cube.fe:
 //   1. the catalog is the lexer's and the grammar's: each of the nine
 //      keywords of expr.matrix and expr.misc is a src/datafile.lex keyword
@@ -8,11 +9,10 @@
 //      exactly this build's src/userfunc.c userfunc[] table;
 //   2. every form imports alone, in the spelling written, as a typed node
 //      (no opaque region) and is emitted with the same text;
-//   3. each value is built with picker and gesture widgets only (whole
-//      arrays, quoted text, an element type and index, usr1 in an
-//      integrand) and a program built in the dock defines arrays, multiplies
-//      them with a matrix_multiply block and prints every function: its Run
-//      in the active engine, a handwritten file in a separate engine and
+//   3. each value is a typed expression with no validator error (usr1 only
+//      in an integrand), and a program typed in the Editor defines arrays,
+//      multiplies them with a matrix_multiply block and prints every
+//      function: its Run script in the active engine, a handwritten file in a separate engine and
 //      both files in the CLI print the same lines;
 //   4. what the engine refuses is refused before any engine with the
 //      engine's error, and a real engine confirms each code; usr1 in a
@@ -20,17 +20,20 @@
 //   5. a datafile with usr1 in a constraint formula and usr2 in integrands
 //      imports typed; its generated datafile loads in the CLI and agrees
 //      with the handwritten file and with the explicit formulas;
-//   6. the picker's Manual button reaches a local doc anchor for every
-//      special and user function;
+//   6. the Editor's manual index has a topic for every special and user
+//      function;
 //   7. the sample programs have no expr.matrix or expr.misc source-only
 //      node or block.
+#include "authoring/expression.h"
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
 #include "authoring/sourceimport.h"
 #include "actions.h"
 #include "engine.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -81,7 +84,7 @@ void specials(const Expr &e,QStringList &names,QStringList &opaque)
 
 }
 
-int verifySpecial(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortSpecial(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -96,7 +99,6 @@ int verifySpecial(Shell &shell,Engine &active,const QString &engineExecutable,co
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readPath=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -211,165 +213,70 @@ int verifySpecial(Shell &shell,Engine &active,const QString &engineExecutable,co
               command.diagnostics.value(0).message);
     }
 
-    // ---- 3. values built with widgets, a program built in the dock, three engines ---------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
+    // ---- 3. a program typed in the Editor, three engines -----------------------------------------
+    // D-238 Task 34: the Program dock and Expression builder are removed. The
+    // program their widgets built is typed in the Editor (one block per line)
+    // and run with Run script; its values are checked by the expression
+    // validator in the program's scope.
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
-    shell.programDock->raise();
-    QTest::qWait(100);
-    auto &editor=panel->editor;
-    const auto &doc=[&]() -> const ProgramDocument & { return editor.program(); };
-    auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-    auto place=[&](const QString &where) { panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where)); };
-    auto add=[&](const QString &where)->AuthorId {
-        place(where);
-        const int before=editor.historyCursor();
-        click(panel->addBlock);
-        if(editor.historyCursor()!=before+1 || !panel->status->text().startsWith("Added")) {
-            log<<"add refused: "<<panel->status->text()<<'\n';
-            return AuthorId();
-        }
-        return panel->selectedBlock();
-    };
-    auto fresh=[&] {
-        expressions->contextChoice->setCurrentIndex(0);
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->filter->clear();
-    };
-    auto pick=[&](const QString &key) {
-        expressions->refresh();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                expressions->picker->setCurrentRow(i);
-                click(expressions->insert);
-                return true;
-            }
-        log<<"picker has no "<<key<<'\n';
-        return false;
-    };
-    auto literal=[&](const QString &lexeme) { expressions->literal->setText(lexeme); click(expressions->setLiteral); return true; };
-    auto text=[&](const QString &value) { expressions->literal->setText(value); click(expressions->setString); return true; };
-    auto nextHole=[&] { click(expressions->nextHole); return true; };
-    bool picked=true;
-
-    click(panel->newProgram);
-    // Arrays: aa, bb, cc 2x2 and vv, ww of 3, each a Define array block.
-    QVector<AuthorId> ids;
-    struct Array { QString name; QString dims; };
-    for(const auto &a: QList<Array>{{"aa","2\n2"},{"bb","2\n2"},{"cc","2\n2"},{"vv","3"},{"ww","3"}}) {
-        kind("define_array");
-        panel->variableName->setCurrentText(a.name);
-        panel->dataType->setCurrentIndex(panel->dataType->findData("real"));
-        panel->dimensions->setPlainText(a.dims);
-        ids<<add("after");
-    }
-    // Entries, each an array-element assignment whose value is a builder literal.
-    struct Entry { QString name,indices,value; };
-    const QList<Entry> entries={{"aa","1\n1","2"},{"aa","1\n2","1"},{"aa","2\n1","1"},{"aa","2\n2","3"},
-                                {"bb","1\n1","1"},{"bb","1\n2","4"},{"bb","2\n2","1"},
-                                {"vv","1","1"},{"vv","2","2"},{"vv","3","3"},{"ww","1","4"},{"ww","2","5"},{"ww","3","6"}};
-    for(const auto &e: entries) {
-        kind("assignment");
-        panel->variableName->setCurrentText(e.name);
-        panel->assignOperator->setCurrentText(":=");
-        panel->indices->setPlainText(e.indices);
-        fresh(); literal(e.value);
-        click(panel->expressionFromBuilder);
-        ids<<add("after");
-    }
-    // matrix_multiply(aa, bb, cc): the built-in target and three whole arrays from the builder.
-    panel->refresh();
-    kind("call");
-    const int builtin=panel->callTarget->findData("builtin:matrix_multiply");
-    panel->callTarget->setCurrentIndex(builtin);
-    panel->callArguments->clear();
-    for(const auto &name: {"aa","bb","cc"}) { fresh(); picked&=pick(QString("arrayname:")+name); click(panel->argumentFromBuilder); }
-    const auto multiply=add("after");
-    ids<<multiply;
-    // The printf values, each built in the builder and appended with the dock's button.
-    kind("printf");
-    panel->format->setText("21g vals %g %g %g %g %g %g %g %g %g %g %g %g %g\\n");
-    panel->values->clear();
-    QStringList built;
-    auto take=[&] {
-        built<<expressions->source->text();
-        const bool clean=!hasErrors(expressions->diagnostics());
-        if(!clean) log<<"builder errors for "<<expressions->source->text()<<'\n';
-        click(panel->valueFromBuilder);
-        return clean;
-    };
-    bool clean=true;
-    fresh(); picked&=pick("special:matrix_determinant") && pick("arrayname:aa"); clean&=take();
-    fresh(); picked&=pick("special:dot_product") && pick("arrayname:vv") && nextHole() && pick("arrayname:ww"); clean&=take();
-    // 2 * (vv dot_product ww): the product, then combined with '*' and 2.
-    fresh(); picked&=pick("special:dot_product") && pick("arrayname:vv") && nextHole() && pick("arrayname:ww");
-    expressions->builder.select({});
-    expressions->operatorChoice->setCurrentIndex(expressions->operatorChoice->findData("*"));
-    click(expressions->combine); literal("2"); clean&=take();
-    fresh(); picked&=pick("special:sizeof") && pick("arrayname:vv"); clean&=take();
-    fresh(); picked&=pick("special:sizeof") && pick("arrayname:aa"); clean&=take();
-    fresh(); picked&=pick("special:sizeof") && text("hello"); clean&=take();
-    fresh(); picked&=pick("special:is_defined") && text("aa"); clean&=take();
-    fresh(); picked&=pick("special:is_defined") && text("nosuch_21g"); clean&=take();
-    expressions->elementChoice->setCurrentText("vertex");
-    fresh(); picked&=pick("special:valid_element") && literal("1"); clean&=take();
-    fresh(); picked&=pick("special:valid_element") && literal("100"); clean&=take();
-    fresh(); picked&=pick("special:valid_constraint") && literal("1"); clean&=take();
-    fresh(); picked&=pick("special:valid_boundary") && literal("1"); clean&=take();
-    // cc[1][2]: the array element with its two indexes.
-    fresh(); picked&=pick("array:cc:2"); literal("2"); nextHole(); literal("1"); clean&=take();
-    ids<<add("after");
-    // inv := matrix_inverse(aa, cc), then its printf.
-    kind("assignment");
-    panel->variableName->setCurrentText("inv");
-    panel->indices->clear();
-    fresh(); picked&=pick("special:matrix_inverse") && pick("arrayname:aa") && nextHole() && pick("arrayname:cc");
-    built<<expressions->source->text();
-    click(panel->expressionFromBuilder);
-    ids<<add("after");
-    kind("printf");
-    panel->format->setText("21g inv %g %g\\n");
-    panel->values->clear();
-    fresh(); picked&=pick("symbol:inv"); clean&=take();
-    fresh(); picked&=pick("array:cc:2"); literal("1"); nextHole(); literal("1"); clean&=take();
-    ids<<add("after");
-    // usr1 in an integrand context, visually.
-    fresh();
-    expressions->contextChoice->setCurrentIndex(4);
-    picked&=pick("usr:usr1");
-    const bool usrIntegrand=expressions->source->text()=="usr1" && !hasErrors(expressions->diagnostics()) &&
-                            expressions->commit->isEnabled();
-    expressions->contextChoice->setCurrentIndex(0);
-    expressions->refresh();
-    QString usrCommand; for(const auto &d: expressions->diagnostics()) if(d.code=="user_function_context") usrCommand=d.message;
-    const bool usrRefused=!usrCommand.isEmpty() && !expressions->commit->isEnabled();
-    log<<"builder sources: "<<built.join(" | ")<<'\n';
-    const QStringList expected={"matrix_determinant(aa)","vv dot_product ww","vv dot_product ww * 2","sizeof(vv)",
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    Context scope; scope.arrays={{"aa",2},{"bb",2},{"cc",2},{"vv",1},{"ww",1}}; scope.parameters={"inv"};
+    const QStringList built={"matrix_determinant(aa)","vv dot_product ww","vv dot_product ww * 2","sizeof(vv)",
         "sizeof(aa)","sizeof(\"hello\")","is_defined(\"aa\")","is_defined(\"nosuch_21g\")","valid_element(vertex[1])",
         "valid_element(vertex[100])","valid_constraint(1)","valid_boundary(1)","cc[1][2]","matrix_inverse(aa, cc)",
         "inv","cc[1][1]"};
-    check(picked && clean && built==expected,
-          "every value is built with picker and gesture widgets (special function, whole array, Set as text, "
-          "element type and Set literal, next empty) and has no builder error: "+built.join(" | "));
-    check(usrIntegrand && usrRefused,
-          "usr1 from the picker is accepted in the method-integrand context (Commit on) and is an error in a command "
-          "(Commit off): "+usrCommand);
-
-    QStringList texts;
-    for(const auto &id: ids) { QString e; if(const auto *s=doc().find(id)) texts<<doc().statementSource(*s,&e); }
-    log<<"program blocks:\n  "<<texts.join("\n  ")<<'\n';
-    const auto diagnostics=doc().validate(editor.modelParameters,editor.engineSymbols);
-    QStringList problems; for(const auto &d: diagnostics) problems<<QString(d.severity==Diagnostic::Error?"error ":"warning ")+d.code+": "+d.message;
-    const auto *mm=doc().find(multiply);
-    check(ids.size()==22 && !ids.contains(AuthorId()) && mm && mm->kind==Statement::Kind::Call && mm->verb=="builtin" &&
-          texts.value(18)=="matrix_multiply(aa, bb, cc)" && !ProgramDocument::hasErrors(diagnostics) &&
-          panel->run->isEnabled() && panel->blocks->count()>=22,
-          "22 blocks from dock widgets: five Define array blocks, thirteen entries, a matrix_multiply block (built-in "
-          "target, three whole arrays from the builder), two printf blocks and an assignment of matrix_inverse; no "
-          "error"+(problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
-    const auto generated=panel->sourceView->toPlainText().toUtf8();
-    writePath(evidence("21g-program.cmd"),generated);
+    {
+        QStringList bad;
+        for(const auto &value: built) {
+            const auto parsed=parse(value,scope);
+            if(!parsed.expr || hasErrors(validate(*parsed.expr,scope)) || emitSource(*parsed.expr)!=value) bad<<value;
+        }
+        Context integrand=scope; integrand.where=Context::MethodIntegrand;
+        const auto inIntegrand=parse("usr1",integrand);
+        const bool usrIntegrand=inIntegrand.expr && !hasErrors(validate(*inIntegrand.expr,integrand));
+        QString usrCommand;
+        if(const auto inCommand=parse("usr1",scope); inCommand.expr)
+            for(const auto &d: validate(*inCommand.expr,scope)) if(d.code=="user_function_context") usrCommand=d.message;
+        check(bad.isEmpty(),"every value of the program is a typed expression with no validator error, emitted as "
+              "written: "+built.join(" | ")+(bad.isEmpty()?QString():"; not typed: "+bad.join(" | ")));
+        check(usrIntegrand && !usrCommand.isEmpty(),
+              "usr1 is accepted in the method-integrand context and is an error in a command: "+usrCommand);
+    }
+    const QByteArray generated=
+        "define aa real[2][2]\ndefine bb real[2][2]\ndefine cc real[2][2]\ndefine vv real[3]\ndefine ww real[3]\n"
+        "aa[1][1] := 2\naa[1][2] := 1\naa[2][1] := 1\naa[2][2] := 3\n"
+        "bb[1][1] := 1\nbb[1][2] := 4\nbb[2][2] := 1\n"
+        "vv[1] := 1\nvv[2] := 2\nvv[3] := 3\nww[1] := 4\nww[2] := 5\nww[3] := 6\n"
+        "matrix_multiply(aa, bb, cc)\n"
+        "printf \"21g vals %g %g %g %g %g %g %g %g %g %g %g %g %g\\n\", matrix_determinant(aa), vv dot_product ww, "
+        "vv dot_product ww * 2, sizeof(vv), sizeof(aa), sizeof(\"hello\"), is_defined(\"aa\"), "
+        "is_defined(\"nosuch_21g\"), valid_element(vertex[1]), valid_element(vertex[100]), valid_constraint(1), "
+        "valid_boundary(1), cc[1][2]\n"
+        "inv := matrix_inverse(aa, cc)\n"
+        "printf \"21g inv %g %g\\n\", inv, cc[1][1]\n";
+    const QString programPath=evidence("21g-program.cmd");
+    writePath(programPath,QByteArray());
+    QString why;
+    const int programDoc=IdePort::open(shell,programPath,&why);
+    Ide::FeEditor *programEditor=programDoc>=0?ws->editorAt(programDoc):nullptr;
+    const bool typed=programEditor && programEditor->applyTextEdits({Ide::TextEdit{0,0,QString::fromUtf8(generated)}}) &&
+                     ws->save(programDoc,&why) && readPath(programPath).replace("\r\n","\n")==generated;
+    {
+        const auto program=importProgramText(generated);
+        int builtins=0;
+        for(const auto &s: program.program.statements) builtins+=s.kind==Statement::Kind::Call && s.verb=="builtin";
+        const auto diagnostics=program.program.validate({},{});
+        QStringList problems;
+        for(const auto &d: diagnostics) problems<<QString(d.severity==Diagnostic::Error?"error ":"warning ")+d.code+": "+d.message;
+        check(typed && program.valid && program.opaque.isEmpty() && program.program.statements.size()==22 &&
+              builtins==1 && program.program.statements.value(18).kind==Statement::Kind::Call &&
+              !ProgramDocument::hasErrors(diagnostics),
+              "22 blocks typed in the Editor: five Define array blocks, thirteen entries, a matrix_multiply block, two "
+              "printf blocks and an assignment of matrix_inverse; no error"+
+              (problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
+    }
     const QByteArray handwritten=
         "// 21g handwritten reference\n"
         "define aa real[2][2]\ndefine bb real[2][2]\ndefine cc real[2][2]\ndefine vv real[3]\ndefine ww real[3]\n"
@@ -386,9 +293,7 @@ int verifySpecial(Shell &shell,Engine &active,const QString &engineExecutable,co
     writePath(evidence("21g-handwritten.cmd"),handwritten);
 
     const auto runStart=active.stdoutBytes.size();
-    click(panel->run);
-    const bool ran=wait([&] { return active.busy() || (active.stdoutBytes.size()>runStart && active.ready); },10000) &&
-                   wait([&] { return active.ready && !active.busy(); },180000);
+    const bool ran=typed && IdePort::runScript(shell,programPath,180000,nullptr,&why);
     QTest::qWait(300);
     const auto guiLines=markedLines(active.stdoutBytes.mid(runStart));
     writePath(evidence("gui-run-stdout.txt"),active.stdoutBytes.mid(runStart));
@@ -430,28 +335,18 @@ int verifySpecial(Shell &shell,Engine &active,const QString &engineExecutable,co
 
     // ---- 4. refusals before any engine, confirmed by a real engine ------------------------------
     {
-        // The dock refuses matrix_multiply(aa, bb, aa).
-        const int cursor=editor.historyCursor();
-        kind("call");
-        panel->callTarget->setCurrentIndex(panel->callTarget->findData("builtin:matrix_multiply"));
-        panel->callArguments->clear();
-        for(const auto &name: {"aa","bb","aa"}) { fresh(); pick(QString("arrayname:")+name); click(panel->argumentFromBuilder); }
-        place("after");
-        click(panel->addBlock);
-        const auto sameMessage=panel->status->text();
-        const bool unchanged=editor.historyCursor()==cursor;
         QByteArray out;
         const auto sameCodes=submit(probe,"matrix_multiply(aa, bb, aa)",&out);
         // Typed as program text it is a block the validator refuses.
-        const auto typed=importProgramText("define aa real[2][2]\ndefine bb real[2][2]\nmatrix_multiply(aa, bb, aa)\n");
+        const auto typedSame=importProgramText("define aa real[2][2]\ndefine bb real[2][2]\nmatrix_multiply(aa, bb, aa)\n");
         QString typedMessage;
-        for(const auto &d: typed.program.validate({},{})) if(d.code=="matrix_same") typedMessage=d.message;
-        log<<"same-array refusal: "<<sameMessage<<" | text: "<<typedMessage<<" | engine "<<sameCodes.join(',')<<'\n';
-        check(unchanged && sameMessage.contains("3866") && typedMessage.contains("3866") && sameCodes.contains("3866"),
-              "matrix_multiply(aa, bb, aa) made with the dock is refused before any engine and records nothing (\""+
-              sameMessage+"\"); as program text the validator refuses it; a real engine gives "+sameCodes.join(','));
+        for(const auto &d: typedSame.program.validate({},{})) if(d.code=="matrix_same") typedMessage=d.message;
+        log<<"same-array refusal: text: "<<typedMessage<<" | engine "<<sameCodes.join(',')<<'\n';
+        check(typedMessage.contains("3866") && sameCodes.contains("3866"),
+              "matrix_multiply(aa, bb, aa) typed as program text is refused by the validator; a real engine gives "+
+              sameCodes.join(','));
 
-        // The builder's errors against the engine's, in the program's scope.
+        // The validator's errors against the engine's, in the program's scope.
         struct Refusal { QString text,code,engine; };
         const QList<Refusal> refusals={{"matrix_determinant(vv)","array_dimensions","3219"},
                                        {"vv dot_product aa","array_dimensions","3329"},
@@ -460,37 +355,36 @@ int verifySpecial(Shell &shell,Engine &active,const QString &engineExecutable,co
                                        {"usr0","user_function_number","1448"}};
         int agreed=0; QStringList refusalLog;
         for(const auto &r: refusals) {
-            fresh();
-            QList<Diagnostic> found;
-            expressions->builder.importText(r.text,expressions->context(),&found);
-            expressions->refresh();
             QString message;
-            for(const auto &d: expressions->diagnostics()) if(d.code==r.code) message=d.message;
+            const auto parsed=parse(r.text,scope);
+            if(!parsed.expr) for(const auto &d: parsed.diagnostics) { if(d.code==r.code) message=d.message; }
+            else for(const auto &d: validate(*parsed.expr,scope)) if(d.code==r.code) message=d.message;
             const auto codes=submit(probe,"print "+r.text,&out);
-            const bool ok=message.contains(r.engine) && codes.contains(r.engine) && !expressions->commit->isEnabled();
+            const bool ok=message.contains(r.engine) && codes.contains(r.engine);
             agreed+=ok;
-            refusalLog<<r.text+": builder \""+message+"\", engine "+codes.join(',');
+            refusalLog<<r.text+": validator \""+message+"\", engine "+codes.join(',');
         }
         log<<"refusals:\n  "<<refusalLog.join("\n  ")<<'\n';
         check(agreed==refusals.size(),
-              QString("the builder refuses with the engine's error and a real engine gives the same code: %1/%2 ("
-                      "matrix_determinant of a 1-D array 3219, dot_product of a 2-D array 3329, sizeof(3) 3816, "
-                      "is_defined(3) 3814, usr0 1448)").arg(agreed).arg(refusals.size()));
+              QString("the expression validator refuses with the engine's error and a real engine gives the same "
+                      "code: %1/%2 (matrix_determinant of a 1-D array 3219, dot_product of a 2-D array 3329, "
+                      "sizeof(3) 3816, is_defined(3) 3814, usr0 1448)").arg(agreed).arg(refusals.size()));
 
         // usr1 in a command crashes the CLI; usr3 is past this build's table.
         const auto crash=cliOn("usr1-command","fe/cube.fe",{"print usr1"});
-        fresh();
-        expressions->builder.importText("usr3",expressions->context(),nullptr);
-        expressions->contextChoice->setCurrentIndex(4);
-        expressions->refresh();
-        QString past; for(const auto &d: expressions->diagnostics()) if(d.code=="user_function_build") past=d.message;
+        Context integrand=scope; integrand.where=Context::MethodIntegrand;
+        QString past;
+        if(const auto parsed=parse("usr3",integrand); parsed.expr)
+            for(const auto &d: validate(*parsed.expr,integrand)) if(d.code=="user_function_build") past=d.message;
+        QString usrCommand;
+        if(const auto parsed=parse("usr1",scope); parsed.expr)
+            for(const auto &d: validate(*parsed.expr,scope)) if(d.code=="user_function_context") usrCommand=d.message;
         const auto accepted=cli("usr3-parse",{"procedure pp21g() { print usr3 }","printf \"21g parsed\\n\""});
-        expressions->contextChoice->setCurrentIndex(0);
-        check(crash.crashed && usrRefused && past.contains("usr1..usr2") &&
+        check(crash.crashed && !usrCommand.isEmpty() && past.contains("usr1..usr2") &&
               markedLines(accepted)==QStringList{"21g parsed"},
-              QString("print usr1 ends the CLI (exit code %1), so the builder refuses usr1 outside constraint formulas "
-                      "and integrands; usr3 is refused as past src/userfunc.c's table (the engine's parser accepts it "
-                      "in a procedure without error)").arg(crash.exitCode));
+              QString("print usr1 ends the CLI (exit code %1), so the validator refuses usr1 outside constraint "
+                      "formulas and integrands; usr3 is refused as past src/userfunc.c's table (the engine's parser "
+                      "accepts it in a procedure without error)").arg(crash.exitCode));
     }
 
     // ---- 5. user functions in a datafile: generated source against handwritten ------------------
@@ -555,30 +449,20 @@ int verifySpecial(Shell &shell,Engine &active,const QString &engineExecutable,co
               "with the explicit formulas within 1e-12 relative, at load and after g 3: "+gen.join(" | "));
     }
 
-    // ---- 6. help from the picker ------------------------------------------------------------------
+    // ---- 6. help: the Editor's manual index ---------------------------------------------------------
     {
-        fresh();
-        panel->refresh();
-        expressions->refresh();
         int reachable=0,entries=0; QStringList broken;
-        for(int i=0;i<expressions->picker->count();++i) {
-            auto *item=expressions->picker->item(i);
-            const auto key=item->data(Qt::UserRole+2).toString();
-            if(!key.startsWith("special:") && !key.startsWith("usr:") && !key.startsWith("arrayname:")) continue;
+        for(const auto &f: specialFunctions()) {
             ++entries;
-            expressions->picker->setCurrentItem(item);
-            const QUrl url(expressions->manual->property("manualUrl").toString());
-            const auto page=readPath(url.toLocalFile());
-            if(expressions->manual->isEnabled() && !page.isEmpty() &&
-               page.contains(("name=\""+url.fragment()+"\"").toUtf8())) ++reachable;
-            else broken<<key;
+            if(ws && ws->manualIndex().topic(f.helpFile,f.helpAnchor)) ++reachable; else broken<<f.name;
         }
-        // 8 functions + 2 user functions + at least the program's 5 arrays
-        // (the engine publishes them too after the Run).
-        check(entries>=15 && reachable==entries,
-              QString("the picker's Manual button reaches a local doc anchor for every special function, user "
-                      "function and whole-array entry: %1/%2%3").arg(reachable).arg(entries)
-                  .arg(broken.isEmpty()?QString():"; broken: "+broken.join(' ')));
+        for(const auto &f: userFunctions()) {
+            ++entries;
+            if(ws && ws->manualIndex().topic("syntax.htm","user funcs")) ++reachable; else broken<<f.name;
+        }
+        check(entries==11 && reachable==entries,
+              QString("the Editor's manual index has a topic for every special function and user function: "
+                      "%1/%2%3").arg(reachable).arg(entries).arg(broken.isEmpty()?QString():"; broken: "+broken.join(' ')));
     }
 
     // ---- 7. program text and the sample programs ----------------------------------------------------

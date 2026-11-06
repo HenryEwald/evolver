@@ -4,24 +4,24 @@
 // fe/simplex3.fe is imported, re-emitted and run beside the original in two
 // real engines.  A 3-dimensional simplex surface in R^4 - a bipyramid over a
 // regular tetrahedron with eight tetrahedral facets enclosing one body - is
-// built through the real Author and Model settings widgets: New empty
-// simplex in R^4, placed vertices with an exactly edited hidden coordinate,
-// the viewport projection, facets from ordered vertex lists (one from the
-// selected rows, turned with Reverse facet) and a body oriented across its
-// ridges.  It is previewed in a disposable engine and applied to the active
-// simulation; an independently written datafile runs in a separate real
-// engine, and both run the same command script.  Every printed value is
-// compared as the engine's own %.17g text.  A soap film in R^4 is edited
-// coordinate by coordinate, and the declarations the engine accepts silently
-// or rejects (wrong vertex count, repeated vertex, wrong coordinate count,
-// surface dimension, simplex order, periodic simplex) are refused before any
-// engine.
+// typed in the Editor (D-238 Task 34, ide-port-simplex; the Author and Model
+// settings docks are removed): its facet vertex lists and body typed back
+// into the handwritten fixture.  It is validated in the preview engine and
+// applied to the active simulation; the handwritten datafile runs in a
+// separate real engine, and both run the same command script.  Every printed
+// value is compared as the engine's own %.17g text.  A soap film in R^4 keeps
+// four coordinates, and the declarations the engine accepts silently or
+// rejects (wrong vertex count, repeated vertex, wrong coordinate count,
+// surface dimension, simplex order, periodic simplex) are refused by the
+// authoring validator.
 #include "authoring/editordocument.h"
 #include "authoring/expression.h"
 #include "authoring/sourceimport.h"
 #include "authoring/validation.h"
 #include "engine.h"
-#include "modelsettings.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "shell.h"
 #include "viewport.h"
 
@@ -113,7 +113,7 @@ QString spanText(const Emission &emission,const AuthorId &id,const QString &role
 
 } // namespace
 
-int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortSimplex(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     // Pixel evidence is compared in the phase-17 Legacy picture (viewport design VD-5).
     shell.viewport->setPresentation(ViewPresentation::legacy());
@@ -130,7 +130,6 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     // 21b: New empty over an unsaved Author document asks first (V13); the
     // route consents explicitly instead of leaving a modal dialog open.
     shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
@@ -151,26 +150,13 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
     const auto activePid=active.childProcessId();
     const auto activeGeneration=active.stateGeneration,activeRevision=active.stateRevision;
 
-    shell.setAuthorMode(true);
-    auto *panel=shell.settingsPanel;
-    check(panel && shell.settingsDock && shell.settingsDock->isVisible() && panel->surfaceDimension &&
-          panel->projectionAxes.size()==3 && panel->simplexTable && panel->addSimplexFacet,
-          "the Model settings dock carries the surface dimension, projection and simplex incidence form");
-    shell.settingsDock->raise();
-    QTest::qWait(150);
-    auto &document=*shell.authorDocument;
-    auto *vertices=shell.authorVertexTable,*facetsTable=shell.authorFacetTable;
-    auto clearAll=[&] {
-        for(auto t:{vertices,shell.authorEdgeTable,facetsTable,shell.authorBodyTable}) t->clearSelection();
-        QTest::qWait(10);
-    };
-    auto selectRows=[&](QTableWidget *table,const QVector<int> &rows) {
-        clearAll();
-        for(int row: rows)
-            table->selectionModel()->select(table->model()->index(row,0),
-                QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        QTest::qWait(10);
-    };
+    // D-238 Task 34: the Author and Model settings docks are removed. The
+    // bipyramid their widgets built is the handwritten fixture; its eight
+    // facet vertex lists and its body are typed back in the Editor as one edit.
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
 
     // ---- 1. fe/simplex3.fe: import, re-emit ------------------------------------
     const QString simplexPath=root.filePath("fe/simplex3.fe");
@@ -206,107 +192,56 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
           "section and imports to the same vertices, facet vertex lists and body");
     check(save("simplex3-reemitted.fe",s3Emission.source),"re-emitted simplex3 saved as evidence");
 
-    // ---- 2. the bipyramid through the author widgets -------------------------------
-    shell.findChild<QComboBox *>("authorRepresentation")->setCurrentText("simplex");
-    shell.findChild<QSpinBox *>("authorDimension")->setValue(4);
-    click(shell.findChild<QPushButton *>("authorNewEmpty"));
-    const auto header=QString::fromUtf8(document.source());
-    check(document.model().simplex() && document.model().settings.spaceDimension==4 &&
-          document.model().settings.surfaceDimension==3 && document.model().vertices.isEmpty() &&
-          header.contains("\nspace_dimension 4\nsimplex_representation\nsurface_dimension 3\nlinear\n") &&
-          panel->surfaceDimension->value()==3 && panel->surfaceDimension->isEnabled(),
-          "New empty simplex in R^4 starts with surface_dimension 3 (hypersurfaces) and states it in the header");
-    check(!shell.findChild<QPushButton *>("authorConnect")->isEnabled() &&
-          !shell.findChild<QPushButton *>("authorMakeFacet")->isEnabled() && panel->addSimplexFacet->isEnabled(),
-          "in a simplex model the edge Connect and edge-loop facet tools are off; the simplex incidence tools are on");
-    check(panel->dimensionDomain->text().contains("R^4: every vertex has 4 exact coordinates (x1, x2, x3, x4)") &&
-          panel->domain->text().contains("Simplex: 3-dimensional simplex facets in R^4"),
-          "the form states the space, the coordinates and the facets' dimension");
+    // ---- 2. the bipyramid, typed in the Editor ---------------------------------------
+    const QString handPath=root.filePath("planning/gui/fixtures/authoring/v08-simplex-handwritten.fe");
+    const auto handBytes=readFile("planning/gui/fixtures/authoring/v08-simplex-handwritten.fe");
+    const QString handText=QString::fromUtf8(handBytes).replace("\r\n","\n");
+    const QString editorPath=QDir(directory).absoluteFilePath("v08-simplex-generated.fe");
+    QString why;
+    const QString typed=IdePort::typeBack(shell,handText,
+        "(?m)^[1-8]   [1-6] [1-6] [1-6] [1-6]\\n|(?m)^1   1 2 3 4 5 6 7 8   volume 5/3\\n",editorPath,&why);
+    const int editorDoc=ws?ws->indexOfPath(editorPath):-1;
+    Ide::FeEditor *ed=editorDoc>=0?ws->editorAt(editorDoc):nullptr;
+    check(!typed.isEmpty() && typed==handText,
+          "the eight facet vertex lists and the body typed back in the Editor give the handwritten bipyramid's text "
+          "exactly "+why);
+    const auto editorBytes=IdePort::bytes(shell,editorDoc);
     {
-        const int cursor=document.historyCursor();
-        shell.findChild<QLineEdit *>("authorCoordinates")->setText("1, 1, 1");
-        click(shell.findChild<QPushButton *>("authorPlaceVertex"));
-        check(document.historyCursor()==cursor && document.model().vertices.isEmpty() &&
-              shell.findChild<QLabel *>("authorStatus")->text().contains("one non-empty coordinate per model dimension"),
-              "a vertex with 3 coordinates in R^4 is refused by Place vertex; nothing is recorded");
+        bool one=false;
+        if(ed) { ed->undo(); one=!IdePort::bytes(shell,editorDoc).contains("8   2 1 3 6"); ed->redo(); }
+        check(one && IdePort::bytes(shell,editorDoc)==editorBytes,
+              "the typed facets and body are one Editor edit: one Undo removes them and Redo restores them");
     }
-    const QStringList coordinates={"1, 1, 1, 0","1, -1, -1, 0","-1, 1, -1, 0","-1, -1, 1, 0","0, 0, 0, 1","0, 0, 0, -1"};
-    for(const auto &xyzw: coordinates) {
-        shell.findChild<QLineEdit *>("authorCoordinates")->setText(xyzw);
-        click(shell.findChild<QPushButton *>("authorPlaceVertex"));
-    }
-    check(document.model().vertices.size()==6 && vertices->columnCount()==6 &&
-          vertices->horizontalHeaderItem(4)->text()=="x4",
-          "six vertices placed in R^4; the vertex table has one exact column per axis, x1..x4");
-    // The upper apex's hidden x4 is edited exactly in the table.
-    vertices->item(4,4)->setText("1.5");
-    QTest::qWait(20);
-    check(document.model().vertices[4].coordinates==QVector<QString>({"0","0","0","1.5"}) &&
-          document.historyActions().last()=="Edit vertex 5 coordinate",
-          "vertex 5's x4 is edited to 1.5 in its table cell as one Author entry");
-
-    // The projection: viewport Z shows x4.
-    panel->projectionAxes[2]->setCurrentIndex(panel->projectionAxes[2]->findData(3));
-    QTest::qWait(20);
-    auto *view=shell.viewport;
-    auto points=view->authorOverlayPoints();
-    check(shell.authorProjection==QVector<int>({0,1,3}) && points.size()==6 &&
-          (points[4]-QVector3D(0,0,1.5f)).length()<1e-6f && (points[0]-QVector3D(1,1,0)).length()<1e-6f &&
-          panel->projectionText->text().contains("Viewport X = x1, Y = x2, Z = x4; not shown: x3"),
-          "the projection chooser shows (x1, x2, x4): vertex 5 is drawn at (0, 0, 1.5), and x3 is stated as not shown");
+    // The authoring report of the Editor's text, and the library's refusals on it.
+    EditorDocument document;
+    check(document.openSource(editorBytes,editorPath,&why),"the Editor's text opens in an authoring document "+why);
+    const auto &film=document.model();
+    check(film.simplex() && film.settings.spaceDimension==4 && film.settings.surfaceDimension==3 &&
+          film.vertices.size()==6 && film.vertices[4].coordinates==QVector<QString>({"0","0","0","1.5"}) &&
+          film.facets.size()==8 && film.simplexVertexText(film.facets[0])=="3 2 4 5" &&
+          film.simplexOrientationText(film.facets[0])=="- odd permutation of (2 3 4 5)",
+          "the Editor's text is a simplex model in R^4 with surface_dimension 3, six vertices (vertex 5 at x4 = 1.5) "
+          "and eight facets; facet 1 is 3 2 4 5, an odd permutation of (2 3 4 5)");
     {
-        const int cursor=document.historyCursor();
-        view->authorClicked(QPointF(0.5,0.25));
-        const auto placed=document.model().vertices.last().coordinates;
-        document.undo();
-        panel->projectionAxes[1]->setCurrentIndex(panel->projectionAxes[1]->findData(3));
-        view->authorClicked(QPointF(0.5,0.25));
-        const auto placedX4=document.model().vertices.last().coordinates;
-        document.undo();
-        panel->projectionAxes[1]->setCurrentIndex(panel->projectionAxes[1]->findData(1));
-        shell.renderAuthor();
-        check(placed==QVector<QString>({"0.5","0.25","0","0"}) && placedX4==QVector<QString>({"0.5","0","0","0.25"}) &&
-              document.historyCursor()==cursor,
-              "a workplane click places its X and Y on the projected axes (x1, x2), or (x1, x4) when Y shows x4; "
-              "the rest are 0");
+        const auto report=document.report();
+        bool allPositive=report.facets.size()==8;
+        for(const auto &facet: report.facets) allPositive&=facet.content && *facet.content>0 && facet.valid;
+        const auto bodyReport=report.bodies.value(0);
+        check(report.valid && allPositive && film.bodies.size()==1 && bodyReport.content &&
+              std::fabs(*bodyReport.content-5.0/3)<1e-12,
+              "every facet has positive oriented content (outward), every ridge of the body cancels and its advisory "
+              "oriented content is 5/3; the model validates with no errors");
     }
-
-    // Facets from ordered vertex lists.  Facet 1 comes from the selected
-    // rows (ascending), then Reverse facet makes it 3 2 4 5.
-    selectRows(vertices,{1,2,3,4});
-    click(panel->useSelectedVertices);
-    const bool fromRows=panel->simplexVertices->text()=="2 3 4 5";
-    click(panel->addSimplexFacet);
-    const auto firstOrientation=panel->simplexTable->item(0,2)->text();
-    const auto firstContent=document.report().facets.value(0).content;
-    selectRows(facetsTable,{0});
-    click(shell.findChild<QPushButton *>("authorReverseFacet"));
-    const auto reversedContent=document.report().facets.value(0).content;
-    check(fromRows && firstOrientation=="+ even permutation of (2 3 4 5)" && firstContent && *firstContent<0 &&
-          document.model().simplexVertexText(document.model().facets[0])=="3 2 4 5" &&
-          panel->simplexTable->item(0,2)->text()=="- odd permutation of (2 3 4 5)" &&
-          reversedContent && std::fabs(*reversedContent+*firstContent)<1e-15,
-          "facet 1 is built from the selected vertex rows as 2 3 4 5 (even, content < 0); Reverse facet swaps its "
-          "first two vertices to 3 2 4 5 (odd), negating its oriented content");
-    const QStringList lists={"1 3 4 5","2 1 4 5","1 2 3 5","2 3 4 6","3 1 4 6","1 2 4 6","2 1 3 6"};
-    for(const auto &list: lists) {
-        panel->simplexVertices->setText(list);
-        click(panel->addSimplexFacet);
-    }
-    bool allPositive=document.model().facets.size()==8;
-    for(const auto &facet: document.report().facets) allPositive&=facet.content && *facet.content>0 && facet.valid;
-    check(allPositive && QString::fromUtf8(document.source()).contains("\n2  1  3  4  5  //") &&
-          panel->simplexTable->rowCount()==8,
-          "eight tetrahedral facets are listed in the incidence table, each with positive oriented content (outward)");
     {
         const int cursor=document.historyCursor();
         const auto source=document.source();
         QStringList reasons;
         for(const auto &list: {QString("2 3 4"),QString("2 3 4 4"),QString("2 3 4 9")}) {
-            panel->simplexVertices->setText(list);
-            click(panel->addSimplexFacet);
-            reasons<<panel->status->text();
-            log<<"refusal facet "<<list<<": "<<panel->status->text()<<'\n';
+            QString reason;
+            const auto vertices=document.verticesByLabel(list,&reason);
+            if(vertices) document.makeSimplexFacet(*vertices,&reason);
+            reasons<<reason;
+            log<<"refusal facet "<<list<<": "<<reason<<'\n';
         }
         check(reasons[0].contains("exactly 4") && reasons[0].contains("1153/1155") &&
               reasons[1].contains("repeats vertex 4") && reasons[2].contains("There is no vertex 9") &&
@@ -314,34 +249,9 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
               "a facet of 3 vertices (engine 1153/1155), a repeated vertex and an unknown vertex are refused; the "
               "source and history are unchanged");
     }
-    // The body.
-    {
-        const int cursor=document.historyCursor();
-        selectRows(facetsTable,{0,1,2,3,4,5,6});
-        shell.findChild<QLineEdit *>("authorBodyVolume")->setText("5/3");
-        click(shell.findChild<QPushButton *>("authorMakeBody"));
-        const auto why=shell.findChild<QLabel *>("authorStatus")->text();
-        log<<"refusal open body: "<<why<<'\n';
-        check(document.historyCursor()==cursor && document.model().bodies.isEmpty(),
-              "seven of the eight facets are refused as a body: they do not close a hypersurface");
-    }
-    selectRows(facetsTable,{0,1,2,3,4,5,6,7});
-    shell.findChild<QLineEdit *>("authorBodyVolume")->setText("5/3");
-    click(shell.findChild<QPushButton *>("authorMakeBody"));
-    clearAll();
-    const auto bodyReport=document.report().bodies.value(0);
-    check(document.model().bodies.size()==1 &&
-          QString::fromUtf8(document.source()).contains("\n1  1  2  3  4  5  6  7  8  volume 5/3  //") &&
-          bodyReport.content && std::fabs(*bodyReport.content-5.0/3)<1e-12 &&
-          shell.authorBodyTable->item(0,3)->text().startsWith("valid; oriented content 1.66667"),
-          "one body of volume 5/3 is assembled from the eight facets, every ridge cancelling; its advisory oriented "
-          "content is 5/3");
-    const auto report=document.report();
-    check(report.valid,"the bipyramid validates with no errors");
     {
         const int cursor=document.historyCursor();
         const auto source=document.source();
-        QString why;
         const auto current=document.model().facets[0].authorId;
         const auto list=document.verticesByLabel("2 3 4 5");
         const bool ridge=list && !document.setSimplexFacetVertices(current,*list,&why) && why.contains("ridge");
@@ -349,12 +259,10 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
         check(ridge && document.historyCursor()==cursor && document.source()==source,
               "setting facet 1 back to 2 3 4 5 is refused: the body's ridges would no longer cancel");
     }
-
     // Settings refusals.
     {
         const int cursor=document.historyCursor();
         const auto source=document.source();
-        QString why;
         auto refused=[&](ModelSettings settings,const QString &needle,const QString &name) {
             why.clear();
             const bool no=!document.setModelSettings(settings,&why);
@@ -371,18 +279,12 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
         const bool body=refused(b,"a 2-simplex has exactly 3","surface 2");
         const bool order=refused(c,"simplex model is authored linear","quadratic simplex");
         const bool torus=refused(d,"Periodic and symmetry-group simplex","torus simplex");
-        const bool film=refused(e,"only a simplex model reads","soapfilm with simplex facets");
-        panel->surfaceDimension->setValue(2);
-        click(panel->applySettings);
-        const bool viaForm=panel->status->text().startsWith("Refused:") &&
-                           panel->status->text().contains("a 2-simplex has exactly 3");
-        check(dims && body && order && torus && film && viaForm && document.historyCursor()==cursor &&
-              document.source()==source,
-              "surface_dimension 5 in R^4 (1064), surface_dimension 2 with tetrahedral facets, a quadratic simplex, a periodic simplex "
-              "and a soapfilm with vertex-list facets are refused (the surface dimension also from the form)");
+        const bool soap=refused(e,"only a simplex model reads","soapfilm with simplex facets");
+        check(dims && body && order && torus && soap && document.historyCursor()==cursor && document.source()==source,
+              "surface_dimension 5 in R^4 (1064), surface_dimension 2 with tetrahedral facets, a quadratic simplex, a "
+              "periodic simplex and a soapfilm with vertex-list facets are refused");
     }
 
-    const auto &film=document.model();
     const auto filmEmission=film.emitCanonical();
     check(spanText(filmEmission,film.authorId,"representation")=="simplex_representation" &&
           spanText(filmEmission,film.authorId,"surface_dimension")=="3" &&
@@ -391,32 +293,12 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
           spanText(filmEmission,film.vertices[4].authorId,"coordinate:3")=="1.5",
           "generated field spans map simplex_representation, surface_dimension, each facet vertex and each "
           "coordinate to its owner");
-    bool mapShown=false;
-    for(int i=0;i<panel->sourceMap->count();++i) mapShown|=panel->sourceMap->item(i)->text().contains("vertex:0 = 3");
-    check(mapShown,"the dock lists the generated simplex source map");
-
-    // Evidence images.
-    shell.renderAuthor(); QTest::qWait(100);
-    const auto overlayEdges=view->authorOverlayEdges();
-    check(overlayEdges.size()==14,"the viewport draws the 14 projected edges the eight tetrahedra share (6 base, 8 to the apexes)");
-    QList<QDockWidget *> hidden;
-    for(auto *dock: shell.findChildren<QDockWidget *>()) if(dock->isVisible()) { hidden<<dock; dock->setVisible(false); }
-    QTest::qWait(250);
-    check(view->grabFramebuffer().save(QDir(directory).filePath("v08-04-viewport.png")),
-          "author viewport screenshot of the projected bipyramid saved");
-    for(auto *dock: hidden) dock->setVisible(true);
-    shell.settingsDock->raise();
-    if(auto *scroll=qobject_cast<QScrollArea *>(shell.settingsDock->widget())) scroll->ensureWidgetVisible(panel->simplexTable);
-    QTest::qWait(150);
-    check(shell.settingsDock->grab().save(QDir(directory).filePath("v08-04-simplex-settings.png")),
-          "Model settings dock screenshot of the simplex incidence table saved");
 
     // ---- 3. round trips and the handwritten import -----------------------------------
-    const auto generated=SourceDocument::importRoot(document.source(),"v08-simplex-generated.fe");
+    const auto generated=SourceDocument::importRoot(filmEmission.source,"v08-simplex-canonical.fe");
     check(generated.currentTextValid() && simplexSignature(generated.document())==simplexSignature(film),
-          "importing the generated source reproduces the settings, vertices, facet vertex lists and body");
-    const QString handPath=root.filePath("planning/gui/fixtures/authoring/v08-simplex-handwritten.fe");
-    const auto hand=SourceDocument::importRoot(readFile("planning/gui/fixtures/authoring/v08-simplex-handwritten.fe"),handPath);
+          "importing the canonical source reproduces the settings, vertices, facet vertex lists and body");
+    const auto hand=SourceDocument::importRoot(handBytes,handPath);
     const auto handDiff=differences(simplexSignature(hand.document()),simplexSignature(film));
     log<<"handwritten_signature_differences "<<handDiff.join(" ;; ")<<'\n';
     for(const auto &d: hand.diagnostics()) log<<"handwritten_diagnostic "<<d.message<<'\n';
@@ -433,8 +315,7 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
     const auto roundTrip=ModelDocument::deserialize(film.serialize(),&roundTripDiagnostics);
     check(roundTrip && roundTrip->emitCanonical().source==filmEmission.source,
           "author JSON keeps the surface dimension and every facet vertex list exactly");
-    check(save("v08-simplex-generated.fe",document.source()) && save("v08-simplex-author.json",film.serialize()),
-          "generated simplex source and author JSON saved as evidence");
+    check(save("v08-simplex-author.json",film.serialize()),"author JSON saved as evidence");
 
     // ---- 4. engines ----------------------------------------------------------------
     check(active.childProcessId()==activePid && active.stateGeneration==activeGeneration &&
@@ -528,14 +409,15 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
           "simplex3 starts at area 1 and volume 1/24, and after g 5; r; g 5 holds volume .04 within 1e-8 on 40 facets");
 
     const auto generation=active.stateGeneration;
-    click(shell.findChild<QPushButton *>("authorPreview"));
-    check(wait([&] { return shell.authorValidation==nullptr; }) &&
-          shell.findChild<QLabel *>("authorStatus")->text().contains("accepted") && active.stateGeneration==generation,
-          "bipyramid: Preview accepts the generated simplex model in a disposable engine; active simulation unchanged");
-    click(shell.findChild<QPushButton *>("authorApply"));
-    check(wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                            active.ready && active.haveState; }) && document.appliedMatchesDocument(),
-          "bipyramid: Apply loads the generated simplex model into the active simulation");
+    if(ws && editorDoc>=0) {
+        ws->validateNow(editorDoc);
+        wait([&] { return !ws->previewRunning(editorDoc); },60000);
+    }
+    check(ws && editorDoc>=0 && ws->previewOutcome(editorDoc).ran && ws->previewOutcome(editorDoc).accepted &&
+          active.stateGeneration==generation,
+          "bipyramid: Validate accepts the Editor's simplex model in the preview engine; active simulation unchanged");
+    check(IdePort::apply(shell,editorPath,60000,&why) && active.stateGeneration>generation && active.ready &&
+          active.haveState,"bipyramid: Apply loads the Editor's simplex model into the active simulation "+why);
     const auto bip=compare("bipyramid",active,true,handPath,12);
     check(bip.value("load energy")=="12.757019150440028" && bip.value("load volume")=="1.6666666666666665" &&
           bip.value("load vertices")=="6" && bip.value("load facets")=="8" && bip.value("load edges")=="0" &&
@@ -545,31 +427,22 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
           "has 64 facets, lower energy and volume within 1e-6 of 5/3");
 
     // ---- 5. a soap film in R^4 and coordinate-count refusals ----------------------
-    shell.findChild<QComboBox *>("authorRepresentation")->setCurrentText("soapfilm");
-    shell.findChild<QSpinBox *>("authorDimension")->setValue(4);
-    click(shell.findChild<QPushButton *>("authorNewEmpty"));
-    shell.findChild<QLineEdit *>("authorCoordinates")->setText("0, 0, 0, 2");
-    click(shell.findChild<QPushButton *>("authorPlaceVertex"));
-    vertices->item(0,4)->setText("2.5");
-    QTest::qWait(20);
-    check(!document.model().simplex() && document.model().settings.spaceDimension==4 &&
-          document.model().vertices.value(0).coordinates==QVector<QString>({"0","0","0","2.5"}) &&
-          !panel->surfaceDimension->isEnabled() && panel->dimensionDomain->text().contains("R^4") &&
-          shell.findChild<QPushButton *>("authorConnect")->isEnabled(),
-          "a soap film in R^4 keeps four exact coordinates per vertex, edited in the x4 cell; surface_dimension is "
-          "the simplex's only");
     {
+        EditorDocument soap;
+        soap.newEmpty("soapfilm",4);
+        soap.addVertex({"0","0","0","2.5"});
+        check(!soap.model().simplex() && soap.model().settings.spaceDimension==4 &&
+              soap.model().vertices.value(0).coordinates==QVector<QString>({"0","0","0","2.5"}),
+              "a soap film in R^4 keeps four exact coordinates per vertex");
         const auto source=QByteArray("space_dimension 4\nvertices\n1  0 0 0\n2  1 0 0 0\n\nread\n");
         const auto imported=SourceDocument::importRoot(source,"short.fe");
-        auto model=document.model();
+        auto model=soap.model();
         model.vertices[0].coordinates.removeLast();
         bool arity=false;
         for(const auto &d: model.validate()) arity|=d.code=="coordinate_arity" && d.message.contains("expected 4");
         check(!imported.currentTextValid() && arity,
               "a vertex with 3 coordinates in R^4 is an import error and a validation error before any engine");
     }
-    shell.findChild<QComboBox *>("authorRepresentation")->setCurrentText("soapfilm");
-    shell.findChild<QSpinBox *>("authorDimension")->setValue(3);
 
     // ---- 6. evidence ------------------------------------------------------------------
     QFile map(QDir(directory).filePath("sourcemap.txt"));
@@ -583,7 +456,8 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
         out<<"\n# handwritten bipyramid import signature\n"<<simplexSignature(hd).join('\n')<<'\n';
         out<<"\n# fe/simplex3.fe import signature\n"<<simplexSignature(sd).join('\n')<<'\n';
     }
-    shell.setAuthorMode(false);
+    if(ed) ed->setModified(false);
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

@@ -739,7 +739,7 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
             "(?m)^hessian_special_normal_vector\\n(c[0-9]:[^\\n]*\\n)*",keptPath,&why);
         const int doc=ws?ws->indexOfPath(keptPath):-1;
         Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
-        const auto &s=SourceDocument::importRoot(typed.toUtf8(),keptPath).document().settings;
+        const auto s=SourceDocument::importRoot(typed.toUtf8(),keptPath).document().settings;
         const bool set=s.areaMethodName=="myarea" && s.volumeMethodName=="facet_volume" &&
                        s.lengthMethodName=="edge_length" && s.hessianNormal==QVector<QString>({"x","y","z+1"});
         // An empty special normal component is refused, as the engine refuses it (2095).

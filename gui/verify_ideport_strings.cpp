@@ -1,15 +1,16 @@
 // 21h gate: string expressions.
 //
-// Through the real Expression builder and Program dock, a separate real
+// Through the Editor (D-238 Task 34, ide-port-strings; the Expression builder
+// and Program dock are removed), the expression validator, a separate real
 // engine and the plain CLI (bin/evolver.exe -p1), on fe/cube.fe:
 //   1. the catalog is the lexer's and the grammar's: each string form is a
 //      src/datafile.lex keyword with a src/command.yac stringexpr rule, and
 //      the forms sprintf accepts for %s are src/evalmore.c's list;
 //   2. every form imports alone, in the spelling written, as a typed node (no
 //      opaque region) and is emitted with the same bytes;
-//   3. string values are built with picker and gesture widgets only (Set as
-//      text, sprintf, joined texts, string variables, Add value) into a
-//      program built in the dock; its Run in the active engine, a handwritten
+//   3. string values (texts, sprintf, joined texts, string variables) are
+//      typed expressions with no validator error, in a program typed in the
+//      Editor; its Run script in the active engine, a handwritten
 //      file in a separate engine and both files in the CLI print the same
 //      lines, the engine formatting every text;
 //   4. what the engine refuses is refused before any engine with the
@@ -17,16 +18,19 @@
 //      to a numeric variable is refused because it ends the CLI;
 //   5. program text with string expressions in other spellings imports with
 //      no opaque block, re-emits its exact bytes and runs in the CLI;
-//   6. the picker's Manual button reaches a local doc anchor for every string
-//      form and string variable;
+//   6. the Editor's manual index has a topic for every string form and for
+//      string variables;
 //   7. the sample programs have no lex.strings source-only node or block.
+#include "authoring/expression.h"
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
 #include "authoring/sourceimport.h"
 #include "actions.h"
 #include "engine.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -79,7 +83,7 @@ void strings(const Expr &e,QStringList &names,QStringList &opaque)
 
 }
 
-int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -94,7 +98,6 @@ int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,co
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readPath=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -219,133 +222,53 @@ int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,co
               "ending in a backslash");
     }
 
-    // ---- 3. values built with widgets, a program built in the dock, three engines ---------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
+    // ---- 3. a program typed in the Editor, three engines -----------------------------------------
+    // D-238 Task 34: the Program dock and Expression builder are removed. The
+    // program their widgets built is typed in the Editor and run with Run
+    // script; its values are checked by the expression validator with the
+    // program's eight string variables in scope.
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
-    shell.programDock->raise();
-    QTest::qWait(100);
-    auto &editor=panel->editor;
-    const auto &doc=[&]() -> const ProgramDocument & { return editor.program(); };
-    auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-    auto place=[&](const QString &where) { panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where)); };
-    auto add=[&](const QString &where)->AuthorId {
-        place(where);
-        const int before=editor.historyCursor();
-        click(panel->addBlock);
-        if(editor.historyCursor()!=before+1 || !panel->status->text().startsWith("Added")) {
-            log<<"add refused: "<<panel->status->text()<<'\n';
-            return AuthorId();
-        }
-        return panel->selectedBlock();
-    };
-    auto fresh=[&] {
-        expressions->contextChoice->setCurrentIndex(0);
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->filter->clear();
-    };
-    auto pick=[&](const QString &key) {
-        expressions->refresh();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                expressions->picker->setCurrentRow(i);
-                click(expressions->insert);
-                return true;
-            }
-        log<<"picker has no "<<key<<'\n';
-        return false;
-    };
-    auto literal=[&](const QString &lexeme) { expressions->literal->setText(lexeme); click(expressions->setLiteral); return true; };
-    auto text=[&](const QString &value) { expressions->literal->setText(value); click(expressions->setString); return true; };
-    auto nextHole=[&] { click(expressions->nextHole); return true; };
-    auto addValue=[&] { click(expressions->addOperand); return true; };
-    bool picked=true;
-    QStringList built;
-    bool clean=true;
-    auto assign=[&](const QString &name)->AuthorId {
-        built<<expressions->source->text();
-        if(hasErrors(expressions->diagnostics())) { clean=false; log<<"builder errors for "<<expressions->source->text()<<'\n'; }
-        kind("assignment");
-        panel->variableName->setCurrentText(name);
-        panel->assignOperator->setCurrentText(":=");
-        panel->indices->clear();
-        click(panel->expressionFromBuilder);
-        return add("after");
-    };
-
-    click(panel->newProgram);
-    QVector<AuthorId> ids;
-    // s21 := "hello, \"you\""  (Set as text escapes the quotes)
-    fresh(); text("hello, \"you\""); ids<<assign("s21");
-    // f21 := "<%g>"
-    fresh(); text("<%g>"); ids<<assign("f21");
-    // m21 := sprintf "%s-%d-%5.2f|%g", s21, 42, 3.14159, 0.001: the format,
-    // then sprintf (one empty value per conversion), then each value.
-    fresh(); text("%s-%d-%5.2f|%g"); picked&=pick("string:sprintf") && pick("stringvar:s21");
-    nextHole(); literal("42"); nextHole(); literal("3.14159"); nextHole(); literal("0.001");
-    ids<<assign("m21");
-    // j21 := "ab" "cd": a text, joined with a second text.
-    fresh(); text("ab"); picked&=pick("string:concat"); text("cd"); ids<<assign("j21");
-    // gs21 := sprintf f21, 2.5: a variable format; its value added with Add
-    // value.  (g21 would lex as the command g 21, measured.)
-    fresh(); picked&=pick("stringvar:f21") && pick("string:sprintf"); addValue(); literal("2.5"); ids<<assign("gs21");
-    // d21 := datafilename; t21 := sprintf "%s|%s", d21, date_and_time
-    fresh(); picked&=pick("string:datafilename"); ids<<assign("d21");
-    fresh(); text("%d|%d"); picked&=pick("string:sprintf");
-    // sizeof(date_and_time) and is_defined(sprintf "s%d", 21), built from the picker.
-    picked&=pick("special:sizeof") && pick("string:date_and_time");
-    nextHole(); picked&=pick("special:is_defined"); text("s%d"); picked&=pick("string:sprintf"); literal("21");
-    ids<<assign("n21");
-    // w21 := warning_messages (a string variable, so %s accepts it).
-    fresh(); picked&=pick("string:warning_messages"); ids<<assign("w21");
-    // The printf: every value a string variable or a number built from one.
-    kind("printf");
-    panel->format->setText("21h %s|%s|%s|%s|%s|%d|%d\\n");
-    panel->values->clear();
-    auto value=[&] {
-        built<<expressions->source->text();
-        if(hasErrors(expressions->diagnostics())) { clean=false; log<<"builder errors for "<<expressions->source->text()<<'\n'; }
-        click(panel->valueFromBuilder);
-    };
-    for(const auto &name: {"s21","m21","j21","gs21","n21"}) { fresh(); picked&=pick(QString("stringvar:")+name); value(); }
-    fresh(); picked&=pick("special:sizeof") && pick("stringvar:m21"); value();
-    fresh(); picked&=pick("special:sizeof") && pick("stringvar:d21"); expressions->builder.select({});
-    expressions->operatorChoice->setCurrentIndex(expressions->operatorChoice->findData(">"));
-    click(expressions->combine); literal("0"); value();
-    ids<<add("after");
-    // print sprintf "21h %s", sizeof(w21) >= 0 ? "ok" : ... is not a value; print a sprintf instead.
-    kind("print");
-    fresh(); text("21h print %s %d"); picked&=pick("string:sprintf") && pick("stringvar:j21"); nextHole();
-    picked&=pick("special:sizeof") && pick("stringvar:w21");
-    expressions->builder.select({2});
-    expressions->operatorChoice->setCurrentIndex(expressions->operatorChoice->findData(">="));
-    click(expressions->combine); literal("0");
-    built<<expressions->source->text();
-    if(hasErrors(expressions->diagnostics())) { clean=false; log<<"builder errors for "<<expressions->source->text()<<'\n'; }
-    click(panel->expressionFromBuilder);
-    ids<<add("after");
-    log<<"builder sources: "<<built.join(" | ")<<'\n';
-    const QStringList expected={"\"hello, \\qyou\\q\"","\"<%g>\"","sprintf \"%s-%d-%5.2f|%g\", s21, 42, 3.14159, 0.001",
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    Context scope; scope.strings={"s21","f21","m21","j21","gs21","d21","n21","w21"};
+    const QStringList built={"\"hello, \\qyou\\q\"","\"<%g>\"","sprintf \"%s-%d-%5.2f|%g\", s21, 42, 3.14159, 0.001",
         "\"ab\" \"cd\"","sprintf f21, 2.5","datafilename",
         "sprintf \"%d|%d\", sizeof(date_and_time), is_defined(sprintf \"s%d\", 21)","warning_messages",
         "s21","m21","j21","gs21","n21","sizeof(m21)","sizeof(d21) > 0","sprintf \"21h print %s %d\", j21, sizeof(w21) >= 0"};
-    check(picked && clean && built==expected,
-          "every string value is built with picker and gesture widgets (Set as text, sprintf, joined texts, string "
-          "keywords, string variables, Add value, next empty) and has no builder error: "+built.join(" | "));
-
-    QStringList texts;
-    for(const auto &id: ids) { QString e; if(const auto *s=doc().find(id)) texts<<doc().statementSource(*s,&e); }
-    log<<"program blocks:\n  "<<texts.join("\n  ")<<'\n';
-    const auto diagnostics=doc().validate(editor.modelParameters,editor.engineSymbols);
-    QStringList problems; for(const auto &d: diagnostics) problems<<QString(d.severity==Diagnostic::Error?"error ":"warning ")+d.code+": "+d.message;
-    check(ids.size()==10 && !ids.contains(AuthorId()) && !ProgramDocument::hasErrors(diagnostics) &&
-          doc().stringVariables().size()==8 && panel->run->isEnabled(),
-          "10 blocks from dock widgets: eight assignments of texts (the program knows the eight string variables: "+
-          doc().stringVariables().join(" ")+"), a printf of string variables and a print of an sprintf; no error"+
-          (problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
-    const auto generated=panel->sourceView->toPlainText().toUtf8();
-    writePath(evidence("21h-program.cmd"),generated);
+    {
+        QStringList bad;
+        for(const auto &value: built) {
+            const auto parsed=parse(value,scope);
+            if(!parsed.expr || hasErrors(validate(*parsed.expr,scope))) bad<<value;
+        }
+        check(bad.isEmpty(),"every string value of the program is a typed expression with no validator error: "+
+              built.join(" | ")+(bad.isEmpty()?QString():"; not typed: "+bad.join(" | ")));
+    }
+    QByteArray generated;
+    {
+        const QStringList names={"s21","f21","m21","j21","gs21","d21","n21","w21"};
+        for(int i=0;i<names.size();++i) generated+=(names[i]+" := "+built[i]+"\n").toUtf8();
+        generated+="printf \"21h %s|%s|%s|%s|%s|%d|%d\\n\", s21, m21, j21, gs21, n21, sizeof(m21), sizeof(d21) > 0\n";
+        generated+=("print "+built.last()+"\n").toUtf8();
+    }
+    const QString programPath=evidence("21h-program.cmd");
+    writePath(programPath,QByteArray());
+    QString why;
+    const int programDoc=IdePort::open(shell,programPath,&why);
+    Ide::FeEditor *programEditor=programDoc>=0?ws->editorAt(programDoc):nullptr;
+    const bool typed=programEditor && programEditor->applyTextEdits({Ide::TextEdit{0,0,QString::fromUtf8(generated)}}) &&
+                     ws->save(programDoc,&why) && readPath(programPath).replace("\r\n","\n")==generated;
+    {
+        const auto program=importProgramText(generated);
+        const auto diagnostics=program.program.validate({},{});
+        QStringList problems; for(const auto &d: diagnostics) problems<<QString(d.severity==Diagnostic::Error?"error ":"warning ")+d.code+": "+d.message;
+        check(typed && program.valid && program.opaque.isEmpty() && program.program.statements.size()==10 &&
+              !ProgramDocument::hasErrors(diagnostics) && program.program.stringVariables().size()==8,
+              "10 blocks typed in the Editor: eight assignments of texts (the program knows the eight string variables: "+
+              program.program.stringVariables().join(" ")+"), a printf of string variables and a print of an sprintf; "
+              "no error"+(problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
+    }
     const QByteArray handwritten=
         "// 21h handwritten reference\n"
         "s21 := \"hello, \\\"you\\\"\"\n"
@@ -361,9 +284,7 @@ int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,co
     writePath(evidence("21h-handwritten.cmd"),handwritten);
 
     const auto runStart=active.stdoutBytes.size();
-    click(panel->run);
-    const bool ran=wait([&] { return active.busy() || (active.stdoutBytes.size()>runStart && active.ready); },10000) &&
-                   wait([&] { return active.ready && !active.busy(); },180000);
+    const bool ran=typed && IdePort::runScript(shell,programPath,180000,nullptr,&why);
     QTest::qWait(300);
     const auto guiLines=markedLines(active.stdoutBytes.mid(runStart));
     writePath(evidence("gui-run-stdout.txt"),active.stdoutBytes.mid(runStart));
@@ -416,40 +337,38 @@ int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,co
             {"1 ? \"a\" : \"b\"","type_mismatch","3824"},
             {"sprintf(\"%d\", 3)","syntax","3894",true},
             {"(sprintf \"%d\", 3)","syntax","2401",true}};
+        // The validator's diagnostics of one text in the program's scope.
+        auto messages=[&](const QString &text,const QStringList &codes,bool parseOnly) {
+            const auto parsed=parse(text,scope);
+            if(parseOnly) return parsed.expr?QString():parsed.diagnostics.value(0).message;
+            QString message;
+            if(parsed.expr) for(const auto &d: validate(*parsed.expr,scope))
+                if(codes.contains(d.code) && d.severity==Diagnostic::Error) message=d.message;
+            return message;
+        };
         int agreed=0; QStringList refusalLog;
         QByteArray out;
         submit(probe,"s21 := \"x\"",&out);
         for(const auto &r: refusals) {
-            fresh();
-            QList<Diagnostic> found;
-            const bool imported=expressions->builder.importText(r.text,expressions->context(),&found);
-            expressions->refresh();
-            QString message;
-            if(r.parse) message=imported?QString():found.value(0).message;
-            else for(const auto &d: expressions->diagnostics()) if(d.code==r.code && d.severity==Diagnostic::Error) message=d.message;
+            const auto message=messages(r.text,{r.code},r.parse);
             const auto codes=submit(probe,"print "+r.text,&out);
-            const bool ok=message.contains(r.engine) && codes.contains(r.engine) &&
-                          (r.parse || !expressions->commit->isEnabled());
+            const bool ok=message.contains(r.engine) && codes.contains(r.engine);
             agreed+=ok;
-            refusalLog<<r.text+": builder \""+message+"\", engine "+codes.join(',');
+            refusalLog<<r.text+": validator \""+message+"\", engine "+codes.join(',');
         }
         log<<"refusals:\n  "<<refusalLog.join("\n  ")<<'\n';
         check(agreed==refusals.size(),
-              QString("the builder refuses with the engine's error and a real engine gives the same code: %1/%2 (more "
-                      "conversions than values 2044; %s of a number, warning_messages, transform_expr or an sprintf "
-                      "with values 3111; string comparison and arithmetic 2333; a text conditional 3824; sprintf(...) "
-                      "3894; a parenthesized text 2401)").arg(agreed).arg(refusals.size()));
+              QString("the expression validator refuses with the engine's error and a real engine gives the same code: "
+                      "%1/%2 (more conversions than values 2044; %s of a number, warning_messages, transform_expr or an "
+                      "sprintf with values 3111; string comparison and arithmetic 2333; a text conditional 3824; "
+                      "sprintf(...) 3894; a parenthesized text 2401)").arg(agreed).arg(refusals.size()));
 
         // Conversions the engine accepts silently but prints wrongly.
         struct Silent { QString text,output; };
         const QList<Silent> silent={{"sprintf \"%d\", \"x\"","0"},{"sprintf \"[%i|%c]\", 5, 6","[0|]"}};
         int silentOk=0; QStringList silentLog;
         for(const auto &s: silent) {
-            fresh();
-            expressions->builder.importText(s.text,expressions->context(),nullptr);
-            expressions->refresh();
-            QString message;
-            for(const auto &d: expressions->diagnostics()) if(d.code=="sprintf_argument" || d.code=="sprintf_conversion") message=d.message;
+            const auto message=messages(s.text,{"sprintf_argument","sprintf_conversion"},false);
             const auto codes=submit(probe,"print "+s.text,&out);
             QString printed;
             for(auto line: QString::fromUtf8(out).replace("\r\n","\n").split('\n')) {
@@ -458,14 +377,15 @@ int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,co
                     while(line.startsWith(prompt)) line=line.mid(prompt.size()).trimmed();
                 if(!line.isEmpty()) { printed=line; break; }
             }
-            const bool ok=!message.isEmpty() && codes.isEmpty() && printed==s.output && !expressions->commit->isEnabled();
+            const bool ok=!message.isEmpty() && codes.isEmpty() && printed==s.output;
             silentOk+=ok;
-            silentLog<<s.text+": builder \""+message+"\", engine printed \""+printed+"\" codes "+codes.join(',');
+            silentLog<<s.text+": validator \""+message+"\", engine printed \""+printed+"\" codes "+codes.join(',');
         }
         log<<"silent:\n  "<<silentLog.join("\n  ")<<'\n';
         check(silentOk==silent.size(),
-              "a numeric conversion of a text and an unrecognized conversion are refused by the builder; a real engine "
-              "gives no error and prints the wrong text (0 for %d of \"x\"; [0|] for %i and %c): "+silentLog.join(" | "));
+              "a numeric conversion of a text and an unrecognized conversion are refused by the validator; a real "
+              "engine gives no error and prints the wrong text (0 for %d of \"x\"; [0|] for %i and %c): "+
+              silentLog.join(" | "));
 
         // Assignments: a text into a numeric variable ends the CLI; += of a text is 3988.
         const auto crash=cliOn("string-into-number","fe/cube.fe",{"n21 := 3","n21 := sprintf \"%d\", 4","print n21"});
@@ -529,27 +449,18 @@ int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,co
               "(the engine's sprintf takes the rest of the list), refused as engine ERROR 3111 (21z)");
     }
 
-    // ---- 6. help from the picker ------------------------------------------------------------------
+    // ---- 6. help: the Editor's manual index ---------------------------------------------------------
     {
-        fresh();
-        panel->refresh();
-        expressions->refresh();
-        int reachable=0,entries=0,variables=0; QStringList broken;
-        for(int i=0;i<expressions->picker->count();++i) {
-            auto *item=expressions->picker->item(i);
-            const auto key=item->data(Qt::UserRole+2).toString();
-            if(!key.startsWith("string:") && !key.startsWith("stringvar:")) continue;
-            ++entries; variables+=key.startsWith("stringvar:");
-            expressions->picker->setCurrentItem(item);
-            const QUrl url(expressions->manual->property("manualUrl").toString());
-            const auto page=readPath(url.toLocalFile());
-            if(expressions->manual->isEnabled() && !page.isEmpty() &&
-               page.contains(("name=\""+url.fragment()+"\"").toUtf8())) ++reachable;
-            else broken<<key;
+        int reachable=0,entries=0; QStringList broken;
+        for(const auto &f: stringForms()) {
+            ++entries;
+            if(ws && ws->manualIndex().topic(f.helpFile,f.helpAnchor)) ++reachable; else broken<<f.name;
         }
-        check(entries>=14 && variables>=8 && reachable==entries,
-              QString("the picker's Manual button reaches a local doc anchor for every string form and string "
-                      "variable: %1/%2 (%3 string variables)%4").arg(reachable).arg(entries).arg(variables)
+        ++entries;
+        if(ws && ws->manualIndex().topic("syntax.htm","stringexpr")) ++reachable; else broken<<"string variables";
+        check(entries>=7 && reachable==entries,
+              QString("the Editor's manual index has a topic for every string form and for string variables "
+                      "(syntax.htm#stringexpr): %1/%2%3").arg(reachable).arg(entries)
                   .arg(broken.isEmpty()?QString():"; broken: "+broken.join(' ')));
     }
 

@@ -1,0 +1,62 @@
+Task 34.5: port batch P5 routes to the Editor (D-238), 2026-11-06
+Base dd20f6d7. Pinned kit, Release, build-ide-gui; routes run together with
+regressions.ps1 -Engine build-ide-native/bin/evolver-engine.exe.
+
+Batch change: variables (triaged P6) is ported here and selectors (triaged
+P5) moves to the next card, so each card keeps at most six routes.
+
+route (old -> new)                                   old  new  result
+runtime-commands -> ide-port-runtime-commands         24   22  PASS
+simplex -> ide-port-simplex                           51   39  PASS
+special -> ide-port-special                           19   20  PASS
+strings -> ide-port-strings                           17   18  PASS
+targets -> ide-port-targets                           21   16  PASS
+variables -> ide-port-variables                       15   11  PASS
+(old counts: planning/gui/validation/zero-vanes-ZV4/routes.txt)
+Also run with them: ide-port-quantity-methods 20/20 (its fix below).
+
+Route fix in ide-port-quantity-methods (Task 34.4): a reference bound to a
+temporary's member (`const auto &s=importRoot(...).document().settings`)
+is now a copy; the same pattern caused a wrong failure in ide-port-targets.
+
+Engine and CLI comparisons and tolerances are unchanged. Per route:
+- runtime-commands: the twelve forms the dock built are typed in the Editor
+  and import as twelve typed runtime blocks; each form's manual section is a
+  manual-index topic; the generated program runs with Run script and agrees
+  with the separate engine and CLI within 1e-9 as before. Dropped
+  (builder-only): the dock kind check, the per-form field and effect text
+  check (folded with the manual check), the undo AuthorId check.
+- simplex: the eight facet vertex lists and the body are typed back into the
+  handwritten bipyramid as one Editor edit; Validate (preview engine) and
+  Apply; the simplex3 and bipyramid engine comparisons are unchanged. The
+  library refusals (facet vertex counts, repeated and unknown vertices, the
+  open body ridge, settings) run on an authoring document opened on the
+  Editor's text. Dropped (builder-only): New empty and the dock's domain
+  texts, Place vertex and the vertex table, the projection chooser and
+  workplane clicks, the author viewport overlay (removed in Task 33), the
+  incidence table, the per-step building checks, the form's surface
+  dimension refusal, the dock source map, the dock screenshots.
+- special: the program the builder made is typed in the Editor (22 blocks)
+  and run with Run script; three engines agree; every value is checked by
+  the expression validator in the program's scope; the 3866, 3219, 3329,
+  3816, 3814, 1448 refusals are the validator's and the engine's; the
+  picker's Manual entries became manual-index topics (user functions:
+  syntax.htm#user funcs, as the picker linked).
+- strings: as special; ten blocks typed in the Editor, Run script, three
+  engines; the refusals and the silent wrong conversions are the
+  validator's in the program's scope.
+- targets: the model is applied from the Editor; the ten attribute
+  assignments and the printf are typed in the Editor and run with Run
+  script; the published quantity state agrees; the one-value edit is an
+  Editor edit; the validator's names are the published state's plus the
+  model's declarations (as the dock added the Author model's: a global
+  method instance is not in the published quantities). Dropped
+  (builder-only): the dock's controls, picker building (10), Manual links
+  per built target (now manual-index topics per attribute), undo/redo and
+  form reload, the attribute picker lists (now the catalog's lists).
+- variables: the permanent assignment, scalar define and two locals are
+  typed in the Editor and import typed; manual topics replace the Manual
+  links. Dropped (builder-only): the dock controls, the three per-form
+  checks, Add block and undo/redo AuthorId checks.
+
+RESULT PASS
