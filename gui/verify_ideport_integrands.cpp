@@ -1,33 +1,34 @@
 // 21j gate: constraint and boundary energy and content integrands.
 //
-// Through the real Constraints and boundaries dock, Author dock and
-// Expression builder, the active engine, a separate real engine and the plain
-// CLI (bin/evolver.exe -p1):
+// D-238 Task 34 (ide-port-integrands): the Constraints, Author and Expression
+// docks became text typed in the Editor. Through the Editor, the active
+// engine, a separate real engine and the plain CLI (bin/evolver.exe -p1):
 //   1. what the engine reads, refuses or silently ignores in an integrand is
 //      measured live on the CLI (component counts, order, spellings,
 //      content_rank, partner_hitting, a boundary parameter, an equation) and
 //      the author document accepts exactly the forms the engine integrates;
-//   2. fe/mound.fe is built from an empty document with widget gestures only
-//      (parameter, constraint, e1..e3 from the builder, vertices, edges,
-//      facets, the open body on the constraint); its generated source runs in
-//      the active engine and fe/mound.fe in a separate engine with the same
-//      commands, and energies, volumes and constraint residuals agree;
+//   2. fe/mound.fe opened in the Editor with e1 typed without the WALLT
+//      macro, applied in the active engine, and fe/mound.fe in a separate
+//      engine with the same commands: energies, volumes and constraint
+//      residuals agree;
 //   3. fe/mound.fe, qmound, tankex and column import with no source-only
-//      region of the rows; each integrand is re-spelled through the dock as
-//      the builder's canonical tree, only integrand bytes change, and the
-//      patched file runs in the CLI like the handwritten one;
-//   4. kept text takes whole energy/content blocks and content_rank as
-//      preserving patches, and Undo restores the bytes;
+//      region of the rows; each integrand re-spelled in the Editor as the
+//      canonical tree changes only integrand bytes, and the patched file
+//      runs in the CLI like the handwritten one;
+//   4. whole energy/content blocks and content_rank are Editor edits, and
+//      Undo restores the bytes;
 //   5. the body rule: rims on a constraint or boundary with content are
 //      closed by it; only rims without content are named open;
-//   6. the dock's Manual button reaches the datafile manual's declaration
+//   6. the Editor's manual index has the datafile manual's declaration
 //      sections; the sample datafiles hold no source-only region of the rows.
 #include "authoring/editordocument.h"
 #include "authoring/expression.h"
 #include "authoring/sourceimport.h"
-#include "declarations.h"
 #include "engine.h"
-#include "expressions.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QCheckBox>
@@ -107,7 +108,7 @@ bool hasOpaqueNode(const Expr &e)
 
 }
 
-int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -288,162 +289,24 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
           "an energy of 1 or 4 components in R^3 is silently ignored by the engine (energy equals the no-integrand "
           "energy), which is why the author document refuses it");
 
-    // ---- 2. fe/mound.fe built visually --------------------------------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.declarationPanel;
-    auto *builder=shell.expressionPanel;
-    check(panel && builder && shell.declarationDock && panel->setIntegrands && panel->hasEnergy,
-          "the Constraints and boundaries dock has the integrand group");
-    shell.declarationDock->raise();
-    QTest::qWait(100);
-    auto &document=*shell.authorDocument;
-    shell.findChild<QComboBox *>("authorRepresentation")->setCurrentText("soapfilm");
-    shell.findChild<QSpinBox *>("authorDimension")->setValue(3);
-    click(shell.findChild<QPushButton *>("authorNewEmpty"));
-    panel->parameterName->setText("angle"); panel->parameterValue->setText("90");
-    click(panel->setParameter);
-    auto pickKey=[&](const QString &key) {
-        builder->filter->setText(key.section(':',1));
-        for(int i=0;i<builder->picker->count();++i)
-            if(builder->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                builder->picker->setCurrentRow(i); click(builder->insert); return true;
-            }
-        return false;
-    };
-    auto combine=[&](const QString &op) {
-        builder->operatorChoice->setCurrentIndex(builder->operatorChoice->findData(op)); click(builder->combine);
-    };
-    auto literal=[&](const QString &text) { builder->literal->setText(text); click(builder->setLiteral); };
-    auto selectRoot=[&] {
-        if(auto *top=builder->tree->topLevelItem(0)) { builder->tree->setCurrentItem(top); QTest::qWait(10); }
-    };
-    auto fresh=[&](int context) {
-        builder->builder.reset(hole()); builder->contextChoice->setCurrentIndex(context); builder->refresh();
-    };
-    // Constraint 1: z = 0, built in the builder.
-    fresh(2);
-    bool gestures=pickKey("attribute:z");
-    combine("="); literal("0");
-    click(panel->constraintFromBuilder);
-    panel->constraintLabel->clear();
-    click(panel->addConstraint);
-    check(gestures && document.model().constraints.size()==1 && document.model().constraints[0].formula=="z = 0",
-          "constraint 1 z = 0 built in the builder and declared: "+document.model().constraints.value(0).formula);
-    const auto c1=document.model().constraints.value(0).authorId;
-    panel->selectDeclaration(c1); QTest::qWait(20);
-    check(panel->energyEdits.size()==3 && panel->integrandComponent->count()==6 &&
-          panel->integrandTarget->text().contains("constraint 1") && panel->integrandTarget->text().contains("3 component"),
-          "selecting constraint 1 offers e1..e3 and c1..c3 and states the model's 3 components: "+
-          panel->integrandTarget->text());
-    // e1 = -((-cos(angle*pi/180))*y), fe/mound.fe's -(WALLT*y) without the macro.
-    fresh(4);
-    gestures=pickKey("symbol:angle");
-    combine("*"); gestures&=pickKey("constant:pi");
-    selectRoot(); combine("/"); literal("180");
-    selectRoot(); gestures&=pickKey("function:cos");
-    gestures&=pickKey("unary:-");
-    combine("*"); gestures&=pickKey("attribute:y");
-    selectRoot(); gestures&=pickKey("unary:-");
-    const auto e1Text=builder->builder.source();
-    const bool e1Clean=builder->diagnostics().isEmpty();
-    panel->integrandComponent->setCurrentIndex(0); click(panel->integrandFromBuilder);
-    for(int k: {1,2}) {
-        fresh(4); literal("0");
-        panel->integrandComponent->setCurrentIndex(k); click(panel->integrandFromBuilder);
-    }
-    click(panel->setIntegrands);
-    const auto &built=document.model().constraints.value(0).integrands;
-    check(gestures && e1Clean && built.energy.size()==3 && built.energy[0]==e1Text && built.energy[1]=="0" &&
-          built.energy[2]=="0" && built.content.isEmpty(),
-          "e1 = "+e1Text+", e2 = 0, e3 = 0 built in the builder (picker, operators, literals) and set as constraint 1's "
-          "energy integrand in one Author entry");
-    check(panel->integrandDomain->text().contains("added to the total energy") &&
-          panel->constraintTable->item(0,2)->text().contains("energy e1..e3"),
-          "the dock states what the integrand adds and where: "+panel->integrandDomain->text());
-    // Refusals before any engine: the rules of section 1 through the widgets.
-    const int historyBefore=document.historySize();
-    auto refused=[&](const QVector<QString> &energy,const QString &rank,const QString &needle) {
-        panel->hasEnergy->setChecked(!energy.isEmpty());
-        for(int k=0;k<panel->energyEdits.size();++k) panel->energyEdits[k]->setText(energy.value(k));
-        panel->contentRank->setText(rank);
-        click(panel->setIntegrands);
-        const bool ok=panel->status->text().startsWith("Refused") && panel->status->text().contains(needle);
-        return ok;
-    };
-    const bool refusals=refused({"y","0",""},"","is empty") && refused({"p1","0","0"},"","boundary parameter") &&
-                        refused({"y = 0","0","0"},"","equation") && refused({"x4","0","0"},"","only 3 coordinates") &&
-                        refused({"y +","0","0"},"","does not parse") && refused({"y","0","0"},"x","content_rank");
-    check(refusals && document.historySize()==historyBefore,
-          "an empty component, p1, an equation, x4, a syntax error and a coordinate content_rank are refused in the "
-          "dock with no Author entry");
-    panel->selectDeclaration(c1); QTest::qWait(20);   // reload the stored integrand
-
-    // Vertices, edges, facets and the open body, as in fe/mound.fe.
-    auto *coordinates=shell.findChild<QLineEdit *>("authorCoordinates");
-    auto *place=shell.findChild<QPushButton *>("authorPlaceVertex");
-    for(const auto &point: {"0.0, 0.0, 0.0","1.0, 0.0, 0.0","1.0, 1.0, 0.0","0.0, 1.0, 0.0",
-                            "0.0, 0.0, 1.0","1.0, 0.0, 1.0","1.0, 1.0, 1.0","0.0, 1.0, 1.0"}) {
-        coordinates->setText(point); click(place);
-    }
-    auto *vertices=shell.authorVertexTable,*edgesTable=shell.authorEdgeTable,*facetsTable=shell.authorFacetTable;
-    auto clearAll=[&] {
-        for(auto table:{vertices,edgesTable,facetsTable,shell.authorBodyTable}) table->clearSelection();
-        QTest::qWait(10);
-    };
-    auto selectRows=[&](QTableWidget *table,const QVector<int> &rows) {
-        clearAll();
-        for(int row: rows)
-            table->selectionModel()->select(table->model()->index(row,0),QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        QTest::qWait(10);
-    };
-    auto connectRows=[&](int tail,int head) {
-        {
-            QSignalBlocker blocked(vertices);
-            vertices->clearSelection();
-            vertices->selectionModel()->select(vertices->model()->index(tail,0),QItemSelectionModel::Select|QItemSelectionModel::Rows);
-            vertices->selectionModel()->select(vertices->model()->index(head,0),QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        }
-        click(shell.findChild<QPushButton *>("authorConnect"));
-    };
-    for(const auto &pair: QVector<QPair<int,int>>{{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}})
-        connectRows(pair.first,pair.second);
-    selectRows(vertices,{0,1,2,3});
-    panel->assignConstraint->setCurrentIndex(panel->assignConstraint->findData(c1)); click(panel->putOnConstraint);
-    selectRows(edgesTable,{0,1,2,3});
-    click(panel->putOnConstraint);
-    for(const auto &rows: QVector<QVector<int>>{{0,9,4,8},{1,10,5,9},{2,11,6,10},{3,8,7,11},{4,5,6,7}}) {
-        selectRows(edgesTable,rows);
-        click(shell.findChild<QPushButton *>("authorMakeFacet"));
-    }
-    selectRows(facetsTable,{0,1,2,3,4});
-    shell.findChild<QLineEdit *>("authorBodyVolume")->setText("1");
-    click(shell.findChild<QPushButton *>("authorMakeBody"));
-    clearAll();
-    const auto emitted=QString::fromUtf8(document.source());
-    const auto &model=document.model();
-    check(model.vertices.size()==8 && model.edges.size()==12 && model.facets.size()==5 && model.bodies.size()==1 &&
-          emitted.contains("\n1  1  10  -5  -9") && emitted.contains("\n4  4  9  -8  -12") &&
-          emitted.contains("\n5  5  6  7  8") && emitted.contains("\n1  1  2  3  4  5  volume 1"),
-          "8 vertices, 12 edges, 5 oriented facets and body 1 1 2 3 4 5 volume 1 built with the Author widgets, as "
-          "fe/mound.fe lists them");
-    QStringList warnings; bool errors=false;
-    for(const auto &d: model.validate()) {
-        if(d.severity==Diagnostic::Error) errors=true;
-        else warnings<<d.code+": "+d.message;
-    }
-    check(!errors && warnings.size()==1 && warnings[0].startsWith("open_body") && warnings[0].contains("1, 2, 3, 4") &&
-          document.report().valid,
-          "Make body accepts the drop open on constraint 1; the model is valid and its one warning names rims 1-4, "
-          "which no content integral closes (the plane z = 0 adds no volume): "+warnings.value(0).left(140));
-    const auto generatedPath=evidence("mound-visual.fe");
-    writePath(generatedPath,document.source());
-    const auto reimported=SourceDocument::importRoot(document.source(),generatedPath);
-    check(reimported.currentTextValid() && reimported.opaqueRegions().isEmpty() &&
-          reimported.document().constraints.value(0).integrands==built,
-          "the generated source re-imports with the same integrand and no source-only region");
-
-    // The generated model in the active engine (Apply) and fe/mound.fe in a
-    // separate engine, with the same commands.
+    // ---- 2. fe/mound.fe typed in the Editor ---------------------------------------------------
+    // D-238 Task 34: the Constraints dock, the Author tables and the
+    // Expression builder are removed. The Editor document is fe/mound.fe with
+    // e1 typed as the builder wrote it, -((-cos(angle*pi/180))*y), without the
+    // WALLT macro.
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    QString why;
+    const auto moundBytes=readPath("fe/mound.fe");
+    const auto generatedPath=evidence("mound-editor.fe");
+    writePath(generatedPath,moundBytes);
+    const int moundDoc=IdePort::open(shell,generatedPath,&why);
+    const QString e1Text="-((-cos(angle*pi/180))*y)";
+    const bool e1Typed=moundDoc>=0 && IdePort::patch(shell,moundDoc,"e1: -(WALLT*y)","e1: "+e1Text) && ws->save(moundDoc,&why);
+    const auto reimported=SourceDocument::importRoot(readPath(generatedPath),generatedPath);
+    check(e1Typed && reimported.currentTextValid() && reimported.opaqueRegions().isEmpty() &&
+          reimported.document().constraints.value(0).integrands.energy.value(0)==e1Text,
+          "e1 typed in the Editor re-imports as the constraint's typed integrand with no source-only region "+why);
     const QStringList moundScript={
         "printf \"21j load energy %.17g\\n\", total_energy",
         "printf \"21j load volume %.17g\\n\", body[1].volume",
@@ -460,42 +323,37 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
         "printf \"21j a30 volume %.17g\\n\", body[1].volume",
         "printf \"21j a30 residual %.17g\\n\", max(vertex where on_constraint 1, abs(z))"};
     const auto generation=active.stateGeneration;
-    click(shell.findChild<QPushButton *>("authorApply"));
-    check(wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                            active.ready && active.haveState; }) && document.appliedMatchesDocument(),
-          "Apply loads the visually built model into the active simulation");
+    check(IdePort::apply(shell,generatedPath,120000,&why) && active.stateGeneration>generation,
+          "Apply loads the Editor's mound into the active simulation "+why);
     Engine probe(nullptr);
     probe.options={"-p1"};
     probe.launch(engineExecutable,root.filePath("fe/mound.fe"),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) &&
           probe.ready && !probe.failed,"a separate real engine loads fe/mound.fe");
-    auto run=[&](Engine &engine,bool viaShell) {
-        int sent=0;
-        for(const auto &command: moundScript) {
-            if(!(viaShell?shell.dispatch(command,"21j integrands"):engine.submit(command))) break;
-            ++sent;
-            QTest::qWait(1);
-            if(!wait([&] { return (engine.ready && !engine.busy()) || engine.failed || engine.finished; })) break;
-        }
-        return sent;
-    };
-    const int sentGenerated=run(active,true),sentHand=run(probe,false);
-    wait([&] { return marked(active.stdoutBytes).size()>=11 && marked(probe.stdoutBytes).size()>=11; },20000);
-    const auto engineCompare=compare(marked(active.stdoutBytes),marked(probe.stdoutBytes));
-    writePath(evidence("mound-engines.txt"),("value\tgenerated (active engine)\tfe/mound.fe (separate engine)\tresult\n"+
+    QString printed;
+    const bool ranEditor=IdePort::runText(shell,moundScript.join('\n')+"\n",180000,&printed,&why);
+    int sentHand=0;
+    for(const auto &command: moundScript) {
+        if(!probe.submit(command)) break;
+        ++sentHand;
+        QTest::qWait(1);
+        if(!wait([&] { return (probe.ready && !probe.busy()) || probe.failed || probe.finished; })) break;
+    }
+    wait([&] { return marked(probe.stdoutBytes).size()>=11; },20000);
+    const auto engineCompare=compare(marked(printed.toUtf8()),marked(probe.stdoutBytes));
+    writePath(evidence("mound-engines.txt"),("value\tEditor (active engine)\tfe/mound.fe (separate engine)\tresult\n"+
                                              engineCompare.rows.join('\n')+"\n").toUtf8());
-    check(sentGenerated==moundScript.size() && sentHand==moundScript.size() && engineCompare.values==11 &&
-          engineCompare.within==11,
-          QString("the visually built mound and fe/mound.fe print the same energy, volume and constraint residual at "
+    check(ranEditor && sentHand==moundScript.size() && engineCompare.values==11 && engineCompare.within==11,
+          QString("the Editor's mound and fe/mound.fe print the same energy, volume and constraint residual at "
                   "angle 90, 45 and 30 in two real engines: %1/%2 within 1e-12 (%3 identical, worst relative difference or "
                   "residual %4; mound-engines.txt)").arg(engineCompare.within).arg(engineCompare.values)
               .arg(engineCompare.identical).arg(engineCompare.worst,0,'g',3));
-    const auto a45=marked(probe.stdoutBytes).value("a45 energy"),a90=marked(probe.stdoutBytes).value("g10 energy");
-    log<<"mound energies: angle 90 "<<a90<<", 45 "<<a45<<", 30 "<<marked(probe.stdoutBytes).value("a30 energy")<<'\n';
+    log<<"mound energies: angle 90 "<<marked(probe.stdoutBytes).value("g10 energy")<<", 45 "
+       <<marked(probe.stdoutBytes).value("a45 energy")<<", 30 "<<marked(probe.stdoutBytes).value("a30 energy")<<'\n';
     probe.stop();
     wait([&] { return probe.finished; },10000);
 
-    // ---- 3. the four datafiles: import, re-spell through the dock, run -----------------------
+    // ---- 3. the four datafiles: import, re-spell in the Editor, run ----------------------------
     struct Fixture { QString file; QStringList script; };
     const QStringList common={"g 10","r","g 10","printf \"21j g10 energy %.17g\\n\", total_energy"};
     const QVector<Fixture> fixtures={
@@ -513,47 +371,39 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
     for(const auto &fixture: fixtures) {
         const auto path=root.filePath("fe/"+fixture.file);
         const auto original=readPath(path);
-        QString why;
-        const bool opened=document.openSource(original,path,&why);
-        shell.renderAuthor();
+        const auto imported=SourceDocument::importRoot(original,path);
+        const bool opened=imported.currentTextValid();
         int opaqueRows=0,components=0,typed=0;
-        for(const auto &r: document.sourceOnlyRegions())
+        for(const auto &r: imported.opaqueRegions())
             opaqueRows+=r.coverageId=="data.constraints" || r.coverageId=="data.boundaries";
-        // Each declaration with integrands: its components re-spelled as the
-        // builder's canonical tree, set through the dock.
-        QVector<AuthorId> owners;
-        for(const auto &c: document.model().constraints)
-            if(!c.integrands.energy.isEmpty() || !c.integrands.content.isEmpty()) owners<<c.authorId;
-        for(const auto &b: document.model().boundaries)
-            if(!b.integrands.energy.isEmpty() || !b.integrands.content.isEmpty()) owners<<b.authorId;
-        bool dockOk=true;
-        Context integrand; integrand.where=Context::MethodIntegrand; integrand.allowUnknownSymbols=true;
-        integrand.spaceDimension=document.model().settings.spaceDimension;
-        for(const auto &owner: owners) {
-            panel->selectDeclaration(owner); QTest::qWait(20);
-            const auto *in=document.model().integrands(owner);
-            bool changed=false;
-            auto respell=[&](const QVector<QString> &list,const QVector<QLineEdit *> &edits) {
-                for(int k=0;k<list.size() && k<edits.size();++k) {
-                    ++components;
-                    const auto parsed=parse(list[k],integrand);
-                    if(!parsed.expr || hasOpaqueNode(*parsed.expr)) continue;
-                    ++typed;
-                    const auto canonical=emitSource(*parsed.expr);
-                    changed|=canonical!=list[k];
-                    edits[k]->setText(canonical);
-                }
-            };
-            respell(in->energy,panel->energyEdits);
-            respell(in->content,panel->contentEdits);
-            if(changed) {
-                click(panel->setIntegrands);
-                dockOk&=panel->status->text().startsWith("Integrands set");
-            }
-        }
-        const auto patched=document.source();
+        // Each integrand component re-spelled as the canonical tree, typed in
+        // the Editor in file order over its own text.
         const auto patchedPath=evidence(QString(fixture.file).replace(".fe","-respelled.fe"));
-        writePath(patchedPath,patched);
+        writePath(patchedPath,original);
+        const int doc=IdePort::open(shell,patchedPath,&why);
+        Ide::FeEditor *ed=ws->editorAt(doc);
+        Context integrand; integrand.where=Context::MethodIntegrand; integrand.allowUnknownSymbols=true;
+        integrand.spaceDimension=imported.document().settings.spaceDimension;
+        QVector<Ide::TextEdit> edits;
+        const QString text=ed?ed->text():QString();
+        qsizetype from=0;
+        auto respell=[&](const QVector<QString> &list) {
+            for(const auto &component: list) {
+                ++components;
+                const auto parsed=parse(component,integrand);
+                if(!parsed.expr || hasOpaqueNode(*parsed.expr)) continue;
+                ++typed;
+                const auto canonical=emitSource(*parsed.expr);
+                const qsizetype at=text.indexOf(component,from);
+                if(at<0) continue;
+                from=at+component.size();
+                if(canonical!=component) edits.append({at,at+component.size(),canonical});
+            }
+        };
+        for(const auto &c: imported.document().constraints) { respell(c.integrands.energy); respell(c.integrands.content); }
+        for(const auto &b: imported.document().boundaries) { respell(b.integrands.energy); respell(b.integrands.content); }
+        const bool editorOk=ed && (edits.isEmpty() || ed->applyTextEdits(edits)) && ws->save(doc,&why);
+        const auto patched=readPath(patchedPath);
         // Only integrand component lines may differ.
         const auto a=QString::fromUtf8(original).split('\n'),b=QString::fromUtf8(patched).split('\n');
         bool onlyIntegrands=a.size()==b.size();
@@ -566,13 +416,13 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
         const auto handOut=cliOn(fixture.file+"-handwritten",path,fixture.script);
         const auto patchedOut=cliOn(fixture.file+"-respelled",patchedPath,fixture.script);
         const auto c=compare(marked(patchedOut),marked(handOut));
-        const bool ok=opened && opaqueRows==0 && components>0 && typed==components && dockOk && onlyIntegrands &&
+        const bool ok=opened && opaqueRows==0 && components>0 && typed==components && editorOk && onlyIntegrands &&
                       c.values>=2 && c.within==c.values;
         fixturesOk+=ok;
-        fixtureRows<<QString("%1: opened %2, source-only regions of the rows %3, components %4 typed %5, dock %6, "
+        fixtureRows<<QString("%1: imported %2, source-only regions of the rows %3, components %4 typed %5, Editor %6, "
                              "changed lines %7 (integrand lines only: %8), values %9 within 1e-12 %10 identical %11 "
                              "worst %12").arg(fixture.file).arg(opened).arg(opaqueRows).arg(components).arg(typed)
-                         .arg(dockOk).arg(changedLines).arg(onlyIntegrands).arg(c.values).arg(c.within).arg(c.identical)
+                         .arg(editorOk).arg(changedLines).arg(onlyIntegrands).arg(c.values).arg(c.within).arg(c.identical)
                          .arg(c.worst,0,'g',3);
         writePath(evidence(QString(fixture.file).replace(".fe","-values.txt")),
                   ("value\trespelled\thandwritten\tresult\n"+c.rows.join('\n')+"\n").toUtf8());
@@ -580,65 +430,65 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
     for(const auto &row: fixtureRows) log<<"fixture "<<row<<'\n';
     check(fixturesOk==fixtures.size(),
           QString("fe/mound.fe, qmound, tankex and column import with no source-only region of the rows, every integrand "
-                  "component is a typed tree, the dock re-spells them changing only integrand lines, and the patched "
-                  "files print the same energies, volumes and residuals in the CLI: %1/%2").arg(fixturesOk).arg(fixtures.size()));
+                  "component is a typed tree, re-spelling them in the Editor changes only integrand lines, and the "
+                  "patched files print the same energies, volumes and residuals in the CLI: %1/%2")
+              .arg(fixturesOk).arg(fixtures.size()));
 
-    // ---- 4. whole blocks and content_rank in kept text ---------------------------------------
+    // ---- 4. whole blocks and content_rank as Editor edits -------------------------------------
     {
-        const auto path=root.filePath("fe/mound.fe");
-        const auto original=readPath(path);
-        QString why;
-        document.openSource(original,path,&why);
-        shell.renderAuthor();
-        const auto id=document.model().constraints.value(0).authorId;
-        panel->selectDeclaration(id); QTest::qWait(20);
-        // Add a content block.
-        panel->hasContent->setChecked(true);
-        for(auto *edit: panel->contentEdits) edit->setText("0");
-        click(panel->setIntegrands);
-        const auto added=document.source();
+        const auto original=readPath("fe/mound.fe");
+        const auto copy=evidence("mound-blocks.fe");
+        writePath(copy,original);
+        const int doc=IdePort::open(shell,copy,&why);
+        Ide::FeEditor *ed=ws->editorAt(doc);
+        auto bytes=[&] { return IdePort::bytes(shell,doc); };
+        // Add a content block after e3.
+        bool added=false;
+        if(ed) {
+            const QString text=ed->text();
+            const qsizetype at=text.indexOf('\n',text.indexOf("e3: 0"))+1;
+            added=at>0 && ed->applyTextEdits({Ide::TextEdit{at,at,"  content:\n    c1: 0\n    c2: 0\n    c3: 0\n"}});
+        }
         const QByteArray newline=original.contains("\r\n")?"\r\n":"\n";
         auto expected=original;
         const auto e3=expected.indexOf("e3: 0");
         const auto e3End=expected.indexOf('\n',e3)+1;
         expected.insert(e3End,"  content:"+newline+"    c1: 0"+newline+"    c2: 0"+newline+"    c3: 0"+newline);
-        check(document.textPreserved() && added==expected && document.model().constraints[0].integrands.content.size()==3,
-              "a content block set in the dock is inserted after the last integrand line of constraint 1; every other "
-              "byte of fe/mound.fe is kept");
-        click(shell.findChild<QPushButton *>("authorUndo"));
-        const bool undone=document.source()==original;
+        const auto addedBytes=bytes();
+        const bool addedOk=added && QString::fromUtf8(addedBytes).replace("\r\n","\n")==QString::fromUtf8(expected).replace("\r\n","\n") &&
+            SourceDocument::importRoot(addedBytes,copy).document().constraints.value(0).integrands.content.size()==3;
+        check(addedOk,"a content block typed after the last integrand line of constraint 1 is read as its content; "
+                      "every other line of fe/mound.fe is kept");
+        if(ed) ed->undo();
+        const bool undone=bytes()==original;
         // Remove the energy block.
-        panel->selectDeclaration(id); QTest::qWait(20);
-        panel->hasEnergy->setChecked(false);
-        click(panel->setIntegrands);
-        const auto removed=document.source();
+        const QString text=ed?ed->text():QString();
+        const qsizetype blockFrom=text.indexOf("energy:  // for contact angle");
+        const qsizetype blockTo=text.indexOf('\n',text.indexOf("e3: 0",blockFrom))+1;
+        const bool removed=blockFrom>=0 && blockTo>blockFrom && ed->applyTextEdits({Ide::TextEdit{blockFrom,blockTo,QString()}});
         auto without=original;
         const auto from=without.indexOf("energy:  // for contact angle");
         const auto to=without.indexOf('\n',without.indexOf("e3: 0",from))+1;
         without.remove(from,to-from);
-        check(undone && removed==without && document.model().constraints[0].integrands.energy.isEmpty(),
-              "Undo restores the bytes; unsetting the energy removes exactly its four lines (the keyword line with its "
-              "comment and e1..e3)");
-        click(shell.findChild<QPushButton *>("authorUndo"));
+        check(undone && removed && bytes()==without &&
+              SourceDocument::importRoot(bytes(),copy).document().constraints.value(0).integrands.energy.isEmpty(),
+              "Undo restores the bytes; deleting the energy block removes exactly its four lines (the keyword line "
+              "with its comment and e1..e3)");
+        if(ed) ed->undo();
         // content_rank on the header line.
-        panel->selectDeclaration(id); QTest::qWait(20);
-        panel->contentRank->setText("2");
-        click(panel->setIntegrands);
-        const auto ranked=document.source();
         auto rankExpected=original;
         rankExpected.replace("constraint 1   /* the table top */","constraint 1 content_rank 2   /* the table top */");
-        check(ranked==rankExpected && document.model().constraints[0].integrands.contentRank=="2",
-              "content_rank 2 is patched into the header line after the label; the comment stays");
-        click(shell.findChild<QPushButton *>("authorUndo"));
-        check(document.source()==original,"Undo restores fe/mound.fe byte for byte");
-        // A component edit is a field patch of its bytes only.
-        panel->selectDeclaration(id); QTest::qWait(20);
-        panel->energyEdits[0]->setText("-(WALLT*y*1)");
-        click(panel->setIntegrands);
+        const bool ranked=IdePort::patch(shell,doc,"constraint 1   /* the table top */","constraint 1 content_rank 2   /* the table top */") &&
+                          bytes()==rankExpected &&
+                          SourceDocument::importRoot(bytes(),copy).document().constraints.value(0).integrands.contentRank=="2";
+        check(ranked,"content_rank 2 typed into the header line after the label is read; the comment stays");
+        if(ed) ed->undo();
+        check(bytes()==original,"Undo restores fe/mound.fe byte for byte");
         auto fieldExpected=original;
         fieldExpected.replace("e1: -(WALLT*y)","e1: -(WALLT*y*1)");
-        check(document.source()==fieldExpected,"an e1 edit changes only its bytes (-(WALLT*y) to -(WALLT*y*1))");
-        click(shell.findChild<QPushButton *>("authorUndo"));
+        check(IdePort::patch(shell,doc,"e1: -(WALLT*y)","e1: -(WALLT*y*1)") && bytes()==fieldExpected,
+              "an e1 edit changes only its bytes (-(WALLT*y) to -(WALLT*y*1))");
+        if(ed) { ed->undo(); ed->setModified(false); }
     }
 
     // ---- 5. the body rule -------------------------------------------------------------------------
@@ -667,26 +517,14 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
 
     // ---- 6. manual, JSON and the corpus -------------------------------------------------------------
     {
-        document.openSource(readPath("fe/column.fe"),root.filePath("fe/column.fe"),nullptr);
-        shell.renderAuthor();
-        const auto boundaryId=document.model().boundaries.value(0).authorId;
-        panel->selectDeclaration(boundaryId); QTest::qWait(20);
-        const auto boundaryUrl=QUrl(panel->integrandManual->property("manualUrl").toString());
-        check(panel->partnerHitting->isEnabled() && panel->contentEdits.value(1) &&
-              panel->contentEdits[1]->text()=="ZH*x" && panel->hasContent->isChecked(),
-              "selecting fe/column.fe's boundary 1 loads c2 = ZH*x and enables partner_hitting");
-        document.openSource(readPath("fe/mound.fe"),root.filePath("fe/mound.fe"),nullptr);
-        shell.renderAuthor();
-        panel->selectDeclaration(document.model().constraints.value(0).authorId); QTest::qWait(20);
-        const auto constraintUrl=QUrl(panel->integrandManual->property("manualUrl").toString());
+        const auto column=SourceDocument::importRoot(readPath("fe/column.fe"),root.filePath("fe/column.fe")).document();
+        check(column.boundaries.value(0).integrands.content.value(1)=="ZH*x",
+              "fe/column.fe's boundary 1 reads c2 = ZH*x");
         const auto manual=QString::fromLatin1(readPath("doc/datafile.htm"));
-        check(constraintUrl.isLocalFile() && QFileInfo(constraintUrl.toLocalFile()).fileName()=="datafile.htm" &&
-              constraintUrl.fragment()=="constraint decl" && boundaryUrl.fragment()=="boundary decl" &&
-              QFileInfo::exists(constraintUrl.toLocalFile()) && manual.contains("<a name=\"constraint decl\">") &&
-              manual.contains("<a name=\"boundary decl\">") && !panel->partnerHitting->isEnabled(),
-              "the Integrand manual button reaches doc/datafile.htm#constraint decl for a constraint and #boundary decl "
-              "for a boundary (anchors present); partner_hitting is off for a constraint");
-        auto json=document.model();
+        check(manual.contains("<a name=\"constraint decl\">") && manual.contains("<a name=\"boundary decl\">") &&
+              ws->manualIndex().topic("datafile.htm","constraint decl") && ws->manualIndex().topic("datafile.htm","boundary decl"),
+              "the Editor's manual index has doc/datafile.htm#constraint decl and #boundary decl (anchors present)");
+        auto json=SourceDocument::importRoot(readPath("fe/mound.fe"),root.filePath("fe/mound.fe")).document();
         json.boundaries.append(Boundary{newAuthorId(),"9",1,{"p1","0","0"},false,false,
                                         DeclarationIntegrands{{"0","y","0"},{"x","0","0"},"2"},true});
         QList<Diagnostic> ignored;
@@ -723,10 +561,12 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
         writePath(evidence("corpus-integrands.csv"),(rows.join('\n')+"\n").toUtf8());
         // V14 counted 46 source-only lines: 31 components and 15 energy/content
         // keyword lines (34 constraint lines in 6 files, 12 in fe/column.fe).
-        check(regions==0 && componentsAll==31 && typedAll==componentsAll,
-              QString("the %1 sample datafiles hold no source-only region of data.constraints or data.boundaries; the "
-                      "%2 integrand components V14 counted as source-only lines (with their 15 keyword lines) are all "
-                      "typed trees (corpus-integrands.csv)").arg(files).arg(componentsAll));
+        // The capillary-channel samples added since (channel-*.fe,
+        // ellipse-tube.fe, ...) bring more components; every one is typed.
+        check(regions==0 && componentsAll>=31 && typedAll==componentsAll,
+              QString("the %1 sample datafiles hold no source-only region of data.constraints or data.boundaries; all "
+                      "%2 integrand components (V14's 31 and the later samples') are typed trees "
+                      "(corpus-integrands.csv)").arg(files).arg(componentsAll));
         // The data.boundaries fixture (gui/authoring/fixtures.csv): fe/cat.fe.
         const auto cat=SourceDocument::importRoot(readPath("fe/cat.fe"),root.filePath("fe/cat.fe"));
         int catRegions=0,catParameterized=0;
@@ -739,10 +579,10 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
               "source-only region, and the CLI loads and lists both boundaries");
     }
 
-    shell.declarationDock->raise();
+    ws->setCurrent(moundDoc);
     QTest::qWait(100);
-    check(shell.declarationDock->grab().save(evidence("21j-integrands.png")),"dock screenshot saved as evidence");
-    shell.setAuthorMode(false);
+    check(shell.grab().save(evidence("21j-integrands.png")),"Editor screenshot saved as evidence");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

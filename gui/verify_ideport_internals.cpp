@@ -1,7 +1,8 @@
 // 21f gate: internal variables, constants and named colors.
 //
-// Through the real Expression builder and Program dock, a separate real
-// engine and the plain CLI (bin/evolver.exe -p1), on fe/cube.fe:
+// Through the Editor (D-238 Task 34, ide-port-internals; formerly the
+// Expression builder and Program dock), a separate real engine and the plain
+// CLI (bin/evolver.exe -p1), on fe/cube.fe:
 //   1. the catalogs are the lexer's tables: every src/datafile.lex
 //      internal_variables name (104, aliases sharing their canonical token)
 //      and every colornames name (22) with the integer src/extern.h gives it;
@@ -10,29 +11,30 @@
 //   3. the mutability of every internal variable is measured in one CLI
 //      session (`print name`, then `name := name`): read-only is SYNTAX
 //      ERROR 1414, set-only reads as ERROR 2385, the MPI-only name is ERROR
-//      1208; the catalog, the builder's read check and the Program dock's
-//      assignment check agree with it for all 104;
-//   4. a program built with dock widgets assigns a read-write variable, an
-//      alias, a color into `background`, a compound assignment and the
-//      set-only gap_constant, and prints read-only, alias, color and
-//      read-write values: its Run in the active engine, a handwritten
-//      command file in a separate real engine and the generated file in the
-//      CLI print the same line;
-//   5. a read-only assignment made with the dock is refused before any
-//      engine with the engine's error, and a real engine confirms 1414 on
-//      the emitted text; the set-only read and the MPI-only name likewise;
-//   6. the builder inserts a color from the picker (swatch, integer, alias
-//      kept) and the picker's Manual button reaches a local doc anchor for
-//      every internal variable and color;
+//      1208; the catalog and the read and assignment checks agree with it
+//      for all 104;
+//   4. a program assigning a read-write variable, an alias, a color into
+//      `background`, a compound assignment and the set-only gap_constant,
+//      and printing read-only, alias, color and read-write values, run from
+//      the Editor in the active engine, a handwritten command file in a
+//      separate real engine and the generated file in the CLI print the same
+//      line;
+//   5. a read-only assignment as program text is refused before any engine
+//      with the engine's error, which a real engine confirms (1414); the
+//      set-only read and the MPI-only name likewise;
+//   6. a color keeps its alias spelling, and the Editor's manual index has a
+//      topic for every internal variable and color;
 //   7. program text with internal assignments imports as assignment blocks
 //      (no opaque block) and re-emits its exact bytes; the sample programs
 //      are counted.
 #include "authoring/programdocument.h"
+#include "authoring/expression.h"
 #include "authoring/programsource.h"
 #include "actions.h"
 #include "engine.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -86,7 +88,7 @@ QStringList markedLines(const QByteArray &bytes)
 
 }
 
-int verifyInternals(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortInternals(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -293,93 +295,14 @@ int verifyInternals(Shell &shell,Engine &active,const QString &engineExecutable,
                   .arg(differ.isEmpty()?QString():"; differ: "+differ.join(", ")));
     }
 
-    // ---- 4. a program built with the dock, in three engines --------------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
+    // ---- 4. the program, run from the Editor, in three engines ----------------------------------
+    // D-238 Task 34: the Program dock and Expression builder are removed. The
+    // program they built is the handwritten reference; its typed form's
+    // emission is the generated file, which the Editor runs in the active
+    // engine.
+    auto *ws=IdePort::enter(shell);
     shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
-    shell.programDock->raise();
-    QTest::qWait(100);
-    auto &editor=panel->editor;
-    const auto &doc=[&]() -> const ProgramDocument & { return editor.program(); };
-    auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-    auto place=[&](const QString &where) { panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where)); };
-    auto add=[&](const QString &where)->AuthorId {
-        place(where);
-        const int before=editor.historyCursor();
-        click(panel->addBlock);
-        if(editor.historyCursor()!=before+1 || !panel->status->text().startsWith("Added")) {
-            log<<"add refused: "<<panel->status->text()<<'\n';
-            return AuthorId();
-        }
-        return panel->selectedBlock();
-    };
-    // The variable is chosen from the dock's list, the value from the builder.
-    auto chooseVariable=[&](const QString &name) {
-        const int index=panel->variableName->findText(name);
-        if(index>=0) panel->variableName->setCurrentIndex(index);
-        return index>=0;
-    };
-    auto builderPick=[&](const QString &key) {
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->filter->clear();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                expressions->picker->setCurrentRow(i);
-                click(expressions->insert);
-                return true;
-            }
-        return false;
-    };
-    auto builderLiteral=[&](const QString &lexeme) {
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->literal->setText(lexeme); click(expressions->setLiteral);
-        return true;
-    };
-    click(panel->newProgram);
-    QStringList listed;
-    bool picked=true;
-    kind("assignment");
-    panel->refresh();
-    for(const auto &name: {"scale","integration_order_1d","background","total_time","gap_constant","vertex_count"})
-        if(panel->variableName->findText(name)>=0) listed<<name;
-    check(listed.size()==6 && panel->variableName->itemData(panel->variableName->findText("vertex_count"),
-                                                           Qt::ToolTipRole).toString().contains("read-only"),
-          "the Program dock's variable list offers the internal variables with their mutability ("+listed.join(", ")+")");
-    // 1: scale := 0.15   2: integration_order_1d := 5   3: background := grey
-    // 4: total_time += 1   5: gap_constant := 0   6: printf
-    struct Assign { QString name,op,value; bool color; };
-    const QList<Assign> assigns={{"scale",":=","0.15",false},{"integration_order_1d",":=","5",false},
-                                 {"background",":=","color:grey",true},{"total_time","+=","1",false},
-                                 {"gap_constant",":=","0",false}};
-    QVector<AuthorId> ids;
-    for(const auto &a: assigns) {
-        kind("assignment");
-        picked&=chooseVariable(a.name);
-        panel->assignOperator->setCurrentText(a.op);
-        picked&=a.color?builderPick(a.value):builderLiteral(a.value);
-        click(panel->expressionFromBuilder);
-        ids<<add("after");
-    }
-    kind("printf");
-    panel->format->setText("21f vals %g %.15g %g %g %g %g %g %g %g\\n");
-    panel->values->setPlainText("vertex_count\nscale\nintegral_order_1d\nbackground\neigenpos\nlightred\ntotal_time\n"
-                                "transform_count\nclear");
-    ids<<add("after");
-    QStringList texts;
-    for(const auto &id: ids) { QString e; if(const auto *s=doc().find(id)) texts<<doc().statementSource(*s,&e); }
-    log<<"program blocks:\n  "<<texts.join("\n  ")<<'\n';
-    const auto diagnostics=doc().validate(editor.modelParameters,editor.engineSymbols);
-    QStringList problems; for(const auto &d: diagnostics) problems<<QString(d.severity==Diagnostic::Error?"error ":"warning ")+d.code+": "+d.message;
-    check(picked && ids.size()==6 && !ids.contains(AuthorId()) && texts.value(0)=="scale := 0.15" &&
-          texts.value(1)=="integration_order_1d := 5" && texts.value(2)=="background := grey" &&
-          texts.value(3)=="total_time += 1" && texts.value(4)=="gap_constant := 0" &&
-          !ProgramDocument::hasErrors(diagnostics) && panel->run->isEnabled(),
-          "six blocks from dock widgets and builder picks: a read-write variable, an alias, a color (grey kept) into "
-          "background, a compound assignment and the set-only gap_constant, then a printf; no error"+
-          (problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
-    const auto generated=panel->sourceView->toPlainText().toUtf8();
-    writePath(evidence("21f-program.cmd"),generated);
+    check(ws!=nullptr,"the Editor workspace is shown");
     const QByteArray handwritten=
         "// 21f handwritten reference\n"
         "scale := 0.15\n"
@@ -390,11 +313,19 @@ int verifyInternals(Shell &shell,Engine &active,const QString &engineExecutable,
         "printf \"21f vals %g %.15g %g %g %g %g %g %g %g\\n\", vertex_count, scale, integral_order_1d, background, "
         "eigenpos, lightred, total_time, transform_count, clear\n";
     writePath(evidence("21f-handwritten.cmd"),handwritten);
+    const auto typedProgram=importProgramText(handwritten);
+    {
+        int internal=0;
+        for(const auto &s: typedProgram.program.statements) internal+=s.kind==Statement::Kind::Assignment && !s.internal.isEmpty();
+        check(typedProgram.valid && internal==5 && !ProgramDocument::hasErrors(typedProgram.program.validate({},{})),
+              "the reference program imports as five internal-variable assignments and a printf, with no error");
+    }
+    const auto generated=typedProgram.program.emitCommandFile().source;
+    writePath(evidence("21f-program.cmd"),generated);
 
     const auto runStart=active.stdoutBytes.size();
-    click(panel->run);
-    const bool ran=wait([&] { return active.busy() || (active.stdoutBytes.size()>runStart && active.ready); },10000) &&
-                   wait([&] { return active.ready && !active.busy(); },180000);
+    QString runWhy;
+    const bool ran=IdePort::runScript(shell,evidence("21f-program.cmd"),180000,nullptr,&runWhy);
     QTest::qWait(300);
     const auto guiLines=markedLines(active.stdoutBytes.mid(runStart));
     writePath(evidence("gui-run-stdout.txt"),active.stdoutBytes.mid(runStart));
@@ -429,95 +360,67 @@ int verifyInternals(Shell &shell,Engine &active,const QString &engineExecutable,
        <<cliLines.join(" | ")<<"\ncli (hand):  "<<cliHand.join(" | ")<<'\n';
     check(ran && guiLines.size()==1 && guiLines==probeLines && guiLines==cliLines && guiLines==cliHand &&
           probeCodes.isEmpty() && guiLines.value(0)=="21f vals 14 0.15 5 7 0 12 1 1 -1",
-          "Run in the active engine, the handwritten file in a separate engine and both files in the CLI print the "
-          "same line: vertex_count 14 (read-only), scale 0.15 (read-write), integral_order_1d 5 (set through the "
-          "alias integration_order_1d), background 7 (grey), eigenpos 0 (alias), lightred 12, total_time 1 (+=), "
-          "transform_count 1, clear -1: "+guiLines.join(" | "));
+          "Run script from the Editor in the active engine, the handwritten file in a separate engine and both files "
+          "in the CLI print the same line: vertex_count 14 (read-only), scale 0.15 (read-write), integral_order_1d "
+          "5 (set through the alias integration_order_1d), background 7 (grey), eigenpos 0 (alias), lightred 12, "
+          "total_time 1 (+=), transform_count 1, clear -1: "+guiLines.join(" | ")+" "+runWhy);
 
     // ---- 5. refusals before any engine, confirmed by a real engine ----------------------------
     {
-        const int cursor=editor.historyCursor();
-        kind("assignment");
-        chooseVariable("vertex_count");
-        panel->assignOperator->setCurrentText(":=");
-        builderLiteral("3"); click(panel->expressionFromBuilder);
-        place("after");
-        click(panel->addBlock);
-        const auto roMessage=panel->status->text();
-        const bool unchanged=editor.historyCursor()==cursor;
-        // The same text arriving through the program text is kept as a
-        // block, which the validator marks and which blocks Run.
+        // A read-only assignment as program text is a block the validator
+        // refuses with the engine's error.
         const auto typed=importProgramText("vertex_count := 3\n");
         QString typedMessage;
         for(const auto &d: typed.program.validate({},{})) if(d.code=="internal_read_only") typedMessage=d.message;
         QByteArray out;
         const auto roCodes=submit(probe,"vertex_count := 3",&out);
-        log<<"read-only refusal: "<<roMessage<<" | text: "<<typedMessage<<" | engine "<<roCodes.join(',')<<'\n';
-        check(unchanged && roMessage.contains("1414") && typedMessage.contains("1414") && roCodes.contains("1414"),
-              "vertex_count := 3 made with the dock is refused before any engine and records nothing (\""+roMessage+
-              "\"); typed as program text it is a block the validator refuses with the same error; a real engine "
-              "gives "+roCodes.join(',')+" on the text");
-        while(editor.historyCursor()>cursor) editor.undo();
-        panel->refresh();
-
-        // The set-only read and the MPI-only name in the builder.
-        QList<Diagnostic> found;
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->builder.importText("spring_constant",expressions->context(),&found);
-        expressions->refresh();
-        QString setOnly; for(const auto &d: expressions->diagnostics()) if(d.code=="internal_set_only") setOnly=d.message;
+        log<<"read-only refusal: text: "<<typedMessage<<" | engine "<<roCodes.join(',')<<'\n';
+        check(typedMessage.contains("1414") && roCodes.contains("1414"),
+              "vertex_count := 3 typed as program text is a block the validator refuses with error 1414; a real "
+              "engine gives "+roCodes.join(',')+" on the text");
+        // The set-only read and the MPI-only name as expressions.
+        Context context;
+        auto codeMessage=[&](const QString &text,const QString &code) {
+            const auto parsed=parse(text,context);
+            QList<Diagnostic> diagnostics=parsed.diagnostics;
+            if(parsed.expr) diagnostics+=validate(*parsed.expr,context);
+            for(const auto &d: diagnostics) if(d.code==code) return d.message;
+            return QString();
+        };
+        const QString setOnly=codeMessage("spring_constant","internal_set_only");
         const auto soCodes=submit(probe,"print spring_constant",&out);
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->builder.importText("corona_state",expressions->context(),&found);
-        expressions->refresh();
-        QString guard; for(const auto &d: expressions->diagnostics()) if(d.code=="internal_guard") guard=d.message;
+        const QString guard=codeMessage("corona_state","internal_guard");
         const auto guardCodes=submit(probe,"print corona_state",&out);
         log<<"set-only: "<<setOnly<<" | engine "<<soCodes.join(',')<<"\nguard: "<<guard<<" | engine "
            <<guardCodes.join(',')<<'\n';
         check(setOnly.contains("2385") && soCodes.contains("2385") && guard.contains("MPI_EVOLVER") &&
-              guardCodes.contains("1208") && !expressions->commit->isEnabled(),
-              "reading spring_constant (set-only) and corona_state (MPI build only) is an error in the builder, "
-              "Commit is off, and a real engine gives "+soCodes.join(',')+" and "+guardCodes.join(','));
+              guardCodes.contains("1208"),
+              "reading spring_constant (set-only) and corona_state (MPI build only) is an expression error with the "
+              "engine's reason, and a real engine gives "+soCodes.join(',')+" and "+guardCodes.join(','));
     }
 
-    // ---- 6. colors and help from the picker ---------------------------------------------------
+    // ---- 6. colors and the manual ----------------------------------------------------------------
     {
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->filter->setText("grey");
-        QTest::qWait(20);
-        QListWidgetItem *greyItem=nullptr;
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()=="color:grey") greyItem=expressions->picker->item(i);
-        bool inserted=false;
-        if(greyItem) { expressions->picker->setCurrentItem(greyItem); click(expressions->insert); inserted=true; }
-        const auto root_=expressions->builder.root();
-        const auto manualUrl=expressions->manual->property("manualUrl").toString();
-        check(inserted && greyItem && !greyItem->icon().isNull() && greyItem->text().contains("= 7") &&
-              greyItem->text().contains("lightgray") && root_.kind==Kind::Constant && root_.text=="lightgray" &&
-              expressions->source->text()=="grey" && QUrl(manualUrl).fragment()=="colors",
-              "the picker lists grey with its swatch, integer 7 and meaning lightgray; Insert gives a color node "
-              "whose source keeps 'grey'; Manual opens "+manualUrl);
-        expressions->filter->clear();
-        QTest::qWait(20);
+        const ColorInfo *grey=findColor("grey");
+        const auto parsed=parse("grey",Context{});
+        check(grey && grey->value==7 && grey->canonical=="lightgray" && parsed.expr &&
+              parsed.expr->kind==Kind::Constant && parsed.expr->text=="lightgray" && emitSource(*parsed.expr)=="grey",
+              "grey is color 7 (lightgray); typed, it is a color node whose source keeps 'grey'");
+        // The Editor's hover and F1 read these topics (plan 5.5).
+        const auto &manual=ws->manualIndex();
         int reachable=0,entries=0; QStringList broken;
-        for(int i=0;i<expressions->picker->count();++i) {
-            auto *item=expressions->picker->item(i);
-            const auto key=item->data(Qt::UserRole+2).toString();
-            if(!key.startsWith("internal:") && !key.startsWith("color:")) continue;
+        for(const auto &info: internalVariables()) {
             ++entries;
-            expressions->picker->setCurrentItem(item);
-            const QUrl url(expressions->manual->property("manualUrl").toString());
-            const auto page=readPath(url.toLocalFile());
-            if(expressions->manual->isEnabled() && !page.isEmpty() &&
-               page.contains(("name=\""+url.fragment()+"\"").toUtf8())) ++reachable;
-            else broken<<key;
+            if(manual.topic(info.helpFile,info.helpAnchor)) ++reachable; else broken<<"internal:"+info.name;
         }
+        const bool colorsTopic=manual.find("colors")!=nullptr;
+        for(const auto &color: colors()) { ++entries; if(colorsTopic) ++reachable; else broken<<"color:"+color.name; }
         check(entries==126 && reachable==126,
-              QString("the picker's Manual button reaches a local doc anchor for every internal variable and color: "
+              QString("the Editor's manual index has a topic for every internal variable and the colors section: "
                       "%1/%2 entries%3").arg(reachable).arg(entries)
                   .arg(broken.isEmpty()?QString():"; broken: "+broken.join(' ')));
-        expressions->builder.reset(hole()); expressions->refresh();
     }
+    IdePort::leave(shell);
 
     // ---- 7. text import and the sample programs -------------------------------------------------
     {

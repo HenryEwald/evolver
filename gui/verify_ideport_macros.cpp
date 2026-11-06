@@ -1,6 +1,7 @@
 // 21e gate: datafile macros and startup file references.
 //
-// Through the real Author, Declarations and Model settings docks and the plain
+// Through the Editor (D-238 Task 34, ide-port-macros; formerly the Author,
+// Declarations and Model settings docks), its preview engine and the plain
 // CLI (bin/evolver.exe -p1):
 //   1. the lexer rules the importer follows are measured on a fixture
 //      (redefinition, nested macros rescanned at the use, a backslash
@@ -9,33 +10,36 @@
 //      (and the #define lines removed) loading with the same values; the
 //      spellings the lexer refuses (#DEFINE, `# define`: error 3681) and a
 //      macro that expands to itself (the CLI never finishes) are refused;
-//   2. fe/mound.fe, fe/sphere.fe and fe/tankex.fe: every macro is listed in
-//      the Author dock with its replacement, uses and expansion; their
-//      expanded text loads in the CLI with the same counts and energy, at
-//      load and after `g 5`; a formula that uses a macro says which one;
-//   3. Author dock macro edits rewrite only the replacement's bytes; the
-//      edited file and its expansion load in the CLI with the same energy
-//      (a changed one), and Undo restores the opened bytes; Format is off
-//      while the text has macros;
-//   4. keep_macros and keep_originals are Model settings (patched as one
-//      header line each; CLI: keep_originals keeps vertex 11 as the
-//      datafile's, keep_macros keeps a macro for commands);
-//   5. load_library is a Model setting whose file is named and resolved,
-//      and a model with one is refused before any engine runs because this
-//      engine reports no dynamic_libraries capability (CLI: error 2204);
-//      parameter_file is a Declarations field: a fixture resolves its file
-//      or names why not (CLI: loads, or error 1356), and Preview refuses a
-//      file the engine would not find;
-//   6. help: the macro, load_library and parameter_file manual buttons open
-//      their local doc/*.htm anchors;
+//   2. fe/mound.fe, fe/sphere.fe and fe/tankex.fe: the Editor's index lists
+//      every macro; their expanded text loads in the CLI with the same counts
+//      and energy, at load and after `g 5`; a formula that uses a macro says
+//      which one;
+//   3. a replacement typed on a #define line in the Editor changes only its
+//      bytes; the edited file and its expansion load in the CLI with the
+//      same energy (a changed one), and Undo restores the opened bytes;
+//   4. keep_macros and keep_originals are settings (one header line each;
+//      CLI: keep_originals keeps vertex 11 as the datafile's, keep_macros
+//      keeps a macro for commands); deleting either line is one edit;
+//   5. load_library is a setting whose file is named and resolved; the
+//      Editor's preview engine refuses it (error 2204), this engine reporting
+//      no dynamic_libraries capability; parameter_file resolves its file or
+//      names why not (CLI: loads, or error 1356), and the preview engine,
+//      run in the document's folder, accepts or refuses it the same way;
+//   6. help: the Editor's manual index has the macro, load_library and
+//      parameter_file sections;
 //   7. the 25 sample datafiles are imported again: no source-only region
 //      of data.macros or data.startup_program; each file with macros loads
 //      expanded in the CLI with the same counts and energy.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
-#include "declarations.h"
 #include "engine.h"
 #include "shell.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/feindex.h"
+#include "ide/manualindex.h"
+#include "ide/problemsmodel.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -105,7 +109,7 @@ bool macroRow(const QString &row) { return row=="data.macros" || row=="data.star
 
 }
 
-int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortMacros(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -173,37 +177,19 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
     shell.checkpointRoot=evidence("checkpoints");
     shell.confirmDiscard=[&](const QString &) { return true; };
     for(const auto &sub: {"in","out","cli"}) { QDir(evidence(sub)).removeRecursively(); QDir().mkpath(evidence(sub)); }
-    shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(1);
-    auto *author=shell.authorDocument;
-    auto *status=shell.findChild<QLabel *>("authorStatus");
-    auto *macroTable=shell.findChild<QTableWidget *>("authorMacroTable");
-    auto *macroBody=shell.findChild<QLineEdit *>("authorMacroBody");
-    auto *setMacro=shell.findChild<QPushButton *>("authorSetMacro");
-    auto *macroManual=shell.findChild<QPushButton *>("authorMacroManual");
-    auto *libraryManual=shell.findChild<QPushButton *>("authorLibraryManual");
-    auto *startupState=shell.findChild<QLabel *>("authorStartupFiles");
-    auto *format=shell.findChild<QPushButton *>("authorFormat");
-    auto *preview=shell.findChild<QPushButton *>("authorPreview");
-    auto *pane=shell.findChild<QPlainTextEdit *>("authorSource");
-    auto *keepMacros=shell.findChild<QCheckBox *>("settingsKeepMacros");
-    auto *keepOriginals=shell.findChild<QCheckBox *>("settingsKeepOriginals");
-    auto *loadLibraries=shell.findChild<QLineEdit *>("settingsLoadLibraries");
-    auto *libraryState=shell.findChild<QLabel *>("settingsLoadLibraryState");
-    auto *applySettings=shell.findChild<QPushButton *>("settingsApply");
-    auto *parameterName=shell.findChild<QLineEdit *>("declParameterName");
-    auto *parameterFile=shell.findChild<QLineEdit *>("declParameterFile");
-    auto *setParameterFile=shell.findChild<QPushButton *>("declSetParameterFile");
-    auto *parameterFileManual=shell.findChild<QPushButton *>("declParameterFileManual");
-    auto *parameterFileState=shell.findChild<QLabel *>("declParameterFileState");
-    check(author && status && macroTable && macroBody && setMacro && macroManual && libraryManual && startupState &&
-          format && preview && pane && keepMacros && keepOriginals && loadLibraries && libraryState && applySettings &&
-          parameterName && parameterFile && setParameterFile && parameterFileManual && parameterFileState,
-          "the Author, Declarations and Model settings docks have every control this gate uses");
-    for(auto *widget: std::initializer_list<QWidget *>{macroTable,macroBody,loadLibraries,parameterFile})
-        if(widget) log<<"accessible name "<<widget->objectName()<<": "<<widget->accessibleName()<<'\n';
-    check(macroTable->accessibleName()=="Datafile macros" && macroBody->accessibleName()=="Macro replacement" &&
-          loadLibraries->accessibleName()=="Dynamic libraries" && parameterFile->accessibleName()=="Parameter values file",
-          "keyboard/screen reader: the macro table, replacement, library and values-file fields have accessible names");
+    // D-238 Task 34: the Author, Declarations and Model settings docks are
+    // removed; their edits are text typed in the Editor, and Preview is the
+    // Editor's preview engine.
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    auto previewOf=[&](int doc) {
+        ws->validateNow(doc);
+        wait([&] { return !ws->previewRunning(doc); },60000);
+        return ws->previewOutcome(doc);
+    };
+    auto codes=[](const Ide::PreviewOutcome &o) {
+        QStringList out; for(const auto &m: o.messages) out<<m.code; return out.join(",")+" "+o.failure;
+    };
 
     const auto cube=readPath("fe/cube.fe");
     const QByteArray nl=cube.contains("\r\n")?"\r\n":"\n";
@@ -308,27 +294,22 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
         for(const auto &region:imported.opaqueRegions()) if(macroRow(region.coverageId)) rows<<region.label;
         for(const auto &macro:imported.macros()) if(macro.uses.isEmpty()) unused<<macro.name;
         QString why;
-        author->newEmpty();
-        const bool opened=shell.openAuthorModel(input,&why);
-        shell.renderAuthor(); QTest::qWait(20);
-        QStringList table;
-        bool listed=opened && macroTable->rowCount()==imported.macros().size();
-        for(int row=0;row<macroTable->rowCount();++row) {
-            QStringList cells;
-            for(int column=0;column<macroTable->columnCount();++column)
-                cells<<(macroTable->item(row,column)?macroTable->item(row,column)->text():QString());
-            table<<cells.join(" | ");
-            const auto &macro=imported.macros().value(row);
-            listed&=cells.value(0).startsWith(macro.name) && cells.value(1)==macro.body &&
-                    cells.value(3)!="none" && cells.value(3).startsWith("line ") && !cells.value(4).isEmpty() &&
-                    cells.value(4)!="(not used)";
-        }
-        for(const auto &line:table) log<<tag<<"table "<<line<<'\n';
-        log<<tag<<"startup: "<<startupState->text()<<'\n';
-        check(imported.currentTextValid() && rows.isEmpty() && unused.isEmpty() && listed,
-              tag+QString("imports with %1 macro(s), none source-only, each used; the Author dock lists every macro with "
-                          "its replacement, the lines and owners of its uses and what a use reads as")
-                  .arg(imported.macros().size()));
+        const auto editedFile=evidence("out/"+QFileInfo(sample.file).fileName());
+        writePath(editedFile,original);
+        const int doc=IdePort::open(shell,editedFile,&why);
+        Ide::FeEditor *ed=ws->editorAt(doc);
+        // The Editor's index (its Outline) lists every macro.
+        QElapsedTimer indexed; indexed.start();
+        while(!ws->indexAt(doc) && indexed.elapsed()<10000) QTest::qWait(20);
+        QStringList listed;
+        if(const auto *ix=ws->indexAt(doc))
+            for(const auto &symbol: ix->symbols) if(symbol.kind==Ide::SymbolKind::Macro && !listed.contains(symbol.name)) listed<<symbol.name;
+        QStringList names; for(const auto &macro:imported.macros()) if(!names.contains(macro.name)) names<<macro.name;
+        log<<tag<<"Editor macros "<<listed.join(", ")<<'\n';
+        check(ed && imported.currentTextValid() && rows.isEmpty() && unused.isEmpty() && listed==names,
+              tag+QString("imports with %1 macro(s), none source-only, each used; the Editor's index lists every macro "
+                          "(%2)").arg(imported.macros().size()).arg(listed.join(", ")));
+        if(!ed) continue;
         const auto plain=expanded(imported);
         const auto plainFile=evidence("in/"+QFileInfo(sample.file).completeBaseName()+"-expanded.fe");
         writePath(plainFile,plain);
@@ -337,39 +318,32 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
         log<<tag<<"CLI macros "<<a.join(" | ")<<"; expanded "<<b.join(" | ")<<'\n';
         check(a.size()==2 && a==b,tag+"the CLI loads the file and its expansion (no #define) with the same counts and "
                                       "energy, at load and after g 5: "+a.join(" | "));
-        check(!format->isEnabled() && author->keptSource().join(", ").contains("macro definition") &&
-              [&] { QString no; return !author->formatText(&no); }(),
-              tag+"Format is off while the text has macros (the generated text would drop "+
-                  author->keptSource().join(", ")+")");
-        // 3. the replacement edit.
+        // 3. the replacement edit, typed on the #define line.
         int index=-1;
         for(int row=0;row<imported.macros().size();++row) if(imported.macros()[row].name==sample.macro) index=row;
         const auto macro=imported.macros().value(index);
-        macroTable->setFocus();
-        macroTable->clearSelection();
-        macroTable->selectRow(index);
-        QTest::qWait(20);
-        const bool shown=macroBody->text()==sample.body;
-        macroBody->setText(sample.replacement);
-        const int entries=author->historySize();
-        click(setMacro);
         auto expected=original;
         expected.replace(macro.bodySource.byteBegin,macro.bodySource.byteEnd-macro.bodySource.byteBegin,
                          sample.replacement.toUtf8());
-        const auto after=author->source();
+        bool edited=false;
+        {
+            const QString text=ed->text();
+            const qsizetype define=text.indexOf(QRegularExpression("(?m)^#define\\s+"+QRegularExpression::escape(sample.macro)+"\\b"));
+            const qsizetype lineEnd=text.indexOf('\n',define);
+            const qsizetype body=define<0?-1:text.indexOf(sample.body,define);
+            edited=body>0 && body<lineEnd &&
+                   ed->applyTextEdits({Ide::TextEdit{body,body+sample.body.size(),sample.replacement}});
+        }
+        const auto after=IdePort::bytes(shell,doc);
         if(after!=expected) {
             writePath(evidence("out/"+QFileInfo(sample.file).completeBaseName()+"-got.fe"),after);
             writePath(evidence("out/"+QFileInfo(sample.file).completeBaseName()+"-expected.fe"),expected);
         }
-        log<<tag<<"edit status: "<<status->text()<<'\n';
-        check(index>=0 && shown && after==expected && author->historySize()==entries+1 &&
-              author->macros().value(index).body==sample.replacement &&
-              pane->toPlainText()==QString::fromUtf8(after).replace("\r\n","\n"),
-              tag+"selecting "+sample.macro+" shows its replacement "+sample.body+"; Set replacement "+sample.replacement+
-                  " rewrites only those bytes (one Author entry)");
-        const auto editedFile=evidence("out/"+QFileInfo(sample.file).fileName());
-        check(shell.saveAuthorModel(editedFile,&why) && readPath(editedFile)==after,
-              tag+"Save model .fe writes the edited text "+why);
+        check(index>=0 && edited && after==expected &&
+              SourceDocument::importRoot(after,editedFile).macros().value(index).body==sample.replacement,
+              tag+sample.macro+"'s replacement "+sample.body+" typed as "+sample.replacement+
+                  " on its #define line changes only those bytes (one Editor edit)");
+        check(ws->save(doc,&why) && readPath(editedFile)==after,tag+"Save writes the edited text "+why);
         const auto editedImport=SourceDocument::importRoot(after,editedFile);
         const auto editedPlainFile=evidence("out/"+QFileInfo(sample.file).completeBaseName()+"-expanded.fe");
         writePath(editedPlainFile,expanded(editedImport));
@@ -378,22 +352,24 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
         check(c.size()==2 && c==d && a.size()==2 && c[1]!=a[1],
               tag+"the CLI loads the edited file and its expansion with the same counts and energy, at load and "
                   "after g 5 ("+c.join(" | ")+"); the edit changed the evolved energy (was "+a.value(1)+")");
-        while(author->canUndo()) author->undo();
-        shell.renderAuthor();
-        check(author->source()==original,tag+"Author Undo back to Open restores the opened bytes");
+        while(ed->isUndoAvailable()) ed->undo();
+        check(IdePort::bytes(shell,doc)==original,tag+"Undo back to Open restores the opened bytes");
+        ed->setModified(false);
         // The binding: a declaration field that uses a macro says so.
         if(sample.file.endsWith("tankex.fe")) {
+            EditorDocument document;
+            document.openSource(original,input,&why);
             const Constraint *wall=nullptr;
-            for(const auto &item:author->model().constraints) if(item.sourceLabel=="2") wall=&item;
+            for(const auto &item:document.model().constraints) if(item.sourceLabel=="2") wall=&item;
             QString said;
             // 21j: the integrands are fields too, so their macros (wstuff,
             // vstuff, gstuff) are bindings of the constraint as well; the
             // formula's is the one on the `formula` field.
-            if(wall) for(const auto &d:author->report().diagnostics)
-                if(d.authorId==wall->authorId && d.code=="macro_binding" && d.field=="formula") said=d.message;
-            const auto bindings=wall?author->macroBindings(wall->authorId):QVector<EditorDocument::MacroBinding>();
+            if(wall) for(const auto &dg:document.report().diagnostics)
+                if(dg.authorId==wall->authorId && dg.code=="macro_binding" && dg.field=="formula") said=dg.message;
+            const auto bindings=wall?document.macroBindings(wall->authorId):QVector<EditorDocument::MacroBinding>();
             QStringList bound;
-            for(const auto &b:bindings) if(!bound.contains(b.name)) bound<<b.name;
+            for(const auto &bd:bindings) if(!bound.contains(bd.name)) bound<<bd.name;
             log<<tag<<"binding: "<<said<<"; constraint 2 uses "<<bound.join(", ")<<'\n';
             check(wall && wall->formula.contains("TR") && bound.contains("TR") && bound.contains("wstuff") &&
                   said.contains("'TR' is datafile macro TR = 1.00 (line 25)") && said.contains("read as 1.00"),
@@ -439,34 +415,34 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
               "settings: keep_macros and keep_originals import as Model settings with no source-only region; the CLI "
               "keeps datafile vertex 11 as vertex 11 (x = 0) and TOP usable in a command (1): "+a.join(" | "));
         QString why;
-        author->newEmpty();
-        check(shell.openAuthorModel(file,&why),"settings: Open the fixture in the Author dock "+why);
-        shell.renderAuthor(); QTest::qWait(20);
-        check(keepMacros->isChecked() && keepOriginals->isChecked(),
-              "settings: the Model settings dock shows keep_macros and keep_originals ticked");
-        keepOriginals->setChecked(false); click(applySettings);
-        const auto without=author->source();
+        const auto copy=evidence("out/settings-editor.fe");
+        writePath(copy,body);
+        const int doc=IdePort::open(shell,copy,&why);
+        Ide::FeEditor *ed=ws->editorAt(doc);
+        check(ed && IdePort::bytes(shell,doc)==body,"settings: the Editor opens the fixture with its exact bytes "+why);
+        const bool cleared=ed && IdePort::patch(shell,doc,"keep_originals\n",QString());
+        const auto without=IdePort::bytes(shell,doc);
         auto expected=body; expected.replace(lines("keep_originals\n"),"");
         const auto withoutFile=evidence("out/settings-no-originals.fe");
         writePath(withoutFile,without);
         const auto b=cli(withoutFile,{countsLine,values});
-        log<<"settings: status "<<shell.findChild<QLabel *>("settingsStatus")->text()<<"; CLI "<<b.join(" | ")<<'\n';
-        check(without==expected && !author->model().settings.keepOriginals && b.value(1)=="21e settings 0.5 1" &&
-              b.value(0)==a.value(0),
-              "settings: clearing keep_originals removes only its line; the CLI then renumbers (vertex 11 is a facet "
-              "centre, x = 0.5) with the same counts and energy: "+b.join(" | "));
-        keepOriginals->setChecked(true); click(applySettings);
-        check(author->source()==body,"settings: ticking keep_originals again writes the line back where it was");
-        keepMacros->setChecked(false); click(applySettings);
+        log<<"settings: CLI "<<b.join(" | ")<<'\n';
+        check(cleared && without==expected && !SourceDocument::importRoot(without,withoutFile).document().settings.keepOriginals &&
+              b.value(1)=="21e settings 0.5 1" && b.value(0)==a.value(0),
+              "settings: deleting the keep_originals line removes only it; the CLI then renumbers (vertex 11 is a "
+              "facet centre, x = 0.5) with the same counts and energy: "+b.join(" | "));
+        if(ed) ed->undo();
+        check(IdePort::bytes(shell,doc)==body,"settings: Undo writes the line back where it was");
+        const bool noKeep=ed && IdePort::patch(shell,doc,"keep_macros\n",QString());
         auto noMacros=body; noMacros.replace(lines("keep_macros\n"),"");
         const auto noMacrosFile=evidence("out/settings-no-keep-macros.fe");
-        writePath(noMacrosFile,author->source());
+        writePath(noMacrosFile,IdePort::bytes(shell,doc));
         QByteArray out;
         cli(noMacrosFile,{"printf \"21e top %g\\n\", TOP"},&out);
-        check(author->source()==noMacros && out.contains("ERROR 2381"),
-              "settings: clearing keep_macros removes only its line; the CLI then refuses TOP in a command (ERROR 2381)");
-        while(author->canUndo()) author->undo();
-        shell.renderAuthor();
+        check(noKeep && IdePort::bytes(shell,doc)==noMacros && out.contains("ERROR 2381"),
+              "settings: deleting the keep_macros line removes only it; the CLI then refuses TOP in a command "
+              "(ERROR 2381)");
+        if(ed) { while(ed->isUndoAvailable()) ed->undo(); ed->setModified(false); }
     }
 
     // ---- 5. load_library and parameter_file --------------------------------------------------
@@ -486,27 +462,18 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
               "is not found ("+found.why+"); the CLI stops with DATAFILE ERROR 2204 (not compiled for dynamic load "
               "libraries)");
         QString why;
-        author->newEmpty();
-        check(shell.openAuthorModel(file,&why),"load_library: Open the fixture in the Author dock "+why);
-        shell.renderAuthor(); QTest::qWait(20);
         const auto refusal=shell.dynamicLibraryRefusal();
-        click(preview); QTest::qWait(50);
-        log<<"load_library: status "<<status->text()<<"; dock "<<startupState->text()<<"; settings "<<libraryState->text()<<'\n';
-        check(!refusal.isEmpty() && status->text().startsWith("Refused: load_library \"nolib.dll\"") &&
-              startupState->text().contains("load_library \"nolib.dll\": not found") &&
-              libraryState->text().contains("Preview and Apply are refused") && loadLibraries->text()=="nolib.dll",
-              "load_library: the Model settings dock shows the library, the Author dock names its file and that it "
-              "is not found, and Preview is refused before any engine runs: "+refusal);
-        loadLibraries->setText(""); click(applySettings);
+        const int doc=IdePort::open(shell,file,&why);
+        const auto outcome=doc>=0?previewOf(doc):Ide::PreviewOutcome{};
+        log<<"load_library: Editor preview accepted "<<outcome.accepted<<" ("<<codes(outcome)<<")\n";
+        check(!refusal.isEmpty() && outcome.ran && !outcome.accepted && codes(outcome).contains("2204"),
+              "load_library: the session engine reports no dynamic_libraries capability ("+refusal+"), and the "
+              "Editor's preview engine refuses the file with error 2204 before the session sees it");
         auto expected=library; expected.replace(lines("load_library \"nolib.dll\"\n"),"");
-        check(author->source()==expected && author->model().settings.loadLibraries.isEmpty(),
-              "load_library: clearing the library removes only its line");
-        loadLibraries->setText("other.dll"); click(applySettings);
-        const auto inserted=insertion(expected,author->source());
-        check(inserted && inserted->trimmed()=="load_library \"other.dll\"" &&
-              author->model().settings.loadLibraries==QStringList{"other.dll"},
-              "load_library: entering other.dll inserts one line: "+QString::fromUtf8(inserted.value_or("")).trimmed());
-        while(author->canUndo()) author->undo();
+        check(IdePort::patch(shell,doc,"load_library \"nolib.dll\"\n",QString()) && IdePort::bytes(shell,doc)==expected &&
+              SourceDocument::importRoot(expected,file).document().settings.loadLibraries.isEmpty(),
+              "load_library: deleting the library line removes only it");
+        if(auto *ed=ws->editorAt(doc)) { ed->undo(); ed->setModified(false); }
 
         // parameter_file
         writePath(evidence("in/pvals.txt"),"1 0.5\n2 0.75\n");
@@ -535,54 +502,51 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
               "parameter_file: a missing file is named with why (\""+gone.why+"\"; "+QString::number(gone.tried.size())+
               " candidates: as given and on EVOLVERPATH, then with .fe) and the CLI stops with DATAFILE ERROR 1356 "
               "(Cannot open parameter file)");
-        author->newEmpty();
-        check(shell.openAuthorModel(presentFile,&why),"parameter_file: Open the fixture in the Author dock "+why);
-        shell.renderAuthor(); QTest::qWait(20);
-        click(preview); QTest::qWait(50);
-        log<<"parameter_file: preview status "<<status->text()<<"; declarations "<<parameterFileState->text()<<'\n';
-        check(status->text().startsWith("Refused: parameter pv parameter_file") && status->text().contains("1356") &&
-              parameterFileState->text().contains("pv: not found"),
-              "parameter_file: the active engine's working directory has no pvals.txt, so the Declarations dock says "
-              "not found and Preview is refused before any engine runs: "+status->text());
-        // Declarations: declare a parameter read from a file.
+        // The Editor's preview engine runs in the document's folder (Task 24),
+        // so a values file beside the datafile resolves and a missing one is
+        // the engine's 1356.
+        {
+            const int present=IdePort::open(shell,presentFile,&why);
+            const auto ok=present>=0?previewOf(present):Ide::PreviewOutcome{};
+            const int absent=IdePort::open(shell,missingFile,&why);
+            const auto refused=absent>=0?previewOf(absent):Ide::PreviewOutcome{};
+            log<<"parameter_file: Editor preview present "<<ok.accepted<<" ("<<codes(ok)<<"); missing "<<refused.accepted
+               <<" ("<<codes(refused)<<")\n";
+            check(ok.ran && ok.accepted && refused.ran && !refused.accepted && codes(refused).contains("1356"),
+                  "parameter_file: the Editor's preview engine accepts the fixture with pvals.txt beside it and refuses "
+                  "the one whose file is missing with error 1356");
+        }
+        // A parameter read from a file, typed in the Editor.
         const auto plainCube=evidence("in/cube.fe");
         writePath(plainCube,cube);
-        author->newEmpty();
-        check(shell.openAuthorModel(plainCube,&why),"parameter_file: Open fe/cube.fe's copy in the Author dock "+why);
-        shell.renderAuthor();
-        parameterName->setText("pw"); parameterFile->setText("pvals.txt");
-        click(setParameterFile);
-        const auto declared=author->source();
-        const auto line=insertion(cube,declared);
         const auto savedFile=evidence("out/cube-pfile.fe");
+        writePath(savedFile,cube);
+        const int pfileDoc=IdePort::open(shell,savedFile,&why);
+        const bool typed=pfileDoc>=0 && IdePort::patch(shell,pfileDoc,"\nvertices\n","\nparameter pw parameter_file \"pvals.txt\"\nvertices\n") &&
+                         ws->save(pfileDoc,&why);
+        const auto declared=readPath(savedFile);
+        const auto line=insertion(cube,declared);
         writePath(evidence("out/pvals.txt"),"1 0.5\n2 0.75\n");
-        const bool saved=shell.saveAuthorModel(savedFile,&why);
         const auto c=cli(savedFile,{countsLine,"printf \"21e pw %g\\n\", pw"});
+        const auto declaredModel=SourceDocument::importRoot(declared,savedFile).document();
         log<<"parameter_file: declared "<<QString::fromUtf8(line.value_or("")).trimmed()<<"; CLI "<<c.join(" | ")<<'\n';
-        check(line && line->trimmed()=="parameter pw parameter_file \"pvals.txt\"" && saved &&
-              author->model().parameters.size()==1 && author->model().parameters[0].valueFile=="pvals.txt" &&
+        check(typed && line && line->trimmed()=="parameter pw parameter_file \"pvals.txt\"" &&
+              declaredModel.parameters.size()==1 && declaredModel.parameters[0].valueFile=="pvals.txt" &&
               c.value(0)==cubeCounts.value(0) && c.value(1)=="21e pw 0",
-              "parameter_file: Declarations Read values from file inserts one line (no Evolver syntax typed); the saved "
-              "file loads in the CLI with the file beside it: "+c.join(" | "));
-        while(author->canUndo()) author->undo();
-        shell.renderAuthor();
+              "parameter_file: the declaration typed in the Editor is one new line; the saved file loads in the CLI "
+              "with the file beside it: "+c.join(" | "));
     }
 
     // ---- 6. help ---------------------------------------------------------------------------
     {
-        auto page=[&](QPushButton *button,const QString &file,const QString &anchor) {
-            const auto url=button->property("manualUrl").toString();
-            const QUrl parsed(url);
-            return button->isEnabled() && parsed.fileName()==file && parsed.fragment()==anchor &&
-                   readPath(parsed.toLocalFile()).contains(("name=\""+anchor+"\"").toUtf8());
-        };
+        // The Editor's hover and F1 read these topics (plan 5.5).
+        const auto &manual=ws->manualIndex();
         const auto datafile=readPath("doc/datafile.htm");
-        check(page(macroManual,"datafile.htm","macros") && page(libraryManual,"datafile.htm","load_library") &&
-              page(parameterFileManual,"misc.htm","parameter_file") && datafile.contains("name=\"keep_macros\"") &&
+        check(manual.topic("datafile.htm","macros") && manual.topic("datafile.htm","load_library") &&
+              manual.topic("misc.htm","parameter_file") && datafile.contains("name=\"keep_macros\"") &&
               datafile.contains("name=\"keep_originals\""),
-              "help: Macro manual opens doc/datafile.htm#macros, load_library manual #load_library, parameter_file "
-              "manual doc/misc.htm#parameter_file; datafile.htm documents keep_macros and keep_originals ("+
-              macroManual->property("manualUrl").toString()+")");
+              "help: the Editor's manual index has doc/datafile.htm#macros and #load_library and "
+              "doc/misc.htm#parameter_file; datafile.htm documents keep_macros and keep_originals");
     }
 
     // ---- 7. the sample corpus ----------------------------------------------------------------
@@ -624,8 +588,6 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
                       "(corpus-macros.csv)").arg(valid).arg(files).arg(macros).arg(withMacros).arg(reads).arg(same));
     }
 
-    author->newEmpty();
-    shell.renderAuthor();
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     log.flush();
     return passed?0:1;

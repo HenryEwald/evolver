@@ -17,14 +17,14 @@ checkpoints
 quantities
 periodic
 simplex
-lexical
+ide-port-lexical
 ide-port-aliases
-macros
-internals
+ide-port-macros
+ide-port-internals
 special
 strings
 references
-integrands
+ide-port-integrands
 ide-port-element-values
 ide-port-element-flags
 ide-port-attributes
@@ -33,7 +33,7 @@ ide-port-evolution-settings
 quantity-methods
 torus-display
 view-transforms
-metric-view
+ide-port-metric-view
 selectors
 ide-port-element-ops
 variables
@@ -128,3 +128,4 @@ ide-writing
 ide-navigation
 ide-diagnostics
 ide-session
+ide-port-legacy-energies

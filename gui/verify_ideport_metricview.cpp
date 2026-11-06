@@ -3,18 +3,22 @@
 // fe/metric.fe (a metric grid of macro formulas) and fe/quadm.fe (a metric
 // grid with a comment between its keyword and rows) import with the metric as
 // typed formula cells and no source-only region.  Generated text and the
-// handwritten files give the same energies in the native CLI.  In the Model
-// settings dock a metric cell edit, a new metric grid, a switch to a
-// conformal factor and every view and display default are entered in cells
-// and fields; the kept text is patched in place and equals a hand-edited copy
-// byte for byte.  The view values read back unchanged from the native CLI
-// (print, dump, the zoom prompt) and from a real engine (state and geometry
-// snapshots).  high_boundary and high_constraint are refused as the engine
-// refuses them.
+// handwritten files give the same energies in the native CLI.  Through the
+// Editor (D-238 Task 34, ide-port-metric-view; the Model settings dock is
+// removed) a metric cell edit, a new metric grid, a switch to a conformal
+// factor and every view and display default are typed as one Editor edit
+// each; the text equals a hand-edited copy byte for byte and Undo restores
+// it.  The view values read back unchanged from the native CLI (print, dump,
+// the zoom prompt), from a real engine (state and geometry snapshots) and
+// from the session after the Editor applies the text.  high_boundary and
+// high_constraint are refused as the engine refuses them.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
-#include "modelsettings.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QCheckBox>
@@ -38,7 +42,7 @@
 
 using namespace Authoring;
 
-int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortMetricView(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -53,7 +57,6 @@ int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readFile=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -117,10 +120,6 @@ int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable
     auto hasErrors=[](const QList<Diagnostic> &diagnostics) {
         for(const auto &d:diagnostics) if(d.severity==Diagnostic::Error) return true;
         return false;
-    };
-    auto cell=[](QTableWidget *table,int row,int column,const QString &text) {
-        if(!table->item(row,column)) table->setItem(row,column,new QTableWidgetItem);
-        table->item(row,column)->setText(text);
     };
 
     check(readFile("planning/gui/validation/21t2-transforms/checks.txt").contains("RESULT PASS"),
@@ -199,78 +198,86 @@ int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable
               "and after g 5; r; g 5; r; g 5 as the handwritten macro file, and dumps the same METRIC block");
     }
 
-    // ---- 3. the dock: kept-text edits of the metric ---------------------------------------
-    shell.setAuthorMode(true);
-    auto *panel=shell.settingsPanel;
-    auto &document=*shell.authorDocument;
+    // ---- 3. the Editor: kept-text edits of the metric -------------------------------------
+    // D-238 Task 34: the Model settings dock is removed; each dock gesture is
+    // its text change typed in the Editor as one edit (one undo step).
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[](const QString &) { return true; };
-    shell.settingsDock->raise();
-    check(panel && panel->metricKind && panel->metricKind->count()==3 && panel->metricTable &&
-          panel->viewMatrixTable && panel->displayOriginTable && panel->clipTable && panel->sliceTable &&
-          panel->zoomVertex && panel->zoomRadius && panel->interpBdryParam && panel->kleinMetric &&
-          panel->applyMetricView,
-          "the Model settings dock has the metric choice, metric grid, conformal factor, klein_metric, view matrix, "
-          "display origin, clip and slice planes, interp_bdry_param and zoom controls");
-    bool manuals=!panel->metricViewManuals.isEmpty();
-    QStringList pages;
-    for(auto *button:panel->metricViewManuals) {
-        const QUrl url(button->property("manualUrl").toString());
-        manuals&=button->isEnabled() && url.isLocalFile() && QFile::exists(url.toLocalFile());
-        pages<<url.fileName()+"#"+url.fragment();
-    }
-    log<<"manual links "<<pages.join(", ")<<'\n';
-    check(manuals && panel->metricViewManuals.size()==12,
-          "each of the 12 metric, view and display controls has a reachable local manual link (doc/model.htm, "
-          "datafile.htm, graphics.htm, syntax.htm)");
-    QString why;
-    // (a) metric.fe: one cell of its grid.
-    check(document.openSource(metricText,metricPath,&why) && document.textPreserved(),
-          "metric.fe opens in the Author with its text kept: "+why);
-    panel->refresh();
-    check(panel->metricKind->currentData().toString()=="metric" && panel->metricTable->rowCount()==2 &&
-          panel->metricTable->item(1,1)->text()=="G11",
-          "the dock shows metric.fe's grid in a 2 x 2 table of formula cells");
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
     {
-        const int cursor=document.historyCursor();
-        cell(panel->metricTable,1,1,"2*G11");
-        click(panel->applyMetricView);
+        static const QStringList words={"metric","conformal_metric","klein_metric","view_matrix","display_origin",
+                                        "clip_coeff","slice_coeff","interp_bdry_param","zoom_vertex","zoom_radius"};
+        QStringList missing,pages;
+        for(const auto &word:words) {
+            const auto *topic=ws?ws->manualIndex().find(word):nullptr;
+            if(topic) pages<<topic->file+"#"+topic->anchor; else missing<<word;
+        }
+        log<<"manual topics "<<pages.join(", ")<<'\n';
+        check(ws && missing.isEmpty(),"each metric, view and display keyword has a topic in the Editor's manual index "
+              "(missing: "+missing.join(", ")+")");
+    }
+    const auto cubeText=readFile("fe/cube.fe");
+    const QString cubePath=root.filePath("fe/cube.fe");
+    QString why;
+    // Copies of the samples, so Save never writes fe/.
+    const auto metricCopy=evidence("metric.fe"),quadmCopy=evidence("quadm.fe"),cubeCopy=evidence("cube.fe");
+    save("metric.fe",metricText); save("quadm.fe",quadmText); save("cube.fe",cubeText);
+    // One Editor edit: the text afterwards, and one Undo gives back `before` (then Redo).
+    auto oneStep=[&](int doc,const QByteArray &before) {
+        Ide::FeEditor *ed=ws?ws->editorAt(doc):nullptr;
+        if(!ed) return false;
+        const auto after=IdePort::bytes(shell,doc);
+        ed->undo(); const bool back=IdePort::bytes(shell,doc)==before;
+        ed->redo(); return back && IdePort::bytes(shell,doc)==after;
+    };
+    auto metricOf=[&](const QByteArray &text,const QString &path) {
+        return SourceDocument::importRoot(text,path).document().settings.metricView;
+    };
+    // (a) metric.fe: one cell of its grid.
+    const int metricDoc=IdePort::open(shell,metricCopy,&why);
+    check(metricDoc>=0 && IdePort::bytes(shell,metricDoc)==metricText,
+          "metric.fe opens in the Editor with its exact bytes "+why);
+    {
+        const bool typed=IdePort::patch(shell,metricDoc,"0   G11","0   2*G11");
+        const auto text=IdePort::bytes(shell,metricDoc);
         const auto expected=QByteArray(metricText).replace("0   G11","0   2*G11");
-        check(document.historyCursor()==cursor+1 && document.model().settings.metricView.metric[1][1]=="2*G11" &&
-              document.source()==expected,
-              "a metric cell edit is one Author entry that changes only that cell's bytes; the macro and the rest "
+        const auto metric=metricOf(text,metricPath).metric;
+        check(typed && oneStep(metricDoc,metricText) && metric.value(1).value(1)=="2*G11" && text==expected,
+              "a metric cell edit is one Editor edit that changes only that cell's bytes; the macro and the rest "
               "of metric.fe are byte-identical to the hand-edited copy");
-        save("metric-edited-generated.fe",document.source());
+        save("metric-edited-generated.fe",text);
         const QByteArray script="printf \"21u load %.17g\\n\", total_energy\n"
                                 "g 5; r; g 5\nprintf \"21u evolved %.17g\\n\", total_energy\n";
-        const auto a=native("metric-edited-generated",document.source(),script);
+        const auto a=native("metric-edited-generated",text,script);
         const auto b=native("metric-edited-handwritten",expected,script);
         log<<"metric edited generated "<<printed(a).join(" | ")<<"; handwritten "<<printed(b).join(" | ")<<'\n';
         check(printed(a).size()==2 && printed(a)==printed(b),"the edited metric.fe loads and evolves with the same "
               "%.17g energies as the hand-edited file");
     }
     // (b) quadm: the paraboloid metric its comment names, in the grid.
-    check(document.openSource(quadmText,quadmPath,&why) && document.textPreserved(),"quadm.fe opens in the Author");
-    panel->refresh();
+    const int quadmDoc=IdePort::open(shell,quadmCopy,&why);
+    check(quadmDoc>=0 && IdePort::bytes(shell,quadmDoc)==quadmText,"quadm.fe opens in the Editor with its exact bytes "+why);
     const QVector<QVector<QString>> paraboloid={{"1+4*x1^2","4*x1*x2","2*x1"},{"4*x1*x2","1+4*x2^2","2*x2"},
                                                 {"2*x1","2*x2","1"}};
     QByteArray paraboloidText;
     {
-        const int cursor=document.historyCursor();
-        for(int i=0;i<3;++i) for(int j=0;j<3;++j) cell(panel->metricTable,i,j,paraboloid[i][j]);
-        click(panel->applyMetricView);
+        const bool typed=IdePort::patch(shell,quadmDoc,"*/\n1 0 0\n0 1 0\n0 0 1\n",
+                                        "*/\n1+4*x1^2 4*x1*x2 2*x1\n4*x1*x2 1+4*x2^2 2*x2\n2*x1 2*x2 1\n");
         const QByteArray rowsBefore="1 0 0"+eol+"0 1 0"+eol+"0 0 1"+eol;
         const QByteArray rowsAfter="1+4*x1^2 4*x1*x2 2*x1"+eol+"4*x1*x2 1+4*x2^2 2*x2"+eol+"2*x1 2*x2 1"+eol;
         const auto at=quadmText.indexOf("*/"+eol+rowsBefore);
         auto expected=quadmText;
         if(at>=0) expected.replace(at+2+eol.size(),rowsBefore.size(),rowsAfter);
         paraboloidText=expected;
-        check(at>0 && document.historyCursor()==cursor+1 && document.model().settings.metricView.metric==paraboloid &&
-              document.source()==expected,
-              "nine cell edits are one Author entry; each identity entry becomes its paraboloid formula in place "
+        const auto text=IdePort::bytes(shell,quadmDoc);
+        check(at>0 && typed && oneStep(quadmDoc,quadmText) && metricOf(text,quadmPath).metric==paraboloid &&
+              text==expected,
+              "the nine cells typed as one Editor edit: each identity entry becomes its paraboloid formula in place "
               "and the comment above the rows stays: the text equals the hand-edited quadm byte for byte");
         const QByteArray script="printf \"21u load %.17g\\n\", total_energy\n"
                                 "r; g 12\nprintf \"21u evolved %.17g\\n\", total_energy\nlist topinfo\n";
-        const auto a=native("quadm-paraboloid-generated",document.source(),script);
+        const auto a=native("quadm-paraboloid-generated",text,script);
         const auto b=native("quadm-paraboloid-handwritten",expected,script);
         log<<"quadm paraboloid generated "<<printed(a).join(" | ")<<"; handwritten "<<printed(b).join(" | ")<<'\n';
         check(printed(a).size()==2 && printed(a)==printed(b) && block(a,"METRIC")==block(b,"METRIC") &&
@@ -280,38 +287,37 @@ int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable
     }
     // (c) quadm: a conformal factor replaces the grid block.
     {
-        const int cursor=document.historyCursor();
-        panel->metricKind->setCurrentIndex(panel->metricKind->findData("conformal_metric"));
-        panel->conformalMetric->setText("1+x1^2");
-        click(panel->applyMetricView);
         const auto begin=paraboloidText.indexOf("METRIC"+eol);
         const auto end=paraboloidText.indexOf("2*x1 2*x2 1"+eol);
         auto expected=paraboloidText;
         if(begin>=0 && end>begin) expected.replace(begin,end+QByteArray("2*x1 2*x2 1").size()+eol.size()-begin,
                                                    "conformal_metric 1+x1^2"+eol);
-        check(begin>0 && document.historyCursor()==cursor+1 &&
-              document.model().settings.metricView.metricKind=="conformal_metric" && document.source()==expected,
-              "choosing the conformal metric replaces the METRIC block (keyword through last row) with one "
+        const QString lf=ws?ws->editorAt(quadmDoc)->text():QString();
+        const auto from=lf.indexOf("METRIC\n"),to=lf.indexOf("2*x1 2*x2 1\n");
+        const bool typed=from>=0 && to>from &&
+            IdePort::patch(shell,quadmDoc,lf.mid(from,to+12-from),"conformal_metric 1+x1^2\n");
+        const auto text=IdePort::bytes(shell,quadmDoc);
+        check(begin>0 && typed && oneStep(quadmDoc,paraboloidText) &&
+              metricOf(text,quadmPath).metricKind=="conformal_metric" && text==expected,
+              "the conformal metric typed in place of the METRIC block (keyword through last row) is one "
               "conformal_metric line; the rest of quadm is unchanged");
         const QByteArray script="printf \"21u load %.17g\\n\", total_energy\n"
                                 "r; g 12\nprintf \"21u evolved %.17g\\n\", total_energy\nlist topinfo\n";
-        const auto a=native("quadm-conformal-generated",document.source(),script);
+        const auto a=native("quadm-conformal-generated",text,script);
         const auto b=native("quadm-conformal-handwritten",expected,script);
         log<<"quadm conformal generated "<<printed(a).join(" | ")<<"; handwritten "<<printed(b).join(" | ")<<'\n';
         check(printed(a).size()==2 && printed(a)==printed(b) &&
               block(a,"CONFORMAL_METRIC")==block(b,"CONFORMAL_METRIC") && !block(a,"CONFORMAL_METRIC").isEmpty(),
               "the conformal quadm gives the same %.17g energies and CONFORMAL_METRIC dump as the hand-edited file");
-        const auto again=SourceDocument::importRoot(document.source(),quadmPath);
+        const auto again=SourceDocument::importRoot(text,quadmPath);
         check(again.currentTextValid() && regions(again)==0 &&
               again.document().settings.metricView.conformalMetric=="1+x1^2",
               "the conformal text imports back as the typed conformal factor");
-        panel->metricKind->setCurrentIndex(panel->metricKind->findData("metric"));
-        for(int i=0;i<3;++i) for(int j=0;j<3;++j) cell(panel->metricTable,i,j,i==j?"1":"0");
-        panel->conformalMetric->clear();
-        click(panel->applyMetricView);
-        const auto restored=SourceDocument::importRoot(document.source(),quadmPath);
-        check(restored.currentTextValid() && restored.document().settings.metricView==quadmModel,
-              "choosing the metric grid again restores quadm's identity metric");
+        Ide::FeEditor *ed=ws?ws->editorAt(quadmDoc):nullptr;
+        if(ed) { ed->undo(); ed->undo(); }
+        const auto restored=IdePort::bytes(shell,quadmDoc);
+        check(restored==quadmText && metricOf(restored,quadmPath)==quadmModel,
+              "two Undo steps restore quadm's bytes and its identity metric");
     }
     // Refusals the engine makes too.
     {
@@ -350,9 +356,7 @@ int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable
               "a Klein vertex outside the unit disk is refused, as the engine refuses it (error 2087)");
     }
 
-    // ---- 5. view and display defaults, entered in the dock on cube.fe --------------------
-    const auto cubeText=readFile("fe/cube.fe");
-    const QString cubePath=root.filePath("fe/cube.fe");
+    // ---- 5. view and display defaults, typed in the Editor on cube.fe ----------------------
     const QByteArray viewHeader=
         "view_matrix"+eol+"0.5 0 0 0.25"+eol+"0 0.5 0 -0.125"+eol+"0 0 0.5 0"+eol+"0 0 0 1"+eol+
         "display_origin 0.1 0.2 0.3"+eol+
@@ -371,34 +375,23 @@ int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable
               "a handwritten cube with every view and display default imports each as typed values with no "
               "source-only region");
     }
-    check(document.openSource(cubeText,cubePath,&why) && document.textPreserved(),"cube.fe opens in the Author");
-    panel->refresh();
+    const int cubeDoc=IdePort::open(shell,cubeCopy,&why);
+    check(cubeDoc>=0 && IdePort::bytes(shell,cubeDoc)==cubeText,"cube.fe opens in the Editor with its exact bytes "+why);
+    QByteArray cubeView;
     {
-        const int cursor=document.historyCursor();
-        const QStringList view={"0.5","0","0","0.25","0","0.5","0","-0.125","0","0","0.5","0","0","0","0","1"};
-        for(int k=0;k<16;++k) cell(panel->viewMatrixTable,k/4,k%4,view[k]);
-        for(int k=0;k<3;++k) cell(panel->displayOriginTable,0,k,QString::number(0.1*(k+1)));
-        panel->clipCount->setValue(2);
-        const QStringList clip={"1","0","0","0.75","0","1","0","0.5"};
-        for(int k=0;k<8;++k) cell(panel->clipTable,k/4,k%4,clip[k]);
-        const QStringList slice={"0","0","1","0.5"};
-        for(int k=0;k<4;++k) cell(panel->sliceTable,0,k,slice[k]);
-        panel->interpBdryParam->setChecked(true);
-        panel->zoomVertex->setCurrentIndex(panel->zoomVertex->findData("3"));
-        panel->zoomRadius->setText("2.5");
-        click(panel->applyMetricView);
-        const auto text=document.source();
+        Ide::FeEditor *ed=ws?ws->editorAt(cubeDoc):nullptr;
+        const QString header=QString::fromLatin1(viewHeader).replace("\r\n","\n");
+        const bool typed=ed && ed->applyTextEdits({Ide::TextEdit{0,0,header}});
+        const auto text=IdePort::bytes(shell,cubeDoc);
+        cubeView=text;
         const auto again=SourceDocument::importRoot(text,cubePath);
-        check(document.historyCursor()==cursor+1 && panel->status->text().startsWith("Metric and view settings applied") &&
-              again.currentTextValid() && regions(again)==0 &&
+        check(typed && oneStep(cubeDoc,cubeText) && again.currentTextValid() && regions(again)==0 &&
               again.document().settings.metricView==SourceDocument::importRoot(handwritten,cubePath).document().settings.metricView,
-              "every view and display default entered in cells, a spin box, a check box and the zoom vertex choice "
-              "is one Author entry; the text imports back as the handwritten file's values");
-        check(text.endsWith(cubeText.mid(cubeText.indexOf("vertices"))) && text.contains("view_matrix") &&
-              text.contains("clip_coeff = {{1,0,0,0.75},{0,1,0,0.5}}") && text.contains("slice_coeff = {0,0,1,0.5}") &&
-              text.contains("display_origin 0.1 0.2 0.3") && text.contains("zoom_vertex 3") &&
-              text.contains("zoom_radius 2.5") && text.contains("interp_bdry_param"),
-              "the kept cube text gains the header lines and keeps its elements and read program");
+              "every view and display default typed above the cube's elements is one Editor edit; the text imports "
+              "back as the handwritten file's values");
+        check(text==handwritten && text.endsWith(cubeText.mid(cubeText.indexOf("vertices"))),
+              "the kept cube text gains the header lines, equals the handwritten file byte for byte and keeps its "
+              "elements and read program");
         save("cube-view-generated.fe",text);
         save("cube-view-handwritten.fe",handwritten);
         const QByteArray script=
@@ -476,19 +469,42 @@ int verifyMetricView(Shell &shell,Engine &active,const QString &engineExecutable
         check(a.view=="{0.5,0,0,0.25},{0,0.5,0,-0.125},{0,0,0.5,0},{0,0,0,1}" && a.view==b.view,
               "a real engine publishes the entered view matrix unchanged in its geometry snapshot, the same for "
               "generated and handwritten text");
+        // The session: the Editor saves and applies its cube text (F5).
+        const bool applied=ws && ws->save(cubeDoc,&why) && IdePort::apply(shell,cubeCopy,120000,&why);
+        Observed session;
+        if(applied && shell.engine) {
+            const auto display=shell.engine->stateValues.value("display").toObject();
+            auto flat=[](const QJsonArray &values) {
+                QStringList out;
+                for(const auto &value:values) {
+                    if(value.isArray()) {
+                        QStringList row;
+                        for(const auto &item:value.toArray()) row<<item.toVariant().toString();
+                        out<<"{"+row.join(",")+"}";
+                    } else out<<value.toVariant().toString();
+                }
+                return out.join(",");
+            };
+            session.clip=flat(display.value("clip_coeff").toArray());
+            session.slice=flat(display.value("slice_coeff").toArray());
+        }
+        log<<"session clip_coeff "<<session.clip<<"\n  slice_coeff "<<session.slice<<'\n';
+        check(applied && session.clip==a.clip && session.slice==a.slice,
+              "the Editor applies its cube text in the session, which publishes the same clip and slice planes "+why);
     }
-    // The canonical emission and Author JSON.
+    // The canonical emission and Author JSON of the Editor text.
+    const auto cubeModel=SourceDocument::importRoot(cubeView,cubePath).document();
     {
-        const auto canonical=document.model().emitCanonical().source;
+        const auto canonical=cubeModel.emitCanonical().source;
         const auto imported=SourceDocument::importRoot(canonical,"canonical.fe");
-        const auto json=ModelDocument::deserialize(document.model().serialize(),nullptr);
-        check(imported.currentTextValid() && imported.document().settings.metricView==document.model().settings.metricView &&
-              json && json->settings.metricView==document.model().settings.metricView,
-              "the canonical emission and Author JSON keep every metric, view and display value");
+        const auto json=ModelDocument::deserialize(cubeModel.serialize(),nullptr);
+        check(imported.currentTextValid() && imported.document().settings.metricView==cubeModel.settings.metricView &&
+              json && json->settings.metricView==cubeModel.settings.metricView,
+              "the canonical emission and Author JSON of the Editor text keep every metric, view and display value");
     }
     // A zoom vertex that names no vertex is a warning, as the engine only warns at its zoom command.
     {
-        auto model=document.model(); model.settings.metricView.zoomVertex="99";
+        auto model=cubeModel; model.settings.metricView.zoomVertex="99";
         bool warned=false,error=false;
         for(const auto &d:model.validate())
             if(d.code=="zoom_vertex") { warned|=d.severity==Diagnostic::Warning; error|=d.severity==Diagnostic::Error; }

@@ -1,8 +1,13 @@
-// 21q gravity-family gate: widget entry, import, canonical source and CLI energy.
+// 21q gravity-family gate: typed entry, import, canonical source and CLI energy.
+// D-238 Task 34 (ide-port-legacy-energies): the Model settings fields became
+// header lines typed in the Editor.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
-#include "modelsettings.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QDir>
@@ -19,7 +24,7 @@
 
 using namespace Authoring;
 
-int verifyLegacyEnergies(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortLegacyEnergies(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -165,67 +170,65 @@ int verifyLegacyEnergies(Shell &shell,Engine &active,const QString &engineExecut
         check(close(energy(keyword+"-handwritten",reference),energy(keyword+"-generated",generated)),
               keyword+" canonical and handwritten load energies agree within 1e-10");
     }
-    EditorDocument document;
+    // D-238 Task 34: the Model settings dock's gravity and legacy energy
+    // fields became the same header lines typed in the Editor.
+    auto *ws=IdePort::enter(shell);
     QString why;
-    check(document.openSource(read("fe/cube.fe"),root.filePath("fe/cube.fe"),&why),
-          "cube source opens in the Author document");
-    auto *previous=shell.authorDocument;
-    shell.authorDocument=&document;
-    auto *panel=shell.settingsPanel;
-    check(panel!=nullptr,"Model settings panel exists");
-    if(panel) {
-        panel->refresh();
-        panel->gravityConstant->setText("2");
-        QTest::mouseClick(panel->applyGravity,Qt::LeftButton);
-        check(document.model().settings.gravityConstant=="2","gravity field applies as an Author entry");
-        const auto restored=ModelDocument::deserialize(document.model().serialize(),nullptr);
-        check(restored && restored->settings.gravityConstant=="2","gravity value survives author JSON");
-        const auto url=panel->gravityManual->property("manualUrl").toString();
-        check(!url.isEmpty() && QFile::exists(QUrl(url).toLocalFile()),"gravity Manual link reaches datafile.htm");
-        const auto generated=evidence("cube-gravity-generated.fe");
-        write(generated,document.model().emitCanonical().source);
-        const auto handwritten=evidence("cube-gravity-handwritten.fe");
-        write(handwritten,QByteArray("gravity_constant 2\n")+read("fe/cube.fe"));
-        check(close(energy("cube-handwritten",handwritten),energy("cube-generated",generated)),
-              "widget-generated cube and handwritten gravity declaration have equal load energy");
-        panel->legacyEnergyFields["square_curvature"]->setText("0.5");
-        panel->approximateCurvature->setChecked(true);
-        QTest::mouseClick(panel->applyLegacyEnergies,Qt::LeftButton);
-        check(document.model().settings.legacyEnergies.value("square_curvature")=="0.5" &&
-              document.model().settings.legacyEnergies.contains("approximate_curvature"),
-              "curvature fields apply as an Author entry");
-        const auto energies=ModelDocument::deserialize(document.model().serialize(),nullptr);
-        check(energies && energies->settings.legacyEnergies==document.model().settings.legacyEnergies,
-              "legacy energies survive author JSON");
-        const auto widgetSource=evidence("cube-curvature-widget.fe");
-        write(widgetSource,document.source());
-        const auto widgetHandwritten=evidence("cube-curvature-handwritten.fe");
-        write(widgetHandwritten,QByteArray("gravity_constant 2\napproximate_curvature\nsquare_curvature 0.5\n")+
-                                read("fe/cube.fe"));
-        const auto widgetImport=SourceDocument::importRoot(document.source(),widgetSource);
-        check(widgetImport.currentTextValid() && regions(widgetImport)==0 &&
-              widgetImport.document().settings.legacyEnergies.contains("approximate_curvature") &&
-              widgetImport.document().settings.legacyEnergies.value("square_curvature")=="0.5",
-              "curvature widget source reloads with typed declarations");
-        check(close(energy("cube-curvature-widget",widgetSource),
-                    energy("cube-curvature-handwritten",widgetHandwritten)),
-              "curvature widget and handwritten cube energies agree within 1e-10");
-        const auto *manual=panel->findChild<QPushButton *>("settingsEnergyManual_wulff");
-        check(manual && QFile::exists(QUrl(manual->property("manualUrl").toString()).toLocalFile()),
-              "Wulff manual link reaches datafile.htm");
-        bool manuals=true;
-        for(const auto &item:cases) {
-            if(QByteArray(item.keyword)=="approximate_curvature") continue;
-            const auto button=panel->findChild<QPushButton *>(QString("settingsEnergyManual_")+item.keyword);
-            manuals &= button && QFile::exists(QUrl(button->property("manualUrl").toString()).toLocalFile());
-        }
-        const auto approxManual=panel->findChild<QPushButton *>("settingsApproximateCurvatureManual");
-        manuals &= approxManual && QFile::exists(QUrl(approxManual->property("manualUrl").toString()).toLocalFile());
-        const auto obsoleteManual=panel->findChild<QPushButton *>("settingsSurfaceEnergyManual");
-        manuals &= obsoleteManual && QFile::exists(QUrl(obsoleteManual->property("manualUrl").toString()).toLocalFile());
-        check(manuals,"every legacy energy capability and field has a reachable local manual page");
+    const auto cube=read("fe/cube.fe");
+    const auto generated=evidence("cube-gravity-editor.fe");
+    write(generated,cube);
+    const int doc=IdePort::open(shell,generated,&why);
+    check(ws && doc>=0 && IdePort::bytes(shell,doc)==cube,"cube source opens in the Editor "+why);
+    const QString first=QString::fromUtf8(cube).replace("\r\n","\n").section('\n',0,0)+"\n";
+    const bool gravity=doc>=0 && IdePort::patch(shell,doc,first,"gravity_constant 2\n"+first) && ws->save(doc,&why);
+    const auto handwritten=evidence("cube-gravity-handwritten.fe");
+    write(handwritten,QByteArray("gravity_constant 2\n")+cube);
+    const auto gravityModel=SourceDocument::importRoot(read(generated),generated).document();
+    check(gravity && gravityModel.settings.gravityConstant=="2","gravity_constant 2 typed in the Editor is a typed setting "+why);
+    const auto restored=ModelDocument::deserialize(gravityModel.serialize(),nullptr);
+    check(restored && restored->settings.gravityConstant=="2","gravity value survives author JSON");
+    check(ws && ws->manualIndex().find("gravity_constant"),"gravity_constant has a manual topic in the Editor's index");
+    check(close(energy("cube-handwritten",handwritten),energy("cube-editor",generated)),
+          "the Editor's cube and the handwritten gravity declaration have equal load energy");
+    const bool curvature=IdePort::patch(shell,doc,"gravity_constant 2\n",
+                                        "gravity_constant 2\napproximate_curvature\nsquare_curvature 0.5\n") &&
+                         ws->save(doc,&why);
+    const auto widgetHandwritten=evidence("cube-curvature-handwritten.fe");
+    write(widgetHandwritten,QByteArray("gravity_constant 2\napproximate_curvature\nsquare_curvature 0.5\n")+cube);
+    const auto editorSource=read(generated);
+    const auto editorImport=SourceDocument::importRoot(editorSource,generated);
+    // fe/cube.fe may have CRLF newlines; the typed lines take the file's.
+    check(curvature && QString::fromUtf8(editorSource).replace("\r\n","\n")==
+                       QString::fromUtf8(read(widgetHandwritten)).replace("\r\n","\n"),
+          "approximate_curvature and square_curvature 0.5 typed in the Editor give the handwritten file "+why);
+    const auto energies=ModelDocument::deserialize(editorImport.document().serialize(),nullptr);
+    check(energies && energies->settings.legacyEnergies==editorImport.document().settings.legacyEnergies,
+          "legacy energies survive author JSON");
+    check(editorImport.currentTextValid() && regions(editorImport)==0 &&
+          editorImport.document().settings.legacyEnergies.contains("approximate_curvature") &&
+          editorImport.document().settings.legacyEnergies.value("square_curvature")=="0.5",
+          "the Editor's curvature source reloads with typed declarations");
+    const double cliEnergy=energy("cube-curvature-handwritten",widgetHandwritten);
+    check(close(energy("cube-curvature-editor",generated),cliEnergy),
+          "the Editor's and the handwritten curvature cube energies agree within 1e-10");
+    {
+        QString printed;
+        const bool ran=IdePort::apply(shell,generated,120000,&why) &&
+                       IdePort::runText(shell,"printf \"21q energy %.17g\\n\", total_energy\n",60000,&printed,&why);
+        static const QRegularExpression value("21q energy ([-0-9.eE+]+)");
+        const auto m=value.match(printed);
+        check(ran && m.hasMatch() && close(m.captured(1).toDouble(),cliEnergy),
+              "Apply in the session gives the CLI's load energy within 1e-10 ("+m.captured(1)+") "+why);
     }
-    shell.authorDocument=previous;
+    {
+        QStringList missing;
+        for(const auto &item:cases) if(!ws->manualIndex().find(item.keyword)) missing<<item.keyword;
+        for(const auto &word: {"wulff","approximate_curvature"}) if(!ws->manualIndex().find(word)) missing<<word;
+        check(missing.isEmpty(),"every legacy energy keyword has a manual topic in the Editor's index"+
+              (missing.isEmpty()?QString():": missing "+missing.join(", ")));
+    }
+    if(auto *e=ws?ws->editorAt(doc):nullptr) e->setModified(false);
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

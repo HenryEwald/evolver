@@ -880,19 +880,13 @@ int verifyCheckpoints(Shell &,Engine &,const QString &);
 int verifyQuantities(Shell &,Engine &,const QString &,const QString &);
 int verifyPeriodic(Shell &,Engine &,const QString &,const QString &);
 int verifySimplex(Shell &,Engine &,const QString &,const QString &);
-int verifyLexical(Shell &,Engine &,const QString &,const QString &);
-int verifyMacros(Shell &,Engine &,const QString &,const QString &);
-int verifyInternals(Shell &,Engine &,const QString &,const QString &);
 int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
 int verifyStrings(Shell &,Engine &,const QString &,const QString &);   // 21h
 int verifyReferences(Shell &,Engine &,const QString &,const QString &);   // 21i
-int verifyIntegrands(Shell &,Engine &,const QString &,const QString &);   // 21j
 int verifyTolerances(Shell &,Engine &,const QString &,const QString &);      // 21n
-int verifyLegacyEnergies(Shell &,Engine &,const QString &,const QString &);   // 21q
 int verifyPhysicalSettings(Shell &,Engine &,const QString &,const QString &);   // 21r
 int verifyTorusDisplay(Shell &,Engine &,const QString &,const QString &);   // 21t1
 int verifyViewTransforms(Shell &,Engine &,const QString &,const QString &);   // 21t2
-int verifyMetricView(Shell &,Engine &,const QString &,const QString &);       // 21u
 int verifySelectors(Shell &,Engine &,const QString &,const QString &);        // 21v
 int verifyVariables(Shell &,Engine &,const QString &,const QString &);        // 21x
 int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
