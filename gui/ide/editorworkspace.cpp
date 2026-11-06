@@ -24,6 +24,7 @@
 #include "ide/feformat.h"
 #include "ide/minimap.h"
 #include "ide/largefile.h"
+#include "authoring/programdocument.h"
 #include "authoring/validation.h"
 #include "actions.h"
 
@@ -1907,8 +1908,16 @@ bool EditorWorkspace::quickFixAtCaret()
 void EditorWorkspace::sessionDiagnostic(const QString &severity,const QString &code,const QString &text,
                                         const QString &sourceFile,int line)
 {
-    if(sourceFile.isEmpty()) return;
-    const int index=indexOfPath(sourceFile);
+    // A runtime error inside a procedure or loop names the outer read line;
+    // the message's "(source file F, line N)" suffix names where the failing
+    // statement was read, as the Program dock mapped it. That place wins.
+    QString detailFile; int detail=0;
+    int index=-1;
+    if(Authoring::ProgramDocument::sourceDetail(text,&detailFile,&detail) && detail>0 &&
+       (index=indexOfPath(detailFile))>=0)
+        line=detail;
+    else if(!sourceFile.isEmpty())
+        index=indexOfPath(sourceFile);
     if(index<0) return;
     auto &d=docs[index];
     d.session.append({severity,code,text,line});

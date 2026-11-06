@@ -1,7 +1,8 @@
 // 21z: output and flow control blocks (program.io, program.flow) in real
 // engines.  Checks that errprintf, binary_printf, output redirection,
-// eprint, abort and quit import as typed blocks, are built with dock widgets
-// and manual links, and run like handwritten text: standard output and
+// eprint, abort and quit import as typed blocks, are typed in the Editor
+// (D-238 Task 34, ide-port-output; the Program dock is removed), have manual
+// topics, and run like handwritten text: standard output and
 // standard error stay separate (D-009), redirected files get the same bytes,
 // abort ends the program as measured and quit ends the model.  Every side
 // effect lands in a temporary directory.  The author refuses what the CLI
@@ -9,8 +10,11 @@
 #include "authoring/expression.h"
 #include "authoring/programsource.h"
 #include "engine.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
+#include "ide/problemsmodel.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -74,7 +78,7 @@ bool hasCode(const QList<Diagnostic> &list,const QString &code)
 
 } // namespace
 
-int verifyOutput(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -93,7 +97,6 @@ int verifyOutput(Shell &shell,Engine &active,const QString &engineExecutable,con
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     check(wait([&] { return active.ready && active.haveState; }),"active real engine reaches a ready boundary");
 
@@ -225,138 +228,81 @@ int verifyOutput(Shell &shell,Engine &active,const QString &engineExecutable,con
                                    "block, keep their bytes, and read in the CLI with the same engine errors in both forms")
                                .arg(corpus));
 
-    // ---- 3. dock widgets and manual links -------------------------------------------------
-    shell.setAuthorMode(true);
+    // ---- 3. the Editor and manual topics --------------------------------------------------
+    // D-238 Task 34: the Program and Expression docks are removed. The program
+    // their gestures built is typed in the Editor; the manual buttons are the
+    // Editor's manual-index topics.
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[&](const QString &) { return true; };
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
-    check(panel && expressions && panel->outputTo && panel->outputTarget && panel->outputTargetKind &&
-          panel->quitSpelling && panel->flowRule && panel->outputManual,
-          "Program dock exposes output, redirection, quit and manual controls");
+    auto *ws=IdePort::enter(shell);
+    check(ws!=nullptr,"the Editor workspace is shown");
+    {
+        QStringList missing;
+        for(const auto &anchor: {"errprintf","redirection","binary_printf","eprint","abort","quit"}) {
+            const auto *topic=ws?ws->manualIndex().topic("commands.htm",anchor):nullptr;
+            if(!topic && ws) topic=ws->manualIndex().find(anchor);
+            if(!topic) missing<<anchor;
+        }
+        check(ws && missing.isEmpty(),"errprintf, redirection, binary_printf, eprint, abort and quit have topics in the "
+              "Editor's manual index (missing: "+missing.join(", ")+")");
+    }
     QByteArray visual;
-    AuthorId firstVisual;
-    if(panel && expressions) {
-        shell.programDock->raise();
-        QTest::qWait(100);
-        auto &editor=panel->editor;
-        auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-        auto manual=[&](const QString &anchor) {
-            const QUrl url(panel->outputManualUrl());
-            QFile file(url.toLocalFile());
-            const bool ok=url.fragment()==anchor && file.open(QIODevice::ReadOnly) &&
-                          file.readAll().contains(("name=\""+url.fragment()+"\"").toUtf8());
-            if(!ok) log<<"manual "<<url.toString()<<" expected #"<<anchor<<'\n';
-            return ok;
-        };
-        auto add=[&]()->AuthorId {
-            panel->insertWhere->setCurrentIndex(panel->insertWhere->findData("after"));
-            const int before=editor.historyCursor();
-            click(panel->addBlock);
-            if(editor.historyCursor()!=before+1) { log<<"add refused: "<<panel->status->text()<<'\n'; return AuthorId(); }
-            return panel->selectedBlock();
-        };
-        auto to=[&](const QString &mode,const QString &name) {
-            panel->outputTo->setCurrentIndex(panel->outputTo->findData(mode));
-            panel->outputTargetKind->setCurrentIndex(panel->outputTargetKind->findData("text"));
-            panel->outputTarget->setText(name);
-        };
-        click(panel->newProgram);
+    if(ws) {
+        const QByteArray typedText=
+            "errprintf \"21z visual %g\\n\", 3\n"
+            "print 7 >> \""+dir.toUtf8()+"/visual.txt\"\n"
+            "binary_printf \"%d\", 65 >>> \""+dir.toUtf8()+"/visual.bin\"\n"
+            "print eprint 4\n"
+            "abort\n"
+            "exit\n";
+        const QString path=dir+"/visual.cmd";
+        { QFile f(path); f.open(QIODevice::WriteOnly|QIODevice::Truncate); }
         QString why;
-        // errprintf "21z visual %g\n", 3
-        kind("errprintf"); to(QString(),QString());
-        panel->format->setText("21z visual %g\\n"); panel->values->setPlainText("3");
-        auto made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::Printf && made->verb=="errprintf" && manual("errprintf") &&
-              panel->flowRule->isVisibleTo(panel) && panel->flowRule->text().contains("standard error"),
-              "errprintf form, its channel note and manual link work");
-        firstVisual=add();
-        // print 7 >> "<dir>/visual.txt": the file named as plain text.
-        kind("print"); panel->expression->setText("7"); to(">>",dir+"/visual.txt");
-        made=panel->formStatement(&why);
-        check(made && made->redirect==">>" && made->target=="\""+dir+"/visual.txt\"" && manual("redirection") &&
-              panel->outputTarget->isVisibleTo(panel),
-              "append redirection form writes the plain file name as a quoted text, with its manual link");
-        add();
-        // binary_printf "%d", 65 >>> "<dir>/visual.bin"
-        kind("binary_printf"); panel->format->setText("%d"); panel->values->setPlainText("65");
-        to(">>>",dir+"/visual.bin");
-        made=panel->formStatement(&why);
-        check(made && made->verb=="binary_printf" && made->redirect==">>>" && manual("redirection"),
-              "binary_printf form with an overwrite redirection");
-        add();
-        to(QString(),QString());
-        made=panel->formStatement(&why);
-        check(made && manual("binary_printf"),"binary_printf manual link");
-        // print eprint 4, the eprint from the Expression dock's picker.
-        expressions->contextChoice->setCurrentIndex(0);
-        expressions->builder.reset(Expressions::hole()); expressions->refresh();
-        expressions->literal->setText("4"); click(expressions->setLiteral);
-        bool picked=false;
-        expressions->refresh();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()=="unary:eprint") {
-                expressions->picker->setCurrentRow(i); click(expressions->insert); picked=true;
-                const QUrl help(expressions->picker->item(i)->data(Qt::UserRole+3).toString());
-                QFile page(help.toLocalFile());
-                picked&=help.fragment()=="eprint" && page.open(QIODevice::ReadOnly) &&
-                        page.readAll().contains("name=\"eprint\"");
-                break;
-            }
-        kind("print"); to(QString(),QString());
-        click(panel->expressionFromBuilder);
-        made=panel->formStatement(&why);
-        check(picked && made && made->expression=="eprint 4" && manual("eprint"),
-              "eprint is a picker operator with its manual link, and the builder gives print eprint 4");
-        add();
-        // abort, then quit spelled exit.
-        kind("abort");
-        made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::Abort && manual("abort") &&
-              panel->flowRule->text().contains("ERROR 3234"),"abort form states the measured effect and links the manual");
-        add();
-        kind("quit"); panel->quitSpelling->setCurrentIndex(panel->quitSpelling->findData("exit"));
-        made=panel->formStatement(&why);
-        check(made && made->kind==Statement::Kind::Quit && made->verb=="exit" && manual("quit") &&
-              panel->flowRule->text().contains("waits for a new datafile"),
-              "quit form offers quit, exit and bye, states the measured effect and links the manual");
-        add();
-        visual=editor.program().emitCommandFile().source;
+        const int doc=IdePort::open(shell,path,&why);
+        Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+        const bool typed=ed && ed->applyTextEdits({Ide::TextEdit{0,0,QString::fromUtf8(typedText)}}) && ws->save(doc,&why);
+        { QFile f(path); visual=f.open(QIODevice::ReadOnly)?f.readAll():QByteArray(); }
+        visual.replace("\r\n","\n");
         save("visual.cmd",visual);
         log<<"visual source\n"<<visual<<'\n';
         const auto visualImport=importProgramText(visual);
-        int quits=0; bool quitWarned=false;
+        int quits=0,errprintf=0,binary=0,redirects=0,aborts=0; bool quitWarned=false;
         if(visualImport.valid) {
-            walk(visualImport.program.statements,[&](const Statement &s) { quits+=s.kind==Statement::Kind::Quit; });
+            walk(visualImport.program.statements,[&](const Statement &s) {
+                quits+=s.kind==Statement::Kind::Quit && s.verb=="exit";
+                errprintf+=s.kind==Statement::Kind::Printf && s.verb=="errprintf";
+                binary+=s.kind==Statement::Kind::Printf && s.verb=="binary_printf";
+                redirects+=s.redirect==">>" || s.redirect==">>>";
+                aborts+=s.kind==Statement::Kind::Abort;
+            });
             for(const auto &d: visualImport.program.validate()) quitWarned|=d.code=="quit_effect";
         }
-        check(visualImport.valid && visual.contains("errprintf \"21z visual %g\\n\", 3") &&
-              visual.contains("print 7 >> \""+dir.toUtf8()+"/visual.txt\"") &&
-              visual.contains("binary_printf \"%d\", 65 >>> \"") && visual.contains("print eprint 4") &&
-              visual.contains("\nabort") && quits==1 && quitWarned,
-              "widget gestures emit errprintf, redirection, binary_printf, eprint, abort and exit; quit is warned");
-        click(panel->undo); click(panel->redo);
-        check(!firstVisual.isEmpty() && editor.program().find(firstVisual)!=nullptr,
-              "undo and redo keep the errprintf block's AuthorId");
+        check(typed && visual==typedText && visualImport.valid && errprintf==1 && binary==1 && redirects==2 &&
+              aborts==1 && quits==1 && quitWarned && visualImport.opaque.isEmpty(),
+              "errprintf, redirection, binary_printf, eprint, abort and exit typed in the Editor import as typed "
+              "blocks; quit is warned "+why);
+        ed->setModified(false);
 
-        // A block edit of imported text rewrites only that block's bytes.
-        const auto before=importProgramText(handwritten);
-        auto after=before.program;
-        Statement *edited=nullptr;
-        for(auto &s: after.statements)
-            if(s.kind==Statement::Kind::Printf && s.format=="21z total %d\\n") edited=&s;
-        if(edited) { edited->verb="errprintf"; edited->redirect=">>"; edited->target="\""+dir+"/edit.txt\""; }
-        QString patchWhy;
-        const auto patch=edited?patchProgramText(handwritten,before.program,after,&patchWhy):std::nullopt;
+        // An edit of the imported printf rewrites only that line's bytes, one Editor edit.
+        const QString handPath0=dir+"/handwritten-edit.cmd";
+        { QFile f(handPath0); f.open(QIODevice::WriteOnly|QIODevice::Truncate); f.write(handwritten); }
+        const int hand=IdePort::open(shell,handPath0,&why);
+        const bool edited=hand>=0 && IdePort::patch(shell,hand,"printf \"21z total %d\\n\", 7\n",
+            "errprintf \"21z total %d\\n\", 7 >> \""+dir+"/edit.txt\"\n");
         QByteArray expected=handwritten;
         expected.replace("printf \"21z total %d\\n\", 7\n",
                          "errprintf \"21z total %d\\n\", 7 >> \""+dir.toUtf8()+"/edit.txt\"\n");
-        check(patch && patch->text==expected,"a dock edit of an imported printf (to errprintf with a redirection) "
-              "changes only that block's bytes "+patchWhy);
+        const auto now=hand>=0?IdePort::bytes(shell,hand):QByteArray();
+        const auto reread=importProgramText(now);
+        check(edited && now==expected && reread.valid && reread.opaque.isEmpty(),
+              "an Editor edit of an imported printf (to errprintf with a redirection) changes only that line's "
+              "bytes and imports as typed blocks "+why);
+        if(hand>=0) ws->editorAt(hand)->setModified(false);
     }
 
     // ---- 4. generated and handwritten text in real engines ------------------------------------
     // The handwritten text in a separate real engine, then the generated text
-    // in the active engine through the Program dock's Run; stdout, stderr and
+    // in the active engine through the Editor's Run script; stdout, stderr and
     // the files each writes are compared.
     const QString handPath=dir+"/handwritten.cmd",genPath=dir+"/generated.cmd";
     { QFile f(handPath); f.open(QIODevice::WriteOnly); f.write(handwritten); }
@@ -377,15 +323,11 @@ int verifyOutput(Shell &shell,Engine &active,const QString &engineExecutable,con
 
     QStringList genStdout,genStderr;
     QMap<QString,QByteArray> genFiles;
-    if(panel) {
-        panel->sourceView->setPlainText(QString::fromUtf8(generated));
+    if(ws) {
         QString why;
-        const bool applied=panel->applyText(&why);
         const auto outStart=active.stdoutBytes.size(),errStart=active.stderrBytes.size();
-        click(panel->run);
-        check(applied && wait([&] { return active.busy() || (active.ready && active.stdoutBytes.size()>outStart); },10000) &&
-              wait([&] { return active.ready && !active.busy(); },120000) && panel->runStdoutStart==outStart,
-              "the Program dock runs the generated program in the active engine "+why);
+        const bool ran=IdePort::runScript(shell,genPath,120000,nullptr,&why);
+        check(ran,"Run script in the Editor runs the generated program in the active engine "+why);
         QTest::qWait(500);
         genStdout=lines(active.stdoutBytes.mid(outStart)); genStderr=lines(active.stderrBytes.mid(errStart));
         genFiles=sandboxFiles();
@@ -419,7 +361,7 @@ int verifyOutput(Shell &shell,Engine &active,const QString &engineExecutable,con
     probe.stop(); wait([&] { return probe.finished; },10000);
 
     // ---- 5. abort in the active engine ----------------------------------------------------
-    if(panel) {
+    if(ws) {
         const QByteArray aborting=
             "print \"21z before abort\"\n"
             "procedure stop_21z() {\n"
@@ -431,35 +373,33 @@ int verifyOutput(Shell &shell,Engine &active,const QString &engineExecutable,con
             "print \"21z not reached\"\n"
             "late_21z := 1\n";
         save("abort.cmd",aborting);
-        panel->sourceView->setPlainText(QString::fromUtf8(aborting));
+        const QString abortPath=dir+"/abort.cmd";
+        { QFile f(abortPath); f.open(QIODevice::WriteOnly|QIODevice::Truncate); f.write(aborting); }
         QString why;
-        const bool applied=panel->applyText(&why);
-        AuthorId abortId;
-        walk(panel->editor.program().statements,[&](const Statement &s) {
-            if(s.kind==Statement::Kind::Abort) abortId=s.authorId;
-        });
         const auto generation=active.stateGeneration;
         const auto outStart=active.stdoutBytes.size(),errStart=active.stderrBytes.size();
-        panel->mapped.clear();
-        click(panel->run);
-        check(applied && !abortId.isEmpty() &&
-              wait([&] { return active.busy() || (active.ready && active.stdoutBytes.size()>outStart); },10000) &&
-              wait([&] { return active.ready && !active.busy(); },120000),"the abort program runs in the active engine");
+        const bool ran=IdePort::runScript(shell,abortPath,120000,nullptr,&why);
+        check(ran,"Run script in the Editor runs the abort program in the active engine "+why);
         QTest::qWait(500);
         const auto out=lines(active.stdoutBytes.mid(outStart)),err=lines(active.stderrBytes.mid(errStart));
         save("abort-stdout.txt",out.join('\n').toUtf8()); save("abort-stderr.txt",err.join('\n').toUtf8());
+        // The session's error is listed on the abort line of the Editor document.
+        const int doc=ws->indexOfPath(abortPath);
         bool located=false;
-        for(const auto &m: panel->mapped) located|=m.code=="3234" && m.location.statement==abortId;
-        log<<"abort stdout "<<out.join(" | ")<<"\nabort stderr "<<err.join(" | ")<<"\nabort run status "
-           <<panel->runStatus->text()<<'\n';
+        QStringList listed;
+        for(const auto &p: doc>=0?ws->problemsAt(doc):QVector<Ide::Problem>{}) {
+            listed<<p.code+"@"+QString::number(p.range.line)+" ("+QString::number(p.source)+")";
+            located|=p.source==Ide::SourceSession && p.code.contains("3234") && p.range.line==3;
+        }
+        log<<"abort stdout "<<out.join(" | ")<<"\nabort stderr "<<err.join(" | ")<<"\nabort problems "
+           <<listed.join(", ")<<'\n';
         check(out==QStringList({"21z before abort","21z in procedure"}) && err.join(' ').contains("ERROR 3234") &&
-              located,"abort ends the whole program (the procedure, the rest of the file) with ERROR 3234, mapped "
-              "to the abort block");
+              located,"abort ends the whole program (the procedure, the rest of the file) with ERROR 3234, listed "
+              "in the Editor's Problems on the abort line");
         check(active.ready && active.haveState && active.boundary!="NO_MODEL" &&
               active.stateGeneration==generation,"after abort the model is kept and the engine is ready");
         // The CLI: the same, and a definition after abort is not read.
-        { QFile f(dir+"/abort.cmd"); f.open(QIODevice::WriteOnly); f.write(aborting); }
-        const auto cliAbort=lines(runCli(dir+"/abort.cmd","print late_21z\n"),aborting);
+        const auto cliAbort=lines(runCli(abortPath,"print late_21z\n"),aborting);
         log<<"CLI abort "<<cliAbort.join(" | ")<<'\n';
         check(marked(cliAbort).join(" | ").startsWith("21z before abort | 21z in procedure | ERROR 3234") &&
               !cliAbort.join(' ').contains("21z not") && cliAbort.join(' ').contains("2381"),

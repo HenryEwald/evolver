@@ -1,8 +1,9 @@
 // 21p gate: named quantity and method closure.
 //
-// Through the real Quantities and Model settings docks, the active engine and
+// Through the Editor (D-238 Task 34, ide-port-quantity-methods; the Quantities,
+// Model settings and Expression docks are removed), the active engine and
 // the plain CLI (bin/evolver.exe -p1):
-//   1. the method browser is reconciled row by row with src/quantity.c
+//   1. the method catalog is reconciled row by row with src/quantity.c
 //      basic_gen_methods[], read at run time, now with each row's gradient
 //      and Hessian (generate_method_catalog.py --check too);
 //   2. every method of the knot, curvature and elastic families is loaded
@@ -15,20 +16,20 @@
 //      measured live, and each accepted probe's canonical emission reports
 //      the same values;
 //   4. a compound quantity, a starting Lagrange multiplier and an element
-//      modulus authored with the widgets (the function from the Expression
-//      builder), and the default method names and special normal set with
-//      the Model settings dock, report the handwritten fixtures' values and
-//      evolve identically; kept text takes each change as a byte patch; Apply
-//      loads the compound model into the active engine;
-//   5. manual links, the author JSON and the sample corpus.
+//      modulus, and the default method names and special normal, typed back
+//      in the Editor, report the handwritten fixtures' values and evolve
+//      identically; each kept-text change is one Editor edit; Apply loads the
+//      compound model into the active engine;
+//   5. manual topics, the author JSON and the sample corpus.
 #include "authoring/editordocument.h"
 #include "authoring/expression.h"
 #include "authoring/methodcatalog.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
-#include "expressions.h"
-#include "modelsettings.h"
-#include "quantities.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QCheckBox>
@@ -176,7 +177,7 @@ QVector<SourceRow> sourceRows(QByteArray text)
 
 }
 
-int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
@@ -192,7 +193,6 @@ int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecu
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readPath=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -262,11 +262,8 @@ int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecu
     check(wait([&] { return active.ready && active.haveState; }),"active simulation reaches a ready boundary");
 
     // ---- 1. the method browser against basic_gen_methods[] --------------------------------
-    shell.setAuthorMode(true);
-    auto &document=*shell.authorDocument;
-    auto *panel=shell.quantityPanel;
-    auto *settingsPanel=shell.settingsPanel;
-    auto *builder=shell.expressionPanel;
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
     {
         const auto engineRows=sourceRows(readPath("src/quantity.c"));
         const auto &catalog=methodCatalog();
@@ -302,20 +299,20 @@ int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecu
                       "gradient, %3 without a Hessian); generate_method_catalog.py --check: %4%5")
                   .arg(catalog.size()).arg(noGradient.size()).arg(noHessian.size()).arg(generatorOut)
                   .arg(differ.isEmpty()?QString():"; differ: "+differ.join(" | ")));
-        shell.quantityDock->raise();
-        panel->methodFilter->setText("twist"); QTest::qWait(10);
-        panel->methodList->setCurrentRow(0); QTest::qWait(10);
-        const auto twist=panel->methodDetail->text();
-        panel->methodFilter->setText("linear_elastic"); QTest::qWait(10);
-        panel->methodList->setCurrentRow(0); QTest::qWait(10);
-        const auto elastic=panel->methodDetail->text();
-        panel->methodFilter->clear(); QTest::qWait(10);
-        log<<"browser detail twist: "<<twist<<"\nbrowser detail linear_elastic: "<<elastic<<'\n';
-        check(twist.contains("knot family") && twist.contains("no gradient") && twist.contains("1578") &&
-              elastic.contains("elastic family") && elastic.contains("poisson_ratio") &&
-              elastic.contains("form_factors real[3]") && elastic.contains("linear model only") &&
-              familyMethods().size()==74,
-              "the browser states each family method's needs: twist (knot family) has no gradient, info_only only "
+        // D-238 Task 34: the browser's detail line is gone with the Quantities
+        // dock; the family notes it stated come from the same catalog.
+        const auto *twist=findMethod("twist");
+        const auto twistNotes=methodNotes("twist"),elasticNotes=methodNotes("linear_elastic");
+        QStringList elasticAttributes;
+        for(const auto &a: elasticNotes.attributes)
+            elasticAttributes<<a.name+(a.sizes.isEmpty()?QString():"["+QString::number(a.sizes.value(0))+"]");
+        log<<"notes twist: family "<<twistNotes.family<<" gradient "<<(twist && twist->gradient)
+           <<"\nnotes linear_elastic: family "<<elasticNotes.family<<" attributes "<<elasticAttributes.join(", ")
+           <<" linear "<<elasticNotes.linearError<<'\n';
+        check(twist && twistNotes.family=="knot" && !twist->gradient && elasticNotes.family=="elastic" &&
+              elasticAttributes.contains("poisson_ratio") && elasticAttributes.contains("form_factors[3]") &&
+              !elasticNotes.linearError.isEmpty() && familyMethods().size()==74,
+              "the catalog states each family method's needs: twist (knot family) has no gradient, info_only only "
               "(error 1578); linear_elastic (elastic family) needs the facet attributes poisson_ratio and "
               "form_factors real[3] and the linear model; 74 methods have family notes");
     }
@@ -609,168 +606,70 @@ int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecu
                        compoundOriginal.values.value("g10v3"))
                   .arg(canonical.values.size()).arg(compoundOriginal.values.size()));
     }
-    int entries=0;
-    auto entry=[&](auto gesture) {
-        const int size=document.historySize(),cursor=document.historyCursor();
-        gesture();
-        const bool added=document.historyCursor()!=cursor || document.historySize()!=size;
-        entries+=added;
-        return added;
+    // D-238 Task 34: the Quantities, Model settings and Expression docks are
+    // removed. Their declarations are typed back in the Editor; each kept-text
+    // change is one Editor edit; Apply is the Editor's F5.
+    auto *ws=IdePort::enter(shell);
+    auto typeVariant=[&](const QByteArray &bytes,const QString &from,const QString &to) {
+        auto text=QString::fromUtf8(bytes).replace("\r\n","\n");
+        return text.count(from)==1?text.replace(from,to):QString();
     };
-    auto pickKey=[&](const QString &key) {
-        builder->filter->setText(key.section(':',1,1));
-        for(int i=0;i<builder->picker->count();++i)
-            if(builder->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                builder->picker->setCurrentRow(i); click(builder->insert); return true;
-            }
-        return false;
-    };
-    auto combine=[&](const QString &op) {
-        builder->operatorChoice->setCurrentIndex(builder->operatorChoice->findData(op)); click(builder->combine);
-    };
-    auto chooseMethod=[&](const QString &name) {
-        panel->methodFilter->setText(name); QTest::qWait(10);
-        panel->methodList->setCurrentRow(-1);   // so choosing the current row still takes it
-        for(int i=0;i<panel->methodList->count();++i)
-            if(panel->methodList->item(i)->data(Qt::UserRole).toString()==name) {
-                panel->methodList->setCurrentRow(i); QTest::qWait(10); return panel->methodName->text()==name;
-            }
-        return false;
-    };
-    auto clearEditor=[&] {
-        panel->quantityTable->clearSelection(); panel->instanceTable->clearSelection();
-        panel->instanceName->clear(); panel->instanceModulus->clear(); panel->kVectorOrder->clear();
-        panel->scalarIntegrand->clear(); panel->instanceGlobal->setChecked(false);
-        for(auto edit: panel->components) edit->clear();
-        panel->quantityTarget->clear(); panel->quantityModulus->clear(); panel->quantityTolerance->clear();
-        panel->quantityVolconst->clear(); panel->quantityLagrange->clear(); panel->quantityFunction->clear();
-        panel->quantityKind->setCurrentIndex(0); panel->globalMethod->setChecked(false);
-        panel->methodSource->setCurrentIndex(0); panel->methodIndex->setValue(1);
-        panel->elementModulus->setCurrentIndex(0);
-    };
-    auto *quantityStatus=panel->status;
     {
-        // The fixture without its method instances and quantities.
-        auto plain=QString::fromUtf8(compoundBytes);
-        plain.remove(QRegularExpression("(?ms)^method_instance .*?(?=^vertices)"));
-        const auto plainBytes=plain.toUtf8();
-        const auto plainPath=evidence("compound-plain.fe");
-        writePath(plainPath,plainBytes);
+        const auto compoundText=QString::fromUtf8(compoundBytes).replace("\r\n","\n");
+        const auto keptPath=evidence("compound-editor.fe");
         QString why;
-        const bool opened=document.openSource(plainBytes,plainPath,&why) && document.model().quantities.isEmpty() &&
-                          document.model().attributes.size()==1;
-        shell.renderAuthor();
-        shell.quantityDock->raise();
-        entries=0;
-        // Named instances qa and qb.
-        clearEditor();
-        chooseMethod("facet_scalar_integral");
-        panel->instanceName->setText("qa"); panel->instanceGlobal->setChecked(true); panel->scalarIntegrand->setText("x^2");
-        entry([&] { click(panel->declareInstance); });
-        clearEditor();
-        chooseMethod("facet_scalar_integral");
-        panel->instanceName->setText("qb"); panel->instanceGlobal->setChecked(true); panel->scalarIntegrand->setText("y");
-        entry([&] { click(panel->declareInstance); });
-        // The compound quantity foo, its function built in the Expression builder.
-        builder->builder.reset(hole()); builder->contextChoice->setCurrentIndex(5); builder->refresh();
-        const bool picked=pickKey("qvalue:qa:value");
-        combine("*"); click(builder->nextHole);
-        const bool pickedParameter=pickKey("symbol:pp");
-        builder->builder.select({}); combine("+"); click(builder->nextHole);
-        const bool pickedB=pickKey("qvalue:qb:value");
-        const auto built=builder->builder.source();
-        const bool clean=builder->diagnostics().isEmpty();
-        clearEditor();
-        panel->quantityName->setText("foo"); panel->quantityRole->setCurrentText("energy");
-        click(panel->functionFromBuilder);
-        const bool kindSet=panel->quantityKind->currentData().toString()=="function" &&
-                           panel->quantityFunction->text()==built;
-        entry([&] { click(panel->declareQuantity); });
-        // A function with a method list, and one reading a coordinate, are refused.
-        panel->selectDeclaration(document.model().quantities.value(0).authorId); QTest::qWait(20);
-        panel->quantityKind->setCurrentIndex(0);
-        chooseMethod("facet_area");
-        const bool methodRefused=!entry([&] { click(panel->addMethod); }) &&
-                                 quantityStatus->text().contains("1737");
-        const auto methodText=quantityStatus->text();
-        clearEditor();
-        panel->quantityName->setText("bad"); panel->quantityKind->setCurrentIndex(1);
-        panel->quantityFunction->setText("qa.value + x");
-        const bool coordinateRefused=!entry([&] { click(panel->declareQuantity); }) &&
-                                     quantityStatus->text().contains("1447");
-        const auto coordinateText=quantityStatus->text();
-        // The fixed quantity mom with its starting multiplier.
-        clearEditor();
-        chooseMethod("facet_scalar_integral");
-        panel->instanceGlobal->setChecked(true); panel->scalarIntegrand->setText("z");
-        panel->quantityName->setText("mom"); panel->quantityRole->setCurrentText("fixed");
-        panel->quantityTarget->setText("3"); panel->quantityLagrange->setText("2.5");
-        entry([&] { click(panel->declareQuantity); });
-        // The energy wmod with element_modulus mymod: only real facet attributes are offered.
-        clearEditor();
-        chooseMethod("edge_length");
-        const bool edgeOffersNone=panel->elementModulus->count()==1;
-        chooseMethod("facet_area");
-        const int modulusIndex=panel->elementModulus->findData("mymod");
-        panel->elementModulus->setCurrentIndex(modulusIndex);
-        panel->instanceGlobal->setChecked(true);
-        panel->quantityName->setText("wmod"); panel->quantityRole->setCurrentText("energy");
-        entry([&] { click(panel->declareQuantity); });
-        const auto &m=document.model();
-        const bool typed=m.methodInstances.size()==2 && m.quantities.size()==3 &&
-                         m.quantities[0].function==built && m.quantities[0].methods.isEmpty() &&
-                         m.quantities[1].lagrangeMultiplier=="2.5" &&
-                         m.quantities[2].methods.value(0).instance.elementModulus=="mymod";
-        const auto keptPath=evidence("compound-widgets.fe");
-        writePath(keptPath,document.source());
-        const auto canonicalPath=evidence("compound-widgets-canonical.fe");
-        writePath(canonicalPath,m.emitCanonical().source);
-        log<<"compound widgets: opened "<<opened<<" ("<<why<<"), built '"<<built<<"' clean "<<clean<<", picked "<<picked
-           <<pickedParameter<<pickedB<<", kind "<<kindSet<<", typed "<<typed<<", entries "<<entries<<'\n'
+        const QString typed=IdePort::typeBack(shell,compoundText,"(?ms)^method_instance .*?(?=^vertices)",keptPath,&why);
+        const int doc=ws?ws->indexOfPath(keptPath):-1;
+        Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+        const auto imported=SourceDocument::importRoot(typed.toUtf8(),keptPath);
+        const auto &m=imported.document();
+        const bool declared=m.methodInstances.size()==2 && m.quantities.size()==3 &&
+                            m.quantities[0].function=="qa.value*pp + qb.value" && m.quantities[0].methods.isEmpty() &&
+                            m.quantities[1].lagrangeMultiplier=="2.5" &&
+                            m.quantities[2].methods.value(0).instance.elementModulus=="mymod";
+        // A method added to the compound quantity, and a function reading x, are refused as the engine refuses them.
+        const auto withMethod=typeVariant(compoundBytes,"function qa.value*pp + qb.value\n",
+                                          "function qa.value*pp + qb.value method facet_area\n");
+        const auto withCoordinate=typeVariant(compoundBytes,"function qa.value*pp + qb.value\n","function qa.value + x\n");
+        const auto methodText=refusals(SourceDocument::importRoot(withMethod.toUtf8(),keptPath)).join(" | ");
+        const auto coordinateText=refusals(SourceDocument::importRoot(withCoordinate.toUtf8(),keptPath)).join(" | ");
+        log<<"compound Editor: typed "<<!typed.isEmpty()<<" ("<<why<<"), declared "<<declared<<'\n'
            <<"refusals: "<<methodText<<" | "<<coordinateText<<'\n';
-        check(opened && picked && pickedParameter && pickedB && clean && kindSet && typed && entries==5 &&
-              methodRefused && coordinateRefused && edgeOffersNone && modulusIndex>0,
-              "on the fixture without its quantities (compound-plain.fe), the widgets declare qa and qb, the "
-              "compound quantity foo whose function "+built+" is built in the Expression builder (Quantity function "
-              "check context) and taken with Function from builder, the fixed quantity mom with lagrange_multiplier "
-              "2.5 and the energy wmod with element_modulus mymod chosen from the real facet attributes (an edge "
-              "method is offered none): five Author entries; a method added to foo (1737) and a function reading x "
-              "(1447) are refused with no entry");
-        const auto kept=fullReport("compound-widgets",keptPath);
-        const auto canonical=fullReport("compound-widgets-canonical",canonicalPath);
+        check(!typed.isEmpty() && typed==compoundText && imported.currentTextValid() && declared &&
+              methodText.contains("1737") && coordinateText.contains("1447"),
+              "on the fixture without its quantities (typed back in compound-editor.fe), the Editor's one edit "
+              "declares qa and qb, the compound quantity foo = qa.value*pp + qb.value, the fixed quantity mom with "
+              "lagrange_multiplier 2.5 and the energy wmod with element_modulus mymod, and the text equals the "
+              "handwritten fixture; a method added to foo (1737) and a function reading x (1447) are refused");
+        const auto canonicalPath=evidence("compound-editor-canonical.fe");
+        writePath(canonicalPath,m.emitCanonical().source);
+        const auto kept=fullReport("compound-editor",keptPath);
+        const auto canonical=fullReport("compound-editor-canonical",canonicalPath);
         check(kept.values==compoundOriginal.values && canonical.values==compoundOriginal.values,
-              QString("the widget-built kept text and its canonical emission print the handwritten fixture's values "
+              QString("the Editor's text and its canonical emission print the handwritten fixture's values "
                       "and evolve identically (g 10: energy %1): %2 and %3 of %4 identical")
                   .arg(compoundOriginal.values.value("g10v3"))
                   .arg(kept.values.size())
                   .arg(canonical.values.size()).arg(compoundOriginal.values.size()));
-        // Kept text: byte patches, and Undo.
-        const auto before=document.source();
-        panel->selectDeclaration(m.quantities.value(0).authorId); QTest::qWait(20);
-        panel->quantityFunction->setText("qa.value*pp + 2*qb.value");
-        const bool functionChanged=entry([&] { click(panel->updateQuantity); });
+        // Kept text: one Editor edit each, and Undo.
+        const auto before=IdePort::bytes(shell,doc);
+        const QByteArray eol=before.contains("\r\n")?"\r\n":"\n";
         auto expected=before;
-        expected.replace(built.toUtf8(),"qa.value*pp + 2*qb.value");
-        const bool exactFunction=functionChanged && document.source()==expected;
-        panel->selectDeclaration(document.model().quantities.value(1).authorId); QTest::qWait(20);
-        panel->quantityLagrange->setText("3");
-        const bool lagrangeChanged=entry([&] { click(panel->updateQuantity); });
+        expected.replace("qa.value*pp + qb.value"+eol,"qa.value*pp + 2*qb.value"+eol);
+        const bool exactFunction=IdePort::patch(shell,doc,"qa.value*pp + qb.value\n","qa.value*pp + 2*qb.value\n") &&
+                                 IdePort::bytes(shell,doc)==expected;
         expected.replace("lagrange_multiplier 2.5","lagrange_multiplier 3");
-        const bool exactLagrange=lagrangeChanged && document.source()==expected;
-        shell.authorDock->raise();
-        auto *undo=shell.findChild<QPushButton *>("authorUndo");
-        click(undo); click(undo);
+        const bool exactLagrange=IdePort::patch(shell,doc,"lagrange_multiplier 2.5","lagrange_multiplier 3") &&
+                                 IdePort::bytes(shell,doc)==expected;
+        if(ed) { ed->undo(); ed->undo(); }
         log<<"kept text: function "<<exactFunction<<" lagrange "<<exactLagrange<<'\n';
-        if(!exactFunction || !exactLagrange) log<<QString::fromUtf8(document.source()).left(900)<<'\n';
-        check(exactFunction && exactLagrange && document.source()==before,
+        check(exactFunction && exactLagrange && IdePort::bytes(shell,doc)==before,
               "kept text: foo's function and mom's lagrange_multiplier change only their bytes, and two Undos restore "
               "the text byte for byte");
         // Apply: the active engine reads the compound model.
         const auto generation=active.stateGeneration;
-        click(shell.findChild<QPushButton *>("authorApply"));
-        const bool applied=wait([&] { return shell.authorValidation==nullptr && active.stateGeneration>generation &&
-                                             active.ready && active.haveState; },180000) &&
-                           document.appliedMatchesDocument();
+        const bool applied=ws && ws->save(doc,&why) && IdePort::apply(shell,keptPath,180000,&why) &&
+                           active.stateGeneration>generation;
         const auto start=active.stdoutBytes.size();
         const auto script=printScript(compoundValues);
         int sent=0;
@@ -786,9 +685,9 @@ int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecu
         for(auto it=activeValues.cbegin();it!=activeValues.cend();++it)
             same+=compoundOriginal.values.value(it.key())==it.value();
         check(applied && sent==script.size() && activeValues.size()==script.size() && same==script.size(),
-              QString("Apply loads the widget-built compound model into the active simulation, which prints the "
-                      "handwritten fixture's foo, wmod, mom, mom.pressure and energy: %1/%2 identical")
-                  .arg(same).arg(script.size()));
+              QString("Apply loads the Editor's compound model into the active simulation, which prints the "
+                      "handwritten fixture's foo, wmod, mom, mom.pressure and energy: %1/%2 identical %3")
+                  .arg(same).arg(script.size()).arg(why));
     }
 
     // ---- 4b. default method names and the special normal with the Model settings dock ------
@@ -832,116 +731,62 @@ int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecu
                        defaultsOriginal.values.value("nv2"),defaultsOriginal.values.value("hessian_energy")));
     }
     {
-        auto plain=QString::fromUtf8(defaultsBytes);
-        plain.remove(QRegularExpression("(?ms)^(method_instance|area_method_name|volume_method_name|length_method_name)"
-                                        "[^\\n]*\\n"));
-        plain.remove(QRegularExpression("(?ms)^hessian_special_normal_vector\\r?\\n(c[0-9]:[^\\n]*\\n)*"));
-        const auto plainBytes=plain.toUtf8();
-        const auto plainPath=evidence("defaults-plain.fe");
-        writePath(plainPath,plainBytes);
+        const auto defaultsText=QString::fromUtf8(defaultsBytes).replace("\r\n","\n");
+        const auto keptPath=evidence("defaults-editor.fe");
         QString why;
-        const bool opened=document.openSource(plainBytes,plainPath,&why) && document.model().methodInstances.isEmpty();
-        shell.renderAuthor();
-        entries=0;
-        shell.quantityDock->raise();
-        clearEditor();
-        chooseMethod("facet_area");
-        panel->instanceName->setText("myarea"); panel->instanceModulus->setText("2");
-        entry([&] { click(panel->declareInstance); });
-        const auto declaredText=quantityStatus->text();
-        shell.settingsDock->raise();
-        settingsPanel->refresh();
-        auto *settingsStatus=shell.findChild<QLabel *>("settingsStatus");
-        const bool areaOffersInstance=settingsPanel->areaMethod->findData("myarea")>0 &&
-                                      settingsPanel->areaMethod->findData("edge_area")<0 &&
-                                      settingsPanel->lengthMethod->findData("facet_area")<0;
-        settingsPanel->areaMethod->setCurrentIndex(settingsPanel->areaMethod->findData("myarea"));
-        settingsPanel->volumeMethod->setCurrentIndex(settingsPanel->volumeMethod->findData("facet_volume"));
-        settingsPanel->lengthMethod->setCurrentIndex(settingsPanel->lengthMethod->findData("edge_length"));
-        settingsPanel->hessianNormal->setChecked(true);
-        settingsPanel->hessianComponents.value(0)->setText("x");
-        const bool emptyRefused=!entry([&] { click(settingsPanel->applyMethodDefaults); }) &&
-                                settingsStatus->text().contains("2095");
-        // c3 from the Expression builder first; then the form, which a refusal
-        // (and a builder refresh) reloads from the document.
-        builder->builder.reset(hole()); builder->contextChoice->setCurrentIndex(4); builder->refresh();
-        pickKey("attribute:z"); combine("+"); click(builder->nextHole);
-        builder->literal->setText("1"); click(builder->setLiteral);
-        const auto normalBuilt=builder->builder.source();
-        settingsPanel->areaMethod->setCurrentIndex(settingsPanel->areaMethod->findData("myarea"));
-        settingsPanel->volumeMethod->setCurrentIndex(settingsPanel->volumeMethod->findData("facet_volume"));
-        settingsPanel->lengthMethod->setCurrentIndex(settingsPanel->lengthMethod->findData("edge_length"));
-        settingsPanel->hessianNormal->setChecked(true);
-        settingsPanel->hessianComponents.value(0)->setText("x");
-        settingsPanel->hessianComponents.value(1)->setText("y");
-        settingsPanel->hessianBuilderTarget->setCurrentIndex(2);
-        click(settingsPanel->hessianFromBuilder);
-        const bool set=entry([&] { click(settingsPanel->applyMethodDefaults); });
-        const auto &s=document.model().settings;
-        const bool typed=s.areaMethodName=="myarea" && s.volumeMethodName=="facet_volume" &&
-                         s.lengthMethodName=="edge_length" && s.hessianNormal.size()==3 &&
-                         s.hessianNormal[2]==normalBuilt;
-        const auto keptPath=evidence("defaults-widgets.fe");
-        writePath(keptPath,document.source());
-        const auto canonicalPath=evidence("defaults-widgets-canonical.fe");
-        writePath(canonicalPath,document.model().emitCanonical().source);
-        log<<"myarea: "<<declaredText<<"; apply: "<<settingsStatus->text()<<'\n';
-        log<<"defaults widgets: opened "<<opened<<" ("<<why<<"), offers "<<areaOffersInstance<<", empty refused "
-           <<emptyRefused<<", set "<<set<<", typed "<<typed<<", c3 '"<<normalBuilt<<"', entries "<<entries<<'\n';
-        check(opened && areaOffersInstance && emptyRefused && set && typed && entries==2,
-              "on the fixture without them (defaults-plain.fe), the instance myarea is declared in the Quantities "
-              "dock, and the Model settings dock chooses it as the area method (its list holds the model's facet "
-              "instances and compiled facet methods only, no edge_area), facet_volume and edge_length, and the "
-              "special normal x, y and c3 = "+normalBuilt+" from the Expression builder: Apply default methods is one "
-              "Author entry, refused with no entry while a component is empty (2095)");
-        const auto kept=defaultsReport("defaults-widgets",keptPath);
-        const auto canonical=defaultsReport("defaults-widgets-canonical",canonicalPath);
+        const QString typed=IdePort::typeBack(shell,defaultsText,
+            "(?m)^(method_instance|area_method_name|volume_method_name|length_method_name)[^\\n]*\\n|"
+            "(?m)^hessian_special_normal_vector\\n(c[0-9]:[^\\n]*\\n)*",keptPath,&why);
+        const int doc=ws?ws->indexOfPath(keptPath):-1;
+        Ide::FeEditor *ed=doc>=0?ws->editorAt(doc):nullptr;
+        const auto &s=SourceDocument::importRoot(typed.toUtf8(),keptPath).document().settings;
+        const bool set=s.areaMethodName=="myarea" && s.volumeMethodName=="facet_volume" &&
+                       s.lengthMethodName=="edge_length" && s.hessianNormal==QVector<QString>({"x","y","z+1"});
+        // An empty special normal component is refused, as the engine refuses it (2095).
+        const auto empty=typeVariant(defaultsBytes,"c3: z+1\n","c3:\n");
+        const auto emptyText=refusals(SourceDocument::importRoot(empty.toUtf8(),keptPath)).join(" | ");
+        log<<"defaults Editor: typed "<<!typed.isEmpty()<<" ("<<why<<"), set "<<set<<"; empty: "<<emptyText<<'\n';
+        check(!typed.isEmpty() && typed==defaultsText && set && emptyText.contains("2095"),
+              "on the fixture without them (typed back in defaults-editor.fe), the Editor's one edit declares the "
+              "instance myarea, chooses it as the area method with facet_volume and edge_length, and sets the special "
+              "normal x, y, z+1; the text equals the handwritten fixture; an empty component is refused (2095)");
+        const auto canonicalPath=evidence("defaults-editor-canonical.fe");
+        writePath(canonicalPath,SourceDocument::importRoot(typed.toUtf8(),keptPath).document().emitCanonical().source);
+        const auto kept=defaultsReport("defaults-editor",keptPath);
+        const auto canonical=defaultsReport("defaults-editor-canonical",canonicalPath);
         check(kept.values==defaultsOriginal.values && canonical.values==defaultsOriginal.values &&
               kept.dumped==defaultsOriginal.dumped && canonical.dumped==defaultsOriginal.dumped,
-              QString("the widget-built kept text and its canonical emission print the handwritten fixture's energy, "
+              QString("the Editor's text and its canonical emission print the handwritten fixture's energy, "
                       "area, volume, default length, special normal and hessian energy and dump the same default and "
                       "normal lines: %1 and %2 of %3 values identical")
                   .arg(kept.values.size()).arg(canonical.values.size()).arg(defaultsOriginal.values.size()));
-        // Kept text: byte patches, and Undo.
-        const auto before=document.source();
-        settingsPanel->areaMethod->setCurrentIndex(settingsPanel->areaMethod->findData("facet_area"));
-        const bool nameChanged=entry([&] { click(settingsPanel->applyMethodDefaults); });
+        // Kept text: one Editor edit each, and Undo.
+        const auto before=IdePort::bytes(shell,doc);
+        const QByteArray eol=before.contains("\r\n")?"\r\n":"\n";
         auto expected=before;
         expected.replace("area_method_name \"myarea\"","area_method_name \"facet_area\"");
-        const bool exactName=nameChanged && document.source()==expected;
-        settingsPanel->hessianComponents.value(0)->setText("2*x");
-        const bool componentChanged=entry([&] { click(settingsPanel->applyMethodDefaults); });
-        expected.replace("c1: x\n","c1: 2*x\n");
-        expected.replace("c1: x\r\n","c1: 2*x\r\n");
-        const bool exactComponent=componentChanged && document.source()==expected;
-        shell.authorDock->raise();
-        auto *undo=shell.findChild<QPushButton *>("authorUndo");
-        click(undo); click(undo);
+        const bool exactName=IdePort::patch(shell,doc,"area_method_name \"myarea\"","area_method_name \"facet_area\"") &&
+                             IdePort::bytes(shell,doc)==expected;
+        expected.replace("c1: x"+eol,"c1: 2*x"+eol);
+        const bool exactComponent=IdePort::patch(shell,doc,"c1: x\n","c1: 2*x\n") && IdePort::bytes(shell,doc)==expected;
+        if(ed) { ed->undo(); ed->undo(); }
         log<<"kept text: area name "<<exactName<<" component "<<exactComponent<<'\n';
-        if(!exactName || !exactComponent) log<<QString::fromUtf8(document.source()).left(900)<<'\n';
-        check(exactName && exactComponent && document.source()==before,
+        check(exactName && exactComponent && IdePort::bytes(shell,doc)==before,
               "kept text: the area method name and a special normal component change only their bytes, and two "
               "Undos restore the text byte for byte");
-        const auto *statusLabel=settingsStatus;
-        Q_UNUSED(statusLabel);
+        if(ed) ed->setModified(false);
     }
 
     // ---- 5. manual links, the author JSON and the sample corpus -------------------------------
     {
         QStringList reached,missing;
-        QList<QPushButton *> buttons=panel->manuals;
-        buttons+=settingsPanel->methodDefaultManuals;
-        for(auto *button: buttons) {
-            const auto url=QUrl(button->property("manualUrl").toString());
-            const auto file=url.toLocalFile();
-            const auto anchor=url.fragment(QUrl::FullyDecoded);
-            const auto text=QString::fromLatin1(readPath(file));
-            const bool ok=button->isEnabled() && QFileInfo::exists(file) &&
-                          (text.contains("name=\""+anchor+"\"") || text.contains("NAME=\""+anchor+"\""));
-            (ok?reached:missing)<<QFileInfo(file).fileName()+"#"+anchor;
+        for(const auto &word: {"function","lagrange_multiplier","element_modulus","area_method_name","volume_method_name",
+                               "length_method_name","hessian_special_normal_vector","method_instance","quantity"}) {
+            const auto *topic=ws?ws->manualIndex().find(word):nullptr;
+            if(topic) reached<<topic->file+"#"+topic->anchor; else missing<<word;
         }
         check(missing.isEmpty() && reached.size()==9,
-              "each new field's manual button reaches its doc/*.htm section: "+reached.join(", ")+
+              "each new field has a topic in the Editor's manual index: "+reached.join(", ")+
               (missing.isEmpty()?QString():"; missing: "+missing.join(", ")));
     }
     {
@@ -991,12 +836,8 @@ int verifyQuantityMethods(Shell &shell,Engine &active,const QString &engineExecu
                   .arg(remainder.isEmpty()?QString():": "+remainder.join(" | ")));
     }
 
-    shell.quantityDock->raise();
-    if(auto *scroll=qobject_cast<QScrollArea *>(shell.quantityDock->widget()))
-        scroll->ensureWidgetVisible(panel->quantityFunction);
-    QTest::qWait(100);
-    check(shell.quantityDock->grab().save(evidence("21p-quantities.png")),"Quantities dock screenshot saved");
-    shell.setAuthorMode(false);
+    check(ws && ws->grab().save(evidence("21p-quantities.png")),"Editor screenshot saved");
+    IdePort::leave(shell);
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

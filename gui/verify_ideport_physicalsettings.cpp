@@ -1,8 +1,13 @@
 // 21r: physical header settings and read-only identity metadata, on the CLI.
+// Through the Editor (D-238 Task 34, ide-port-physical-settings; the Model
+// settings panel is removed): a setting typed in the Editor and applied.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "engine.h"
-#include "modelsettings.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QCheckBox>
@@ -19,7 +24,7 @@
 
 using namespace Authoring;
 
-int verifyPhysicalSettings(Shell &shell,Engine &active,const QString &,const QString &directory)
+int verifyIdePortPhysicalSettings(Shell &shell,Engine &active,const QString &,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -135,54 +140,57 @@ int verifyPhysicalSettings(Shell &shell,Engine &active,const QString &,const QSt
           sameEnergy("tensor-generated","tensor-handwritten"),
           "tensor generated and handwritten source read back all nine values in the real engine");
 
-    EditorDocument editor; QString openWhy;
-    check(editor.openSource(cube,root.filePath("fe/cube.fe"),&openWhy),"cube opens in the Author document");
-    auto *previous=shell.authorDocument; shell.authorDocument=&editor;
-    auto *panel=shell.settingsPanel;
-    check(panel!=nullptr,"Model settings panel exists");
-    if(panel) {
-        panel->refresh();
-        panel->physicalFields["temperature"]->setText("0.2");
-        QTest::mouseClick(panel->applyPhysical,Qt::LeftButton);
-        check(editor.model().settings.physicalSettings.value("temperature")=="0.2",
-              "temperature form applies one Author edit");
-        const auto roundtrip=ModelDocument::deserialize(editor.model().serialize(),nullptr);
-        check(roundtrip && roundtrip->settings.physicalSettings==editor.model().settings.physicalSettings,
+    // D-238 Task 34: the Model settings panel is removed; the temperature
+    // line is typed in the Editor on a copy of the cube and applied (F5).
+    shell.autosaveEnabled=false;
+    shell.confirmDiscard=[](const QString &) { return true; };
+    auto *ws=IdePort::enter(shell);
+    const auto cubeCopy=evidence("cube.fe");
+    write(cubeCopy,cube);
+    QString openWhy;
+    const int doc=IdePort::open(shell,cubeCopy,&openWhy);
+    check(ws && doc>=0 && IdePort::bytes(shell,doc)==cube,"cube opens in the Editor with its exact bytes "+openWhy);
+    if(doc>=0) {
+        Ide::FeEditor *ed=ws->editorAt(doc);
+        const bool typed=ed && ed->applyTextEdits({Ide::TextEdit{0,0,"temperature 0.2\n"}});
+        const auto text=IdePort::bytes(shell,doc);
+        const auto model=SourceDocument::importRoot(text,cubeCopy).document();
+        const QByteArray eol=cube.contains("\r\n")?"\r\n":"\n";
+        check(typed && text=="temperature 0.2"+eol+cube && model.settings.physicalSettings.value("temperature")=="0.2",
+              "temperature 0.2 typed in the Editor is one line above the cube and imports into its typed field");
+        const auto roundtrip=ModelDocument::deserialize(model.serialize(),nullptr);
+        check(roundtrip && roundtrip->settings.physicalSettings==model.settings.physicalSettings,
               "physical values survive Author JSON");
-        bool links=true;
-        for(const auto &item:cases) {
-            const auto *button=panel->findChild<QPushButton *>(QString("settingsPhysicalManual_")+item.key);
-            links &= button && QFile::exists(QUrl(button->property("manualUrl").toString()).toLocalFile());
-        }
-        const auto *tensorManual=panel->findChild<QPushButton *>("settingsMobilityTensorManual");
-        links &= tensorManual && QFile::exists(QUrl(tensorManual->property("manualUrl").toString()).toLocalFile());
-        check(links,"each physical field has a reachable local manual link");
+        const bool applied=ws->save(doc,&openWhy) && IdePort::apply(shell,cubeCopy,60000,&openWhy);
+        QString printed;
+        const bool ran=applied && IdePort::runText(shell,"printf \"21r energy %.17g\n\", total_energy\n",60000,&printed,&openWhy);
+        native("temperature-editor",text);
+        static const QRegularExpression number("21r energy ([-+0-9.eE]+)");
+        const auto m=number.match(printed);
+        check(ran && m.hasMatch() && qAbs(m.captured(1).toDouble()-energy("temperature-editor"))<=1e-10*qMax(1.0,qAbs(energy("temperature-editor"))),
+              "the Editor applies the text in the session, whose energy equals the CLI's within 1e-10 "+openWhy);
+        QStringList missing;
+        for(const auto &item:cases) if(!ws->manualIndex().find(item.key)) missing<<item.key;
+        if(!ws->manualIndex().find("mobility_tensor")) missing<<"mobility_tensor";
+        check(missing.isEmpty(),"each physical setting has a topic in the Editor's manual index (missing: "+missing.join(", ")+")");
     }
-    shell.authorDocument=previous;
     const auto identity=SourceDocument::importRoot(QByteArray("evolver_version \"2.30\"\ntotal_time 3\n")+cube,
                                                    root.filePath("fe/cube.fe"));
     check(identity.currentTextValid() && regions(identity)==0 &&
           identity.document().settings.identityMetadata.value("total_time")=="3",
           "identity header values import as read-only metadata");
-    auto attempted=identity.document(); attempted.settings.identityMetadata["total_time"]="9";
-    EditorDocument readonly; readonly.openSource(QByteArray("evolver_version \"2.30\"\ntotal_time 3\n")+cube,
-                                                  root.filePath("fe/cube.fe"),nullptr);
-    auto changedSettings=readonly.model().settings; changedSettings.identityMetadata["total_time"]="9";
-    readonly.setModelSettings(changedSettings,nullptr);
-    check(readonly.model().settings.identityMetadata.value("total_time")=="3",
-          "Author setting edits cannot change imported identity metadata");
-    if(panel) {
-        auto *old=shell.authorDocument; shell.authorDocument=&readonly; panel->refresh();
-        const auto *label=panel->findChild<QLabel *>("settingsIdentity_total_time");
-        check(label && label->text()=="3","metadata is displayed as a label without an editor");
-        bool identityLinks=true;
+    if(ws) {
+        QStringList missing;
         for(const auto &name:{"evolver_version","phasefile","total_time","phase","parameter_1",
-                              "actual_volume","lagrange_multiplier","content_rank"}) {
-            const auto *button=panel->findChild<QPushButton *>(QString("settingsIdentityManual_")+name);
-            identityLinks &= button && QFile::exists(QUrl(button->property("manualUrl").toString()).toLocalFile());
-        }
-        check(identityLinks,"every identity metadata label has a reachable local manual page");
-        shell.authorDocument=old;
+                              "actual_volume","lagrange_multiplier","content_rank"})
+            if(!ws->manualIndex().find(name)) missing<<name;
+        log<<"identity words without a manual topic: "<<missing.join(", ")<<'\n';
+        // The manual never names content_rank; the old link checked only that
+        // datafile.htm exists. Its topic is the constraint declaration
+        // section, which describes content integrands.
+        check(missing==QStringList{"content_rank"} && ws->manualIndex().topic("datafile.htm","constraint decl"),
+              "every identity metadata word but content_rank (absent from the manual) has a topic in the Editor's "
+              "manual index; content_rank has the constraint declaration section");
     }
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;

@@ -1,7 +1,8 @@
 // 21i gate: quantity values and attribute references in expressions.
 //
-// Through the real Expression builder and Program dock, the active engine, a
-// separate real engine and the plain CLI (bin/evolver.exe -p1):
+// Through the Editor (D-238 Task 34, ide-port-references; the Expression
+// builder and Program dock are removed), the expression validator, the active
+// engine, a separate real engine and the plain CLI (bin/evolver.exe -p1):
 //   1. the attribute catalog is the grammar's getattrib rules with their lexer
 //      spellings, and the quantity attributes are the grammar's
 //      QUANTITY_NAME_ / METHOD_NAME_ / IDENT_ member rules;
@@ -11,9 +12,8 @@
 //      variable attribute, with the engine's error codes;
 //   3. every form imports alone, in the spelling written, as typed nodes (no
 //      opaque region) and is emitted with the same bytes;
-//   4. a program built in the dock with picker and gesture widgets only
-//      (quantity values, total, element paths, subelements, attribute
-//      indexes) prints the same lines in the active engine, a separate
+//   4. a program typed in the Editor (quantity values, total, element
+//      paths, subelements, attribute indexes) prints the same lines in the active engine, a separate
 //      engine and the CLI as a handwritten file in other spellings;
 //   5. what the engine refuses is refused before any engine with the
 //      engine's error; a quantity value in a datafile value is refused
@@ -21,10 +21,10 @@
 //   6. the mapped fixtures: fe/rewrap.cmd imports with no source-only node of
 //      the rows and its canonical re-emission runs like the original on
 //      fe/twointor.fe; fe/knotty.fe's quantity and instance values read by
-//      dock-built expressions equal the handwritten reads and the engine's
+//      reads typed in the Editor equal the handwritten reads and the engine's
 //      published state;
-//   7. the picker's Manual button reaches a local doc anchor for every
-//      attribute, quantity value and extra attribute entry;
+//   7. the Editor's manual index has a topic for every attribute and
+//      quantity value attribute;
 //   8. the sample programs have no source-only node or block of the rows.
 #include "authoring/expression.h"
 #include "authoring/programdocument.h"
@@ -32,8 +32,10 @@
 #include "authoring/sourceimport.h"
 #include "actions.h"
 #include "engine.h"
-#include "expressions.h"
-#include "programs.h"
+#include "verify_ideport.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/manualindex.h"
 #include "shell.h"
 
 #include <QComboBox>
@@ -128,7 +130,7 @@ QString engineOutcome(const QString &reply)
 
 }
 
-int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
+int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -143,7 +145,6 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
         while(!condition() && elapsed.elapsed()<timeout) QTest::qWait(20);
         return condition();
     };
-    auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readPath=[&](const QString &path) {
         QFile file(QDir::isAbsolutePath(path)?path:root.filePath(path));
@@ -447,154 +448,61 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
               dotRun.join(" | "));
     }
 
-    // ---- 4. values built with widgets, a program built in the dock, three engines ---------------
+    // ---- 4. a program typed in the Editor, three engines ---------------------------------------
+    // D-238 Task 34: the Program dock and Expression builder are removed; the
+    // program their widgets built is typed in the Editor and run with Run
+    // script. The model is applied from the Editor (F5).
     QString why;
+    shell.autosaveEnabled=false;
     shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
-    const bool authored=shell.openAuthorModel(model,&why);
+    auto *ws=IdePort::enter(shell);
     const auto generation=active.stateGeneration;
-    const bool opened=shell.openModel(model) &&
-        wait([&] { return active.ready && !active.busy() && active.haveState && active.stateGeneration>generation &&
-                          active.stateValues.value("model_present").toBool(); });
+    const bool opened=IdePort::apply(shell,model,60000,&why) && active.stateGeneration>generation &&
+                      active.stateValues.value("model_present").toBool();
     QStringList stateNames;
     for(const auto &q: active.stateValues.value("quantities").toArray()) {
         QStringList methods; for(const auto &m: q.toObject().value("methods").toArray()) methods<<m.toObject().value("name").toString();
         stateNames<<q.toObject().value("name").toString()+"("+methods.join(",")+")";
     }
     log<<"engine quantities: "<<stateNames.join(" ")<<'\n';
-    check(authored && opened,"the measurement model opens in the Author document and loads in the active engine"+
+    check(ws && opened,"the measurement model opens in the Editor and Apply loads it in the active engine"+
           (why.isEmpty()?QString():" ("+why+")"));
-    shell.setAuthorMode(true);
-    auto *panel=shell.programPanel;
-    auto *expressions=shell.expressionPanel;
-    shell.programDock->raise();
-    QTest::qWait(100);
-    auto &editor=panel->editor;
-    const auto &doc=[&]() -> const ProgramDocument & { return editor.program(); };
-    auto kind=[&](const QString &which) { panel->blockKind->setCurrentIndex(panel->blockKind->findData(which)); };
-    auto place=[&](const QString &where) { panel->insertWhere->setCurrentIndex(panel->insertWhere->findData(where)); };
-    auto add=[&](const QString &where)->AuthorId {
-        place(where);
-        const int before=editor.historyCursor();
-        click(panel->addBlock);
-        if(editor.historyCursor()!=before+1 || !panel->status->text().startsWith("Added")) {
-            log<<"add refused: "<<panel->status->text()<<'\n';
-            return AuthorId();
+    const QByteArray generated=
+        "s21 := 3\n"
+        "printf \"21i q %g %g %g %g %g %g\\n\", total qarea, qarea.value / elen.modulus, qvol.target, s21.pdelta, "
+        "s21.pscale, elen.value\n"
+        "a21 := facet[1].edge[1].vertex[2].id + edge[1].vertex[2].vertexnormal[1]\n"
+        "printf \"21i a %g %g %g %g %g\\n\", a21, facet[1].qarea, edge[1].elen, vertex[1].newx[3], body[1].facet[2].area\n"
+        "foreach facet ff where id == 1 do printf \"21i ff %g %g %g\\n\", ff.vertex[2].x, ff.edge[1].vertex[2].id, ff.qarea\n";
+    const QString programPath=evidence("21i-program.cmd");
+    writePath(programPath,QByteArray());
+    const int programDoc=IdePort::open(shell,programPath,&why);
+    Ide::FeEditor *programEditor=programDoc>=0?ws->editorAt(programDoc):nullptr;
+    const bool typed=programEditor && programEditor->applyTextEdits({Ide::TextEdit{0,0,QString::fromUtf8(generated)}}) &&
+                     ws->save(programDoc,&why) && readPath(programPath).replace("\r\n","\n")==generated;
+    {
+        const auto program=importProgramText(generated);
+        int blocks=0;
+        std::function<void(const QVector<Statement> &)> count=[&](const QVector<Statement> &list) {
+            for(const auto &s: list) { ++blocks; count(s.body); }
+        };
+        if(program.valid) count(program.program.statements);
+        QStringList fields,problems;
+        for(const auto &field: program.program.expressionFields()) {
+            Context context=known; context.elements=field.elements;
+            context.parameters<<"s21"<<"a21";   // the program's own variables
+            QString message;
+            if(builderOutcome(field.text,context,&message)!="ok") problems<<field.text+": "+message;
+            fields<<field.text;
         }
-        return panel->selectedBlock();
-    };
-    auto fresh=[&] {
-        expressions->contextChoice->setCurrentIndex(0);
-        expressions->builder.reset(hole()); expressions->refresh();
-        expressions->filter->clear();
-    };
-    bool picked=true;
-    auto pick=[&](const QString &key) {
-        expressions->refresh();
-        for(int i=0;i<expressions->picker->count();++i)
-            if(expressions->picker->item(i)->data(Qt::UserRole+2).toString()==key) {
-                expressions->picker->setCurrentRow(i);
-                click(expressions->insert);
-                return true;
-            }
-        log<<"picker has no "<<key<<'\n';
-        picked=false;
-        return false;
-    };
-    auto literal=[&](const QString &lexeme) { expressions->literal->setText(lexeme); click(expressions->setLiteral); };
-    auto combine=[&](const QString &op) {
-        expressions->builder.select({});
-        expressions->operatorChoice->setCurrentIndex(expressions->operatorChoice->findData(op));
-        click(expressions->combine);
-    };
-    auto element=[&](const QString &type,const QString &index) {
-        expressions->elementChoice->setCurrentText(type); expressions->elementIndex->setText(index);
-    };
-    auto named=[&](const QString &name) {
-        expressions->refresh();
-        const int at=expressions->elementName->findData(name);
-        if(at<0) { log<<"no element name "<<name<<" in scope\n"; picked=false; return; }
-        expressions->elementName->setCurrentIndex(at);
-        click(expressions->ofNamed);
-    };
-    QStringList built; bool clean=true;
-    auto take=[&] {
-        built<<expressions->source->text();
-        if(hasErrors(expressions->diagnostics())) {
-            clean=false; log<<"builder errors for "<<expressions->source->text()<<": "<<expressions->diagnostics().first().message<<'\n';
-        }
-    };
-    auto value=[&] { take(); click(panel->valueFromBuilder); };
-
-    click(panel->newProgram);
-    QVector<AuthorId> ids;
-    // s21 := 3, a variable whose pdelta and pscale are read below.
-    kind("assignment"); panel->variableName->setCurrentText("s21"); panel->assignOperator->setCurrentText(":=");
-    panel->indices->clear(); fresh(); literal("3"); take(); click(panel->expressionFromBuilder); ids<<add("after");
-    // printf "21i q ...": total qarea, qarea.value / elen.modulus, qvol.target, s21.pdelta, s21.pscale, elen.value
-    kind("printf"); panel->format->setText("21i q %g %g %g %g %g %g\\n"); panel->values->clear();
-    fresh(); pick("total:qarea"); value();
-    fresh(); pick("qvalue:qarea:value"); combine("/"); pick("qvalue:elen:modulus"); value();
-    fresh(); pick("qvalue:qvol:target"); value();
-    fresh(); pick("qvalue:s21:pdelta"); value();
-    fresh(); pick("qvalue:s21:pscale"); value();
-    fresh(); pick("qvalue:elen:value"); value();
-    ids<<add("after");
-    // a21 := facet[1].edge[1].vertex[2].id + edge[1].vertex[2].vertexnormal[1]: an attribute, of
-    // an indexed element, through two subelements, each index set; then a
-    // second path with an indexed attribute.
-    kind("assignment"); panel->variableName->setCurrentText("a21"); panel->assignOperator->setCurrentText(":=");
-    panel->indices->clear();
-    fresh(); pick("attribute:id"); element("facet","1"); click(expressions->ofIndexed);
-    element("edge","1"); click(expressions->throughSubelement); literal("1");
-    expressions->builder.select({}); element("vertex","1"); click(expressions->throughSubelement); literal("2");
-    combine("+"); pick("attribute:vertexnormal"); element("edge","1"); click(expressions->ofIndexed);
-    element("vertex","1"); click(expressions->throughSubelement); literal("2");
-    expressions->builder.select({1}); click(expressions->attributeIndex); literal("1");
-    take(); click(panel->expressionFromBuilder); ids<<add("after");
-    // printf "21i a ..." of a21, facet[1].qarea, edge[1].elen, vertex[1].newx[3], body[1].facet[2].area
-    kind("printf"); panel->format->setText("21i a %g %g %g %g %g\\n"); panel->values->clear();
-    fresh(); pick("symbol:a21"); value();
-    fresh(); pick("attribute:qarea"); element("facet","1"); click(expressions->ofIndexed); value();
-    fresh(); pick("attribute:elen"); element("edge","1"); click(expressions->ofIndexed); value();
-    fresh(); pick("attribute:newx"); element("vertex","1"); click(expressions->ofIndexed);
-    click(expressions->attributeIndex); literal("3"); value();
-    fresh(); pick("attribute:area"); element("body","1"); click(expressions->ofIndexed);
-    element("facet","1"); click(expressions->throughSubelement); literal("2"); value();
-    ids<<add("after");
-    // foreach facet ff where id == 1 do printf "21i ff ...", ff.vertex[2].x, ff.edge[1].vertex[2].id, ff.qarea
-    kind("foreach");
-    panel->selectorElement->setCurrentIndex(panel->selectorElement->findText("facet"));
-    panel->selectorSource->setCurrentIndex(panel->selectorSource->findData("all"));
-    panel->refresh();
-    panel->selectorIndex->clear(); panel->selectorBinding->setText("ff");
-    fresh(); pick("attribute:id"); combine("=="); literal("1"); take(); click(panel->whereFromBuilder);
-    const auto idEach=add("after"); ids<<idEach;
-    panel->selectBlock(idEach); place("body");
-    kind("printf"); panel->format->setText("21i ff %g %g %g\\n"); panel->values->clear();
-    fresh(); pick("attribute:x"); named("ff"); element("vertex","1"); click(expressions->throughSubelement); literal("2"); value();
-    fresh(); pick("attribute:id"); named("ff"); element("edge","1"); click(expressions->throughSubelement); literal("1");
-    expressions->builder.select({}); element("vertex","1"); click(expressions->throughSubelement); literal("2"); value();
-    fresh(); pick("attribute:qarea"); named("ff"); value();
-    ids<<add("body");
-    log<<"builder sources: "<<built.join(" | ")<<'\n';
-    const QStringList expected={"3","total qarea","qarea.value / elen.modulus","qvol.target","s21.pdelta","s21.pscale",
-        "elen.value","facet[1].edge[1].vertex[2].id + edge[1].vertex[2].vertexnormal[1]","a21","facet[1].qarea",
-        "edge[1].elen","vertex[1].newx[3]","body[1].facet[2].area","id == 1","ff.vertex[2].x","ff.edge[1].vertex[2].id",
-        "ff.qarea"};
-    check(picked && clean && built==expected,
-          "every value is built with picker and gesture widgets (quantity values and total from the picker, Of "
-          "element[index], Of named element, Through subelement, Add attribute index, literals) and has no builder "
-          "error: "+built.join(" | "));
-    QStringList texts;
-    for(const auto &id: ids) { QString e; if(const auto *s=doc().find(id)) texts<<doc().statementSource(*s,&e); }
-    log<<"program blocks:\n  "<<texts.join("\n  ")<<'\n';
-    const auto diagnostics=doc().validate(editor.modelParameters,editor.engineSymbols);
-    QStringList problems; for(const auto &d: diagnostics) problems<<QString(d.severity==Diagnostic::Error?"error ":"warning ")+d.code+": "+d.message;
-    check(ids.size()==6 && !ids.contains(AuthorId()) && !ProgramDocument::hasErrors(diagnostics) && panel->run->isEnabled(),
-          "6 blocks from dock widgets (two assignments, two printfs, a foreach and a printf inside it); no error"+
-          (problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
-    const auto generated=panel->sourceView->toPlainText().toUtf8();
-    writePath(evidence("21i-program.cmd"),generated);
+        const auto diagnostics=program.program.validate();
+        for(const auto &d: diagnostics) if(d.severity==Diagnostic::Error) problems<<d.code+": "+d.message;
+        log<<"program fields: "<<fields.join(" | ")<<'\n';
+        check(typed && program.valid && program.opaque.isEmpty() && blocks==6 && problems.isEmpty(),
+              "the program typed in the Editor imports as 6 typed blocks (two assignments, two printfs, a foreach and "
+              "a printf inside it) whose quantity values, totals, element paths, subelements and attribute indexes "
+              "validate with no error"+(problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
+    }
     const QByteArray handwritten=
         "// 21i handwritten reference\n"
         "s21 := 3\n"
@@ -605,9 +513,7 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
     writePath(evidence("21i-handwritten.cmd"),handwritten);
 
     const auto runStart=active.stdoutBytes.size();
-    click(panel->run);
-    const bool ran=wait([&] { return active.busy() || (active.stdoutBytes.size()>runStart && active.ready); },10000) &&
-                   wait([&] { return active.ready && !active.busy(); },180000);
+    const bool ran=IdePort::runScript(shell,programPath,180000,nullptr,&why);
     QTest::qWait(300);
     const auto guiLines=markedLines(active.stdoutBytes.mid(runStart));
     writePath(evidence("gui-run-stdout.txt"),active.stdoutBytes.mid(runStart));
@@ -640,8 +546,8 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
        <<cliLines.join(" | ")<<"\ncli (hand):   "<<cliHand.join(" | ")<<'\n';
     check(ran && guiLines.size()==3 && guiLines==probeLines && guiLines==cliLines && guiLines==cliHand &&
           probeCodes.isEmpty() && !guiLines.join(' ').contains("nan"),
-          "Run in the active engine, the handwritten file (other spellings and spacing) in a separate engine and both "
-          "files in the CLI print the same values: "+guiLines.join(" | "));
+          "Run script from the Editor in the active engine, the handwritten file (other spellings and spacing) in a "
+          "separate engine and both files in the CLI print the same values: "+guiLines.join(" | ")+" "+why);
 
     // ---- 5. refusals before any engine, confirmed by a real engine --------------------------------
     {
@@ -653,26 +559,20 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
             {"vertex[1].x[1][1]","2568"},{"vertex[1].id[1]","1498"},{"vertex[1].ebox[1][1]","3678"},
             {"ff.vertex[1].x","2381"},{"vertex[1].sq_mean_curvature","3573"},{"vertex[1].length","1462"},
             {"facet[1].body[3].id","1287"}};
-        // No block selected: the builder has no element names in scope.
-        click(panel->newProgram);
+        // No element names in scope, as at the command prompt.
         int agreed=0; QStringList refusalLog;
         QByteArray out;
         for(const auto &r: refusals) {
-            fresh();
-            QList<Diagnostic> found;
-            const bool imported=expressions->builder.importText(r.text,expressions->context(),&found);
-            expressions->refresh();
             QString message;
-            if(!imported) message=found.value(0).message;
-            else for(const auto &d: expressions->diagnostics()) if(d.severity==Diagnostic::Error && message.isEmpty()) message=d.message;
+            const auto outcome=builderOutcome(r.text,known,&message);
             const auto codes=submit(probe,"print "+r.text,&out);
-            const bool ok=message.contains(r.engine) && codes.contains(r.engine) && (!imported || !expressions->commit->isEnabled());
+            const bool ok=outcome!="ok" && message.contains(r.engine) && codes.contains(r.engine);
             agreed+=ok;
-            refusalLog<<r.text+": builder \""+message+"\", engine "+codes.join(',');
+            refusalLog<<r.text+": validator \""+message+"\", engine "+codes.join(',');
         }
         log<<"refusals:\n  "<<refusalLog.join("\n  ")<<'\n';
         check(agreed==refusals.size(),
-              QString("the Expression builder refuses with the engine's error and a real engine gives the same code: "
+              QString("the expression validator refuses with the engine's error and a real engine gives the same code: "
                       "%1/%2").arg(agreed).arg(refusals.size()));
 
         // Datafile contexts: `.value` ends the CLI in a parameter value
@@ -782,7 +682,7 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
     }
     {
         // fe/knotty.fe: its read section, then each quantity's value and
-        // modulus read by dock-built printf blocks.
+        // modulus read by printf lines typed in the Editor.
         auto knotty=readPath("fe/knotty.fe");
         int line=1; const auto start=readSectionStart(knotty,&line);
         ProgramImportOptions options; options.firstLine=line;
@@ -792,7 +692,6 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
         const bool loaded=shell.openModel(root.filePath("fe/knotty.fe")) &&
             wait([&] { return active.ready && !active.busy() && active.haveState && active.stateGeneration>generationBefore &&
                               active.stateValues.value("model_present").toBool(); });
-        panel->refresh();
         struct Q { QString name,instance; double value=0,modulus=0,instanceValue=0; };
         QVector<Q> quantities;
         for(const auto &item: active.stateValues.value("quantities").toArray()) {
@@ -810,26 +709,30 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
             }
             quantities.append(q);
         }
-        click(panel->newProgram);
-        built.clear(); clean=true;
-        QByteArray hand="// 21i knotty handwritten reference\n";
-        int blocks=0;
+        QByteArray typedReads,hand="// 21i knotty handwritten reference\n";
         for(const auto &q: quantities) {
-            kind("printf");
-            panel->format->setText("21i knot "+q.name+" %.15g %.15g %.15g\\n"); panel->values->clear();
-            fresh(); pick("total:"+q.name); value();
-            fresh(); pick("qvalue:"+q.name+":modulus"); value();
-            fresh(); pick("qvalue:"+q.instance+":value"); value();
-            blocks+=!add("after").isEmpty();
+            typedReads+="printf \"21i knot "+q.name.toLatin1()+" %.15g %.15g %.15g\\n\", total "+q.name.toLatin1()+", "+
+                        q.name.toLatin1()+".modulus, "+q.instance.toLatin1()+".value\n";
             hand+="printf \"21i knot "+q.name.toLatin1()+" %.15g %.15g %.15g\\n\", "+q.name.toUpper().toLatin1()+".value, "+
                   q.name.toLatin1()+" . MODULUS, "+q.instance.toUpper().toLatin1()+".Value\n";
         }
-        writePath(evidence("knotty-program.cmd"),panel->sourceView->toPlainText().toUtf8());
+        const QString knotPath=evidence("knotty-program.cmd");
+        writePath(knotPath,QByteArray());
+        const int knotDoc=IdePort::open(shell,knotPath,&why);
+        Ide::FeEditor *knotEditor=knotDoc>=0?ws->editorAt(knotDoc):nullptr;
+        const bool knotTyped=knotEditor && knotEditor->applyTextEdits({Ide::TextEdit{0,0,QString::fromUtf8(typedReads)}}) &&
+                             ws->save(knotDoc,&why);
+        bool clean=true;
+        const auto knotProgram=importProgramText(typedReads);
+        for(const auto &field: knotProgram.program.expressionFields()) {
+            Context context=Context(); context.allowUnknownSymbols=true;
+            const auto parsed=parse(field.text,context);
+            QStringList t,o; if(parsed.expr) nodes(*parsed.expr,t,o); else clean=false;
+            clean&=o.isEmpty();
+        }
         writePath(evidence("knotty-handwritten.cmd"),hand);
         const auto runAt=active.stdoutBytes.size();
-        click(panel->run);
-        const bool knotRan=wait([&] { return active.busy() || (active.stdoutBytes.size()>runAt && active.ready); },10000) &&
-                           wait([&] { return active.ready && !active.busy(); },180000);
+        const bool knotRan=knotTyped && IdePort::runScript(shell,knotPath,180000,nullptr,&why);
         QTest::qWait(300);
         const auto knotGui=markedLines(active.stdoutBytes.mid(runAt));
         const auto knotCli=markedLines(cliOn("knotty-handwritten","fe/knotty.fe",
@@ -847,40 +750,30 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
             }
         }
         log<<"knotty gui: "<<knotGui.join(" | ")<<"\nknotty cli: "<<knotCli.join(" | ")<<"\nknotty state: "<<stateLog.join(" | ")<<'\n';
-        check(section.valid && rows==0 && loaded && quantities.size()>=9 && blocks==quantities.size() && picked && clean &&
+        check(section.valid && rows==0 && loaded && quantities.size()>=9 && knotProgram.valid && clean &&
               knotRan && knotGui.size()==quantities.size() && knotGui==knotCli && matched==quantities.size(),
               QString("mapped fixture fe/knotty.fe: its read section has %1 source-only node of the rows; for its %2 "
-                      "quantities, dock-built reads of total, modulus and the first method instance's value print in the "
-                      "active engine what the handwritten reads print in the CLI, and equal the engine's published "
-                      "state (%3/%2)").arg(rows).arg(quantities.size()).arg(matched));
+                      "quantities, reads of total, modulus and the first method instance's value typed in the Editor "
+                      "print in the active engine what the handwritten reads print in the CLI, and equal the engine's "
+                      "published state (%3/%2)").arg(rows).arg(quantities.size()).arg(matched));
     }
 
-    // ---- 7. help from the picker ------------------------------------------------------------------
+    // ---- 7. help: the Editor's manual index ---------------------------------------------------------
     {
-        shell.openModel(model);
-        wait([&] { return active.ready && !active.busy(); });
-        fresh();
-        panel->refresh();
-        expressions->refresh();
-        int reachable=0,entries=0; QMap<QString,int> kinds; QStringList broken;
-        for(int i=0;i<expressions->picker->count();++i) {
-            auto *item=expressions->picker->item(i);
-            const auto key=item->data(Qt::UserRole+2).toString();
-            const auto prefix=key.section(':',0,0);
-            if(prefix!="attribute" && prefix!="qvalue" && prefix!="total") continue;
-            ++entries; ++kinds[prefix];
-            expressions->picker->setCurrentItem(item);
-            const QUrl url(expressions->manual->property("manualUrl").toString());
-            const auto page=readPath(url.toLocalFile());
-            if(expressions->manual->isEnabled() && !page.isEmpty() &&
-               page.contains(("name=\""+url.fragment()+"\"").toUtf8())) ++reachable;
-            else broken<<key;
+        int reachable=0,entries=0; QStringList broken;
+        for(const auto &a: attributes()) {
+            ++entries;
+            if(ws && ws->manualIndex().topic(a.helpFile,a.helpAnchor)) ++reachable; else broken<<"attribute:"+a.name;
         }
-        check(entries>=attributes().size()+20 && reachable==entries && kinds.value("total")>=2,
-              QString("the picker's Manual button reaches a local doc anchor for every attribute, extra attribute, "
-                      "quantity value, total and variable attribute entry: %1/%2 (%3 attributes, %4 values, %5 totals)%6")
-                  .arg(reachable).arg(entries).arg(kinds.value("attribute")).arg(kinds.value("qvalue"))
-                  .arg(kinds.value("total")).arg(broken.isEmpty()?QString():"; broken: "+broken.join(' ')));
+        for(const auto &a: quantityAttributes()) {
+            ++entries;
+            if(ws && ws->manualIndex().topic(a.helpFile,a.helpAnchor)) ++reachable; else broken<<"qvalue:"+a.name;
+        }
+        const bool total=ws && ws->manualIndex().find("total");
+        check(entries>=attributes().size()+5 && reachable==entries && total,
+              QString("the Editor's manual index has a topic for every attribute and quantity value attribute, and "
+                      "for total: %1/%2%3").arg(reachable).arg(entries)
+                  .arg(broken.isEmpty()?QString():"; broken: "+broken.join(' ')));
     }
 
     // ---- 8. the sample programs ------------------------------------------------------------------------
