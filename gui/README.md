@@ -4,7 +4,7 @@ The Workflow and Workspace toolbars use icons; Run retains its label and all
 commands keep their shortcuts and menu paths. The bottom viewport HUD shares
 View-menu actions for Home, Fit, selection framing, standard views, perspective,
 style, lighting, section and display options. Its chevron collapses it; the
-preference is saved locally. Author hides it, while Design uses its local camera.
+preference is saved locally. Design uses its local camera.
 Preferences > Theme selects System, Dark or Light. Dock captions have Float and
 Close buttons; tabs use short labels with full-title tooltips. Status chips show
 engine state, published energy, volume residual, counts and uncommitted camera;
@@ -143,7 +143,7 @@ face (pick the selected planar face, then the target), Duplicate and Delete.
 Fluid edits materials, contact angles and gravity, with cited reference values,
 solver scales and a geometry-scale Bond check for unit mistakes. Mesh previews
 generated edges and highlights contact edges. These tools and the Design camera
-send no engine commands. Design Undo/Redo is separate from Author and simulation.
+send no engine commands. Design Undo/Redo is separate from the Editor and simulation.
 File > New/Open/Save design uses ordinary `.fe` datafiles with embedded design
 metadata and prompts before unsaved changes are discarded. Open design shows
 existing geometry and source in the Datafile dock; saving without edits preserves
@@ -155,7 +155,7 @@ through Browser and Properties. Unlink in the Datafile dock asks for confirmatio
 removes metadata and block delimiters, keeps generated geometry as editable source,
 and clears the design; it refuses generation problems. Study offers Generate,
 disposable Preview, Apply of the saved `.fe` document after disposable validation,
-Solve through the Program dock, Stop, and Detach to the Author editor. Edits and
+Solve through `Ide::ProgramRunner`, Stop, and Detach to the Editor. Edits and
 Save do not reload the simulation. `--verify-design-datafile DIR` checks open,
 edit, locks, composed Apply, independent engine counts, fresh CLI energy agreement
 and independently checked Unlink preservation (66 checks). Matching design
@@ -661,6 +661,9 @@ gate with `--verify-display <directory>`.
 
 ## Source editor and procedures (phase 18)
 
+D-238 removed the Source dock; the Editor workspace (above) replaces it.
+This section records the phase-18 design.
+
 The Source dock holds `.fe` and `.cmd` documents in tabs with syntax
 colouring, Ctrl-Space completion, F1 help that opens the shipped
 `doc/*.htm` manual page, a list of the symbols the engine publishes, a
@@ -757,6 +760,55 @@ conjugate-gradient direction is freed by `reset_conj_grad()` on every reload
 and no Hessian factorization is dumped; unsaved editor text is untouched; and
 coordinates return to about 1e-15 relative rather than bit for bit. Run the
 real-window gate with `--verify-checkpoints <directory>`.
+
+## Editor workspace (D-238)
+
+The Editor workspace (workspace selector entry 2) is a text editor for `.fe`
+datafiles and `.cmd` programs. It replaced the Author workspace, its tables,
+builders and declaration docks, the Program dock and the phase-18 Source dock
+(decision D-238, plan `planning/ide/2026-11-04-fe-ide-plan.md`). The text is
+the only model: there is no second document and no structured editing state.
+Every button that changes a file (quick fixes, Format, Rename, Renumber,
+Reverse orientation) applies one `Ide::TextEdit` list as one undo step.
+
+- **Files.** `DocumentState` (`gui/ide/documentstate.cpp`) keeps each file's
+  encoding (UTF-8, or the local 8-bit code page when the bytes are not valid
+  UTF-8), its newline style and a trailing newline, so open, edit and save
+  are byte-exact. Large files open in a reduced mode (`largefile.h`).
+- **Language service.** `felexer`, `fekeywords` and `feindex` lex and index
+  the text off the GUI thread; completion, hover cards, structure help,
+  snippets, go to definition, references, peek, rename and renumber,
+  project search and Go to anything read that index. `manualindex` reads the
+  shipped `doc/*.htm` topics for F1, hover and completion details.
+- **Checks.** `felint` runs local checks with quick fixes; Validate
+  (Ctrl+Shift+V, and 1.2 s after the last edit) loads the bytes in a
+  throwaway preview engine, never the session, and lists the engine's
+  messages verbatim. A rule the engine only warns about is a warning.
+- **Session.** F5 saves and applies a datafile through `Shell::dispatch` with
+  the origin `editor` (Run script for a `.cmd`); Ctrl+Enter runs the
+  selection, Ctrl+F5 the procedure at the caret, F9 sets an engine
+  breakpoint. A document is in sync while its bytes hash to the applied hash
+  and the session keeps that `model_generation`; then parameter and body
+  lines show session values and the preview follows the caret. Session
+  errors are listed on the line the engine names, or on the line in the
+  message's "(source file F, line N)" suffix for an error inside a procedure.
+- **Design.** A Design Solve runs through `Ide::ProgramRunner`
+  (`gui/ide/programrunner.cpp`), which needs no widget; Detach copies the
+  generated source into the Editor.
+
+The routes are `--verify-ide-editor`, `-writing`, `-navigation`,
+`-diagnostics` and `-session`; the routes of the removed docks were ported
+to `--verify-ide-port-<route>` (D-238 Task 34), which type the same source in
+the Editor and keep the old engine and CLI comparisons. Unit tests are in
+`evolver-gui-unit` (`ctest -R gui-unit`).
+
+**QScintilla.** The editor component is QScintilla 2.14.1, vendored unmodified
+in `gui/third_party/qscintilla/` (see its `VERSION`) and built as the static
+library `evolver-qscintilla` with the pinned kit; it needs Qt PrintSupport,
+which is part of the `qtbase` archive. **Licence:** QScintilla is GPL-3.0, so
+`evolver-gui.exe`, which links it statically, is distributed as a combined
+work under the GNU General Public License version 3
+(`packaging/windows/NOTICES.txt`, `QScintilla-LICENSE.txt`).
 
 ## Pinned Windows kit
 
