@@ -187,6 +187,14 @@ bool RunStore::write(const QString &path,const QByteArray &bytes,bool overwrite)
 }
 bool RunStore::writeArtifact(const QString &id,const QString &name,const QByteArray &bytes,bool overwrite)
 { const auto path=artifactPath(id,name); return !path.isEmpty() && write(path,bytes,overwrite); }
+bool RunStore::appendArtifact(const QString &id,const QString &name,const QByteArray &bytes,qint64 reserveBytes)
+{
+    diagnostic.clear(); const auto path=artifactPath(id,name);
+    if(path.isEmpty() || reserveBytes<0 || !room(path,QFileInfo(path).size()+bytes.size()+reserveBytes)) return false;
+    QFile file(path);
+    if(file.open(QIODevice::WriteOnly|QIODevice::Append) && file.write(bytes)==bytes.size() && file.flush()) return true;
+    diagnostic=file.errorString(); return false;
+}
 std::optional<QJsonObject> RunStore::readJson(const QString &id,const QString &name) const
 {
     const auto bytes=read(artifactPath(id,name)); if(!bytes) return {};

@@ -13,6 +13,73 @@
 #include <cmath>
 #include <limits>
 namespace Mcp {
+QString isolateReplayOutputs(const QString &commands,QJsonObject *paths)
+{
+    QString result; QMap<QString,QString> outputs;
+    auto quotedEnd=[&](int start) { int end=start+1; while(end<commands.size()) { if(commands[end]=='\\') end+=2; else if(commands[end++]=='"') break; } return std::min(end,int(commands.size())); };
+    for(int i=0;i<commands.size();) {
+        if(commands.mid(i,2)=="//" || commands.mid(i,2)=="/*") {
+            const bool block=commands.mid(i,2)=="/*"; int end=commands.indexOf(block?"*/":"\n",i+2);
+            end=end<0?commands.size():end+(block?2:1); result+=commands.mid(i,end-i); i=end; continue;
+        }
+        if(commands[i]=='"') { const int end=quotedEnd(i); result+=commands.mid(i,end-i); i=end; continue; }
+        int argument=-1;
+        if(commands[i]=='>') { argument=i+1; while(argument<commands.size() && commands[argument]=='>') ++argument; }
+        else if(commands.mid(i,4).compare("dump",Qt::CaseInsensitive)==0 && (i==0 || (!commands[i-1].isLetterOrNumber() && commands[i-1]!='_')) &&
+                (i+4==commands.size() || commands[i+4].isSpace())) argument=i+4;
+        if(argument>=0) {
+            while(argument<commands.size() && commands[argument].isSpace()) ++argument;
+            if(argument<commands.size() && commands[argument]=='"') {
+                const int end=quotedEnd(argument); const auto original=commands.mid(argument,end-argument);
+                if(!outputs.contains(original)) {
+                    const auto name=QString("replay-output-%1.dat").arg(outputs.size()); outputs[original]=name;
+                    if(paths) (*paths)[name]=original;
+                }
+                result+=commands.mid(i,argument-i)+'"'+outputs[original]+'"'; i=end; continue;
+            }
+        }
+        result+=commands[i++];
+    }
+    return result;
+}
+bool verifyReplayArtifacts(RunStore &store,const QString &run,const QJsonObject &hashes,QString *why,bool warmStart)
+{
+    if(warmStart && (hashes.value("warm-start.dmp").toString().isEmpty() || hashes.value("warm-start.dmp").toString()!=store.artifactHash(run,"model.fe") ||
+                    !hashes.contains("cold-model.fe") || !hashes.contains("cold-run.cmd"))) {
+        if(why) *why="Warm fallback lacks a frozen replay start; regenerate the run";
+        return false;
+    }
+    for(auto it=hashes.begin();it!=hashes.end();++it) {
+        if(it.value().toString().isEmpty() || store.artifactHash(run,it.key())!=it.value().toString()) { if(why) *why="Run artifact hash or policy mismatch: "+it.key(); return false; }
+    }
+    return true;
+}
+ReplayLog::ReplayLog(RunStore &s,QString id):store(s),work(std::move(id))
+{
+    if(!store.writeArtifact(work,"transcript.txt",{}) || !store.writeArtifact(work,"stderr.txt",{})) diagnostic=store.error();
+}
+bool ReplayLog::flush(QByteArray &bytes,const QString &name)
+{
+    if(!diagnostic.isEmpty()) return false;
+    if(!bytes.isEmpty() && !store.appendArtifact(work,name,bytes,1024*1024)) { diagnostic=store.error(); return false; }
+    bytes.clear(); return true;
+}
+bool ReplayLog::append(const QByteArray &bytes,bool stderrStream)
+{
+    if(!diagnostic.isEmpty()) return false;
+    if(!stderrStream) { tail+=bytes; if(tail.size()>65536) tail=tail.right(65536); }
+    auto &buffer=stderrStream?errors:output; buffer+=bytes;
+    return buffer.size()<65536 || flush(buffer,stderrStream?"stderr.txt":"transcript.txt");
+}
+bool ReplayLog::finish()
+{
+    if(!flush(output,"transcript.txt") || !flush(errors,"stderr.txt")) return false;
+    QByteArray separator="\nSTDERR\n"; if(!flush(separator,"transcript.txt")) return false;
+    QFile errorFile(store.artifactPath(work,"stderr.txt"));
+    if(!errorFile.open(QIODevice::ReadOnly)) { diagnostic=errorFile.errorString(); return false; }
+    while(!errorFile.atEnd()) { auto bytes=errorFile.read(65536); if(bytes.isEmpty() && errorFile.error()!=QFileDevice::NoError) { diagnostic=errorFile.errorString(); return false; } if(!flush(bytes,"transcript.txt")) return false; }
+    return true;
+}
 QString replayVerdict(const QByteArray &output,const QString &expected)
 {
     const QRegularExpression marker("(?:^|\\n)[^\\r\\n]*?EVOLVER_REPLAY_ENERGY\\s+([+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[^\\S\\r\\n]*(?=\\r?\\n|$)");
@@ -43,6 +110,9 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
                 const auto path=store->artifactPath(run,name),hash=store->artifactHash(run,name);
                 if(!sessions.policy.canRead(path,&why) || hash.isEmpty() || hash!=status->value(QString(name)+"_sha256").toString()) { h.fail("Run evidence hash or policy mismatch"); return; }
             }
+            const auto extraHashes=status->value("artifacts_sha256").toObject();
+            const auto result=store->readJson(run,"results.json");
+            if(!result || !verifyReplayArtifacts(*store,run,extraHashes,&why,result->value("start")==QJsonValue("warm_fallback"))) { h.fail(why.isEmpty()?store->error():why); return; }
             QFile executable(cli); QCryptographicHash hash(QCryptographicHash::Sha256);
             if(!executable.open(QIODevice::ReadOnly) || !hash.addData(&executable)) { h.fail("CLI executable unavailable; use --cli"); return; }
             if(!pool.reserveProcess(&why)) { const auto r=failure(why); h.fail(r.summary,r.structured); return; }
@@ -56,33 +126,48 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
                 h.fail(error);
             };
             for(const auto &name:{"model.fe","run.cmd"}) if(!store->copyArtifact(work,name,store->artifactPath(run,name)) || store->artifactHash(work,name)!=status->value(QString(name)+"_sha256").toString()) { refuse("Cannot freeze intact replay evidence"); return; }
+            for(auto it=extraHashes.begin();it!=extraHashes.end();++it) {
+                if(QStringList{"model.fe","run.cmd","results.json","transcript.txt","status.json"}.contains(it.key())) continue;
+                if(!store->copyArtifact(work,it.key(),store->artifactPath(run,it.key())) || store->artifactHash(work,it.key())!=it.value().toString()) { refuse("Cannot freeze additional replay input"); return; }
+            }
+            QFile commandFile(store->artifactPath(work,"run.cmd"));
+            if(!commandFile.open(QIODevice::ReadOnly) || commandFile.size()>32*1024*1024) { refuse("Cannot read frozen replay commands"); return; }
+            QJsonObject paths; const auto commands=isolateReplayOutputs(QString::fromUtf8(commandFile.readAll()),&paths);
+            if(!store->writeArtifact(work,"replay.cmd",commands.toUtf8()) || !store->writeArtifact(work,"replay-paths.json",QJsonDocument(paths).toJson())) { refuse(store->error()); return; }
+            auto log=std::make_shared<ReplayLog>(*store,work);
+            if(!log->error().isEmpty()) { refuse(log->error()); return; }
             (*status)["replay"]="running";
             if(!store->writeArtifact(run,"status.json",QJsonDocument(*status).toJson(),true)) { refuse(store->error()); return; }
             store->markReplayLive(run);
             auto *process=new QProcess(&jobs); process->setWorkingDirectory(folder);
             QObject::connect(process,&QObject::destroyed,&pool,release);
-            auto output=std::make_shared<QByteArray>(),errors=std::make_shared<QByteArray>();
             auto done=std::make_shared<bool>(false); QPointer<SessionManager> owner(&sessions); QPointer<JobManager> manager(&jobs);
             const auto cliHash=QString::fromLatin1(hash.result().toHex());
-            auto finish=[store,record,work,process,output,errors,done,owner,manager,&h,cliHash,release](QString error) mutable {
+            auto finish=[store,record,work,process,log,done,owner,manager,&h,cliHash,release](QString error) mutable {
                 if(*done || !owner || !manager) return;
                 *done=true;
                 release();
-                QString verdict=error.isEmpty()?replayVerdict(*output,record->energy):"error "+error;
+                if(!log->finish()) error=log->error();
+                QString verdict=error.isEmpty()?replayVerdict(log->energyTail(),record->energy):"error "+error;
                 if(h.cancelled()) verdict="error cancelled";
                 auto current=store->readJson(record->id,"status.json");
                 if(!current || current->value("replay")!="running") { h.fail("Replay status changed or unavailable"); process->deleteLater(); return; }
                 (*current)["replay"]=verdict; (*current)["replay_cli_sha256"]=cliHash;
                 (*current)["elapsed_s"]=current->value("elapsed_s").toDouble()+h.elapsedSeconds();
                 auto workStatus=store->readJson(work,"status.json"); QString why;
-                if(workStatus) { (*workStatus)["status"]=verdict=="pass"?"ok":"failed"; (*workStatus)["elapsed_s"]=0; }
+                if(workStatus) { (*workStatus)["status"]=verdict=="pass"?"ok":"failed"; (*workStatus)["elapsed_s"]=0; (*workStatus)["replay.cmd_sha256"]=store->artifactHash(work,"replay.cmd"); }
                 record->replay=verdict;
-                const bool saved=store->writeArtifact(work,"transcript.txt",*output+"\nSTDERR\n"+*errors) && workStatus && store->writeArtifact(work,"status.json",QJsonDocument(*workStatus).toJson(),true) && store->writeArtifact(record->id,"status.json",QJsonDocument(*current).toJson(),true) && store->append(*record,&why);
+                const bool saved=workStatus && store->writeArtifact(work,"status.json",QJsonDocument(*workStatus).toJson(),true) && store->writeArtifact(record->id,"status.json",QJsonDocument(*current).toJson(),true) && store->append(*record,&why);
                 if(!saved) h.fail(why.isEmpty()?store->error():why);
                 else h.finish({{"run",record->id},{"replay",verdict},{"evidence",store->artifactPath(work,"transcript.txt")}});
                 process->deleteLater();
             };
-            auto drain=[process,output,errors] { *output+=process->readAllStandardOutput(); *errors+=process->readAllStandardError(); if(output->size()+errors->size()>1024*1024) process->kill(); };
+            auto drain=[process,log] {
+                for(const auto channel:{QProcess::StandardOutput,QProcess::StandardError}) {
+                    process->setReadChannel(channel);
+                    while(process->bytesAvailable()>0) if(!log->append(process->read(65536),channel==QProcess::StandardError)) { process->kill(); return; }
+                }
+            };
             QObject::connect(process,&QProcess::readyReadStandardOutput,process,drain);
             QObject::connect(process,&QProcess::readyReadStandardError,process,drain);
             // Older producers (including existence points) have no energy marker.
@@ -91,7 +176,7 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
             QObject::connect(process,&QProcess::errorOccurred,process,[finish](QProcess::ProcessError e) mutable { if(e==QProcess::FailedToStart) finish("CLI failed to start"); });
             QObject::connect(process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),process,[finish,drain](int code,QProcess::ExitStatus state) mutable { drain(); finish(code==0 && state==QProcess::NormalExit?QString():"CLI exit "+QString::number(code)); });
             h.setCancelHandler([p=QPointer<QProcess>(process)] { if(p) p->kill(); });
-            process->start(cli,{"-x","-f","run.cmd","model.fe"});
+            process->start(cli,{"-x","-f","replay.cmd","model.fe"});
         });
         auto *watch=new QTimer(&jobs); watch->setInterval(20);
         QObject::connect(watch,&QTimer::timeout,&jobs,[&jobs,id,ctx,watch] { if(ctx.cancelled()) jobs.cancel(id); const auto r=jobs.status(id); if(!r || jobTerminal(r->state)) { watch->stop(); watch->deleteLater(); } }); watch->start();

@@ -174,9 +174,12 @@ struct Execution:std::enable_shared_from_this<Execution> {
     }
     // The cold solve left the branch the point continues: redo the point warm from it.
     void warmFallback(std::shared_ptr<Point> p,const QString &coldSignature) {
+        QString why;
+        if(!freezeExistenceWarmStart(store,p->record.id,p->warmFrom,p->commands,&why)) { publish(p,why); return; }
+        p->commands.clear(); // Replay starts from the same frozen mesh as the accepted warm solve.
         p->warm=true; p->outcome=StepOutcome{}; p->stability=StabilityResult{}; p->report=ReportResult{};
         p->row["start"]="warm_fallback"; p->row["cold_signature"]=coldSignature; p->row.remove("signature");
-        reload(p,p->warmFrom,false);
+        reload(p,store.artifactPath(p->record.id,"model.fe"),false);
     }
     void reload(std::shared_ptr<Point> p,const QString &path,bool seed) {
         QString why; if(!w || !w->loadModel(path,&why)) { publish(p,why.isEmpty()?"Worker closed":why); return; }
@@ -309,6 +312,14 @@ struct Execution:std::enable_shared_from_this<Execution> {
         const double elapsed=job.elapsedSeconds()-p->began;
         const auto recorded=recordStudyRun(sessions,store,p->record,{},transcript,p->state,output,elapsed);
         if(recorded.structured.value("run_id")!=p->record.id) { p->reply(p->outcome,p->row,recorded.summary); return; }
+        if(p->warm) {
+            auto status=store.readJson(p->record.id,"status.json");
+            if(!status) { p->reply(p->outcome,p->row,store.error()); return; }
+            auto hashes=status->value("artifacts_sha256").toObject();
+            for(const auto &name:{"cold-model.fe","cold-run.cmd","warm-start.dmp"}) hashes[name]=store.artifactHash(p->record.id,name);
+            (*status)["artifacts_sha256"]=hashes;
+            if(!store.writeArtifact(p->record.id,"status.json",QJsonDocument(*status).toJson(),true)) { p->reply(p->outcome,p->row,store.error()); return; }
+        }
         pointSeconds+=elapsed;
         p->row["run_id"]=p->record.id; p->reply(p->outcome,p->row,why);
     }
@@ -366,6 +377,17 @@ QString existenceWarmSource(const ExistenceAttempt &attempt,const QString &lastD
 bool existenceKeepCold(const QString &warmSignature,const QString &coldSignature)
 {
     return warmSignature.isEmpty() || warmSignature==coldSignature;
+}
+bool freezeExistenceWarmStart(RunStore &store,const QString &run,const QString &source,const QString &coldCommands,QString *why)
+{
+    auto refuse=[&] { if(why) *why=store.error(); return false; };
+    if(!store.copyArtifact(run,"warm-start.dmp",source) || !store.copyArtifact(run,"cold-model.fe",store.artifactPath(run,"model.fe")) ||
+       !store.writeArtifact(run,"cold-run.cmd",coldCommands.toUtf8())) return refuse();
+    QFile frozen(store.artifactPath(run,"warm-start.dmp"));
+    if(!frozen.open(QIODevice::ReadOnly) || frozen.size()>32*1024*1024) { if(why) *why="Cannot read frozen warm start"; return false; }
+    if(!store.writeArtifact(run,"model.fe",frozen.readAll(),true)) return refuse();
+    if(why) why->clear();
+    return true;
 }
 std::optional<FluidDesign> existenceDesign(const FluidDesign &source,const QJsonObject &a,QString *why)
 {

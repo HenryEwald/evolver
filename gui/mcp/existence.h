@@ -17,6 +17,8 @@ void driveExistence(JobManager &, JobHandle &, ExistencePlan, ExistenceRunner,
 // branch continues from, used only to check that the cold solve stayed on it.
 QString existenceWarmSource(const ExistenceAttempt &, const QString &lastDump);
 bool existenceKeepCold(const QString &warmSignature, const QString &coldSignature);
+class RunStore;
+bool freezeExistenceWarmStart(RunStore &,const QString &run,const QString &source,const QString &coldCommands,QString *why);
 // Only the family among FluidShapes, geometry overrides, runtime cc_theta on the host.
 std::optional<Fluid::FluidDesign> existenceDesign(const Fluid::FluidDesign &, const QJsonObject &args, QString *why);
 // args: design (JSON), family (FluidShape id), theta (degrees), geometry ({name: value}),

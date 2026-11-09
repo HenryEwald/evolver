@@ -1861,6 +1861,13 @@ Existing CSVs or sidecars require `overwrite: true`.
 
 Use `replay_cli {run}` for an owned recorded run. The server runs the configured `--cli` directly, freezes hashed source/commands, and records `pass`, `fail <relative>` or `error <text>` in status and the ledger. CLI workers share the engine/process and job-hour budgets; interrupted replay requires context rather than resetting elapsed time.
 
+Warm-fallback existence records freeze the accepted starting mesh and retain
+the cold attempt as hashed artifacts. Replay checks those hashes and isolates
+literal dump/redirection destinations in its own folder, preserving the
+original run files. The executed `replay.cmd` and output-path map remain with
+the replay evidence. Verbose transcripts stream to disk within the project
+budget; energy comparison still uses the final stdout marker at `1e-12`.
+
 The optional design `acceleration` block now emits gravity-gradient energy on free volumetric surfaces, with hydrostatic/published coefficients and radial/full tidal terms. Explicit gradient disables uniform gravity; both enables it. Existing default designs retain their generated content. Plane wetted walls include contact-line gradient energy; plane pinned closures and fixed corners include design-field energy constants. Cylinder, sphere, cone and profile walls include gradient contact-line fields; DomedTank sphere/capsule designs generate with the field enabled. Gradient BoxTank side integrals follow moving contact heights (D-218); fixed closure constants still use the design field. Curved integrals require contact-line refinement, as with uniform gravity. Result provenance labels the design orbit inputs and current engine-published coefficient/tidal setting (including custom or unknown), catalog1.10.0.
 
 The real-window `--verify-fluid-gg DIR` route checks sphere quadrature, exact wall parity and the slot meniscus law with fresh CLI replays. All four wall cases and both slot coefficients pass the fixed gates; see `planning/agent/validation/checkpoint-B/checks.txt`.

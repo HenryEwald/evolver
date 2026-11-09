@@ -22,6 +22,7 @@ public:
     QVector<RunRecord> query(const QString &target,const QString &kind,int last) const;
     QString artifactPath(const QString &id,const QString &name) const;
     bool writeArtifact(const QString &id,const QString &name,const QByteArray &,bool overwrite=false);
+    bool appendArtifact(const QString &id,const QString &name,const QByteArray &,qint64 reserveBytes=0);
     std::optional<QJsonObject> readJson(const QString &id,const QString &name) const;
     QString artifactHash(const QString &id,const QString &name) const;
     bool copyArtifact(const QString &id,const QString &name,const QString &source);

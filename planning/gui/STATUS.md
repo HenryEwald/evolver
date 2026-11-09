@@ -1,5 +1,17 @@
 # Integrated GUI implementation status
 
+Task47 supplemental replay repair (2026-11-08): warm-fallback records now
+freeze the accepted starting mesh and retain hashed cold-attempt artifacts.
+CLI replay validates these inputs, isolates literal output destinations and
+streams verbose transcripts within the disk budget. The fixed1e-12 comparison
+is unchanged. Legacy warm records without frozen inputs require regeneration.
+Both native builds,250 unit suites/9407 checks,24 focused replay checks,
+CLI smoke and native MCP equivalence57 checks pass. Two newly recorded warm
+points and the previously output-limited sleeve80 point pass fresh CLI replay;
+original primary/auxiliary source hashes remain unchanged. SELF-REVIEW;
+independent review pending. [Evidence](../fluid/validation/cc-task-47-replay-repair/checks.txt).
+The research campaign still needs replacement evidence and its circular map.
+
 Task 47 supplemental repair F-47D (2026-11-04): interface self-proximity now
 detects crossing facet interiors and close edges. The native known-answer
 theta30 plug boundary passes at the unchanged 0.05 V* tolerance; all three

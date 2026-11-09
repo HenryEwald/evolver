@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QTimer>
 #include <QTemporaryDir>
+#include <QFile>
 #include <cmath>
 using namespace Mcp;
 using namespace Fluid;
@@ -60,6 +61,17 @@ UNIT_SUITE(existence){
     u.check(existenceWarmSource(onward,{}).isEmpty(),"no warm source before any dump");
     u.check(existenceKeepCold("c2 l0:-1{wall}","c2 l0:-1{wall}")&&existenceKeepCold({},"c1"),"matching or unknown branch keeps the cold solve");
     u.check(!existenceKeepCold("c2 l0:-1{wall}","c1 l0:1{wall}"),"changed signature falls back to warm");
+    {
+        QTemporaryDir tmp;RunStore store(tmp.path());QString folder,why;const auto run=store.create("existence_point",&folder),prior=store.create("existence",&folder);
+        store.writeArtifact(run,"model.fe","cold mesh");store.writeArtifact(prior,"accepted.dmp","accepted warm mesh");
+        u.check(freezeExistenceWarmStart(store,run,store.artifactPath(prior,"accepted.dmp"),"cold solve commands",&why),"warm fallback freezes its actual starting state");
+        store.writeArtifact(prior,"accepted.dmp","later changed mesh",true);
+        auto bytes=[&](const QString &name) {QFile file(store.artifactPath(run,name));file.open(QIODevice::ReadOnly);return file.readAll();};
+        u.check(bytes("model.fe")=="accepted warm mesh"&&bytes("warm-start.dmp")=="accepted warm mesh","replay start is independent of later changes to the continuation dump");
+        u.check(bytes("cold-model.fe")=="cold mesh"&&bytes("cold-run.cmd")=="cold solve commands","discarded cold attempt evidence is retained");
+        const auto missing=store.create("existence_point",&folder);store.writeArtifact(missing,"model.fe","cold mesh");
+        u.check(!freezeExistenceWarmStart(store,missing,store.artifactPath(prior,"missing.dmp"),{},&why),"missing warm input cannot become an accepted replay source");
+    }
 
     u.check(existenceSchema().value("required").toArray().size()==7,"required arguments");
     QString why;auto d=FluidDesign::empty();u.check(!existenceDesign(d,{{"family","x"}},&why)&&why.contains("FluidShape"),"unknown family refused");

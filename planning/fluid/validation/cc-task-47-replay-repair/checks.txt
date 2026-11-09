@@ -1,0 +1,47 @@
+Task47 supplemental replay repair; BASE2733258e; authorized2026-11-08.
+Henry: "start the replay repair". No subagents; no numerical gate/budget increase.
+
+PASS Qt6.8.3/GCC13.1 build: cmake --build build-mcp-gui --parallel4.
+Runtime output isolated at build-mcp-gui/cc47-replay-repair-runtime/gui/bin;
+same cache/toolchain, so a live validation executable was not overwritten.
+PASS focused mcpReplay24 checks, including verbose stdout/final marker,
+unchanged tolerance/mismatch rejection, disk refusal, output isolation,
+missing/changed frozen inputs and explicit legacy warm refusal.
+PASS ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure:
+250 suites,9407 checks;242.04s. Final source-only warning cleanup is whitespace.
+PASS native engine/CLI build with TDM-GCC10.3; source unchanged.
+PASS cmake -P scripts/smoke.cmake;6 ->4.90465376266204, unchanged baseline.
+PASS real-window --verify-mcp-equivalence:57 checks, native hardware window,
+-qwindowgeometry1600x960+-4000+-4000; isolated final runtime route.
+
+PASS existing cold run20261104-200137-1 fresh MCP replay at relative1e-12;
+all checked original primary/auxiliary source files unchanged.
+PASS verbose sleeve80 run20261106-221512-1, replay work20261109-015628-1:
+full transcript exceeds the old1MiB limit, completes and matches1e-12;
+all checked source hashes unchanged. No solver/schedule modification.
+PASS new drop30 warm-fallback runs20261109-021726-1 and20261109-021816-1
+in cc47-replay-repair-warm-isolated-validation-2/project:
+frozen starting models and hashed cold attempts; fresh replays1e-12,
+source hashes unchanged. Both replay again PASS with the final executable.
+PASS final handler refuses original legacy warm record20261105-101104-1
+before CLI execution with a regeneration diagnostic; original status unchanged.
+PASS actual isolated replay.cmd restores byte-for-byte to frozen run.cmd
+when only mapped output-path literals are reversed.
+PASS measured private validation runtime charged once through usage.csv;
+original finished status hashes unchanged; limits200h/6 engines/16GB/20000points.
+PASS plain git diff --check; exact returncode retained in raw log.
+
+Raw evidence: build-mcp-gui/cc47-replay-repair-* and native build/smoke logs.
+Original failed runs/raw replay jobs remain intact. Original21 warm records
+cannot be repaired retrospectively; regenerate affected7 campaign curves.
+Earlier diagnostic auxiliary files overwritten before this repair cannot be
+restored by the new snapshots. Original primary source evidence is retained.
+
+Preserved preflight failures: second project host refused live-run usage lock;
+initial isolated seed equalled upper bound and was refused before work.
+Corrected isolated gate keeps seed strictly inside bounds and passes.
+Original first harness later repeats that obsolete seed-range error after
+its verbose replay PASS; final warm/handler checks are separate and PASS.
+No interrupted-run recovery, fake pass, tolerance widening or budget increase.
+Full GUI regression/package: NOT RUN here; deferred to campaign Task52.
+SELF-REVIEW only; independent review pending. Task47 research remains open.
