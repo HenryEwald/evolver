@@ -1,0 +1,20 @@
+Task 36: MCP and agent surfaces (D-238), 2026-11-09
+Base 9dbcc5b1 (plus the uncommitted Task 34.7 route edits, which touch only
+gui/verify_designworkspace.cpp and its registration). Pinned kit, Release,
+build-ide-gui; route run with regressions.ps1
+-Engine build-ide-native/bin/evolver-engine.exe.
+
+PASS rg -n -i -w "author|program dock|source dock|programPanel" gui/mcp doc/agent .claude/skills
+     finds no user-facing name of the removed workspace or docks. The only
+     substring hits are unrelated words (authority, authoritative, authorize,
+     authoring operations, newAuthorId); nothing to change.
+PASS no MCP tool name, title, description or schema names the Author
+     workspace, so no schema change and no NEEDS_CONTEXT report.
+PASS mcp-equivalence 57/57 (77 s), including
+     "attached design Apply validates and loads through shared dispatcher" and
+     "stdio design_solve executes in a live private worker before Agent Stop",
+     "Agent Stop cancels the actual stdio solve",
+     "Stop removes the owned solve worker process":
+     design_apply and design_solve work through Task 30's ProgramRunner.
+
+RESULT PASS
