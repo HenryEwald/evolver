@@ -1,0 +1,35 @@
+Task47 supplemental regime-map response schema repair; BASE7fe9fc88.
+Henry authorized 2026-11-10: implement the narrow schema repair and continue
+with task47. No subagents. Product repair separate from research evidence.
+
+Catalog1.32/D-238: strict object anyOf unchanged job schema or synchronous
+energy summary requiring folder/points/boundaries/ranges/artifacts/winners.
+No stage/physics/solver/table/protocol/budget/tolerance change.
+
+PASS native TDM engine/CLI build (both targets).
+PASS regimerun focused suite31 checks, including actual synchronous handler.
+PASS full units250 suites/9415 checks; CTest1/1 (258.08s).
+PASS official SDK1.27.1 actual energy response on isolated completed-map copy,
+actual existence job response and cancellation; nine malformed summaries refused.
+PASS all10 production table/sidecar SHA-256 hashes unchanged, isolated rewritten
+tables byte-identical to originals. 327 accepted points/44 boundaries/244 winners.
+PASS all11 official-SDK MCP conformance groups, including exact17-digit CLI parity.
+PASS CLI smoke; log byte-identical to prior repair smoke, SHA-256
+afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03.
+PASS Python syntax checks for SDK gate and local adoption/continuation helpers.
+PASS full pinned Qt6.8.3/MinGW13.1 GUI/MCP/unit build, isolated output;
+final incremental build also passes. Existing legacy warnings retained.
+PASS real-window --verify-mcp-equivalence:57 checks, zero failures, RESULT PASS;
+native graphics and real engine, window positioned off the desktop.
+PASS plain git diff --check and changed documentation paths.
+Validated final MCP SHA-256:
+d6cc769a70dac8c9312b96137074b049c57165619ad6d5faf701701de2886f5f.
+
+Raw logs: build-mcp-gui/cc47-map-schema-*, build-native/cc47-map-schema-*.
+No production energy/existence resubmission; unanswered request and SDK trace
+retained. Future adoption checks idle records and preserves status/ledger/usage
+and table hashes, archives unanswered request without fabricating a response,
+charges measured isolated validation0.181s once, then resumes map CLI replay
+with ceiling6 and fixed1e-12. Limits remain200h/16GB/20000points.
+SELF-REVIEW only; independent review pending. Full GUI regression/package
+NOT RUN here: scheduled once at Task52 by campaign phase policy.

@@ -1,5 +1,7 @@
 #include "unit.h"
 #include "mcp/regimerun.h"
+#include "mcp/tools_channel.h"
+#include "mcp/schema.h"
 #include <QEventLoop>
 #include <QFile>
 #include <QJsonArray>
@@ -64,6 +66,22 @@ UNIT_SUITE(regimerun){
     u.check(row("2").contains("\"Drop\"")&&row("2").contains("\"plug\""),"drop beats plug at v=2");
     u.check(row("3").contains("\"Plug\""),"plug wins at v=3");
     u.check(summary.value("winners").toInt()>0&&summary.value("ranges").toArray().size()==3,"summary carries family ranges including the split");
+    registerChannelJobTools(tools,sessions,pool,jobs); const auto *tool=tools.find("regime_map_run");
+    u.check(tool!=nullptr,"regime tool registered"); if(!tool) return;
+    const auto alternatives=tool->outputSchema.value("anyOf").toArray();
+    u.check(tool->outputSchema.value("type")=="object"&&alternatives.size()==2,"output accepts job or synchronous summary");
+    if(alternatives.size()!=2) return;
+    auto energy=single; energy.stage="energy"; ToolResult energyReply; bool replied=false;
+    tool->handler({{"design",design.toJson()},{"settings",energy.toJson()},{"existence",folder}},{},[&](ToolResult r){energyReply=r;replied=true;});
+    u.check(replied&&!energyReply.isError&&energyReply.structured==summary,"energy handler replies synchronously with the existing summary");
+    u.check(validateArgs(alternatives[1].toObject(),energyReply.structured,&why),"energy summary matches advertised alternative: "+why);
+    auto incomplete=summary; incomplete.remove("winners");
+    u.check(!validateArgs(alternatives[1].toObject(),incomplete,&why),"summary requires winner count");
+    auto extra=summary; extra["unexpected"]=true;
+    u.check(!validateArgs(alternatives[1].toObject(),extra,&why),"summary rejects undeclared fields");
+    JobRecord queued; queued.id="j-schema"; queued.kind="regime_map"; queued.state="queued";
+    u.check(validateArgs(alternatives[0].toObject(),jobJson(queued,true),&why),"queued job retains its strict output schema");
+    u.check(!validateArgs(alternatives[0].toObject(),summary,&why),"summary cannot masquerade as a job"); why.clear();
     QFile derived(folder+"/derived-points.csv");derived.open(QIODevice::ReadOnly);const auto splitPoints=regimePointsFromCsv(derived.readAll());derived.close();
     u.check(splitPoints.size()==6&&splitPoints[0].cls=="Split sleeve"&&splitPoints.last().v==6,"split branch beside the inputs, mirror point skipped");
 

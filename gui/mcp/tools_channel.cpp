@@ -115,7 +115,11 @@ void registerChannelJobTools(ToolRegistry &tools,SessionManager &sessions,Engine
     tools.add(existence);
     ToolSpec regime; regime.name="regime_map_run"; regime.title="Run regime map"; regime.toolset="jobs"; regime.destructive=true;
     regime.description="Run the existence stage of a regime map over geometry values, families and contact angles, or its energy stage on a finished existence folder. Writes points, boundaries and winners tables with sidecars.";
-    regime.inputSchema=regimeMapSchema(); regime.outputSchema=jobSchema();
+    regime.inputSchema=regimeMapSchema();
+    // Existence queues a job; the engine-free energy stage replies with its tables.
+    const auto summary=objectSchema({{"folder",prop("string",{})},{"points",prop("integer",{})},{"boundaries",prop("integer",{})},
+        {"ranges",prop("array",{})},{"artifacts",prop("array",{})},{"winners",prop("integer",{})}}, {"folder","points","boundaries","ranges","artifacts","winners"});
+    regime.outputSchema={{"type","object"},{"anyOf",QJsonArray{jobSchema(),summary}}};
     regime.handler=[&tools,&sessions,&pool,&jobs](const QJsonObject &a,ToolContext ctx,ToolReply reply) { runRegimeMap(tools,sessions,pool,jobs,a,ctx,reply); };
     tools.add(regime);
 }

@@ -1,5 +1,15 @@
 # Integrated GUI implementation status
 
+Task47 supplemental map schema repair (2026-11-10, D-238): catalog1.32
+advertises the existing job response and synchronous energy summary through
+strict alternatives. Both native builds,250 unit suites/9415 checks,
+official-SDK checks of both stages and nine malformed responses, all11 MCP
+conformance groups, native MCP equivalence57 checks and unchanged CLI smoke
+pass. All10 production map table hashes remain unchanged. SELF-REVIEW;
+independent review pending. [Evidence](../fluid/validation/cc-task-47-map-schema/checks.txt).
+The Task47 campaign still requires its map replays and comparisons within
+the unchanged200h/6-engine/16GB/20000-point budget.
+
 Task47 supplemental replay repair (2026-11-08): warm-fallback records now
 freeze the accepted starting mesh and retain hashed cold-attempt artifacts.
 CLI replay validates these inputs, isolates literal output destinations and

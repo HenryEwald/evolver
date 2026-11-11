@@ -2066,6 +2066,13 @@ configuration and runs the server --version asynchronously with a five-second bo
 
 ### Evolver MCP server and research guides
 
+Catalog 1.32 advertises both `regime_map_run` responses: the existence stage
+returns a job record; the energy stage returns its table summary directly
+(`folder`, `points`, `boundaries`, `ranges`, `artifacts`, `winners`). Clients
+should poll only the job response. Both alternatives retain required fields
+and reject unknown fields. `gui/mcp/python/test_regime_schema.py` checks both
+forms through the official SDK using isolated copies of completed map tables.
+
 Build with `-DEVOLVER_BUILD_MCP=ON` in the GUI Qt kit. The normal executable is
 `build-mcp-gui/gui/bin/evolver-mcp.exe`; the repository `.mcp.json` registers it
 with `--mode auto --project research/veal-2026`. Launch the client from the

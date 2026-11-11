@@ -951,6 +951,9 @@ advisory geometry: the engine decides energies and stability. Contact angles of
 (<code>theta_unvalidated</code>).</p>
 
 <h2 id="regime-map">Regime maps</h2>
+<p>For MCP clients, <code>regime_map_run</code> returns a job record for the
+existence stage. The energy stage returns its table summary immediately;
+there is no energy-stage job to poll.</p>
 <p>A regime map answers two questions for a set of starting shapes: where each
 shape exists, and which one has the least energy where several exist. It runs
 in two stages, existence first.</p>
