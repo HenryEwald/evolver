@@ -53,7 +53,8 @@ running status, including a running replay. Recovery is a user action (D-228).
 First verify that the owning host has exited. The command refuses a live owner
 and preserves the exact original status in `status.original.json`.
 
-Run `evolver-mcp --project <directory> --recover-run <id> --reason <text>`.
+Run `evolver-mcp --project <directory> --recover-run <id> --reason <text>`,
+with the host's `--disk-gb` when the project is larger than the 2 GB default.
 No engine or server starts. Without `--ended-before`, recovery charges the time
 from the run's start to recovery. An optional ISO UTC upper bound must be no
 earlier than any recorded activity. Paths for repeatable `--activity` and

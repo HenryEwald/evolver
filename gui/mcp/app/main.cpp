@@ -55,7 +55,13 @@ int main(int argc,char **argv)
             const auto text=parser.value("ended-before"); request.endedBefore=QDateTime::fromString(text,Qt::ISODateWithMs);
             if(!request.endedBefore.isValid() || !(text.endsWith('Z') || text.endsWith("+00:00"))) return refused("Invalid --ended-before; use ISO UTC");
         }
-        Mcp::RunStore runs(project); QString why; const auto status=runs.recoverInterrupted(parser.value("recover-run"),request,&why);
+        Mcp::RunStore runs(project); QString why;
+        if(parser.isSet("disk-gb")) {
+            // Recovery writes into the project, so it obeys the same disk cap as the server.
+            Mcp::Budget budget; if(!Mcp::applyBudgetOption(budget,"disk-gb",parser.value("disk-gb"),&why)) return refused(why);
+            runs.diskGb=budget.diskGb;
+        }
+        const auto status=runs.recoverInterrupted(parser.value("recover-run"),request,&why);
         if(!status) return refused(why);
         QTextStream(stdout)<<QJsonDocument(*status).toJson(QJsonDocument::Compact)<<'\n'; return 0;
     }
