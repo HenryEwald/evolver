@@ -149,7 +149,9 @@ std::optional<QJsonObject> RunStore::recoverInterrupted(const QString &id,const 
         row.id=id; row.time=status.value("time").toString(); row.target=status.value("target").toString(); row.kind=status.value("run_kind").toString();
         row.designSha256=status.value("design_sha256").toString(); row.engineBuild=status.value("engine_build").toString(); row.schedule=status.value("schedule").toString();
     }
-    row.energy.clear(); row.converged=false; row.status="interrupted"; row.replay=status.value("replay").toString();
+    // A replay-only recovery keeps the finished solve's result; replay_cli compares against this row's energy.
+    if(unfinished) { row.energy.clear(); row.converged=false; row.status="interrupted"; }
+    row.replay=status.value("replay").toString();
     QString why; if(!append(row,&why)) return refuse(why);
     diagnostic.clear(); if(error) error->clear(); return status;
 }

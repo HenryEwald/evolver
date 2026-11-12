@@ -156,11 +156,12 @@ UNIT_SUITE(mcpRunStore)
     u.check(repair.writeArtifact("bounds","status.original.json","existing"),"prepare prior recovery attempt");
     u.check(!repair.recoverInterrupted("bounds",request,&error) && error=="Recovery already attempted for bounds" && readBytes("bounds","status.original.json")=="existing","existing backup is never replaced");
     prepare("replay",true,"ok","running");
-    RunRecord oldRow; oldRow.id="replay"; oldRow.time="original ledger time"; oldRow.target="old target"; oldRow.kind="solve"; oldRow.paramsJson="{\"p\":1}"; oldRow.status="ok";
+    RunRecord oldRow; oldRow.id="replay"; oldRow.time="original ledger time"; oldRow.target="old target"; oldRow.kind="solve"; oldRow.paramsJson="{\"p\":1}"; oldRow.status="ok"; oldRow.energy="-0.98374198608388331"; oldRow.converged=true;
     u.check(repair.append(oldRow,&error),"prepare existing ledger row");
     const auto replayRecovered=repair.recoverInterrupted("replay",request,&error);
     u.check(replayRecovered && replayRecovered->value("status")=="ok" && replayRecovered->value("replay")=="interrupted" && replayRecovered->value("elapsed_s")==2.5 && replayRecovered->value("recovery").toObject().value("charged_s")==0,"replay-only recovery keeps solve time and charges zero");
     const auto latest=repair.query("old target",{},1);
-    u.check(latest.size()==1 && latest[0].time==oldRow.time && latest[0].paramsJson==oldRow.paramsJson && latest[0].status=="interrupted" && latest[0].replay=="interrupted","recovery uses latest ledger provenance");
+    u.check(latest.size()==1 && latest[0].time==oldRow.time && latest[0].paramsJson==oldRow.paramsJson && latest[0].replay=="interrupted","recovery uses latest ledger provenance");
+    u.check(latest.size()==1 && latest[0].status=="ok" && latest[0].energy==oldRow.energy && latest[0].converged,"replay-only recovery keeps the solve result for a later replay");
     u.check(processAlive(QCoreApplication::applicationPid()),"real process check recognizes current host");
 }
