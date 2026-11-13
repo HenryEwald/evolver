@@ -1,0 +1,5950 @@
+{
+  "method": "Continue downward from one fixed 0.1 step inside each computed maximum, to sample E(V) and pressure. R-76 settings and family event policy are unchanged. These are raw evidence runs; comparison and interpretation remain pending.",
+  "cases": [
+    {
+      "label": "drop-theta10-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 10,
+        "v0": [
+          1.05
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.15625",
+        "v_ok": "1.1500000000000001"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta10"
+    },
+    {
+      "label": "drop-theta20-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 20,
+        "v0": [
+          1.1
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.2062500000000003",
+        "v_ok": "1.2000000000000002"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta20"
+    },
+    {
+      "label": "drop-theta30-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 30,
+        "v0": [
+          1.3812500000000005
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.4875000000000005",
+        "v_ok": "1.4812500000000006"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta30"
+    },
+    {
+      "label": "drop-theta40-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 40,
+        "v0": [
+          1.4250000000000003
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.5312500000000004",
+        "v_ok": "1.5250000000000004"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta40"
+    },
+    {
+      "label": "drop-theta50-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 50,
+        "v0": [
+          1.5000000000000004
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.6062500000000006",
+        "v_ok": "1.6000000000000005"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta50"
+    },
+    {
+      "label": "drop-theta60-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 60,
+        "v0": [
+          1.3562500000000002
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.4625000000000004",
+        "v_ok": "1.4562500000000003"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta60"
+    },
+    {
+      "label": "drop-theta70-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 70,
+        "v0": [
+          1.1875000000000002
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.2937500000000002",
+        "v_ok": "1.2875000000000003"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta70"
+    },
+    {
+      "label": "drop-theta80-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+        "theta": 80,
+        "v0": [
+          1.0
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        }
+      },
+      "upper_boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.1062500000000002",
+        "v_ok": "1.1000000000000001"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "drop-theta80"
+    },
+    {
+      "label": "sleeve-theta10-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 10,
+        "v0": [
+          3.6437500000000025
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7500000000000027",
+        "v_ok": "3.7437500000000026"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta10"
+    },
+    {
+      "label": "sleeve-theta20-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 20,
+        "v0": [
+          3.687500000000002
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7937500000000024",
+        "v_ok": "3.7875000000000023"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta20"
+    },
+    {
+      "label": "sleeve-theta30-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 30,
+        "v0": [
+          3.847052401746724
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.9533024017467242",
+        "v_ok": "3.9470524017467241"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta30"
+    },
+    {
+      "label": "sleeve-theta40-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 40,
+        "v0": [
+          3.9861717612809318
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "4.0924217612809315",
+        "v_ok": "4.0861717612809318"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta40"
+    },
+    {
+      "label": "sleeve-theta50-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 50,
+        "v0": [
+          3.684261280931587
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7905112809315873",
+        "v_ok": "3.7842612809315872"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta50"
+    },
+    {
+      "label": "sleeve-theta60-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 60,
+        "v0": [
+          3.6389465065502193
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7451965065502195",
+        "v_ok": "3.7389465065502194"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta60"
+    },
+    {
+      "label": "sleeve-theta70-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 70,
+        "v0": [
+          2.8928402474526935
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "2.9990902474526937",
+        "v_ok": "2.9928402474526936"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta70"
+    },
+    {
+      "label": "sleeve-theta80-curve",
+      "arguments": {
+        "design": {
+          "angles": [
+            {
+              "degrees": "th",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "wall": "f851de14-f979-4f3d-b446-46053db0dca8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "extent": "infinite",
+                "gap_constant": "1",
+                "tube": "inside"
+              },
+              "distance": "4",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "f851de14-f979-4f3d-b446-46053db0dca8",
+              "kind": "extrude",
+              "mesh_length": "",
+              "name": "Tube",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "End drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "anchor_s": "0.25",
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "drop",
+                "volume": "0.2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Side drop",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "plug",
+                "volume": "3",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Plug",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "host": "f851de14-f979-4f3d-b446-46053db0dca8",
+                "shape": "sleeve",
+                "volume": "2",
+                "volume_mode": "normalized"
+              },
+              "distance": "",
+              "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "gas_model": "fixed_volume",
+              "id": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+              "kind": "fluid_shape",
+              "mesh_length": "",
+              "name": "Sleeve",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "liquid",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": true,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1.204",
+              "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+              "name": "Air",
+              "source": "CRC Handbook of Chemistry and Physics",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "998.21",
+              "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+              "name": "Water",
+              "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+              "tension": "1"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "bond": "0",
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "167a1d0a-a151-47bc-bfa3-187f26dfb927",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.2"
+          },
+          "name": "circle-baseline",
+          "parameters": [
+            {
+              "expression": "1",
+              "id": "b67c17d0-2b73-4685-8fb8-5d662f9f7190",
+              "name": "AR",
+              "runtime": false
+            },
+            {
+              "expression": "pi/(2*ellipticE(1-1/AR^2))",
+              "id": "235fc233-6d1e-4996-9fa3-60b3fa848feb",
+              "name": "a",
+              "runtime": false
+            },
+            {
+              "expression": "a/AR",
+              "id": "1e494e85-11a9-4861-9bdb-2aeda5c0429a",
+              "name": "b",
+              "runtime": false
+            },
+            {
+              "expression": "20",
+              "id": "fad8b410-5226-48e0-b1ea-69f6030397ba",
+              "name": "th",
+              "runtime": true
+            }
+          ],
+          "regime": {
+            "derived": {
+              "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+            },
+            "families": [
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0",
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+            ],
+            "seed_volumes": {
+              "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "2",
+              "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "0.2",
+              "2d6260a0-91d8-4942-aa96-36e3407ad418": "0.2",
+              "8b590960-45e8-44d2-8b6f-048fe32753b0": "3"
+            },
+            "v_from": "0.1"
+          },
+          "report_scales": {
+            "label": "\u221a(A/\u03c0)",
+            "length": "sqrt(area_tube_profile/pi)"
+          },
+          "sketches": [
+            {
+              "constraints": [
+                {
+                  "expression": "0,0",
+                  "id": 0,
+                  "kind": "fixed",
+                  "refs": [
+                    0
+                  ]
+                },
+                {
+                  "expression": "a,0",
+                  "id": 1,
+                  "kind": "fixed",
+                  "refs": [
+                    1
+                  ]
+                },
+                {
+                  "expression": "b",
+                  "id": 2,
+                  "kind": "radius",
+                  "refs": [
+                    0
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "a": 1,
+                  "b": -1,
+                  "centre": 0,
+                  "construction": false,
+                  "id": 0,
+                  "kind": "ellipse",
+                  "radius": 0.6485233924101445
+                }
+              ],
+              "face_feature": "",
+              "face_index": -1,
+              "id": "c141ffbf-693b-4873-b0ab-c2d686282630",
+              "name": "Tube profile",
+              "offset": "0",
+              "plane": "xy",
+              "points": [
+                {
+                  "id": 0,
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "id": 1,
+                  "x": 1.297046784820289,
+                  "y": 0
+                }
+              ]
+            }
+          ],
+          "study": {
+            "iterations": 300,
+            "refinements": 1,
+            "tolerance": "1e-8",
+            "convergence_iterations": 4000,
+            "conjugate_gradient": true
+          },
+          "tensions": [],
+          "units": {
+            "density": "kg/m^3",
+            "force": "uN",
+            "length": "mm",
+            "pressure": "Pa",
+            "system": "dimensionless",
+            "tension": "mN/m"
+          }
+        },
+        "family": "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d",
+        "theta": 80,
+        "v0": [
+          2.458215065502184
+        ],
+        "v_min": 0.1,
+        "v_max": 6,
+        "step": 0.1,
+        "min_step": 0.01,
+        "directions": "down",
+        "normalized": true,
+        "thresholds": {
+          "proximity": 0.1,
+          "wall": 0.25
+        },
+        "disabled_events": [
+          "unstable"
+        ]
+      },
+      "upper_boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "2.5644650655021843",
+        "v_ok": "2.5582150655021842"
+      },
+      "source": "build-mcp-gui/cc47-campaign/maxima-results.json",
+      "source_case": "sleeve-theta80"
+    }
+  ],
+  "gaps": []
+}

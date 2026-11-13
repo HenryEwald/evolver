@@ -1,0 +1,105 @@
+{
+  "metrics": {
+    "th10": {
+      "value": 2.0549,
+      "reference": 2.0174247755953525,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th20": {
+      "value": 1.7340499999999994,
+      "reference": 1.84025852298518,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th30": {
+      "value": 1.3935499999999998,
+      "reference": 1.6122661015415267,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th40": {
+      "value": 1.3962999999999999,
+      "reference": 1.3587678475037148,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th50": {
+      "value": 1.0304999999999997,
+      "reference": 1.0929537898491946,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th60": {
+      "value": 0.84659999999999991,
+      "reference": 0.82164134687866275,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th70": {
+      "value": 0.5732,
+      "reference": 0.54820658180148174,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th80": {
+      "value": 0.29295000000000015,
+      "reference": 0.27415247469722964,
+      "unit": "V*",
+      "reference_unit": "V*"
+    }
+  },
+  "run_ids": [
+    "20261104-000819-1",
+    "20261104-001217-1",
+    "20261104-005710-1",
+    "20261104-000322-1",
+    "20261104-005041-1",
+    "20261103-235946-1",
+    "20261104-004717-1",
+    "20261104-000910-1"
+  ],
+  "replay": [
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "pass"
+  ],
+  "max_relative_error": 0.13565757000808185,
+  "citation": "paper Eqs. 1-4; 2006 paper Eqs. 13-16",
+  "method": "Engine values from existence_find brackets/runs; closed-form references from jaron_plug.m. No digitized comparison.",
+  "status": "partial",
+  "validity_review": {
+    "reason": "Accepted plug interface contains transverse intersections between disconnected sheets; numerical line agreement is not a valid plug existence certificate.",
+    "finding": "F-47D",
+    "affected_targets": [
+      "J-01",
+      "J-02",
+      "C-07"
+    ],
+    "run_ids": [
+      "20261104-005710-1"
+    ],
+    "audit_evidence": "planning/fluid/validation/cc-task-47/crossing-pair.json",
+    "pending": "Repair self-proximity triangle intersection handling in a product card; repeat affected searches and fresh CLI replays before releasing this validity hold."
+  },
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "J-01",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/J_01.m",
+    "script_sha256": "9f5b9512bd293ef000a0db6e0c3da4710a7032ec639f9e0f7194952a27663145",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-04T18:20:18.526Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/J-01.json",
+    "sha256": "4f2889ab404dfb25ba375d8472c62573c6728193d28eae10627b6f3ae47c5cd6"
+  }
+}

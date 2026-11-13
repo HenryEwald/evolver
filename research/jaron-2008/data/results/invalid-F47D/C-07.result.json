@@ -1,0 +1,501 @@
+{
+  "metrics": {
+    "th10_slope": {
+      "value": -1.9656227089436411,
+      "reference": -1.969615506024416,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th10_energy1": {
+      "value": -0.26361850527611758,
+      "reference": -0.26797722660661094,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_pressure1": {
+      "value": 1.9632338547150587,
+      "reference": 1.969615506024416,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th10_energy2": {
+      "value": 0.25235745582158864,
+      "reference": 0.2490468437247986,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_pressure2": {
+      "value": 1.9670113498576762,
+      "reference": 1.969615506024416,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th20_slope": {
+      "value": -1.8783595933176918,
+      "reference": -1.8793852415718169,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th20_energy1": {
+      "value": 0.53390564981509148,
+      "reference": 0.531459720255881,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_pressure1": {
+      "value": 1.8775295833077239,
+      "reference": 1.8793852415718169,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th20_energy2": {
+      "value": 1.2969892346004046,
+      "reference": 1.2949599746444322,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_pressure2": {
+      "value": 1.8789897122650465,
+      "reference": 1.8793852415718169,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th30_slope": {
+      "value": -1.7315782331227427,
+      "reference": -1.7320508075688774,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th30_energy1": {
+      "value": 1.576253315071805,
+      "reference": 1.5747211462701576,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_pressure1": {
+      "value": 1.7316512379162763,
+      "reference": 1.7320508075688774,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th30_energy2": {
+      "value": 2.4745095235042283,
+      "reference": 2.4732225026965131,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_pressure2": {
+      "value": 1.7318652587904251,
+      "reference": 1.7320508075688774,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th40_slope": {
+      "value": -1.5317209892581836,
+      "reference": -1.532088886237956,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th40_energy1": {
+      "value": 2.7018048290890322,
+      "reference": 2.7008797036191088,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th40_pressure1": {
+      "value": 1.5317725933461268,
+      "reference": 1.532088886237956,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th40_energy2": {
+      "value": 3.1038815887693056,
+      "reference": 3.1030530362565725,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th40_pressure2": {
+      "value": 1.5320241654279356,
+      "reference": 1.532088886237956,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th50_slope": {
+      "value": -1.285470549472933,
+      "reference": -1.2855752193730787,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th50_energy1": {
+      "value": 3.7903611240725636,
+      "reference": 3.7898418725178824,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_pressure1": {
+      "value": 1.2856202598863284,
+      "reference": 1.2855752193730787,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th50_energy2": {
+      "value": 4.2563441982565022,
+      "reference": 4.2558628895406239,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_pressure2": {
+      "value": 1.2856295657918928,
+      "reference": 1.2855752193730787,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th60_slope": {
+      "value": -0.99995703583479467,
+      "reference": -1.0000000000000002,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th60_energy1": {
+      "value": 4.7510320635861811,
+      "reference": 4.75076463374026,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th60_pressure1": {
+      "value": 0.99986230037198875,
+      "reference": 1.0000000000000002,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th60_energy2": {
+      "value": 5.02602024844075,
+      "reference": 5.02576463374026,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th60_pressure2": {
+      "value": 0.99980643622639187,
+      "reference": 1.0000000000000002,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_slope": {
+      "value": -0.68402514406398318,
+      "reference": -0.68404028665133765,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th70_energy1": {
+      "value": 5.515597209249453,
+      "reference": 5.5154846423620985,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_pressure1": {
+      "value": 0.68406085463131472,
+      "reference": 0.68404028665133765,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_energy2": {
+      "value": 5.7037041238670483,
+      "reference": 5.7035957211912161,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_pressure2": {
+      "value": 0.68427726294005076,
+      "reference": 0.68404028665133765,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th80_slope": {
+      "value": -0.34728759174781026,
+      "reference": -0.34729635533386083,
+      "unit": "E*/V*",
+      "reference_unit": "E*/V*"
+    },
+    "th80_energy1": {
+      "value": 6.0361915335312819,
+      "reference": 6.036161662312808,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th80_pressure1": {
+      "value": 0.34736570716900683,
+      "reference": 0.34729635533386083,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th80_energy2": {
+      "value": 6.1338661687103535,
+      "reference": 6.1338387622504564,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th80_pressure2": {
+      "value": 0.34725941209669775,
+      "reference": 0.34729635533386083,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "worked_energy1": {
+      "value": -0.14178033575020202,
+      "reference": -0.14455515113750184,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "worked_pressure1": {
+      "value": 1.8756910123083501,
+      "reference": 1.8793852415718169,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "worked_energy2": {
+      "value": -4.8387339514494681,
+      "reference": -4.8430182550670438,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "worked_pressure2": {
+      "value": 1.8561311145736799,
+      "reference": 1.8793852415718169,
+      "unit": "P*",
+      "reference_unit": "P*"
+    }
+  },
+  "points": [
+    {
+      "theta": 10,
+      "volumes": [
+        2.3174,
+        2.0549
+      ],
+      "energies": [
+        -0.26361850527611758,
+        0.25235745582158864
+      ],
+      "pressures": [
+        -1.9632338547150587,
+        -1.9670113498576762
+      ],
+      "run_ids": [
+        "20261103-234436-1",
+        "20261104-000819-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    },
+    {
+      "theta": 20,
+      "volumes": [
+        2.1403,
+        1.7340499999999994
+      ],
+      "energies": [
+        0.53390564981509148,
+        1.2969892346004046
+      ],
+      "pressures": [
+        -1.8775295833077239,
+        -1.8789897122650465
+      ],
+      "run_ids": [
+        "20261103-234233-1",
+        "20261104-001217-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    },
+    {
+      "theta": 30,
+      "volumes": [
+        1.9123,
+        1.3935499999999998
+      ],
+      "energies": [
+        1.576253315071805,
+        2.4745095235042283
+      ],
+      "pressures": [
+        -1.7316512379162763,
+        -1.7318652587904251
+      ],
+      "run_ids": [
+        "20261104-003030-1",
+        "20261104-005710-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    },
+    {
+      "theta": 40,
+      "volumes": [
+        1.6588,
+        1.3962999999999999
+      ],
+      "energies": [
+        2.7018048290890322,
+        3.1038815887693056
+      ],
+      "pressures": [
+        -1.5317725933461268,
+        -1.5320241654279356
+      ],
+      "run_ids": [
+        "20261103-234306-1",
+        "20261104-000322-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    },
+    {
+      "theta": 50,
+      "volumes": [
+        1.393,
+        1.0304999999999997
+      ],
+      "energies": [
+        3.7903611240725636,
+        4.2563441982565022
+      ],
+      "pressures": [
+        -1.2856202598863284,
+        -1.2856295657918928
+      ],
+      "run_ids": [
+        "20261104-003129-1",
+        "20261104-005041-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    },
+    {
+      "theta": 60,
+      "volumes": [
+        1.1216,
+        0.84659999999999991
+      ],
+      "energies": [
+        4.7510320635861811,
+        5.02602024844075
+      ],
+      "pressures": [
+        -0.99986230037198875,
+        -0.99980643622639187
+      ],
+      "run_ids": [
+        "20261103-234337-1",
+        "20261103-235946-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    },
+    {
+      "theta": 70,
+      "volumes": [
+        0.8482,
+        0.5732
+      ],
+      "energies": [
+        5.515597209249453,
+        5.7037041238670483
+      ],
+      "pressures": [
+        -0.68406085463131472,
+        -0.68427726294005076
+      ],
+      "run_ids": [
+        "20261104-003159-1",
+        "20261104-004717-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    },
+    {
+      "theta": 80,
+      "volumes": [
+        0.5742,
+        0.29295000000000015
+      ],
+      "energies": [
+        6.0361915335312819,
+        6.1338661687103535
+      ],
+      "pressures": [
+        -0.34736570716900683,
+        -0.34725941209669775
+      ],
+      "run_ids": [
+        "20261103-234407-1",
+        "20261104-000910-1"
+      ],
+      "replay": [
+        "pass",
+        "pass"
+      ]
+    }
+  ],
+  "worked": {
+    "volumes": [
+      2.5,
+      5
+    ],
+    "energies": [
+      -0.14178033575020202,
+      -4.8387339514494681
+    ],
+    "run_ids": [
+      "20261104-003240-1",
+      "20261104-003655-1"
+    ],
+    "one_minus_two_energy": -4.5551732799490638,
+    "one_plug_beats_two": true
+  },
+  "method": "Recorded engine energies; reported body pressure has the opposite sign to the paper capillary pressure. Analytic references from jaron_plug.m.",
+  "status": "partial",
+  "validity_review": {
+    "reason": "Accepted plug interface contains transverse intersections between disconnected sheets; numerical line agreement is not a valid plug existence certificate.",
+    "finding": "F-47D",
+    "affected_targets": [
+      "J-01",
+      "J-02",
+      "C-07"
+    ],
+    "run_ids": [
+      "20261104-005710-1"
+    ],
+    "audit_evidence": "planning/fluid/validation/cc-task-47/crossing-pair.json",
+    "pending": "Repair self-proximity triangle intersection handling in a product card; repeat affected searches and fresh CLI replays before releasing this validity hold."
+  },
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "C-07",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/C_07.m",
+    "script_sha256": "20fd785ea7464a81a286a9dab28d84c035f19b3d6f7a3252e915740caf8156d2",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-04T18:20:18.691Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/C-07.json",
+    "sha256": "8a15d8d10f40fd7613352c907bc82812abd98f2f70cb9c30b9498ddbb76878da"
+  }
+}

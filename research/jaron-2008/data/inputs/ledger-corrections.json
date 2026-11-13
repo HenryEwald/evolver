@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "evolver-research-ledger-correction",
+    "id": "replay-only-recovery-2026-11-12",
+    "cause": "Replay-only recovery (evolver-mcp --recover-run before commit ea18a91f) appended rows with empty energy, converged false and status interrupted for finished solves. replay_cli reads the latest row energy, so replays of these sources failed (20261112-055611-1 on 20261109-145029-1).",
+    "fix_commit": "ea18a91f",
+    "approved_by": "Henry",
+    "approval": "\"fix it, continue don't stop\" (2026-11-12)",
+    "method": "For each source, append a copy of its last engine-written ok row, changing only replay to the current status.json value. No energy is typed; status.json is unchanged.",
+    "recorded_at": "2026-11-12T06:22:20.772034+00:00",
+    "ledger_sha256_before": "182d95fadc5d80fa0200c4212c5e8c90331f9db4d09e50ea3f827206148cf6bd",
+    "ledger_sha256_after": "4d581eb7ec51dc539f5e37bd63683e63ee23a70bf6bbf3ced60086a99ed534eb",
+    "rows": [
+      {
+        "run": "20261109-143636-1",
+        "copied_from_line": 2124,
+        "energy": "-0.98964640502282686",
+        "replay": "interrupted",
+        "faulty_lines": [
+          2127
+        ]
+      },
+      {
+        "run": "20261109-145029-1",
+        "copied_from_line": 2123,
+        "energy": "-0.9837419860838833",
+        "replay": "error missing or non-finite replay energy",
+        "faulty_lines": [
+          2133,
+          2143
+        ]
+      },
+      {
+        "run": "20261109-145104-1",
+        "copied_from_line": 2121,
+        "energy": "-1.3495133185985413",
+        "replay": "interrupted",
+        "faulty_lines": [
+          2134
+        ]
+      },
+      {
+        "run": "20261109-150014-1",
+        "copied_from_line": 1745,
+        "energy": "-0.64917275252441864",
+        "replay": "interrupted",
+        "faulty_lines": [
+          2135
+        ]
+      },
+      {
+        "run": "20261109-150149-1",
+        "copied_from_line": 1747,
+        "energy": "-1.2586303974522661",
+        "replay": "interrupted",
+        "faulty_lines": [
+          2136
+        ]
+      }
+    ]
+  }
+]

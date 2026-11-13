@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "disk16-2026-11-05",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-05",
+    "recorded_at": "2026-11-05T20:37:15.445921+00:00",
+    "source": "Explicit question reply: Approve 16 GB disk cap",
+    "before": {
+      "job_hours": 200,
+      "engines": 6,
+      "disk_gb": 8,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 200,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Active16GB. Latest owned SDK worker45892 adopted verified replay repair7fe9fc88 at an idle boundary; usage and finished status/ledger bytes preserved. See replay-repair-release.json and raw replay-repair-activation.json; original disk activation journal retained.",
+    "informational_budget_before": {
+      "engines": 6,
+      "job_hours": 24,
+      "disk_gb": 8,
+      "sweep_points": 20000
+    },
+    "note": "The manifest still annotated24 job-hours; it is synchronized to the already-authorized actual200-hour host limit. Only the disk authorization increases. No interrupted-run recovery or active-job cancellation is approved."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "jobhours205-2026-11-11",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-11",
+    "recorded_at": "2026-11-11T19:48:37.227270+00:00",
+    "source": "Option B decision 2 (.sdd/capillary-channels/option-b-handoff.md): raise job-hours 200 to 205 to close Task 47",
+    "before": {
+      "job_hours": 200,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 205,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Idle host start on the pinned map-schema server b74a2ea8 with --job-hours 205; usage and finished status/ledger bytes preserved. See build-mcp-gui/cc47-campaign/budget205-activation.json.",
+    "note": "Only the job-hour total increases, for the 74 remaining Task 47 map replays (about 2.8 h at about 136 s each). Fixed tolerances and replay 1e-12 unchanged. No interrupted-run recovery."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "jobhours210-2026-11-11",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-11",
+    "recorded_at": "2026-11-12T00:38:51.254025+00:00",
+    "source": "Explicit reply: \"continue, extend the budget to 210 h\"",
+    "before": {
+      "job_hours": 205,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 210,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Idle host start on the pinned map-schema server b74a2ea8 with --job-hours 210. See build-mcp-gui/cc47-campaign/budget210-activation.json.",
+    "note": "Only the job-hour total increases, for the 24 Task 47 map replays left at 205 h (measured mean 344 s, max 1012 s). Fixed tolerances and replay 1e-12 unchanged."
+  }
+]

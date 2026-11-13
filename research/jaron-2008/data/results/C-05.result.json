@@ -1,0 +1,1465 @@
+{
+  "metrics": {
+    "drop_th10_sample0002": {
+      "value": -0.076150173567172408,
+      "reference": -0.060829493087557474,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0003": {
+      "value": -0.14769849829957185,
+      "reference": -0.16057603686635893,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0004": {
+      "value": -0.22460649748474221,
+      "reference": -0.22204147465437785,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0005": {
+      "value": -0.30363338120247491,
+      "reference": -0.30009677419354863,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0006": {
+      "value": -0.3854723418121595,
+      "reference": -0.40921658986175125,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0007": {
+      "value": -0.46975721689500466,
+      "reference": -0.48938709677419412,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0008": {
+      "value": -0.55444240203232575,
+      "reference": -0.55852534562212064,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0009": {
+      "value": -0.64137140228744438,
+      "reference": -0.66208755760368665,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0010": {
+      "value": -0.72927852114828728,
+      "reference": -0.75586175115207477,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th10_sample0011": {
+      "value": -0.81793900546855669,
+      "reference": -0.82396313364055285,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0086": {
+      "value": 0.85368816624957833,
+      "reference": 0.80683064516129033,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0087": {
+      "value": 0.94566640837827387,
+      "reference": 0.89308755760368719,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0088": {
+      "value": 0.967436761186405,
+      "reference": 0.9023260368663597,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0089": {
+      "value": 0.9781601351003848,
+      "reference": 0.915193548387097,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0090": {
+      "value": 0.98876491467347249,
+      "reference": 0.92806105990783472,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0091": {
+      "value": 1.0301142233866432,
+      "reference": 0.96948905529953933,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0092": {
+      "value": 1.1814008618323653,
+      "reference": 1.135641705069125,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0093": {
+      "value": 1.3143966930683462,
+      "reference": 1.2749084101382486,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0094": {
+      "value": 1.4331742880168352,
+      "reference": 1.3778485023041478,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0095": {
+      "value": 1.5403636533295564,
+      "reference": 1.4820276497695852,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0096": {
+      "value": 1.637845150916301,
+      "reference": 1.592023617511521,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0097": {
+      "value": 1.7269675585749922,
+      "reference": 1.6976958525345625,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0098": {
+      "value": 1.8087615057981488,
+      "reference": 1.7736877880184336,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0099": {
+      "value": 1.8840491303426872,
+      "reference": 1.838709677419355,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0100": {
+      "value": 1.953279135048384,
+      "reference": 1.8884792626728109,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "drop_th60_sample0101": {
+      "value": 2.0172731211965,
+      "reference": 1.9434020737327204,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0001": {
+      "value": -1.4826189950558801,
+      "reference": -1.5064493087557622,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0002": {
+      "value": -1.4906230732515846,
+      "reference": -1.5128830645161306,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0003": {
+      "value": -1.50135387898621,
+      "reference": -1.5257505760368681,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0004": {
+      "value": -1.5505020901788689,
+      "reference": -1.5839343317972379,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0005": {
+      "value": -1.6499159841614108,
+      "reference": -1.67186578341014,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0006": {
+      "value": -1.7466827477951221,
+      "reference": -1.7665109447004621,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0007": {
+      "value": -1.845800015029516,
+      "reference": -1.869451036866361,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0008": {
+      "value": -1.9497885125824836,
+      "reference": -1.97239112903226,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0009": {
+      "value": -2.0505248261223539,
+      "reference": -2.0753312211981583,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0010": {
+      "value": -2.1532345020730688,
+      "reference": -2.1722108294930926,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0011": {
+      "value": -2.2615717764247636,
+      "reference": -2.2785518433179766,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0012": {
+      "value": -2.3429968887087962,
+      "reference": -2.3765979262672863,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0013": {
+      "value": -2.4314831070276108,
+      "reference": -2.4829389400921715,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0014": {
+      "value": -2.5341655313751876,
+      "reference": -2.58098502304148,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0015": {
+      "value": -2.6337308142126981,
+      "reference": -2.6873260368663643,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0016": {
+      "value": -2.739373403835613,
+      "reference": -2.7959118663594507,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0017": {
+      "value": -2.8458514981058931,
+      "reference": -2.8905570276497734,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0018": {
+      "value": -2.9547690670994857,
+      "reference": -3.0100869815668232,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0019": {
+      "value": -3.0607209735501271,
+      "reference": -3.1213220046082988,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0020": {
+      "value": -3.1712180008369772,
+      "reference": -3.2076722350230447,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0021": {
+      "value": -3.279427609093903,
+      "reference": -3.3124423963133638,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "sleeve_th10_sample0022": {
+      "value": -3.3883844877441645,
+      "reference": -3.446732142857146,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "plug_th10_sample0001": {
+      "value": -0.26379244531814294,
+      "reference": -0.29155441131345794,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "plug_th60_sample0011": {
+      "value": 4.7509944362871543,
+      "reference": 4.6606094196578614,
+      "unit": "E*",
+      "reference_unit": "E*"
+    }
+  },
+  "comparisons": [
+    {
+      "metric": "drop_th10_sample0002",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.15000000000000027,
+      "point": {
+        "run_id": "20261105-101607-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.15000000000000027",
+        "model_volume": "0.14999999999998803",
+        "requested_volume": "0.15000000000000022",
+        "energy": "-0.076150173567172408",
+        "pressure": "-0.68676124493486357",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-101607-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0003",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.25000000000000028,
+      "point": {
+        "run_id": "20261105-101350-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.25000000000000028",
+        "model_volume": "0.24999999999997979",
+        "requested_volume": "0.25000000000000022",
+        "energy": "-0.14769849829957185",
+        "pressure": "-0.74666992688939182",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-101350-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0004",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.35000000000000031,
+      "point": {
+        "run_id": "20261105-101128-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.35000000000000031",
+        "model_volume": "0.34999999999997156",
+        "requested_volume": "0.3500000000000002",
+        "energy": "-0.22460649748474221",
+        "pressure": "-0.78079001072782694",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-101128-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0005",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.45000000000000029,
+      "point": {
+        "run_id": "20261105-100900-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.45000000000000029",
+        "model_volume": "0.44999999999996343",
+        "requested_volume": "0.45000000000000018",
+        "energy": "-0.30363338120247491",
+        "pressure": "-0.80664747994213415",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-100900-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0006",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.55000000000000038,
+      "point": {
+        "run_id": "20261105-100649-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.55000000000000038",
+        "model_volume": "0.54999999999995541",
+        "requested_volume": "0.55000000000000016",
+        "energy": "-0.3854723418121595",
+        "pressure": "-0.82865072919804184",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-100649-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0007",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.65000000000000036,
+      "point": {
+        "run_id": "20261105-100359-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.65000000000000036",
+        "model_volume": "0.64999999999994773",
+        "requested_volume": "0.65000000000000013",
+        "energy": "-0.46975721689500466",
+        "pressure": "-0.84406618838080472",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-100359-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0008",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.75000000000000033,
+      "point": {
+        "run_id": "20261105-100140-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.75000000000000033",
+        "model_volume": "0.74999999999993805",
+        "requested_volume": "0.75000000000000011",
+        "energy": "-0.55444240203232575",
+        "pressure": "-0.86065997666466831",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-100140-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0009",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.85000000000000031,
+      "point": {
+        "run_id": "20261105-095930-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.85000000000000031",
+        "model_volume": "0.84999999999993081",
+        "requested_volume": "0.85000000000000009",
+        "energy": "-0.64137140228744438",
+        "pressure": "-0.87227196731640821",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-095930-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0010",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.9500000000000004,
+      "point": {
+        "run_id": "20261105-095716-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "0.9500000000000004",
+        "model_volume": "0.94999999999992268",
+        "requested_volume": "0.95000000000000007",
+        "energy": "-0.72927852114828728",
+        "pressure": "-0.88155007351931447",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-095716-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th10_sample0011",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 1.0500000000000003,
+      "point": {
+        "run_id": "20261105-095457-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.0500000000000003",
+        "model_volume": "1.0499999999999143",
+        "requested_volume": "1.05",
+        "energy": "-0.81793900546855669",
+        "pressure": "-0.89273367961871541",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261105-095457-1/results.json",
+        "search_source": "runs/20261105-095456-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0086",
+      "trace": "pof-fig15-60drop",
+      "x": 0.25625000000000014,
+      "point": {
+        "run_id": "20261109-031451-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.25625000000000014",
+        "model_volume": "0.25624999999997916",
+        "requested_volume": "0.25625000000000009",
+        "energy": "0.85368816624957833",
+        "pressure": "1.926294687700568",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "End-cap drop",
+        "source": "runs/20261109-031451-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0087",
+      "trace": "pof-fig15-60drop",
+      "x": 0.30625000000000019,
+      "point": {
+        "run_id": "20261109-031548-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.30625000000000019",
+        "model_volume": "0.30624999999997504",
+        "requested_volume": "0.30625000000000008",
+        "energy": "0.94566640837827387",
+        "pressure": "1.7589330207976286",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "End-cap drop",
+        "source": "runs/20261109-031548-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0088",
+      "trace": "pof-fig15-60drop",
+      "x": 0.31875000000000014,
+      "point": {
+        "run_id": "20261109-031721-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.31875000000000014",
+        "model_volume": "0.318749999999974",
+        "requested_volume": "0.31875000000000009",
+        "energy": "0.96743676118640498",
+        "pressure": "1.7229270621985255",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "End-cap drop",
+        "source": "runs/20261109-031721-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0089",
+      "trace": "pof-fig15-60drop",
+      "x": 0.32500000000000018,
+      "point": {
+        "run_id": "20261109-031818-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.32500000000000018",
+        "model_volume": "0.32499999999997364",
+        "requested_volume": "0.32500000000000007",
+        "energy": "0.9781601351003848",
+        "pressure": "1.7045006691090279",
+        "converged": true,
+        "negative": 1,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031818-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0090",
+      "trace": "pof-fig15-60drop",
+      "x": 0.33125000000000016,
+      "point": {
+        "run_id": "20261109-031644-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.33125000000000016",
+        "model_volume": "0.33124999999997307",
+        "requested_volume": "0.33125000000000004",
+        "energy": "0.98876491467347249",
+        "pressure": "1.687549577937729",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031644-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0091",
+      "trace": "pof-fig15-60drop",
+      "x": 0.35625000000000018,
+      "point": {
+        "run_id": "20261109-031414-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.35625000000000018",
+        "model_volume": "0.35624999999997092",
+        "requested_volume": "0.35625000000000007",
+        "energy": "1.0301142233866432",
+        "pressure": "1.6225308441263273",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031414-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0092",
+      "trace": "pof-fig15-60drop",
+      "x": 0.45625000000000016,
+      "point": {
+        "run_id": "20261109-031323-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.45625000000000016",
+        "model_volume": "0.4562499999999628",
+        "requested_volume": "0.45625000000000004",
+        "energy": "1.1814008618323653",
+        "pressure": "1.4120262788266531",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031323-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0093",
+      "trace": "pof-fig15-60drop",
+      "x": 0.55625000000000024,
+      "point": {
+        "run_id": "20261109-031240-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.55625000000000024",
+        "model_volume": "0.55624999999995461",
+        "requested_volume": "0.55625000000000002",
+        "energy": "1.3143966930683462",
+        "pressure": "1.2513387351657677",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031240-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0094",
+      "trace": "pof-fig15-60drop",
+      "x": 0.65625000000000022,
+      "point": {
+        "run_id": "20261109-031148-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.65625000000000022",
+        "model_volume": "0.65624999999994649",
+        "requested_volume": "0.65625",
+        "energy": "1.4331742880168352",
+        "pressure": "1.1256191855886342",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031148-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0095",
+      "trace": "pof-fig15-60drop",
+      "x": 0.7562500000000002,
+      "point": {
+        "run_id": "20261109-031057-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.7562500000000002",
+        "model_volume": "0.75624999999993825",
+        "requested_volume": "0.75624999999999998",
+        "energy": "1.5403636533295564",
+        "pressure": "1.0195489949154846",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031057-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0096",
+      "trace": "pof-fig15-60drop",
+      "x": 0.85625000000000029,
+      "point": {
+        "run_id": "20261109-031008-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.85625000000000029",
+        "model_volume": "0.85624999999993012",
+        "requested_volume": "0.85624999999999996",
+        "energy": "1.637845150916301",
+        "pressure": "0.93108378776125278",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-031008-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0097",
+      "trace": "pof-fig15-60drop",
+      "x": 0.95625000000000027,
+      "point": {
+        "run_id": "20261109-030922-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "0.95625000000000027",
+        "model_volume": "0.95624999999992188",
+        "requested_volume": "0.95624999999999993",
+        "energy": "1.7269675585749922",
+        "pressure": "0.85338277182031386",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-030922-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0098",
+      "trace": "pof-fig15-60drop",
+      "x": 1.0562500000000004,
+      "point": {
+        "run_id": "20261109-030828-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "1.0562500000000004",
+        "model_volume": "1.056249999999914",
+        "requested_volume": "1.0562499999999999",
+        "energy": "1.8087615057981488",
+        "pressure": "0.78355440992613057",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-030828-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0099",
+      "trace": "pof-fig15-60drop",
+      "x": 1.1562500000000004,
+      "point": {
+        "run_id": "20261109-030738-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "1.1562500000000004",
+        "model_volume": "1.1562499999999056",
+        "requested_volume": "1.15625",
+        "energy": "1.8840491303426872",
+        "pressure": "0.72148927128061757",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-030738-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0100",
+      "trace": "pof-fig15-60drop",
+      "x": 1.2562500000000005,
+      "point": {
+        "run_id": "20261109-030654-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "1.2562500000000005",
+        "model_volume": "1.2562499999998975",
+        "requested_volume": "1.2562500000000001",
+        "energy": "1.953279135048384",
+        "pressure": "0.66769865664481665",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-030654-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "drop_th60_sample0101",
+      "trace": "pof-fig15-60drop",
+      "x": 1.3562500000000006,
+      "point": {
+        "run_id": "20261109-030609-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "1.3562500000000006",
+        "model_volume": "1.3562499999998896",
+        "requested_volume": "1.3562500000000002",
+        "energy": "2.0172731211964998",
+        "pressure": "0.61487243458476737",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261109-030609-1/results.json",
+        "search_source": "runs/20261109-030607-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0001",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 1.7750000000000015,
+      "point": {
+        "run_id": "20261105-163221-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.7750000000000015",
+        "model_volume": "1.7749999999998538",
+        "requested_volume": "1.7750000000000008",
+        "energy": "-1.4826189950558801",
+        "pressure": "-0.96707139624999516",
+        "converged": true,
+        "negative": 2,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-163221-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0002",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 1.7812500000000013,
+      "point": {
+        "run_id": "20261105-161708-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.7812500000000013",
+        "model_volume": "1.7812499999998561",
+        "requested_volume": "1.7812500000000009",
+        "energy": "-1.4906230732515846",
+        "pressure": "-0.97348371055255278",
+        "converged": true,
+        "negative": 1,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-161708-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0003",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 1.7937500000000015,
+      "point": {
+        "run_id": "20261105-150348-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.7937500000000015",
+        "model_volume": "1.7937499999998536",
+        "requested_volume": "1.7937500000000008",
+        "energy": "-1.50135387898621",
+        "pressure": "-0.96919519993631076",
+        "converged": true,
+        "negative": 11,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-150348-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0004",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 1.8437500000000013,
+      "point": {
+        "run_id": "20261105-142723-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.8437500000000013",
+        "model_volume": "1.8437499999998508",
+        "requested_volume": "1.8437500000000009",
+        "energy": "-1.5505020901788689",
+        "pressure": "-0.97155841513057206",
+        "converged": true,
+        "negative": 21,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-142723-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0005",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 1.9437500000000016,
+      "point": {
+        "run_id": "20261105-140040-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.9437500000000016",
+        "model_volume": "1.9437499999998424",
+        "requested_volume": "1.943750000000001",
+        "energy": "-1.6499159841614108",
+        "pressure": "-0.97935145659069289",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-140040-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0006",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.0437500000000015,
+      "point": {
+        "run_id": "20261105-134937-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.0437500000000015",
+        "model_volume": "2.0437499999998345",
+        "requested_volume": "2.0437500000000011",
+        "energy": "-1.7466827477951221",
+        "pressure": "-0.98004383382920801",
+        "converged": true,
+        "negative": 3,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-134937-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0007",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.143750000000002,
+      "point": {
+        "run_id": "20261105-134025-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.143750000000002",
+        "model_volume": "2.1437499999998284",
+        "requested_volume": "2.1437500000000012",
+        "energy": "-1.845800015029516",
+        "pressure": "-0.98507603982639569",
+        "converged": true,
+        "negative": 5,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-134025-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0008",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.2437500000000021,
+      "point": {
+        "run_id": "20261105-132934-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.2437500000000021",
+        "model_volume": "2.2437499999998183",
+        "requested_volume": "2.2437500000000012",
+        "energy": "-1.9497885125824836",
+        "pressure": "-0.99738234545751914",
+        "converged": true,
+        "negative": 15,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-132934-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0009",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.3437500000000018,
+      "point": {
+        "run_id": "20261105-131145-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.3437500000000018",
+        "model_volume": "2.3437499999998099",
+        "requested_volume": "2.3437500000000013",
+        "energy": "-2.0505248261223539",
+        "pressure": "-1.0034486555137745",
+        "converged": true,
+        "negative": 16,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-131145-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0010",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.4437500000000023,
+      "point": {
+        "run_id": "20261105-125807-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.4437500000000023",
+        "model_volume": "2.4437499999998025",
+        "requested_volume": "2.4437500000000014",
+        "energy": "-2.1532345020730688",
+        "pressure": "-1.0109387094491644",
+        "converged": true,
+        "negative": 12,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-125807-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0011",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.5437500000000024,
+      "point": {
+        "run_id": "20261105-121019-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.5437500000000024",
+        "model_volume": "2.5437499999997923",
+        "requested_volume": "2.5437500000000015",
+        "energy": "-2.2615717764247636",
+        "pressure": "-1.025833208778262",
+        "converged": true,
+        "negative": 2,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-121019-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0012",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.6437500000000025,
+      "point": {
+        "run_id": "20261105-120243-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.6437500000000025",
+        "model_volume": "2.6437499999997858",
+        "requested_volume": "2.6437500000000016",
+        "energy": "-2.3429968887087962",
+        "pressure": "-1.0089807558118817",
+        "converged": true,
+        "negative": 30,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-120243-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0013",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.7437500000000026,
+      "point": {
+        "run_id": "20261105-115423-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.7437500000000026",
+        "model_volume": "2.7437499999997756",
+        "requested_volume": "2.7437500000000017",
+        "energy": "-2.4314831070276108",
+        "pressure": "-1.0047551816664633",
+        "converged": true,
+        "negative": 52,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-115423-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0014",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.8437500000000027,
+      "point": {
+        "run_id": "20261105-114317-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.8437500000000027",
+        "model_volume": "2.8437499999997695",
+        "requested_volume": "2.8437500000000018",
+        "energy": "-2.5341655313751876",
+        "pressure": "-1.0143811243988741",
+        "converged": true,
+        "negative": 49,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-114317-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0015",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 2.9437500000000028,
+      "point": {
+        "run_id": "20261105-113440-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.9437500000000028",
+        "model_volume": "2.9437499999997598",
+        "requested_volume": "2.9437500000000019",
+        "energy": "-2.6337308142126981",
+        "pressure": "-1.0189299656498283",
+        "converged": true,
+        "negative": 58,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-113440-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0016",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 3.0437500000000033,
+      "point": {
+        "run_id": "20261105-112644-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.0437500000000033",
+        "model_volume": "3.0437499999997542",
+        "requested_volume": "3.043750000000002",
+        "energy": "-2.739373403835613",
+        "pressure": "-1.0298785307260381",
+        "converged": true,
+        "negative": 83,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-112644-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0017",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 3.1437500000000029,
+      "point": {
+        "run_id": "20261105-111847-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.1437500000000029",
+        "model_volume": "3.1437499999997467",
+        "requested_volume": "3.143750000000002",
+        "energy": "-2.8458514981058931",
+        "pressure": "-1.0518318456632072",
+        "converged": true,
+        "negative": 99,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-111847-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0018",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 3.243750000000003,
+      "point": {
+        "run_id": "20261105-111106-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.243750000000003",
+        "model_volume": "3.2437499999997366",
+        "requested_volume": "3.2437500000000021",
+        "energy": "-2.9547690670994857",
+        "pressure": "-1.057256637817541",
+        "converged": true,
+        "negative": 104,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-111106-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0019",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 3.3437500000000036,
+      "point": {
+        "run_id": "20261105-110253-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.3437500000000036",
+        "model_volume": "3.3437499999997282",
+        "requested_volume": "3.3437500000000022",
+        "energy": "-3.0607209735501271",
+        "pressure": "-1.0734369429305508",
+        "converged": true,
+        "negative": 163,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-110253-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0020",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 3.4437500000000032,
+      "point": {
+        "run_id": "20261105-105353-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.4437500000000032",
+        "model_volume": "3.4437499999997216",
+        "requested_volume": "3.4437500000000023",
+        "energy": "-3.1712180008369772",
+        "pressure": "-1.0899197348665073",
+        "converged": true,
+        "negative": 156,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-105353-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0021",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 3.5437500000000037,
+      "point": {
+        "run_id": "20261105-104524-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.5437500000000037",
+        "model_volume": "3.5437499999997115",
+        "requested_volume": "3.5437500000000024",
+        "energy": "-3.279427609093903",
+        "pressure": "-1.0924844758594261",
+        "converged": true,
+        "negative": 185,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-104524-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "sleeve_th10_sample0022",
+      "trace": "pof-fig15-10drop-ann",
+      "x": 3.6437500000000034,
+      "point": {
+        "run_id": "20261105-103632-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.6437500000000034",
+        "model_volume": "3.6437499999997054",
+        "requested_volume": "3.6437500000000025",
+        "energy": "-3.3883844877441645",
+        "pressure": "-1.1050288639592338",
+        "converged": true,
+        "negative": 204,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-103632-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "plug_th10_sample0001",
+      "trace": "pof-fig15-10plug",
+      "x": 2.3174247755953523,
+      "point": {
+        "theta": 10,
+        "run_id": "20261104-185306-1",
+        "replay": "pass",
+        "volume": 2.3174247755953523,
+        "energy": -0.26379244531814294
+      }
+    },
+    {
+      "metric": "plug_th60_sample0011",
+      "trace": "pof-fig15-60plug",
+      "x": 1.1216413468786628,
+      "point": {
+        "theta": 60,
+        "run_id": "20261104-191739-1",
+        "replay": "pass",
+        "volume": 1.1216413468786628,
+        "energy": 4.7509944362871543
+      }
+    }
+  ],
+  "gaps": [
+    {
+      "trace": "pof-fig15-10drop-ann",
+      "x": 0.10000000000000003,
+      "run_id": "20261105-101750-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig15-60ann",
+      "x": 3.4576965065502203,
+      "run_id": "20261105-204729-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig15-60ann",
+      "x": 3.46394650655022,
+      "run_id": "20261105-195503-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig15-60ann",
+      "x": 3.4889465065502203,
+      "run_id": "20261105-192518-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig15-60ann",
+      "x": 3.5389465065502206,
+      "run_id": "20261105-184806-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig15-60ann",
+      "x": 3.6389465065502202,
+      "run_id": "20261105-181850-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig15-10plug",
+      "x": 2.0549247755953521,
+      "run_id": "20261104-191311-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig15-60plug",
+      "x": 0.85289134687866275,
+      "run_id": "20261104-193211-1",
+      "reason": "Outside traced domain; not extrapolated."
+    }
+  ],
+  "run_ids": [
+    "20261104-185306-1",
+    "20261104-191311-1",
+    "20261104-191739-1",
+    "20261104-193211-1",
+    "20261105-095457-1",
+    "20261105-095716-1",
+    "20261105-095930-1",
+    "20261105-100140-1",
+    "20261105-100359-1",
+    "20261105-100649-1",
+    "20261105-100900-1",
+    "20261105-101128-1",
+    "20261105-101350-1",
+    "20261105-101607-1",
+    "20261105-101750-1",
+    "20261105-103632-1",
+    "20261105-104524-1",
+    "20261105-105353-1",
+    "20261105-110253-1",
+    "20261105-111106-1",
+    "20261105-111847-1",
+    "20261105-112644-1",
+    "20261105-113440-1",
+    "20261105-114317-1",
+    "20261105-115423-1",
+    "20261105-120243-1",
+    "20261105-121019-1",
+    "20261105-125807-1",
+    "20261105-131145-1",
+    "20261105-132934-1",
+    "20261105-134025-1",
+    "20261105-134937-1",
+    "20261105-140040-1",
+    "20261105-142723-1",
+    "20261105-150348-1",
+    "20261105-161708-1",
+    "20261105-163221-1",
+    "20261105-181850-1",
+    "20261105-184806-1",
+    "20261105-192518-1",
+    "20261105-195503-1",
+    "20261105-204729-1",
+    "20261109-030609-1",
+    "20261109-030654-1",
+    "20261109-030738-1",
+    "20261109-030828-1",
+    "20261109-030922-1",
+    "20261109-031008-1",
+    "20261109-031057-1",
+    "20261109-031148-1",
+    "20261109-031240-1",
+    "20261109-031323-1",
+    "20261109-031414-1",
+    "20261109-031451-1",
+    "20261109-031548-1",
+    "20261109-031644-1",
+    "20261109-031721-1",
+    "20261109-031818-1"
+  ],
+  "method": "Linear interpolation inside each approved trace domain only; no extrapolation. Engine decimal strings converted in MATLAB. Circle R=1, sigma=1, gap constant1. Pressure uses the engine body-pressure sign shown in PoF Figs10/14. Instability is nonterminal only for the annular family (A-13).",
+  "status": "partial",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "C-05",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/circular_family_comparisons.m",
+    "script_sha256": "f92b41c7f8f23965dc40ccbdc5fd7a601b9e6811ad96c321093518fac875f423",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-09T09:00:43.391Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/C-05.json",
+    "sha256": "b2b2fc7c793cd0e2b95bed514a904b44ddb0ca050d0fb573f423d080a6a6fc67"
+  }
+}

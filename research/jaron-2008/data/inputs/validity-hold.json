@@ -1,0 +1,49 @@
+{
+  "reason": "Accepted plug interface contains transverse intersections between disconnected sheets; numerical line agreement is not a valid plug existence certificate.",
+  "finding": "F-47D",
+  "affected_targets": [
+    "J-01",
+    "J-02",
+    "C-07"
+  ],
+  "run_ids": [
+    "20261104-005710-1"
+  ],
+  "audit_evidence": "planning/fluid/validation/cc-task-47/crossing-pair.json",
+  "pending": "Repair self-proximity triangle intersection handling in a product card; repeat affected searches and fresh CLI replays before releasing this validity hold.",
+  "active": false,
+  "resolution": "All replacement seed/accepted endpoints pass production events, independent disconnected-sheet crossing audit, and fresh CLI replay. Failed bracket points remain explicitly invalid; original evidence is retained in invalid-F47D/.",
+  "replacement_run_ids": [
+    "20261104-182931-1",
+    "20261104-182937-1",
+    "20261104-184357-1",
+    "20261104-184954-1",
+    "20261104-185116-1",
+    "20261104-185138-1",
+    "20261104-185306-1",
+    "20261104-185359-1",
+    "20261104-185720-1",
+    "20261104-191106-1",
+    "20261104-191309-1",
+    "20261104-191311-1",
+    "20261104-191327-1",
+    "20261104-191527-1",
+    "20261104-191739-1",
+    "20261104-191746-1",
+    "20261104-192009-1",
+    "20261104-192409-1",
+    "20261104-192823-1",
+    "20261104-193024-1",
+    "20261104-193211-1",
+    "20261104-193407-1",
+    "20261104-193427-1",
+    "20261104-193726-1",
+    "20261104-193917-1",
+    "20261104-194221-1",
+    "20261104-194612-1"
+  ],
+  "worked_run_ids": [
+    "20261104-003240-1",
+    "20261104-003655-1"
+  ]
+}

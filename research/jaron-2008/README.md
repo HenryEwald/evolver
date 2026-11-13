@@ -1,9 +1,24 @@
 # Capillary channels: Jaron 2008 and Problem 5
 
-This is a research scaffold, not replication evidence. All targets are
-`not_started`; tolerances and review/trace approvals are unset. The engine
-is the numerical authority. Every eventual result needs a run id and passing
-fresh CLI replay at 1e-12 relative energy, or oracle provenance.
+Task 47 is in progress. The manifest records each target's current status,
+fixed tolerance and trace approvals. The engine is the numerical authority.
+Every reported result needs a run id and passing fresh CLI replay at 1e-12
+relative energy, or oracle provenance.
+
+The November 10 continuation uses the schema repair in product commit
+`b74a2ea8` (`data/inputs/map-schema-release.json`). All 351 selected family
+runs have recorded replay passes. The circular map has completed both stages:
+327 accepted points, 44 boundaries and 244 winner rows. Its 351 replay sources
+also include 24 successful boundary diagnostics. The completed tables retain
+their original hashes. Henry raised the job-hour total to 205 and then 210
+on November 11 (`data/inputs/budget-approvals.json`); the budget is 210
+job-hours, six engines, 16 GB and 20000 points. 348 of the 351 map replay
+sources pass. Three (`20261109-145029-1`, `-150149-1`, `-155234-1`) have no
+passing replay yet because they do not fit the remaining budget. A host exit
+on November 12 left interrupted records, recovered with Henry's approval; the
+recovery fault it exposed is fixed in `ea18a91f`, and the five ledger rows it
+wrote are corrected in `data/inputs/ledger-corrections.json`. Map comparisons
+and the J-03, C-06 and J-14 evaluations have not run.
 
 ## Sources
 
@@ -72,9 +87,56 @@ Deferred IDs (not created in research.json): J-07, J-13, J-15, T-6, T-7, T-8, T-
 4. Task 50: elliptic energy maps and stadium-trace comparisons.
 5. Task 51: Problem 5 answer and report (checkpoint D).
 
-Budget: 6 engines, 24 engine-hours, 8 GB and 20000 sweep points. One elliptic
+Budget: 6 engines, 200 job-hours (user approved), 16 GB (user approved; activated at the next idle host restart) and 20000 sweep points. One elliptic
 existence stage is about 32 jobs per AR (4 families × 8 angles), each 40-60
 points. Approval is required before exceeding the budget. Keep reporting
 gap constant 1; fix tolerances before first evaluation and record the reason.
 For figures in both Jaron sources trace the paper; trace thesis-only figures
 from the thesis and circular-tube figures from the 2006 publication.
+
+## Trace reproduction and review
+
+`data/inputs/fig-traces.json` records crop recipes, axis calibrations and
+pixel-selection guides. In MATLAB, run `clear functions` first, add the
+project's `matlab/` and `research/lib/matlab/` directories to the path, then
+run `matlab/fig_traces.m`. Set `only` to a cell array of trace names to select
+a subset; `overwrite` defaults to false. `matlab/fig_overlay.m` draws the
+selected crop's traces over its published pixels when `crop` names that crop.
+Review `figures/<crop>/page-overlay.png`; source-derived images stay local.
+
+The Python scripts in `scripts/` select labelled PDF vector strokes to guide
+the raster mask. They check the source hash and refuse duplicate additions;
+the resulting guides are already in the input JSON. These guides identify
+pixels; `digitize_curve.m` supplies the traced measurements. Overlapping
+strokes retain the source image's resolution limits. Map CSV headers state
+their axis units; transposed traces use angle as the independent coordinate.
+
+`data/inputs/overlay-approvals.json` preserves the user's approvals and exact
+artifact hashes. Expanded overlays require another review; earlier approvals
+apply to their recorded versions and scope. Unresolved curve identities stay
+explicit gaps. A passing replay establishes reproducibility, while geometry
+checks and the validity-hold record determine whether a run supports a target.
+
+## Circular comparison producers
+
+After the maximum searches, downward curves and their CLI replays finish,
+`scripts/collect_circular_evidence.py --raw <campaign-folder>` collects the
+replayed engine values for `matlab/circular_family_comparisons.m` (C-01 to
+C-05). It refuses incomplete batches or unreplayed numerical inputs. The
+MATLAB script compares samples only inside each trace's domain, records
+boundary causes and coverage gaps, and leaves missing evidence partial.
+Unidentified PoF Fig. 10 pressure curves remain gaps.
+
+`data/inputs/circular-regime-spec.json` contains the production J-03 map
+request. Its existence and energy stages are complete; map replays remain
+pending. After every reported map run's replay, `scripts/collect_regime_evidence.py
+<map-folder>` preserves the production tables and their sidecars under
+`data/tables/circular-regime/`. Run `matlab/circular_regime_comparisons.m`
+for J-03 and `matlab/circular_claim_checks.m` for the finite C-06/J-14 evidence.
+Both claim targets retain their human review gates. These producers have
+passed syntax checks; complete campaign execution is still pending.
+
+`matlab/circular_map_trace_check.m` compares the two published maps' common
+OK and IKC wetting boundaries independently of the engine map. Its result
+is `data/results/D-13.result.json`; agreement of these traced boundaries
+does not establish that one publication redrew the other.

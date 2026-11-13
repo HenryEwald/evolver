@@ -1,0 +1,399 @@
+{
+  "metrics": {
+    "th10": {
+      "value": 1.1500000000000001,
+      "reference": 5.0098253275109172,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th20": {
+      "value": 1.2000000000000002,
+      "reference": 5.393013100436681,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th30": {
+      "value": 1.4812500000000006,
+      "reference": 5.04475982532751,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th40": {
+      "value": 1.5250000000000004,
+      "reference": 4.7645560407569141,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th50": {
+      "value": 1.6000000000000005,
+      "reference": 4.5032751091703052,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th60": {
+      "value": 1.4562500000000003,
+      "reference": 4.3264192139737991,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th70": {
+      "value": 1.2875000000000003,
+      "reference": 4.1986899563318776,
+      "unit": "V*",
+      "reference_unit": "V*"
+    },
+    "th80": {
+      "value": 1.1,
+      "reference": 4.0414847161572052,
+      "unit": "V*",
+      "reference_unit": "V*"
+    }
+  },
+  "comparisons": [
+    {
+      "point": {
+        "run_id": "20261104-200604-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.1500000000000004",
+        "model_volume": "1.1499999999999067",
+        "requested_volume": "1.1500000000000001",
+        "energy": "-0.90690770145589317",
+        "pressure": "-0.89948694744554314",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-200604-1/results.json",
+        "search_source": "runs/20261104-200131-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.15625",
+        "v_ok": "1.1500000000000001"
+      },
+      "failed": {
+        "run_id": "20261104-200945-1",
+        "events": [],
+        "converged": true,
+        "negative": 7
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 5.0098253275109172,
+      "expected_causes": [
+        "loop_proximity"
+      ],
+      "cause_agrees": false,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    },
+    {
+      "point": {
+        "run_id": "20261104-200453-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.2000000000000006",
+        "model_volume": "1.199999999999902",
+        "requested_volume": "1.2000000000000002",
+        "energy": "-0.51797036702184951",
+        "pressure": "-0.6871166037611639",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-200453-1/results.json",
+        "search_source": "runs/20261104-200136-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.2062500000000003",
+        "v_ok": "1.2000000000000002"
+      },
+      "failed": {
+        "run_id": "20261104-200833-1",
+        "events": [],
+        "converged": true,
+        "negative": 2
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 5.393013100436681,
+      "expected_causes": [
+        "unstable",
+        "loop_proximity"
+      ],
+      "cause_agrees": true,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    },
+    {
+      "point": {
+        "run_id": "20261104-201250-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.4812500000000013",
+        "model_volume": "1.4812499999998798",
+        "requested_volume": "1.4812500000000006",
+        "energy": "-0.096273643015910973",
+        "pressure": "-0.46252588854190768",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-201250-1/results.json",
+        "search_source": "runs/20261104-200142-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.4875000000000005",
+        "v_ok": "1.4812500000000006"
+      },
+      "failed": {
+        "run_id": "20261104-201222-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 3
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 5.04475982532751,
+      "expected_causes": [
+        "unstable"
+      ],
+      "cause_agrees": true,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    },
+    {
+      "point": {
+        "run_id": "20261104-201333-1",
+        "replay": "pass",
+        "theta": 40,
+        "volume": "1.525000000000001",
+        "model_volume": "1.5249999999998756",
+        "requested_volume": "1.5250000000000004",
+        "energy": "0.5940072138883471",
+        "pressure": "-0.16052405498542865",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-201333-1/results.json",
+        "search_source": "runs/20261104-200915-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.5312500000000004",
+        "v_ok": "1.5250000000000004"
+      },
+      "failed": {
+        "run_id": "20261104-201453-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 4
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 4.7645560407569141,
+      "expected_causes": [
+        "unstable"
+      ],
+      "cause_agrees": true,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    },
+    {
+      "point": {
+        "run_id": "20261104-201451-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.600000000000001",
+        "model_volume": "1.59999999999987",
+        "requested_volume": "1.6000000000000005",
+        "energy": "1.3610617968461702",
+        "pressure": "0.15694149070089516",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-201451-1/results.json",
+        "search_source": "runs/20261104-201028-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.6062500000000006",
+        "v_ok": "1.6000000000000005"
+      },
+      "failed": {
+        "run_id": "20261104-201658-1",
+        "events": [],
+        "converged": true,
+        "negative": 2
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 4.5032751091703052,
+      "expected_causes": [
+        "unstable"
+      ],
+      "cause_agrees": true,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    },
+    {
+      "point": {
+        "run_id": "20261104-201959-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "1.4562500000000007",
+        "model_volume": "1.4562499999998815",
+        "requested_volume": "1.4562500000000003",
+        "energy": "2.0764236448624627",
+        "pressure": "0.56691839284822476",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-201959-1/results.json",
+        "search_source": "runs/20261104-201442-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.4625000000000004",
+        "v_ok": "1.4562500000000003"
+      },
+      "failed": {
+        "run_id": "20261104-201928-1",
+        "events": [],
+        "converged": true,
+        "negative": 1
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 4.3264192139737991,
+      "expected_causes": [
+        "unstable"
+      ],
+      "cause_agrees": true,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    },
+    {
+      "point": {
+        "run_id": "20261104-201956-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2875000000000008",
+        "model_volume": "1.2874999999998953",
+        "requested_volume": "1.2875000000000003",
+        "energy": "2.6400451011623054",
+        "pressure": "1.0250177542324403",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-201956-1/results.json",
+        "search_source": "runs/20261104-201537-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.2937500000000002",
+        "v_ok": "1.2875000000000003"
+      },
+      "failed": {
+        "run_id": "20261104-202034-1",
+        "events": [],
+        "converged": true,
+        "negative": 1
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 4.1986899563318776,
+      "expected_causes": [
+        "unstable"
+      ],
+      "cause_agrees": true,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    },
+    {
+      "point": {
+        "run_id": "20261104-201850-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.1000000000000005",
+        "model_volume": "1.0999999999999102",
+        "requested_volume": "1.1000000000000001",
+        "energy": "3.000624192028535",
+        "pressure": "1.5332021112086969",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261104-201850-1/results.json",
+        "search_source": "runs/20261104-201756-1/existence.json"
+      },
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.1062500000000002",
+        "v_ok": "1.1000000000000001"
+      },
+      "failed": {
+        "run_id": "20261104-202211-1",
+        "events": [],
+        "converged": true,
+        "negative": 3
+      },
+      "trace": "pof-fig6-droplet-max",
+      "reference": 4.0414847161572052,
+      "expected_causes": [
+        "unstable"
+      ],
+      "cause_agrees": true,
+      "cause_note": "PoF section III.C: wrap below about20 degrees, instability above; theta20 is the crossover sample."
+    }
+  ],
+  "gaps": [],
+  "run_ids": [
+    "20261104-200453-1",
+    "20261104-200604-1",
+    "20261104-201250-1",
+    "20261104-201333-1",
+    "20261104-201451-1",
+    "20261104-201850-1",
+    "20261104-201956-1",
+    "20261104-201959-1"
+  ],
+  "method": "Linear interpolation inside each approved trace domain only; no extrapolation. Engine decimal strings converted in MATLAB. Circle R=1, sigma=1, gap constant1. Pressure uses the engine body-pressure sign shown in PoF Figs10/14. Instability is nonterminal only for the annular family (A-13).",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "C-01",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/circular_family_comparisons.m",
+    "script_sha256": "f92b41c7f8f23965dc40ccbdc5fd7a601b9e6811ad96c321093518fac875f423",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-09T09:00:42.179Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/C-01.json",
+    "sha256": "f31feedeb6ba41f4993fdd0715597f88d0e18163dee38e4b958c8adb398b1730"
+  }
+}

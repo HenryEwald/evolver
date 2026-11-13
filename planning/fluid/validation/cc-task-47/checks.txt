@@ -1,0 +1,57 @@
+Task47 IN PROGRESS; baseline ee845c602fe8fb133634c8db0ea6474f8886bb54.
+No subagents. Existing detached controller60272 retained; no duplicate jobs.
+Budget unchanged:200 job-hours,6 engines,8 GB,20000 points.
+Separate product repair2733258e; see ../cc-task-47-F47D/checks.txt.
+PASS all27 selected replacement plug replays and3 route replays at1e-12.
+PASS accepted plug sheet audits; invalid original evidence preserved.
+J-01 matched; fixed gate 0.05
+J-02 matched; fixed gate 0.02
+C-07 discrepancy; fixed gate 0.02
+A-06 {"boundary_shift": 0.006250000000000089, "tolerance": 0.02, "passed": true}
+D-13 common-boundary shifts {"OK": 0.016472320924003636, "IKC": 0.019133050001161944}
+PASS208 registered finite traces/59145 points; all three PDF hashes match.
+PASS Henry approved five expanded overlays/42 traces;168 trace artifact hashes and five overlay hashes recorded; earlier approvals retained.
+PENDING maximum searches: eleven/sixteen complete at approval checkpoint.
+PENDING curves, family replays and C-01..C-05 evaluations.
+NOT RUN J-03 map; prepared request and A-14 policy only.
+NOT RUN new collection/comparison/claim producers numerically; Python/MATLAB syntax checks PASS, informational notices only.
+PENDING J-03/C-06/J-14 evaluation and Task47 research commit.
+PASS plain git diff --check (exit0), normal repository settings.
+SELF-REVIEW only; independent review pending. No Tasks48+ started.
+PASS same-queue continuation helper syntax and structural preflight; future numerical phases PENDING. No automatic commit/recovery or Tasks48+.
+
+LATEST2026-11-05:16/16 maxima and14/16 initial curves finished; sleeve50/60 j29/j30 running10/5 points. Two initial no_seed cases have one bounded retry declared in A-15/D-21.
+Henry explicitly approved disk8->16 GB; record disk16-2026-11-05. Launch config updated; hours200/engines6/points20000 unchanged. Active host still8 GB pending normal idle restart. Manifest stale hours24 annotation synchronized to actual approved200.
+PASS helper syntax and structural preflight including explicit disk approval and fixed target gates.
+NOT RUN idle disk activation; queued in existing future replay child, with finished-status/ledger hash and durable-usage preservation checks. No active job cancellation, MATLAB restart or F-47B recovery.
+PENDING bounded seed retries, family replays/comparisons, production map/replays/evaluations, final review and research commit.
+
+Queue resume2026-11-06: all16 maxima and16 initial curves finished (14 valid-seed curves,70/80 no_seed). Idle disk restart succeeded but local helper stopped on Windows venv launcher34392 vs worker18248 PID mismatch. Corrected ownership check; verified official MCP response, no unfinished records, all status/ledger hashes identical and durable97.4513 hours preserved. Activated journal reconciled with original failed version retained. Host18248 uses200h/6engines/16GB/20000points, disk6.228GB. Original controller exited; sole resumed continuation48612 runs bounded retries then family replays/comparisons/map/evaluations. Read continuation-state.json and family-replays-resumed.log; original unattended state is historical. No second host/recovery/subagents/Tasks48+. Helper syntax and structural preflight PASS; final science/replays/review/commit remain pending.
+
+Replay continuation2026-11-07: both sleeve seed retries finished done;351 selected family replay runs. Batch stopped onj23 replay_cli(20261104-202034-1): Access is denied on ledger persistence (statuspass, ledgernot_run). No unfinished records/F-47B. Fresh official replayj28 passed1e-12 and saved both records.25/351 recorded passes,326 remaining; about104.7 hours/6.558GB of200h/16GB. Updated local helpers to verify completed retries without resubmission, use unique request ids, require both status+ledgerpass before skipping, and serialize remaining replays. Sole resumed controller60036/host18248; canonical continuation-state.json and family-replays-resumed-2.log. Old failed state/logs preserved. Syntax and fresh replay reconciliation PASS; comparisons/map/evaluations/final review/commit pending. No product patch/recovery/host restart/subagents/Tasks48+.
+
+Replay mismatch2026-11-07: continuation60036 NEEDS_CONTEXT; no active records.61/351 fully recordedpasses,1 numericalfail,289notrun. j65 replay20261105-101104-1 (drop30 curve V0.1,warm_fallback) failed relative0.01228229758732639 at fixed1e-12. Work20261108-025348-1. Original/frozen model+command hashes identical; primary status and ledger agree on fail.110.6914h/6.6265GB within200h/16GB. No retry/widening/acceptance/productpatch. Recorded command redirects/dump use original absolute paths; preserve auxiliary evidence and investigate warm-state replay before resuming. Map/evaluations/commit pending. No F-47B/recovery/subagents/Tasks48+.
+
+Parallel continuation2026-11-07: user explicitly requested concurrent runs. Controller15428/host18248 resume remaining independent replays with ceiling6, preserving/quarantining failures instead of aborting unrelated runs. Snapshot907 current output paths with hashes before scripts repeat absolute outputs; conservative disk reserve PASS. At query66/351 recordedpasses,5 sourcesreplaying,2 warm_fallback mismatches quarantined. Use continuation-state.json, family-replay-queue-state.json, family-replays-parallel.log, family-replay-failures.json; status summaries via cc47_live_status.py with Windows shared-delete reads. Source confirms warmFallback reload absent from recordedcommands;21 selected starts use warmfallback (not all assumedfailed). Separate product repair proposal prepared and approval asked, PENDING; no productedits. Fixed1e-12,200h/6engines/16GB/20000points retained. Python syntax/diskpreflight/diffcheck PASS; map/evaluation/researchcommit pending. No recovery/subagents/Tasks48+.
+
+Parallel batch complete2026-11-08:351 attempted,329 status+ledgerpass,22 quarantined (all21 warm_fallback numerical mismatches plus one cold sleeve80 CLIoutput termination). No active/unfinished records;147.4126/200h,runfiles7.144/16GB. Coldrun20261106-221512-1,j304,work20261108-092032-1 CLIexit62097, transcript1048602 bytes exceeds existing1MiB killguard. No evidence accepted without replaypass, no toleranceincrease. Productionmap/comparison/evaluation/researchcommit pending. Separate repair approval question still pending; no productedits/hostrestart/recovery/subagents/Tasks48+.
+
+Map schema continuation2026-11-10: Henry authorized narrow schema repair and
+Task47 continuation. Product b74a2ea8 separately committed; see sibling
+cc-task-47-map-schema/checks.txt. All7 replacement curves completed and all351
+family sources now status+ledgerpass. C-01/C-02 discrepancy; C-03..C-05
+needs_review retain their recorded gaps and fixed gates. Map existence and
+energy completed327 accepted points/44 boundaries/244 winners. Original SDK
+rejected only the synchronous energy response schema; failed request/trace
+preserved. Repaired host adopted at idle with all1863 status/ledger/usage
+hashes and all10 map table hashes unchanged across startup. Private schema
+validation0.181s charged once; durable189.16748611111126h of200h.
+Detached controller11648/host9260 now replays351 map sources (327 accepted
+points plus24 successful boundary diagnostics), ceiling6/fixed1e-12.
+Canonical continuation-state.json and map-continuation-state.json/log record
+progress. No repeated existence/energy stage, recovery, budget increase,
+subagents or Tasks48+. On budget refusal/failure, stop submissions and drain
+active jobs. Only complete status+ledgerpass evidence may proceed to map
+collection, MATLAB comparisons and J-03/C-06/J-14 evaluations. Research commit
+and final scientific review remain pending. Initial adoption preflight refused
+UTF-16 PowerShell logs before any mutation; corrected log decoding passes.

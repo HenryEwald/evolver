@@ -1,8 +1,25 @@
 {
   "mcpServers": {
     "evolver": {
-      "command": "build-mcp-cc47/gui/bin/evolver-mcp.exe",
-      "args": ["--mode", "auto", "--project", "research/jaron-2008", "--job-hours", "200", "--engines", "6", "--disk-gb", "8", "--sweep-points", "20000"]
+      "command": "build-mcp-cc47-map-schema/gui/bin/evolver-mcp.exe",
+      "args": [
+        "--mode",
+        "auto",
+        "--project",
+        "research/jaron-2008",
+        "--job-hours",
+        "210",
+        "--engines",
+        "6",
+        "--disk-gb",
+        "16",
+        "--sweep-points",
+        "20000"
+      ],
+      "env": {
+        "PATH": "C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;${PATH}",
+        "EVOLVERPATH": "fe;doc"
+      }
     },
     "matlab": {
       "command": "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task75\\matlab-mcp-server-windows-x64.exe",

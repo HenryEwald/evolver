@@ -6,6 +6,7 @@ inputs = ev_read_inputs(target, root); pts = inputs.points; if isstruct(pts), pt
 metrics = struct(); rows = zeros(numel(pts), 4);
 for k = 1:numel(pts)
     p = pts{k}; ref = jaron_plug(p.theta);
+    assert(strcmp(p.replay, 'pass'), 'Every cited engine run must pass replay_cli.');
     if strcmp(target, 'J-02'), ref = jaron_plug(p.theta, p.volume); end
     if strcmp(target, 'J-01'), value = p.v_limit; reference = ref.vmin; unit = 'V*';
     else, value = p.energy; reference = ref.energy; unit = 'E*'; end
@@ -16,5 +17,9 @@ result = struct('metrics', metrics, 'run_ids', {cellfun(@(p) p.run_id, pts, 'Uni
     'replay', {cellfun(@(p) p.replay, pts, 'UniformOutput', false)}, ...
     'max_relative_error', max(abs(rows(:, 4))), 'citation', 'paper Eqs. 1-4; 2006 paper Eqs. 13-16', ...
     'method', 'Engine values from existence_find brackets/runs; closed-form references from jaron_plug.m. No digitized comparison.');
+if isfile(fullfile(root, 'data/inputs/validity-hold.json'))
+    hold = ev_read_inputs('validity-hold', root); result.validity_review = hold;
+    if ~isfield(hold, 'active') || hold.active, result.status = 'partial'; end
+end
 ev_write_result(target, result, 'matlab/J_01.m', root, true);
 fprintf('%s max relative error %.6g\n', target, result.max_relative_error);

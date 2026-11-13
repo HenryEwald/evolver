@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "mesh": 0.2,
+      "point": {
+        "theta": 30,
+        "run_id": "20261104-191106-1",
+        "parent": "20261104-185137-1",
+        "replay": "pass",
+        "volume": 1.6497661015415266,
+        "energy": 2.0308434742151236,
+        "pressure": -1.7316128081758171,
+        "v_limit": 1.6497661015415266,
+        "source": "runs/20261104-191106-1/results.json",
+        "pressure_source": "runs/20261104-185137-1/existence.json",
+        "v_fail": 1.6435161015415267,
+        "failed_run_id": "20261104-191309-1",
+        "cause": "self_proximity"
+      }
+    },
+    {
+      "mesh": 0.15,
+      "point": {
+        "theta": 30,
+        "run_id": "20261104-194612-1",
+        "parent": "20261104-193426-1",
+        "replay": "pass",
+        "volume": 1.6435161015415267,
+        "energy": 2.0411547016654028,
+        "pressure": -1.7320461860739202,
+        "v_limit": 1.6435161015415267,
+        "source": "runs/20261104-194612-1/results.json",
+        "pressure_source": "runs/20261104-193426-1/existence.json",
+        "v_fail": 1.6372661015415266,
+        "failed_run_id": "20261104-194221-1",
+        "cause": "self_proximity"
+      }
+    }
+  ],
+  "boundary_shift": 0.0062500000000000888,
+  "tolerance": 0.02,
+  "passed": true,
+  "method": "Absolute failed-endpoint shift at theta30; both brackets are <=0.01 V*. Every cited run has passing CLI replay.",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "A-06",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/mesh_check.m",
+    "script_sha256": "9efa1c41e4c49a7c8549e22ba74b73ab9aa27b9bac11e325e90d760acb83d92a",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-04T20:01:22.517Z",
+  "status": "ok",
+  "metrics": {},
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/A-06.json",
+    "sha256": "c23caac2f90478550edd834fa2ba4db771e8a83230d2da53b21d393f191958fe"
+  }
+}
