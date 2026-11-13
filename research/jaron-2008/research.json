@@ -46,7 +46,7 @@
     ],
   "budget": {
     "engines": 6,
-    "job_hours": 210,
+    "job_hours": 212,
     "disk_gb": 16,
     "sweep_points": 20000
 },
@@ -683,7 +683,8 @@
 {"evidence":["data/results/C-02.result.json","data/inputs/C-02.json"],"finding":"{\"target_status\": \"discrepancy\", \"failed_metrics\": 8, \"example_metrics\": {\"th10\": {\"value\": 3.7437500000000026, \"reference\": 5.1990538573508, \"unit\": \"V*\", \"reference_unit\": \"V*\"}, \"th20\": {\"value\": 3.7875000000000023, \"reference\": 4.701965065502184, \"unit\": \"V*\", \"reference_unit\": \"V*\"}, \"th30\": {\"value\": 3.947052401746724, \"reference\": 4.197052401746724, \"unit\": \"V*\", \"reference_unit\": \"V*\"}}, \"qualitative_mismatches\": 7, \"coverage_gaps\": 0}","id":"D-23","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-02 circular comparison findings"},
 {"evidence":["data/results/C-03.result.json","data/inputs/C-03.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 155, \"example_metrics\": {\"th10_sample0001_energy\": {\"value\": -1.4826189950558801, \"reference\": -1.5356687898089205, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0002_energy\": {\"value\": -1.4906230732515846, \"reference\": -1.5501592356687932, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0003_energy\": {\"value\": -1.50135387898621, \"reference\": -1.5668789808917198, \"unit\": \"E*\", \"reference_unit\": \"E*\"}}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 17}","id":"D-24","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-03 circular comparison findings"},
 {"evidence":["data/results/C-04.result.json","data/inputs/C-04.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 131, \"example_metrics\": {\"th10_sample0003_fig12\": {\"value\": -0.14769849829957185, \"reference\": -0.20869565217391362, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0004_fig12\": {\"value\": -0.2246064974847422, \"reference\": -0.27826086956521756, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0005_fig12\": {\"value\": -0.3036333812024749, \"reference\": -0.38260869565217437, \"unit\": \"E*\", \"reference_unit\": \"E*\"}}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 71}","id":"D-25","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-04 circular comparison findings"},
-{"evidence":["data/results/C-05.result.json","data/inputs/C-05.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 16, \"example_metrics\": {\"drop_th60_sample0087\": {\"value\": 0.9456664083782739, \"reference\": 0.8930875576036872, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"drop_th60_sample0088\": {\"value\": 0.967436761186405, \"reference\": 0.9023260368663597, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"drop_th60_sample0089\": {\"value\": 0.9781601351003848, \"reference\": 0.915193548387097, \"unit\": \"E*\", \"reference_unit\": \"E*\"}}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 8}","id":"D-26","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-05 circular comparison findings"}
+{"evidence":["data/results/C-05.result.json","data/inputs/C-05.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 16, \"example_metrics\": {\"drop_th60_sample0087\": {\"value\": 0.9456664083782739, \"reference\": 0.8930875576036872, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"drop_th60_sample0088\": {\"value\": 0.967436761186405, \"reference\": 0.9023260368663597, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"drop_th60_sample0089\": {\"value\": 0.9781601351003848, \"reference\": 0.915193548387097, \"unit\": \"E*\", \"reference_unit\": \"E*\"}}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 8}","id":"D-26","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-05 circular comparison findings"},
+{"evidence":["data/results/J-03.result.json","data/inputs/J-03.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 0, \"example_metrics\": {}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 10}","id":"D-27","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"J-03 circular comparison findings"}
 ],
   "targets": [
 {
@@ -741,35 +742,35 @@
   "trace": null
 },
 {
-            "id": "J-03",
-            "scope": "validate",
-            "section": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)",
-            "figures": [
+  "id": "J-03",
+  "scope": "validate",
+  "section": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)",
+  "figures": [
                 "PoF Fig. 16",
                 "paper Fig. 6"
             ],
-            "tool": "evolver",
-            "what": "AR 1.0 minimum-energy map, wetting half",
-            "published": {
+  "tool": "evolver",
+  "what": "AR 1.0 minimum-energy map, wetting half",
+  "published": {
                 "kind": "text",
                 "text": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)"
             },
-            "gate": {
+  "gate": {
                 "kind": "abs",
                 "tolerance": 1,
                 "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
                 "reason": "Compare normalized boundary errors to one uncertainty unit: 0.05 V* for the 2006 boundaries (A-10), 0.1 V* for the Jaron paper map (A-09), and 1 degree for angle comparisons. Store the original errors and references too; no simulated values used to choose these scales."
             },
-            "variants": [],
-            "result": "data/results/J-03.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {
+  "variants": [],
+  "result": "data/results/J-03.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
                 "approved_by": "Henry",
                 "approved_on": "2026-11-04",
                 "approval_record": "data/inputs/overlay-approvals.json"
             },
-            "figure_files": [
+  "figure_files": [
                 "figures/pof-fig16-OK/trace.csv",
                 "figures/pof-fig16-OK/calibration.json",
                 "figures/pof-fig16-IKC/trace.csv",
@@ -785,7 +786,7 @@
                 "figures/paper-fig6-IKC/trace.csv",
                 "figures/paper-fig6-IKC/calibration.json"
             ]
-        },
+},
 {
             "id": "J-04",
             "scope": "validate",
@@ -1200,28 +1201,28 @@
             "trace": null
         },
 {
-            "id": "J-14",
-            "scope": "validate",
-            "section": "text, IV.A.3; 2006 paper sections III.B, III.C",
-            "figures": [],
-            "tool": "evolver",
-            "what": "E(V) concave on every branch (one interface beats two halves)",
-            "published": {
+  "id": "J-14",
+  "scope": "validate",
+  "section": "text, IV.A.3; 2006 paper sections III.B, III.C",
+  "figures": [],
+  "tool": "evolver",
+  "what": "E(V) concave on every branch (one interface beats two halves)",
+  "published": {
                 "kind": "text",
                 "text": "text, IV.A.3; 2006 paper sections III.B, III.C"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
                 "reason": "Finite branch samples and oracle inequalities support concavity and one-versus-two comparisons only on their stated domains; interpretation remains reviewable."
             },
-            "variants": [],
-            "result": "data/results/J-14.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/J-14.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
 {
             "id": "J-16",
             "scope": "compare",
@@ -1486,28 +1487,28 @@
             ]
 },
 {
-            "id": "C-06",
-            "scope": "validate",
-            "section": "2006 paper sections III.D, IV",
-            "figures": [],
-            "tool": "evolver",
-            "what": "Claims: the free sphere never wins; one volume beats two; no drop at θ = 0; the annulus wins only below about 21°",
-            "published": {
+  "id": "C-06",
+  "scope": "validate",
+  "section": "2006 paper sections III.D, IV",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Claims: the free sphere never wins; one volume beats two; no drop at θ = 0; the annulus wins only below about 21°",
+  "published": {
                 "kind": "text",
                 "text": "2006 paper sections III.D, IV"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
                 "reason": "Finite wetting-grid evidence can test the sampled claims but cannot certify a universal statement or theta=0 outside U-7. Preserve explicit support limits and require interpretation."
             },
-            "variants": [],
-            "result": "data/results/C-06.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/C-06.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
 {
   "id": "C-07",
   "scope": "validate",

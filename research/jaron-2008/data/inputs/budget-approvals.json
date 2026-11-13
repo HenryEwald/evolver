@@ -70,5 +70,27 @@
     },
     "activation": "Idle host start on the pinned map-schema server b74a2ea8 with --job-hours 210. See build-mcp-gui/cc47-campaign/budget210-activation.json.",
     "note": "Only the job-hour total increases, for the 24 Task 47 map replays left at 205 h (measured mean 344 s, max 1012 s). Fixed tolerances and replay 1e-12 unchanged."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "jobhours212-2026-11-13",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-13",
+    "recorded_at": "2026-11-13T23:07:53.941427+00:00",
+    "source": "Explicit question reply: \"Approve 212 h\"",
+    "before": {
+      "job_hours": 210,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 212,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Idle host start on the pinned map-schema server b74a2ea8 with --job-hours 212. See build-mcp-gui/cc47-campaign/budget212-activation.json.",
+    "note": "Only the job-hour total increases, for the 3 Task 47 sleeve map replays left at 210 h (gate estimate 1.0 h, 1 h margin). Fixed tolerances and replay 1e-12 unchanged."
   }
 ]

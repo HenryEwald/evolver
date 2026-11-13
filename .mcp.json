@@ -8,7 +8,7 @@
         "--project",
         "research/jaron-2008",
         "--job-hours",
-        "210",
+        "212",
         "--engines",
         "6",
         "--disk-gb",

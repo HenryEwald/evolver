@@ -1,6 +1,6 @@
 # Capillary channels: Jaron 2008 and Problem 5
 
-Task 47 is in progress. The manifest records each target's current status,
+Task 47 is complete. The manifest records each target's current status,
 fixed tolerance and trace approvals. The engine is the numerical authority.
 Every reported result needs a run id and passing fresh CLI replay at 1e-12
 relative energy, or oracle provenance.
@@ -10,15 +10,18 @@ The November 10 continuation uses the schema repair in product commit
 runs have recorded replay passes. The circular map has completed both stages:
 327 accepted points, 44 boundaries and 244 winner rows. Its 351 replay sources
 also include 24 successful boundary diagnostics. The completed tables retain
-their original hashes. Henry raised the job-hour total to 205 and then 210
-on November 11 (`data/inputs/budget-approvals.json`); the budget is 210
-job-hours, six engines, 16 GB and 20000 points. 348 of the 351 map replay
-sources pass. Three (`20261109-145029-1`, `-150149-1`, `-155234-1`) have no
-passing replay yet because they do not fit the remaining budget. A host exit
+their original hashes. Henry raised the job-hour total to 205 and 210 on
+November 11 and to 212 on November 13 (`data/inputs/budget-approvals.json`);
+the budget is 212 job-hours, six engines, 16 GB and 20000 points. A host exit
 on November 12 left interrupted records, recovered with Henry's approval; the
 recovery fault it exposed is fixed in `ea18a91f`, and the five ledger rows it
-wrote are corrected in `data/inputs/ledger-corrections.json`. Map comparisons
-and the J-03, C-06 and J-14 evaluations have not run.
+wrote are corrected in `data/inputs/ledger-corrections.json`.
+
+All 351 map replay sources pass. The map tables are frozen in
+`data/tables/circular-regime/`. J-03 is `needs_review`: its result is partial,
+with 10 gaps where the IKC and OK boundaries have no unique equal-energy
+crossing inside adjacent winner cells (discrepancy D-27). C-06 and J-14 are
+`needs_review` by design and wait for human review.
 
 ## Sources
 
