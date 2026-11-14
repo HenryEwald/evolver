@@ -137,6 +137,7 @@ def point_runs(project, result):
 class Runner:
     def __init__(self, jobs_path, state_path, engines, dry):
         self.jobs_path, self.state_path, self.dry = Path(jobs_path).resolve(), Path(state_path).resolve(), dry
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
         self.config, self.args, self.budget, self.project = launch_config()
         approved(self.budget)
         spec = read_json(self.jobs_path)
@@ -148,14 +149,22 @@ class Runner:
         self.engines = min(engines or self.budget['engines'] - 1, self.budget['engines'] - 1)
         self.limit = self.budget['job_hours'] * 3600
         self.state = read_json(self.state_path) if self.state_path.exists() else dict(created=now(), jobs={})
-        for job in spec['jobs']:
-            entry = self.state['jobs'].setdefault(job['id'], dict(status='pending', spec=job))
-            entry['spec'] = job if entry['status'] == 'pending' else entry['spec']
+        self.merge(spec)
         for entry in self.state['jobs'].values():
             if entry['status'] == 'submitted':
                 entry.update(status='interrupted', note='runner ended while the job was live; inspect, recover if needed, then reset to pending')
         self.state.update(pid=os.getpid(), started=now(), budget=self.budget, stop=None)
         self.save()
+
+    def merge(self, spec):
+        """Add new jobs from the job file; pending entries take its latest spec."""
+        for job in spec['jobs']:
+            entry = self.state['jobs'].setdefault(job['id'], dict(status='pending', spec=job))
+            entry['spec'] = job if entry['status'] == 'pending' else entry['spec']
+
+    def stop_requested(self):
+        """<state>.stop drains the batch: no new submissions, live jobs finish, the host exits normally."""
+        return self.state_path.with_suffix('.stop').exists()
 
     def save(self):
         self.state['updated'] = now()
@@ -257,6 +266,12 @@ class Runner:
                 await session.initialize()
                 self.state['server'] = dict(command=self.config['command'], args=args)
                 while True:
+                    try:
+                        self.merge(read_json(self.jobs_path))   # jobs appended to the file join this batch
+                    except (OSError, ValueError, KeyError):
+                        pass
+                    if self.stop_requested() and not self.state['stop']:
+                        self.state['stop'] = 'drain requested'
                     if durable_seconds(self.project) >= self.limit:
                         self.state['stop'] = 'job-hour total reached'
                     pending, live = self.pending(), self.live()

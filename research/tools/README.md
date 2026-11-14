@@ -53,5 +53,9 @@ controllers. Run it with the SDK venv interpreter:
 - **Replays (Option B).** After an existence job, it queues `replay_cli` only
   for the runs at each boundary's `v_ok` and `v_fail`, plus any runs the job
   lists in `cite`.
+- **Draining.** Creating `<state>.stop` drains a batch: no new submissions,
+  live jobs finish, and the host exits normally (never kill a runner; that
+  leaves interrupted runs that need recovery). Jobs appended to the job file
+  join a live batch.
 - **Resuming.** Rerunning with the same files resumes. A job left `submitted`
   by a dead runner becomes `interrupted` and is not resubmitted automatically.
