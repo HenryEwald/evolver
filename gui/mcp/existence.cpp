@@ -93,9 +93,13 @@ struct Execution:std::enable_shared_from_this<Execution> {
     QPointer<SessionManager> owner; QPointer<JobManager> manager; FluidDesign design; ExistencePlan plan; QJsonObject spec; ToolContext ctx;
     QPointer<Workspace> w; QString id,root,body,volumeParameter,schedule; Id family; std::shared_ptr<const GeneratedStudy> study; std::shared_ptr<const PrismProfile> profile; QByteArray model;
     ExistenceJob request; std::function<void(QJsonObject,QString)> finished; std::optional<Vec3> mirror; QElapsedTimer clock; double pointSeconds=0;
-    QMap<QString,double> dumpVolumes; QMap<QString,QString> dumpSignatures; QString lastDump; double current=NAN; double tolerance=NAN,meshLength=NAN,proximity=0.5,wall=0.25; bool normalized=false,applied=false;
+    QMap<QString,double> dumpVolumes,dumpEnergies,dumpPressures; QMap<QString,QString> dumpSignatures; QString lastDump; double current=NAN; double tolerance=NAN,meshLength=NAN,proximity=0.5,wall=0.25; bool normalized=false,applied=false;
     Execution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),store(s.project),owner(&s),manager(&j) {}
     bool live() const { return owner && manager; }
+    double bodyPressure(const QJsonObject &state) const {
+        for(const auto &v:state.value("bodies").toArray()) { const auto b=v.toObject(); if(b.value("ordinal").toString()==body) return b.value("pressure").toString().toDouble(); }
+        return NAN;
+    }
     void failJob(const QString &why) { if(finished) finished({},why); }
     void call(const QString &name,QJsonObject args,ToolReply cb) { const auto *t=tools.find(name); if(!t) { cb(failure("Enable design/core toolsets")); return; } QString why; if(!validateArgs(t->inputSchema,args,&why)) cb(failure(why)); else t->handler(args,ctx,cb); }
     void closeWorker(std::function<void()> cb) {
@@ -272,8 +276,17 @@ struct Execution:std::enable_shared_from_this<Execution> {
             QObject::connect(QCoreApplication::instance(),&QCoreApplication::aboutToQuit,thread,[thread] { thread->wait(); });
             QObject::connect(thread,&QThread::finished,self->manager.data(),[self,p,thread,cls,events,signature] {
                 thread->deleteLater(); if(!self->live()) return;
-                if(!p->warm && !p->warmFrom.isEmpty() && !existenceKeepCold(self->dumpSignatures.value(p->warmFrom),*signature)) { self->warmFallback(p,*signature); return; }
-                p->outcome.cls=cls->cls; p->outcome.events=events->events; for(const auto &off:self->request.disabledEvents) p->outcome.events.removeAll(off); p->row["signature"]=*signature;
+                p->outcome.cls=cls->cls; p->outcome.events=events->events; for(const auto &off:self->request.disabledEvents) p->outcome.events.removeAll(off);
+                if(!p->warm && !p->warmFrom.isEmpty()) {
+                    // F-S2B: the signature alone missed same-signature jumps to a higher state,
+                    // and a cold solve that ends the branch may have left it. Either reruns warm,
+                    // so every accepted point and every boundary sits on the continued branch.
+                    const double vw=self->dumpVolumes.value(p->warmFrom,NAN),ew=self->dumpEnergies.value(p->warmFrom,NAN),pw=self->dumpPressures.value(p->warmFrom,NAN),pc=self->bodyPressure(p->state);
+                    if(std::isfinite(ew)) p->row["energy_residual"]=full(existenceEnergyResidual(vw,ew,pw,p->model,p->outcome.energy,pc));
+                    const QString reason=existenceFallbackReason(existenceKeepCold(self->dumpSignatures.value(p->warmFrom),*signature),existenceEnergyContinuous(vw,ew,pw,p->model,p->outcome.energy,pc),terminalCause(p->outcome));
+                    if(!reason.isEmpty()) { p->row["fallback"]=reason; self->warmFallback(p,*signature); return; }
+                }
+                p->row["signature"]=*signature;
                 // The distances behind each event, in mean edge lengths, so a boundary can be checked against geometry.
                 p->row["mean_edge"]=full(events->meanEdge); p->row["min_self_ratio"]=full(events->minSelfRatio); p->row["min_loop_ratio"]=full(events->minLoopRatio); p->row["min_wall_ratio"]=full(events->minWallRatio);
                 self->dumpStep(p);
@@ -283,7 +296,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
     void dumpStep(std::shared_ptr<Point> p) {
         const auto path=store.artifactPath(root,"v"+QString::number(p->attempt.index)+".dmp"); auto self=shared_from_this();
         submit(p,"dump "+Actions::quoteString(path)+"\n",[self,p,path] {
-            p->outcome.dump=path; self->dumpVolumes[path]=p->model; self->dumpSignatures[path]=p->row.value("signature").toString(); self->lastDump=path;
+            p->outcome.dump=path; self->dumpVolumes[path]=p->model; self->dumpEnergies[path]=p->outcome.energy; self->dumpPressures[path]=self->bodyPressure(p->state); self->dumpSignatures[path]=p->row.value("signature").toString(); self->lastDump=path;
             if(!self->w) { self->publish(p,"Worker closed"); return; }
             self->w->queryNumericalState([self,p](QJsonObject state,QString why) {
                 if(!self->live()) return;
@@ -377,6 +390,26 @@ QString existenceWarmSource(const ExistenceAttempt &attempt,const QString &lastD
 bool existenceKeepCold(const QString &warmSignature,const QString &coldSignature)
 {
     return warmSignature.isEmpty() || warmSignature==coldSignature;
+}
+QString existenceFallbackReason(bool sameSignature,bool continuous,const QString &terminal)
+{
+    if(!sameSignature) return "signature";
+    if(!continuous) return "energy";
+    if(!terminal.isEmpty()) return "terminal:"+terminal;
+    return {};
+}
+double existenceEnergyResidual(double vWarm,double eWarm,double pWarm,double v,double e,double p)
+{
+    return e-(eWarm+(pWarm+p)/2*(v-vWarm));
+}
+bool existenceEnergyContinuous(double vWarm,double eWarm,double pWarm,double v,double e,double p)
+{
+    if(!std::isfinite(vWarm) || !std::isfinite(eWarm) || !std::isfinite(pWarm) || !std::isfinite(p)) return true;
+    // The trapezoid error on a smooth branch is O(dV^3); a quarter of the step's
+    // predicted change is far above it and above cold-remesh noise at the
+    // campaign steps (session-2 triage: accepted steps <= 1%, jumps >= 150%).
+    // A false alarm costs one warm solve, a miss an invented limit.
+    return std::fabs(existenceEnergyResidual(vWarm,eWarm,pWarm,v,e,p))<=0.25*std::fabs((pWarm+p)/2*(v-vWarm));
 }
 bool freezeExistenceWarmStart(RunStore &store,const QString &run,const QString &source,const QString &coldCommands,QString *why)
 {

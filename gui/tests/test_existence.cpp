@@ -61,6 +61,14 @@ UNIT_SUITE(existence){
     u.check(existenceWarmSource(onward,{}).isEmpty(),"no warm source before any dump");
     u.check(existenceKeepCold("c2 l0:-1{wall}","c2 l0:-1{wall}")&&existenceKeepCold({},"c1"),"matching or unknown branch keeps the cold solve");
     u.check(!existenceKeepCold("c2 l0:-1{wall}","c1 l0:1{wall}"),"changed signature falls back to warm");
+    // F-S2B, rows of run 20261104-200131-1 (circular side drop, theta 10).
+    u.check(existenceEnergyContinuous(1.1,-0.86238596448129456,-0.89864360510899732,1.15,-0.90690761251076957,-0.89948694744554314),"step on the accepted branch keeps the cold solve");
+    u.check(!existenceEnergyContinuous(1.15,-0.90690761251076957,-0.89948694744554314,1.15625,-0.89501507648981971,-0.84232676451475663),"same-signature jump to a higher state falls back to warm");
+    u.check(std::fabs(existenceEnergyResidual(1.15,-0.90690761251076957,-0.89948694744554314,1.15625,-0.89501507648981971,-0.84232676451475663)-0.0173357)<1e-6,"residual is E minus the trapezoid prediction");
+    u.check(existenceEnergyContinuous(NAN,NAN,NAN,1,0,1)&&existenceEnergyContinuous(1,0,1,1.1,5,NAN),"missing warm record or pressure keeps the cold solve");
+    u.check(existenceFallbackReason(true,true,{}).isEmpty(),"continuous accepted cold point is kept");
+    u.check(existenceFallbackReason(false,false,"unstable")=="signature"&&existenceFallbackReason(true,false,{})=="energy","branch change is named before the jump");
+    u.check(existenceFallbackReason(true,true,"unstable")=="terminal:unstable"&&existenceFallbackReason(true,true,"loop_proximity")=="terminal:loop_proximity","a cold point ends the branch only after a warm rerun");
     {
         QTemporaryDir tmp;RunStore store(tmp.path());QString folder,why;const auto run=store.create("existence_point",&folder),prior=store.create("existence",&folder);
         store.writeArtifact(run,"model.fe","cold mesh");store.writeArtifact(prior,"accepted.dmp","accepted warm mesh");

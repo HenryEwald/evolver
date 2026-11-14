@@ -17,6 +17,16 @@ void driveExistence(JobManager &, JobHandle &, ExistencePlan, ExistenceRunner,
 // branch continues from, used only to check that the cold solve stayed on it.
 QString existenceWarmSource(const ExistenceAttempt &, const QString &lastDump);
 bool existenceKeepCold(const QString &warmSignature, const QString &coldSignature);
+// F-S2B: on one branch dE/dV is the body pressure, so a cold solve that stayed on
+// the warm source's branch has E - E_w close to the trapezoid (P_w + P)/2 (V - V_w).
+// The residual, and whether it is within a quarter of that predicted change; a
+// residual above it means the cold solve landed on another state with the same
+// signature. Non-finite values (no record, no pressure) keep the cold solve.
+double existenceEnergyResidual(double vWarm, double eWarm, double pWarm, double v, double e, double p);
+bool existenceEnergyContinuous(double vWarm, double eWarm, double pWarm, double v, double e, double p);
+// Why a cold point reruns warm: "signature", "energy", "terminal:<cause>" (a cold
+// point may end the branch only after the warm relax agrees), or empty to keep it.
+QString existenceFallbackReason(bool sameSignature, bool continuous, const QString &terminalCause);
 class RunStore;
 bool freezeExistenceWarmStart(RunStore &,const QString &run,const QString &source,const QString &coldCommands,QString *why);
 // Only the family among FluidShapes, geometry overrides, runtime cc_theta on the host.
