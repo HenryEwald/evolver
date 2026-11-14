@@ -5,7 +5,7 @@ namespace Fluid {
 QString terminalCause(const StepOutcome &o){
     if(!o.converged)return "solve_failed";
     if(o.negative>0)return "unstable";
-    for(const auto &event:{"wall_touch","self_proximity","loop_proximity"})if(o.events.contains(event))return event;
+    for(const auto &event:{"contact_fold","wall_touch","self_proximity","loop_proximity"})if(o.events.contains(event))return event;
     return {};
 }
 ContinuationBranch::ContinuationBranch(const ContinuationSettings &settings,int direction):s(settings),dir(direction<0?-1:1){}

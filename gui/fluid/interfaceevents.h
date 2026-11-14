@@ -17,7 +17,7 @@ struct EventResult {
     double minSelfRatio = std::numeric_limits<double>::infinity();   // min distance / h between non-neighbouring facets
     double minLoopRatio = std::numeric_limits<double>::infinity();   // min distance / h between vertices of different loops, or of one loop at least wrapEdges apart both ways
     double minMirrorRatio = std::numeric_limits<double>::infinity(); // min |signed distance| / h of any vertex to the mirror plane
-    QStringList events;               // subset of: wall_touch, self_proximity, loop_proximity, mirror_touch
+    QStringList events;               // subset of: wall_touch, self_proximity, loop_proximity, mirror_touch (existence adds contact_fold from the report)
 };
 EventResult detectEvents(const EventInput &);
 }

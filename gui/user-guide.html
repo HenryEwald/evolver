@@ -969,8 +969,10 @@ shapes) and give each a seed-volume list, tried in order. Set the contact angles
 with its values (each value regenerates the design), and the events that end a
 branch: <code>unstable</code>, <code>wall_touch</code>,
 <code>self_proximity</code>, <code>loop_proximity</code>,
-<code>mirror_touch</code>, <code>class_change</code> (recorded, not
-terminal) and <code>solve_failed</code>. For a Drop family, <i>Split sleeve
+<code>mirror_touch</code>, <code>contact_fold</code> (a contact angle more
+than 30&deg; from &theta;: the contact-line mesh has folded, so the limit is a
+mesh limit), <code>class_change</code> (recorded, not terminal) and
+<code>solve_failed</code>. For a Drop family, <i>Split sleeve
 from &lt;drop&gt;</i> derives the two-piece sleeve at twice the volume. Each
 field edit is one Undo entry.</li>
 <li><b>Existence</b>. Run map shows the estimate (jobs &times; points) and asks

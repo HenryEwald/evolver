@@ -14,6 +14,10 @@ UNIT_SUITE(fluidReport)
     u.near(Fluid::parseReport("fluid_report quantity wetted_area 3.125\n").quantities.value("wetted_area",NAN),3.125,0,"explicit info quantity reading");
     u.near(Fluid::parseReport("fluid_report body 1 volume 2.5\n").bodyVolumes.value("1",NAN),2.5,0,"explicit current body-volume reading");
     u.check(!Fluid::parseReport("fluid_report body 1 volume nan\n").errors.isEmpty(),"nonfinite body volume refused");
+    // Session-2 triage values: clean theta 70 and 10 v_ok; folded theta 70 v_fail, theta 80 and theta 40 v_fail.
+    auto wall=[](double lo,double hi){return Fluid::parseReport(QString("fluid_report wall 1 body 1 mean %3 min %1 max %2 length 4 sinlength 3.5\n").arg(lo).arg(hi).arg((lo+hi)/2));};
+    u.check(!Fluid::contactFolded(wall(68.5,79.4),70)&&!Fluid::contactFolded(wall(12.2,29.4),10),"clean contact lines are not folded");
+    u.check(Fluid::contactFolded(wall(34.3,119.5),70)&&Fluid::contactFolded(wall(0.1,179.8),80)&&Fluid::contactFolded(wall(7.5,49.6),40),"folded contact lines are flagged");
     u.check(!Fluid::parseReport("fluid_report body 1 volume 2\nfluid_report body 1 volume 2\n").errors.isEmpty(),"duplicate body volume refused");
     const auto crossings = Fluid::parseReport("fluid_report obstacle_crossings 2 deepest 0.05\n");
     u.check(crossings.errors.isEmpty() && crossings.obstacleCrossings == 2,

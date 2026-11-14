@@ -51,6 +51,11 @@ QString reportProcedureText(const GeneratedStudy &s) {
         text += " fluid_obstacle_check();\n";
     return text+"}\n";
 }
+bool contactFolded(const ReportResult &r,double thetaDegrees)
+{
+    for(const auto &w:r.walls) if(w.angleMin<thetaDegrees-ContactFoldDegrees || w.angleMax>thetaDegrees+ContactFoldDegrees) return true;
+    return false;
+}
 ReportResult parseReport(const QString &text) {
     ReportResult out;QSet<QString> seen;
     for(const auto &line:text.split('\n')) {

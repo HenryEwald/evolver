@@ -7,7 +7,7 @@ namespace {
 bool fail(QString *why,const QString &reason) { if(why)*why=reason; return false; }
 bool numeric(const QString &text) { bool ok=false; const double x=text.trimmed().toDouble(&ok); return ok&&std::isfinite(x); }
 }
-QStringList regimeEventNames() { return {"unstable","wall_touch","self_proximity","loop_proximity","mirror_touch","class_change","solve_failed"}; }
+QStringList regimeEventNames() { return {"unstable","wall_touch","self_proximity","loop_proximity","mirror_touch","contact_fold","class_change","solve_failed"}; }
 QVector<const Feature *> regimeFamilyShapes(const FluidDesign &d) { QVector<const Feature *> out; for(const auto &f:d.features) if(f.kind==FeatureKind::FluidShape) out.append(&f); return out; }
 QStringList regimeGeometryCandidates(const FluidDesign &d) { QStringList out; for(const auto &p:d.parameters) if(!p.runtime) out.append(p.name); return out; }
 QString regimeDerivedName(const QString &family) { return "split_"+family; }

@@ -276,7 +276,9 @@ struct Execution:std::enable_shared_from_this<Execution> {
             QObject::connect(QCoreApplication::instance(),&QCoreApplication::aboutToQuit,thread,[thread] { thread->wait(); });
             QObject::connect(thread,&QThread::finished,self->manager.data(),[self,p,thread,cls,events,signature] {
                 thread->deleteLater(); if(!self->live()) return;
-                p->outcome.cls=cls->cls; p->outcome.events=events->events; for(const auto &off:self->request.disabledEvents) p->outcome.events.removeAll(off);
+                p->outcome.cls=cls->cls; p->outcome.events=events->events;
+                if(contactFolded(p->report,self->spec.value("theta").toDouble())) p->outcome.events.append("contact_fold");
+                for(const auto &off:self->request.disabledEvents) p->outcome.events.removeAll(off);
                 if(!p->warm && !p->warmFrom.isEmpty()) {
                     // F-S2B: the signature alone missed same-signature jumps to a higher state,
                     // and a cold solve that ends the branch may have left it. Either reruns warm,

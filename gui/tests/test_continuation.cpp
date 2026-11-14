@@ -33,6 +33,7 @@ UNIT_SUITE(continuation){
     StepOutcome o;o.converged=true;u.check(terminalCause(o).isEmpty(),"clean outcome accepted");
     o.events={"mirror_touch"};u.check(terminalCause(o).isEmpty(),"mirror touch is not terminal for a drop");
     o.events={"loop_proximity","self_proximity","wall_touch"};u.check(terminalCause(o)=="wall_touch","event order");
+    o.events={"loop_proximity","contact_fold"};u.check(terminalCause(o)=="contact_fold","a folded contact line is named before the geometric events");
     o.negative=2;u.check(terminalCause(o)=="unstable","instability before events");
     ContinuationSettings s;s.v0=1;s.vMin=0;s.vMax=10;s.step=0.25;s.minStep=0.01;
     auto up=drive(s,1);

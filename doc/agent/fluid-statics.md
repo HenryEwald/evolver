@@ -78,8 +78,13 @@ Hessian. `topology_get` with `mode: "interface"` classifies the free surface
 `wall_touch`, `self_proximity`, `loop_proximity` and `mirror_touch`, each a
 distance in mean edge lengths; classes and events are advisory.
 `existence_find` continues one shape in volume, solving each point cold, and
-ends a branch at a terminal event (`solve_failed`, `unstable`, `wall_touch`,
-`self_proximity`, `loop_proximity`) with a bracket and its cause.
+ends a branch at a terminal event (`solve_failed`, `unstable`, `contact_fold`,
+`wall_touch`, `self_proximity`, `loop_proximity`) with a bracket and its
+cause. A cold point that changes signature, jumps off the branch's energy
+(dE = P dV) or would end the branch is rerun warm first, so every boundary
+sits on the continued branch. `contact_fold` means a reported contact angle is
+more than 30° from θ: the contact-line mesh has folded, and the bracket is a
+mesh limit, not a physical one.
 `regime_map_run` runs existence over families, angles and geometry values,
 then an energy stage picks the least-energy shape. Results with Tube walls
 name `wall_contacts: "prism wall fields (CC-4)"` in their provenance.

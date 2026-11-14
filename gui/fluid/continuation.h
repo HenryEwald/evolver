@@ -8,7 +8,7 @@ struct StepOutcome { bool converged = false; QString cls; int negative = 0; doub
 struct ContinuationPoint { double v = 0; StepOutcome outcome; };
 struct ContinuationBoundary { double vOk = 0, vFail = 0; QString cause; bool terminal = true; QString from, to; };
 // "" when the outcome may be accepted; else the first of: solve_failed,
-// unstable, wall_touch, self_proximity, loop_proximity.
+// unstable, contact_fold, wall_touch, self_proximity, loop_proximity.
 QString terminalCause(const StepOutcome &);
 class ContinuationBranch {
 public:

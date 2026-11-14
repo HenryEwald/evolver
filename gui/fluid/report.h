@@ -16,4 +16,10 @@ struct ReportResult {
     double obstacleDeepest = std::numeric_limits<double>::quiet_NaN();
 };
 ReportResult parseReport(const QString &);
+// Session-2 triage (2026-11-14): a folded contact-line mesh shows as local
+// contact angles far from the prescribed one (0-180 degrees around a 79 degree
+// mean at theta 80). True when any wall's fluid_report minimum or maximum angle
+// is more than ContactFoldDegrees from theta.
+constexpr double ContactFoldDegrees = 30;
+bool contactFolded(const ReportResult &, double thetaDegrees);
 }
