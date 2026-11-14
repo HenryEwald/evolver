@@ -281,9 +281,8 @@ struct Execution:std::enable_shared_from_this<Execution> {
                     // F-S2B: the signature alone missed same-signature jumps to a higher state,
                     // and a cold solve that ends the branch may have left it. Either reruns warm,
                     // so every accepted point and every boundary sits on the continued branch.
-                    const double vw=self->dumpVolumes.value(p->warmFrom,NAN),ew=self->dumpEnergies.value(p->warmFrom,NAN),pw=self->dumpPressures.value(p->warmFrom,NAN),pc=self->bodyPressure(p->state);
-                    if(std::isfinite(ew)) p->row["energy_residual"]=full(existenceEnergyResidual(vw,ew,pw,p->model,p->outcome.energy,pc));
-                    const QString reason=existenceFallbackReason(existenceKeepCold(self->dumpSignatures.value(p->warmFrom),*signature),existenceEnergyContinuous(vw,ew,pw,p->model,p->outcome.energy,pc),terminalCause(p->outcome));
+                    // The energy test needs the dump-time pressure, so it runs in dumpStep.
+                    const QString reason=existenceFallbackReason(existenceKeepCold(self->dumpSignatures.value(p->warmFrom),*signature),true,terminalCause(p->outcome));
                     if(!reason.isEmpty()) { p->row["fallback"]=reason; self->warmFallback(p,*signature); return; }
                 }
                 p->row["signature"]=*signature;
@@ -296,12 +295,24 @@ struct Execution:std::enable_shared_from_this<Execution> {
     void dumpStep(std::shared_ptr<Point> p) {
         const auto path=store.artifactPath(root,"v"+QString::number(p->attempt.index)+".dmp"); auto self=shared_from_this();
         submit(p,"dump "+Actions::quoteString(path)+"\n",[self,p,path] {
-            p->outcome.dump=path; self->dumpVolumes[path]=p->model; self->dumpEnergies[path]=p->outcome.energy; self->dumpPressures[path]=self->bodyPressure(p->state); self->dumpSignatures[path]=p->row.value("signature").toString(); self->lastDump=path;
             if(!self->w) { self->publish(p,"Worker closed"); return; }
-            self->w->queryNumericalState([self,p](QJsonObject state,QString why) {
+            self->w->queryNumericalState([self,p,path](QJsonObject state,QString why) {
                 if(!self->live()) return;
                 if(!why.isEmpty()) { self->publish(p,why); return; }
-                p->state=state; self->fillRow(p); self->publish(p,{});
+                p->state=state;
+                // F-S2B energy test. The pressure published at certify, straight after the
+                // convergence loop, was not the body's multiplier at some points (back-solved
+                // +190 and -132 against 0.27 here, run 20261114-024913-1), so both sides use
+                // this state, the one the row reports.
+                const double pc=self->bodyPressure(state);
+                if(!p->warm && !p->warmFrom.isEmpty()) {
+                    const double vw=self->dumpVolumes.value(p->warmFrom,NAN),ew=self->dumpEnergies.value(p->warmFrom,NAN),pw=self->dumpPressures.value(p->warmFrom,NAN);
+                    if(std::isfinite(ew)) p->row["energy_residual"]=full(existenceEnergyResidual(vw,ew,pw,p->model,p->outcome.energy,pc));
+                    if(!existenceEnergyContinuous(vw,ew,pw,p->model,p->outcome.energy,pc)) { p->row["fallback"]="energy"; self->warmFallback(p,p->row.value("signature").toString()); return; }
+                }
+                // A point that failed the energy test reran warm and is never a warm source.
+                p->outcome.dump=path; self->dumpVolumes[path]=p->model; self->dumpEnergies[path]=p->outcome.energy; self->dumpPressures[path]=pc; self->dumpSignatures[path]=p->row.value("signature").toString(); self->lastDump=path;
+                self->fillRow(p); self->publish(p,{});
             });
         });
     }
