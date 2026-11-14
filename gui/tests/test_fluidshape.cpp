@@ -76,7 +76,9 @@ UNIT_SUITE(fluidshapeEllipseDrops){
     d.features[1].dims["shape"]="drop";
     auto seed=[&](double volume,const QString &anchor,double h){d.features[1].dims["volume"]=QString::number(volume);d.features[1].dims["anchor_s"]=anchor;Evaluator e(d);return fluidShapeMesh(d,d.features[1],e,h);};
     const auto end=seed(0.2,"0",0.1);u.check(end.errors.isEmpty(),"end drop reaches its volume on the curved end: "+end.errors.join(';'));u.near(end.seedVolume,0.2,0.004,"end drop seed volume within2percent");
-    u.check(seed(0.3,"0",0.1).errors==QStringList{"too big for a drop here: use Plug or Blob"},"CC-6 inradius cap still refuses the larger cold end drop");
+    // At r = b the clipped sphere holds about 0.39 here, so 0.3 fits although the secant overshoots b.
+    const auto overshoot=seed(0.3,"0",0.1);u.check(overshoot.errors.isEmpty(),"end drop that the secant overshoots seeds at the inradius cap: "+overshoot.errors.join(';'));u.near(overshoot.seedVolume,0.3,0.006,"overshot end drop seed volume within2percent");
+    u.check(seed(0.45,"0",0.1).errors==QStringList{"too big for a drop here: use Plug or Blob"},"CC-6 inradius cap still refuses an end drop that does not fit at r = b");
     const auto side=seed(0.3,"0.25",0.1);u.check(side.errors.isEmpty(),"side drop seeds: "+side.errors.join(';'));
 }
 UNIT_SUITE(fluidshape){

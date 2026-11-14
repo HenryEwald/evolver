@@ -43,19 +43,26 @@ std::optional<Vec3> blobCentre(const QString &text,const Evaluator &e,QString *w
 }
 ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
     ShapeMesh result;double radius=std::cbrt(3*volume/(2*M_PI)),previousRadius=0,previousVolume=0;
-    // Up to five secant corrections after the first sample. The zero-radius sample
-    // has zero volume and supplies the initial secant without another mesh.
-    for(int step=0;step<=5;++step){
+    // Secant corrections after the first sample. The zero-radius sample has zero
+    // volume and supplies the initial secant without another mesh. A step past the
+    // inradius samples the inradius itself: on a sharply curved end the secant
+    // overshoots a radius that holds the volume. Only a drop that does not fit at
+    // the inradius is refused; after that sample the steps bisect a bracket.
+    bool capped=false;double low=0,high=host.inradius;
+    for(int step=0;step<=12;++step){
         if(!(radius>0)||!std::isfinite(radius)){result.errors<<"drop radius correction failed";return result;}
-        if(radius>host.inradius){result.errors<<"too big for a drop here: use Plug or Blob";return result;}
+        if(radius>host.inradius){if(capped){result.errors<<"too big for a drop here: use Plug or Blob";return result;}capped=true;radius=host.inradius;}
         result=clippedPrimitive(host,icosphere(centre,radius,h),h);if(!result.errors.isEmpty())return result;
         if(std::abs(result.seedVolume-volume)<=0.02*volume)return result;
+        if(capped&&radius==host.inradius&&result.seedVolume<volume){result.errors<<"too big for a drop here: use Plug or Blob";return result;}
+        if(result.seedVolume<volume)low=std::max(low,radius);else high=std::min(high,radius);
         const double difference=result.seedVolume-previousVolume;
         if(difference==0)break;
-        const double next=radius+(volume-result.seedVolume)*(radius-previousRadius)/difference;
+        double next=radius+(volume-result.seedVolume)*(radius-previousRadius)/difference;
+        if(capped&&!(next>low&&next<high))next=(low+high)/2;
         previousRadius=radius;previousVolume=result.seedVolume;radius=next;
     }
-    result.errors<<"drop seed volume did not reach 2% accuracy in five secant steps";return result;
+    result.errors<<"drop seed volume did not reach 2% accuracy in twelve steps";return result;
 }
 ShapeMesh bridgeMesh(const PrismProfile &host,Vec3 p,double volume,double h){
     ShapeMesh result;const auto n=prismNormal(host,p);double bound=0;
