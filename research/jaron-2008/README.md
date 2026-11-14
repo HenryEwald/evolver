@@ -17,6 +17,29 @@ on November 12 left interrupted records, recovered with Henry's approval; the
 recovery fault it exposed is fixed in `ea18a91f`, and the five ledger rows it
 wrote are corrected in `data/inputs/ledger-corrections.json`.
 
+**Re-baseline (November 13-14, Option B session 2).**
+
+- **Why.** The Task 47 drop limits (1.1-1.6 V*) were tool artifacts. Henry
+  approved two fixes:
+  - F-S2B (`e4aac339`, `dfefb751`): warm reruns on a signature change, an
+    energy jump or a terminal cause;
+  - `contact_fold` (`7595c932`).
+- **Budget.** Henry approved 407 job-hours and 32 GB.
+- **Runs.** The drop maxima were rerun through `research/tools/campaign.py`
+  with the job lists in `data/inputs/rebaseline-*.json`. Pinned servers are in
+  `data/inputs/s2b-release.json`. θ = 50 and 80 used refinement 2 (ruling
+  R-78).
+- **C-01.** Re-collected (`scripts/assemble_rebaseline_raw.py`, then the
+  collector and MATLAB) and now `needs_review`. Limits at 30-70 lie 0.03-0.07
+  above PoF Fig. 6. θ = 10 runs to the range end, and θ = 80 stops where its
+  contact line folds.
+- **Sleeves.** Annulus spot checks against the axisymmetric oracle fail by
+  0.12-0.37 E* even at CG 3000. The C-02/C-03 sleeve evidence is therefore
+  invalid, and sleeve work waits for a product fix card (Henry, November
+  14).
+- **Records.** Both findings are recorded as discrepancies. The analysis is in
+  `.sdd/capillary-channels/session2-triage.md`.
+
 All 351 map replay sources pass. The map tables are frozen in
 `data/tables/circular-regime/`. J-03 is `needs_review`: its result is partial,
 with 10 gaps where the IKC and OK boundaries have no unique equal-energy

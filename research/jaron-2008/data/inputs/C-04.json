@@ -1954,6 +1954,12 @@
       "search_source": "runs/20261109-030803-1/existence.json"
     }
   ],
-  "gaps": [],
+  "gaps": [
+    {
+      "case": "drop-theta10",
+      "reason": "No unique upper boundary",
+      "state": "done"
+    }
+  ],
   "collector": "scripts/collect_circular_evidence.py"
 }

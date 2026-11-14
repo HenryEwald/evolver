@@ -8394,6 +8394,11 @@
       "x": 0.23125000000000023,
       "run_id": "20261109-031932-1",
       "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "case": "drop-theta10",
+      "reason": "No unique upper boundary",
+      "state": "done"
     }
   ],
   "run_ids": [
@@ -8531,10 +8536,10 @@
     "script_sha256": "f92b41c7f8f23965dc40ccbdc5fd7a601b9e6811ad96c321093518fac875f423",
     "matlab_release": "2025b"
   },
-  "created": "2026-11-09T09:00:43.266Z",
+  "created": "2026-11-14T07:46:57.864Z",
   "figures": [],
   "inputs": {
     "path": "data/inputs/C-04.json",
-    "sha256": "dc12d1b90644fe1d466b596125588989b1aa758a0816179d9e1fe7bf8d283d08"
+    "sha256": "854ba609c348a870786136c0883d6c8721dcf2ed4c98fa69c20b5643334726d4"
   }
 }

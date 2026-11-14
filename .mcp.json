@@ -1,18 +1,18 @@
 {
   "mcpServers": {
     "evolver": {
-      "command": "build-mcp-cc47-map-schema/gui/bin/evolver-mcp.exe",
+      "command": "build-mcp-s2b3/gui/bin/evolver-mcp.exe",
       "args": [
         "--mode",
         "auto",
         "--project",
         "research/jaron-2008",
         "--job-hours",
-        "212",
+        "407",
         "--engines",
         "6",
         "--disk-gb",
-        "16",
+        "32",
         "--sweep-points",
         "20000"
       ],

@@ -84,25 +84,7 @@
         "negative": 180
       },
       "trace": "pof-fig6-annular-max",
-      "reference": 5.1990538573508,
-      "drop_limit": {
-        "run_id": "20261104-200604-1",
-        "replay": "pass",
-        "theta": 10,
-        "volume": "1.1500000000000004",
-        "model_volume": "1.1499999999999067",
-        "requested_volume": "1.1500000000000001",
-        "energy": "-0.90690770145589317",
-        "pressure": "-0.89948694744554314",
-        "converged": true,
-        "negative": 0,
-        "events": [],
-        "interface_class": "Side drop",
-        "source": "runs/20261104-200604-1/results.json",
-        "search_source": "runs/20261104-200131-1/existence.json"
-      },
-      "annulus_outlasts_drop": true,
-      "published_ordering_expectation": true
+      "reference": 5.1990538573508
     },
     {
       "point": {
@@ -140,22 +122,22 @@
       "trace": "pof-fig6-annular-max",
       "reference": 4.7019650655021836,
       "drop_limit": {
-        "run_id": "20261104-200453-1",
+        "run_id": "20261114-035650-1",
         "replay": "pass",
         "theta": 20,
-        "volume": "1.2000000000000006",
-        "model_volume": "1.199999999999902",
-        "requested_volume": "1.2000000000000002",
-        "energy": "-0.51797036702184951",
-        "pressure": "-0.6871166037611639",
+        "volume": "5.5999999999999996",
+        "model_volume": "5.5999999999995405",
+        "requested_volume": "5.599999999999997",
+        "energy": "-4.6812929528635481",
+        "pressure": "-1.2803297985379924",
         "converged": true,
         "negative": 0,
         "events": [],
         "interface_class": "Side drop",
-        "source": "runs/20261104-200453-1/results.json",
-        "search_source": "runs/20261104-200136-1/existence.json"
+        "source": "runs/20261114-035650-1/results.json",
+        "search_source": "runs/20261114-024705-1/existence.json"
       },
-      "annulus_outlasts_drop": true,
+      "annulus_outlasts_drop": false,
       "published_ordering_expectation": false
     },
     {
@@ -194,22 +176,22 @@
       "trace": "pof-fig6-annular-max",
       "reference": 4.1970524017467241,
       "drop_limit": {
-        "run_id": "20261104-201250-1",
+        "run_id": "20261114-035512-1",
         "replay": "pass",
         "theta": 30,
-        "volume": "1.4812500000000013",
-        "model_volume": "1.4812499999998798",
-        "requested_volume": "1.4812500000000006",
-        "energy": "-0.096273643015910973",
-        "pressure": "-0.46252588854190768",
+        "volume": "5.1125000000000007",
+        "model_volume": "5.1124999999995815",
+        "requested_volume": "5.1124999999999989",
+        "energy": "-2.839219394141193",
+        "pressure": "-1.1425463933716984",
         "converged": true,
         "negative": 0,
         "events": [],
         "interface_class": "Side drop",
-        "source": "runs/20261104-201250-1/results.json",
-        "search_source": "runs/20261104-200142-1/existence.json"
+        "source": "runs/20261114-035512-1/results.json",
+        "search_source": "runs/20261114-024754-1/existence.json"
       },
-      "annulus_outlasts_drop": true,
+      "annulus_outlasts_drop": false,
       "published_ordering_expectation": false
     },
     {
@@ -248,22 +230,22 @@
       "trace": "pof-fig6-annular-max",
       "reference": 3.7361717612809318,
       "drop_limit": {
-        "run_id": "20261104-201333-1",
+        "run_id": "20261114-035149-1",
         "replay": "pass",
         "theta": 40,
-        "volume": "1.525000000000001",
-        "model_volume": "1.5249999999998756",
-        "requested_volume": "1.5250000000000004",
-        "energy": "0.5940072138883471",
-        "pressure": "-0.16052405498542865",
+        "volume": "4.8125000000000018",
+        "model_volume": "4.8124999999996074",
+        "requested_volume": "4.8125",
+        "energy": "-1.404580658119013",
+        "pressure": "-1.2789652712697823",
         "converged": true,
         "negative": 0,
         "events": [],
         "interface_class": "Side drop",
-        "source": "runs/20261104-201333-1/results.json",
-        "search_source": "runs/20261104-200915-1/existence.json"
+        "source": "runs/20261114-035149-1/results.json",
+        "search_source": "runs/20261114-024823-1/existence.json"
       },
-      "annulus_outlasts_drop": true,
+      "annulus_outlasts_drop": false,
       "published_ordering_expectation": false
     },
     {
@@ -302,22 +284,22 @@
       "trace": "pof-fig6-annular-max",
       "reference": 3.2967612809315865,
       "drop_limit": {
-        "run_id": "20261104-201451-1",
+        "run_id": "20261114-071629-1",
         "replay": "pass",
         "theta": 50,
-        "volume": "1.600000000000001",
-        "model_volume": "1.59999999999987",
-        "requested_volume": "1.6000000000000005",
-        "energy": "1.3610617968461702",
-        "pressure": "0.15694149070089516",
+        "volume": "4.5375000000000023",
+        "model_volume": "4.5374999999996302",
+        "requested_volume": "4.5375000000000005",
+        "energy": "0.68057700232544371",
+        "pressure": "-0.68625060268845151",
         "converged": true,
         "negative": 0,
         "events": [],
         "interface_class": "Side drop",
-        "source": "runs/20261104-201451-1/results.json",
-        "search_source": "runs/20261104-201028-1/existence.json"
+        "source": "runs/20261114-071629-1/results.json",
+        "search_source": "runs/20261114-053855-1/existence.json"
       },
-      "annulus_outlasts_drop": true,
+      "annulus_outlasts_drop": false,
       "published_ordering_expectation": false
     },
     {
@@ -356,22 +338,22 @@
       "trace": "pof-fig6-annular-max",
       "reference": 2.8951965065502185,
       "drop_limit": {
-        "run_id": "20261104-201959-1",
+        "run_id": "20261114-052742-1",
         "replay": "pass",
         "theta": 60,
-        "volume": "1.4562500000000007",
-        "model_volume": "1.4562499999998815",
-        "requested_volume": "1.4562500000000003",
-        "energy": "2.0764236448624627",
-        "pressure": "0.56691839284822476",
+        "volume": "4.3937500000000016",
+        "model_volume": "4.3937499999996419",
+        "requested_volume": "4.3937500000000007",
+        "energy": "2.3561554739199626",
+        "pressure": "-0.39519515492033375",
         "converged": true,
         "negative": 0,
         "events": [],
         "interface_class": "Side drop",
-        "source": "runs/20261104-201959-1/results.json",
-        "search_source": "runs/20261104-201442-1/existence.json"
+        "source": "runs/20261114-052742-1/results.json",
+        "search_source": "runs/20261114-043357-1/existence.json"
       },
-      "annulus_outlasts_drop": true,
+      "annulus_outlasts_drop": false,
       "published_ordering_expectation": false
     },
     {
@@ -410,22 +392,22 @@
       "trace": "pof-fig6-annular-max",
       "reference": 2.4990902474526928,
       "drop_limit": {
-        "run_id": "20261104-201956-1",
+        "run_id": "20261114-051528-1",
         "replay": "pass",
         "theta": 70,
-        "volume": "1.2875000000000008",
-        "model_volume": "1.2874999999998953",
-        "requested_volume": "1.2875000000000003",
-        "energy": "2.6400451011623054",
-        "pressure": "1.0250177542324403",
+        "volume": "4.2500000000000036",
+        "model_volume": "4.2499999999996554",
+        "requested_volume": "4.2500000000000018",
+        "energy": "3.9684084219060209",
+        "pressure": "-0.13536905414172723",
         "converged": true,
         "negative": 0,
         "events": [],
         "interface_class": "Side drop",
-        "source": "runs/20261104-201956-1/results.json",
-        "search_source": "runs/20261104-201537-1/existence.json"
+        "source": "runs/20261114-051528-1/results.json",
+        "search_source": "runs/20261114-043438-1/existence.json"
       },
-      "annulus_outlasts_drop": true,
+      "annulus_outlasts_drop": false,
       "published_ordering_expectation": false
     },
     {
@@ -464,20 +446,20 @@
       "trace": "pof-fig6-annular-max",
       "reference": 2.2019650655021836,
       "drop_limit": {
-        "run_id": "20261104-201850-1",
+        "run_id": "20261114-055607-1",
         "replay": "pass",
         "theta": 80,
-        "volume": "1.1000000000000005",
-        "model_volume": "1.0999999999999102",
-        "requested_volume": "1.1000000000000001",
-        "energy": "3.000624192028535",
-        "pressure": "1.5332021112086969",
+        "volume": "1.2062500000000007",
+        "model_volume": "1.2062499999999019",
+        "requested_volume": "1.2062500000000003",
+        "energy": "3.1565128130401003",
+        "pressure": "1.4677668942443045",
         "converged": true,
         "negative": 0,
         "events": [],
         "interface_class": "Side drop",
-        "source": "runs/20261104-201850-1/results.json",
-        "search_source": "runs/20261104-201756-1/existence.json"
+        "source": "runs/20261114-055607-1/results.json",
+        "search_source": "runs/20261114-054104-1/existence.json"
       },
       "annulus_outlasts_drop": true,
       "published_ordering_expectation": false
@@ -504,11 +486,11 @@
     "script_sha256": "f92b41c7f8f23965dc40ccbdc5fd7a601b9e6811ad96c321093518fac875f423",
     "matlab_release": "2025b"
   },
-  "created": "2026-11-09T09:00:42.432Z",
+  "created": "2026-11-14T07:46:56.817Z",
   "status": "ok",
   "figures": [],
   "inputs": {
     "path": "data/inputs/C-02.json",
-    "sha256": "49fe5715a24dd0540ad70bc4206143bc30e69ad8869cef327703d71fc7fb489a"
+    "sha256": "a333eae89b83e99a76866505d2ad81fdb1ea6db47ed07e58862272f9fff1191e"
   }
 }

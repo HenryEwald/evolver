@@ -4597,6 +4597,12 @@
       "energy": 6.133882617664228
     }
   ],
-  "gaps": [],
+  "gaps": [
+    {
+      "case": "drop-theta10",
+      "reason": "No unique upper boundary",
+      "state": "done"
+    }
+  ],
   "collector": "scripts/collect_circular_evidence.py"
 }

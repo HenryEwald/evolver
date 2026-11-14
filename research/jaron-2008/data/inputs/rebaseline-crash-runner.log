@@ -1,0 +1,64 @@
+2026-11-14T02:44:15.926836+00:00 {"pending": 8} 
+2026-11-14T02:44:22.042435+00:00 {"submitted": 1, "pending": 7} 
+2026-11-14T02:44:24.305558+00:00 {"submitted": 2, "pending": 6} 
+2026-11-14T02:44:25.443841+00:00 {"submitted": 3, "pending": 5} 
+2026-11-14T02:44:28.856045+00:00 {"submitted": 4, "pending": 4} 
+2026-11-14T02:44:32.118273+00:00 {"submitted": 5, "pending": 3} 
+2026-11-14T02:44:35.514449+00:00 {"submitted": 6, "pending": 2} 
+2026-11-14T02:44:52.850151+00:00 {"submitted": 6, "pending": 2} runner error: ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [ValueError("'build-mcp-gui\\\\cc-rebaseline\\\\drop-state-results\\\\rb-drop-theta30.json' is not in the subpath of 'C:\\\\Users\\\\Henry\\\\Documents\\\\evolver'")])])
+  + Exception Group Traceback (most recent call last):
+  |   File "C:\Users\Henry\Documents\evolver\research\tools\campaign.py", line 279, in <module>
+  |     sys.exit(main())
+  |              ~~~~^^
+  |   File "C:\Users\Henry\Documents\evolver\research\tools\campaign.py", line 271, in main
+  |     asyncio.run(runner.run())
+  |     ~~~~~~~~~~~^^^^^^^^^^^^^^
+  |   File "C:\Users\Henry\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\runners.py", line 204, in run
+  |     return runner.run(main)
+  |            ~~~~~~~~~~^^^^^^
+  |   File "C:\Users\Henry\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\runners.py", line 127, in run
+  |     return self._loop.run_until_complete(task)
+  |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  |   File "C:\Users\Henry\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\base_events.py", line 719, in run_until_complete
+  |     return future.result()
+  |            ~~~~~~~~~~~~~^^
+  |   File "C:\Users\Henry\Documents\evolver\research\tools\campaign.py", line 220, in run
+  |     async with sdk.stdio_client(params, errlog=log) as (read, write):
+  |                ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  |   File "C:\Users\Henry\AppData\Local\Python\pythoncore-3.14-64\Lib\contextlib.py", line 235, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "C:\Users\Henry\Documents\evolver\build-mcp-gui\mcp-sdk-venv\Lib\site-packages\mcp\client\stdio\__init__.py", line 183, in stdio_client
+  |     anyio.create_task_group() as tg,
+  |     ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "C:\Users\Henry\Documents\evolver\build-mcp-gui\mcp-sdk-venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 847, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Exception Group Traceback (most recent call last):
+    |   File "C:\Users\Henry\Documents\evolver\build-mcp-gui\mcp-sdk-venv\Lib\site-packages\mcp\client\stdio\__init__.py", line 189, in stdio_client
+    |     yield read_stream, write_stream
+    |   File "C:\Users\Henry\Documents\evolver\research\tools\campaign.py", line 221, in run
+    |     async with sdk.ClientSession(read, write, read_timeout_seconds=timedelta(seconds=120)) as session:
+    |                ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\Henry\Documents\evolver\build-mcp-gui\mcp-sdk-venv\Lib\site-packages\mcp\shared\session.py", line 238, in __aexit__
+    |     return await self._task_group.__aexit__(exc_type, exc_val, exc_tb)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\Henry\Documents\evolver\build-mcp-gui\mcp-sdk-venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 847, in __aexit__
+    |     raise BaseExceptionGroup(
+    |         "unhandled errors in a TaskGroup", self._exceptions
+    |     ) from None
+    | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "C:\Users\Henry\Documents\evolver\research\tools\campaign.py", line 251, in run
+      |     self.finish(key, data, data['state'] != 'done')
+      |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "C:\Users\Henry\Documents\evolver\research\tools\campaign.py", line 190, in finish
+      |     entry.update(result=str(out.relative_to(ROOT)), finished=now())
+      |                             ~~~~~~~~~~~~~~~^^^^^^
+      |   File "C:\Users\Henry\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 490, in relative_to
+      |     raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+      | ValueError: 'build-mcp-gui\\cc-rebaseline\\drop-state-results\\rb-drop-theta30.json' is not in the subpath of 'C:\\Users\\Henry\\Documents\\evolver'
+      +------------------------------------
