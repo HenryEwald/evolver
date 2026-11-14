@@ -137,8 +137,18 @@ tools/list) and, for figure tracing, the MATLAB MCP Core Server
 (run_matlab_file) with research/lib/matlab/digitize_curve.m.
 
 Rules:
-- Every number you report comes from an Evolver run (with its run id and a
-  passing replay_cli) or from an oracle tool. Never type a result by hand.
+- Every number you report comes from an Evolver run (with its run id) or
+  from an oracle tool. Never type a result by hand. From Task 48 on (U-13),
+  replay_cli runs only for cited points and the runs at each boundary;
+  other points are marked replay: not_run, and no claim rests on them alone.
+- Run campaign jobs through research/tools/campaign.py, one runner (one
+  host) at a time: a second host sees the first one's live runs as
+  interrupted and refuses the budget. A failed job is quarantined and the
+  rest continue (U-14). Estimate engine-hours before launching a card.
+- Grid and settings (U-14, U-15, R-78): Task 49 uses AR 1.1, 1.5 and 3.0 at
+  10°, 20°, 40°, 60° and 80°, with sleeves at 10° and 20° only. Sleeves use
+  CG 3000 and certificate 1e-7. Drops use refinements 2 where refinement 1
+  stops far below the expected limit.
 - Use the nondimensionalization of plan section 2.1: perimeter 2π,
   L_ref = sqrt(A_xsec/pi), V* = V/L_ref^3, E* = E/(sigma L_ref^2).
 - Sources are local and never committed: research/jaron-2008/source/
@@ -160,8 +170,9 @@ Rules:
 - Stay inside the budget. Ask the user (ui_ask or the client's prompt)
   before overwriting, exceeding the budget, or approving anything that
   needs a person (trace overlays, review gates).
-- If a tool fails because of a product bug, stop and report NEEDS_CONTEXT
-  with the call and its result. Do not patch product code here.
+- If a tool fails because of a product bug that blocks every remaining job,
+  stop and report NEEDS_CONTEXT with the call and its result. Do not patch
+  product code here.
 
 Finish with target_evaluate for each target in the card, then commit the
 research files with the brief's message. Report targets by status.

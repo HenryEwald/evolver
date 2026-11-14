@@ -2402,26 +2402,30 @@ Commit: `docs(research): circular baseline and figure traces`
 
 ### Task 48: Sleeves in near-circular ellipses
 
-J-04 (AR 1.01 ellipse sleeve region vs Fig. 12 and Fig. 4), J-05 (sleeve
-E-V at AR 1.01, which validates, and at 1.1 and 1.5, which compare, vs
-Fig. 13), J-06 (`existence_find` for the connected sleeve over AR 1.5, 1.6,
-1.7, 1.8, 2.0, 3.0 at θ = 10° and 20°: the largest AR with a stable
-connected sleeve; record where it splits, U-9). Settle D-07. Apply D-11
-before calling a sleeve boundary a mismatch.
+Trimmed by U-15 (about 40 job-hours). J-05: sleeve E-V at AR 1.1 and 1.5 for
+θ = 10° and 60° (compare with Fig. 13). J-06: `existence_find` for the
+connected sleeve at θ = 10° over AR 1.5, 2.0 and 3.0: the largest AR with a
+stable connected sleeve, and where it splits (U-9). J-04 (AR 1.01) is
+deferred with AR 1.01 (U-14). Settle D-07 from the AR 1.1 run. Apply D-11
+before calling a sleeve boundary a mismatch. Sleeves use the R-60/R-64
+settings (CG 3000, certificate 1e-7). Replays follow U-13. Run through
+`research/tools/campaign.py`.
 
 Commit: `docs(research): sleeves in near-circular elliptic tubes`
 
 ### Task 49: Elliptic existence (stage 1, then stop for review)
 
 P5-1 (ellipse geometry table from the evaluator). From template 17: the
-regime map's existence stage at AR 1.01, 1.1, 1.5, 2.0, 3.0 and 5.0 with the
-End drop, Side drop, Plug and Sleeve families, θ = 10°-80°. P5-2 (existence
-ranges per shape per θ per AR, with the cause at each end; the split
-sleeve's range from its derivation, CC-22), P5-5 (where each side-seeded
-drop went, or its negative eigenvalue count at the side). Write
-`reports/existence.html` with `report_build`: one table per AR and the
-existence bands plot per AR. Stop and ask the user to review the existence
-ranges (U-11) before Task 50.
+regime map's existence stage at AR 1.1, 1.5 and 3.0 (U-14) with the End drop,
+Side drop and Plug families at θ = 10°, 20°, 40°, 60° and 80°, and the Sleeve
+family at θ = 10° and 20° only (U-15). Drops use refinements 2 where
+refinement 1 gives a false high-angle limit (R-78). P5-2 (existence ranges per
+shape per θ per AR, with the cause at each end; the split sleeve's range from
+its derivation, CC-22), P5-5 (where each side-seeded drop went, or its negative
+eigenvalue count at the side). Write `reports/existence.html` with
+`report_build`: one table per AR and the existence bands plot per AR. Replays
+follow U-13. Stop and ask the user to review the existence ranges (U-11)
+before Task 50.
 
 Commit: `docs(research): elliptic existence ranges`
 
@@ -2434,9 +2438,9 @@ Only after the user has accepted Task 49's ranges.
    (split sleeve vs plug above the end drop's maximum volume; where the
    connected sleeve gives way to the split one).
 2. Compare with Jaron's traces (review gates): J-08 (end drop E-V vs Figs.
-   10 and 11), J-09 to J-11 (AR 1.1, 1.5, 3.0 maps vs Figs. 15-17), J-12,
-   J-16, T-1 and T-2 (AR 2.0 and 5.0 maps vs thesis Figs. 5.18, 5.19).
-3. T-3 and T-4: plug `existence_find` downward at AR 1.0, 1.1, 1.5, 3.0, 5.0
+   10 and 11), J-09 to J-11 (AR 1.1, 1.5, 3.0 maps vs Figs. 15-17). J-12,
+   J-16, T-1 and T-2 (AR 2.0 and 5.0) are deferred (U-14).
+3. T-3 and T-4: plug `existence_find` downward at AR 1.0, 1.1, 1.5, 3.0
    (ellipse), θ = 10°-80°: minimum volume and minimum energy vs thesis
    Figs. 5.8 and 5.9. The AR 1.0 curves validate; settle D-08.
 4. T-5: plug energies at two volumes per θ and AR; the slope against

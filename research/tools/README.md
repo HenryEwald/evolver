@@ -35,3 +35,23 @@ Tracing is advisory. Its metadata says approval is pending; the program never
 sets `approved_by`. A person reviews the overlay in RESEARCH Figures before a
 trace can satisfy an approval gate. The synthetic MATLAB plot test fixes the
 maximum error at 0.5% of its calibrated y range; no published image is needed.
+
+`campaign.py` runs a list of evolver-mcp tool calls (existence searches,
+replays) as one resumable campaign. It replaces the one-off `cc47_*`
+controllers. Run it with the SDK venv interpreter:
+`build-mcp-gui/mcp-sdk-venv/Scripts/python.exe research/tools/campaign.py
+--jobs JOBS.json --state STATE.json` (`--dry-run` lists what fits the budget).
+
+- **Server and budget.** It starts its own `evolver-mcp` from `.mcp.json`. It
+  refuses to run unless the launch budget equals the last approval in
+  `data/inputs/budget-approvals.json`.
+- **Scheduling.** Submissions stop when the next job's estimate would pass the
+  approved job-hour total, when the host refuses the budget, or when the run
+  folders exceed 95% of the disk cap.
+- **Failures.** A failed job or replay is quarantined with its result, and the
+  rest continue.
+- **Replays (Option B).** After an existence job, it queues `replay_cli` only
+  for the runs at each boundary's `v_ok` and `v_fail`, plus any runs the job
+  lists in `cite`.
+- **Resuming.** Rerunning with the same files resumes. A job left `submitted`
+  by a dead runner becomes `interrupted` and is not resubmitted automatically.
