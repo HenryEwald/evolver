@@ -14,10 +14,15 @@ UNIT_SUITE(fluidReport)
     u.near(Fluid::parseReport("fluid_report quantity wetted_area 3.125\n").quantities.value("wetted_area",NAN),3.125,0,"explicit info quantity reading");
     u.near(Fluid::parseReport("fluid_report body 1 volume 2.5\n").bodyVolumes.value("1",NAN),2.5,0,"explicit current body-volume reading");
     u.check(!Fluid::parseReport("fluid_report body 1 volume nan\n").errors.isEmpty(),"nonfinite body volume refused");
-    // Session-2 triage values: clean theta 70 and 10 v_ok; folded theta 70 v_fail, theta 80 and theta 40 v_fail.
-    auto wall=[](double lo,double hi){return Fluid::parseReport(QString("fluid_report wall 1 body 1 mean %3 min %1 max %2 length 4 sinlength 3.5\n").arg(lo).arg(hi).arg((lo+hi)/2));};
-    u.check(!Fluid::contactFolded(wall(68.5,79.4),70)&&!Fluid::contactFolded(wall(12.2,29.4),10),"clean contact lines are not folded");
-    u.check(Fluid::contactFolded(wall(34.3,119.5),70)&&Fluid::contactFolded(wall(0.1,179.8),80)&&Fluid::contactFolded(wall(7.5,49.6),40),"folded contact lines are flagged");
+    // Session-2 triage fold lengths (contact length, fold length): folded theta 80 v_fail
+    // 6.9844/0.1085, theta 40 v_fail 15.2386/0.2602, theta 50 r1 9.0598/0.0707; clean
+    // J-01 theta 10 plug with one inverted facet 12.6202/0.0004 and theta 70 v_ok 12.3083/0.
+    auto fold=[](double length,double folded){return Fluid::parseReport(QString("fluid_report wall 1 body 1 mean 40 min 0.1 max 179.9 length %1 sinlength 1\nfluid_report fold wall 1 body 1 length %2\n").arg(length,0,'g',17).arg(folded,0,'g',17));};
+    u.check(fold(6.9844,0.1085).errors.isEmpty()&&std::fabs(fold(6.9844,0.1085).walls.value(0).foldLength-0.1085)<1e-12,"fold line parsed onto its wall");
+    u.check(Fluid::contactFolded(fold(6.9844,0.1085))&&Fluid::contactFolded(fold(15.2386,0.2602))&&Fluid::contactFolded(fold(9.0598,0.0707)),"folded contact lines are flagged");
+    u.check(!Fluid::contactFolded(fold(12.6202,0.0004))&&!Fluid::contactFolded(fold(12.3083,0)),"one inverted facet or a clean line is not a fold");
+    u.check(!Fluid::contactFolded(Fluid::parseReport("fluid_report wall 1 body 1 mean 70 min 0.1 max 179.9 length 4 sinlength 3.5\n")),"a report without the fold line is never folded");
+    u.check(!Fluid::parseReport("fluid_report fold wall 2 body 1 length 0.1\n").errors.isEmpty(),"a fold line without its wall line is refused");
     u.check(!Fluid::parseReport("fluid_report body 1 volume 2\nfluid_report body 1 volume 2\n").errors.isEmpty(),"duplicate body volume refused");
     const auto crossings = Fluid::parseReport("fluid_report obstacle_crossings 2 deepest 0.05\n");
     u.check(crossings.errors.isEmpty() && crossings.obstacleCrossings == 2,

@@ -51,13 +51,39 @@ QString reportProcedureText(const GeneratedStudy &s) {
         text += " fluid_obstacle_check();\n";
     return text+"}\n";
 }
-bool contactFolded(const ReportResult &r,double thetaDegrees)
+QString contactFoldCommand(const GeneratedStudy &s) {
+    // Sent after fluid_report() by existence_find, so generated datafiles stay
+    // unchanged. Same edge selection and wall normal as the report's contact pass.
+    QString text="{ local foldtotal, foldweighted, foldmean, foldlen, foldang, foldnn, foldcos;\n";
+    for(const auto &w:s.reportWalls) {
+        const auto k=w.label,b=w.body;
+        QString selector = "on_constraint " + k;
+        if (!w.boundaries.isEmpty()) {
+            QStringList choices;
+            for (const auto &boundary : w.boundaries)
+                choices.append("on_boundary " + boundary);
+            selector = choices.join(" or ");
+        }
+        auto normal=w.normal;
+        if(!w.planar)for(auto &component:normal)for(const auto &axis:QStringList{"x","y","z"})
+            component.replace(QRegularExpression("\\b"+axis+"\\b"),"((ee.vertex[1]."+axis+"+ee.vertex[2]."+axis+")/2)");
+        const QString angle="  foldnn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);\n  if foldnn > 0 then {\n   foldcos := (ff.frontbody == "+b+" ? 1 : -1)*(ff.x*("+normal.value(0)+") + ff.y*("+normal.value(1)+") + ff.z*("+normal.value(2)+"))/foldnn;\n   if foldcos > 1 then foldcos := 1; if foldcos < -1 then foldcos := -1;\n   foldang := acos(foldcos)*180/pi;\n";
+        const QString loop=" foreach edge ee where "+selector+" do foreach ee.facet ff where ff.frontbody == "+b+" or ff.backbody == "+b+" do {\n";
+        text+=" foldtotal := 0; foldweighted := 0; foldlen := 0;\n";
+        text+=loop+angle+"   foldweighted += foldang*ee.length; foldtotal += ee.length;\n  };\n };\n";
+        text+=" if foldtotal > 0 then {\n  foldmean := foldweighted/foldtotal;\n";
+        text+=loop+angle+"   if abs(foldang - foldmean) > "+QString::number(ContactFoldDegrees)+" then foldlen += ee.length;\n  };\n };\n";
+        text+="  printf \"fluid_report fold wall "+k+" body "+b+" length %.17g\\n\", foldlen;\n };\n";
+    }
+    return text+"}";
+}
+bool contactFolded(const ReportResult &r)
 {
-    for(const auto &w:r.walls) if(w.angleMin<thetaDegrees-ContactFoldDegrees || w.angleMax>thetaDegrees+ContactFoldDegrees) return true;
+    for(const auto &w:r.walls) if(std::isfinite(w.foldLength) && w.length>0 && w.foldLength>ContactFoldFraction*w.length) return true;
     return false;
 }
 ReportResult parseReport(const QString &text) {
-    ReportResult out;QSet<QString> seen;
+    ReportResult out;QSet<QString> seen;QMap<QString,double> folds;
     for(const auto &line:text.split('\n')) {
         if(!line.startsWith("fluid_report ")&&!line.startsWith("fluid_free_area "))continue;
         const auto t=line.trimmed().split(QRegularExpression("\\s+"));bool ok=true;
@@ -70,6 +96,8 @@ ReportResult parseReport(const QString &text) {
             WallReport w;w.wall=id(2);w.body=id(4);w.angleMean=value(6);w.angleMin=value(8);w.angleMax=value(10);w.length=value(12);w.sinWeightedLength=value(14);
             ok&=w.angleMin>=0&&w.angleMax<=180&&w.angleMin<=w.angleMean&&w.angleMean<=w.angleMax&&w.length>0&&w.sinWeightedLength>=0&&w.sinWeightedLength<=w.length*(1+1e-12);
             const auto key="wall/"+w.wall+"/"+w.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.walls.append(w);
+        } else if(t.size()==8&&t[1]=="fold"&&t[2]=="wall"&&t[4]=="body"&&t[6]=="length") {
+            const auto key="wall/"+id(3)+"/"+id(5);const double length=value(7);ok&=length>=0&&!folds.contains(key);if(ok)folds[key]=length;
         } else if(t.size()==5&&t[1]=="body"&&t[3]=="height") {
             BodyReport b;b.body=id(2);b.heightUp=value(4);ok&=b.heightUp>=0;const auto key="body/"+b.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.bodies.append(b);
         } else if(t.size()==5&&t[1]=="body"&&t[3]=="volume") {
@@ -95,6 +123,8 @@ ReportResult parseReport(const QString &text) {
         } else ok=false;
         if(!ok)out.errors.append("Malformed report: "+line.trimmed());
     }
+    for(auto &w:out.walls) { const auto key="wall/"+w.wall+"/"+w.body; if(folds.contains(key)) w.foldLength=folds.take(key); }
+    for(auto it=folds.cbegin();it!=folds.cend();++it) out.errors.append("Report fold line without its wall line: "+it.key());
     return out;
 }
 }

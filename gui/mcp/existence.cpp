@@ -250,7 +250,8 @@ struct Execution:std::enable_shared_from_this<Execution> {
     }
     void reportStep(std::shared_ptr<Point> p) {
         const auto path=store.artifactPath(p->record.id,p->warm?"report-warm.txt":"report.txt"); auto self=shared_from_this();
-        submit(p,"fluid_report() >>> "+Actions::quoteString(path)+"\n",[self,p,path] {
+        // The contact-fold block appends its lines to the same report (>> appends).
+        submit(p,"fluid_report() >>> "+Actions::quoteString(path)+"\n"+contactFoldCommand(*study)+" >> "+Actions::quoteString(path)+"\n",[self,p,path] {
             QFile file(path); if(!file.open(QIODevice::ReadOnly)) { self->publish(p,"Report output unavailable"); return; }
             p->report=parseReport(QString::fromUtf8(file.readAll()));
             if(!p->report.errors.isEmpty()) { self->publish(p,p->report.errors.join("; ")); return; }
@@ -277,7 +278,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
             QObject::connect(thread,&QThread::finished,self->manager.data(),[self,p,thread,cls,events,signature] {
                 thread->deleteLater(); if(!self->live()) return;
                 p->outcome.cls=cls->cls; p->outcome.events=events->events;
-                if(contactFolded(p->report,self->spec.value("theta").toDouble())) p->outcome.events.append("contact_fold");
+                if(contactFolded(p->report)) p->outcome.events.append("contact_fold");
                 for(const auto &off:self->request.disabledEvents) p->outcome.events.removeAll(off);
                 if(!p->warm && !p->warmFrom.isEmpty()) {
                     // F-S2B: the signature alone missed same-signature jumps to a higher state,
