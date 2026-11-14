@@ -2,9 +2,9 @@
   "kind": "evolver-existence-fix-release",
   "approved_by": "Henry",
   "approval": "Session-2 decision: fix both (F-S2A, F-S2B) in product code; F-S2B first",
-  "product_commit": "7595c932",
-  "pinned_server": "build-mcp-s2b3/gui/bin/evolver-mcp.exe",
-  "server_sha256": "266b40098444d12dffb55f769ecd1f055055519e37cb7d28e925ef6308c26209",
+  "product_commit": "fa05028a",
+  "pinned_server": "build-mcp-s2b4/gui/bin/evolver-mcp.exe",
+  "server_sha256": "3f6cbd3175255eb848b523a0214c3a61a17ec012ac0937678ebab8f4e38fd560",
   "budget": {
     "job_hours": 407,
     "engines": 6,
@@ -25,6 +25,12 @@
       "pinned_server": "build-mcp-s2b2/gui/bin/evolver-mcp.exe",
       "server_sha256": "9c3a30b3cdcbe642f7177603313c43dc95fa21c6ef1a176eb6ccb9b8a32f9362",
       "reason": "before contact_fold; used for the r2 drop reruns and the annulus checks"
+    },
+    {
+      "product_commit": "7595c932",
+      "pinned_server": "build-mcp-s2b3/gui/bin/evolver-mcp.exe",
+      "server_sha256": "266b40098444d12dffb55f769ecd1f055055519e37cb7d28e925ef6308c26209",
+      "reason": "contact_fold by angle extremes: false folds at low-angle plugs; used by the first Task 49 batch"
     }
   ]
 }
