@@ -106,7 +106,9 @@ void loaded(SessionManager &s,Workspace *workspace,ToolContext ctx,std::function
         QString why;
         if(!w) why="Session closed";
         else if(ctx.cancelled()) { w->cancel(); why="Cancelled"; }
-        else if(elapsed.elapsed()>10000) { w->cancel(); why="Model load timed out"; }
+        // 120 s: a dozen engines parsing 3 MB models at once took longer than the
+        // former 10 s (Task 49 batches, 2026-11-15); cancellation still ends it early.
+        else if(elapsed.elapsed()>120000) { w->cancel(); why="Model load timed out"; }
         else if(!w->error().isEmpty()) why=w->error();
         else if(w->busy()) return;
         timer->stop(); timer->deleteLater(); done(why);
