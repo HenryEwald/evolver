@@ -45,7 +45,7 @@
         }
     ],
   "budget": {
-    "engines": 6,
+    "engines": 13,
     "job_hours": 407,
     "disk_gb": 32,
     "sweep_points": 20000

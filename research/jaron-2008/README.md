@@ -24,7 +24,7 @@ wrote are corrected in `data/inputs/ledger-corrections.json`.
   - F-S2B (`e4aac339`, `dfefb751`): warm reruns on a signature change, an
     energy jump or a terminal cause;
   - `contact_fold` (`7595c932`).
-- **Budget.** Henry approved 407 job-hours and 32 GB.
+- **Budget.** Henry approved 407 job-hours, 32 GB and 13 concurrent engines.
 - **Runs.** The drop maxima were rerun through `research/tools/campaign.py`
   with the job lists in `data/inputs/rebaseline-*.json`. Pinned servers are in
   `data/inputs/s2b-release.json`. θ = 50 and 80 used refinement 2 (ruling

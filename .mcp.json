@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "evolver": {
-      "command": "build-mcp-s2b4/gui/bin/evolver-mcp.exe",
+      "command": "build-mcp-s2b5/gui/bin/evolver-mcp.exe",
       "args": [
         "--mode",
         "auto",
@@ -10,7 +10,7 @@
         "--job-hours",
         "407",
         "--engines",
-        "6",
+        "13",
         "--disk-gb",
         "32",
         "--sweep-points",

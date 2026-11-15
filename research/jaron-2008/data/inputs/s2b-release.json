@@ -2,17 +2,17 @@
   "kind": "evolver-existence-fix-release",
   "approved_by": "Henry",
   "approval": "Session-2 decision: fix both (F-S2A, F-S2B) in product code; F-S2B first",
-  "product_commit": "fa05028a",
-  "pinned_server": "build-mcp-s2b4/gui/bin/evolver-mcp.exe",
-  "server_sha256": "3f6cbd3175255eb848b523a0214c3a61a17ec012ac0937678ebab8f4e38fd560",
+  "product_commit": "f60727ec",
+  "pinned_server": "build-mcp-s2b5/gui/bin/evolver-mcp.exe",
+  "server_sha256": "a88d734e8c9e238bdef49e83082a45fd4e5a322338a8390fb78ed26c944d0dc4",
   "budget": {
     "job_hours": 407,
-    "engines": 6,
+    "engines": 13,
     "disk_gb": 32,
     "sweep_points": 20000
   },
-  "validation": "evolver-gui-unit: existence 31/31, all 250 suites 9423 checks (2026-11-13); real-engine check is the drop re-baseline itself",
-  "change": "Existence points rerun warm on signature change, energy-continuity jump (>25% of trapezoid prediction) or a terminal cause, so every boundary sits on the continued branch.",
+  "validation": "evolver-gui-unit: fluidshapeEllipseDrops 6/6, all 250 suites 9431 checks (2026-11-14)",
+  "change": "Existence points rerun warm on signature change, energy-continuity jump (>25% of trapezoid prediction) or a terminal cause, so every boundary sits on the continued branch. Drop seeds that the radius secant carries past the inradius are sampled at the inradius and refused only if they do not fit there (f60727ec).",
   "superseded": [
     {
       "product_commit": "e4aac339",
@@ -31,6 +31,12 @@
       "pinned_server": "build-mcp-s2b3/gui/bin/evolver-mcp.exe",
       "server_sha256": "266b40098444d12dffb55f769ecd1f055055519e37cb7d28e925ef6308c26209",
       "reason": "contact_fold by angle extremes: false folds at low-angle plugs; used by the first Task 49 batch"
+    },
+    {
+      "product_commit": "fa05028a",
+      "pinned_server": "build-mcp-s2b4/gui/bin/evolver-mcp.exe",
+      "server_sha256": "3f6cbd3175255eb848b523a0214c3a61a17ec012ac0937678ebab8f4e38fd560",
+      "reason": "drop seeds refused when the secant overshot the inradius (every AR 3.0 end drop); used by the Task 49 restart batch"
     }
   ]
 }

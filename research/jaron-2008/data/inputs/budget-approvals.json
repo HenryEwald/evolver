@@ -136,5 +136,27 @@
     },
     "activation": "Takes effect at the next runner/host start; the running drop re-baseline batch keeps 16 GB.",
     "note": "Run folders at 14.4 GB; measured about 0.4 GB per existence search with its replays; Tasks 48-50 need about 10-12 GB more. Job-hours unchanged."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "engines13-2026-11-14",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-14",
+    "recorded_at": "2026-11-14T22:54:58.632566+00:00",
+    "source": "Explicit question reply: \"option 1\" (raise the concurrent engine cap from 6 to 13)",
+    "before": {
+      "job_hours": 407,
+      "engines": 6,
+      "disk_gb": 32,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 407,
+      "engines": 13,
+      "disk_gb": 32,
+      "sweep_points": 20000
+    },
+    "activation": "Takes effect at the next runner/host start; the running Task 49 restart batch keeps 6.",
+    "note": "16 physical cores, 63 GB RAM (37 GB free at 5 live engines, about 22% CPU). The runner keeps one engine free, so 12 jobs run at once. Job-hours and disk unchanged; concurrency does not change per-job cost. Engines stay single-threaded (-p1) for replay 1e-12; F-47A load stagger kept. Watch the first 12-wide batch for 'Model load timed out'."
   }
 ]
