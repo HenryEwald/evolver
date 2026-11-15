@@ -23,6 +23,11 @@ UNIT_SUITE(fluidReport)
     u.check(!Fluid::contactFolded(fold(12.6202,0.0004))&&!Fluid::contactFolded(fold(12.3083,0)),"one inverted facet or a clean line is not a fold");
     u.check(!Fluid::contactFolded(Fluid::parseReport("fluid_report wall 1 body 1 mean 70 min 0.1 max 179.9 length 4 sinlength 3.5\n")),"a report without the fold line is never folded");
     u.check(!Fluid::parseReport("fluid_report fold wall 2 body 1 length 0.1\n").errors.isEmpty(),"a fold line without its wall line is refused");
+    // Sleeve card wall-facet counts: theta 50 sleeve gate 347, AR 3.0 plug 60 deg 80; clean 0.
+    auto facets=[](const QString &n){return Fluid::parseReport("fluid_report wall 1 body 1 mean 50 min 40 max 60 length 12.6 sinlength 9\nfluid_report fold wall 1 body 1 length 0 facets "+n+"\n");};
+    u.check(facets("347").errors.isEmpty()&&facets("347").walls.value(0).wallFacets==347&&Fluid::contactFolded(facets("347"))&&Fluid::contactFolded(facets("80")),"free facets on the wall are a fold");
+    u.check(facets("0").errors.isEmpty()&&!Fluid::contactFolded(facets("0")),"no wall facets and no folded length is clean");
+    u.check(!facets("-1").errors.isEmpty()&&!facets("2.5").errors.isEmpty(),"negative or fractional wall-facet counts refused");
     u.check(!Fluid::parseReport("fluid_report body 1 volume 2\nfluid_report body 1 volume 2\n").errors.isEmpty(),"duplicate body volume refused");
     const auto crossings = Fluid::parseReport("fluid_report obstacle_crossings 2 deepest 0.05\n");
     u.check(crossings.errors.isEmpty() && crossings.obstacleCrossings == 2,

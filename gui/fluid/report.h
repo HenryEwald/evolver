@@ -5,7 +5,9 @@ namespace Fluid {
 QString reportProcedureText(const GeneratedStudy &);
 // foldLength: contact length whose local angle is more than ContactFoldDegrees from
 // the weighted mean (the "fluid_report fold" line); NaN when the report has none.
-struct WallReport { QString wall, body; double angleMean=0, angleMin=0, angleMax=0, length=0, sinWeightedLength=0, foldLength=std::numeric_limits<double>::quiet_NaN(); };
+// wallFacets: free facets of the body with all three vertices on the wall ("facets N"
+// on the same line); -1 when the line has none.
+struct WallReport { QString wall, body; double angleMean=0, angleMin=0, angleMax=0, length=0, sinWeightedLength=0, foldLength=std::numeric_limits<double>::quiet_NaN(); int wallFacets=-1; };
 struct BodyReport { QString body; double heightUp=0; };
 struct ContactVertex { QString wall, body; Vec3 point; };
 struct ReportResult {
@@ -24,11 +26,11 @@ ReportResult parseReport(const QString &);
 // accurate low-angle plugs carry (J-01 theta 10: max 178), so the test is the
 // share of contact length more than ContactFoldDegrees from the weighted mean.
 // Folded states measured 0.8-3.9%, clean ones at most 0.003%. Reports without
-// the fold line are never folded.
+// the fold line are never folded. Any free facet lying on the wall is a fold too.
 constexpr double ContactFoldDegrees = 30;
 constexpr double ContactFoldFraction = 0.005;
 bool contactFolded(const ReportResult &);
-// A command block printing one "fluid_report fold wall K body B length L" line per
+// A command block printing one "fluid_report fold wall K body B length L facets N" line per
 // report wall; existence_find appends its output to the report file.
 QString contactFoldCommand(const GeneratedStudy &);
 }
