@@ -37,8 +37,11 @@ ROOT = Path(__file__).resolve().parents[2]
 REPLAY_ESTIMATE = 1.2   # replay costs about 1.03x its solve (p90 1.2x, Task 47's 321 replays)
 # F-47A: existence jobs on one design started together fail with "File operation
 # requires confirmation" or "Model load timed out". A new one starts only after the
-# previous one has recorded progress, or after this many seconds.
-STAGGER_S = 120
+# previous one has recorded progress, or after this many seconds. 30 s since
+# 42f1e2e7 (seed generation off the host's event loop) and b1a06a27 (120 s
+# model-load wait) removed the causes; 120 s held a 12-engine batch to about
+# 5 busy engines on average.
+STAGGER_S = 30
 FINAL = ('done', 'failed', 'partial', 'cancelled')
 
 
