@@ -174,21 +174,31 @@ struct Execution:std::enable_shared_from_this<Execution> {
         // volume set to the point's target, so the ramp has nothing to do.
         // A target the family cannot start at (a drop larger than the profile admits)
         // falls back to the shared model and its ramp, recorded on the row.
-        QString seedWhy; auto seeded=pointModel(attempt.v,&p->record.designSha256,&seedWhy);
-        if(!seedWhy.isEmpty()) { seeded=model; p->record.designSha256=design.sha256Hex(); p->row["seed_fallback"]=seedWhy; }
-        if(!store.writeArtifact(p->record.id,"model.fe",seeded)) { publish(p,store.error()); return; }
-        if(job.cancelled() || !w) { publish(p,"Cancelled"); return; }
-        p->record.engineBuild=w->engineBuild();
-        // R-67: every point is solved cold the same way, because a warm step on the
-        // refined mesh leaves the contact line lagging (F-30D).
-        p->row["start"]=attempt.seed?"seed":"cold"; p->warmFrom=attempt.seed?QString():existenceWarmSource(attempt,lastDump);
-        reload(p,store.artifactPath(p->record.id,"model.fe"),true);
+        // Generation runs off the event loop: with a dozen jobs on one host, a
+        // synchronous generate stalled every other worker's 10 s load wait.
+        auto seeded=std::make_shared<QByteArray>(); auto sha=std::make_shared<QString>(); auto seedWhy=std::make_shared<QString>();
+        const auto d=design; const auto fam=family; const bool norm=normalized,split=request.split; const double v=attempt.v;
+        auto thread=QThread::create([d,fam,norm,split,v,seeded,sha,seedWhy] { if(!split) *seeded=pointModel(d,fam,norm,v,sha.get(),seedWhy.get()); });
+        QObject::connect(QCoreApplication::instance(),&QCoreApplication::aboutToQuit,thread,[thread] { thread->wait(); });
+        auto self=shared_from_this();
+        QObject::connect(thread,&QThread::finished,manager.data(),[self,p,thread,seeded,sha,seedWhy,split] {
+            thread->deleteLater(); if(!self->live()) return;
+            if(split || !seedWhy->isEmpty()) { *seeded=self->model; p->record.designSha256=self->design.sha256Hex(); if(!seedWhy->isEmpty()) p->row["seed_fallback"]=*seedWhy; }
+            else p->record.designSha256=*sha;
+            if(!self->store.writeArtifact(p->record.id,"model.fe",*seeded)) { self->publish(p,self->store.error()); return; }
+            if(self->job.cancelled() || !self->w) { self->publish(p,"Cancelled"); return; }
+            p->record.engineBuild=self->w->engineBuild();
+            // R-67: every point is solved cold the same way, because a warm step on the
+            // refined mesh leaves the contact line lagging (F-30D).
+            p->row["start"]=p->attempt.seed?"seed":"cold"; p->warmFrom=p->attempt.seed?QString():existenceWarmSource(p->attempt,self->lastDump);
+            self->reload(p,self->store.artifactPath(p->record.id,"model.fe"),true);
+        });
+        thread->start();
     }
     // The family's starting shape at volume v (V* when normalized); the split sleeve
     // keeps the shared model, since its volume is derived from the drop family.
-    QByteArray pointModel(double v,QString *designSha,QString *why) const {
-        if(request.split) return model;
-        auto d=design; Fluid::Feature *f=nullptr; for(auto &g:d.features) if(g.id==family) f=&g;
+    static QByteArray pointModel(FluidDesign d,const Id &family,bool normalized,double v,QString *designSha,QString *why) {
+        Fluid::Feature *f=nullptr; for(auto &g:d.features) if(g.id==family) f=&g;
         if(!f) { *why="Family feature unavailable"; return {}; }
         f->dims["volume"]=full(v); f->dims["volume_mode"]=normalized?"normalized":"physical";
         const auto g=Fluid::generate(d); if(!g.errors.isEmpty()) { *why="Seed at target volume: "+g.errors.join("; "); return {}; }
