@@ -545,13 +545,16 @@
             "evidence": []
         },
 {
-            "id": "D-08",
-            "title": "Thesis Fig",
-            "finding": "Thesis Fig. 5.9 shows the minimum plug energy E* = π at θ = 90° for every AR, and section 5.4 says it equals \"the area of a circle with a radius of unity\". A full plug has two menisci: Fig. 5.10's θ = 90° line is near 2π, and Eq. 3 gives A_FS = 2πR² at 90°. Fig. 5.9 seems to plot one meniscus of the plug model, which has a z = 0 symmetry plane (section 4.4.2).",
-            "plan": "The product reports full-plug energies. T-4 compares E*/2 with Fig. 5.9 and E* with Fig. 5.10, and records which convention fits. The 2006 paper supports the full-plug reading: its 90° plug line is \"two flat disks spanning the tube, or Ẽ = 2π\" (section III.A, Fig. 7).",
-            "status": "open",
-            "evidence": []
-        },
+  "id": "D-08",
+  "title": "Thesis Fig",
+  "finding": "Thesis Fig. 5.9 shows the minimum plug energy E* = π at θ = 90° for every AR, and section 5.4 says it equals \"the area of a circle with a radius of unity\". A full plug has two menisci: Fig. 5.10's θ = 90° line is near 2π, and Eq. 3 gives A_FS = 2πR² at 90°. Fig. 5.9 seems to plot one meniscus of the plug model, which has a z = 0 symmetry plane (section 4.4.2).",
+  "plan": "The product reports full-plug energies. T-4 compares E*/2 with Fig. 5.9 and E* with Fig. 5.10, and records which convention fits. The 2006 paper supports the full-plug reading: its 90° plug line is \"two flat disks spanning the tube, or Ẽ = 2π\" (section III.A, Fig. 7).",
+  "status": "resolved",
+  "evidence": [
+"data/results/T-4.result.json: E*/2 at the plug minimum matches thesis Fig. 5.9 within 0.07 E* at AR 1.1 and 1.5 for theta 10-80 (for example AR 1.1 at 60 deg: 2.510 vs 2.512; AR 1.5 at 80 deg: 3.064 vs 3.057). The full-plug E* is twice the figure at theta >= 40. Fig. 5.9 plots one meniscus of the symmetric plug model; the product's full-plug convention stands.",
+"matlab/ellipse_map_comparisons.m (T-4 section) on runs/t49-ellipse-map-2"
+]
+},
 {
             "id": "D-09",
             "title": "Thesis Eq",

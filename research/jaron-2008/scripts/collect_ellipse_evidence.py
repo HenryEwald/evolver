@@ -1,0 +1,74 @@
+"""Freeze a finished elliptic regime map (Tasks 49-50) for the MATLAB comparisons.
+
+Option B (U-13): only the runs at each boundary's v_ok and v_fail are
+replayed, so replay_pass_ids lists those runs and the comparisons cite only
+boundary values for claims. The energy column of points.csv is engine energy;
+estar_per_energy gives the E* factor (L0/Lref)^2 for each aspect ratio, read
+from the existence rows that carry both values.
+"""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+import shutil
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folder', type=Path)
+    parser.add_argument('--overwrite', action='store_true')
+    args = parser.parse_args()
+    project = Path(__file__).resolve().parents[1]
+    source = args.folder.resolve()
+    assert source.is_relative_to(project.resolve()), source
+    files = ['points.csv', 'boundaries.csv', 'winners.csv']
+    hashes = {json.loads((source/(n+'.json')).read_text(encoding='utf-8'))['design_sha256'] for n in files}
+    assert len(hashes) == 1 and '' not in hashes, 'Mixed map designs'
+    with (source/'points.csv').open(newline='', encoding='utf-8-sig') as stream:
+        rows = list(csv.DictReader(stream))
+    ledger = {r['run_id']: r for r in csv.DictReader((project/'runs/ledger.csv').open(newline='', encoding='utf-8'))}
+    runs = sorted({r['run_id [1]'] for r in rows})
+    replayed = [run for run in runs if ledger.get(run, {}).get('replay') == 'pass']
+    failed = [run for run in runs if ledger.get(run, {}).get('replay') == 'fail']
+    assert not failed, ('Failed replays in the map', failed)
+    factors = {}
+    for row in rows:
+        ar = row['geometry [1]']
+        if ar in factors:
+            continue
+        dump = Path(row['dump [1]'])
+        existence = json.loads((dump.parent/'existence.json').read_text(encoding='utf-8'))
+        for point in existence['rows']:
+            if point.get('energy') and point.get('e_star') and abs(float(point['energy'])) > 1e-6:
+                factors[ar] = float(point['e_star'])/float(point['energy'])
+                break
+    destination = project/'data/tables/ellipse-regime'
+    destination.mkdir(parents=True, exist_ok=True)
+    artifacts = []
+    for name in files:
+        for relative in [name, name+'.json']:
+            path = destination/relative
+            assert args.overwrite or not path.exists(), path
+            shutil.copyfile(source/relative, path)
+            artifacts.append(dict(path=path.relative_to(project).as_posix(),
+                                  sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                                  source=(source/relative).relative_to(project).as_posix()))
+    common = dict(map_folder='data/tables/ellipse-regime',
+                  end_id='25368f1a-38c6-4a93-a2ce-6b4bcb762ff5', side_id='2d6260a0-91d8-4942-aa96-36e3407ad418',
+                  plug_id='8b590960-45e8-44d2-8b6f-048fe32753b0', sleeve_id='1ac1c1ce-ae45-47ec-94f4-9c0cf003183d',
+                  estar_per_energy=factors, replay_pass_ids=replayed, artifacts=artifacts,
+                  review='data/results/ellipse-map-2/task49-review.md',
+                  collector='scripts/collect_ellipse_evidence.py')
+    targets = {'J-09': dict(ar='1.1', figure='paper-fig15'), 'J-10': dict(ar='1.5', figure='paper-fig16'),
+               'J-11': dict(ar='3.0', figure='paper-fig17'), 'T-3': dict(ars=['1.1', '1.5', '3.0']),
+               'T-4': dict(ars=['1.1', '1.5', '3.0']), 'P5-3': dict(ars=['1.1', '1.5', '3.0'])}
+    for target, extra in targets.items():
+        path = project/'data/inputs'/(target+'.json')
+        assert args.overwrite or not path.exists(), path
+        path.write_text(json.dumps(dict(common, **extra), indent=2)+'\n', encoding='utf-8')
+    print('Frozen elliptic map:', len(rows), 'points,', len(replayed), 'replayed runs, factors', factors)
+
+
+if __name__ == '__main__':
+    main()
