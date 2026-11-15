@@ -1,0 +1,488 @@
+{
+    "complete": true,
+    "design_sha256": "1a6deac6d6aec4230f203c9a76ca34a7b872cb097f84149783161595e61399f2",
+    "table": "boundaries",
+    "note": "Assembled from Task 49 existence_find searches by research/tools/t49_regime_folder.py",
+    "sources": [
+        {
+            "case": [
+                "1.1",
+                "end",
+                10,
+                ""
+            ],
+            "job": "p5-ar1.1-end-th10",
+            "points": 26
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                10,
+                "down"
+            ],
+            "job": "t50-ar1.1-end-down-th10",
+            "points": 6
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                20,
+                ""
+            ],
+            "job": "p5-ar1.1-end-th20",
+            "points": 27
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                20,
+                "down"
+            ],
+            "job": "t50-ar1.1-end-down-th20",
+            "points": 9
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                40,
+                ""
+            ],
+            "job": "p5-ar1.1-end-th40",
+            "points": 25
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                40,
+                "down"
+            ],
+            "job": "t50-ar1.1-end-down-th40",
+            "points": 8
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                60,
+                ""
+            ],
+            "job": "p5-ar1.1-end-th60",
+            "points": 22
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                60,
+                "down"
+            ],
+            "job": "t50-ar1.1-end-down-th60",
+            "points": 8
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                80,
+                ""
+            ],
+            "job": "p5-ar1.1-end-th80",
+            "points": 18
+        },
+        {
+            "case": [
+                "1.1",
+                "end",
+                80,
+                "down"
+            ],
+            "job": "t50-ar1.1-end-down-th80",
+            "points": 8
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                10,
+                ""
+            ],
+            "job": "p5-ar1.1-plug-th10",
+            "points": 13
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                10,
+                "up"
+            ],
+            "job": "t50-ar1.1-plug-up-th10",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                20,
+                ""
+            ],
+            "job": "p5-ar1.1-plug-th20",
+            "points": 13
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                20,
+                "up"
+            ],
+            "job": "t50-ar1.1-plug-up-th20",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                40,
+                ""
+            ],
+            "job": "spot-ar1.1-plug-th40-s2b9",
+            "points": 14
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                40,
+                "up"
+            ],
+            "job": "t50-ar1.1-plug-up-th40",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                60,
+                ""
+            ],
+            "job": "p5-ar1.1-plug-th60",
+            "points": 18
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                60,
+                "up"
+            ],
+            "job": "t50-ar1.1-plug-up-th60",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                80,
+                ""
+            ],
+            "job": "p5-ar1.1-plug-th80",
+            "points": 20
+        },
+        {
+            "case": [
+                "1.1",
+                "plug",
+                80,
+                "up"
+            ],
+            "job": "t50-ar1.1-plug-up-th80",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.1",
+                "side",
+                10,
+                ""
+            ],
+            "job": "p5-ar1.1-side-th10",
+            "points": 24
+        },
+        {
+            "case": [
+                "1.1",
+                "side",
+                80,
+                ""
+            ],
+            "job": "p5-ar1.1-side-th80",
+            "points": 1
+        },
+        {
+            "case": [
+                "1.1",
+                "sleeve",
+                10,
+                ""
+            ],
+            "job": "sleeve-ar1.1-th10-s2b9",
+            "points": 8
+        },
+        {
+            "case": [
+                "1.1",
+                "sleeve",
+                20,
+                ""
+            ],
+            "job": "sleeve-ar1.1-th20-s2b7",
+            "points": 8
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                10,
+                ""
+            ],
+            "job": "p5-ar1.5-end-th10",
+            "points": 17
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                20,
+                ""
+            ],
+            "job": "p5-ar1.5-end-th20",
+            "points": 21
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                20,
+                "down"
+            ],
+            "job": "t50-ar1.5-end-down-th20",
+            "points": 9
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                40,
+                ""
+            ],
+            "job": "p5-ar1.5-end-th40",
+            "points": 12
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                40,
+                "down"
+            ],
+            "job": "t50-ar1.5-end-down-th40",
+            "points": 7
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                60,
+                ""
+            ],
+            "job": "p5-ar1.5-end-th60",
+            "points": 25
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                60,
+                "down"
+            ],
+            "job": "t50-ar1.5-end-down-th60",
+            "points": 8
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                80,
+                ""
+            ],
+            "job": "p5-ar1.5-end-th80",
+            "points": 23
+        },
+        {
+            "case": [
+                "1.5",
+                "end",
+                80,
+                "down"
+            ],
+            "job": "t50-ar1.5-end-down-th80-r2",
+            "points": 8
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                10,
+                ""
+            ],
+            "job": "p5-ar1.5-plug-th10",
+            "points": 12
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                10,
+                "up"
+            ],
+            "job": "t50-ar1.5-plug-up-th10",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                20,
+                ""
+            ],
+            "job": "p5-ar1.5-plug-th20",
+            "points": 12
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                20,
+                "up"
+            ],
+            "job": "t50-ar1.5-plug-up-th20",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                40,
+                ""
+            ],
+            "job": "spot-ar1.5-plug-th40-s2b9",
+            "points": 15
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                40,
+                "up"
+            ],
+            "job": "t50-ar1.5-plug-up-th40",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                60,
+                ""
+            ],
+            "job": "p5-ar1.5-plug-th60",
+            "points": 18
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                60,
+                "up"
+            ],
+            "job": "t50-ar1.5-plug-up-th60",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                80,
+                ""
+            ],
+            "job": "p5-ar1.5-plug-th80",
+            "points": 20
+        },
+        {
+            "case": [
+                "1.5",
+                "plug",
+                80,
+                "up"
+            ],
+            "job": "t50-ar1.5-plug-up-th80",
+            "points": 11
+        },
+        {
+            "case": [
+                "1.5",
+                "side",
+                20,
+                ""
+            ],
+            "job": "p5-ar1.5-side-th20",
+            "points": 1
+        },
+        {
+            "case": [
+                "3.0",
+                "end",
+                40,
+                ""
+            ],
+            "job": "p5-ar3.0-end-th40-s2b9",
+            "points": 23
+        },
+        {
+            "case": [
+                "3.0",
+                "end",
+                60,
+                ""
+            ],
+            "job": "p5-ar3.0-end-th60-s2b9",
+            "points": 35
+        },
+        {
+            "case": [
+                "3.0",
+                "end",
+                80,
+                ""
+            ],
+            "job": "p5-ar3.0-end-th80-s2b9",
+            "points": 4
+        },
+        {
+            "case": [
+                "3.0",
+                "plug",
+                40,
+                ""
+            ],
+            "job": "p5-ar3.0-plug-th40-nf-s2b9",
+            "points": 13
+        }
+    ]
+}

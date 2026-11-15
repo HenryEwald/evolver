@@ -30,6 +30,8 @@ BOUND_COLS = ["geometry [1]", "family [1]", "theta [deg]", "v_ok [volume]", "v_f
 
 def case(job):
     parts = job.split('-')
+    if job.startswith('t50-'):   # Task 50 coverage searches extend a Task 49 case
+        return parts[1][2:], parts[2], int(parts[4][2:]), parts[3]
     if job.startswith('sleeve-'):
         return parts[1][2:], 'sleeve', int(parts[2][2:])
     if job.startswith(('p5-', 'spot-')) and parts[1].startswith('ar'):
@@ -48,6 +50,8 @@ def latest():
             if not key or entry['status'] != 'done' or not entry.get('result'):
                 continue
             data = json.load(open(os.path.join(ROOT, entry['result'])))
+            if len(key) == 3:
+                key = key + ('',)
             best[key] = (job, data.get('result', data))
     return best
 
@@ -62,7 +66,8 @@ def table(cols, rows):
 
 def main(folder, sha):
     points, bounds, used = [], [], []
-    for key, (job, result) in sorted(latest().items()):
+    for part, (job, result) in sorted(latest().items()):
+        key = part[:3]
         if key in EXCLUDE or result.get('state') != 'done':
             continue
         csv_uri = [a['uri'] for a in result.get('artifacts', []) if a.get('uri', '').endswith('existence.csv')]
@@ -90,7 +95,7 @@ def main(folder, sha):
                                b.get('from', ''), b.get('to', '')])
         if floor > 0:
             bounds.append([key[0], family, str(key[2]), '1.574', '1.374', 'loop_proximity', '1', 'Plug', ''])
-        used.append((key, job, n))
+        used.append((part, job, n))
     os.makedirs(folder, exist_ok=False)
     side = lambda name: dict(complete=True, design_sha256=sha, table=name,
                              note='Assembled from Task 49 existence_find searches by research/tools/t49_regime_folder.py',

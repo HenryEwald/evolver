@@ -2,17 +2,17 @@
   "kind": "evolver-existence-fix-release",
   "approved_by": "Henry",
   "approval": "Session-2 decision: fix both (F-S2A, F-S2B) in product code; F-S2B first",
-  "product_commit": "f60727ec",
-  "pinned_server": "build-mcp-s2b5/gui/bin/evolver-mcp.exe",
-  "server_sha256": "a88d734e8c9e238bdef49e83082a45fd4e5a322338a8390fb78ed26c944d0dc4",
+  "product_commit": "b1a06a27",
+  "pinned_server": "build-mcp-s2b9/gui/bin/evolver-mcp.exe",
+  "server_sha256": "d2256293955f9613ac4c32b6294cbf8a98e11c4fb60a02b65cab8b411e772ee4",
   "budget": {
     "job_hours": 407,
     "engines": 13,
     "disk_gb": 32,
     "sweep_points": 20000
   },
-  "validation": "evolver-gui-unit: fluidshapeEllipseDrops 6/6, all 250 suites 9431 checks (2026-11-14)",
-  "change": "Existence points rerun warm on signature change, energy-continuity jump (>25% of trapezoid prediction) or a terminal cause, so every boundary sits on the continued branch. Drop seeds that the radius secant carries past the inradius are sampled at the inradius and refused only if they do not fit there (f60727ec).",
+  "validation": "evolver-gui-unit: all 250 suites 9455 checks (2026-11-15)",
+  "change": "Existence points rerun warm on signature change, energy-continuity jump (>25% of trapezoid prediction) or a terminal cause, so every boundary sits on the continued branch. Drop seeds that the radius secant carries past the inradius are sampled at the inradius and refused only if they do not fit there (f60727ec). Sleeve seed end annuli are structured strips with no free triangle on the wall (3083a38c). Each seed and cold existence point is generated at its target volume (ce452f01, fallback e831ed05); fluid-shape fluid_solve splits wall chords after equiangulate, refine and weed (4cf24ce3); the fold line counts free facets on the wall (20b6e0f0). Seed generation runs off the event loop (42f1e2e7). Model-load wait 120 s (b1a06a27).",
   "superseded": [
     {
       "product_commit": "e4aac339",
@@ -37,6 +37,30 @@
       "pinned_server": "build-mcp-s2b4/gui/bin/evolver-mcp.exe",
       "server_sha256": "3f6cbd3175255eb848b523a0214c3a61a17ec012ac0937678ebab8f4e38fd560",
       "reason": "drop seeds refused when the secant overshot the inradius (every AR 3.0 end drop); used by the Task 49 restart batch"
+    },
+    {
+      "product_commit": "f60727ec",
+      "pinned_server": "build-mcp-s2b5/gui/bin/evolver-mcp.exe",
+      "server_sha256": "a88d734e8c9e238bdef49e83082a45fd4e5a322338a8390fb78ed26c944d0dc4",
+      "reason": "sleeve seed end annuli earcut with free triangles on the wall; used by the AR 3.0 end-drop batch"
+    },
+    {
+      "product_commit": "3083a38c",
+      "pinned_server": "build-mcp-s2b6/gui/bin/evolver-mcp.exe",
+      "server_sha256": "999e590716a8c515c423ea044858ee0443b867dfe27076bdc28976457cfa1d67",
+      "reason": "seed built at the design volume and ramped to each point target (folded basins); used by the first sleeve gate batch"
+    },
+    {
+      "product_commit": "e831ed05",
+      "pinned_server": "build-mcp-s2b7/gui/bin/evolver-mcp.exe",
+      "server_sha256": "e15f399ef72d478698cfb0a302ea46b5db3f08165e420b98636f29712ac8bda3",
+      "reason": "per-point seed generated on the host main thread: model-load timeouts with 12 jobs; used by the first seed-at-target batch (cc-seedv)"
+    },
+    {
+      "product_commit": "42f1e2e7",
+      "pinned_server": "build-mcp-s2b8/gui/bin/evolver-mcp.exe",
+      "server_sha256": "03de4ff75f7f3f9ffb987a17f1644348e31db4afd446c90a67bc9bca91c682e6",
+      "reason": "10 s model-load wait: searches quarantined with Model load timed out at 12 concurrent jobs; used by the s2b8 restart batch"
     }
   ]
 }
