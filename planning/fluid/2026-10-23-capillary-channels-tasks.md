@@ -2464,6 +2464,17 @@ the split sleeve); the comparison with Jaron's paper and thesis (P5-4 and
 the compare targets); and the deferred targets listed with the reason. Stop
 for the user (checkpoint D).
 
+Pictures (U-16): a render script in `research/tools/` draws a saved dump
+(free surface coloured by mean curvature or plain, wall cut away, fixed camera
+along the tube and across it) to PNG under `figures/states/`, registered with
+`figure_register`. The report has one picture per family (end drop, side drop,
+plug, connected sleeve, split sleeve) at a representative AR, θ and V*, and
+the interesting cases: the last accepted and first failed state at each
+existence limit, the end-drop class change, a side drop migrating to an end
+(U-8), the AR 1.5 sleeve draining off the flats (U-9), and the AR 3.0
+contact-line fold. Each picture's caption names its run, dump, AR, θ, V* and
+E*.
+
 Commit: `docs(research): Problem 5 answer and replication report`
 
 ## Phase CC11: release
