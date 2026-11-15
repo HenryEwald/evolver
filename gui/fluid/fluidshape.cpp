@@ -126,6 +126,30 @@ std::optional<Solid> sleeveSolid(const PrismProfile &host,const Feature &f,doubl
     lateral.patch=[inner,host,low,length,count](double u,double v){double s=u*count;int k=std::min(count-1,int(s));double t=s-k;return inner[k]*(1-t)+inner[(k+1)%count]*t+host.a*(low+v*length);};solid.faces<<lateral;
     Face wall;wall.feature=f.id;wall.index=3;wall.surface.type=SurfaceType::Prism;wall.surface.prism=std::make_shared<const PrismProfile>(host);wall.surface.point=host.c;wall.surface.axis=host.a;wall.outwardAway=true;wall.loops={loop(outer,low),loop(outer,high,true)};wall.outward=prismNormal(host,outer[0]);solid.faces<<wall;return solid;
 }
+// The flat end annuli as structured strips between the wall ring and the lateral
+// mesh's inner ring. Earcut on a convex outer ring clips ears of three consecutive
+// wall vertices; a free triangle lying on the wall keeps full tension inside the
+// wetted region and the contact line zigzags around it. Here every triangle has
+// at most two wall vertices.
+bool sleeveEnds(SurfaceMesh &mesh,const Solid &solid,const PrismProfile &host,double thickness,double h){
+    const int count=solid.faces[0].loops[0].points.size(),rows=std::max(1,int(std::ceil(thickness/h)));
+    double scale=0;for(const auto &v:mesh.vertices)scale=std::max(scale,norm(v.p-host.c));const double tolerance=1e-9*std::max(1.0,scale);
+    for(int end=0;end<2;++end){
+        const auto &face=solid.faces[end];const auto &outer=face.loops[0].points;auto inner=face.loops[1].points;std::reverse(inner.begin(),inner.end());
+        if(outer.size()!=count||inner.size()!=count)return false;
+        QVector<QVector<int>> ring(rows+1);
+        for(int k=0;k<count;++k){
+            int found=-1;for(int i=0;i<mesh.vertices.size()&&found<0;++i)if(norm(mesh.vertices[i].p-inner[k])<=tolerance)found=i;
+            if(found<0)return false;mesh.vertices[found].faces<<end;ring[rows]<<found;
+        }
+        for(int j=0;j<rows;++j)for(int k=0;k<count;++k){const double t=double(j)/rows;mesh.vertices<<MeshVertex{outer[k]*(1-t)+inner[k]*t,{end}};ring[j]<<int(mesh.vertices.size()-1);}
+        auto add=[&](int a,int b,int c){
+            const auto n=cross(mesh.vertices[b].p-mesh.vertices[a].p,mesh.vertices[c].p-mesh.vertices[a].p);
+            if(dot(n,face.outward)<0)std::swap(b,c);mesh.triangles<<MeshTriangle{{a,b,c},end};};
+        for(int j=0;j<rows;++j)for(int k=0;k<count;++k){const int n=(k+1)%count;add(ring[j][k],ring[j][n],ring[j+1][n]);add(ring[j][k],ring[j+1][n],ring[j+1][k]);}
+    }
+    return true;
+}
 ShapeMesh plugCaps(const PrismProfile &host,const QVector<double> &fractions,const double *ends,double h){
     ShapeMesh result;auto &mesh=result.mesh;QVector<Vec3> outline;
     const Vec3 centre=host.c+host.eu*host.m.x()+host.ev*host.m.y();double radius=0;
@@ -303,7 +327,8 @@ ShapeMesh fluidShapeMesh(const FluidDesign &d,const Feature &f,const Evaluator &
     if(kind=="sleeve"){
         const auto thickness=sleeveThickness(*host,f,e,&why);if(!thickness)return fail(why);
         const auto solid=sleeveSolid(*host,f,*volume,*anchor,*thickness,h,&why);if(!solid)return fail(why);
-        MeshDiagnostics md;result.mesh=meshFaces(*solid,{0,1,2},h,&md);result.errors=md.errors;result.warnings=md.warnings;if(!result.errors.isEmpty())return result;
+        MeshDiagnostics md;result.mesh=meshFaces(*solid,{2},h,&md);result.errors=md.errors;result.warnings=md.warnings;if(!result.errors.isEmpty())return result;
+        if(!sleeveEnds(result.mesh,*solid,*host,*thickness,h))return fail("sleeve mesh is not manifold");
         if(!contactLoops(result,3)||result.loops.size()!=2)return fail("sleeve mesh is not manifold");
         result.seedVolume=shapeVolume(result,*host);
         if(!(result.seedVolume>0)||!std::isfinite(result.seedVolume))return fail("starting shape has no positive finite volume");

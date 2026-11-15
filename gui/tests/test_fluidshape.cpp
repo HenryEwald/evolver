@@ -159,5 +159,11 @@ UNIT_SUITE(fluidshape){
             if(t.face==2){const auto a=sm.mesh.vertices[t.v[0]].p,b=sm.mesh.vertices[t.v[1]].p,c=sm.mesh.vertices[t.v[2]].p;const auto mid=(a+b+c)*(1.0/3);inward&=dot(cross(b-a,c-a),Vec3{mid.x,mid.y,0})<0;}}
         for(const auto &loop:sm.loops)for(int k=0;k<loop.size();++k){int a=loop[k],b=loop[(k+1)%loop.size()];auto &use=uses[qMakePair(std::min(a,b),std::max(a,b))];++use.first;use.second+=a<b?1:-1;}
         bool closed=true;for(const auto &use:uses)closed&=use.first==2&&use.second==0;u.check(closed&&inward,"sleeve free faces weld with oriented contact boundary and inward inner surface");}
+    // Sleeve card: earcut on the end annuli clipped ears of three wall vertices; the
+    // structured strips leave every free triangle with at most two wall vertices.
+    for(double h:{0.1,0.05}){const auto s=fluidShapeMesh(sleeve,sleeve.features[1],sle,h);int onWall=0;
+        for(const auto &t:s.mesh.triangles){int n=0;for(int v:t.v)n+=s.mesh.vertices[v].faces.contains(3);onWall+=n==3;}
+        u.check(s.errors.isEmpty()&&onWall==0,QString("sleeve seed has no free triangle on the wall at h=%1 (%2)").arg(h).arg(onWall));
+        if(s.errors.isEmpty())u.near(s.seedVolume,3,0.003,QString("structured sleeve volume within1e-3 at h=%1").arg(h));}
     seeds.features[1].dims["shape"]="sleeve";seeds.features[1].dims["volume"]="3";seeds.features[1].dims["thickness"]="1";Evaluator thick(seeds);u.check(fluidShapeMesh(seeds,seeds.features[1],thick,0.05).errors.contains("the sleeve is too thick for this profile"),"over-thick slot sleeve refused");
 }
