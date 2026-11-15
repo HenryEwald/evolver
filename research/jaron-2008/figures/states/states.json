@@ -1,0 +1,68 @@
+[
+ {
+  "file": "end-drop-ar1.5-th40-v1.6.png",
+  "dump": "runs/20261114-211803-1/v3.dmp",
+  "title": "End-family drop, AR 1.5, theta 40, V* 1.60",
+  "ar": 1.5
+ },
+ {
+  "file": "side-drop-ar1.1-th10-v1.9.png",
+  "dump": "runs/20261114-174701-1/v13.dmp",
+  "title": "Side drop, AR 1.1, theta 10, V* 1.92",
+  "ar": 1.1
+ },
+ {
+  "file": "plug-ar1.5-th40-v3.0.png",
+  "dump": "runs/20261115-171204-1/v5.dmp",
+  "title": "Plug, AR 1.5, theta 40, V* 3.00",
+  "ar": 1.5
+ },
+ {
+  "file": "sleeve-ar1.1-th10-v3.0.png",
+  "dump": "runs/20261115-171420-1/v0.dmp",
+  "title": "Connected sleeve, AR 1.1, theta 10, V* 3.00",
+  "ar": 1.1
+ },
+ {
+  "file": "plug-limit-ar1.5-th40-v1.45.png",
+  "dump": "runs/20261115-171204-1/v15.dmp",
+  "title": "Plug at its limit, AR 1.5, theta 40, V* 1.45 (last accepted)",
+  "ar": 1.5
+ },
+ {
+  "file": "class-change-ar3.0-th40-v0.3375.png",
+  "dump": "runs/20261115-170538-1/v5.dmp",
+  "title": "End-cap drop, AR 3.0, theta 40, V* 0.3375 (below class change)",
+  "ar": 3.0
+ },
+ {
+  "file": "class-change-ar3.0-th40-v0.35.png",
+  "dump": "runs/20261115-170538-1/v3.dmp",
+  "title": "Side drop, AR 3.0, theta 40, V* 0.35 (above class change)",
+  "ar": 3.0
+ },
+ {
+  "file": "end-drop-ar1.1-th10-v4.0.png",
+  "dump": "runs/20261114-165739-1/v15.dmp",
+  "title": "End-family drop, AR 1.1, theta 10, V* 4.00",
+  "ar": 1.1
+ },
+ {
+  "file": "end-drop-ar3.0-th60-v3.1.png",
+  "dump": "runs/20261115-170609-1/v19.dmp",
+  "title": "End-family drop, AR 3.0, theta 60, V* 3.09",
+  "ar": 3.0
+ },
+ {
+  "file": "plug-ar1.1-th80-v2.0.png",
+  "dump": "runs/20261114-162808-1/v10.dmp",
+  "title": "Plug, AR 1.1, theta 80, V* 2.00",
+  "ar": 1.1
+ },
+ {
+  "file": "plug-fold-ar3.0-th60-v8.png",
+  "dump": "runs/20261115-083602-1/v0.dmp",
+  "title": "Plug with contact-line fold at the ends, AR 3.0, theta 60, V* 8",
+  "ar": 3.0
+ }
+]

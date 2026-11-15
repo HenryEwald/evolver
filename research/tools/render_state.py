@@ -58,8 +58,12 @@ def read_dump(path):
     return params, np.array(tris, dtype=float)
 
 
-def render(dump, out, title='', view='oblique'):
+def render(dump, out, title='', view='oblique', ar=None):
     params, tris = read_dump(dump)
+    if ar:   # perimeter-2pi ellipse of the campaign designs: a = pi/(2 E(1 - 1/AR^2)), b = a/AR
+        from scipy.special import ellipe
+        params.setdefault('a', math.pi / (2 * ellipe(1 - 1 / ar ** 2)))
+        params.setdefault('b', params['a'] / ar)
     # Dumps carry the profile only inside constraint formulas; the contact line
     # lies on the wall, so its extent gives the ellipse semi-axes.
     pts = tris.reshape(-1, 3)
@@ -92,9 +96,28 @@ def render(dump, out, title='', view='oblique'):
     plt.close(fig)
 
 
+def render_entry(args):
+    project, folder, entry = args
+    out = folder + '/' + entry['file']
+    for view, suffix in (('oblique', ''), ('axial', '-axial')):
+        render(project + '/' + entry['dump'], out.replace('.png', suffix + '.png'), entry['title'], view, entry.get('ar'))
+    return entry['file']
+
+
 if __name__ == '__main__':
+    import json, os
+    from concurrent.futures import ProcessPoolExecutor
     p = argparse.ArgumentParser()
-    p.add_argument('dump'); p.add_argument('out')
+    p.add_argument('dump', nargs='?'); p.add_argument('out', nargs='?')
     p.add_argument('--title', default=''); p.add_argument('--view', default='oblique')
+    p.add_argument('--batch', help='states.json beside the PNGs: [{file, dump (project-relative), title}]')
+    p.add_argument('--project', default='research/jaron-2008')
     a = p.parse_args()
-    render(a.dump, a.out, a.title, a.view)
+    if a.batch:
+        folder = os.path.dirname(os.path.abspath(a.batch))
+        entries = json.load(open(a.batch))
+        with ProcessPoolExecutor(min(len(entries), os.cpu_count() or 4)) as pool:
+            for name in pool.map(render_entry, [(a.project, folder, e) for e in entries]):
+                print('rendered', name)
+    else:
+        render(a.dump, a.out, a.title, a.view)
