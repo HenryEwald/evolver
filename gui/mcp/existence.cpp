@@ -172,8 +172,10 @@ struct Execution:std::enable_shared_from_this<Execution> {
         // (AR 3.0 plug at 60 deg: E -2.30 ramped, -3.09 seeded at the target). Every
         // seed and cold point therefore loads its own model with the family's
         // volume set to the point's target, so the ramp has nothing to do.
-        QString seedWhy; const auto seeded=pointModel(attempt.v,&p->record.designSha256,&seedWhy);
-        if(!seedWhy.isEmpty()) { publish(p,seedWhy); return; }
+        // A target the family cannot start at (a drop larger than the profile admits)
+        // falls back to the shared model and its ramp, recorded on the row.
+        QString seedWhy; auto seeded=pointModel(attempt.v,&p->record.designSha256,&seedWhy);
+        if(!seedWhy.isEmpty()) { seeded=model; p->record.designSha256=design.sha256Hex(); p->row["seed_fallback"]=seedWhy; }
         if(!store.writeArtifact(p->record.id,"model.fe",seeded)) { publish(p,store.error()); return; }
         if(job.cancelled() || !w) { publish(p,"Cancelled"); return; }
         p->record.engineBuild=w->engineBuild();
