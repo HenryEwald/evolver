@@ -7,6 +7,7 @@
 #include "runstore.h"
 #include "schema.h"
 #include "../actions.h"
+#include "../fluid/datafiledoc.h"
 #include "../fluid/evaluator.h"
 #include "../fluid/fluidshape.h"
 #include "../fluid/prismfield.h"
@@ -166,15 +167,32 @@ struct Execution:std::enable_shared_from_this<Execution> {
         p->record.time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); p->record.schedule=schedule; p->record.replay="not_run";
         p->record.paramsJson=QString::fromUtf8(QJsonDocument(QJsonObject{{"v",attempt.v},{"theta",spec.value("theta")},{"restore",attempt.restore}}).toJson(QJsonDocument::Compact));
         if(p->record.id.isEmpty()) { reply({},{},store.error()); return; }
-        if(!store.writeArtifact(p->record.id,"model.fe",model)) { publish(p,store.error()); return; }
+        // Seed card (2026-11-15): a seed built at the design's volume and ramped to a
+        // distant target by fluid_solve drags the contact line into a folded basin
+        // (AR 3.0 plug at 60 deg: E -2.30 ramped, -3.09 seeded at the target). Every
+        // seed and cold point therefore loads its own model with the family's
+        // volume set to the point's target, so the ramp has nothing to do.
+        QString seedWhy; const auto seeded=pointModel(attempt.v,&p->record.designSha256,&seedWhy);
+        if(!seedWhy.isEmpty()) { publish(p,seedWhy); return; }
+        if(!store.writeArtifact(p->record.id,"model.fe",seeded)) { publish(p,store.error()); return; }
         if(job.cancelled() || !w) { publish(p,"Cancelled"); return; }
         p->record.engineBuild=w->engineBuild();
-        // The first seed already sits on the applied model; later seeds reload it.
-        // R-67: every later point is solved cold the same way, because a warm
-        // step on the refined mesh leaves the contact line lagging (F-30D).
-        if(attempt.seed && attempt.index==0) { p->row["start"]="seed"; seedSolve(p); return; }
+        // R-67: every point is solved cold the same way, because a warm step on the
+        // refined mesh leaves the contact line lagging (F-30D).
         p->row["start"]=attempt.seed?"seed":"cold"; p->warmFrom=attempt.seed?QString():existenceWarmSource(attempt,lastDump);
-        reload(p,store.artifactPath(root,"model.fe"),true);
+        reload(p,store.artifactPath(p->record.id,"model.fe"),true);
+    }
+    // The family's starting shape at volume v (V* when normalized); the split sleeve
+    // keeps the shared model, since its volume is derived from the drop family.
+    QByteArray pointModel(double v,QString *designSha,QString *why) const {
+        if(request.split) return model;
+        auto d=design; Fluid::Feature *f=nullptr; for(auto &g:d.features) if(g.id==family) f=&g;
+        if(!f) { *why="Family feature unavailable"; return {}; }
+        f->dims["volume"]=full(v); f->dims["volume_mode"]=normalized?"normalized":"physical";
+        const auto g=Fluid::generate(d); if(!g.errors.isEmpty()) { *why="Seed at target volume: "+g.errors.join("; "); return {}; }
+        QStringList problems; const auto bytes=Fluid::writeDesignFile(d.userText,Fluid::emitDatafile(g),&d,&problems);
+        if(!problems.isEmpty()) { *why="Seed at target volume: "+problems.join("; "); return {}; }
+        *designSha=d.sha256Hex(); return bytes;
     }
     // The cold solve left the branch the point continues: redo the point warm from it.
     void warmFallback(std::shared_ptr<Point> p,const QString &coldSignature) {
