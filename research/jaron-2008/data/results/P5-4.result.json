@@ -624,10 +624,10 @@
   "producer": {
     "tool": "matlab",
     "script": "matlab/ellipse_maps.m",
-    "script_sha256": "7a538a44dfd31e6b6f0c52c81ce74aef499579c63e8946ccf12dfff967af1fbf",
+    "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
     "matlab_release": "2025b"
   },
-  "created": "2026-11-16T01:15:16.242Z",
+  "created": "2026-11-16T01:18:51.716Z",
   "status": "ok",
   "figures": [],
   "inputs": {

@@ -12,6 +12,37 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import sys
+
+
+def side_searches(project):
+    """Latest side-seeded drop search per (AR, theta), done or not (P5-5)."""
+    root = project.parents[1]
+    sys.path.insert(0, str(root/'research/tools'))
+    import t49_regime_folder as folder
+    latest = {}
+    for name in folder.STATES:
+        path = root/'build-mcp-gui'/name
+        if not path.exists():
+            continue
+        for job, entry in json.loads(path.read_text())['jobs'].items():
+            key = folder.case(job)
+            if not key or key[1] != 'side' or not entry.get('result'):
+                continue
+            data = json.loads((root/entry['result']).read_text(encoding='utf-8'))
+            latest[key[:3]] = (job, data.get('result', data))
+    out = []
+    for (ar, _, theta), (job, result) in sorted(latest.items()):
+        uri = [a['uri'] for a in result.get('artifacts', []) if a.get('uri', '').endswith('existence.csv')]
+        rows = []
+        if uri:
+            folder_path = Path(uri[0].replace('file:///', '')).parent
+            for r in json.loads((folder_path/'existence.json').read_text(encoding='utf-8'))['rows']:
+                dump = Path(r['dump']).relative_to(project).as_posix() if r.get('dump') else ''
+                rows.append(dict(v=float(r['v']), cls=r.get('class', ''), events=r.get('events') or [],
+                                 negative=int(r.get('negative') or 0), dump=dump))
+        out.append(dict(aspect_ratio=ar, theta=theta, job=job, state=result.get('state'), points=rows))
+    return out
 
 
 def main():
@@ -65,7 +96,9 @@ def main():
                'T-4': dict(ars=['1.1', '1.5', '3.0']),
                'T-5': dict(ars=['1.1', '1.5', '3.0']),
                'J-08': dict(ars=['1.1', '1.5', '3.0']),
-               'P5-4': dict(ars=['1.1', '1.5', '3.0']), 'P5-6': dict(ars=['1.1', '1.5', '3.0']), 'P5-3': dict(ars=['1.1', '1.5', '3.0'])}
+               'P5-4': dict(ars=['1.1', '1.5', '3.0']), 'P5-2': dict(ars=['1.1', '1.5', '3.0']),
+               'P5-5': dict(ars=['1.1', '1.5', '3.0'], side_searches=side_searches(project)),
+               'P5-1': dict(ars=['1.01', '1.1', '1.5', '2.0', '3.0', '5.0']), 'P5-6': dict(ars=['1.1', '1.5', '3.0']), 'P5-3': dict(ars=['1.1', '1.5', '3.0'])}
     for target, extra in targets.items():
         path = project/'data/inputs'/(target+'.json')
         assert args.overwrite or not path.exists(), path

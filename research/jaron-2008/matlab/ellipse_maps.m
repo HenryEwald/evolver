@@ -1,5 +1,12 @@
-% P5-3, P5-4, P5-6: the elliptic minimum-energy maps, the ellipse-versus-stadium
-% boundary shift table and the split sleeve against the plug.
+% P5-1 to P5-6: the ellipse geometry, the existence ranges, the minimum-energy
+% maps, the ellipse-versus-stadium boundary shift table, the side-seeded drops
+% and the split sleeve against the plug.
+% P5-1: a = pi/(2 E(m)), b = a/AR (perimeter 2 pi), A = pi a b, L_ref =
+% sqrt(A/pi); 1/L_ref^2 checks the E*/energy factor the collector read from
+% the engine.
+% P5-2: each family's accepted V* range per AR and theta with the cause at
+% each end (boundaries.csv; the split sleeve from derived-boundaries.csv).
+% P5-5: where each side-seeded start went (class, negative modes, events).
 % P5-3: winners.csv of the frozen map, as V* intervals of one winning family per
 % AR and theta (the map figures are drawn by scripts/plot_ellipse_maps.py).
 % P5-4: the signed shifts already computed by J-09..J-11 and T-3 (ellipse minus
@@ -101,6 +108,81 @@ result = struct('metrics',metrics,'comparisons',{rows},'gaps',{gaps},'run_ids',{
 if ~isempty(gaps), result.status = 'partial'; end
 ev_write_result('P5-6',result,'matlab/ellipse_maps.m',root,true);
 fprintf('P5-6: %d comparisons, %d gaps\n',numel(rows),numel(gaps));
+
+% P5-1
+inputs1 = ev_read_inputs('P5-1',root); metrics = struct(); rows = {};
+for k = 1:numel(inputs1.ars)
+    ar = str2double(inputs1.ars{k}); m = 1-1/ar^2;
+    [~,ee] = ellipke(m); a = pi/(2*ee); b = a/ar; area = pi*a*b; lref = sqrt(area/pi);
+    [~,ep] = ellipke(m); perimeter = 4*a*ep;
+    key = strrep(sprintf('AR%g',ar),'.','_');
+    row = struct('aspect_ratio',ar,'a',a,'b',b,'area',area,'perimeter',perimeter,'l_ref',lref,'estar_factor',1/lref^2);
+    metrics.([key '_perimeter']) = struct('value',perimeter,'reference',2*pi,'unit','1','reference_unit','1');
+    name = matlab.lang.makeValidName(sprintf('%.1f',ar));
+    if isfield(inputs1.estar_per_energy,name)
+        row.engine_estar_factor = inputs1.estar_per_energy.(name);
+        metrics.([key '_estar_factor']) = struct('value',row.engine_estar_factor,'reference',1/lref^2,'unit','1','reference_unit','1');
+    end
+    rows{end+1} = row; %#ok<SAGROW>
+end
+result = struct('metrics',metrics,'geometry',{rows},'method',['Closed form: a = pi/(2 E(1-1/AR^2)) so the perimeter ' ...
+    'is 2 pi at every AR (equal perimeter with the stadium, A-08), b = a/AR, A = pi a b, L_ref = sqrt(A/pi). ' ...
+    '*_estar_factor compares 1/L_ref^2 with the E*/energy ratio the engine reported (collector).']);
+ev_write_result('P5-1',result,'matlab/ellipse_maps.m',root,true);
+fprintf('P5-1: %d aspect ratios\n',numel(rows));
+
+% P5-2
+inputs2 = ev_read_inputs('P5-2',root);
+bounds = ev_read_table(fullfile(inputs2.map_folder,'boundaries.csv'),root);
+dbounds = ev_read_table(fullfile(inputs2.map_folder,'derived-boundaries.csv'),root);
+rows = {}; metrics = struct();
+for k = 1:numel(inputs2.ars)
+    ar = str2double(inputs2.ars{k});
+    for theta = thetas
+        for fam = {inputs2.end_id,inputs2.side_id,inputs2.plug_id,inputs2.sleeve_id,'split_sleeve'}
+            if strcmp(fam{1},'split_sleeve'), p = derived; b = dbounds; else, p = points; b = bounds; end
+            p = p(p.geometry == ar & p.theta == theta & string(p.family) == fam{1},:);
+            b = b(b.geometry == ar & b.theta == theta & string(b.family) == fam{1},:);
+            if isempty(p), continue, end
+            lo = min(p.v); hi = max(p.v);
+            [~,i] = min(abs(b.v_ok - lo)); [~,j] = min(abs(b.v_ok - hi));
+            causeLo = ''; causeHi = '';
+            if ~isempty(b) && abs(b.v_ok(i)-lo) < 1e-6 && b.v_fail(i) <= b.v_ok(i), causeLo = char(b.cause(i)); end
+            if ~isempty(b) && abs(b.v_ok(j)-hi) < 1e-6 && b.v_fail(j) >= b.v_ok(j), causeHi = char(b.cause(j)); end
+            name = names(fam{1});
+            rows{end+1} = struct('aspect_ratio',ar,'theta',theta,'family',name,'v_low',lo,'cause_low',causeLo, ...
+                'v_high',hi,'cause_high',causeHi,'points',height(p)); %#ok<SAGROW>
+            key = matlab.lang.makeValidName(sprintf('AR%g_th%02d_%s',ar,theta,name));
+            metrics.([key '_low']) = struct('value',lo,'reference',0,'unit','1','reference_unit','1');
+            metrics.([key '_high']) = struct('value',hi,'reference',0,'unit','1','reference_unit','1');
+        end
+    end
+end
+result = struct('metrics',metrics,'ranges',{rows},'run_ids',{inputs2.replay_pass_ids},'map_artifacts',inputs2.artifacts, ...
+    'method',['Accepted V* range of each family per AR and theta from the map points, with the boundary cause at ' ...
+    'each end where a boundary sits there (range_end: the searched range ended; empty: the branch was not ' ...
+    'continued further). The split sleeve range is derived from the end drop (two drops of half the volume, CC-22). ' ...
+    'Unresolved cases are listed in the review (task49-review.md).'],'review',inputs2.review);
+ev_write_result('P5-2',result,'matlab/ellipse_maps.m',root,true);
+fprintf('P5-2: %d ranges\n',numel(rows));
+
+% P5-5
+inputs5 = ev_read_inputs('P5-5',root); rows = {}; metrics = struct();
+searches = inputs5.side_searches; if isstruct(searches), searches = num2cell(searches); end
+for k = 1:numel(searches)
+    s = searches{k}; pts = s.points; if isstruct(pts), pts = num2cell(pts); end
+    negative = cellfun(@(q) q.negative,pts); classes = cellfun(@(q) string(q.cls),pts);
+    rows{end+1} = struct('aspect_ratio',str2double(s.aspect_ratio),'theta',s.theta,'job',s.job,'state',s.state, ...
+        'starts',numel(pts),'unstable_starts',sum(negative > 0),'classes',strjoin(unique(classes),', ')); %#ok<SAGROW>
+    key = strrep(sprintf('AR%s_th%02d',s.aspect_ratio,s.theta),'.','_');
+    metrics.([key '_unstable_fraction']) = struct('value',mean(negative > 0),'reference',0,'unit','1','reference_unit','1');
+end
+result = struct('metrics',metrics,'side_drops',{rows},'run_ids',{inputs5.replay_pass_ids}, ...
+    'method',['Each side-seeded drop search (the latest per AR and theta): how many starts converged with a negative ' ...
+    'eigenvalue (unstable at the side) and which classes they reached. U-8: a drop on the flat side either moves ' ...
+    'to the major-axis end, where the end-drop family holds it, or is unstable at the side.']);
+ev_write_result('P5-5',result,'matlab/ellipse_maps.m',root,true);
+fprintf('P5-5: %d searches\n',numel(rows));
 
 function y = interp1u(x,v,q)
 [x,keep] = unique(x); y = interp1(x,v(keep),q,'linear',NaN);

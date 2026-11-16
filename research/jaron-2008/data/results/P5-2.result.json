@@ -1,0 +1,1066 @@
+{
+  "metrics": {
+    "AR1_1_th10_endDrop_low": {
+      "value": 0.1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_endDrop_high": {
+      "value": 5.7625000000000028,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_sideDrop_low": {
+      "value": 0.5,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_sideDrop_high": {
+      "value": 4.1125000000000016,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_plug_low": {
+      "value": 2.0624999999999982,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_connectedSleeve_low": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_connectedSleeve_high": {
+      "value": 4.5,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_splitSleeve_low": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_splitSleeve_high": {
+      "value": 11.525000000000006,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_endDrop_low": {
+      "value": 0.1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_endDrop_high": {
+      "value": 5.712500000000003,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_plug_low": {
+      "value": 1.8874999999999986,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_connectedSleeve_low": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_connectedSleeve_high": {
+      "value": 4.25,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_splitSleeve_low": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_splitSleeve_high": {
+      "value": 11.425000000000006,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_endDrop_low": {
+      "value": 0.21250000000000008,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_endDrop_high": {
+      "value": 4.9875000000000016,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_plug_low": {
+      "value": 1.3999999999999986,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_splitSleeve_low": {
+      "value": 0.42500000000000016,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_splitSleeve_high": {
+      "value": 9.9750000000000032,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_endDrop_low": {
+      "value": 0.21250000000000008,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_endDrop_high": {
+      "value": 4.8750000000000018,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_plug_low": {
+      "value": 0.84999999999999876,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_splitSleeve_low": {
+      "value": 0.42500000000000016,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_splitSleeve_high": {
+      "value": 9.7500000000000036,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_endDrop_low": {
+      "value": 0.21250000000000008,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_endDrop_high": {
+      "value": 4.4000000000000012,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_sideDrop_low": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_sideDrop_high": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_plug_low": {
+      "value": 0.29999999999999871,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_splitSleeve_low": {
+      "value": 0.42500000000000016,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_splitSleeve_high": {
+      "value": 8.8000000000000025,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_endDrop_low": {
+      "value": 0.82500000000000007,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_endDrop_high": {
+      "value": 4.0875000000000012,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_plug_low": {
+      "value": 2.0499999999999985,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_splitSleeve_low": {
+      "value": 1.6500000000000001,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_splitSleeve_high": {
+      "value": 8.1750000000000025,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_endDrop_low": {
+      "value": 0.1125,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_endDrop_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_sideDrop_low": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_sideDrop_high": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_plug_low": {
+      "value": 1.9499999999999984,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_splitSleeve_low": {
+      "value": 0.225,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_splitSleeve_high": {
+      "value": 12,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_endDrop_low": {
+      "value": 0.41250000000000009,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_endDrop_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_plug_low": {
+      "value": 1.4499999999999986,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_splitSleeve_low": {
+      "value": 0.82500000000000018,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_splitSleeve_high": {
+      "value": 12,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_endDrop_low": {
+      "value": 0.21250000000000008,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_endDrop_high": {
+      "value": 5.6500000000000021,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_plug_low": {
+      "value": 0.87499999999999867,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_splitSleeve_low": {
+      "value": 0.42500000000000016,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_splitSleeve_high": {
+      "value": 11.300000000000004,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_endDrop_low": {
+      "value": 0.21250000000000008,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_endDrop_high": {
+      "value": 5.4000000000000021,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_plug_low": {
+      "value": 0.29999999999999871,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_plug_high": {
+      "value": 6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_splitSleeve_low": {
+      "value": 0.42500000000000016,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_splitSleeve_high": {
+      "value": 10.800000000000004,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_endDrop_low": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_endDrop_high": {
+      "value": 2.3375000000000004,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_plug_low": {
+      "value": 1.5999999999999985,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_plug_high": {
+      "value": 4,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_splitSleeve_low": {
+      "value": 0.4,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_splitSleeve_high": {
+      "value": 4.6750000000000007,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th60_endDrop_low": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th60_endDrop_high": {
+      "value": 5.8750000000000027,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th60_splitSleeve_low": {
+      "value": 0.4,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th60_splitSleeve_high": {
+      "value": 11.750000000000005,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th80_endDrop_low": {
+      "value": 0.2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th80_endDrop_high": {
+      "value": 0.28750000000000003,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th80_splitSleeve_low": {
+      "value": 0.4,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th80_splitSleeve_high": {
+      "value": 0.57500000000000007,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "ranges": [
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "end drop",
+      "v_low": 0.1,
+      "cause_low": "range_end",
+      "v_high": 5.7625000000000028,
+      "cause_high": "self_proximity",
+      "points": 33
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "side drop",
+      "v_low": 0.5,
+      "cause_low": "",
+      "v_high": 4.1125000000000016,
+      "cause_high": "unstable",
+      "points": 24
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "plug",
+      "v_low": 2.0624999999999982,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 24
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "connected sleeve",
+      "v_low": 1,
+      "cause_low": "range_end",
+      "v_high": 4.5,
+      "cause_high": "range_end",
+      "points": 8
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "split sleeve",
+      "v_low": 0.2,
+      "cause_low": "",
+      "v_high": 11.525000000000006,
+      "cause_high": "self_proximity",
+      "points": 33
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "end drop",
+      "v_low": 0.1,
+      "cause_low": "range_end",
+      "v_high": 5.712500000000003,
+      "cause_high": "unstable",
+      "points": 35
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "plug",
+      "v_low": 1.8874999999999986,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 24
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "connected sleeve",
+      "v_low": 1,
+      "cause_low": "range_end",
+      "v_high": 4.25,
+      "cause_high": "loop_proximity",
+      "points": 8
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "split sleeve",
+      "v_low": 0.2,
+      "cause_low": "",
+      "v_high": 11.425000000000006,
+      "cause_high": "unstable",
+      "points": 35
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "family": "end drop",
+      "v_low": 0.21250000000000008,
+      "cause_low": "unstable",
+      "v_high": 4.9875000000000016,
+      "cause_high": "unstable",
+      "points": 32
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "family": "plug",
+      "v_low": 1.3999999999999986,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 25
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "family": "split sleeve",
+      "v_low": 0.42500000000000016,
+      "cause_low": "",
+      "v_high": 9.9750000000000032,
+      "cause_high": "unstable",
+      "points": 32
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "family": "end drop",
+      "v_low": 0.21250000000000008,
+      "cause_low": "unstable",
+      "v_high": 4.8750000000000018,
+      "cause_high": "unstable",
+      "points": 30
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "family": "plug",
+      "v_low": 0.84999999999999876,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 29
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "family": "split sleeve",
+      "v_low": 0.42500000000000016,
+      "cause_low": "",
+      "v_high": 9.7500000000000036,
+      "cause_high": "unstable",
+      "points": 30
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "end drop",
+      "v_low": 0.21250000000000008,
+      "cause_low": "unstable",
+      "v_high": 4.4000000000000012,
+      "cause_high": "contact_fold",
+      "points": 26
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "side drop",
+      "v_low": 0.2,
+      "cause_low": "",
+      "v_high": 0.2,
+      "cause_high": "unstable",
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "plug",
+      "v_low": 0.29999999999999871,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 31
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "split sleeve",
+      "v_low": 0.42500000000000016,
+      "cause_low": "",
+      "v_high": 8.8000000000000025,
+      "cause_high": "contact_fold",
+      "points": 26
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "end drop",
+      "v_low": 0.82500000000000007,
+      "cause_low": "unstable",
+      "v_high": 4.0875000000000012,
+      "cause_high": "unstable",
+      "points": 23
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "plug",
+      "v_low": 2.0499999999999985,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 23
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "split sleeve",
+      "v_low": 1.6500000000000001,
+      "cause_low": "",
+      "v_high": 8.1750000000000025,
+      "cause_high": "unstable",
+      "points": 23
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "end drop",
+      "v_low": 0.1125,
+      "cause_low": "unstable",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 34
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "side drop",
+      "v_low": 0.2,
+      "cause_low": "",
+      "v_high": 0.2,
+      "cause_high": "unstable",
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "plug",
+      "v_low": 1.9499999999999984,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 23
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "split sleeve",
+      "v_low": 0.225,
+      "cause_low": "",
+      "v_high": 12,
+      "cause_high": "range_end",
+      "points": 34
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "end drop",
+      "v_low": 0.41250000000000009,
+      "cause_low": "unstable",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 33
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "plug",
+      "v_low": 1.4499999999999986,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 26
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "split sleeve",
+      "v_low": 0.82500000000000018,
+      "cause_low": "",
+      "v_high": 12,
+      "cause_high": "range_end",
+      "points": 33
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "end drop",
+      "v_low": 0.21250000000000008,
+      "cause_low": "unstable",
+      "v_high": 5.6500000000000021,
+      "cause_high": "self_proximity",
+      "points": 33
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "plug",
+      "v_low": 0.87499999999999867,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 29
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "split sleeve",
+      "v_low": 0.42500000000000016,
+      "cause_low": "",
+      "v_high": 11.300000000000004,
+      "cause_high": "self_proximity",
+      "points": 33
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "family": "end drop",
+      "v_low": 0.21250000000000008,
+      "cause_low": "unstable",
+      "v_high": 5.4000000000000021,
+      "cause_high": "unstable",
+      "points": 31
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "family": "plug",
+      "v_low": 0.29999999999999871,
+      "cause_low": "self_proximity",
+      "v_high": 6,
+      "cause_high": "range_end",
+      "points": 31
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "family": "split sleeve",
+      "v_low": 0.42500000000000016,
+      "cause_low": "",
+      "v_high": 10.800000000000004,
+      "cause_high": "unstable",
+      "points": 31
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "family": "end drop",
+      "v_low": 0.2,
+      "cause_low": "",
+      "v_high": 2.3375000000000004,
+      "cause_high": "unstable",
+      "points": 18
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "family": "plug",
+      "v_low": 1.5999999999999985,
+      "cause_low": "",
+      "v_high": 4,
+      "cause_high": "",
+      "points": 13
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "family": "split sleeve",
+      "v_low": 0.4,
+      "cause_low": "",
+      "v_high": 4.6750000000000007,
+      "cause_high": "unstable",
+      "points": 18
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "family": "end drop",
+      "v_low": 0.2,
+      "cause_low": "",
+      "v_high": 5.8750000000000027,
+      "cause_high": "unstable",
+      "points": 35
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "family": "split sleeve",
+      "v_low": 0.4,
+      "cause_low": "",
+      "v_high": 11.750000000000005,
+      "cause_high": "unstable",
+      "points": 35
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "family": "end drop",
+      "v_low": 0.2,
+      "cause_low": "",
+      "v_high": 0.28750000000000003,
+      "cause_high": "unstable",
+      "points": 4
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "family": "split sleeve",
+      "v_low": 0.4,
+      "cause_low": "",
+      "v_high": 0.57500000000000007,
+      "cause_high": "unstable",
+      "points": 4
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "Accepted V* range of each family per AR and theta from the map points, with the boundary cause at each end where a boundary sits there (range_end: the searched range ended; empty: the branch was not continued further). The split sleeve range is derived from the end drop (two drops of half the volume, CC-22). Unresolved cases are listed in the review (task49-review.md).",
+  "review": "data/results/ellipse-map-3/task49-review.md",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "P5-2",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_maps.m",
+    "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-16T01:18:52.032Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/P5-2.json",
+    "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+  }
+}

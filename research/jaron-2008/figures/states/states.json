@@ -70,5 +70,65 @@
   "dump": "runs/20261115-171204-1/v17.dmp",
   "title": "Plug past its limit, AR 1.5, theta 40, V* 1.4375 (first failed: self_proximity)",
   "ar": 1.5
+ },
+ {
+  "file": "end-drop-ar1.5-th40-v2.0.png",
+  "dump": "runs/20261115-210403-1/v5.dmp",
+  "title": "End drop (refinement 2), AR 1.5, theta 40, V* 2.00",
+  "ar": 1.5
+ },
+ {
+  "file": "end-limit-ar1.1-th10-v5.7625.png",
+  "dump": "runs/20261115-214211-1/v28.dmp",
+  "title": "End drop at its upper limit, AR 1.1, theta 10, V* 5.7625 (last accepted)",
+  "ar": 1.1
+ },
+ {
+  "file": "end-fail-ar1.1-th10-v5.775.png",
+  "dump": "runs/20261115-214211-1/v27.dmp",
+  "title": "End drop past its upper limit, AR 1.1, theta 10, V* 5.775 (first failed: self_proximity)",
+  "ar": 1.1
+ },
+ {
+  "file": "end-lower-ar1.5-th10-v0.825.png",
+  "dump": "runs/20261116-004053-1/v4.dmp",
+  "title": "End drop at its lower limit, AR 1.5, theta 10, V* 0.825 (last accepted)",
+  "ar": 1.5
+ },
+ {
+  "file": "end-lower-fail-ar1.5-th10-v0.8125.png",
+  "dump": "runs/20261116-004053-1/v5.dmp",
+  "title": "End drop below its lower limit, AR 1.5, theta 10, V* 0.8125 (first failed: unstable, 2 negative modes)",
+  "ar": 1.5
+ },
+ {
+  "file": "class-change-ar1.5-th20-v0.2.png",
+  "dump": "runs/20261116-004132-1/v4.dmp",
+  "title": "End-family drop classed Side drop, AR 1.5, theta 20, V* 0.20 (above class change)",
+  "ar": 1.5
+ },
+ {
+  "file": "class-change-ar1.5-th20-v0.1125.png",
+  "dump": "runs/20261116-004132-1/v8.dmp",
+  "title": "End-family drop classed End-cap drop, AR 1.5, theta 20, V* 0.1125 (below class change)",
+  "ar": 1.5
+ },
+ {
+  "file": "split-sleeve-half-ar1.5-th10-v2.19.png",
+  "dump": "runs/20261115-210158-1/v6.dmp",
+  "title": "One end of the split sleeve: end drop at V* 2.19, AR 1.5, theta 10 (split sleeve total V* 4.40)",
+  "ar": 1.5
+ },
+ {
+  "file": "sleeve-drain-ar1.5-th10-v3.png",
+  "dump": "runs/20261115-091542-1/v0.dmp",
+  "title": "Sleeve draining off the flats, AR 1.5, theta 10, V* 3 (wall_touch, U-9)",
+  "ar": 1.5
+ },
+ {
+  "file": "side-seed-ar3.0-th40-v1.png",
+  "dump": "runs/20261115-085444-1/v0.dmp",
+  "title": "Side-seeded start after convergence, AR 3.0, theta 40, V* 1 (class Drop; no side branch, P5-5)",
+  "ar": 3.0
  }
 ]

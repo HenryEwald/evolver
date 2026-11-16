@@ -1,0 +1,134 @@
+{
+  "metrics": {
+    "AR1_01_perimeter": {
+      "value": 6.2831853071795853,
+      "reference": 6.2831853071795862,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_perimeter": {
+      "value": 6.2831853071795853,
+      "reference": 6.2831853071795862,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_estar_factor": {
+      "value": 1.0034095742397104,
+      "reference": 1.0034095742396303,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_perimeter": {
+      "value": 6.2831853071795862,
+      "reference": 6.2831853071795862,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_estar_factor": {
+      "value": 1.0626573059236502,
+      "reference": 1.0626573059235549,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR2_perimeter": {
+      "value": 6.2831853071795862,
+      "reference": 6.2831853071795862,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_perimeter": {
+      "value": 6.2831853071795862,
+      "reference": 6.2831853071795862,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_estar_factor": {
+      "value": 1.5081689493136734,
+      "reference": 1.5081689493141242,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR5_perimeter": {
+      "value": 6.2831853071795862,
+      "reference": 6.2831853071795862,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "geometry": [
+    {
+      "aspect_ratio": 1.01,
+      "a": 1.0049689056554272,
+      "b": 0.99501871847072,
+      "area": 3.1414760144484206,
+      "perimeter": 6.2831853071795853,
+      "l_ref": 0.999981436131784,
+      "estar_factor": 1.0000371287703091
+    },
+    {
+      "aspect_ratio": 1.1,
+      "a": 1.04702541163051,
+      "b": 0.95184128330046358,
+      "area": 3.1309175577385218,
+      "perimeter": 6.2831853071795853,
+      "l_ref": 0.99829955997915809,
+      "estar_factor": 1.0034095742396303,
+      "engine_estar_factor": 1.0034095742397104
+    },
+    {
+      "aspect_ratio": 1.5,
+      "a": 1.1880891049664011,
+      "b": 0.792059403310934,
+      "area": 2.9563553895293051,
+      "perimeter": 6.2831853071795862,
+      "l_ref": 0.9700706920425487,
+      "estar_factor": 1.0626573059235549,
+      "engine_estar_factor": 1.0626573059236502
+    },
+    {
+      "aspect_ratio": 2,
+      "a": 1.2970467848202849,
+      "b": 0.64852339241014245,
+      "area": 2.6425983531049813,
+      "perimeter": 6.2831853071795862,
+      "l_ref": 0.91715057706263226,
+      "estar_factor": 1.1888271442758249
+    },
+    {
+      "aspect_ratio": 3,
+      "a": 1.4103783405128945,
+      "b": 0.47012611350429817,
+      "area": 2.0830508777007428,
+      "perimeter": 6.2831853071795862,
+      "l_ref": 0.81428231455433731,
+      "estar_factor": 1.5081689493141242,
+      "engine_estar_factor": 1.5081689493136734
+    },
+    {
+      "aspect_ratio": 5,
+      "a": 1.4952812916008673,
+      "b": 0.29905625832017346,
+      "area": 1.4048361286024142,
+      "perimeter": 6.2831853071795862,
+      "l_ref": 0.66871012270064489,
+      "estar_factor": 2.2362698322082393
+    }
+  ],
+  "method": "Closed form: a = pi/(2 E(1-1/AR^2)) so the perimeter is 2 pi at every AR (equal perimeter with the stadium, A-08), b = a/AR, A = pi a b, L_ref = sqrt(A/pi). *_estar_factor compares 1/L_ref^2 with the E*/energy ratio the engine reported (collector).",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "P5-1",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_maps.m",
+    "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-16T01:18:51.837Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/P5-1.json",
+    "sha256": "9c24032601fcf59cba0622068488fcae124b0e589a624ba952ef44ba1065b5e3"
+  }
+}

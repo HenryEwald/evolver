@@ -1588,49 +1588,51 @@
             "trace": null
         },
 {
-            "id": "P5-2",
-            "scope": "review",
-            "section": "none (original)",
-            "figures": [],
-            "tool": "evolver",
-            "what": "Existence ranges per shape (end drop, side-seeded drop, plug, connected sleeve, split sleeve) per θ per AR (ellipse), with the cause at each end. Stage 1; reviewed before P5-3 (U-11)",
-            "published": {
+  "id": "P5-2",
+  "scope": "review",
+  "section": "none (original)",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Existence ranges per shape (end drop, side-seeded drop, plug, connected sleeve, split sleeve) per θ per AR (ellipse), with the cause at each end. Stage 1; reviewed before P5-3 (U-11)",
+  "published": {
                 "kind": "text",
                 "text": "none (original)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/P5-2.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/P5-2.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/states/plug-ar1.5-th40-v3.0.png","figures/states/plug-ar1.1-th80-v2.0.png","figures/states/sleeve-ar1.1-th10-v3.0.png","figures/states/side-drop-ar1.1-th10-v1.9.png","figures/states/plug-limit-ar1.5-th40-v1.45.png","figures/states/plug-fail-ar1.5-th40-v1.4375.png","figures/states/plug-fold-ar3.0-th60-v8.png","figures/states/end-drop-ar1.5-th40-v2.0.png","figures/states/end-limit-ar1.1-th10-v5.7625.png","figures/states/end-fail-ar1.1-th10-v5.775.png","figures/states/end-lower-ar1.5-th10-v0.825.png","figures/states/end-lower-fail-ar1.5-th10-v0.8125.png","figures/states/class-change-ar1.5-th20-v0.2.png","figures/states/class-change-ar1.5-th20-v0.1125.png"]
+},
 {
-            "id": "P5-3",
-            "scope": "review",
-            "section": "none (original)",
-            "figures": [],
-            "tool": "evolver",
-            "what": "Minimum-energy maps per AR (ellipse)",
-            "published": {
+  "id": "P5-3",
+  "scope": "review",
+  "section": "none (original)",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Minimum-energy maps per AR (ellipse)",
+  "published": {
                 "kind": "text",
                 "text": "none (original)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/P5-3.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/P5-3.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/p5-3-ellipse-map-AR1.1.png","figures/p5-3-ellipse-map-AR1.5.png","figures/p5-3-ellipse-map-AR3.0.png"]
+},
 {
             "id": "P5-4",
             "scope": "compare",
@@ -1661,49 +1663,51 @@
             "trace": null
         },
 {
-            "id": "P5-5",
-            "scope": "review",
-            "section": "Collicott's guidance U-8",
-            "figures": [],
-            "tool": "evolver",
-            "what": "Migration to the ends: side-seeded drops at AR 1.5, 3.0, 5.0 either reach an end or are unstable at the side",
-            "published": {
+  "id": "P5-5",
+  "scope": "review",
+  "section": "Collicott's guidance U-8",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Migration to the ends: side-seeded drops at AR 1.5, 3.0, 5.0 either reach an end or are unstable at the side",
+  "published": {
                 "kind": "text",
                 "text": "Collicott's guidance U-8"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/P5-5.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/P5-5.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/states/side-seed-ar3.0-th40-v1.png"]
+},
 {
-            "id": "P5-6",
-            "scope": "review",
-            "section": "Collicott's guidance U-9",
-            "figures": [],
-            "tool": "evolver",
-            "what": "Split sleeve: where the connected sleeve stops existing, and how the split sleeve's energy compares with the plug above the end drop's maximum volume",
-            "published": {
+  "id": "P5-6",
+  "scope": "review",
+  "section": "Collicott's guidance U-9",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Split sleeve: where the connected sleeve stops existing, and how the split sleeve's energy compares with the plug above the end drop's maximum volume",
+  "published": {
                 "kind": "text",
                 "text": "Collicott's guidance U-9"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/P5-6.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/P5-6.result.json",
+  "status": "not_started",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/states/split-sleeve-half-ar1.5-th10-v2.19.png","figures/states/sleeve-drain-ar1.5-th10-v3.png"]
+},
 {
             "id": "T-1",
             "scope": "compare",
