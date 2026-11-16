@@ -1,0 +1,453 @@
+{
+  "metrics": {
+    "AR1_1_th10_slope": {
+      "value": 0.00065414907116349071,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th10_line": {
+      "value": 0.14324052734076476,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_slope": {
+      "value": 0.00012791029412805062,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_line": {
+      "value": 0.10057001781882703,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_slope": {
+      "value": -5.7629930972561838E-6,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_line": {
+      "value": 0.067887194503334664,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_slope": {
+      "value": -1.1808676215122881E-5,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_line": {
+      "value": 0.033665467759623084,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_slope": {
+      "value": -2.9584861010507246E-5,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_line": {
+      "value": -0.013583475902762919,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_slope": {
+      "value": 0.0014796765810701632,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_line": {
+      "value": 0.019936432725947202,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_slope": {
+      "value": 0.00054225211497886509,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_line": {
+      "value": -0.086078458309434669,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_slope": {
+      "value": -1.1476701916498264E-5,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_line": {
+      "value": -0.086572178370746919,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_slope": {
+      "value": -1.3789783316247692E-5,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_line": {
+      "value": -0.063005294167753065,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_slope": {
+      "value": -1.9119556878822516E-5,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_line": {
+      "value": -0.0778024672899173,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_slope": {
+      "value": -0.060513875691113994,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_line": {
+      "value": -13.200314642513851,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "comparisons": [
+    {
+      "metric": "AR1_1_th10",
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "points": 20,
+      "v_from": 2.3999999999999986,
+      "v_to": 6,
+      "slope": -1.97167980712284,
+      "prism_law_slope": -1.9729704238930628,
+      "fit_rms": 0.00033383400066871544,
+      "stadium_slope": -1.9716961880726047,
+      "mean_offset": 0.014324052734076477,
+      "trace": "thesis-fig5.10-AR1.1-theta10"
+    },
+    {
+      "metric": "AR1_1_th20",
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "points": 21,
+      "v_from": 2.1999999999999984,
+      "v_to": 6,
+      "slope": -1.8823456647541188,
+      "prism_law_slope": -1.8825864669428269,
+      "fit_rms": 0.00017452103241016479,
+      "stadium_slope": -1.8826738470600524,
+      "mean_offset": 0.010057001781882704,
+      "trace": "thesis-fig5.10-AR1.1-theta20"
+    },
+    {
+      "metric": "AR1_1_th40",
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "points": 23,
+      "v_from": 1.7999999999999985,
+      "v_to": 6,
+      "slope": -1.5347073935278073,
+      "prism_law_slope": -1.5346985490706626,
+      "fit_rms": 7.89044241375314E-6,
+      "stadium_slope": -1.5347222064278496,
+      "mean_offset": 0.006788719450333467,
+      "trace": "thesis-fig5.10-AR1.1-theta40"
+    },
+    {
+      "metric": "AR1_1_th60",
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "points": 26,
+      "v_from": 1.1999999999999986,
+      "v_to": 6,
+      "slope": -1.0017151652326211,
+      "prism_law_slope": -1.0017033364422574,
+      "fit_rms": 6.8238797085686358E-6,
+      "stadium_slope": -1.0015507099673471,
+      "mean_offset": 0.0033665467759623089,
+      "trace": "thesis-fig5.10-AR1.1-theta60"
+    },
+    {
+      "metric": "AR1_1_th80",
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "points": 29,
+      "v_from": 0.59999999999999876,
+      "v_to": 6,
+      "slope": -0.34789821008786148,
+      "prism_law_slope": -0.347887917872164,
+      "fit_rms": 2.1622425415089222E-6,
+      "stadium_slope": -0.34773571658994873,
+      "mean_offset": -0.001358347590276292,
+      "trace": "thesis-fig5.10-AR1.1-theta80"
+    },
+    {
+      "metric": "AR1_5_th10",
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "points": 20,
+      "v_from": 2.3999999999999986,
+      "v_to": 6,
+      "slope": -2.0273791675381205,
+      "prism_law_slope": -2.0303834784217329,
+      "fit_rms": 0.0010267652399320714,
+      "stadium_slope": -2.0286682088552079,
+      "mean_offset": 0.0019936432725947205,
+      "trace": "thesis-fig5.10-AR1.5-theta10"
+    },
+    {
+      "metric": "AR1_5_th20",
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "points": 20,
+      "v_from": 2.3999999999999986,
+      "v_to": 6,
+      "slope": -1.936318823316479,
+      "prism_law_slope": -1.9373693659526621,
+      "fit_rms": 0.000305565723814129,
+      "stadium_slope": -1.9367907156598778,
+      "mean_offset": -0.0086078458309434679,
+      "trace": "thesis-fig5.10-AR1.5-theta20"
+    },
+    {
+      "metric": "AR1_5_th40",
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "points": 23,
+      "v_from": 1.7999999999999985,
+      "v_to": 6,
+      "slope": -1.5793761033429345,
+      "prism_law_slope": -1.5793579775222071,
+      "fit_rms": 9.78052470213066E-6,
+      "stadium_slope": -1.5782845414533369,
+      "mean_offset": -0.0086572178370746926,
+      "trace": "thesis-fig5.10-AR1.5-theta40"
+    },
+    {
+      "metric": "AR1_5_th60",
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "points": 26,
+      "v_from": 1.1999999999999986,
+      "v_to": 6,
+      "slope": -1.0308669233967636,
+      "prism_law_slope": -1.030852708161287,
+      "fit_rms": 9.4124449965009624E-6,
+      "stadium_slope": -1.0304211410857542,
+      "mean_offset": -0.006300529416775307,
+      "trace": "thesis-fig5.10-AR1.5-theta60"
+    },
+    {
+      "metric": "AR1_5_th80",
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "points": 29,
+      "v_from": 0.59999999999999876,
+      "v_to": 6,
+      "slope": -0.3580182334495593,
+      "prism_law_slope": -0.35801138843045494,
+      "fit_rms": 1.0272435929117508E-6,
+      "stadium_slope": -0.35722795142007496,
+      "mean_offset": -0.0077802467289917309,
+      "trace": "thesis-fig5.10-AR1.5-theta80"
+    },
+    {
+      "metric": "AR3_th40",
+      "aspect_ratio": 3,
+      "theta": 40,
+      "points": 11,
+      "v_from": 1.9999999999999984,
+      "v_to": 4,
+      "slope": -1.9953786218935694,
+      "prism_law_slope": -1.8815205228627718,
+      "fit_rms": 0.048104868272809381,
+      "stadium_slope": -1.8489591993545358,
+      "mean_offset": -1.3200314642513851,
+      "trace": "thesis-fig5.10-AR3-theta40"
+    }
+  ],
+  "gaps": [
+    {
+      "aspect_ratio": 3,
+      "theta": 10,
+      "trace": "thesis-fig5.10-AR3",
+      "reason": "No resolved plug branch (task49-review.md)."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 20,
+      "trace": "thesis-fig5.10-AR3",
+      "reason": "No resolved plug branch (task49-review.md)."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "trace": "thesis-fig5.10-AR3",
+      "reason": "No resolved plug branch (task49-review.md)."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "trace": "thesis-fig5.10-AR3",
+      "reason": "No resolved plug branch (task49-review.md)."
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "Straight-line fit of the elliptic plug branch E*(V*) for V* >= V_min + 0.3, against the prism plug law dE*/dV* = -cos(theta) P/(L A/L^2) (D-09; *_slope, relative) and against the straight thesis Fig. 5.10 trace (stadium; *_line, mean E* offset over the common V* range in units of 0.1). Fig. 5.10 plots the full plug E*, not one meniscus (its slopes equal -cos(theta) P/sqrt(pi A) of the stadium to 0.1%).",
+  "status": "partial",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "T-5",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_map_comparisons.m",
+    "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-16T01:15:14.820Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/T-5.json",
+    "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+  }
+}

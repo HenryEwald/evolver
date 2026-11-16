@@ -1,0 +1,637 @@
+{
+  "metrics": {
+    "J_09_AR1_1_BC_plugmin_th10": {
+      "value": 0.4944850333380435,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_side_plug_th10": {
+      "value": 20.154183751158758,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_BC_plugmin_th20": {
+      "value": 0.37024755284436273,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_side_plug_th20": {
+      "value": 19.944145811787333,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_BC_plugmin_th40": {
+      "value": 0.38530287984109624,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_side_plug_th40": {
+      "value": 14.156669110839143,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_BC_plugmin_th60": {
+      "value": 0.24350971769044216,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_side_plug_th60": {
+      "value": 10.466939167985347,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_BC_plugmin_th80": {
+      "value": 0.33260036884663779,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_09_AR1_1_side_plug_th80": {
+      "value": 8.0188196019867064,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_BC_plugmin_th10": {
+      "value": -0.051851326429299682,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_BC_plugmin_th20": {
+      "value": 0.36537097460630941,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_side_plug_th20": {
+      "value": -0.48206545356404895,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_BC_plugmin_th40": {
+      "value": 0.46226415094338114,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_side_plug_th40": {
+      "value": -1.4801747381955277,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_BC_plugmin_th60": {
+      "value": -0.29915590863953678,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_side_plug_th60": {
+      "value": -1.2467656304808994,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_BC_plugmin_th80": {
+      "value": 0.05809334657396914,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_10_AR1_5_side_plug_th80": {
+      "value": -0.44335773716088767,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "J_11_AR3_BC_plugmin_th40": {
+      "value": -0.44669314796424997,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_1_BC_plugmin_thesisFig_5_8__th10": {
+      "value": 0.5953460259897092,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_1_BC_plugmin_thesisFig_5_8__th20": {
+      "value": 0.13120601821869915,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_1_BC_plugmin_thesisFig_5_8__th40": {
+      "value": 0.32477612889884711,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_1_BC_plugmin_thesisFig_5_8__th60": {
+      "value": 0.32556097008158758,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_1_BC_plugmin_thesisFig_5_8__th80": {
+      "value": 0.2348141432456835,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_5_BC_plugmin_thesisFig_5_8__th10": {
+      "value": -0.62420670897553432,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_5_BC_plugmin_thesisFig_5_8__th20": {
+      "value": 0.18525234209729291,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_5_BC_plugmin_thesisFig_5_8__th40": {
+      "value": 0.34542157751585423,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_5_BC_plugmin_thesisFig_5_8__th60": {
+      "value": 0.23345421577515069,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR1_5_BC_plugmin_thesisFig_5_8__th80": {
+      "value": 0.18570565125414662,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "T_3_AR3_BC_plugmin_thesisFig_5_8__th40": {
+      "value": -0.1711514052583829,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "shifts": [
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin",
+      "theta": 10,
+      "ellipse": 2.0624999999999982,
+      "stadium": 2.0130514966661939,
+      "shift": 0.04944850333380435,
+      "resolved": false,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "side-plug",
+      "theta": 10,
+      "ellipse": 4.2804205030772895,
+      "stadium": 2.2650021279614134,
+      "shift": 2.0154183751158761,
+      "resolved": true,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin",
+      "theta": 20,
+      "ellipse": 1.8874999999999986,
+      "stadium": 1.8504752447155624,
+      "shift": 0.037024755284436273,
+      "resolved": false,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "side-plug",
+      "theta": 20,
+      "ellipse": 4.0261921382790318,
+      "stadium": 2.0317775571002983,
+      "shift": 1.9944145811787335,
+      "resolved": true,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin",
+      "theta": 40,
+      "ellipse": 1.3999999999999986,
+      "stadium": 1.361469712015889,
+      "shift": 0.038530287984109624,
+      "resolved": false,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "side-plug",
+      "theta": 40,
+      "ellipse": 3.6589638326330705,
+      "stadium": 2.2432969215491561,
+      "shift": 1.4156669110839144,
+      "resolved": true,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin",
+      "theta": 60,
+      "ellipse": 0.84999999999999876,
+      "stadium": 0.82564902823095454,
+      "shift": 0.024350971769044216,
+      "resolved": false,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "side-plug",
+      "theta": 60,
+      "ellipse": 3.4734211121453922,
+      "stadium": 2.4267271953468574,
+      "shift": 1.0466939167985347,
+      "resolved": true,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin",
+      "theta": 80,
+      "ellipse": 0.29999999999999871,
+      "stadium": 0.26673996311533493,
+      "shift": 0.033260036884663779,
+      "resolved": false,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "side-plug",
+      "theta": 80,
+      "ellipse": 3.3992716608654319,
+      "stadium": 2.5973897006667612,
+      "shift": 0.80188196019867064,
+      "resolved": true,
+      "source": "J-09"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin",
+      "theta": 10,
+      "ellipse": 2.0499999999999985,
+      "stadium": 2.0551851326429285,
+      "shift": -0.0051851326429299682,
+      "resolved": false,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin",
+      "theta": 20,
+      "ellipse": 1.9499999999999984,
+      "stadium": 1.9134629025393675,
+      "shift": 0.036537097460630941,
+      "resolved": false,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "side-plug",
+      "theta": 20,
+      "ellipse": 4.6101137837682931,
+      "stadium": 4.658320329124698,
+      "shift": -0.048206545356404895,
+      "resolved": false,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin",
+      "theta": 40,
+      "ellipse": 1.4499999999999986,
+      "stadium": 1.4037735849056605,
+      "shift": 0.046226415094338114,
+      "resolved": false,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "side-plug",
+      "theta": 40,
+      "ellipse": 4.2007908677891868,
+      "stadium": 4.3488083416087395,
+      "shift": -0.14801747381955277,
+      "resolved": true,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin",
+      "theta": 60,
+      "ellipse": 0.87499999999999867,
+      "stadium": 0.90491559086395235,
+      "shift": -0.029915590863953678,
+      "resolved": false,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "side-plug",
+      "theta": 60,
+      "ellipse": 4.0151659678073512,
+      "stadium": 4.1398425308554412,
+      "shift": -0.12467656304808994,
+      "resolved": true,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin",
+      "theta": 80,
+      "ellipse": 0.29999999999999871,
+      "stadium": 0.2941906653426018,
+      "shift": 0.005809334657396914,
+      "resolved": false,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "side-plug",
+      "theta": 80,
+      "ellipse": 3.9493158080685618,
+      "stadium": 3.9936515817846505,
+      "shift": -0.044335773716088767,
+      "resolved": false,
+      "source": "J-10"
+    },
+    {
+      "aspect_ratio": 3,
+      "boundary": "BC-plugmin",
+      "theta": 40,
+      "ellipse": 1.574,
+      "stadium": 1.6186693147964251,
+      "shift": -0.044669314796425,
+      "resolved": false,
+      "source": "J-11"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 10,
+      "ellipse": 2.0624999999999982,
+      "stadium": 2.0029653974010273,
+      "shift": 0.05953460259897092,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 20,
+      "ellipse": 1.8874999999999986,
+      "stadium": 1.8743793981781287,
+      "shift": 0.013120601821869915,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 40,
+      "ellipse": 1.3999999999999986,
+      "stadium": 1.3675223871101139,
+      "shift": 0.032477612889884711,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 60,
+      "ellipse": 0.84999999999999876,
+      "stadium": 0.81744390299184,
+      "shift": 0.032556097008158758,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 80,
+      "ellipse": 0.29999999999999871,
+      "stadium": 0.27651858567543036,
+      "shift": 0.02348141432456835,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 10,
+      "ellipse": 2.0499999999999985,
+      "stadium": 2.1124206708975519,
+      "shift": -0.062420670897553432,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 20,
+      "ellipse": 1.9499999999999984,
+      "stadium": 1.9314747657902691,
+      "shift": 0.018525234209729291,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 40,
+      "ellipse": 1.4499999999999986,
+      "stadium": 1.4154578422484132,
+      "shift": 0.034542157751585423,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 60,
+      "ellipse": 0.87499999999999867,
+      "stadium": 0.8516545784224836,
+      "shift": 0.023345421577515069,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 80,
+      "ellipse": 0.29999999999999871,
+      "stadium": 0.28142943487458405,
+      "shift": 0.018570565125414662,
+      "resolved": false,
+      "source": "T-3"
+    },
+    {
+      "aspect_ratio": 3,
+      "boundary": "BC-plugmin (thesis Fig. 5.8)",
+      "theta": 40,
+      "ellipse": 1.574,
+      "stadium": 1.5911151405258384,
+      "shift": -0.01711514052583829,
+      "resolved": false,
+      "source": "T-3"
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "Ellipse (solved) minus stadium (traced) boundary volume per AR, boundary and theta, from the J-09..J-11 and T-3 comparisons; resolved means |shift| >= 0.1 V*, the published-grid resolution (A-09). Gaps stay in those results.",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "P5-4",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_maps.m",
+    "script_sha256": "7a538a44dfd31e6b6f0c52c81ce74aef499579c63e8946ccf12dfff967af1fbf",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-16T01:15:16.242Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/P5-4.json",
+    "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+  }
+}

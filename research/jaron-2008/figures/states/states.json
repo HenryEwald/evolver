@@ -64,5 +64,11 @@
   "dump": "runs/20261115-083602-1/v0.dmp",
   "title": "Plug with contact-line fold at the ends, AR 3.0, theta 60, V* 8",
   "ar": 3.0
+ },
+ {
+  "file": "plug-fail-ar1.5-th40-v1.4375.png",
+  "dump": "runs/20261115-171204-1/v17.dmp",
+  "title": "Plug past its limit, AR 1.5, theta 40, V* 1.4375 (first failed: self_proximity)",
+  "ar": 1.5
  }
 ]

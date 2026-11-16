@@ -7,7 +7,7 @@
       "reference_unit": "1"
     },
     "side_plug_th10": {
-      "value": 19.759606625368768,
+      "value": 20.154183751158758,
       "reference": 0,
       "unit": "1",
       "reference_unit": "1"
@@ -19,13 +19,7 @@
       "reference_unit": "1"
     },
     "side_plug_th20": {
-      "value": 19.785856619057505,
-      "reference": 0,
-      "unit": "1",
-      "reference_unit": "1"
-    },
-    "endcap_side_th20": {
-      "value": -6.9200329834019012,
+      "value": 19.944145811787333,
       "reference": 0,
       "unit": "1",
       "reference_unit": "1"
@@ -37,13 +31,7 @@
       "reference_unit": "1"
     },
     "side_plug_th40": {
-      "value": 14.081629405387082,
-      "reference": 0,
-      "unit": "1",
-      "reference_unit": "1"
-    },
-    "endcap_side_th40": {
-      "value": -10.02699851042701,
+      "value": 14.156669110839143,
       "reference": 0,
       "unit": "1",
       "reference_unit": "1"
@@ -60,12 +48,6 @@
       "unit": "1",
       "reference_unit": "1"
     },
-    "endcap_side_th60": {
-      "value": -12.524507022272662,
-      "reference": 0,
-      "unit": "1",
-      "reference_unit": "1"
-    },
     "BC_plugmin_th80": {
       "value": 0.33260036884663779,
       "reference": 0,
@@ -73,13 +55,7 @@
       "reference_unit": "1"
     },
     "side_plug_th80": {
-      "value": 8.0263475362494088,
-      "reference": 0,
-      "unit": "1",
-      "reference_unit": "1"
-    },
-    "endcap_side_th80": {
-      "value": -14.255710029791457,
+      "value": 8.0188196019867064,
       "reference": 0,
       "unit": "1",
       "reference_unit": "1"
@@ -99,9 +75,9 @@
       "metric": "side_plug_th10",
       "theta": 10,
       "boundary": "side-plug",
-      "ellipse_volume": 4.2409627904982905,
+      "ellipse_volume": 4.2804205030772895,
       "stadium_volume": 2.2650021279614134,
-      "shift": 1.9759606625368771,
+      "shift": 2.0154183751158761,
       "trace": "paper-fig15-side-plug"
     },
     {
@@ -117,19 +93,10 @@
       "metric": "side_plug_th20",
       "theta": 20,
       "boundary": "side-plug",
-      "ellipse_volume": 4.0103632190060488,
+      "ellipse_volume": 4.0261921382790318,
       "stadium_volume": 2.0317775571002983,
-      "shift": 1.9785856619057505,
+      "shift": 1.9944145811787335,
       "trace": "paper-fig15-side-plug"
-    },
-    {
-      "metric": "endcap_side_th20",
-      "theta": 20,
-      "boundary": "endcap-side",
-      "ellipse_volume": 0.11875,
-      "stadium_volume": 0.81075329834019016,
-      "shift": -0.69200329834019014,
-      "trace": "paper-fig15-endcap-side"
     },
     {
       "metric": "BC_plugmin_th40",
@@ -144,19 +111,10 @@
       "metric": "side_plug_th40",
       "theta": 40,
       "boundary": "side-plug",
-      "ellipse_volume": 3.6514598620878642,
+      "ellipse_volume": 3.6589638326330705,
       "stadium_volume": 2.2432969215491561,
-      "shift": 1.4081629405387082,
+      "shift": 1.4156669110839144,
       "trace": "paper-fig15-side-plug"
-    },
-    {
-      "metric": "endcap_side_th40",
-      "theta": 40,
-      "boundary": "endcap-side",
-      "ellipse_volume": 0.21875000000000006,
-      "stadium_volume": 1.221449851042701,
-      "shift": -1.002699851042701,
-      "trace": "paper-fig15-endcap-side"
     },
     {
       "metric": "BC_plugmin_th60",
@@ -177,15 +135,6 @@
       "trace": "paper-fig15-side-plug"
     },
     {
-      "metric": "endcap_side_th60",
-      "theta": 60,
-      "boundary": "endcap-side",
-      "ellipse_volume": 0.275,
-      "stadium_volume": 1.5274507022272661,
-      "shift": -1.2524507022272662,
-      "trace": "paper-fig15-endcap-side"
-    },
-    {
       "metric": "BC_plugmin_th80",
       "theta": 80,
       "boundary": "BC-plugmin",
@@ -198,19 +147,10 @@
       "metric": "side_plug_th80",
       "theta": 80,
       "boundary": "side-plug",
-      "ellipse_volume": 3.4000244542917022,
+      "ellipse_volume": 3.3992716608654319,
       "stadium_volume": 2.5973897006667612,
-      "shift": 0.802634753624941,
+      "shift": 0.80188196019867064,
       "trace": "paper-fig15-side-plug"
-    },
-    {
-      "metric": "endcap_side_th80",
-      "theta": 80,
-      "boundary": "endcap-side",
-      "ellipse_volume": 0.35000000000000009,
-      "stadium_volume": 1.7755710029791458,
-      "shift": -1.4255710029791457,
-      "trace": "paper-fig15-endcap-side"
     }
   ],
   "gaps": [
@@ -218,43 +158,47 @@
       "boundary": "endcap-side",
       "theta": 10,
       "trace": "paper-fig15-endcap-side",
-      "reason": "No resolved elliptic value at this angle."
+      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.536."
+    },
+    {
+      "boundary": "endcap-side",
+      "theta": 20,
+      "trace": "paper-fig15-endcap-side",
+      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.119; the stadium trace is at V* 0.811."
+    },
+    {
+      "boundary": "endcap-side",
+      "theta": 40,
+      "trace": "paper-fig15-endcap-side",
+      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 1.22."
+    },
+    {
+      "boundary": "endcap-side",
+      "theta": 60,
+      "trace": "paper-fig15-endcap-side",
+      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.275; the stadium trace is at V* 1.53."
+    },
+    {
+      "boundary": "endcap-side",
+      "theta": 80,
+      "trace": "paper-fig15-endcap-side",
+      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.35; the stadium trace is at V* 1.78."
     }
   ],
   "aspect_ratio": 1.1,
   "run_ids": [
-    "20261114-194729-1",
     "20261114-200625-1",
     "20261114-201252-1",
     "20261114-204238-1",
-    "20261114-212620-1",
-    "20261114-213034-1",
     "20261114-213622-1",
     "20261114-214405-1",
     "20261114-215128-1",
-    "20261114-220256-1",
-    "20261114-220605-1",
     "20261115-102241-1",
     "20261115-120353-1",
-    "20261115-170726-1",
-    "20261115-170847-1",
-    "20261115-171017-1",
-    "20261115-171108-1",
-    "20261115-171131-1",
-    "20261115-171232-1",
-    "20261115-171408-1",
-    "20261115-173334-1",
     "20261115-174012-1",
     "20261115-174545-1",
-    "20261115-174839-1",
     "20261115-180946-1",
     "20261115-181050-1",
-    "20261115-192735-1",
-    "20261115-192817-1",
-    "20261115-192910-1",
-    "20261115-193008-1",
-    "20261115-193045-1",
-    "20261115-193128-1",
     "20261115-193914-1",
     "20261115-194009-1",
     "20261115-194046-1",
@@ -263,10 +207,6 @@
     "20261115-194743-1",
     "20261115-194835-1",
     "20261115-195000-1",
-    "20261115-195014-1",
-    "20261115-195224-1",
-    "20261115-195347-1",
-    "20261115-195359-1",
     "20261115-195448-1",
     "20261115-200758-1",
     "20261115-201041-1",
@@ -280,41 +220,91 @@
     "20261115-204335-1",
     "20261115-204348-1",
     "20261115-204706-1",
-    "20261115-205017-1"
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
   ],
   "map_artifacts": [
     {
       "path": "data/tables/ellipse-regime/points.csv",
-      "sha256": "7c3a1c34385c63c1b3cc379d1fa4f42d834bd04b0ac6b547b2cc74a2d6900d12",
-      "source": "runs/t49-ellipse-map-2/points.csv"
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
     },
     {
       "path": "data/tables/ellipse-regime/points.csv.json",
-      "sha256": "d261841f9f5f0a150ef5f1cf38142304b58bf44e853b19550acc15d869a4622d",
-      "source": "runs/t49-ellipse-map-2/points.csv.json"
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv",
-      "sha256": "18d1b5e081058df41d442f57bc218fd47b814258284d52b9a8e9b7bc3c4ef9f9",
-      "source": "runs/t49-ellipse-map-2/boundaries.csv"
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv.json",
-      "sha256": "d2675951ac6a18d81e57e590ae69be0be1f4953297f6e076029f8a29a534c433",
-      "source": "runs/t49-ellipse-map-2/boundaries.csv.json"
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv",
-      "sha256": "0fcd58c58c97e310c8f51b270eeb797df386437c145371468cf58d40d11ce2f3",
-      "source": "runs/t49-ellipse-map-2/winners.csv"
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv.json",
       "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-      "source": "runs/t49-ellipse-map-2/winners.csv.json"
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
     }
   ],
-  "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch, interpolated only inside a winner switch where both branches cover both volumes. endcap-side: the end family's class_change boundary. Shifts in units of 0.1 V* (A-09).",
+  "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch, interpolated only inside a winner switch where both branches cover both volumes. endcap-side: equal-energy crossing of the end-drop and side-drop family branches (the end family's class_change is the classifier's label switch, reported in the gap where no crossing exists). Shifts in units of 0.1 V* (A-09).",
   "status": "partial",
   "kind": "evolver-research-result",
   "format_version": 1,
@@ -322,13 +312,13 @@
   "producer": {
     "tool": "matlab",
     "script": "matlab/ellipse_map_comparisons.m",
-    "script_sha256": "fcddcc680493a4d4ec02351c265c584326ec5552db60045c1747346c1e6464c5",
+    "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
     "matlab_release": "2025b"
   },
-  "created": "2026-11-15T21:45:57.395Z",
+  "created": "2026-11-16T01:15:13.582Z",
   "figures": [],
   "inputs": {
     "path": "data/inputs/J-09.json",
-    "sha256": "c4c4dd13b4a5cf4e3e3d378ef1daf08dba60c5d294f99a6836a5f296ddd8fd84"
+    "sha256": "fe90868cfd81c48abdd1cd481978f103bd0abc394204a46f615feaffa81bd05d"
   }
 }

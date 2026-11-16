@@ -1,0 +1,335 @@
+{
+  "metrics": {
+    "AR1_1_th10_split_minus_plug": {
+      "value": 1.8360886397163099,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_split_minus_plug": {
+      "value": 2.4623710710277673,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_split_minus_plug": {
+      "value": 3.3510275503630127,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_split_minus_plug": {
+      "value": 4.2686611909887127,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_split_minus_plug": {
+      "value": 4.5894318319334024,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_split_minus_plug": {
+      "value": 0.012959577201235275,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_split_minus_plug": {
+      "value": 3.7156277596766625,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_split_minus_plug": {
+      "value": 4.2327362241881668,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_split_minus_plug": {
+      "value": -0.79494252736528215,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "comparisons": [
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "end_drop_vmax": 5.7625000000000028,
+      "v_from": 5.7625000000000028,
+      "v_to": 6,
+      "split_minus_plug_at_from": 1.7229717665398112,
+      "split_minus_plug_at_to": 1.9492554267672921,
+      "crossing": null,
+      "split_lower_fraction": 0,
+      "connected_sleeve_vmax": 4.5
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "end_drop_vmax": 5.712500000000003,
+      "v_from": 5.712500000000003,
+      "v_to": 6,
+      "split_minus_plug_at_from": 2.3188176657026958,
+      "split_minus_plug_at_to": 2.6059443227163026,
+      "crossing": null,
+      "split_lower_fraction": 0,
+      "connected_sleeve_vmax": 4.25
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "end_drop_vmax": 4.9875000000000016,
+      "v_from": 4.9875000000000016,
+      "v_to": 6,
+      "split_minus_plug_at_from": 2.7847900421345435,
+      "split_minus_plug_at_to": 3.90439902318523,
+      "crossing": null,
+      "split_lower_fraction": 0,
+      "connected_sleeve_vmax": null
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "end_drop_vmax": 4.8750000000000018,
+      "v_from": 4.8750000000000018,
+      "v_to": 6,
+      "split_minus_plug_at_from": 3.6131532018125827,
+      "split_minus_plug_at_to": 4.9014041495763,
+      "crossing": null,
+      "split_lower_fraction": 0,
+      "connected_sleeve_vmax": null
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "end_drop_vmax": 4.4000000000000012,
+      "v_from": 4.4000000000000012,
+      "v_to": 6,
+      "split_minus_plug_at_from": 3.6513333456461265,
+      "split_minus_plug_at_to": 5.4668226150253183,
+      "crossing": null,
+      "split_lower_fraction": 0,
+      "connected_sleeve_vmax": null
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "end_drop_vmax": 4.0875000000000012,
+      "v_from": 4.0875000000000012,
+      "v_to": 6,
+      "split_minus_plug_at_from": -0.7908627440237227,
+      "split_minus_plug_at_to": 0.81969596082564766,
+      "crossing": 5.02616154739617,
+      "split_lower_fraction": 0.49,
+      "connected_sleeve_vmax": null
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "end_drop_vmax": 5.6500000000000021,
+      "v_from": 5.6500000000000021,
+      "v_to": 6,
+      "split_minus_plug_at_from": 3.5310155701518009,
+      "split_minus_plug_at_to": 3.9002392059821012,
+      "crossing": null,
+      "split_lower_fraction": 0,
+      "connected_sleeve_vmax": null
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "end_drop_vmax": 5.4000000000000021,
+      "v_from": 5.4000000000000021,
+      "v_to": 6,
+      "split_minus_plug_at_from": 3.9234960628574322,
+      "split_minus_plug_at_to": 4.5361799284298687,
+      "crossing": null,
+      "split_lower_fraction": 0,
+      "connected_sleeve_vmax": null
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "end_drop_vmax": 2.3375000000000004,
+      "v_from": 2.3375000000000004,
+      "v_to": 4,
+      "split_minus_plug_at_from": -1.5871314940138264,
+      "split_minus_plug_at_to": -0.17296100338586534,
+      "crossing": null,
+      "split_lower_fraction": 1,
+      "connected_sleeve_vmax": null
+    }
+  ],
+  "gaps": [
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "reason": "Split sleeve and plug do not overlap above V* 6."
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "reason": "Split sleeve and plug do not overlap above V* 6."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 10,
+      "reason": "No end-drop, split-sleeve or plug branch (task49-review.md)."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 20,
+      "reason": "No end-drop, split-sleeve or plug branch (task49-review.md)."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "reason": "No end-drop, split-sleeve or plug branch (task49-review.md)."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "reason": "No end-drop, split-sleeve or plug branch (task49-review.md)."
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "E* of the derived split sleeve (two end drops of half the volume, CC-22) minus the plug E* at equal V*, over the common V* range above the end drop's largest accepted volume; *_split_minus_plug is the mean (negative: the split sleeve is lower). connected_sleeve_vmax is the connected sleeve's largest accepted V* where it exists (AR 1.1 only; at AR >= 1.5 it drains to the split sleeve, U-9).",
+  "status": "partial",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "P5-6",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_maps.m",
+    "script_sha256": "7a538a44dfd31e6b6f0c52c81ce74aef499579c63e8946ccf12dfff967af1fbf",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-16T01:15:16.345Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/P5-6.json",
+    "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+  }
+}

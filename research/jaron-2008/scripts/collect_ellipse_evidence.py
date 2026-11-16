@@ -22,7 +22,7 @@ def main():
     project = Path(__file__).resolve().parents[1]
     source = args.folder.resolve()
     assert source.is_relative_to(project.resolve()), source
-    files = ['points.csv', 'boundaries.csv', 'winners.csv']
+    files = ['points.csv', 'boundaries.csv', 'winners.csv', 'derived-points.csv', 'derived-boundaries.csv']
     hashes = {json.loads((source/(n+'.json')).read_text(encoding='utf-8'))['design_sha256'] for n in files}
     assert len(hashes) == 1 and '' not in hashes, 'Mixed map designs'
     with (source/'points.csv').open(newline='', encoding='utf-8-sig') as stream:
@@ -58,11 +58,14 @@ def main():
                   end_id='25368f1a-38c6-4a93-a2ce-6b4bcb762ff5', side_id='2d6260a0-91d8-4942-aa96-36e3407ad418',
                   plug_id='8b590960-45e8-44d2-8b6f-048fe32753b0', sleeve_id='1ac1c1ce-ae45-47ec-94f4-9c0cf003183d',
                   estar_per_energy=factors, replay_pass_ids=replayed, artifacts=artifacts,
-                  review='data/results/ellipse-map-2/task49-review.md',
+                  review=f'data/results/{source.name.removeprefix("t49-")}/task49-review.md',
                   collector='scripts/collect_ellipse_evidence.py')
     targets = {'J-09': dict(ar='1.1', figure='paper-fig15'), 'J-10': dict(ar='1.5', figure='paper-fig16'),
                'J-11': dict(ar='3.0', figure='paper-fig17'), 'T-3': dict(ars=['1.1', '1.5', '3.0']),
-               'T-4': dict(ars=['1.1', '1.5', '3.0']), 'P5-3': dict(ars=['1.1', '1.5', '3.0'])}
+               'T-4': dict(ars=['1.1', '1.5', '3.0']),
+               'T-5': dict(ars=['1.1', '1.5', '3.0']),
+               'J-08': dict(ars=['1.1', '1.5', '3.0']),
+               'P5-4': dict(ars=['1.1', '1.5', '3.0']), 'P5-6': dict(ars=['1.1', '1.5', '3.0']), 'P5-3': dict(ars=['1.1', '1.5', '3.0'])}
     for target, extra in targets.items():
         path = project/'data/inputs'/(target+'.json')
         assert args.overwrite or not path.exists(), path

@@ -1,0 +1,389 @@
+{
+  "metrics": {
+    "fig11_AR1_1_th10": {
+      "value": -0.22678892376070253,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_1_th20": {
+      "value": -0.364961170981194,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_1_th40": {
+      "value": -0.19180226397880548,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_1_th60": {
+      "value": -0.292976063610736,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_1_th80": {
+      "value": -0.37896834499082183,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_5_th10": {
+      "value": -1.4516760321156581,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_5_th20": {
+      "value": -0.49580345081319516,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_5_th40": {
+      "value": -0.16279427614751696,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_5_th60": {
+      "value": -0.089447806259877541,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR1_5_th80": {
+      "value": -0.10451704052426902,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR3_th40": {
+      "value": -3.6420800717804238,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig11_AR3_th60": {
+      "value": -2.4212686542265485,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "comparisons": [
+    {
+      "metric": "fig11_AR1_1_th10",
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "trace": "paper-fig11-AR1.1-theta10",
+      "v_from": 0.51260757805919688,
+      "v_to": 2.2030563792557611,
+      "mean_offset": -0.022678892376070254,
+      "max_abs_offset": 0.0786277289120535,
+      "ellipse_points": 33
+    },
+    {
+      "metric": "fig11_AR1_1_th20",
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "trace": "paper-fig11-AR1.1-theta20",
+      "v_from": 0.96278144359523854,
+      "v_to": 1.8171930659391542,
+      "mean_offset": -0.0364961170981194,
+      "max_abs_offset": 0.097920770556690684,
+      "ellipse_points": 35
+    },
+    {
+      "metric": "fig11_AR1_1_th40",
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "trace": "paper-fig11-AR1.1-theta40",
+      "v_from": 1.2200236524729766,
+      "v_to": 2.1387458270363267,
+      "mean_offset": -0.01918022639788055,
+      "max_abs_offset": 0.043859795590349082,
+      "ellipse_points": 32
+    },
+    {
+      "metric": "fig11_AR1_1_th60",
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "trace": "paper-fig11-AR1.1-theta60",
+      "v_from": 1.5232019700788821,
+      "v_to": 2.4051752576596983,
+      "mean_offset": -0.029297606361073605,
+      "max_abs_offset": 0.057802885900833267,
+      "ellipse_points": 30
+    },
+    {
+      "metric": "fig11_AR1_1_th80",
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "trace": "paper-fig11-AR1.1-theta80",
+      "v_from": 1.7712569572109866,
+      "v_to": 2.542983583844201,
+      "mean_offset": -0.037896834499082183,
+      "max_abs_offset": 0.11084586307880073,
+      "ellipse_points": 26
+    },
+    {
+      "metric": "fig11_AR1_5_th10",
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "trace": "paper-fig11-AR1.5-theta10",
+      "v_from": 0.82500000000000007,
+      "v_to": 2.0193553203159089,
+      "mean_offset": -0.14516760321156583,
+      "max_abs_offset": 0.24607106350465879,
+      "ellipse_points": 23
+    },
+    {
+      "metric": "fig11_AR1_5_th20",
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "trace": "paper-fig11-AR1.5-theta20",
+      "v_from": 0.696395646528385,
+      "v_to": 5.0695123459927,
+      "mean_offset": -0.049580345081319518,
+      "max_abs_offset": 0.22018788639359455,
+      "ellipse_points": 34
+    },
+    {
+      "metric": "fig11_AR1_5_th40",
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "trace": "paper-fig11-AR1.5-theta40",
+      "v_from": 0.7882678460969631,
+      "v_to": 6,
+      "mean_offset": -0.016279427614751697,
+      "max_abs_offset": 0.1336077063689258,
+      "ellipse_points": 33
+    },
+    {
+      "metric": "fig11_AR1_5_th60",
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "trace": "paper-fig11-AR1.5-theta60",
+      "v_from": 0.97201224523411911,
+      "v_to": 5.345128944698434,
+      "mean_offset": -0.0089447806259877541,
+      "max_abs_offset": 0.14299984998342419,
+      "ellipse_points": 33
+    },
+    {
+      "metric": "fig11_AR1_5_th80",
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "trace": "paper-fig11-AR1.5-theta80",
+      "v_from": 1.0822588847164127,
+      "v_to": 4.8490190670281121,
+      "mean_offset": -0.010451704052426902,
+      "max_abs_offset": 0.134149822115885,
+      "ellipse_points": 31
+    },
+    {
+      "metric": "fig11_AR3_th40",
+      "aspect_ratio": 3,
+      "theta": 40,
+      "trace": "paper-fig11-AR3-theta40",
+      "v_from": 0.31216856261577652,
+      "v_to": 2.3375000000000004,
+      "mean_offset": -0.36420800717804241,
+      "max_abs_offset": 0.56585800736635106,
+      "ellipse_points": 18
+    },
+    {
+      "metric": "fig11_AR3_th60",
+      "aspect_ratio": 3,
+      "theta": 60,
+      "trace": "paper-fig11-AR3-theta60",
+      "v_from": 0.31216856261577652,
+      "v_to": 5.8750000000000027,
+      "mean_offset": -0.24212686542265488,
+      "max_abs_offset": 0.4147018668481105,
+      "ellipse_points": 35
+    }
+  ],
+  "gaps": [
+    {
+      "aspect_ratio": 3,
+      "theta": 10,
+      "trace": "paper-fig10-AR3-theta10",
+      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 20,
+      "trace": "paper-fig11-AR3-theta20",
+      "reason": "No resolved end-drop branch (task49-review.md)."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 20,
+      "trace": "paper-fig10-AR3-theta20",
+      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "trace": "paper-fig10-AR3-theta40",
+      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "trace": "paper-fig10-AR3-theta60",
+      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "trace": "paper-fig11-AR3-theta80",
+      "reason": "No common V* range."
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "trace": "paper-fig10-AR3-theta80",
+      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "The elliptic end-drop family branch E*(V*) (the side-seeded drop migrates to the end in the ellipse, U-8) against the paper's stadium side-drop traces (Fig. 11). Fig. 10 is a gap (D-28). Mean E* offset over the common V* range in units of 0.1; a difference is a shape shift, not a pass/fail error.",
+  "status": "partial",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "J-08",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_map_comparisons.m",
+    "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-16T01:15:15.063Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/J-08.json",
+    "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+  }
+}

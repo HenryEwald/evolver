@@ -1,0 +1,480 @@
+{
+  "metrics": {
+    "AR1_1_th10_switches": {
+      "value": 2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_switches": {
+      "value": 2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_switches": {
+      "value": 2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th40_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th60_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_th80_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "intervals": [
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "end drop",
+      "v_from": 0.1,
+      "v_to": 3.1,
+      "points": 31,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "connected sleeve",
+      "v_from": 3.2,
+      "v_to": 4.3,
+      "points": 12,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "plug",
+      "v_from": 4.3999999999999995,
+      "v_to": 6,
+      "points": 17,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "end drop",
+      "v_from": 0.1,
+      "v_to": 4,
+      "points": 40,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "plug",
+      "v_from": 4.1,
+      "v_to": 6,
+      "points": 20,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "family": "end drop",
+      "v_from": 0.30000000000000004,
+      "v_to": 3.6,
+      "points": 34,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "family": "plug",
+      "v_from": 3.7,
+      "v_to": 6,
+      "points": 24,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "family": "end drop",
+      "v_from": 0.30000000000000004,
+      "v_to": 3.4000000000000004,
+      "points": 32,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "family": "plug",
+      "v_from": 3.5000000000000004,
+      "v_to": 6,
+      "points": 26,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "side drop",
+      "v_from": 0.2,
+      "v_to": 0.2,
+      "points": 1,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "end drop",
+      "v_from": 0.30000000000000004,
+      "v_to": 3.3000000000000003,
+      "points": 31,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "plug",
+      "v_from": 3.4000000000000004,
+      "v_to": 6,
+      "points": 27,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "end drop",
+      "v_from": 0.9,
+      "v_to": 3.7,
+      "points": 29,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "split sleeve",
+      "v_from": 3.8000000000000003,
+      "v_to": 5,
+      "points": 13,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "plug",
+      "v_from": 5.1,
+      "v_to": 6,
+      "points": 10,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "end drop",
+      "v_from": 0.2,
+      "v_to": 4.6,
+      "points": 45,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "plug",
+      "v_from": 4.7,
+      "v_to": 6,
+      "points": 14,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "end drop",
+      "v_from": 0.5,
+      "v_to": 4.2,
+      "points": 38,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "plug",
+      "v_from": 4.3,
+      "v_to": 6,
+      "points": 18,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "end drop",
+      "v_from": 0.30000000000000004,
+      "v_to": 4,
+      "points": 38,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "plug",
+      "v_from": 4.1,
+      "v_to": 6,
+      "points": 20,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "family": "end drop",
+      "v_from": 0.30000000000000004,
+      "v_to": 3.9000000000000004,
+      "points": 37,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "family": "plug",
+      "v_from": 4,
+      "v_to": 6,
+      "points": 21,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "family": "end drop",
+      "v_from": 0.2,
+      "v_to": 2.3000000000000003,
+      "points": 22,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "family": "split sleeve",
+      "v_from": 2.4000000000000004,
+      "v_to": 4.6,
+      "points": 23,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "family": "end drop",
+      "v_from": 0.2,
+      "v_to": 5.8,
+      "points": 57,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "family": "split sleeve",
+      "v_from": 5.9,
+      "v_to": 6,
+      "points": 2,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "family": "end drop",
+      "v_from": 0.2,
+      "v_to": 0.2,
+      "points": 1,
+      "ties": 0
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "family": "split sleeve",
+      "v_from": 0.4,
+      "v_to": 0.5,
+      "points": 2,
+      "ties": 0
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "Runs of equal winning family in winners.csv (energy stage, CC-12) per AR and theta on the 0.1 V* grid; *_switches counts the winner changes along V*. Only families with an accepted branch at a volume compete there, so a gap in existence (task49-review.md) is a gap in the map.",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "P5-3",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_maps.m",
+    "script_sha256": "7a538a44dfd31e6b6f0c52c81ce74aef499579c63e8946ccf12dfff967af1fbf",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-16T01:15:16.171Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/P5-3.json",
+    "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+  }
+}

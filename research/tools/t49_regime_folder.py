@@ -10,16 +10,23 @@ The case list and its exclusions are .sdd/capillary-channels/task49-review.md:
 unresolved AR 3.0 cases are left out, and the AR 3.0 plug at 40 deg keeps only
 the points above its loop-ratio limit (1.574). Only accepted branch points
 (those whose dump a branch lists) become rows.
+
+End-drop cases rerun at refinement 2 (job ids with '-r2ref', R-78) replace
+every refinement-1 search of that case, including the Task 50 coverage
+searches, so each end-drop branch comes from one mesh level. The downward
+coverage searches below V* 1 that already ran at refinement 2 (R2_DOWN) count
+as refinement-2 searches.
 """
 import csv, io, json, os, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 STATES = ['cc-task49/state.json', 'cc-task49/restart-state.json', 'cc-task49b/state.json',
-          'cc-seedv/state.json', 'cc-s2b8/state.json', 'cc-s2b9/state.json']
+          'cc-seedv/state.json', 'cc-s2b8/state.json', 'cc-s2b9/state.json', 'cc-r2/state.json', 'cc-r2d/state.json']
 FAMILIES = {'end': '25368f1a-38c6-4a93-a2ce-6b4bcb762ff5', 'side': '2d6260a0-91d8-4942-aa96-36e3407ad418',
             'plug': '8b590960-45e8-44d2-8b6f-048fe32753b0', 'sleeve': '1ac1c1ce-ae45-47ec-94f4-9c0cf003183d'}
 EXCLUDE = {('3.0', 'plug', 10), ('3.0', 'plug', 20), ('3.0', 'plug', 60), ('3.0', 'plug', 80),
            ('3.0', 'end', 10), ('3.0', 'end', 20)}
+R2_DOWN = {'t50-ar1.1-end-down-th60', 't50-ar1.1-end-down-th80', 't50-ar1.5-end-down-th60', 't50-ar1.5-end-down-th80-r2'}
 FLOOR = {('3.0', 'plug', 40): 1.574}   # loop-ratio rule, task49-review.md
 POINT_COLS = ["geometry [1]", "family [1]", "class [1]", "signature [1]", "theta [deg]", "v [volume]", "energy [energy]",
               "free_area [m^2]", "wetted_area [m^2]", "pressure [Pa]", "lambda_min [1]", "negative [1]", "neutral [1]",
@@ -53,7 +60,9 @@ def latest():
             if len(key) == 3:
                 key = key + ('',)
             best[key] = (job, data.get('result', data))
-    return best
+    r2 = lambda job: '-r2ref' in job or job in R2_DOWN
+    refined = {k[:3] for k, (job, _) in best.items() if r2(job)}
+    return {k: v for k, v in best.items() if k[:3] not in refined or r2(v[0])}
 
 
 def table(cols, rows):
