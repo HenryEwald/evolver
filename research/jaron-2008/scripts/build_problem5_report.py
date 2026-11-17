@@ -14,7 +14,6 @@ Usage (from research/jaron-2008): python scripts/build_problem5_report.py
 import base64
 import html
 import json
-import re
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -49,15 +48,9 @@ def image(path, caption):
             f'<figcaption>{esc(caption)}</figcaption></figure>')
 
 
-def statuses():
-    text = (PROJECT/'reports/replication.md').read_text(encoding='utf-8')
-    return dict(re.findall(r'^\| ([A-Z0-9-]+) \| ([a-z_]+) \|', text, re.M))
-
-
 def main():
     research = json.loads((PROJECT/'research.json').read_text(encoding='utf-8'))
     targets = {t['id']: t for t in research['targets']}
-    status = statuses()
     states = {s['file']: s for s in json.loads((PROJECT/'figures/states/states.json').read_text())}
     out = []
     add = out.append
@@ -71,7 +64,7 @@ def main():
         '<code>reports/replication.html</code>.</p>')
 
     add('<h2>2. Validation status</h2>')
-    rows = [[esc(t), esc(targets[t]['what']), esc(status.get(t, targets[t]['status']))]
+    rows = [[esc(t), esc(targets[t]['what']), esc(targets[t]['status'])]
             for t in targets if t[0] in 'JCT' or t.startswith('P5')]
     add(table(['Target', 'What', 'Status'], rows))
     add('<p><b>needs_review</b> means the target has a result and a review gate; the review is this checkpoint. '
@@ -170,6 +163,21 @@ def main():
                for c in r['comparisons']]))
     add('<p>Paper Fig. 10 is not compared (D-28): its point labels are not contact angles, and its ordinate matches '
         'no solved quantity.</p>')
+    r = result('J-05')
+    add('<p><b>J-05, connected sleeve E-V against paper Fig. 13.</b> Mean E* offset over the common V* range. The '
+        'solved sleeve lies about 1-1.5 E* above the stadium traces; the trace approval leaves some Fig. 13 curve '
+        'identities unresolved, so this needs review before it counts as a shape shift.</p>')
+    add(table(['comparison', 'from V*', 'to V*', 'mean offset', 'max |offset|', 'max negative modes'],
+              [[esc(c['metric']), num(c['v_from'], 2), num(c['v_to'], 2), num(c['mean_offset']), num(c['max_abs_offset']),
+                esc(c['max_negative'])] for c in r['comparisons']]))
+    add(table(['AR', '&theta;', 'gap'], [[num(g['aspect_ratio'], 2), esc(g['theta']), esc(g['reason'])] for g in r['gaps']]))
+    r = result('J-06')
+    m = r['metrics']
+    add(f"<p><b>J-06, largest AR with a connected sleeve at 10&deg;.</b> Ellipse: a connected sleeve at AR "
+        f"{num(m['largest_ar_connected']['value'], 2)}, none from AR {num(m['first_ar_without']['value'], 2)} (every "
+        f"seed touches the wall and the liquid splits into the two end menisci, U-9). Paper (stadium): a sleeve up to "
+        f"AR {num(m['largest_ar_connected']['reference'], 2)}, none at {num(m['first_ar_without']['reference'], 2)}. "
+        f"The ellipse loses the connected sleeve at a lower AR than the stadium.</p>")
 
     add('<h2>9. Pictures (U-16)</h2>')
     for target in ('P5-2', 'P5-6', 'P5-5'):
@@ -185,8 +193,8 @@ def main():
                if d['id'] in ('D-06', 'D-07', 'D-08', 'D-09', 'D-28', 'D-29')]))
     add('<ul><li>AR 2.0 and 5.0 (T-1, T-2, J-12, J-16) are deferred (U-14).</li>'
         '<li>AR 3.0: plugs at 10, 20, 60 and 80&deg; and end drops at 10 and 20&deg; are unresolved (fold or no '
-        'start).</li><li>J-04 to J-06 (sleeve at AR 1.01, sleeve E-V, largest AR with a connected sleeve) are not '
-        'run; the connected sleeve exists at AR 1.1 and not at 1.5.</li></ul>')
+        'start).</li><li>J-04 (sleeve at AR 1.01) is deferred with AR 1.01 (U-14). Sleeves were searched only at '
+        '10, 20 and 60&deg; (U-15).</li></ul>')
 
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Problem 5 Report</title>

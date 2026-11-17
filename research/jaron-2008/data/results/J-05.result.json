@@ -1,0 +1,272 @@
+{
+  "metrics": {
+    "fig13_AR1_1_th10": {
+      "value": 15.33802689640496,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "fig13_AR1_1_th20": {
+      "value": 10.230829953855615,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "comparisons": [
+    {
+      "metric": "fig13_AR1_1_th10",
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "trace": "paper-fig13-AR1.1-theta10",
+      "v_from": 2.4623243933588759,
+      "v_to": 4.5,
+      "mean_offset": 1.5338026896404962,
+      "max_abs_offset": 1.8302352980255145,
+      "ellipse_points": 8,
+      "ellipse_v_from": 1,
+      "ellipse_v_to": 4.5,
+      "max_negative": 4
+    },
+    {
+      "metric": "fig13_AR1_1_th20",
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "trace": "paper-fig13-AR1.1-theta20",
+      "v_from": 2.9604086845466155,
+      "v_to": 4.25,
+      "mean_offset": 1.0230829953855616,
+      "max_abs_offset": 1.137384621080223,
+      "ellipse_points": 8,
+      "ellipse_v_from": 1,
+      "ellipse_v_to": 4.25,
+      "max_negative": 79
+    }
+  ],
+  "gaps": [
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "trace": "paper-fig13-AR1.1-theta60",
+      "reason": "No accepted connected-sleeve branch: search sleeve-ar1.1-th60-s2b7 ended no_seed; its seeds report contact_fold, loop_proximity, wall_touch. The seeds fold or touch the wall at this angle; Fig. 13 has no curve here either."
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "trace": "paper-fig13-AR1.5-theta10",
+      "reason": "No accepted connected-sleeve branch: search sleeve-ar1.5-th10-s2b7 ended no_seed; its seeds report contact_fold, wall_touch. At AR >= 1.5 the film drains off the flats and splits (U-9)."
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "trace": "paper-fig13-AR1.5-theta20",
+      "reason": "No accepted connected-sleeve branch: search sleeve-ar1.5-th20-s2b7 ended no_seed; its seeds report wall_touch. At AR >= 1.5 the film drains off the flats and splits (U-9)."
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "trace": "paper-fig13-AR1.5-theta60",
+      "reason": "No accepted connected-sleeve branch: search sleeve-ar1.5-th60-s2b7 ended no_seed; its seeds report contact_fold, loop_proximity, wall_touch. At AR >= 1.5 the film drains off the flats and splits (U-9)."
+    }
+  ],
+  "searches": [
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "job": "sleeve-ar1.1-th10-s2b9",
+      "state": "done",
+      "events": ""
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "job": "sleeve-ar1.1-th20-s2b7",
+      "state": "done",
+      "events": "contact_fold, loop_proximity"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "job": "sleeve-ar1.1-th60-s2b7",
+      "state": "no_seed",
+      "events": "contact_fold, loop_proximity, wall_touch"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "job": "sleeve-ar1.5-th10-s2b7",
+      "state": "no_seed",
+      "events": "contact_fold, wall_touch"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "job": "sleeve-ar1.5-th20-s2b7",
+      "state": "no_seed",
+      "events": "wall_touch"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "job": "sleeve-ar1.5-th60-s2b7",
+      "state": "no_seed",
+      "events": "contact_fold, loop_proximity, wall_touch"
+    },
+    {
+      "aspect_ratio": 2,
+      "theta": 10,
+      "job": "sleeve-ar2.0-th10-s2b7",
+      "state": "no_seed",
+      "events": "wall_touch"
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 10,
+      "job": "sleeve-ar3.0-th10-s2b7",
+      "state": "no_seed",
+      "events": "contact_fold, loop_proximity, self_proximity, wall_touch"
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 20,
+      "job": "sleeve-ar3.0-th20-s2b7",
+      "state": "no_seed",
+      "events": "contact_fold, wall_touch"
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212718-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-223747-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230400-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261115-232111-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
+      "source": "runs/t49-ellipse-map-3/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-3/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
+      "source": "runs/t49-ellipse-map-3/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "The connected-sleeve family branch E*(V*) of the frozen elliptic map against the paper's stadium sleeve traces (Fig. 13). Mean E* offset over the common V* range in units of 0.1; a difference is a shape shift, not a pass/fail error. The trace approval leaves some Fig. 13 curve identities unresolved, so a large offset can also be a curve-label error. Where no branch exists the gap cites the sleeve search (searches) and its events.",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "J-05",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_sleeves.m",
+    "script_sha256": "191cdf06dfa62687c1de60b202a20d04cc231940a3c029c7daf7e3d372273be0",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-17T05:10:13.233Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/J-05.json",
+    "sha256": "904b76a791fb7f8cccf8b52c671e5a9b3e2cec81b71a25bcf20cb2d672343948"
+  }
+}

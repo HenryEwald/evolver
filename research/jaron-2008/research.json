@@ -836,34 +836,34 @@
             ]
         },
 {
-            "id": "J-05",
-            "scope": "validate",
-            "section": "Fig. 13 (trace)",
-            "figures": [
+  "id": "J-05",
+  "scope": "validate",
+  "section": "Fig. 13 (trace)",
+  "figures": [
                 "paper Fig. 13"
             ],
-            "tool": "evolver",
-            "what": "Sleeve E-V",
-            "published": {
+  "tool": "evolver",
+  "what": "Sleeve E-V",
+  "published": {
                 "kind": "text",
                 "text": "Fig. 13 (trace)"
             },
-            "gate": {
+  "gate": {
                 "kind": "trace",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/J-05.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {
+  "variants": [],
+  "result": "data/results/J-05.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
                 "approved_by": "Henry",
                 "approved_on": "2026-11-04",
                 "approval_record": "data/inputs/overlay-approvals.json"
             },
-            "scope_detail": "validate at AR 1.01; compare at 1.1, 1.5",
-            "figure_files": [
+  "scope_detail": "validate at AR 1.01; compare at 1.1, 1.5",
+  "figure_files": [
                 "figures/paper-fig13-AR1.01-theta10/trace.csv",
                 "figures/paper-fig13-AR1.01-theta10/calibration.json",
                 "figures/paper-fig13-AR1.01-theta15/trace.csv",
@@ -907,29 +907,29 @@
                 "figures/paper-fig13-AR1.5-theta40/trace.csv",
                 "figures/paper-fig13-AR1.5-theta40/calibration.json"
             ]
-        },
+},
 {
-            "id": "J-06",
-            "scope": "compare",
-            "section": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0",
-            "figures": [],
-            "tool": "evolver",
-            "what": "Largest AR with a connected sleeve (ellipse)",
-            "published": {
+  "id": "J-06",
+  "scope": "compare",
+  "section": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Largest AR with a connected sleeve (ellipse)",
+  "published": {
                 "kind": "text",
                 "text": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/J-06.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/J-06.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
 {
   "id": "J-08",
   "scope": "compare",
@@ -1056,33 +1056,33 @@
             ]
 },
 {
-            "id": "J-09",
-            "scope": "compare",
-            "section": "Fig. 15 (trace)",
-            "figures": [
+  "id": "J-09",
+  "scope": "compare",
+  "section": "Fig. 15 (trace)",
+  "figures": [
                 "paper Fig. 15"
             ],
-            "tool": "evolver",
-            "what": "AR 1.1 map",
-            "published": {
+  "tool": "evolver",
+  "what": "AR 1.1 map",
+  "published": {
                 "kind": "text",
                 "text": "Fig. 15 (trace)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/J-09.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {
+  "variants": [],
+  "result": "data/results/J-09.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
                 "approved_by": "Henry",
                 "approved_on": "2026-11-04",
                 "approval_record": "data/inputs/overlay-approvals.json"
             },
-            "figure_files": [
+  "figure_files": [
                 "figures/paper-fig15-endcap-side/trace.csv",
                 "figures/paper-fig15-endcap-side/calibration.json",
                 "figures/paper-fig15-side-plug/trace.csv",
@@ -1096,35 +1096,35 @@
                 "figures/paper-fig15-HI/trace.csv",
                 "figures/paper-fig15-HI/calibration.json"
             ]
-        },
+},
 {
-            "id": "J-10",
-            "scope": "compare",
-            "section": "Fig. 16 (trace)",
-            "figures": [
+  "id": "J-10",
+  "scope": "compare",
+  "section": "Fig. 16 (trace)",
+  "figures": [
                 "paper Fig. 16"
             ],
-            "tool": "evolver",
-            "what": "AR 1.5 map",
-            "published": {
+  "tool": "evolver",
+  "what": "AR 1.5 map",
+  "published": {
                 "kind": "text",
                 "text": "Fig. 16 (trace)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/J-10.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {
+  "variants": [],
+  "result": "data/results/J-10.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
                 "approved_by": "Henry",
                 "approved_on": "2026-11-04",
                 "approval_record": "data/inputs/overlay-approvals.json"
             },
-            "figure_files": [
+  "figure_files": [
                 "figures/paper-fig16-endcap-side/trace.csv",
                 "figures/paper-fig16-endcap-side/calibration.json",
                 "figures/paper-fig16-side-plug/trace.csv",
@@ -1144,35 +1144,35 @@
                 "figures/paper-fig16-IF/trace.csv",
                 "figures/paper-fig16-IF/calibration.json"
             ]
-        },
+},
 {
-            "id": "J-11",
-            "scope": "compare",
-            "section": "Fig. 17 (trace)",
-            "figures": [
+  "id": "J-11",
+  "scope": "compare",
+  "section": "Fig. 17 (trace)",
+  "figures": [
                 "paper Fig. 17"
             ],
-            "tool": "evolver",
-            "what": "AR 3.0 map",
-            "published": {
+  "tool": "evolver",
+  "what": "AR 3.0 map",
+  "published": {
                 "kind": "text",
                 "text": "Fig. 17 (trace)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/J-11.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {
+  "variants": [],
+  "result": "data/results/J-11.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
                 "approved_by": "Henry",
                 "approved_on": "2026-11-04",
                 "approval_record": "data/inputs/overlay-approvals.json"
             },
-            "figure_files": [
+  "figure_files": [
                 "figures/paper-fig17-side-plug/trace.csv",
                 "figures/paper-fig17-side-plug/calibration.json",
                 "figures/paper-fig17-endcap-side/trace.csv",
@@ -1186,7 +1186,7 @@
                 "figures/paper-fig17-H-right/trace.csv",
                 "figures/paper-fig17-H-right/calibration.json"
             ]
-        },
+},
 {
             "id": "J-12",
             "scope": "compare",
@@ -1789,29 +1789,29 @@
             ]
         },
 {
-            "id": "T-3",
-            "scope": "compare",
-            "section": "thesis Fig. 5.8 (trace)",
-            "figures": [
+  "id": "T-3",
+  "scope": "compare",
+  "section": "thesis Fig. 5.8 (trace)",
+  "figures": [
                 "thesis Fig. 5.8"
             ],
-            "tool": "evolver",
-            "what": "Plug minimum volume vs θ at AR 1.0, 1.1, 1.5, 3.0, 5.0 (the AR 1.0 curve validates)",
-            "published": {
+  "tool": "evolver",
+  "what": "Plug minimum volume vs θ at AR 1.0, 1.1, 1.5, 3.0, 5.0 (the AR 1.0 curve validates)",
+  "published": {
                 "kind": "text",
                 "text": "thesis Fig. 5.8 (trace)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/T-3.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
-            "figure_files": [
+  "variants": [],
+  "result": "data/results/T-3.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+  "figure_files": [
                 "figures/thesis-fig5.8-AR1.0/trace.csv",
                 "figures/thesis-fig5.8-AR1.0/calibration.json",
                 "figures/thesis-fig5.8-AR5.0/trace.csv",
@@ -1823,31 +1823,31 @@
                 "figures/thesis-fig5.8-AR3.0/trace.csv",
                 "figures/thesis-fig5.8-AR3.0/calibration.json"
             ]
-        },
+},
 {
-            "id": "T-4",
-            "scope": "compare",
-            "section": "thesis Fig. 5.9 (trace)",
-            "figures": [
+  "id": "T-4",
+  "scope": "compare",
+  "section": "thesis Fig. 5.9 (trace)",
+  "figures": [
                 "thesis Fig. 5.9"
             ],
-            "tool": "evolver",
-            "what": "Minimum plug energy vs θ, same aspect ratios (AR 1.0 validates; D-08)",
-            "published": {
+  "tool": "evolver",
+  "what": "Minimum plug energy vs θ, same aspect ratios (AR 1.0 validates; D-08)",
+  "published": {
                 "kind": "text",
                 "text": "thesis Fig. 5.9 (trace)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/T-4.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
-            "figure_files": [
+  "variants": [],
+  "result": "data/results/T-4.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+  "figure_files": [
                 "figures/thesis-fig5.9-AR1.0/trace.csv",
                 "figures/thesis-fig5.9-AR1.0/calibration.json",
                 "figures/thesis-fig5.9-AR3.0/trace.csv",
@@ -1859,7 +1859,7 @@
                 "figures/thesis-fig5.9-AR1.5/trace.csv",
                 "figures/thesis-fig5.9-AR1.5/calibration.json"
             ]
-        },
+},
 {
   "id": "T-5",
   "scope": "compare",

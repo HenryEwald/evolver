@@ -15,8 +15,9 @@ import shutil
 import sys
 
 
-def side_searches(project):
-    """Latest side-seeded drop search per (AR, theta), done or not (P5-5)."""
+def side_searches(project, family='side'):
+    """Latest search of one family per (AR, theta), done or not: side-seeded
+    drops for P5-5, connected sleeves for J-05 and J-06."""
     root = project.parents[1]
     sys.path.insert(0, str(root/'research/tools'))
     import t49_regime_folder as folder
@@ -27,7 +28,7 @@ def side_searches(project):
             continue
         for job, entry in json.loads(path.read_text())['jobs'].items():
             key = folder.case(job)
-            if not key or key[1] != 'side' or not entry.get('result'):
+            if not key or key[1] != family or not entry.get('result'):
                 continue
             data = json.loads((root/entry['result']).read_text(encoding='utf-8'))
             latest[key[:3]] = (job, data.get('result', data))
@@ -39,9 +40,17 @@ def side_searches(project):
             folder_path = Path(uri[0].replace('file:///', '')).parent
             for r in json.loads((folder_path/'existence.json').read_text(encoding='utf-8'))['rows']:
                 dump = Path(r['dump']).relative_to(project).as_posix() if r.get('dump') else ''
-                rows.append(dict(v=float(r['v']), cls=r.get('class', ''), events=r.get('events') or [],
-                                 negative=int(r.get('negative') or 0), dump=dump))
-        out.append(dict(aspect_ratio=ar, theta=theta, job=job, state=result.get('state'), points=rows))
+                row = dict(v=float(r['v']), cls=r.get('class', ''), events=r.get('events') or [],
+                           negative=int(r.get('negative') or 0), dump=dump)
+                if family != 'side':   # P5-5's frozen inputs keep their original fields
+                    row.update(e_star=float(r['e_star']) if r.get('e_star') not in (None, '') else None,
+                               direction=int(r.get('direction') or 0))
+                rows.append(row)
+        entry = dict(aspect_ratio=ar, theta=theta, job=job, state=result.get('state'), points=rows)
+        if family != 'side':
+            entry['boundaries'] = [dict(direction=b.get('direction'), **{k: c.get(k) for k in ('cause', 'v_ok', 'v_fail', 'terminal')})
+                                   for b in result.get('branches', []) for c in b.get('boundaries', [])]
+        out.append(entry)
     return out
 
 
@@ -98,6 +107,8 @@ def main():
                'J-08': dict(ars=['1.1', '1.5', '3.0']),
                'P5-4': dict(ars=['1.1', '1.5', '3.0']), 'P5-2': dict(ars=['1.1', '1.5', '3.0']),
                'P5-5': dict(ars=['1.1', '1.5', '3.0'], side_searches=side_searches(project)),
+               'J-05': dict(ars=['1.1', '1.5'], sleeve_searches=side_searches(project, 'sleeve')),
+               'J-06': dict(ars=['1.1', '1.5', '2.0', '3.0'], sleeve_searches=side_searches(project, 'sleeve')),
                'P5-1': dict(ars=['1.01', '1.1', '1.5', '2.0', '3.0', '5.0']), 'P5-6': dict(ars=['1.1', '1.5', '3.0']), 'P5-3': dict(ars=['1.1', '1.5', '3.0'])}
     for target, extra in targets.items():
         path = project/'data/inputs'/(target+'.json')
