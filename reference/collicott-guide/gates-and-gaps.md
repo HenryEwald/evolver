@@ -91,6 +91,9 @@ checks stability counts, with the gap energy switched off for the probe (the
 `convex` pitfall above). G-CC9 to G-CC11 (gap energy, split sleeve, migration)
 follow.
 `planning/fluid/validation/cc-task-30/` records which gates pass and the open
-items (F-30A, F-30C, F-30D). The workflow is in the user guide
+items (F-30A, F-30C, F-30D). G-CC12 replays the existence points in a fresh
+native CLI, and G-CC13 compares this branch's engine with stock 2.30c
+([engine equivalence](../../planning/fluid/validation/CC12-engine-equivalence.md)).
+The workflow is in the user guide
 ([Channels and tubes](../../gui/user-guide.html#channels),
 [Regime maps](../../gui/user-guide.html#regime-map)).

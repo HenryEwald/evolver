@@ -62,6 +62,12 @@ def main():
         'L_ref = &radic;(A/&pi;). Solved: AR 1.1, 1.5 and 3.0 at contact angles 10, 20, 40, 60 and 80&deg; (U-14). '
         'Every end-drop branch is at refinement 2 (R-78). The complete evidence, gate by gate, is '
         '<code>reports/replication.html</code>.</p>')
+    add('<p><b>Engine.</b> "Surface Evolver" here is this branch\'s engine: Surface Evolver 2.30c with GUI '
+        'bridge, headless and Windows changes that leave the energy, gradient and constraint mathematics '
+        'unchanged. The native CLI reproduces the GUI engine\'s recorded values bit for bit (G-CC12). A Linux '
+        'build of the same source differs by up to 2e-4 in energy on long solves (last-bit rounding, '
+        'amplified); stock 2.30c agrees to about 2e-5 in energy but misreports eigenvalues of pinned models. '
+        'See <code>planning/fluid/validation/CC12-engine-equivalence.md</code>.</p>')
 
     add('<h2>2. Validation status</h2>')
     rows = [[esc(t), esc(targets[t]['what']), esc(targets[t]['status'])]
