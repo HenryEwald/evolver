@@ -931,30 +931,30 @@
             "trace": null
         },
 {
-            "id": "J-08",
-            "scope": "compare",
-            "section": "Fig. 11 (side drop) and Fig. 10 (traces)",
-            "figures": [
+  "id": "J-08",
+  "scope": "compare",
+  "section": "Fig. 11 (side drop) and Fig. 10 (traces)",
+  "figures": [
                 "paper Fig. 11",
                 "paper Fig. 10"
             ],
-            "tool": "evolver",
-            "what": "End drop E-V, AR 1.1, 1.5, 3.0, 5.0",
-            "published": {
+  "tool": "evolver",
+  "what": "End drop E-V, AR 1.1, 1.5, 3.0, 5.0",
+  "published": {
                 "kind": "text",
                 "text": "Fig. 11 (side drop) and Fig. 10 (traces)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/J-08.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "scope": "Registered original traces and the approved Fig.11/Fig.5.10 additions; unresolved curves remain gaps."}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
-            "figure_files": [
+  "variants": [],
+  "result": "data/results/J-08.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "scope": "Registered original traces and the approved Fig.11/Fig.5.10 additions; unresolved curves remain gaps."}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+  "figure_files": [
                 "figures/paper-fig10-AR3-theta30/trace.csv",
                 "figures/paper-fig10-AR3-theta30/calibration.json",
                 "figures/paper-fig10-AR3-theta60/trace.csv",
@@ -1054,7 +1054,7 @@
                 "figures/paper-fig10-AR5-theta80/trace.csv",
                 "figures/paper-fig10-AR5-theta80/calibration.json"
             ]
-        },
+},
 {
             "id": "J-09",
             "scope": "compare",
@@ -1566,27 +1566,27 @@
             ]
 },
 {
-            "id": "P5-1",
-            "scope": "validate",
-            "section": "computed",
-            "figures": [],
-            "tool": "evolver",
-            "what": "Ellipse geometry table: a, b, A_xsec, L_ref at AR 1.01, 1.1, 1.5, 2.0, 3.0, 5.0",
-            "published": {
+  "id": "P5-1",
+  "scope": "validate",
+  "section": "computed",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Ellipse geometry table: a, b, A_xsec, L_ref at AR 1.01, 1.1, 1.5, 2.0, 3.0, 5.0",
+  "published": {
                 "kind": "text",
                 "text": "computed"
             },
-            "gate": {
+  "gate": {
                 "kind": "numeric",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/P5-1.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/P5-1.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
 {
   "id": "P5-2",
   "scope": "review",
@@ -1605,7 +1605,7 @@
             },
   "variants": [],
   "result": "data/results/P5-2.result.json",
-  "status": "not_started",
+  "status": "needs_review",
   "review": null,
   "trace": null,
   "figure_files": ["figures/states/plug-ar1.5-th40-v3.0.png","figures/states/plug-ar1.1-th80-v2.0.png","figures/states/sleeve-ar1.1-th10-v3.0.png","figures/states/side-drop-ar1.1-th10-v1.9.png","figures/states/plug-limit-ar1.5-th40-v1.45.png","figures/states/plug-fail-ar1.5-th40-v1.4375.png","figures/states/plug-fold-ar3.0-th60-v8.png","figures/states/end-drop-ar1.5-th40-v2.0.png","figures/states/end-limit-ar1.1-th10-v5.7625.png","figures/states/end-fail-ar1.1-th10-v5.775.png","figures/states/end-lower-ar1.5-th10-v0.825.png","figures/states/end-lower-fail-ar1.5-th10-v0.8125.png","figures/states/class-change-ar1.5-th20-v0.2.png","figures/states/class-change-ar1.5-th20-v0.1125.png"]
@@ -1628,16 +1628,16 @@
             },
   "variants": [],
   "result": "data/results/P5-3.result.json",
-  "status": "not_started",
+  "status": "needs_review",
   "review": null,
   "trace": null,
   "figure_files": ["figures/p5-3-ellipse-map-AR1.1.png","figures/p5-3-ellipse-map-AR1.5.png","figures/p5-3-ellipse-map-AR3.0.png"]
 },
 {
-            "id": "P5-4",
-            "scope": "compare",
-            "section": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19",
-            "figures": [
+  "id": "P5-4",
+  "scope": "compare",
+  "section": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19",
+  "figures": [
                 "paper Fig. 6",
                 "paper Fig. 15",
                 "paper Fig. 16",
@@ -1645,23 +1645,23 @@
                 "thesis Fig. 5.18",
                 "thesis Fig. 5.19"
             ],
-            "tool": "evolver",
-            "what": "Ellipse vs stadium boundary shifts",
-            "published": {
+  "tool": "evolver",
+  "what": "Ellipse vs stadium boundary shifts",
+  "published": {
                 "kind": "text",
                 "text": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/P5-4.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/P5-4.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
 {
   "id": "P5-5",
   "scope": "review",
@@ -1680,7 +1680,7 @@
             },
   "variants": [],
   "result": "data/results/P5-5.result.json",
-  "status": "not_started",
+  "status": "needs_review",
   "review": null,
   "trace": null,
   "figure_files": ["figures/states/side-seed-ar3.0-th40-v1.png"]
@@ -1703,7 +1703,7 @@
             },
   "variants": [],
   "result": "data/results/P5-6.result.json",
-  "status": "not_started",
+  "status": "needs_review",
   "review": null,
   "trace": null,
   "figure_files": ["figures/states/split-sleeve-half-ar1.5-th10-v2.19.png","figures/states/sleeve-drain-ar1.5-th10-v3.png"]
@@ -1861,34 +1861,34 @@
             ]
         },
 {
-            "id": "T-5",
-            "scope": "compare",
-            "section": "thesis Fig. 5.10 (trace)",
-            "figures": [
+  "id": "T-5",
+  "scope": "compare",
+  "section": "thesis Fig. 5.10 (trace)",
+  "figures": [
                 "thesis Fig. 5.10"
             ],
-            "tool": "evolver",
-            "what": "Plug E-V lines at AR 1.1, 1.5, 3.0, 5.0. The slope −cos θ·P/A validates in any prism; the lines are compared",
-            "published": {
+  "tool": "evolver",
+  "what": "Plug E-V lines at AR 1.1, 1.5, 3.0, 5.0. The slope −cos θ·P/A validates in any prism; the lines are compared",
+  "published": {
                 "kind": "text",
                 "text": "thesis Fig. 5.10 (trace)"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/T-5.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": {
+  "variants": [],
+  "result": "data/results/T-5.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
                 "approved_by": "Henry",
                 "approved_on": "2026-11-04",
                 "approval_record": "data/inputs/overlay-approvals.json",
                 "scope": "Registered original traces and the approved Fig.11/Fig.5.10 additions; unresolved curves remain gaps."
             },
-            "figure_files": [
+  "figure_files": [
                 "figures/thesis-fig5.10-AR1.1-theta10/trace.csv",
                 "figures/thesis-fig5.10-AR1.1-theta10/calibration.json",
                 "figures/thesis-fig5.10-AR1.1-theta20/trace.csv",
@@ -1954,6 +1954,6 @@
                 "figures/thesis-fig5.10-AR5-theta80/trace.csv",
                 "figures/thesis-fig5.10-AR5-theta80/calibration.json"
             ]
-        }
+}
 ]
 }
