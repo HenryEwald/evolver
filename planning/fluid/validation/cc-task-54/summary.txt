@@ -1,0 +1,99 @@
+Task 54: replay matrix against stock 2.30c and the native CLI (G-CC12, G-CC13)
+Recorded 2026-11-17. Script: research/tools/engine_equivalence.py
+(py -3 -I research/tools/engine_equivalence.py OUT --jobs 12; --collect
+re-reads an earlier run). Data: equivalence.csv, equivalence.json (binary
+hashes, case sources with model sha256, per-run status and seconds).
+
+Builds (cc-task-53/builds.txt)
+  native      build-native/bin/evolver.exe, TDM-GCC 10.3, Windows
+  wsl_branch  ~/cc53/branch-src/bin/evolver at e066249c, gcc 15.2.0, glibc 2.43
+  wsl_stock   ~/cc53/stock-src/bin/evolver at eb23492c (stock 2.30c), same flags
+
+Cases (30; every run -p1 -x, 90 runs, all exit 0, none timed out)
+  G-CC4: seed, mid-branch, last accepted and first failed point for 20, 40,
+    60 and 80 degrees from the Task 52 limit runs
+    (build-mcp-gui/task52-cc-groups/limit-*/runs: model.fe + run.cmd; the
+    failed points are the warm-start runs and write stability-warm.txt).
+  One passing replay per gate G-CC1 to G-CC11 (generated.fe + replay.cmd;
+    G-CC4 is the limit set above; G-CC9 uses gap-plug-h0.2-g1, whose
+    "gap reduces error" check is open finding F-30A).
+  fe/cube.fe, mound.fe, column.fe, tankex.fe with g 10; r; g 10 (tankex.fe
+    states no schedule in its header).
+  Output paths in run.cmd are rewritten to bare names in each run folder.
+
+Input method (deviation from the card, recorded)
+  Commands go through -f run.cmd, with stdin from a closed file holding
+  q, q, as replay_cli does (gui/mcp/tools_replay.cpp). Fed on stdin, the
+  interactive reader splits long lines, and the generated convergence loop
+  fails with ERROR 2381 ("Unexpected new identifier 'gui_converge'") in
+  stock and branch alike, even on cube.fe. The first matrix (stdin) was
+  stopped and is kept as build-mcp-gui/cc54-matrix-stdin-invalid.
+
+G-CC12: native CLI against the GUI engine's recorded values, 1e-12 relative
+  PASS. 248 of 248 comparable values are bit-identical (energy, area, body
+  volume and pressure for all 26 channel cases; inertia counts and the six
+  fluid_ritz values for the 16 limit points). The 16 sample rows have no
+  GUI record.
+
+G-CC13: classification (264 values)
+G-CC12 native vs GUI engine        identical 248  within 1e-12   0  larger   0  n/a  16
+platform: WSL branch vs native     identical  80  within 1e-12  12  larger 172  n/a   0
+source: WSL stock vs WSL branch    identical  40  within 1e-12  37  larger 187  n/a   0
+
+largest relative difference per quantity (platform / source):
+  G-CC4 limit points (16)
+    energy          4.1e-05 / 1.6e-05
+    area            8.8e-04 / 3.2e-04
+    volume          3.2e-16 / 1.3e-15
+    pressure        1.1e-03 / 1.6e-04
+    inertia counts  1.0e+00 / 2.8e-03
+    fluid_ritz      1.0e-01 / 1.0e+00
+  gate replays G-CC1..G-CC11 (10)
+    energy          1.8e-04 / 1.8e-05
+    area            3.3e-04 / 2.3e-04
+    volume          5.6e-16 / 1.1e-15
+    pressure        4.1e-04 / 2.4e-04
+  samples (4)
+    energy          0.0e+00 / 2.5e-09
+    area            0.0e+00 / 2.6e-08
+    volume          0.0e+00 / 1.3e-12
+    pressure        0.0e+00 / 4.2e-07
+
+Causes (bisected)
+  Platform effect (WSL branch vs native, same source):
+    The samples are bit-identical. In the channel cases the iteration
+    transcripts first differ in the 15th digit at step 2 (G-CC2, G-CC4
+    limit-t20 seed) or step 6 (G-CC11): last-ulp differences between the
+    two compilers' code and C libraries (TDM-GCC 10.3 with msvcrt against
+    gcc 15.2 with glibc 2.43) in the contact and gap integrands. Thousands
+    of gradient and refinement steps amplify them; weeding and refinement
+    then take different decisions, so mesh sizes (inertia ">" counts differ
+    by up to 0.5%) and the converged shapes differ up to 1.8e-4 in energy
+    (G-CC11 migrate-side) and 1.1e-3 in pressure. Volumes stay at 1e-15.
+    fluid_ritz is computed with 1000 iterations from a drand48 start
+    vector (src/hessian2.c) and is not fully converged (last change about
+    5e-6), so it carries up to 1e-1 relative difference in ritz 3 and 4.
+    The inertia "<" count at the 40 and 80 degree seeds is 1 in native and
+    the GUI engine and 0 in both WSL builds: a near-zero eigenvalue whose
+    sign the platform decides. No accepted/failed decision of G-CC4 depends
+    on these two seeds' counts in this matrix, but a stability count at
+    zero shift is platform-sensitive at that margin.
+  Source effect (WSL stock vs WSL branch, same platform and flags):
+    1. -p1: stock still starts one worker thread and runs the threaded
+       energy, force and Hessian paths ("Created 1 worker threads."); the
+       branch runs the serial code for -p1 (3f7d4d11, src/tmain.c). The
+       summation order differs, so transcripts differ from the first steps
+       (G-CC4 limit-t20 seed: 15th digit at step 5 of the first g 5) and
+       grow as above. Samples: up to 2.5e-9 energy and 4.2e-7 pressure
+       (column.fe); cube, mound and tankex below 2e-13.
+    2. Threaded quantity Hessian (72aa15a1, src/quantity.c): stock never
+       sets the quantity and body row offsets for the threaded quantity
+       Hessian, so the fixed rigid-mode pin and volume rows are misplaced.
+       In stock fluid_ritz 1 and 2 are near zero (1e-5 to 3e-9) and stock's
+       ritz 3 equals the branch's ritz 1: two rigid modes the pins should
+       remove. Stock eigenvalue reports for pinned channel models are
+       therefore not comparable; energies are (the descent path has no
+       Hessian).
+    No other source change can move a number: the remaining deltas are the
+    bridge, headless graphics, Windows portability (size_t casts, heap
+    listing), UTF-8 paths, MAXPROCS 4 to 64 and the version string.

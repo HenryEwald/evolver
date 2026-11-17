@@ -1,0 +1,708 @@
+{
+ "native": {
+  "path": "build-native\\bin\\evolver.exe",
+  "sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f"
+ },
+ "cases": [
+  {
+   "case": "G-CC4 limit-t20 seed v=2.8402585229851791",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-20\\runs\\20261116-094626-2",
+   "model_sha256": "98e08ea29d2e7c6e15cc8c8ade135dae38366115935ad49a21729cebabb05bfb"
+  },
+  {
+   "case": "G-CC4 limit-t20 mid v=2.2402585229851786",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-20\\runs\\20261116-162116-1",
+   "model_sha256": "946f96e439cdfb6a6fc7ac8dc487866903bb413d710bb99fca74d33ee4f24e96"
+  },
+  {
+   "case": "G-CC4 limit-t20 last v=1.859008522985178",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-20\\runs\\20261116-222100-1",
+   "model_sha256": "f4ab615f9c44fb6ce81ea77626261e180fde5ac99e22a97841828a92b0a5e17c"
+  },
+  {
+   "case": "G-CC4 limit-t20 failed v=1.8527585229851782",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-20\\runs\\20261116-212342-1",
+   "model_sha256": "89d2a595ae04b187c393af7b30da61d13941adafa908c747fb28e80ddaf91bdd"
+  },
+  {
+   "case": "G-CC4 limit-t40 seed v=2.3587678475037146",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-40\\runs\\20261116-094726-1",
+   "model_sha256": "cb84ab34d02578186c9a4944dd7bf5e7fdce40ba7fe89317042d875703dc011a"
+  },
+  {
+   "case": "G-CC4 limit-t40 mid v=1.7587678475037141",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-40\\runs\\20261116-114527-1",
+   "model_sha256": "bd6ea526794c8739e1047454b6b5ec9e39151b31e9748644281e3dbfb3a8b193"
+  },
+  {
+   "case": "G-CC4 limit-t40 last v=1.3775178475037135",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-40\\runs\\20261116-145717-1",
+   "model_sha256": "b378302c0b4d1e50c488caa647dab6f4bc17b41afbe702d441f87d8c7960330f"
+  },
+  {
+   "case": "G-CC4 limit-t40 failed v=1.3712678475037137",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-40\\runs\\20261116-143537-1",
+   "model_sha256": "a83b11223ef109951edd6ab01386a8d7c33855c64ddd195e4e1c2a32b56d2098"
+  },
+  {
+   "case": "G-CC4 limit-t60 seed v=1.8216413468786592",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-60\\runs\\20261116-094954-1",
+   "model_sha256": "6ef8616277dcc82c4d3e6ebbc22433e08ca7935c5d525cfe3eff41327bffbfab"
+  },
+  {
+   "case": "G-CC4 limit-t60 mid v=1.2216413468786587",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-60\\runs\\20261116-112333-1",
+   "model_sha256": "ff134287ee8b3fe03bedf62417882d3c01fa02eb9c516d6c0274dce0abc9dec6"
+  },
+  {
+   "case": "G-CC4 limit-t60 last v=0.83414134687865849",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-60\\runs\\20261116-132108-1",
+   "model_sha256": "9e4bfca54b990e73651483587ed7ce83c61a496d24d811d1fedfd15e514db4e9"
+  },
+  {
+   "case": "G-CC4 limit-t60 failed v=0.82789134687865851",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-60\\runs\\20261116-133357-1",
+   "model_sha256": "1b7a2e49eef8efa084d01364f196ddf36c8bb42b7066c5825fe22091e4419baf"
+  },
+  {
+   "case": "G-CC4 limit-t80 seed v=1.2741524746972694",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-80\\runs\\20261116-095252-2",
+   "model_sha256": "45fd501a885d97b8b053b13982633deef5d1b7b623516f56ac29df11cc8dae5b"
+  },
+  {
+   "case": "G-CC4 limit-t80 mid v=0.67415247469726935",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-80\\runs\\20261116-105223-1",
+   "model_sha256": "44dbd6e8a5a884cbfb8e7af0e34031d164af6372101b9c06a90109abebca585a"
+  },
+  {
+   "case": "G-CC4 limit-t80 last v=0.28665247469726945",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-80\\runs\\20261116-121118-1",
+   "model_sha256": "e49de36fb9e8d4aabb3ec91454b69ed6fa733507b573d84c06a41d6f065fe6b2"
+  },
+  {
+   "case": "G-CC4 limit-t80 failed v=0.28040247469726942",
+   "source": "build-mcp-gui\\task52-cc-groups\\limit-80\\runs\\20261116-122212-1",
+   "model_sha256": "1996830c70106247a67648702690b95eddaa483ac145f1e5d72bad53f395c1b5"
+  },
+  {
+   "case": "G-CC1 circle-t30-h0.10000000000000001-gap0",
+   "source": "build-mcp-gui\\task52-regressions-fix1\\channel-physics-attempt-1\\circle-t30-h0.10000000000000001-gap0",
+   "model_sha256": "f4b9a4d7e02ad581e9b244c413cfe57b1c4dcd75de64aeaecc7585a48e289539"
+  },
+  {
+   "case": "G-CC2 circle-solve-t40-add2",
+   "source": "build-mcp-gui\\task52-cc-groups\\circle-40-add2\\circle-solve-t40-add2",
+   "model_sha256": "aaf8754dc057cdc34989f6586065b3c2270abd2d10f81df2e9f7e0d4660d31aa"
+  },
+  {
+   "case": "G-CC3 flat-drop-t30",
+   "source": "build-mcp-gui\\task52-cc-groups\\drop-flat-30\\flat-drop-t30",
+   "model_sha256": "17bbffc2e8f9b6c7453c96997f233b060a963f5593452bc8f0e47bf4e8cbfc0e"
+  },
+  {
+   "case": "G-CC5 sleeve-t10-v3",
+   "source": "build-mcp-gui\\task52-cc-groups\\sleeve-oracle\\sleeve-t10-v3",
+   "model_sha256": "9528a0287fc71da80a78ecda1e0ad59d40a9108c34078877b418c3e98348b63a"
+  },
+  {
+   "case": "G-CC6 bridge-t60-v0.05",
+   "source": "build-mcp-gui\\task52-cc-groups\\bridge-oracle\\bridge-t60-v0.05",
+   "model_sha256": "a355b88bce8ceb2f081cd3dee96bef56bd83f1d3c18339bb24ec23853199cbcc"
+  },
+  {
+   "case": "G-CC7 starting-plug",
+   "source": "build-mcp-gui\\task52-cc-groups\\shape-plug\\starting-plug",
+   "model_sha256": "6a69a879647686d4f67436e620b34e55abab46afd9eb836ef7d6e08d77cc6a13"
+  },
+  {
+   "case": "G-CC8 stability-plug-t30",
+   "source": "build-mcp-gui\\task52-cc-groups\\stability-plug\\stability-plug-t30",
+   "model_sha256": "a39306228037585bec580063d88494b6585c798745aca610895fe76929e374e4"
+  },
+  {
+   "case": "G-CC9 gap-plug-h0.2-g1",
+   "source": "build-mcp-gui\\task52-cc-groups\\gap-plug\\gap-plug-h0.2-g1",
+   "model_sha256": "ca662ce0a8558e4e188b31addc630cfb931a490bb141863bcbc862178871eee4"
+  },
+  {
+   "case": "G-CC10 split-single-v0.4",
+   "source": "build-mcp-gui\\task52-cc-groups\\split\\split-single-v0.4",
+   "model_sha256": "67aab9ccf5b056e5fdc48988d629546166105231e707a6ed5abe9c20cb8bfc65"
+  },
+  {
+   "case": "G-CC11 migrate-side",
+   "source": "build-mcp-gui\\task52-cc-groups\\migrate\\migrate-side",
+   "model_sha256": "eccfbf072a19545b96a398039d95a616fd3a178e110a5d5696ac08e930a07d3a"
+  },
+  {
+   "case": "sample cube",
+   "source": "fe/cube.fe",
+   "model_sha256": "e4314a297570add133493817650caee03b1f19ea13ccc0b945bab7c7966b7fad"
+  },
+  {
+   "case": "sample mound",
+   "source": "fe/mound.fe",
+   "model_sha256": "90533694d175a16f326c3817f215f95bd9fe50eb0461dcd77fe172483a58dbe9"
+  },
+  {
+   "case": "sample column",
+   "source": "fe/column.fe",
+   "model_sha256": "6cf493d4f08808ee89ac7f08e82e774f0f1a13c7f7113d6953e9bb447535cd39"
+  },
+  {
+   "case": "sample tankex",
+   "source": "fe/tankex.fe",
+   "model_sha256": "976e716d7e36c0092ca73946402e09b7f14d5491685125a90212cd3aaa838f60"
+  }
+ ],
+ "runs": [
+  {
+   "case": "G-CC1 circle-t30-h0.10000000000000001-gap0",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 0.3
+  },
+  {
+   "case": "G-CC1 circle-t30-h0.10000000000000001-gap0",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 0.2
+  },
+  {
+   "case": "G-CC1 circle-t30-h0.10000000000000001-gap0",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 0.3
+  },
+  {
+   "case": "G-CC2 circle-solve-t40-add2",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 3278.8
+  },
+  {
+   "case": "G-CC2 circle-solve-t40-add2",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 2303.1
+  },
+  {
+   "case": "G-CC2 circle-solve-t40-add2",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 2283.5
+  },
+  {
+   "case": "G-CC3 flat-drop-t30",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 186.6
+  },
+  {
+   "case": "G-CC3 flat-drop-t30",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 128.5
+  },
+  {
+   "case": "G-CC3 flat-drop-t30",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 111.7
+  },
+  {
+   "case": "G-CC5 sleeve-t10-v3",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 2066.3
+  },
+  {
+   "case": "G-CC5 sleeve-t10-v3",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 1401.4
+  },
+  {
+   "case": "G-CC5 sleeve-t10-v3",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 1303.6
+  },
+  {
+   "case": "G-CC6 bridge-t60-v0.05",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 619.8
+  },
+  {
+   "case": "G-CC6 bridge-t60-v0.05",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 429.6
+  },
+  {
+   "case": "G-CC6 bridge-t60-v0.05",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 388.6
+  },
+  {
+   "case": "G-CC7 starting-plug",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 119.8
+  },
+  {
+   "case": "G-CC7 starting-plug",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 82.5
+  },
+  {
+   "case": "G-CC7 starting-plug",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 76.4
+  },
+  {
+   "case": "G-CC8 stability-plug-t30",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 4344.6
+  },
+  {
+   "case": "G-CC8 stability-plug-t30",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 4423.3
+  },
+  {
+   "case": "G-CC8 stability-plug-t30",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 4493.4
+  },
+  {
+   "case": "G-CC9 gap-plug-h0.2-g1",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 166.3
+  },
+  {
+   "case": "G-CC9 gap-plug-h0.2-g1",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 88.8
+  },
+  {
+   "case": "G-CC9 gap-plug-h0.2-g1",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 121.7
+  },
+  {
+   "case": "G-CC10 split-single-v0.4",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 191.5
+  },
+  {
+   "case": "G-CC10 split-single-v0.4",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 73.2
+  },
+  {
+   "case": "G-CC10 split-single-v0.4",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 66.8
+  },
+  {
+   "case": "G-CC11 migrate-side",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 133.8
+  },
+  {
+   "case": "G-CC11 migrate-side",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 94.8
+  },
+  {
+   "case": "G-CC11 migrate-side",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 86.2
+  },
+  {
+   "case": "G-CC4 limit-t20 seed v=2.8402585229851791",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 3946.4
+  },
+  {
+   "case": "G-CC4 limit-t20 seed v=2.8402585229851791",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 3609.7
+  },
+  {
+   "case": "G-CC4 limit-t20 seed v=2.8402585229851791",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 2860.5
+  },
+  {
+   "case": "G-CC4 limit-t20 failed v=1.8527585229851782",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 924.5
+  },
+  {
+   "case": "G-CC4 limit-t20 failed v=1.8527585229851782",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 741.6
+  },
+  {
+   "case": "G-CC4 limit-t20 failed v=1.8527585229851782",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 776.8
+  },
+  {
+   "case": "G-CC4 limit-t20 last v=1.859008522985178",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 3063.5
+  },
+  {
+   "case": "G-CC4 limit-t20 last v=1.859008522985178",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 3378.8
+  },
+  {
+   "case": "G-CC4 limit-t20 last v=1.859008522985178",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 2852.9
+  },
+  {
+   "case": "G-CC4 limit-t20 mid v=2.2402585229851786",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 2457.3
+  },
+  {
+   "case": "G-CC4 limit-t20 mid v=2.2402585229851786",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 3253.7
+  },
+  {
+   "case": "G-CC4 limit-t20 mid v=2.2402585229851786",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 2901.2
+  },
+  {
+   "case": "G-CC4 limit-t40 mid v=1.7587678475037141",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 1195.5
+  },
+  {
+   "case": "G-CC4 limit-t40 mid v=1.7587678475037141",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 1742.3
+  },
+  {
+   "case": "G-CC4 limit-t40 mid v=1.7587678475037141",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 1121.7
+  },
+  {
+   "case": "G-CC4 limit-t40 failed v=1.3712678475037137",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 195.5
+  },
+  {
+   "case": "G-CC4 limit-t40 failed v=1.3712678475037137",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 322.7
+  },
+  {
+   "case": "G-CC4 limit-t40 failed v=1.3712678475037137",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 307.6
+  },
+  {
+   "case": "G-CC4 limit-t40 seed v=2.3587678475037146",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 923.9
+  },
+  {
+   "case": "G-CC4 limit-t40 seed v=2.3587678475037146",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 1363.2
+  },
+  {
+   "case": "G-CC4 limit-t40 seed v=2.3587678475037146",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 1194.4
+  },
+  {
+   "case": "G-CC4 limit-t40 last v=1.3775178475037135",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 1083.1
+  },
+  {
+   "case": "G-CC4 limit-t40 last v=1.3775178475037135",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 1248.3
+  },
+  {
+   "case": "G-CC4 limit-t40 last v=1.3775178475037135",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 971.0
+  },
+  {
+   "case": "G-CC4 limit-t60 failed v=0.82789134687865851",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 202.4
+  },
+  {
+   "case": "G-CC4 limit-t60 failed v=0.82789134687865851",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 318.6
+  },
+  {
+   "case": "G-CC4 limit-t60 failed v=0.82789134687865851",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 297.5
+  },
+  {
+   "case": "G-CC4 limit-t80 failed v=0.28040247469726942",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 195.4
+  },
+  {
+   "case": "G-CC4 limit-t80 failed v=0.28040247469726942",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 370.7
+  },
+  {
+   "case": "G-CC4 limit-t80 failed v=0.28040247469726942",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 361.7
+  },
+  {
+   "case": "G-CC4 limit-t60 mid v=1.2216413468786587",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 716.6
+  },
+  {
+   "case": "G-CC4 limit-t60 mid v=1.2216413468786587",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 902.0
+  },
+  {
+   "case": "G-CC4 limit-t60 mid v=1.2216413468786587",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 737.4
+  },
+  {
+   "case": "G-CC4 limit-t60 seed v=1.8216413468786592",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 720.5
+  },
+  {
+   "case": "G-CC4 limit-t60 seed v=1.8216413468786592",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 866.3
+  },
+  {
+   "case": "G-CC4 limit-t60 seed v=1.8216413468786592",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 729.5
+  },
+  {
+   "case": "G-CC4 limit-t60 last v=0.83414134687865849",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 545.2
+  },
+  {
+   "case": "G-CC4 limit-t60 last v=0.83414134687865849",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 712.4
+  },
+  {
+   "case": "G-CC4 limit-t60 last v=0.83414134687865849",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 650.2
+  },
+  {
+   "case": "G-CC4 limit-t80 seed v=1.2741524746972694",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 705.6
+  },
+  {
+   "case": "G-CC4 limit-t80 seed v=1.2741524746972694",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 799.2
+  },
+  {
+   "case": "G-CC4 limit-t80 seed v=1.2741524746972694",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 651.9
+  },
+  {
+   "case": "G-CC4 limit-t80 mid v=0.67415247469726935",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 539.3
+  },
+  {
+   "case": "G-CC4 limit-t80 mid v=0.67415247469726935",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 615.7
+  },
+  {
+   "case": "G-CC4 limit-t80 mid v=0.67415247469726935",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 600.1
+  },
+  {
+   "case": "G-CC4 limit-t80 last v=0.28665247469726945",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 465.9
+  },
+  {
+   "case": "G-CC4 limit-t80 last v=0.28665247469726945",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 589.6
+  },
+  {
+   "case": "G-CC4 limit-t80 last v=0.28665247469726945",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 563.0
+  },
+  {
+   "case": "sample cube",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 0.0
+  },
+  {
+   "case": "sample cube",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample cube",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample mound",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 0.0
+  },
+  {
+   "case": "sample mound",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample mound",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample column",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample column",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample column",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample tankex",
+   "build": "native",
+   "status": "exit 0",
+   "seconds": 0.0
+  },
+  {
+   "case": "sample tankex",
+   "build": "wsl_branch",
+   "status": "exit 0",
+   "seconds": 0.1
+  },
+  {
+   "case": "sample tankex",
+   "build": "wsl_stock",
+   "status": "exit 0",
+   "seconds": 0.1
+  }
+ ],
+ "wsl_branch": {
+  "path": "/root/cc53/branch-src/bin/evolver",
+  "sha256": "b0272fcd8be0189293260a39a435b6c5e9967faa07b9da451ca6b1fd4282ae0c"
+ },
+ "wsl_stock": {
+  "path": "/root/cc53/stock-src/bin/evolver",
+  "sha256": "f3428bb15a3b44d40e20cb1b7e71c7fdc4d8e186fc722b7255ca2368ee97b6d1"
+ }
+}
