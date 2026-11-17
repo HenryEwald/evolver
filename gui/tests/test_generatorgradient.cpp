@@ -25,8 +25,8 @@ UNIT_SUITE(generatorGradient)
         {":/fluid/templates/13-spline-tank.fe","14c36391ca2534a9a17e030dd9dc5286bf71f2d0214fcb39fcaa5b7d5f3bfb74"},
         {":/fluid/templates/14-catenoid-film.fe","34d2805b674a78589dc6e6581e7f771f507293c5c5c92e2192539492e38a98f8"},
         {":/fluid/templates/15-zero-vane-tank.fe","e873e94c4385a549c5a83be75e06c2f3d9a4254d2731579ac72dd303d065a50b"},
-        {":/fluid/templates/16-flattened-tube.fe","dfa2870624a14b01819b84dfb8c902413a9a5f3e7312e034959e7d23925b2ae4"},
-        {":/fluid/templates/17-elliptic-tube.fe","1ca2f68260612ac0be6336794e2fccf94efedecd398b8519bdcfbe9da2c5b42c"},
+        {":/fluid/templates/16-flattened-tube.fe","06c58de78aef57f616edcc4f3b403966d742319a9c8a62d86e12562ed6fc4c82"},
+        {":/fluid/templates/17-elliptic-tube.fe","1ace405d3d2ca12f54cd1e7c0431325efa7c32f837800ef190929309780b5b52"},
     };
 
     for(const auto &info:templateLibrary()) {
@@ -44,8 +44,16 @@ UNIT_SUITE(generatorGradient)
     for(const auto &info:templateLibrary()) {
         QFile file(info.resource); if(!file.open(QIODevice::ReadOnly)) continue; const auto parsed=readDesignFile(file.readAll()); if(!parsed.design) continue;
         bool shape=false; for(const auto &f:parsed.design->features) shape|=f.kind==FeatureKind::FluidShape&&!f.suppressed;
-        const auto text=QString::fromUtf8(emitDatafile(generate(*parsed.design))); const int chords=text.count(" and ee.vertex[1].on_constraint ");
+        const auto g=generate(*parsed.design);
+        const auto text=QString::fromUtf8(emitDatafile(g)); const int chords=text.count(" and ee.vertex[1].on_constraint ");
         u.check(shape?chords==2*parsed.design->study.refinements+1:chords==0,QString("wall chord split only for fluid shapes: %1 %2").arg(info.resource).arg(chords));
+        // Solve refuses a program whose blocks repeat an AuthorId (the chord split once did).
+        QSet<QString> ids; bool unique=true;
+        std::function<void(const QVector<Authoring::Statement> &)> visit=[&](const QVector<Authoring::Statement> &list) {
+            for(const auto &s:list) { unique&=!ids.contains(s.authorId); ids.insert(s.authorId); visit(s.init); visit(s.step); visit(s.body); visit(s.elseBody); }
+        };
+        visit(g.program.statements);
+        u.check(unique,"generated program block AuthorIds are unique: "+info.resource);
     }
     auto d=siDesignFixture(); d.units.length="m"; d.units.tension="N/m"; d.mesh.targetLength="0.5";
     d.gravity.magnitude="unused_invalid_uniform_expression"; d.acceleration.model="gradient"; d.acceleration.omega="0.1";

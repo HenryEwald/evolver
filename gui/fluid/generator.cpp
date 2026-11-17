@@ -1027,13 +1027,17 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     // Seed card (2026-11-15): equiangulation, refinement and weeding flip edges into
     // chords between two contact vertices, leaving free facets that lie on the wall
     // with full tension (0.018 spurious energy on an AR 3.0 plug). Splitting each
-    // chord puts a free vertex between its ends. Fluid shapes only.
-    QVector<Authoring::Statement> chordFix;
-    if(shapeSeed&&!nested)for(const auto &c:contacts)if(c.boundaries.isEmpty()){
-        const auto k=out.model.constraint(c.constraint)->sourceLabel;
-        chordFix.append(action("mesh.refine_selected",{{"selector","edge ee where not on_constraint "+k+" and ee.vertex[1].on_constraint "+k+" and ee.vertex[2].on_constraint "+k}}));
-    }
-    for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate")};command.body+=chordFix;command.body+=QVector<Authoring::Statement>{action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};command.body+=chordFix;}
+    // chord puts a free vertex between its ends. Fluid shapes only. Each use
+    // builds new statements: a program block's AuthorId must be unique.
+    auto chordFix=[&]{
+        QVector<Authoring::Statement> out2;
+        if(shapeSeed&&!nested)for(const auto &c:contacts)if(c.boundaries.isEmpty()){
+            const auto k=out.model.constraint(c.constraint)->sourceLabel;
+            out2.append(action("mesh.refine_selected",{{"selector","edge ee where not on_constraint "+k+" and ee.vertex[1].on_constraint "+k+" and ee.vertex[2].on_constraint "+k}}));
+        }
+        return out2;
+    };
+    for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate")};command.body+=chordFix();command.body+=QVector<Authoring::Statement>{action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};command.body+=chordFix();}
     // A prism's final refined mesh also needs the requested CG approach;
     // the following plain-gradient certificate must start from that state.
     if(d.study.conjugateGradient&&!nested&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);}))
@@ -1049,7 +1053,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(shapeSeed&&!nested) {
         const double modelH=h/out.scales.L0;
         command.body+=QVector<Authoring::Statement>{action("mesh.weed",{{"minlength",num(5e-4*modelH)}}),action("mesh.areaweed",{{"minarea",num(2.5e-7*modelH*modelH)}}),action("mesh.equiangulate")};
-        command.body+=chordFix;
+        command.body+=chordFix();
     }
     if((d.study.conjugateGradient&&!nested)||d.study.hessianInterleave)
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
