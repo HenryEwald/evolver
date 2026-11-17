@@ -668,7 +668,19 @@
   "status": "resolved",
   "title": "Original circular plug limits superseded after geometry audit"
 },
-{"evidence":["data/results/C-07.result.json","data/results/A-06.result.json","runs/20261104-003655-1/results.json"],"finding":"Follow-up to D-15: After valid-geometry replacement, C-07 still fails only worked_pressure2 at unchanged absolute0.02. Machine metric: {\"value\": 1.8561311145736799, \"reference\": 1.8793852415718169, \"unit\": \"P*\", \"reference_unit\": \"P*\"}. Run20261104-003655-1 has passing CLI replay and sheet-crossing audit. Energy lines and one-versus-two evidence remain separately recorded.","id":"D-19","plan":"Keep C-07 discrepancy and its tolerance. A-06 tests the theta30 existence boundary only, and does not establish pressure convergence at theta20 V*=5. A targeted pressure refinement study would be needed to resolve that numerical discrepancy.","status":"open","title":"Worked-example plug pressure remains outside its fixed tolerance"},
+{
+  "evidence": [
+"data/results/C-07.result.json",
+"data/results/A-06.result.json",
+"runs/20261104-003655-1/results.json",
+"reports/capillary-channels-review.md RV-10: the low-angle plug pressure deficit is systematic. Engine P* from V* 3 to 6 against the prism value: AR 1.1 10 deg -1.961 to -1.938 (-1.973); AR 1.1 20 deg -1.876 to -1.865 (-1.883); AR 1.5 10 deg -1.996 to -1.971 (-2.030); AR 1.5 20 deg -1.921 to -1.909 (-1.937). Energies on the same branches follow the prism law to 0.15 % (T-5), so the states are not exact minimizers along the wall; pressure statements at theta <= 20 deg carry a 1-3 % caveat. C-07 stays a discrepancy (review Q-12)."
+],
+  "finding": "Follow-up to D-15: After valid-geometry replacement, C-07 still fails only worked_pressure2 at unchanged absolute0.02. Machine metric: {\"value\": 1.8561311145736799, \"reference\": 1.8793852415718169, \"unit\": \"P*\", \"reference_unit\": \"P*\"}. Run20261104-003655-1 has passing CLI replay and sheet-crossing audit. Energy lines and one-versus-two evidence remain separately recorded.",
+  "id": "D-19",
+  "plan": "Keep C-07 discrepancy and its tolerance. A-06 tests the theta30 existence boundary only, and does not establish pressure convergence at theta20 V*=5. A targeted pressure refinement study would be needed to resolve that numerical discrepancy.",
+  "status": "open",
+  "title": "Worked-example plug pressure remains outside its fixed tolerance"
+},
 {
   "evidence": [
 "data/inputs/validity-hold.json",
@@ -692,8 +704,39 @@
 {"evidence":["data/results/J-03.result.json","data/inputs/J-03.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 0, \"example_metrics\": {}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 10}","id":"D-27","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"J-03 circular comparison findings"},
 {"evidence":["data/results/C-01.result.json","data/inputs/C-01.json","data/inputs/rebaseline-drop-jobs.json","data/inputs/rebaseline-drop-r2-jobs.json","data/inputs/s2b-release.json"],"finding":"Follow-up to D-22. The original drop limits (1.1-1.6 V*) were tool artifacts: cold solves jumped to same-signature higher states (fixed by F-S2B, e4aac339/dfefb751), and at mesh 0.2 with 1 refinement the gap-off probe gave mesh negatives (R-78). Re-baseline, all boundary replays pass: theta 20 5.600 (self_proximity, PoF 5.393), 30 5.1125 (+0.068), 40 4.8125 (+0.048), 50 4.5375 at refinement 2 (+0.034), 60 4.3938 (+0.067), 70 4.25 (+0.051). Theta 10 continues to 6.0 with the contact loop closing near 6.3 (PoF 5.01, wrap). Theta 80 stops at 1.21: the contact-line mesh folds (local angles 0-180 deg, guard hits), a mesh-management gap, not the published instability. Limits at 30-70 sit 0.03-0.07 above PoF; the exact annulus oracle also sits 0.01-0.07 above PoF curve HJ, so the published limits may be conservative.","id":"3dcb025c04e041e6b98731c5791ef740","plan":"Keep tolerance 0.05. Review: (1) whether PoF limits are lower bracket ends; (2) theta 10 wrap definition versus loop closure; (3) theta 80 contact-line fold (contact_fold event approved 2026-11-14); (4) theta 40/70 v_fail contact lines are folded, so those limits may be mesh-ended. Analysis: .sdd/capillary-channels/session2-triage.md.","status":"open","title":"C-01 drop limits after the F-S2B existence fix (re-baseline)"},
 {"evidence":["data/inputs/rebaseline-annulus-jobs.json","data/results/C-02.result.json","data/results/C-03.result.json"],"finding":"Annulus spot checks (rebaseline-annulus-jobs.json, CG 3000, certificate 1e-7, oracle-neck seed) against the axisymmetric oracle (port of gui/fluid/meniscus.cpp, reproduces G-CC5): theta 10 V*=2.6034 E=-2.2182 vs -2.3338 (+0.116); theta 10 V*=4.4259 E=-4.0019 vs -4.3701 (+0.368); theta 50 V*=2.8161 E=2.2289 vs 1.9279 (+0.301). All report converged and all replay at 1e-12, so the error is in the solve, not the record. Two runs had tens of thousands of zero-area facet warnings and a zero line-search scale. Theta 80 was refused by the generator at mesh 0.2. Task 47 sleeves (CG 300) were 0.002-2.5 above the oracle. The oracle's maximum volume matches PoF curve HJ within 0.07, so the physics is not in question; C-02/C-03 sleeve evidence is invalid.","id":"e96fcf5be66a47f5b0b9d71969b9573f","plan":"Henry chose a product fix card first (2026-11-14): investigate the sleeve seed and remesh path (zero-area facets, a stuck line search) with G-CC5 run at the campaign mesh as its gate. Task 48 and the Task 49 sleeves wait for it; drops and plugs proceed.","status":"open","title":"Campaign sleeves do not reach the axisymmetric annulus at mesh 0.2"},
-{"evidence":["matlab/ellipse_map_comparisons.m (J-08 section)","figures/paper-fig10/published.png"],"finding":"Paper Fig. 10 (end-cap drop E-V) cannot be compared with the solved end drops. Its point labels run 160, 170, 180 deg along one AR 1.1 curve, so the labels are not contact angles, and the registered paper-fig10-AR*-theta* traces assume they are. Its ordinate (for example 5.03 at V* 0.89, AR 3.0 '60 deg') matches neither the solved E* (0.53), the free area (2.58) nor free plus wetted area (6.68).","id":"D-28","plan":"J-08 compares the elliptic end-drop branch with Fig. 11 only; the Fig. 10 traces stay registered and are reported as gaps until the curve parameter and ordinate are identified from the thesis (Fig. 5.3 text).","status":"open","title":"Paper Fig. 10 axes"},
-{"evidence":["data/results/J-09.result.json","data/results/J-10.result.json","figures/paper-fig15/published.png","figures/pof-fig16-IKC/trace.csv"],"finding":"At AR 1.1 the paper's drop/plug boundary (Fig. 15 side-plug trace, 2.27-2.60 V* over theta 10-80) lies 0.8-2.0 V* below the solved elliptic end-drop/plug energy crossing (4.28, 4.03, 3.66, 3.47, 3.40 at theta 10, 20, 40, 60, 80) and below the paper's own circular-tube drop/plug crossing IKC (PoF Fig. 16 and paper Fig. 6: 4.35, 3.99, 3.54, 3.33, 3.25). The solved AR 1.1 values lie within 0.15 V* of the circular curve, as a near-circular tube should; at AR 1.5 the same comparison agrees with Fig. 16 within 0.15 V*.","id":"D-29","plan":"Report the AR 1.1 side-plug shift as a published-figure inconsistency, not an elliptic shape effect (P5-4). Check the thesis Fig. 5.12 caption and text for what the Fig. 15 plug boundary denotes (energy crossing or plug existence) before the final report.","status":"open","title":"Paper Fig. 15 drop-plug boundary"}
+{
+  "evidence": [
+"matlab/ellipse_map_comparisons.m (J-08 section)",
+"figures/paper-fig10/published.png",
+"reports/capillary-channels-review.md RV-01: paper Fig. 10 is the flat droplet (section IV.A.1, caption 'Flat droplet Energy vs volume plots'), not the end-cap drop; its curves end at circle markers labelled with the contact angle (AR 3.0 markers at V* 0.5, 1.2, 2.5 match a cap reaching the flat edge at 30 and 60 deg and a hemisphere touching the opposite flat at 90 deg). Jaron's side droplet (Fig. 11) is the campaign's end drop.",
+"matlab/ellipse_map_comparisons.m: J-08 now compares with Fig. 11 only; the Fig. 10 traces belong to the deferred J-07 (flat drop).",
+"Fig. 10's ordinate does not follow paper Eq. 16; recorded separately as D-31."
+],
+  "finding": "Paper Fig. 10 (end-cap drop E-V) cannot be compared with the solved end drops. Its point labels run 160, 170, 180 deg along one AR 1.1 curve, so the labels are not contact angles, and the registered paper-fig10-AR*-theta* traces assume they are. Its ordinate (for example 5.03 at V* 0.89, AR 3.0 '60 deg') matches neither the solved E* (0.53), the free area (2.58) nor free plus wetted area (6.68).",
+  "id": "D-28",
+  "plan": "J-08 compares the elliptic end-drop branch with Fig. 11 only; the Fig. 10 traces stay registered and are reported as gaps until the curve parameter and ordinate are identified from the thesis (Fig. 5.3 text).",
+  "status": "resolved",
+  "title": "Paper Fig. 10 axes"
+},
+{
+  "evidence": [
+"data/results/J-09.result.json",
+"data/results/J-10.result.json",
+"figures/paper-fig15/published.png",
+"figures/pof-fig16-IKC/trace.csv",
+"reports/capillary-channels-review.md RV-03: paper IV.C.1 says the AR 1.1 plug/side-droplet boundary 'is determined by the droplet maximum volume value', and IV.A.3 that the side droplet becomes unstable when its contact line touches the second end cap. Fig. 15's boundary (2.25, 2.03, 2.24, 2.43, 2.60 at 10-80 deg) matches the ends of the Fig. 11 AR 1.1 curves (2.2, 1.8, 2.1, 2.4, 2.5). So it is an existence limit of Jaron's side-droplet model, not an energy crossing; the elliptic value is an energy crossing and is not like for like.",
+"data/results/J-09.result.json: AR 1.1 side-plug comparisons carry definition 'stadium: existence limit of the side-droplet model; ellipse: energy crossing'.",
+"data/results/J-12.result.json: the paper's 'droplet always lower than the plug at AR 1.1' is false in the ellipse (plug lower from V* 4.29, 4.03, 3.67, 3.47, 3.41 at 10-80 deg).",
+"Correction: below about 21 deg circular curve IKC is the annulus/plug crossing; at AR 1.1 and 10 deg the like-for-like value is the sleeve/plug crossing 4.3-4.4 against 4.36. Whether the stadium drop is physically unstable at the second cap is review question Q-2 (Collicott)."
+],
+  "finding": "At AR 1.1 the paper's drop/plug boundary (Fig. 15 side-plug trace, 2.27-2.60 V* over theta 10-80) lies 0.8-2.0 V* below the solved elliptic end-drop/plug energy crossing (4.28, 4.03, 3.66, 3.47, 3.40 at theta 10, 20, 40, 60, 80) and below the paper's own circular-tube drop/plug crossing IKC (PoF Fig. 16 and paper Fig. 6: 4.35, 3.99, 3.54, 3.33, 3.25). The solved AR 1.1 values lie within 0.15 V* of the circular curve, as a near-circular tube should; at AR 1.5 the same comparison agrees with Fig. 16 within 0.15 V*.",
+  "id": "D-29",
+  "plan": "Report the AR 1.1 side-plug shift as a published-figure inconsistency, not an elliptic shape effect (P5-4). Check the thesis Fig. 5.12 caption and text for what the Fig. 15 plug boundary denotes (energy crossing or plug existence) before the final report.",
+  "status": "resolved",
+  "title": "Paper Fig. 15 drop-plug boundary"
+},
+{"evidence":["data/results/J-05.result.json (figure13)","matlab/ellipse_sleeves.m (annulusE, the G-CC5 oracle)","reports/capillary-channels-review.md RV-04","figures/paper-fig13-AR1.01-theta*/trace.csv"],"finding":"Paper Fig. 13 (annulus E-V) does not reduce to the circular annulus. At AR 1.01, where the stadium is a circle to four digits, its curves lie below the axisymmetric annulus in a circular tube by 0.56, 0.58, 0.62, 0.67, 0.71, 0.74, 0.76 and 0.78 E* at 10-45 deg over the whole volume range. Its AR 1.5 curve at 10 deg is about -7.4 E* and independent of volume over V* 3.2-5.8, which would make the annulus the minimum up to V* 5.6, while the paper says the annulus is never the minimum at AR 1.5. The solved AR 1.1 sleeve agrees with the circular annulus within 0.03 E* at 10 deg, so its +1.53 and +1.02 E* offsets from Fig. 13 are a property of the figure, not an ellipse/stadium shape shift.","id":"D-30","plan":"J-05 compares the elliptic sleeve with the circular annulus oracle. Fig. 13 offsets are reported as a figure property. Fig. 13 is not used for annulus energy levels.","status":"open","title":"Paper Fig. 13 annulus levels"},
+{"evidence":["reports/capillary-channels-review.md RV-01","figures/paper-fig10/published.png"],"finding":"Paper Fig. 10 (flat droplet) does not follow paper Eq. 16. At AR 3.0 the spherical-cap energies at its three markers (V* 0.5, 1.2, 2.5; 30, 60, 90 deg) are 0.71, 2.94 and 7.07 E*, while the figure reads about 1.5, 6.2 and 15. At AR 1.1 the single curve is the free-sphere energy (36 pi)^(1/3) V^(2/3) (11.15 at V* 3.5, figure 11.2). All four fit E divided by (A/pi)^3 instead of (A/pi), a likely plotting slip.","id":"D-31","plan":"No effect on Problem 5. The flat droplet is the deferred J-07. Record it and use Fig. 10 only after rescaling, if J-07 is ever run.","status":"open","title":"Paper Fig. 10 ordinate"}
 ],
   "targets": [
 {
@@ -933,16 +976,15 @@
 {
   "id": "J-08",
   "scope": "compare",
-  "section": "Fig. 11 (side drop) and Fig. 10 (traces)",
+  "section": "Fig. 11 (side droplet = the campaign's end drop; Fig. 10 is the flat droplet, J-07, D-28)",
   "figures": [
-                "paper Fig. 11",
-                "paper Fig. 10"
+                "paper Fig. 11"
             ],
   "tool": "evolver",
   "what": "End drop E-V, AR 1.1, 1.5, 3.0, 5.0",
   "published": {
                 "kind": "text",
-                "text": "Fig. 11 (side drop) and Fig. 10 (traces)"
+                "text": "Fig. 11 (side droplet)"
             },
   "gate": {
                 "kind": "review",
@@ -1188,27 +1230,27 @@
             ]
 },
 {
-            "id": "J-12",
-            "scope": "compare",
-            "section": "text, IV.C.1",
-            "figures": [],
-            "tool": "evolver",
-            "what": "AR 1.1: the drop has lower energy than the plug wherever both exist",
-            "published": {
+  "id": "J-12",
+  "scope": "compare",
+  "section": "text, IV.C.1",
+  "figures": [],
+  "tool": "evolver",
+  "what": "AR 1.1: the drop has lower energy than the plug wherever both exist",
+  "published": {
                 "kind": "text",
                 "text": "text, IV.C.1"
             },
-            "gate": {
+  "gate": {
                 "kind": "review",
                 "tolerance": null,
                 "fixed_at": null
             },
-            "variants": [],
-            "result": "data/results/J-12.result.json",
-            "status": "not_started",
-            "review": null,
-            "trace": null
-        },
+  "variants": [],
+  "result": "data/results/J-12.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
 {
   "id": "J-14",
   "scope": "validate",

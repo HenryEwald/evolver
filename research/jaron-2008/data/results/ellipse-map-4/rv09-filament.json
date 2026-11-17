@@ -1,0 +1,60 @@
+{
+ "kind": "review-evidence",
+ "review": "reports/capillary-channels-review.md RV-09",
+ "state": "inconclusive",
+ "runner": "build-mcp-gui/cc-rv05 (server build-mcp-s2b9)",
+ "jobs_file": "data/inputs/rv05-sleeve-jobs.json",
+ "points": {
+  "rv09-filament-ar3.0-th10-b": [
+   {
+    "v": "0.29999999999999999",
+    "e_star": "-0.53571165261834819",
+    "pressure": "-2.7282304392847174",
+    "negative": 319,
+    "events": [
+     "self_proximity"
+    ],
+    "facets": 25499
+   },
+   {
+    "v": "0.5",
+    "e_star": "-266.31252657162025",
+    "pressure": "-2.6462172673888702",
+    "negative": 439,
+    "events": [
+     "wall_touch",
+     "self_proximity",
+     "loop_proximity",
+     "contact_fold"
+    ],
+    "facets": 25548
+   }
+  ],
+  "rv09-filament-ar3.0-th15-b": [
+   {
+    "v": "0.29999999999999999",
+    "e_star": "-0.46787609389144519",
+    "pressure": "-2.5297146937204116",
+    "negative": 262,
+    "events": [
+     "self_proximity",
+     "loop_proximity",
+     "contact_fold"
+    ],
+    "facets": 25414
+   },
+   {
+    "v": "0.5",
+    "e_star": "-0.77586147114343051",
+    "pressure": "-1.6060128383330736",
+    "negative": 257,
+    "events": [
+     "self_proximity",
+     "loop_proximity"
+    ],
+    "facets": 25348
+   }
+  ]
+ },
+ "summary": "An engine check was attempted (review RV-09): end-drop existence searches at AR 3.0, 10 and 15 deg, with the end-drop mesh length 0.03 and seeds at V* 0.3 and 0.5. No seed gave an acceptable start: every start had 257-439 negative modes and self_proximity, loop_proximity or contact_fold events, and one ran away against the wall (E* -266). The product drop seed cannot hold a filament in the sharp AR 3.0 end, so the filament law is not confirmed by the engine and stays an advisory model (review Q-1). Confirming it needs a seed built with the model's cross-section, which the product does not offer (review RV-11 product follow-up)."
+}

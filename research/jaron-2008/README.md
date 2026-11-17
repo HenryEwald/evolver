@@ -40,6 +40,28 @@ wrote are corrected in `data/inputs/ledger-corrections.json`.
 - **Records.** Both findings are recorded as discrepancies. The analysis is in
   `.sdd/capillary-channels/session2-triage.md`.
 
+**Problem 5 (Tasks 48-51, November 15-17).**
+
+- **Map.** The elliptic map is `data/results/ellipse-map-4` (AR 1.1, 1.5 and
+  3.0; 10-80 deg; V* 0.1-6). It is built by `research/tools/t49_regime_folder.py`
+  and the `regime_map_run` energy stage. `scripts/collect_ellipse_evidence.py`
+  freezes it into `data/tables/ellipse-regime/` and `data/inputs/`.
+  `matlab/ellipse_map_comparisons.m`, `matlab/ellipse_maps.m` and
+  `matlab/ellipse_sleeves.m` write the J, T and P5 results.
+- **Map-4.** Map-4 is map-3 with four end-drop branches cut where they jump to
+  another state (review RV-06). Its `task49-review.md` lists them.
+- **Reports.** `reports/problem5.html` is the readable report
+  (`scripts/build_problem5_report.py`); `reports/replication.html` is the
+  evidence appendix.
+- **Review.** `reports/capillary-channels-review.md` (2026-11-17) is the review
+  behind the second edition. Its no-engine items are done. Its engine runs
+  (RV-05 sleeves, RV-09 filament, RV-06 replays) used
+  `data/inputs/rv05-sleeve-jobs.json` on state `build-mcp-gui/cc-rv05`.
+- **Open questions.** Q-1 to Q-12 in that review are Henry's decisions.
+
+The circular-tube targets J-03, C-04, C-05, C-06 and J-14 below still rest on
+the Task 47 map and are stale (review RV-13, decision Q-8).
+
 All 351 map replay sources pass. The map tables are frozen in
 `data/tables/circular-regime/`. J-03 is `needs_review`: its result is partial,
 with 10 gaps where the IKC and OK boundaries have no unique equal-energy

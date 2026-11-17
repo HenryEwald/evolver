@@ -5,6 +5,24 @@
       "reference": 0,
       "unit": "1",
       "reference_unit": "1"
+    },
+    "endcap_side_th40": {
+      "value": 0.8555734856007946,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "endcap_side_th60": {
+      "value": -0.36525571002979151,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "endcap_side_th80": {
+      "value": -2.0707015179458077,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
     }
   },
   "comparisons": [
@@ -15,7 +33,38 @@
       "ellipse_volume": 1.574,
       "stadium_volume": 1.6186693147964251,
       "shift": -0.044669314796425,
-      "trace": "paper-fig17-BC-plugmin"
+      "trace": "paper-fig17-BC-plugmin",
+      "definition": ""
+    },
+    {
+      "metric": "endcap_side_th40",
+      "theta": 40,
+      "boundary": "endcap-side",
+      "ellipse_volume": 0.34375,
+      "stadium_volume": 0.25819265143992054,
+      "shift": 0.08555734856007946,
+      "trace": "paper-fig17-endcap-side",
+      "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)"
+    },
+    {
+      "metric": "endcap_side_th60",
+      "theta": 60,
+      "boundary": "endcap-side",
+      "ellipse_volume": 0.28125,
+      "stadium_volume": 0.31777557100297915,
+      "shift": -0.036525571002979151,
+      "trace": "paper-fig17-endcap-side",
+      "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)"
+    },
+    {
+      "metric": "endcap_side_th80",
+      "theta": 80,
+      "boundary": "endcap-side",
+      "ellipse_volume": 0.2625,
+      "stadium_volume": 0.46957015179458078,
+      "shift": -0.20707015179458077,
+      "trace": "paper-fig17-endcap-side",
+      "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)"
     }
   ],
   "gaps": [
@@ -35,7 +84,13 @@
       "boundary": "endcap-side",
       "theta": 10,
       "trace": "paper-fig17-endcap-side",
-      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.174."
+      "reason": "No class_change on the end-drop branch at this angle."
+    },
+    {
+      "boundary": "DEF-dropmax",
+      "theta": 10,
+      "trace": "paper-fig17-FE-lower",
+      "reason": "No end-drop branch at this angle."
     },
     {
       "boundary": "BC-plugmin",
@@ -53,7 +108,13 @@
       "boundary": "endcap-side",
       "theta": 20,
       "trace": "paper-fig17-endcap-side",
-      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.209."
+      "reason": "No class_change on the end-drop branch at this angle."
+    },
+    {
+      "boundary": "DEF-dropmax",
+      "theta": 20,
+      "trace": "paper-fig17-FE-lower",
+      "reason": "No end-drop branch at this angle."
     },
     {
       "boundary": "side-plug",
@@ -62,10 +123,10 @@
       "reason": "No resolved elliptic value at this angle."
     },
     {
-      "boundary": "endcap-side",
+      "boundary": "DEF-dropmax",
       "theta": 40,
-      "trace": "paper-fig17-endcap-side",
-      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.344; the stadium trace is at V* 0.258."
+      "trace": "paper-fig17-FE-lower",
+      "reason": "The end-drop branch ends at unstable (AR 3.0: where the computation stopped, review RV-07), not at a limit (stadium DEF: V* 18.3)."
     },
     {
       "boundary": "BC-plugmin",
@@ -80,10 +141,10 @@
       "reason": "No resolved plug limit (task49-review.md)."
     },
     {
-      "boundary": "endcap-side",
+      "boundary": "DEF-dropmax",
       "theta": 60,
-      "trace": "paper-fig17-endcap-side",
-      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.281; the stadium trace is at V* 0.318."
+      "trace": "paper-fig17-E-upper",
+      "reason": "The end-drop branch ends at unstable (AR 3.0: where the computation stopped, review RV-07), not at a limit (stadium DEF: V* 13.9)."
     },
     {
       "boundary": "BC-plugmin",
@@ -98,10 +159,10 @@
       "reason": "No resolved plug limit (task49-review.md)."
     },
     {
-      "boundary": "endcap-side",
+      "boundary": "DEF-dropmax",
       "theta": 80,
-      "trace": "paper-fig17-endcap-side",
-      "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.263; the stadium trace is at V* 0.47."
+      "trace": "paper-fig17-E-upper",
+      "reason": "The end-drop branch ends at unstable (AR 3.0: where the computation stopped, review RV-07), not at a limit (stadium DEF: V* 10.6)."
     }
   ],
   "aspect_ratio": 3,
@@ -140,7 +201,7 @@
     "20261115-204348-1",
     "20261115-204706-1",
     "20261115-205017-1",
-    "20261115-212718-1",
+    "20261115-212600-1",
     "20261115-213735-1",
     "20261115-220048-1",
     "20261115-220359-1",
@@ -149,13 +210,13 @@
     "20261115-220610-1",
     "20261115-220816-1",
     "20261115-221143-1",
-    "20261115-223747-1",
+    "20261115-222150-1",
+    "20261115-225851-1",
     "20261115-230001-1",
     "20261115-230116-1",
-    "20261115-230400-1",
+    "20261115-230935-1",
     "20261115-231836-1",
     "20261115-231928-1",
-    "20261115-232111-1",
     "20261116-000240-1",
     "20261116-000944-1",
     "20261116-002906-1",
@@ -174,56 +235,56 @@
   "map_artifacts": [
     {
       "path": "data/tables/ellipse-regime/points.csv",
-      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-      "source": "runs/t49-ellipse-map-3/points.csv"
+      "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+      "source": "runs/t49-ellipse-map-4/points.csv"
     },
     {
       "path": "data/tables/ellipse-regime/points.csv.json",
       "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-      "source": "runs/t49-ellipse-map-3/points.csv.json"
+      "source": "runs/t49-ellipse-map-4/points.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv",
-      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+      "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+      "source": "runs/t49-ellipse-map-4/boundaries.csv"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv.json",
       "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+      "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv",
-      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-      "source": "runs/t49-ellipse-map-3/winners.csv"
+      "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+      "source": "runs/t49-ellipse-map-4/winners.csv"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv.json",
       "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+      "source": "runs/t49-ellipse-map-4/winners.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/derived-points.csv",
-      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+      "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+      "source": "runs/t49-ellipse-map-4/derived-points.csv"
     },
     {
       "path": "data/tables/ellipse-regime/derived-points.csv.json",
       "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+      "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+      "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
     },
     {
       "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
       "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
     }
   ],
-  "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch, interpolated only inside a winner switch where both branches cover both volumes. endcap-side: equal-energy crossing of the end-drop and side-drop family branches (the end family's class_change is the classifier's label switch, reported in the gap where no crossing exists). Shifts in units of 0.1 V* (A-09).",
+  "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch. At AR 1.1 the stadium line is the side droplet's maximum volume in Jaron's model (paper IV.C.1), not an energy crossing, so that shift is not like for like (review RV-03; see definition). endcap-side: a geometric transition, the end-drop family's class_change (contact line leaves the end) against the stadium line where the contact line leaves the cap (paper IV.A.2; review RV-02); its position depends on where the ellipse's \"end\" is taken to stop. DEF-dropmax: the end drop's largest accepted volume against the side droplet's maximum-volume curve DEF (review RV-07), only where the branch ends at a terminal event. Shifts in units of 0.1 V* (A-09).",
   "status": "partial",
   "kind": "evolver-research-result",
   "format_version": 1,
@@ -231,13 +292,13 @@
   "producer": {
     "tool": "matlab",
     "script": "matlab/ellipse_map_comparisons.m",
-    "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+    "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
     "matlab_release": "2025b"
   },
-  "created": "2026-11-16T01:15:14.077Z",
+  "created": "2026-11-17T19:47:17.465Z",
   "figures": [],
   "inputs": {
     "path": "data/inputs/J-11.json",
-    "sha256": "802aaa7b2fad81adbc58fda0d27c4bbdeac52b78899682a2546f2e3b7bf7f525"
+    "sha256": "cccb9b47a38fd0a1450cb72b64a948397ea5105521182f271ba7a0e22eed1ac0"
   }
 }

@@ -121,14 +121,14 @@
   "producer": {
     "tool": "matlab",
     "script": "matlab/ellipse_maps.m",
-    "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+    "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
     "matlab_release": "2025b"
   },
-  "created": "2026-11-16T01:18:51.837Z",
+  "created": "2026-11-17T19:47:19.548Z",
   "status": "ok",
   "figures": [],
   "inputs": {
     "path": "data/inputs/P5-1.json",
-    "sha256": "9c24032601fcf59cba0622068488fcae124b0e589a624ba952ef44ba1065b5e3"
+    "sha256": "cc855bef1a97a3d1cc4135f529000459df86bd9e0ba3bdb0e00646fa803a6dad"
   }
 }

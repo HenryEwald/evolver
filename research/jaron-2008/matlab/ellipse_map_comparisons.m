@@ -1,4 +1,4 @@
-% J-08, J-09, J-10, J-11, T-3, T-4, T-5: elliptic existence and energy against
+% J-08, J-09, J-10, J-11, J-12, T-3, T-4, T-5: elliptic existence and energy against
 % Jaron's stadium traces (paper Figs. 15-17) and thesis Figs. 5.8-5.10.
 % Compare targets (review gates): signed differences in units of the A-09
 % 0.1 V* published-grid resolution; the ellipse is solved, the stadium traced
@@ -17,34 +17,48 @@ for target = {'J-09','J-10','J-11'}
         [vmin,emin,why] = plugLimit(points,bounds,inputs,ar,theta);
         key = sprintf('AR%g_th%02d',ar,theta);
         plugMin.(strrep(key,'.','_')) = vmin; plugE.(strrep(key,'.','_')) = emin;
+        [dmax,dcause] = dropMax(points,bounds,inputs,ar,theta);
         pairs = {'BC-plugmin',vmin; 'side-plug',sidePlug(points,inputs,ar,theta); ...
-                 'endcap-side',crossing(points,ar,theta,string(inputs.end_id),string(inputs.side_id))};
+                 'endcap-side',classChange(bounds,inputs,ar,theta); 'DEF-dropmax',dmax};
         for j = 1:size(pairs,1)
             trace = [inputs.figure '-' pairs{j,1}]; value = pairs{j,2};
-            reference = traceAt(root,trace,theta);
+            if strcmp(pairs{j,1},'DEF-dropmax')   % review RV-07: the side droplet's maximum-volume curve
+                [reference,trace] = firstTrace(root,inputs.def_traces,theta);
+            else
+                reference = traceAt(root,trace,theta);
+            end
             name = matlab.lang.makeValidName(sprintf('%s_th%02d',pairs{j,1},theta));
             if ~isfinite(value) || ~isfinite(reference)
                 reason = gapReason(value,reference,why);
                 if strcmp(pairs{j,1},'endcap-side') && ~isfinite(value)
-                    reason = sprintf(['Definitional gap: no side-family branch crosses the end-drop branch in energy. ' ...
-                        'The end family''s class_change (classifier label switch, not Jaron''s energy boundary) is at V* %.3g; ' ...
-                        'the stadium trace is at V* %.3g.'],classChange(bounds,inputs,ar,theta),reference);
+                    reason = 'No class_change on the end-drop branch at this angle.';
+                elseif strcmp(pairs{j,1},'DEF-dropmax') && isempty(inputs.def_traces)
+                    reason = 'This figure has no side-droplet maximum-volume (DEF) curve.';
+                elseif strcmp(pairs{j,1},'DEF-dropmax') && strcmp(dcause,'no branch')
+                    reason = 'No end-drop branch at this angle.';
+                elseif strcmp(pairs{j,1},'DEF-dropmax') && ~isfinite(value)
+                    reason = sprintf('The end-drop branch ends at %s, not at a limit (stadium DEF: V* %.3g).',dcause,reference);
                 end
                 gaps{end+1} = struct('boundary',pairs{j,1},'theta',theta,'trace',trace,'reason',reason); %#ok<SAGROW>
                 continue
             end
             metrics.(name) = struct('value',(value-reference)/0.1,'reference',0,'unit','1','reference_unit','1');
             comparisons{end+1} = struct('metric',name,'theta',theta,'boundary',pairs{j,1}, ...
-                'ellipse_volume',value,'stadium_volume',reference,'shift',value-reference,'trace',trace); %#ok<SAGROW>
+                'ellipse_volume',value,'stadium_volume',reference,'shift',value-reference,'trace',trace, ...
+                'definition',definition(pairs{j,1},ar,dcause)); %#ok<SAGROW>
         end
     end
     result = struct('metrics',metrics,'comparisons',{comparisons},'gaps',{gaps}, ...
         'aspect_ratio',ar,'run_ids',{inputs.replay_pass_ids},'map_artifacts',inputs.artifacts, ...
         'method',['Ellipse (solved) against Jaron''s stadium (traced) at equal AR and perimeter (A-08). ' ...
         'BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug ' ...
-        'branch, interpolated only inside a winner switch where both branches cover both volumes. endcap-side: ' ...
-        'equal-energy crossing of the end-drop and side-drop family branches (the end family''s class_change is the ' ...
-        'classifier''s label switch, reported in the gap where no crossing exists). Shifts in units of 0.1 V* (A-09).']);
+        'branch. At AR 1.1 the stadium line is the side droplet''s maximum volume in Jaron''s model (paper IV.C.1), ' ...
+        'not an energy crossing, so that shift is not like for like (review RV-03; see definition). endcap-side: a ' ...
+        'geometric transition, the end-drop family''s class_change (contact line leaves the end) against the stadium ' ...
+        'line where the contact line leaves the cap (paper IV.A.2; review RV-02); its position depends on where the ' ...
+        'ellipse''s "end" is taken to stop. DEF-dropmax: the end drop''s largest accepted volume against the side ' ...
+        'droplet''s maximum-volume curve DEF (review RV-07), only where the branch ends at a terminal event. ' ...
+        'Shifts in units of 0.1 V* (A-09).']);
     if ~isempty(gaps), result.status = 'partial'; end
     ev_write_result(target{1},result,'matlab/ellipse_map_comparisons.m',root,true);
     fprintf('%s: %d metrics, %d gaps\n',target{1},numel(fieldnames(metrics)),numel(gaps));
@@ -116,23 +130,19 @@ result = struct('metrics',metrics,'comparisons',{comparisons},'gaps',{gaps},'run
 if ~isempty(gaps), result.status = 'partial'; end
 ev_write_result('T-5',result,'matlab/ellipse_map_comparisons.m',root,true);
 fprintf('T-5: %d metrics, %d gaps\n',numel(fieldnames(metrics)),numel(gaps));
-% J-08: the end-drop E*(V*) branch against the paper's drop traces: Fig. 11
-% (side drop on the stadium's flat) and Fig. 10 (end-cap drop), at each solved
-% AR and theta that has a trace. Mean E* offset over the common V* range.
+% J-08: the end-drop E*(V*) branch against the paper's side-droplet traces
+% (Fig. 11: Jaron's side droplet wets one end cap and both flats, which is the
+% campaign's end drop; review RV-01), at each solved AR and theta that has a
+% trace. Mean E* offset over the common V* range. Fig. 10 is the flat droplet
+% (deferred J-07).
 inputs = ev_read_inputs('J-08',root); metrics = struct(); comparisons = {}; gaps = {};
 for k = 1:numel(inputs.ars)
     ar = str2double(inputs.ars{k}); factor = inputs.estar_per_energy.(matlab.lang.makeValidName(inputs.ars{k}));
     for theta = thetas
         rows = points(points.geometry == ar & points.theta == theta & string(points.family) == inputs.end_id,:);
-        for fig = {'paper-fig11','paper-fig10'}
+        for fig = {'paper-fig11'}   % Fig. 10 is the flat droplet, deferred target J-07 (review RV-01, D-28)
             trace = sprintf('%s-AR%g-theta%d',fig{1},ar,theta); path = fullfile('figures',trace,'trace.csv');
             if ~isfile(fullfile(root,path)), continue, end
-            if strcmp(fig{1},'paper-fig10')   % D-28
-                gaps{end+1} = struct('aspect_ratio',ar,'theta',theta,'trace',trace,'reason',['Fig. 10 is not compared (D-28): ' ...
-                    'its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate ' ...
-                    'matches neither E*, the free area nor a wetted-area combination of the solved drops.']); %#ok<SAGROW>
-                continue
-            end
             key = matlab.lang.makeValidName(strrep(sprintf('%s_AR%g_th%02d',strrep(fig{1},'paper-',''),ar,theta),'.','_'));
             if height(rows) < 2
                 gaps{end+1} = struct('aspect_ratio',ar,'theta',theta,'trace',trace,'reason','No resolved end-drop branch (task49-review.md).'); %#ok<SAGROW>
@@ -154,11 +164,39 @@ for k = 1:numel(inputs.ars)
 end
 result = struct('metrics',metrics,'comparisons',{comparisons},'gaps',{gaps},'run_ids',{inputs.replay_pass_ids}, ...
     'map_artifacts',inputs.artifacts,'method',['The elliptic end-drop family branch E*(V*) (the side-seeded drop migrates ' ...
-    'to the end in the ellipse, U-8) against the paper''s stadium side-drop traces (Fig. 11). Fig. 10 is a gap (D-28). ' ...
+    'to the end in the ellipse, U-8) against the paper''s stadium side-droplet traces (Fig. 11; Jaron''s side droplet is ' ...
+    'the campaign''s end drop, review RV-01). Fig. 10 is the flat droplet and belongs to the deferred J-07. ' ...
     'Mean E* offset over the common V* range in units of 0.1; a difference is a shape shift, not a pass/fail error.']);
 if ~isempty(gaps), result.status = 'partial'; end
 ev_write_result('J-08',result,'matlab/ellipse_map_comparisons.m',root,true);
 fprintf('J-08: %d metrics, %d gaps\n',numel(fieldnames(metrics)),numel(gaps));
+
+% J-12: paper IV.C.1, "A droplet in a tube with AR = 1.1 is always lower energy
+% than the plug." Over the V* range where both the end drop (Jaron's side
+% droplet, review RV-01) and the plug exist, the volume above which the plug is
+% lower. A finite value means the statement is false in the ellipse (RV-03).
+inputs = ev_read_inputs('J-12',root); ar = str2double(inputs.ar); metrics = struct(); comparisons = {};
+factor = inputs.estar_per_energy.(matlab.lang.makeValidName(inputs.ar));
+for theta = thetas
+    p = points(points.geometry == ar & points.theta == theta,:);
+    drop = p(string(p.family) == inputs.end_id,:); plug = p(string(p.family) == inputs.plug_id,:);
+    lo = max(min(drop.v),min(plug.v)); hi = min(max(drop.v),max(plug.v));
+    grid = linspace(lo,hi,400); d = (interp1u(plug.v,plug.energy,grid) - interp1u(drop.v,drop.energy,grid))*factor;
+    first = find(d < 0,1); cross = NaN; if ~isempty(first), cross = grid(first); end
+    key = sprintf('plug_lower_from_th%02d',theta);
+    metrics.(key) = struct('value',cross,'reference',NaN,'unit','V*','reference_unit','V*');
+    comparisons{end+1} = struct('metric',key,'theta',theta,'common_from',lo,'common_to',hi,'plug_lower_from',cross, ...
+        'plug_minus_drop_at_top',d(end),'statement_holds',isnan(cross)); %#ok<SAGROW>
+end
+holds = all(cellfun(@(c) c.statement_holds,comparisons));
+result = struct('metrics',metrics,'comparisons',{comparisons},'statement_holds',holds,'run_ids',{inputs.replay_pass_ids}, ...
+    'map_artifacts',inputs.artifacts,'method',['Paper IV.C.1 states that at AR 1.1 the droplet is always lower in energy ' ...
+    'than the plug. Over the common V* range of the elliptic end drop (Jaron''s side droplet, review RV-01) and the plug, ' ...
+    'plug_lower_from is the smallest V* at which the plug E* is lower (NaN: never). In the paper the side-droplet model ' ...
+    'ends where its contact line reaches the second end cap (IV.A.3), which is why the plug is the minimum there; the ' ...
+    'elliptic drop continues past that point (review RV-03).']);
+ev_write_result('J-12',result,'matlab/ellipse_map_comparisons.m',root,true);
+fprintf('J-12: statement holds = %d\n',holds);
 
 function [vmin,emin,why] = plugLimit(points,bounds,inputs,ar,theta)
 why = '';
@@ -183,18 +221,39 @@ for drop = [string(inputs.end_id) string(inputs.side_id)]
 end
 if ~isempty(crossings), value = min(crossings); end
 end
-function value = crossing(points,ar,theta,first,second)
-value = NaN; p = points(points.geometry == ar & points.theta == theta,:);
-a = p(string(p.family) == first,:); b = p(string(p.family) == second,:);
-if height(a) < 2 || height(b) < 2, return, end
-lo = max(min(a.v),min(b.v)); hi = min(max(a.v),max(b.v)); if lo >= hi, return, end
-grid = linspace(lo,hi,400); diffs = interp1u(a.v,a.energy,grid) - interp1u(b.v,b.energy,grid);
-s = find(diffs(1:end-1).*diffs(2:end) < 0);
-if ~isempty(s), k = s(1); value = grid(k) - diffs(k)*(grid(k+1)-grid(k))/(diffs(k+1)-diffs(k)); end
-end
 function value = classChange(bounds,inputs,ar,theta)
 b = bounds(bounds.geometry == ar & bounds.theta == theta & string(bounds.family) == inputs.end_id & string(bounds.cause) == "class_change",:);
 if isempty(b), value = NaN; else, value = (b.v_ok(1)+b.v_fail(1))/2; end
+end
+function [value,cause] = dropMax(points,bounds,inputs,ar,theta)
+% Largest accepted end-drop volume and the cause that ends the branch there.
+value = NaN; cause = 'no branch';
+rows = points(points.geometry == ar & points.theta == theta & string(points.family) == inputs.end_id,:);
+if height(rows) < 2, return, end
+top = max(rows.v);
+b = bounds(bounds.geometry == ar & bounds.theta == theta & string(bounds.family) == inputs.end_id & ...
+    abs(bounds.v_ok - top) < 1e-6 & bounds.v_fail > bounds.v_ok,:);
+if isempty(b), cause = 'range_end'; else, cause = char(b.cause(1)); end
+if ~ismember(string(cause),["range_end","state_jump"]) && ar ~= 3, value = top; end
+if ar == 3, cause = [cause ' (AR 3.0: where the computation stopped, review RV-07)']; end
+end
+function [value,name] = firstTrace(root,names,theta)
+value = NaN; name = ''; if ischar(names), names = {names}; end
+for k = 1:numel(names)
+    v = traceAt(root,names{k},theta);
+    if isfinite(v), value = v; name = names{k}; return, end
+end
+if ~isempty(names), name = strjoin(names,','); end
+end
+function text = definition(boundary,ar,cause)
+text = '';
+if strcmp(boundary,'side-plug') && ar == 1.1
+    text = 'stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)';
+elseif strcmp(boundary,'endcap-side')
+    text = 'geometric transition: ellipse class_change against the stadium cap edge (review RV-02)';
+elseif strcmp(boundary,'DEF-dropmax')
+    text = ['ellipse end-drop maximum (' cause ') against the stadium DEF curve (review RV-07)'];
+end
 end
 function y = interp1u(x,v,q)
 [x,keep] = unique(x); y = interp1(x,v(keep),q,'linear',NaN);

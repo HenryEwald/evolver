@@ -116,7 +116,7 @@
       "v_to": 2.4051752576596983,
       "mean_offset": -0.029297606361073605,
       "max_abs_offset": 0.057802885900833267,
-      "ellipse_points": 30
+      "ellipse_points": 26
     },
     {
       "metric": "fig11_AR1_1_th80",
@@ -127,7 +127,7 @@
       "v_to": 2.542983583844201,
       "mean_offset": -0.037896834499082183,
       "max_abs_offset": 0.11084586307880073,
-      "ellipse_points": 26
+      "ellipse_points": 25
     },
     {
       "metric": "fig11_AR1_5_th10",
@@ -171,7 +171,7 @@
       "v_to": 5.345128944698434,
       "mean_offset": -0.0089447806259877541,
       "max_abs_offset": 0.14299984998342419,
-      "ellipse_points": 33
+      "ellipse_points": 32
     },
     {
       "metric": "fig11_AR1_5_th80",
@@ -182,7 +182,7 @@
       "v_to": 4.8490190670281121,
       "mean_offset": -0.010451704052426902,
       "max_abs_offset": 0.134149822115885,
-      "ellipse_points": 31
+      "ellipse_points": 30
     },
     {
       "metric": "fig11_AR3_th40",
@@ -210,45 +210,15 @@
   "gaps": [
     {
       "aspect_ratio": 3,
-      "theta": 10,
-      "trace": "paper-fig10-AR3-theta10",
-      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
-    },
-    {
-      "aspect_ratio": 3,
       "theta": 20,
       "trace": "paper-fig11-AR3-theta20",
       "reason": "No resolved end-drop branch (task49-review.md)."
     },
     {
       "aspect_ratio": 3,
-      "theta": 20,
-      "trace": "paper-fig10-AR3-theta20",
-      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
-    },
-    {
-      "aspect_ratio": 3,
-      "theta": 40,
-      "trace": "paper-fig10-AR3-theta40",
-      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
-    },
-    {
-      "aspect_ratio": 3,
-      "theta": 60,
-      "trace": "paper-fig10-AR3-theta60",
-      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
-    },
-    {
-      "aspect_ratio": 3,
       "theta": 80,
       "trace": "paper-fig11-AR3-theta80",
       "reason": "No common V* range."
-    },
-    {
-      "aspect_ratio": 3,
-      "theta": 80,
-      "trace": "paper-fig10-AR3-theta80",
-      "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops."
     }
   ],
   "run_ids": [
@@ -286,7 +256,7 @@
     "20261115-204348-1",
     "20261115-204706-1",
     "20261115-205017-1",
-    "20261115-212718-1",
+    "20261115-212600-1",
     "20261115-213735-1",
     "20261115-220048-1",
     "20261115-220359-1",
@@ -295,13 +265,13 @@
     "20261115-220610-1",
     "20261115-220816-1",
     "20261115-221143-1",
-    "20261115-223747-1",
+    "20261115-222150-1",
+    "20261115-225851-1",
     "20261115-230001-1",
     "20261115-230116-1",
-    "20261115-230400-1",
+    "20261115-230935-1",
     "20261115-231836-1",
     "20261115-231928-1",
-    "20261115-232111-1",
     "20261116-000240-1",
     "20261116-000944-1",
     "20261116-002906-1",
@@ -320,56 +290,56 @@
   "map_artifacts": [
     {
       "path": "data/tables/ellipse-regime/points.csv",
-      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-      "source": "runs/t49-ellipse-map-3/points.csv"
+      "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+      "source": "runs/t49-ellipse-map-4/points.csv"
     },
     {
       "path": "data/tables/ellipse-regime/points.csv.json",
       "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-      "source": "runs/t49-ellipse-map-3/points.csv.json"
+      "source": "runs/t49-ellipse-map-4/points.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv",
-      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+      "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+      "source": "runs/t49-ellipse-map-4/boundaries.csv"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv.json",
       "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+      "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv",
-      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-      "source": "runs/t49-ellipse-map-3/winners.csv"
+      "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+      "source": "runs/t49-ellipse-map-4/winners.csv"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv.json",
       "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+      "source": "runs/t49-ellipse-map-4/winners.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/derived-points.csv",
-      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+      "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+      "source": "runs/t49-ellipse-map-4/derived-points.csv"
     },
     {
       "path": "data/tables/ellipse-regime/derived-points.csv.json",
       "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+      "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+      "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
     },
     {
       "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
       "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
     }
   ],
-  "method": "The elliptic end-drop family branch E*(V*) (the side-seeded drop migrates to the end in the ellipse, U-8) against the paper's stadium side-drop traces (Fig. 11). Fig. 10 is a gap (D-28). Mean E* offset over the common V* range in units of 0.1; a difference is a shape shift, not a pass/fail error.",
+  "method": "The elliptic end-drop family branch E*(V*) (the side-seeded drop migrates to the end in the ellipse, U-8) against the paper's stadium side-droplet traces (Fig. 11; Jaron's side droplet is the campaign's end drop, review RV-01). Fig. 10 is the flat droplet and belongs to the deferred J-07. Mean E* offset over the common V* range in units of 0.1; a difference is a shape shift, not a pass/fail error.",
   "status": "partial",
   "kind": "evolver-research-result",
   "format_version": 1,
@@ -377,13 +347,13 @@
   "producer": {
     "tool": "matlab",
     "script": "matlab/ellipse_map_comparisons.m",
-    "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+    "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
     "matlab_release": "2025b"
   },
-  "created": "2026-11-16T01:15:15.063Z",
+  "created": "2026-11-17T19:47:18.318Z",
   "figures": [],
   "inputs": {
     "path": "data/inputs/J-08.json",
-    "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+    "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
   }
 }

@@ -16,18 +16,23 @@ every refinement-1 search of that case, including the Task 50 coverage
 searches, so each end-drop branch comes from one mesh level. The downward
 coverage searches below V* 1 that already ran at refinement 2 (R2_DOWN) count
 as refinement-2 searches.
+
+A branch that jumps to another state (a signature change with an energy
+residual above JUMP_E) ends at the last point before the jump (review RV-06).
 """
-import csv, io, json, os, sys
+import csv, io, json, math, os, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 STATES = ['cc-task49/state.json', 'cc-task49/restart-state.json', 'cc-task49b/state.json',
-          'cc-seedv/state.json', 'cc-s2b8/state.json', 'cc-s2b9/state.json', 'cc-r2/state.json', 'cc-r2d/state.json']
+          'cc-seedv/state.json', 'cc-s2b8/state.json', 'cc-s2b9/state.json', 'cc-r2/state.json', 'cc-r2d/state.json',
+          'cc-rv05/state.json']
 FAMILIES = {'end': '25368f1a-38c6-4a93-a2ce-6b4bcb762ff5', 'side': '2d6260a0-91d8-4942-aa96-36e3407ad418',
             'plug': '8b590960-45e8-44d2-8b6f-048fe32753b0', 'sleeve': '1ac1c1ce-ae45-47ec-94f4-9c0cf003183d'}
 EXCLUDE = {('3.0', 'plug', 10), ('3.0', 'plug', 20), ('3.0', 'plug', 60), ('3.0', 'plug', 80),
            ('3.0', 'end', 10), ('3.0', 'end', 20)}
 R2_DOWN = {'t50-ar1.1-end-down-th60', 't50-ar1.1-end-down-th80', 't50-ar1.5-end-down-th60', 't50-ar1.5-end-down-th80-r2'}
 FLOOR = {('3.0', 'plug', 40): 1.574}   # loop-ratio rule, task49-review.md
+JUMP_E = 0.01   # E*; continuity gate for a jump to another state (review RV-06)
 POINT_COLS = ["geometry [1]", "family [1]", "class [1]", "signature [1]", "theta [deg]", "v [volume]", "energy [energy]",
               "free_area [m^2]", "wetted_area [m^2]", "pressure [Pa]", "lambda_min [1]", "negative [1]", "neutral [1]",
               "events [1]", "run_id [1]", "dump [1]"]
@@ -41,6 +46,8 @@ def case(job):
         return parts[1][2:], parts[2], int(parts[4][2:]), parts[3]
     if job.startswith('sleeve-'):
         return parts[1][2:], 'sleeve', int(parts[2][2:])
+    if job.startswith('rv05-sleeve-'):   # review RV-05: AR 1.5 sleeves seeded at V* 4-5
+        return parts[2][2:], 'sleeve', int(parts[3][2:])
     if job.startswith(('p5-', 'spot-')) and parts[1].startswith('ar'):
         return parts[1][2:], parts[2], int(parts[3][2:])
     return None
@@ -63,6 +70,45 @@ def latest():
     r2 = lambda job: '-r2ref' in job or job in R2_DOWN
     refined = {k[:3] for k, (job, _) in best.items() if r2(job)}
     return {k: v for k, v in best.items() if k[:3] not in refined or r2(v[0])}
+
+
+def l_ref(ar):
+    """L_ref = sqrt(ab) of the ellipse with perimeter 2 pi (P5-1)."""
+    from scipy.special import ellipe
+    b = 2 * math.pi / (4 * ar * ellipe(1 - 1 / ar**2))
+    return math.sqrt(ar * b * b)
+
+
+def truncate_jumps(points, bounds):
+    """End each branch below a jump to another state (review RV-06).
+
+    Going up in V, a step that breaks energy continuity,
+    |dE - (P1 + P2)/2 dV| > JUMP_E in E*, onto a point whose contact signature
+    differs from the branch's first point leaves the family (the signature may
+    change one step before the jump, AR 1.1 at 60 deg): the
+    points from there up are dropped and the branch ends with a 'state_jump'
+    boundary between the two points. Boundaries above the jump are dropped.
+    """
+    groups = {}
+    for p in points:
+        groups.setdefault((p[0], p[1], p[4]), []).append(p)
+    cut = {}
+    for key, rows in groups.items():
+        rows.sort(key=lambda p: float(p[5]))
+        L = l_ref(float(key[0]))
+        for a, b in zip(rows, rows[1:]):
+            dv = (float(b[5]) - float(a[5])) * L**3
+            if dv <= 0 or b[3] == rows[0][3] or not a[9] or not b[9]:
+                continue
+            residual = float(b[6]) - float(a[6]) - 0.5 * (float(a[9]) + float(b[9])) * dv
+            if abs(residual) / L**2 > JUMP_E:
+                cut[key] = (a[5], b[5], residual / L**2)
+                break
+    kept = [p for p in points if (p[0], p[1], p[4]) not in cut or float(p[5]) < float(cut[(p[0], p[1], p[4])][1])]
+    out = [b for b in bounds if (b[0], b[1], b[2]) not in cut or float(b[3]) < float(cut[(b[0], b[1], b[2])][0])]
+    for (ar, family, theta), (ok, fail, _) in cut.items():
+        out.append([ar, family, theta, ok, fail, 'state_jump', '1', 'Side drop', ''])
+    return kept, out, cut
 
 
 def table(cols, rows):
@@ -105,6 +151,9 @@ def main(folder, sha):
         if floor > 0:
             bounds.append([key[0], family, str(key[2]), '1.574', '1.374', 'loop_proximity', '1', 'Plug', ''])
         used.append((part, job, n))
+    points, bounds, cut = truncate_jumps(points, bounds)
+    for key, (ok, fail, residual) in sorted(cut.items()):
+        print('state_jump', key, ok, fail, 'residual E* %.3f' % residual)
     os.makedirs(folder, exist_ok=False)
     side = lambda name: dict(complete=True, design_sha256=sha, table=name,
                              note='Assembled from Task 49 existence_find searches by research/tools/t49_regime_folder.py',

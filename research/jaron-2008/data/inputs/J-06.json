@@ -44,7 +44,7 @@
     "20261115-204348-1",
     "20261115-204706-1",
     "20261115-205017-1",
-    "20261115-212718-1",
+    "20261115-212600-1",
     "20261115-213735-1",
     "20261115-220048-1",
     "20261115-220359-1",
@@ -53,13 +53,13 @@
     "20261115-220610-1",
     "20261115-220816-1",
     "20261115-221143-1",
-    "20261115-223747-1",
+    "20261115-222150-1",
+    "20261115-225851-1",
     "20261115-230001-1",
     "20261115-230116-1",
-    "20261115-230400-1",
+    "20261115-230935-1",
     "20261115-231836-1",
     "20261115-231928-1",
-    "20261115-232111-1",
     "20261116-000240-1",
     "20261116-000944-1",
     "20261116-002906-1",
@@ -78,56 +78,56 @@
   "artifacts": [
     {
       "path": "data/tables/ellipse-regime/points.csv",
-      "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-      "source": "runs/t49-ellipse-map-3/points.csv"
+      "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+      "source": "runs/t49-ellipse-map-4/points.csv"
     },
     {
       "path": "data/tables/ellipse-regime/points.csv.json",
       "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-      "source": "runs/t49-ellipse-map-3/points.csv.json"
+      "source": "runs/t49-ellipse-map-4/points.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv",
-      "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-      "source": "runs/t49-ellipse-map-3/boundaries.csv"
+      "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+      "source": "runs/t49-ellipse-map-4/boundaries.csv"
     },
     {
       "path": "data/tables/ellipse-regime/boundaries.csv.json",
       "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-      "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+      "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv",
-      "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-      "source": "runs/t49-ellipse-map-3/winners.csv"
+      "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+      "source": "runs/t49-ellipse-map-4/winners.csv"
     },
     {
       "path": "data/tables/ellipse-regime/winners.csv.json",
       "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-      "source": "runs/t49-ellipse-map-3/winners.csv.json"
+      "source": "runs/t49-ellipse-map-4/winners.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/derived-points.csv",
-      "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-      "source": "runs/t49-ellipse-map-3/derived-points.csv"
+      "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+      "source": "runs/t49-ellipse-map-4/derived-points.csv"
     },
     {
       "path": "data/tables/ellipse-regime/derived-points.csv.json",
       "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-      "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+      "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
     },
     {
       "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-      "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+      "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
     },
     {
       "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
       "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-      "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
     }
   ],
-  "review": "data/results/ellipse-map-3/task49-review.md",
+  "review": "data/results/ellipse-map-4/task49-review.md",
   "collector": "scripts/collect_ellipse_evidence.py",
   "ars": [
     "1.1",
@@ -229,6 +229,127 @@
           "v_ok": "1",
           "v_fail": "1",
           "terminal": false
+        }
+      ],
+      "earlier_searches": [
+        {
+          "job": "sleeve-ar1.1-th10-s2b7",
+          "state": "failed",
+          "points": []
+        },
+        {
+          "job": "sleeve-ar1.1-th10-s2b8",
+          "state": "done",
+          "points": [
+            {
+              "v": 3.0,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 0,
+              "dump": "runs/20261115-134321-1/v0.dmp",
+              "e_star": -2.7871527879707956,
+              "direction": 0
+            },
+            {
+              "v": 3.5,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 0,
+              "dump": "runs/20261115-134321-1/v1.dmp",
+              "e_star": -3.325018925710545,
+              "direction": 1
+            },
+            {
+              "v": 4.0,
+              "cls": "",
+              "events": [],
+              "negative": 0,
+              "dump": "",
+              "e_star": null,
+              "direction": 1
+            },
+            {
+              "v": 3.75,
+              "cls": "",
+              "events": [],
+              "negative": 0,
+              "dump": "",
+              "e_star": null,
+              "direction": 1
+            },
+            {
+              "v": 3.625,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 4,
+              "dump": "runs/20261115-134321-1/v4.dmp",
+              "e_star": -3.4613021492467646,
+              "direction": 1
+            },
+            {
+              "v": 3.6875,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 9,
+              "dump": "runs/20261115-134321-1/v5.dmp",
+              "e_star": -3.5285952070873896,
+              "direction": 1
+            },
+            {
+              "v": 3.71875,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 8,
+              "dump": "runs/20261115-134321-1/v6.dmp",
+              "e_star": -3.5629315206993764,
+              "direction": 1
+            },
+            {
+              "v": 3.75,
+              "cls": "",
+              "events": [],
+              "negative": 0,
+              "dump": "",
+              "e_star": null,
+              "direction": 1
+            },
+            {
+              "v": 2.5,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 0,
+              "dump": "runs/20261115-134321-1/v8.dmp",
+              "e_star": -2.257980952848301,
+              "direction": -1
+            },
+            {
+              "v": 2.0,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 0,
+              "dump": "runs/20261115-134321-1/v9.dmp",
+              "e_star": -1.7436268043945287,
+              "direction": -1
+            },
+            {
+              "v": 1.5,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 1,
+              "dump": "runs/20261115-134321-1/v10.dmp",
+              "e_star": -1.247047988466515,
+              "direction": -1
+            },
+            {
+              "v": 1.0,
+              "cls": "Sleeve",
+              "events": [],
+              "negative": 2,
+              "dump": "runs/20261115-134321-1/v11.dmp",
+              "e_star": -0.7728066338556209,
+              "direction": -1
+            }
+          ]
         }
       ]
     },
@@ -370,7 +491,8 @@
           "v_fail": "1",
           "terminal": false
         }
-      ]
+      ],
+      "earlier_searches": []
     },
     {
       "aspect_ratio": "1.1",
@@ -403,70 +525,153 @@
           "direction": 0
         }
       ],
-      "boundaries": []
+      "boundaries": [],
+      "earlier_searches": []
     },
     {
       "aspect_ratio": "1.5",
       "theta": 10,
-      "job": "sleeve-ar1.5-th10-s2b7",
+      "job": "rv05-sleeve-ar1.5-th10",
       "state": "no_seed",
       "points": [
         {
-          "v": 3.0,
-          "cls": "Sleeve",
-          "events": [
-            "wall_touch",
-            "contact_fold"
-          ],
-          "negative": 188,
-          "dump": "runs/20261115-091542-1/v0.dmp",
-          "e_star": -3.4176113491512106,
-          "direction": 0
-        },
-        {
-          "v": 2.0,
+          "v": 4.0,
           "cls": "Sleeve",
           "events": [
             "wall_touch"
           ],
-          "negative": 180,
-          "dump": "runs/20261115-091542-1/v1.dmp",
-          "e_star": -2.25594777523711,
+          "negative": 198,
+          "dump": "runs/20261117-185334-1/v0.dmp",
+          "e_star": -4.594473235090692,
+          "direction": 0
+        },
+        {
+          "v": 4.5,
+          "cls": "Sleeve",
+          "events": [
+            "wall_touch"
+          ],
+          "negative": 120,
+          "dump": "runs/20261117-185334-1/v1.dmp",
+          "e_star": -5.1841668802791725,
+          "direction": 0
+        },
+        {
+          "v": 5.0,
+          "cls": "Sleeve",
+          "events": [
+            "wall_touch"
+          ],
+          "negative": 129,
+          "dump": "runs/20261117-185334-1/v2.dmp",
+          "e_star": -5.767180089836353,
           "direction": 0
         }
       ],
-      "boundaries": []
+      "boundaries": [],
+      "earlier_searches": [
+        {
+          "job": "sleeve-ar1.5-th10-s2b7",
+          "state": "no_seed",
+          "points": [
+            {
+              "v": 3.0,
+              "cls": "Sleeve",
+              "events": [
+                "wall_touch",
+                "contact_fold"
+              ],
+              "negative": 188,
+              "dump": "runs/20261115-091542-1/v0.dmp",
+              "e_star": -3.4176113491512106,
+              "direction": 0
+            },
+            {
+              "v": 2.0,
+              "cls": "Sleeve",
+              "events": [
+                "wall_touch"
+              ],
+              "negative": 180,
+              "dump": "runs/20261115-091542-1/v1.dmp",
+              "e_star": -2.25594777523711,
+              "direction": 0
+            }
+          ]
+        }
+      ]
     },
     {
       "aspect_ratio": "1.5",
       "theta": 20,
-      "job": "sleeve-ar1.5-th20-s2b7",
+      "job": "rv05-sleeve-ar1.5-th20",
       "state": "no_seed",
       "points": [
         {
-          "v": 3.0,
+          "v": 4.0,
           "cls": "Sleeve",
           "events": [
             "wall_touch"
           ],
-          "negative": 60,
-          "dump": "runs/20261115-092250-1/v0.dmp",
-          "e_star": -2.1970334787484047,
+          "negative": 95,
+          "dump": "runs/20261117-185411-1/v0.dmp",
+          "e_star": -3.0240644644293586,
           "direction": 0
         },
         {
-          "v": 2.0,
+          "v": 4.5,
           "cls": "Sleeve",
           "events": [
             "wall_touch"
           ],
-          "negative": 54,
-          "dump": "runs/20261115-092250-1/v1.dmp",
-          "e_star": -1.355220749573967,
+          "negative": 115,
+          "dump": "runs/20261117-185411-1/v1.dmp",
+          "e_star": -3.427924216403248,
+          "direction": 0
+        },
+        {
+          "v": 5.0,
+          "cls": "Sleeve",
+          "events": [
+            "wall_touch"
+          ],
+          "negative": 109,
+          "dump": "runs/20261117-185411-1/v2.dmp",
+          "e_star": -3.8239662275713284,
           "direction": 0
         }
       ],
-      "boundaries": []
+      "boundaries": [],
+      "earlier_searches": [
+        {
+          "job": "sleeve-ar1.5-th20-s2b7",
+          "state": "no_seed",
+          "points": [
+            {
+              "v": 3.0,
+              "cls": "Sleeve",
+              "events": [
+                "wall_touch"
+              ],
+              "negative": 60,
+              "dump": "runs/20261115-092250-1/v0.dmp",
+              "e_star": -2.1970334787484047,
+              "direction": 0
+            },
+            {
+              "v": 2.0,
+              "cls": "Sleeve",
+              "events": [
+                "wall_touch"
+              ],
+              "negative": 54,
+              "dump": "runs/20261115-092250-1/v1.dmp",
+              "e_star": -1.355220749573967,
+              "direction": 0
+            }
+          ]
+        }
+      ]
     },
     {
       "aspect_ratio": "1.5",
@@ -500,7 +705,8 @@
           "direction": 0
         }
       ],
-      "boundaries": []
+      "boundaries": [],
+      "earlier_searches": []
     },
     {
       "aspect_ratio": "2.0",
@@ -531,7 +737,8 @@
           "direction": 0
         }
       ],
-      "boundaries": []
+      "boundaries": [],
+      "earlier_searches": []
     },
     {
       "aspect_ratio": "3.0",
@@ -566,7 +773,8 @@
           "direction": 0
         }
       ],
-      "boundaries": []
+      "boundaries": [],
+      "earlier_searches": []
     },
     {
       "aspect_ratio": "3.0",
@@ -598,7 +806,8 @@
           "direction": 0
         }
       ],
-      "boundaries": []
+      "boundaries": [],
+      "earlier_searches": []
     }
   ]
 }

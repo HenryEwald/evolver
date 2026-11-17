@@ -17,11 +17,13 @@ import sys
 
 def side_searches(project, family='side'):
     """Latest search of one family per (AR, theta), done or not: side-seeded
-    drops for P5-5, connected sleeves for J-05 and J-06."""
+    drops for P5-5, connected sleeves for J-05 and J-06. For families other
+    than 'side', earlier searches of the same case are kept in
+    earlier_searches (the RV-05 sleeves extend the s2b7 ones to higher V*)."""
     root = project.parents[1]
     sys.path.insert(0, str(root/'research/tools'))
     import t49_regime_folder as folder
-    latest = {}
+    found = {}
     for name in folder.STATES:
         path = root/'build-mcp-gui'/name
         if not path.exists():
@@ -31,9 +33,9 @@ def side_searches(project, family='side'):
             if not key or key[1] != family or not entry.get('result'):
                 continue
             data = json.loads((root/entry['result']).read_text(encoding='utf-8'))
-            latest[key[:3]] = (job, data.get('result', data))
-    out = []
-    for (ar, _, theta), (job, result) in sorted(latest.items()):
+            found.setdefault(key[:3], []).append((job, data.get('result', data)))
+
+    def points(result):
         uri = [a['uri'] for a in result.get('artifacts', []) if a.get('uri', '').endswith('existence.csv')]
         rows = []
         if uri:
@@ -46,10 +48,16 @@ def side_searches(project, family='side'):
                     row.update(e_star=float(r['e_star']) if r.get('e_star') not in (None, '') else None,
                                direction=int(r.get('direction') or 0))
                 rows.append(row)
-        entry = dict(aspect_ratio=ar, theta=theta, job=job, state=result.get('state'), points=rows)
+        return rows
+
+    out = []
+    for (ar, _, theta), searches in sorted(found.items()):
+        job, result = searches[-1]
+        entry = dict(aspect_ratio=ar, theta=theta, job=job, state=result.get('state'), points=points(result))
         if family != 'side':
             entry['boundaries'] = [dict(direction=b.get('direction'), **{k: c.get(k) for k in ('cause', 'v_ok', 'v_fail', 'terminal')})
                                    for b in result.get('branches', []) for c in b.get('boundaries', [])]
+            entry['earlier_searches'] = [dict(job=j, state=r.get('state'), points=points(r)) for j, r in searches[:-1]]
         out.append(entry)
     return out
 
@@ -100,11 +108,12 @@ def main():
                   estar_per_energy=factors, replay_pass_ids=replayed, artifacts=artifacts,
                   review=f'data/results/{source.name.removeprefix("t49-")}/task49-review.md',
                   collector='scripts/collect_ellipse_evidence.py')
-    targets = {'J-09': dict(ar='1.1', figure='paper-fig15'), 'J-10': dict(ar='1.5', figure='paper-fig16'),
-               'J-11': dict(ar='3.0', figure='paper-fig17'), 'T-3': dict(ars=['1.1', '1.5', '3.0']),
+    targets = {'J-09': dict(ar='1.1', figure='paper-fig15', def_traces=[]),
+               'J-10': dict(ar='1.5', figure='paper-fig16', def_traces=['paper-fig16-DE-dotted', 'paper-fig16-EF-dotted']),
+               'J-11': dict(ar='3.0', figure='paper-fig17', def_traces=['paper-fig17-FE-lower', 'paper-fig17-E-upper']), 'T-3': dict(ars=['1.1', '1.5', '3.0']),
                'T-4': dict(ars=['1.1', '1.5', '3.0']),
                'T-5': dict(ars=['1.1', '1.5', '3.0']),
-               'J-08': dict(ars=['1.1', '1.5', '3.0']),
+               'J-08': dict(ars=['1.1', '1.5', '3.0']), 'J-12': dict(ar='1.1'),
                'P5-4': dict(ars=['1.1', '1.5', '3.0']), 'P5-2': dict(ars=['1.1', '1.5', '3.0']),
                'P5-5': dict(ars=['1.1', '1.5', '3.0'], side_searches=side_searches(project)),
                'J-05': dict(ars=['1.1', '1.5'], sleeve_searches=side_searches(project, 'sleeve')),

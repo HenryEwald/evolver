@@ -6,13 +6,13 @@
 | J-02 | matched | abs |
 | J-03 | needs_review | abs |
 | J-04 | not_started | trace |
-| J-05 | not_started | trace |
-| J-06 | not_started | review |
+| J-05 | needs_review | trace |
+| J-06 | needs_review | review |
 | J-08 | needs_review | review |
 | J-09 | needs_review | review |
 | J-10 | needs_review | review |
 | J-11 | needs_review | review |
-| J-12 | not_started | review |
+| J-12 | needs_review | review |
 | J-14 | needs_review | review |
 | J-16 | not_started | review |
 | C-01 | needs_review | abs |
@@ -871,7 +871,378 @@ Gate:
 }
 ```
 Replicated evidence:
-NOT RUN: result file absent.
+```json
+{
+    "comparisons": [
+        {
+            "aspect_ratio": 1.1,
+            "ellipse_points": 8,
+            "max_abs_offset": 0.03411885189257191,
+            "max_negative": 4,
+            "mean_offset": -0.02947903034129448,
+            "metric": "oracle_AR1_1_th10",
+            "reference": "circular annulus (G-CC5 oracle)",
+            "theta": 10,
+            "v_from": 1,
+            "v_to": 4.5
+        },
+        {
+            "aspect_ratio": 1.1,
+            "ellipse_points": 8,
+            "max_abs_offset": 0.12798219201404004,
+            "max_negative": 79,
+            "mean_offset": 0.030458468064118158,
+            "metric": "oracle_AR1_1_th20",
+            "reference": "circular annulus (G-CC5 oracle)",
+            "theta": 20,
+            "v_from": 1,
+            "v_to": 4.25
+        }
+    ],
+    "created": "2026-11-17T19:47:38.524Z",
+    "figure13": [
+        {
+            "aspect_ratio": 1.1,
+            "max_abs_offset": 1.8302352980255145,
+            "mean_offset": 1.5338026896404962,
+            "theta": 10,
+            "trace": "paper-fig13-AR1.1-theta10",
+            "v_from": 2.462324393358876,
+            "v_to": 4.5
+        },
+        {
+            "aspect_ratio": 1.1,
+            "max_abs_offset": 1.137384621080223,
+            "mean_offset": 1.0230829953855616,
+            "theta": 20,
+            "trace": "paper-fig13-AR1.1-theta20",
+            "v_from": 2.9604086845466155,
+            "v_to": 4.25
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.6630264133605186,
+            "mean_offset": -0.5634032193382357,
+            "theta": 10,
+            "trace": "paper-fig13-AR1.01-theta10",
+            "v_from": 1.631377551020408,
+            "v_to": 5.1645408163265305
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.5934215278513388,
+            "mean_offset": -0.5785193674460309,
+            "theta": 15,
+            "trace": "paper-fig13-AR1.01-theta15",
+            "v_from": 1.8354591836734695,
+            "v_to": 5.1645408163265305
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.6357696094662133,
+            "mean_offset": -0.6201818908638669,
+            "theta": 20,
+            "trace": "paper-fig13-AR1.01-theta20",
+            "v_from": 2.3456632653061225,
+            "v_to": 4.858418367346939
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.6851602350638935,
+            "mean_offset": -0.6679557846482835,
+            "theta": 25,
+            "trace": "paper-fig13-AR1.01-theta25",
+            "v_from": 2.7283163265306123,
+            "v_to": 4.67984693877551
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.7272033139054344,
+            "mean_offset": -0.7077484581631791,
+            "theta": 30,
+            "trace": "paper-fig13-AR1.01-theta30",
+            "v_from": 3.0344387755102042,
+            "v_to": 4.373724489795919
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.7538757923407564,
+            "mean_offset": -0.7389515072871284,
+            "theta": 35,
+            "trace": "paper-fig13-AR1.01-theta35",
+            "v_from": 3.2385204081632653,
+            "v_to": 4.169642857142857
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.7651284300322105,
+            "mean_offset": -0.759518140000364,
+            "theta": 40,
+            "trace": "paper-fig13-AR1.01-theta40",
+            "v_from": 3.3405612244897958,
+            "v_to": 3.8635204081632653
+        },
+        {
+            "against": "circular annulus",
+            "aspect_ratio": 1.01,
+            "max_abs_offset": 0.8145278673161034,
+            "mean_offset": -0.7745910009275533,
+            "theta": 45,
+            "trace": "paper-fig13-AR1.01-theta45",
+            "v_from": 3.315051020408163,
+            "v_to": 3.697704081632653
+        }
+    ],
+    "figures": [
+    ],
+    "format_version": 1,
+    "gaps": [
+        {
+            "aspect_ratio": 1.1,
+            "reason": "No accepted connected-sleeve branch: search sleeve-ar1.1-th60-s2b7 ended no_seed; its seeds report contact_fold, loop_proximity, wall_touch. The seeds fold or touch the wall at this angle; Fig. 13 has no curve here either.",
+            "theta": 60,
+            "trace": "paper-fig13-AR1.1-theta60"
+        },
+        {
+            "aspect_ratio": 1.5,
+            "reason": "No accepted connected-sleeve branch: search rv05-sleeve-ar1.5-th10 ended no_seed; its seeds report wall_touch. At AR >= 1.5 the film drains off the flats and splits (U-9).",
+            "theta": 10,
+            "trace": "paper-fig13-AR1.5-theta10"
+        },
+        {
+            "aspect_ratio": 1.5,
+            "reason": "No accepted connected-sleeve branch: search rv05-sleeve-ar1.5-th20 ended no_seed; its seeds report wall_touch. At AR >= 1.5 the film drains off the flats and splits (U-9).",
+            "theta": 20,
+            "trace": "paper-fig13-AR1.5-theta20"
+        },
+        {
+            "aspect_ratio": 1.5,
+            "reason": "No accepted connected-sleeve branch: search sleeve-ar1.5-th60-s2b7 ended no_seed; its seeds report contact_fold, loop_proximity, wall_touch. At AR >= 1.5 the film drains off the flats and splits (U-9).",
+            "theta": 60,
+            "trace": "paper-fig13-AR1.5-theta60"
+        }
+    ],
+    "inputs": {
+        "path": "data/inputs/J-05.json",
+        "sha256": "ec931e13c0964d75f05ad1b093b39e29f10571e9ee05c8bca3bcbae4e7385de2"
+    },
+    "kind": "evolver-research-result",
+    "map_artifacts": [
+        {
+            "path": "data/tables/ellipse-regime/points.csv",
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/points.csv.json",
+            "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/boundaries.csv",
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/boundaries.csv.json",
+            "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/winners.csv",
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/winners.csv.json",
+            "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-points.csv",
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-points.csv.json",
+            "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+            "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
+        }
+    ],
+    "method": "The connected-sleeve family branch E*(V*) of the frozen elliptic map against the axisymmetric annulus in a circular tube (the G-CC5 oracle, which AR 1.1 should approach): mean E* offset in units of 0.1. Paper Fig. 13 is not used as the reference (review RV-04): at AR 1.01, where the stadium is a circle, its curves lie 0.5-0.75 E* below the annulus over the whole volume range (figure13 lists both offsets). The AR 1.1, 20 deg branch has negative modes on 7 of 8 points and is not a clean branch (RV-08). Where no branch exists the gap cites the sleeve search (searches) and its events.",
+    "metrics": {
+        "oracle_AR1_1_th10": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -0.29479030341294477
+        },
+        "oracle_AR1_1_th20": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": 0.30458468064118155
+        }
+    },
+    "producer": {
+        "matlab_release": "2025b",
+        "script": "matlab/ellipse_sleeves.m",
+        "script_sha256": "30acbe4366ba7ba445e1e53d143488cf18fb1401bb537cc3cd68af93f222046d",
+        "tool": "matlab"
+    },
+    "run_ids": [
+        "20261114-200625-1",
+        "20261114-201252-1",
+        "20261114-204238-1",
+        "20261114-213622-1",
+        "20261114-214405-1",
+        "20261114-215128-1",
+        "20261115-102241-1",
+        "20261115-120353-1",
+        "20261115-174012-1",
+        "20261115-174545-1",
+        "20261115-180946-1",
+        "20261115-181050-1",
+        "20261115-193914-1",
+        "20261115-194009-1",
+        "20261115-194046-1",
+        "20261115-194358-1",
+        "20261115-194427-1",
+        "20261115-194743-1",
+        "20261115-194835-1",
+        "20261115-195000-1",
+        "20261115-195448-1",
+        "20261115-200758-1",
+        "20261115-201041-1",
+        "20261115-201250-1",
+        "20261115-201303-1",
+        "20261115-201415-1",
+        "20261115-201552-1",
+        "20261115-201939-1",
+        "20261115-202947-1",
+        "20261115-204109-1",
+        "20261115-204335-1",
+        "20261115-204348-1",
+        "20261115-204706-1",
+        "20261115-205017-1",
+        "20261115-212600-1",
+        "20261115-213735-1",
+        "20261115-220048-1",
+        "20261115-220359-1",
+        "20261115-220530-1",
+        "20261115-220545-1",
+        "20261115-220610-1",
+        "20261115-220816-1",
+        "20261115-221143-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
+        "20261115-230001-1",
+        "20261115-230116-1",
+        "20261115-230935-1",
+        "20261115-231836-1",
+        "20261115-231928-1",
+        "20261116-000240-1",
+        "20261116-000944-1",
+        "20261116-002906-1",
+        "20261116-005620-1",
+        "20261116-005831-1",
+        "20261116-005918-1",
+        "20261116-010003-1",
+        "20261116-010111-1",
+        "20261116-010155-1",
+        "20261116-010209-1",
+        "20261116-010232-1",
+        "20261116-010248-1",
+        "20261116-010352-1",
+        "20261116-010404-1"
+    ],
+    "searches": [
+        {
+            "aspect_ratio": 1.1,
+            "events": "",
+            "job": "sleeve-ar1.1-th10-s2b9",
+            "state": "done",
+            "theta": 10
+        },
+        {
+            "aspect_ratio": 1.1,
+            "events": "contact_fold, loop_proximity",
+            "job": "sleeve-ar1.1-th20-s2b7",
+            "state": "done",
+            "theta": 20
+        },
+        {
+            "aspect_ratio": 1.1,
+            "events": "contact_fold, loop_proximity, wall_touch",
+            "job": "sleeve-ar1.1-th60-s2b7",
+            "state": "no_seed",
+            "theta": 60
+        },
+        {
+            "aspect_ratio": 1.5,
+            "events": "wall_touch",
+            "job": "rv05-sleeve-ar1.5-th10",
+            "state": "no_seed",
+            "theta": 10
+        },
+        {
+            "aspect_ratio": 1.5,
+            "events": "wall_touch",
+            "job": "rv05-sleeve-ar1.5-th20",
+            "state": "no_seed",
+            "theta": 20
+        },
+        {
+            "aspect_ratio": 1.5,
+            "events": "contact_fold, loop_proximity, wall_touch",
+            "job": "sleeve-ar1.5-th60-s2b7",
+            "state": "no_seed",
+            "theta": 60
+        },
+        {
+            "aspect_ratio": 2,
+            "events": "wall_touch",
+            "job": "sleeve-ar2.0-th10-s2b7",
+            "state": "no_seed",
+            "theta": 10
+        },
+        {
+            "aspect_ratio": 3,
+            "events": "contact_fold, loop_proximity, self_proximity, wall_touch",
+            "job": "sleeve-ar3.0-th10-s2b7",
+            "state": "no_seed",
+            "theta": 10
+        },
+        {
+            "aspect_ratio": 3,
+            "events": "contact_fold, wall_touch",
+            "job": "sleeve-ar3.0-th20-s2b7",
+            "state": "no_seed",
+            "theta": 20
+        }
+    ],
+    "status": "ok",
+    "target": "J-05"
+}
+```
+Evaluation: needs_review (unsupported gate kind: trace)
 
 ## J-06
 
@@ -893,7 +1264,179 @@ Gate:
 }
 ```
 Replicated evidence:
-NOT RUN: result file absent.
+```json
+{
+    "aspect_ratios": [
+        {
+            "aspect_ratio": 1.1,
+            "connected_sleeve": true,
+            "events": "",
+            "job": "sleeve-ar1.1-th10-s2b9",
+            "state": "done",
+            "tested_v_max": 4.5,
+            "tested_volumes": [
+                1,
+                1.5,
+                2,
+                2.5,
+                3,
+                3.5,
+                3.625,
+                3.6875,
+                3.71875,
+                3.75,
+                4,
+                4.5
+            ],
+            "theta": 10,
+            "v_from": 1,
+            "v_to": 4.5
+        },
+        {
+            "aspect_ratio": 1.5,
+            "connected_sleeve": false,
+            "events": "wall_touch",
+            "job": "rv05-sleeve-ar1.5-th10",
+            "state": "no_seed",
+            "tested_v_max": 5,
+            "tested_volumes": [
+                2,
+                3,
+                4,
+                4.5,
+                5
+            ],
+            "theta": 10
+        },
+        {
+            "aspect_ratio": 2,
+            "connected_sleeve": false,
+            "events": "wall_touch",
+            "job": "sleeve-ar2.0-th10-s2b7",
+            "state": "no_seed",
+            "tested_v_max": 3,
+            "tested_volumes": [
+                2,
+                3
+            ],
+            "theta": 10
+        },
+        {
+            "aspect_ratio": 3,
+            "connected_sleeve": false,
+            "events": "contact_fold, loop_proximity, self_proximity, wall_touch",
+            "job": "sleeve-ar3.0-th10-s2b7",
+            "state": "no_seed",
+            "tested_v_max": 3,
+            "tested_volumes": [
+                2,
+                3
+            ],
+            "theta": 10
+        }
+    ],
+    "created": "2026-11-17T19:47:38.595Z",
+    "figures": [
+    ],
+    "finding": "At AR 1.5 no connected sleeve was found at any V* tried, up to 5: every seed drains off the flatter sides until the film touches the wall (review RV-05). That covers most of the stadium annulus range at AR 1.5 (V* 3.26-5.63 at 10 deg, 2.91-5.60 at 20 deg), so the ellipse loses the connected sleeve at a lower AR than the stadium (1.1 to 1.5, against 1.7).",
+    "format_version": 1,
+    "inputs": {
+        "path": "data/inputs/J-06.json",
+        "sha256": "edadbdc763ddbdea8439555f3881e64901ad50e934b7857e5f118593d8c65922"
+    },
+    "kind": "evolver-research-result",
+    "method": "At theta 10 deg, a connected sleeve exists at a solved AR when the frozen map holds an accepted sleeve branch there. largest_ar_connected and first_ar_without bracket the limit on the solved grid (AR 1.1, 1.5, 2.0, 3.0; U-14); the references are the paper's stadium statement (section IV.B: a sleeve up to AR 1.7, none at 3.0). In the ellipse every sleeve seed at AR >= 1.5 tried so far touches the wall (wall_touch): the film drains off the flat sides and the liquid splits into the two end menisci (U-9), the derived split sleeve of P5-6. tested_v_max is the largest seed or point volume of the search; finding says whether that reaches the stadium annulus range.",
+    "metrics": {
+        "first_ar_without": {
+            "reference": 3,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": 1.5
+        },
+        "largest_ar_connected": {
+            "reference": 1.7,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": 1.1
+        }
+    },
+    "producer": {
+        "matlab_release": "2025b",
+        "script": "matlab/ellipse_sleeves.m",
+        "script_sha256": "30acbe4366ba7ba445e1e53d143488cf18fb1401bb537cc3cd68af93f222046d",
+        "tool": "matlab"
+    },
+    "run_ids": [
+        "20261114-200625-1",
+        "20261114-201252-1",
+        "20261114-204238-1",
+        "20261114-213622-1",
+        "20261114-214405-1",
+        "20261114-215128-1",
+        "20261115-102241-1",
+        "20261115-120353-1",
+        "20261115-174012-1",
+        "20261115-174545-1",
+        "20261115-180946-1",
+        "20261115-181050-1",
+        "20261115-193914-1",
+        "20261115-194009-1",
+        "20261115-194046-1",
+        "20261115-194358-1",
+        "20261115-194427-1",
+        "20261115-194743-1",
+        "20261115-194835-1",
+        "20261115-195000-1",
+        "20261115-195448-1",
+        "20261115-200758-1",
+        "20261115-201041-1",
+        "20261115-201250-1",
+        "20261115-201303-1",
+        "20261115-201415-1",
+        "20261115-201552-1",
+        "20261115-201939-1",
+        "20261115-202947-1",
+        "20261115-204109-1",
+        "20261115-204335-1",
+        "20261115-204348-1",
+        "20261115-204706-1",
+        "20261115-205017-1",
+        "20261115-212600-1",
+        "20261115-213735-1",
+        "20261115-220048-1",
+        "20261115-220359-1",
+        "20261115-220530-1",
+        "20261115-220545-1",
+        "20261115-220610-1",
+        "20261115-220816-1",
+        "20261115-221143-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
+        "20261115-230001-1",
+        "20261115-230116-1",
+        "20261115-230935-1",
+        "20261115-231836-1",
+        "20261115-231928-1",
+        "20261116-000240-1",
+        "20261116-000944-1",
+        "20261116-002906-1",
+        "20261116-005620-1",
+        "20261116-005831-1",
+        "20261116-005918-1",
+        "20261116-010003-1",
+        "20261116-010111-1",
+        "20261116-010155-1",
+        "20261116-010209-1",
+        "20261116-010232-1",
+        "20261116-010248-1",
+        "20261116-010352-1",
+        "20261116-010404-1"
+    ],
+    "status": "ok",
+    "target": "J-06"
+}
+```
+Evaluation: needs_review (human review required)
 
 ## J-08
 
@@ -903,7 +1446,7 @@ Published:
 ```json
 {
     "kind": "text",
-    "text": "Fig. 11 (side drop) and Fig. 10 (traces)"
+    "text": "Fig. 11 (side droplet)"
 }
 ```
 Gate:
@@ -953,7 +1496,7 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 1.1,
-            "ellipse_points": 30,
+            "ellipse_points": 26,
             "max_abs_offset": 0.05780288590083327,
             "mean_offset": -0.029297606361073605,
             "metric": "fig11_AR1_1_th60",
@@ -964,7 +1507,7 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 1.1,
-            "ellipse_points": 26,
+            "ellipse_points": 25,
             "max_abs_offset": 0.11084586307880073,
             "mean_offset": -0.03789683449908218,
             "metric": "fig11_AR1_1_th80",
@@ -1008,7 +1551,7 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 1.5,
-            "ellipse_points": 33,
+            "ellipse_points": 32,
             "max_abs_offset": 0.1429998499834242,
             "mean_offset": -0.008944780625987754,
             "metric": "fig11_AR1_5_th60",
@@ -1019,7 +1562,7 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 1.5,
-            "ellipse_points": 31,
+            "ellipse_points": 30,
             "max_abs_offset": 0.134149822115885,
             "mean_offset": -0.010451704052426902,
             "metric": "fig11_AR1_5_th80",
@@ -1051,17 +1594,11 @@ Replicated evidence:
             "v_to": 5.875000000000003
         }
     ],
-    "created": "2026-11-16T01:15:15.063Z",
+    "created": "2026-11-17T19:47:18.318Z",
     "figures": [
     ],
     "format_version": 1,
     "gaps": [
-        {
-            "aspect_ratio": 3,
-            "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops.",
-            "theta": 10,
-            "trace": "paper-fig10-AR3-theta10"
-        },
         {
             "aspect_ratio": 3,
             "reason": "No resolved end-drop branch (task49-review.md).",
@@ -1070,93 +1607,69 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 3,
-            "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops.",
-            "theta": 20,
-            "trace": "paper-fig10-AR3-theta20"
-        },
-        {
-            "aspect_ratio": 3,
-            "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops.",
-            "theta": 40,
-            "trace": "paper-fig10-AR3-theta40"
-        },
-        {
-            "aspect_ratio": 3,
-            "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops.",
-            "theta": 60,
-            "trace": "paper-fig10-AR3-theta60"
-        },
-        {
-            "aspect_ratio": 3,
             "reason": "No common V* range.",
             "theta": 80,
             "trace": "paper-fig11-AR3-theta80"
-        },
-        {
-            "aspect_ratio": 3,
-            "reason": "Fig. 10 is not compared (D-28): its curve labels run 160-180 deg along one AR 1.1 curve, so they are not contact angles, and its ordinate matches neither E*, the free area nor a wetted-area combination of the solved drops.",
-            "theta": 80,
-            "trace": "paper-fig10-AR3-theta80"
         }
     ],
     "inputs": {
         "path": "data/inputs/J-08.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
-    "method": "The elliptic end-drop family branch E*(V*) (the side-seeded drop migrates to the end in the ellipse, U-8) against the paper's stadium side-drop traces (Fig. 11). Fig. 10 is a gap (D-28). Mean E* offset over the common V* range in units of 0.1; a difference is a shape shift, not a pass/fail error.",
+    "method": "The elliptic end-drop family branch E*(V*) (the side-seeded drop migrates to the end in the ellipse, U-8) against the paper's stadium side-droplet traces (Fig. 11; Jaron's side droplet is the campaign's end drop, review RV-01). Fig. 10 is the flat droplet and belongs to the deferred J-07. Mean E* offset over the common V* range in units of 0.1; a difference is a shape shift, not a pass/fail error.",
     "metrics": {
         "fig11_AR1_1_th10": {
             "reference": 0,
@@ -1234,7 +1747,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_map_comparisons.m",
-        "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
         "tool": "matlab"
     },
     "run_ids": [
@@ -1272,7 +1785,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -1281,13 +1794,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -1335,6 +1848,7 @@ Replicated evidence:
     "comparisons": [
         {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 2.0624999999999982,
             "metric": "BC_plugmin_th10",
             "shift": 0.04944850333380435,
@@ -1344,6 +1858,7 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
+            "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)",
             "ellipse_volume": 4.2804205030772895,
             "metric": "side_plug_th10",
             "shift": 2.015418375115876,
@@ -1353,6 +1868,7 @@ Replicated evidence:
         },
         {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 1.8874999999999986,
             "metric": "BC_plugmin_th20",
             "shift": 0.03702475528443627,
@@ -1362,6 +1878,7 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
+            "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)",
             "ellipse_volume": 4.026192138279032,
             "metric": "side_plug_th20",
             "shift": 1.9944145811787335,
@@ -1370,7 +1887,18 @@ Replicated evidence:
             "trace": "paper-fig15-side-plug"
         },
         {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.11875,
+            "metric": "endcap_side_th20",
+            "shift": -0.6920032983401901,
+            "stadium_volume": 0.8107532983401902,
+            "theta": 20,
+            "trace": "paper-fig15-endcap-side"
+        },
+        {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 1.3999999999999986,
             "metric": "BC_plugmin_th40",
             "shift": 0.038530287984109624,
@@ -1380,6 +1908,7 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
+            "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)",
             "ellipse_volume": 3.6589638326330705,
             "metric": "side_plug_th40",
             "shift": 1.4156669110839144,
@@ -1389,6 +1918,7 @@ Replicated evidence:
         },
         {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 0.8499999999999988,
             "metric": "BC_plugmin_th60",
             "shift": 0.024350971769044216,
@@ -1398,15 +1928,27 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
-            "ellipse_volume": 3.473421112145392,
+            "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)",
+            "ellipse_volume": 3.4734211121453926,
             "metric": "side_plug_th60",
-            "shift": 1.0466939167985347,
+            "shift": 1.0466939167985352,
             "stadium_volume": 2.4267271953468574,
             "theta": 60,
             "trace": "paper-fig15-side-plug"
         },
         {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.275,
+            "metric": "endcap_side_th60",
+            "shift": -1.2524507022272662,
+            "stadium_volume": 1.527450702227266,
+            "theta": 60,
+            "trace": "paper-fig15-endcap-side"
+        },
+        {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 0.2999999999999987,
             "metric": "BC_plugmin_th80",
             "shift": 0.03326003688466378,
@@ -1416,108 +1958,131 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
-            "ellipse_volume": 3.399271660865432,
+            "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)",
+            "ellipse_volume": 3.399177583864666,
             "metric": "side_plug_th80",
-            "shift": 0.8018819601986706,
+            "shift": 0.8017878831979046,
             "stadium_volume": 2.5973897006667612,
             "theta": 80,
             "trace": "paper-fig15-side-plug"
+        },
+        {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.3500000000000001,
+            "metric": "endcap_side_th80",
+            "shift": -1.4255710029791457,
+            "stadium_volume": 1.7755710029791458,
+            "theta": 80,
+            "trace": "paper-fig15-endcap-side"
         }
     ],
-    "created": "2026-11-16T01:15:13.582Z",
+    "created": "2026-11-17T19:47:16.760Z",
     "figures": [
     ],
     "format_version": 1,
     "gaps": [
         {
             "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.536.",
+            "reason": "No class_change on the end-drop branch at this angle.",
             "theta": 10,
             "trace": "paper-fig15-endcap-side"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.119; the stadium trace is at V* 0.811.",
+            "boundary": "DEF-dropmax",
+            "reason": "This figure has no side-droplet maximum-volume (DEF) curve.",
+            "theta": 10,
+            "trace": ""
+        },
+        {
+            "boundary": "DEF-dropmax",
+            "reason": "This figure has no side-droplet maximum-volume (DEF) curve.",
             "theta": 20,
-            "trace": "paper-fig15-endcap-side"
+            "trace": ""
         },
         {
             "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 1.22.",
+            "reason": "No class_change on the end-drop branch at this angle.",
             "theta": 40,
             "trace": "paper-fig15-endcap-side"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.275; the stadium trace is at V* 1.53.",
-            "theta": 60,
-            "trace": "paper-fig15-endcap-side"
+            "boundary": "DEF-dropmax",
+            "reason": "This figure has no side-droplet maximum-volume (DEF) curve.",
+            "theta": 40,
+            "trace": ""
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.35; the stadium trace is at V* 1.78.",
+            "boundary": "DEF-dropmax",
+            "reason": "This figure has no side-droplet maximum-volume (DEF) curve.",
+            "theta": 60,
+            "trace": ""
+        },
+        {
+            "boundary": "DEF-dropmax",
+            "reason": "This figure has no side-droplet maximum-volume (DEF) curve.",
             "theta": 80,
-            "trace": "paper-fig15-endcap-side"
+            "trace": ""
         }
     ],
     "inputs": {
         "path": "data/inputs/J-09.json",
-        "sha256": "fe90868cfd81c48abdd1cd481978f103bd0abc394204a46f615feaffa81bd05d"
+        "sha256": "9f5fb02f15e3c380055e74a96008dadedc18a5128decf14c217a1422552af501"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
-    "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch, interpolated only inside a winner switch where both branches cover both volumes. endcap-side: equal-energy crossing of the end-drop and side-drop family branches (the end family's class_change is the classifier's label switch, reported in the gap where no crossing exists). Shifts in units of 0.1 V* (A-09).",
+    "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch. At AR 1.1 the stadium line is the side droplet's maximum volume in Jaron's model (paper IV.C.1), not an energy crossing, so that shift is not like for like (review RV-03; see definition). endcap-side: a geometric transition, the end-drop family's class_change (contact line leaves the end) against the stadium line where the contact line leaves the cap (paper IV.A.2; review RV-02); its position depends on where the ellipse's \"end\" is taken to stop. DEF-dropmax: the end drop's largest accepted volume against the side droplet's maximum-volume curve DEF (review RV-07), only where the branch ends at a terminal event. Shifts in units of 0.1 V* (A-09).",
     "metrics": {
         "BC_plugmin_th10": {
             "reference": 0,
@@ -1549,6 +2114,24 @@ Replicated evidence:
             "unit": "1",
             "value": 0.3326003688466378
         },
+        "endcap_side_th20": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -6.920032983401901
+        },
+        "endcap_side_th60": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -12.524507022272662
+        },
+        "endcap_side_th80": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -14.255710029791457
+        },
         "side_plug_th10": {
             "reference": 0,
             "reference_unit": "1",
@@ -1571,19 +2154,19 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 10.466939167985347
+            "value": 10.466939167985352
         },
         "side_plug_th80": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 8.018819601986706
+            "value": 8.017878831979045
         }
     },
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_map_comparisons.m",
-        "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
         "tool": "matlab"
     },
     "run_ids": [
@@ -1621,7 +2204,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -1630,13 +2213,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -1684,6 +2267,7 @@ Replicated evidence:
     "comparisons": [
         {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 2.0499999999999985,
             "metric": "BC_plugmin_th10",
             "shift": -0.005185132642929968,
@@ -1692,7 +2276,18 @@ Replicated evidence:
             "trace": "paper-fig16-BC-plugmin"
         },
         {
+            "boundary": "DEF-dropmax",
+            "definition": "ellipse end-drop maximum (unstable) against the stadium DEF curve (review RV-07)",
+            "ellipse_volume": 4.087500000000001,
+            "metric": "DEF_dropmax_th10",
+            "shift": -0.14740920697971216,
+            "stadium_volume": 4.234909206979713,
+            "theta": 10,
+            "trace": "paper-fig16-EF-dotted"
+        },
+        {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 1.9499999999999984,
             "metric": "BC_plugmin_th20",
             "shift": 0.03653709746063094,
@@ -1702,6 +2297,7 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
+            "definition": "",
             "ellipse_volume": 4.610113783768293,
             "metric": "side_plug_th20",
             "shift": -0.048206545356404895,
@@ -1710,7 +2306,18 @@ Replicated evidence:
             "trace": "paper-fig16-side-plug"
         },
         {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.17500000000000004,
+            "metric": "endcap_side_th20",
+            "shift": -0.3128351539225422,
+            "stadium_volume": 0.48783515392254223,
+            "theta": 20,
+            "trace": "paper-fig16-endcap-side"
+        },
+        {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 1.4499999999999986,
             "metric": "BC_plugmin_th40",
             "shift": 0.046226415094338114,
@@ -1720,6 +2327,7 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
+            "definition": "",
             "ellipse_volume": 4.200790867789187,
             "metric": "side_plug_th40",
             "shift": -0.14801747381955277,
@@ -1729,6 +2337,7 @@ Replicated evidence:
         },
         {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 0.8749999999999987,
             "metric": "BC_plugmin_th60",
             "shift": -0.02991559086395368,
@@ -1738,6 +2347,7 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
+            "definition": "",
             "ellipse_volume": 4.015165967807351,
             "metric": "side_plug_th60",
             "shift": -0.12467656304808994,
@@ -1746,7 +2356,18 @@ Replicated evidence:
             "trace": "paper-fig16-side-plug"
         },
         {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.23750000000000004,
+            "metric": "endcap_side_th60",
+            "shift": -0.6674155908639523,
+            "stadium_volume": 0.9049155908639523,
+            "theta": 60,
+            "trace": "paper-fig16-endcap-side"
+        },
+        {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 0.2999999999999987,
             "metric": "BC_plugmin_th80",
             "shift": 0.005809334657396914,
@@ -1756,15 +2377,26 @@ Replicated evidence:
         },
         {
             "boundary": "side-plug",
-            "ellipse_volume": 3.9493158080685618,
+            "definition": "",
+            "ellipse_volume": 3.9493158080685613,
             "metric": "side_plug_th80",
-            "shift": -0.04433577371608877,
+            "shift": -0.04433577371608921,
             "stadium_volume": 3.9936515817846505,
             "theta": 80,
             "trace": "paper-fig16-side-plug"
+        },
+        {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.3500000000000001,
+            "metric": "endcap_side_th80",
+            "shift": -0.6719534685771031,
+            "stadium_volume": 1.0219534685771032,
+            "theta": 80,
+            "trace": "paper-fig16-endcap-side"
         }
     ],
-    "created": "2026-11-16T01:15:13.847Z",
+    "created": "2026-11-17T19:47:17.123Z",
     "figures": [
     ],
     "format_version": 1,
@@ -1777,93 +2409,99 @@ Replicated evidence:
         },
         {
             "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.309.",
+            "reason": "No class_change on the end-drop branch at this angle.",
             "theta": 10,
             "trace": "paper-fig16-endcap-side"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.175; the stadium trace is at V* 0.488.",
+            "boundary": "DEF-dropmax",
+            "reason": "The end-drop branch ends at range_end, not at a limit (stadium DEF: V* 5.58).",
             "theta": 20,
-            "trace": "paper-fig16-endcap-side"
+            "trace": "paper-fig16-EF-dotted"
         },
         {
             "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.746.",
+            "reason": "No class_change on the end-drop branch at this angle.",
             "theta": 40,
             "trace": "paper-fig16-endcap-side"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.238; the stadium trace is at V* 0.905.",
-            "theta": 60,
-            "trace": "paper-fig16-endcap-side"
+            "boundary": "DEF-dropmax",
+            "reason": "The end-drop branch ends at range_end, not at a limit (stadium DEF: V* 6.37).",
+            "theta": 40,
+            "trace": "paper-fig16-DE-dotted"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.35; the stadium trace is at V* 1.02.",
+            "boundary": "DEF-dropmax",
+            "reason": "The end-drop branch ends at state_jump, not at a limit (stadium DEF: V* 5.33).",
+            "theta": 60,
+            "trace": "paper-fig16-DE-dotted"
+        },
+        {
+            "boundary": "DEF-dropmax",
+            "reason": "The end-drop branch ends at state_jump, not at a limit (stadium DEF: V* 4.94).",
             "theta": 80,
-            "trace": "paper-fig16-endcap-side"
+            "trace": "paper-fig16-DE-dotted"
         }
     ],
     "inputs": {
         "path": "data/inputs/J-10.json",
-        "sha256": "7989d92dc274bf00e5a2fb6340c8dc727d41e050976f9e90361dd414688c2d48"
+        "sha256": "ec57f37fedb47c1ebdf040afb114c1ec349d62e5f5511b620a47f9f878b8c66a"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
-    "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch, interpolated only inside a winner switch where both branches cover both volumes. endcap-side: equal-energy crossing of the end-drop and side-drop family branches (the end family's class_change is the classifier's label switch, reported in the gap where no crossing exists). Shifts in units of 0.1 V* (A-09).",
+    "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch. At AR 1.1 the stadium line is the side droplet's maximum volume in Jaron's model (paper IV.C.1), not an energy crossing, so that shift is not like for like (review RV-03; see definition). endcap-side: a geometric transition, the end-drop family's class_change (contact line leaves the end) against the stadium line where the contact line leaves the cap (paper IV.A.2; review RV-02); its position depends on where the ellipse's \"end\" is taken to stop. DEF-dropmax: the end drop's largest accepted volume against the side droplet's maximum-volume curve DEF (review RV-07), only where the branch ends at a terminal event. Shifts in units of 0.1 V* (A-09).",
     "metrics": {
         "BC_plugmin_th10": {
             "reference": 0,
@@ -1895,6 +2533,30 @@ Replicated evidence:
             "unit": "1",
             "value": 0.05809334657396914
         },
+        "DEF_dropmax_th10": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -1.4740920697971216
+        },
+        "endcap_side_th20": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -3.1283515392254215
+        },
+        "endcap_side_th60": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -6.674155908639523
+        },
+        "endcap_side_th80": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -6.719534685771031
+        },
         "side_plug_th20": {
             "reference": 0,
             "reference_unit": "1",
@@ -1917,13 +2579,13 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": -0.44335773716088767
+            "value": -0.4433577371608921
         }
     },
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_map_comparisons.m",
-        "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
         "tool": "matlab"
     },
     "run_ids": [
@@ -1961,7 +2623,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -1970,13 +2632,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -2024,15 +2686,46 @@ Replicated evidence:
     "comparisons": [
         {
             "boundary": "BC-plugmin",
+            "definition": "",
             "ellipse_volume": 1.574,
             "metric": "BC_plugmin_th40",
             "shift": -0.044669314796425,
             "stadium_volume": 1.618669314796425,
             "theta": 40,
             "trace": "paper-fig17-BC-plugmin"
+        },
+        {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.34375,
+            "metric": "endcap_side_th40",
+            "shift": 0.08555734856007946,
+            "stadium_volume": 0.25819265143992054,
+            "theta": 40,
+            "trace": "paper-fig17-endcap-side"
+        },
+        {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.28125,
+            "metric": "endcap_side_th60",
+            "shift": -0.03652557100297915,
+            "stadium_volume": 0.31777557100297915,
+            "theta": 60,
+            "trace": "paper-fig17-endcap-side"
+        },
+        {
+            "boundary": "endcap-side",
+            "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)",
+            "ellipse_volume": 0.2625,
+            "metric": "endcap_side_th80",
+            "shift": -0.20707015179458077,
+            "stadium_volume": 0.4695701517945808,
+            "theta": 80,
+            "trace": "paper-fig17-endcap-side"
         }
     ],
-    "created": "2026-11-16T01:15:14.077Z",
+    "created": "2026-11-17T19:47:17.465Z",
     "figures": [
     ],
     "format_version": 1,
@@ -2051,9 +2744,15 @@ Replicated evidence:
         },
         {
             "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.174.",
+            "reason": "No class_change on the end-drop branch at this angle.",
             "theta": 10,
             "trace": "paper-fig17-endcap-side"
+        },
+        {
+            "boundary": "DEF-dropmax",
+            "reason": "No end-drop branch at this angle.",
+            "theta": 10,
+            "trace": "paper-fig17-FE-lower"
         },
         {
             "boundary": "BC-plugmin",
@@ -2069,9 +2768,15 @@ Replicated evidence:
         },
         {
             "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* NaN; the stadium trace is at V* 0.209.",
+            "reason": "No class_change on the end-drop branch at this angle.",
             "theta": 20,
             "trace": "paper-fig17-endcap-side"
+        },
+        {
+            "boundary": "DEF-dropmax",
+            "reason": "No end-drop branch at this angle.",
+            "theta": 20,
+            "trace": "paper-fig17-FE-lower"
         },
         {
             "boundary": "side-plug",
@@ -2080,10 +2785,10 @@ Replicated evidence:
             "trace": "paper-fig17-side-plug"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.344; the stadium trace is at V* 0.258.",
+            "boundary": "DEF-dropmax",
+            "reason": "The end-drop branch ends at unstable (AR 3.0: where the computation stopped, review RV-07), not at a limit (stadium DEF: V* 18.3).",
             "theta": 40,
-            "trace": "paper-fig17-endcap-side"
+            "trace": "paper-fig17-FE-lower"
         },
         {
             "boundary": "BC-plugmin",
@@ -2098,10 +2803,10 @@ Replicated evidence:
             "trace": "paper-fig17-side-plug"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.281; the stadium trace is at V* 0.318.",
+            "boundary": "DEF-dropmax",
+            "reason": "The end-drop branch ends at unstable (AR 3.0: where the computation stopped, review RV-07), not at a limit (stadium DEF: V* 13.9).",
             "theta": 60,
-            "trace": "paper-fig17-endcap-side"
+            "trace": "paper-fig17-E-upper"
         },
         {
             "boundary": "BC-plugmin",
@@ -2116,82 +2821,100 @@ Replicated evidence:
             "trace": "paper-fig17-side-plug"
         },
         {
-            "boundary": "endcap-side",
-            "reason": "Definitional gap: no side-family branch crosses the end-drop branch in energy. The end family's class_change (classifier label switch, not Jaron's energy boundary) is at V* 0.263; the stadium trace is at V* 0.47.",
+            "boundary": "DEF-dropmax",
+            "reason": "The end-drop branch ends at unstable (AR 3.0: where the computation stopped, review RV-07), not at a limit (stadium DEF: V* 10.6).",
             "theta": 80,
-            "trace": "paper-fig17-endcap-side"
+            "trace": "paper-fig17-E-upper"
         }
     ],
     "inputs": {
         "path": "data/inputs/J-11.json",
-        "sha256": "802aaa7b2fad81adbc58fda0d27c4bbdeac52b78899682a2546f2e3b7bf7f525"
+        "sha256": "cccb9b47a38fd0a1450cb72b64a948397ea5105521182f271ba7a0e22eed1ac0"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
-    "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch, interpolated only inside a winner switch where both branches cover both volumes. endcap-side: equal-energy crossing of the end-drop and side-drop family branches (the end family's class_change is the classifier's label switch, reported in the gap where no crossing exists). Shifts in units of 0.1 V* (A-09).",
+    "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch. At AR 1.1 the stadium line is the side droplet's maximum volume in Jaron's model (paper IV.C.1), not an energy crossing, so that shift is not like for like (review RV-03; see definition). endcap-side: a geometric transition, the end-drop family's class_change (contact line leaves the end) against the stadium line where the contact line leaves the cap (paper IV.A.2; review RV-02); its position depends on where the ellipse's \"end\" is taken to stop. DEF-dropmax: the end drop's largest accepted volume against the side droplet's maximum-volume curve DEF (review RV-07), only where the branch ends at a terminal event. Shifts in units of 0.1 V* (A-09).",
     "metrics": {
         "BC_plugmin_th40": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
             "value": -0.44669314796424997
+        },
+        "endcap_side_th40": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": 0.8555734856007946
+        },
+        "endcap_side_th60": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -0.3652557100297915
+        },
+        "endcap_side_th80": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -2.0707015179458077
         }
     },
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_map_comparisons.m",
-        "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
         "tool": "matlab"
     },
     "run_ids": [
@@ -2229,7 +2952,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -2238,13 +2961,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -2286,7 +3009,227 @@ Gate:
 }
 ```
 Replicated evidence:
-NOT RUN: result file absent.
+```json
+{
+    "comparisons": [
+        {
+            "common_from": 2.0624999999999982,
+            "common_to": 5.762500000000003,
+            "metric": "plug_lower_from_th10",
+            "plug_lower_from": 4.288063909774437,
+            "plug_minus_drop_at_top": -1.2027880119657424,
+            "statement_holds": false,
+            "theta": 10
+        },
+        {
+            "common_from": 1.8874999999999986,
+            "common_to": 5.712500000000003,
+            "metric": "plug_lower_from_th20",
+            "plug_lower_from": 4.034868421052633,
+            "plug_minus_drop_at_top": -1.3484315115496706,
+            "statement_holds": false,
+            "theta": 20
+        },
+        {
+            "common_from": 1.3999999999999986,
+            "common_to": 4.987500000000002,
+            "metric": "plug_lower_from_th40",
+            "plug_lower_from": 3.665789473684211,
+            "plug_minus_drop_at_top": -1.1242958237435794,
+            "statement_holds": false,
+            "theta": 40
+        },
+        {
+            "common_from": 0.8499999999999988,
+            "common_to": 4.400000000000001,
+            "metric": "plug_lower_from_th60",
+            "plug_lower_from": 3.4746867167919806,
+            "plug_minus_drop_at_top": -0.8026618116784243,
+            "statement_holds": false,
+            "theta": 60
+        },
+        {
+            "common_from": 0.2999999999999987,
+            "common_to": 4.200000000000001,
+            "metric": "plug_lower_from_th80",
+            "plug_lower_from": 3.40827067669173,
+            "plug_minus_drop_at_top": -0.6287735828976095,
+            "statement_holds": false,
+            "theta": 80
+        }
+    ],
+    "created": "2026-11-17T19:47:18.353Z",
+    "figures": [
+    ],
+    "format_version": 1,
+    "inputs": {
+        "path": "data/inputs/J-12.json",
+        "sha256": "2a4d1f500bbdb4c8cbabf52cd1199b4f252fd7e8d1c701db1f18f5d1dd706e0e"
+    },
+    "kind": "evolver-research-result",
+    "map_artifacts": [
+        {
+            "path": "data/tables/ellipse-regime/points.csv",
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/points.csv.json",
+            "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/boundaries.csv",
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/boundaries.csv.json",
+            "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/winners.csv",
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/winners.csv.json",
+            "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-points.csv",
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-points.csv.json",
+            "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
+        },
+        {
+            "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+            "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
+        }
+    ],
+    "method": "Paper IV.C.1 states that at AR 1.1 the droplet is always lower in energy than the plug. Over the common V* range of the elliptic end drop (Jaron's side droplet, review RV-01) and the plug, plug_lower_from is the smallest V* at which the plug E* is lower (NaN: never). In the paper the side-droplet model ends where its contact line reaches the second end cap (IV.A.3), which is why the plug is the minimum there; the elliptic drop continues past that point (review RV-03).",
+    "metrics": {
+        "plug_lower_from_th10": {
+            "reference": null,
+            "reference_unit": "V*",
+            "unit": "V*",
+            "value": 4.288063909774437
+        },
+        "plug_lower_from_th20": {
+            "reference": null,
+            "reference_unit": "V*",
+            "unit": "V*",
+            "value": 4.034868421052633
+        },
+        "plug_lower_from_th40": {
+            "reference": null,
+            "reference_unit": "V*",
+            "unit": "V*",
+            "value": 3.665789473684211
+        },
+        "plug_lower_from_th60": {
+            "reference": null,
+            "reference_unit": "V*",
+            "unit": "V*",
+            "value": 3.4746867167919806
+        },
+        "plug_lower_from_th80": {
+            "reference": null,
+            "reference_unit": "V*",
+            "unit": "V*",
+            "value": 3.40827067669173
+        }
+    },
+    "producer": {
+        "matlab_release": "2025b",
+        "script": "matlab/ellipse_map_comparisons.m",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
+        "tool": "matlab"
+    },
+    "run_ids": [
+        "20261114-200625-1",
+        "20261114-201252-1",
+        "20261114-204238-1",
+        "20261114-213622-1",
+        "20261114-214405-1",
+        "20261114-215128-1",
+        "20261115-102241-1",
+        "20261115-120353-1",
+        "20261115-174012-1",
+        "20261115-174545-1",
+        "20261115-180946-1",
+        "20261115-181050-1",
+        "20261115-193914-1",
+        "20261115-194009-1",
+        "20261115-194046-1",
+        "20261115-194358-1",
+        "20261115-194427-1",
+        "20261115-194743-1",
+        "20261115-194835-1",
+        "20261115-195000-1",
+        "20261115-195448-1",
+        "20261115-200758-1",
+        "20261115-201041-1",
+        "20261115-201250-1",
+        "20261115-201303-1",
+        "20261115-201415-1",
+        "20261115-201552-1",
+        "20261115-201939-1",
+        "20261115-202947-1",
+        "20261115-204109-1",
+        "20261115-204335-1",
+        "20261115-204348-1",
+        "20261115-204706-1",
+        "20261115-205017-1",
+        "20261115-212600-1",
+        "20261115-213735-1",
+        "20261115-220048-1",
+        "20261115-220359-1",
+        "20261115-220530-1",
+        "20261115-220545-1",
+        "20261115-220610-1",
+        "20261115-220816-1",
+        "20261115-221143-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
+        "20261115-230001-1",
+        "20261115-230116-1",
+        "20261115-230935-1",
+        "20261115-231836-1",
+        "20261115-231928-1",
+        "20261116-000240-1",
+        "20261116-000944-1",
+        "20261116-002906-1",
+        "20261116-005620-1",
+        "20261116-005831-1",
+        "20261116-005918-1",
+        "20261116-010003-1",
+        "20261116-010111-1",
+        "20261116-010155-1",
+        "20261116-010209-1",
+        "20261116-010232-1",
+        "20261116-010248-1",
+        "20261116-010352-1",
+        "20261116-010404-1"
+    ],
+    "statement_holds": false,
+    "status": "ok",
+    "target": "J-12"
+}
+```
+Evaluation: needs_review (human review required)
 
 ## J-14
 
@@ -41535,7 +42478,7 @@ Gate:
 Replicated evidence:
 ```json
 {
-    "created": "2026-11-16T01:18:51.837Z",
+    "created": "2026-11-17T19:47:19.548Z",
     "figures": [
     ],
     "format_version": 1,
@@ -41600,7 +42543,7 @@ Replicated evidence:
     ],
     "inputs": {
         "path": "data/inputs/P5-1.json",
-        "sha256": "9c24032601fcf59cba0622068488fcae124b0e589a624ba952ef44ba1065b5e3"
+        "sha256": "cc855bef1a97a3d1cc4135f529000459df86bd9e0ba3bdb0e00646fa803a6dad"
     },
     "kind": "evolver-research-result",
     "method": "Closed form: a = pi/(2 E(1-1/AR^2)) so the perimeter is 2 pi at every AR (equal perimeter with the stadium, A-08), b = a/AR, A = pi a b, L_ref = sqrt(A/pi). *_estar_factor compares 1/L_ref^2 with the E*/energy ratio the engine reported (collector).",
@@ -41663,7 +42606,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_maps.m",
-        "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+        "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
         "tool": "matlab"
     },
     "status": "ok",
@@ -41694,68 +42637,68 @@ Gate:
 Replicated evidence:
 ```json
 {
-    "created": "2026-11-16T01:18:52.032Z",
+    "created": "2026-11-17T19:47:19.762Z",
     "figures": [
     ],
     "format_version": 1,
     "inputs": {
         "path": "data/inputs/P5-2.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
-    "method": "Accepted V* range of each family per AR and theta from the map points, with the boundary cause at each end where a boundary sits there (range_end: the searched range ended; empty: the branch was not continued further). The split sleeve range is derived from the end drop (two drops of half the volume, CC-22). Unresolved cases are listed in the review (task49-review.md).",
+    "method": "Accepted V* range of each family per AR and theta from the map points, with the boundary cause at each end where a boundary sits there (range_end: the searched range ended; empty: the branch was not continued further). The split sleeve range is derived from the end drop (two drops of half the volume, CC-22). Unresolved cases are listed in the review (task49-review.md). reading_low and reading_high say what each end is (reports/capillary-channels-review.md RV-06 to RV-08): \"limit\" (a robust terminal event), \"marginal\" (one or two small negative modes only), \"jump to another state\" (state_jump), \"resolved to\" (where the computation stopped, not an existence limit), \"range end\", \"not continued\", \"unconfirmed\" or \"single point\".",
     "metrics": {
         "AR1_1_th10_connectedSleeve_high": {
             "reference": 0,
@@ -41905,7 +42848,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 4.875000000000002
+            "value": 4.400000000000001
         },
         "AR1_1_th60_endDrop_low": {
             "reference": 0,
@@ -41929,7 +42872,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 9.750000000000004
+            "value": 8.800000000000002
         },
         "AR1_1_th60_splitSleeve_low": {
             "reference": 0,
@@ -41941,7 +42884,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 4.400000000000001
+            "value": 4.200000000000001
         },
         "AR1_1_th80_endDrop_low": {
             "reference": 0,
@@ -41977,7 +42920,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 8.800000000000002
+            "value": 8.400000000000002
         },
         "AR1_1_th80_splitSleeve_low": {
             "reference": 0,
@@ -42109,7 +43052,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 5.650000000000002
+            "value": 5.600000000000002
         },
         "AR1_5_th60_endDrop_low": {
             "reference": 0,
@@ -42133,7 +43076,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 11.300000000000004
+            "value": 11.200000000000005
         },
         "AR1_5_th60_splitSleeve_low": {
             "reference": 0,
@@ -42145,7 +43088,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 5.400000000000002
+            "value": 5.200000000000002
         },
         "AR1_5_th80_endDrop_low": {
             "reference": 0,
@@ -42169,7 +43112,7 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 10.800000000000004
+            "value": 10.400000000000004
         },
         "AR1_5_th80_splitSleeve_low": {
             "reference": 0,
@@ -42265,7 +43208,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_maps.m",
-        "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+        "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
         "tool": "matlab"
     },
     "ranges": [
@@ -42275,6 +43218,8 @@ Replicated evidence:
             "cause_low": "range_end",
             "family": "end drop",
             "points": 33,
+            "reading_high": "limit",
+            "reading_low": "range end",
             "theta": 10,
             "v_high": 5.762500000000003,
             "v_low": 0.1
@@ -42285,6 +43230,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "side drop",
             "points": 24,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 10,
             "v_high": 4.112500000000002,
             "v_low": 0.5
@@ -42295,6 +43242,8 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 24,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 10,
             "v_high": 6,
             "v_low": 2.0624999999999982
@@ -42305,6 +43254,8 @@ Replicated evidence:
             "cause_low": "range_end",
             "family": "connected sleeve",
             "points": 8,
+            "reading_high": "range end",
+            "reading_low": "range end",
             "theta": 10,
             "v_high": 4.5,
             "v_low": 1
@@ -42315,6 +43266,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 33,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 10,
             "v_high": 11.525000000000006,
             "v_low": 0.2
@@ -42325,6 +43278,8 @@ Replicated evidence:
             "cause_low": "range_end",
             "family": "end drop",
             "points": 35,
+            "reading_high": "marginal (one small negative mode)",
+            "reading_low": "range end",
             "theta": 20,
             "v_high": 5.712500000000003,
             "v_low": 0.1
@@ -42335,6 +43290,8 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 24,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 20,
             "v_high": 6,
             "v_low": 1.8874999999999986
@@ -42345,6 +43302,8 @@ Replicated evidence:
             "cause_low": "range_end",
             "family": "connected sleeve",
             "points": 8,
+            "reading_high": "unconfirmed (negative modes on 7 of 8 points, continuity residual 0.12 E*)",
+            "reading_low": "unconfirmed (negative modes on 7 of 8 points, continuity residual 0.12 E*)",
             "theta": 20,
             "v_high": 4.25,
             "v_low": 1
@@ -42355,6 +43314,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 35,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 20,
             "v_high": 11.425000000000006,
             "v_low": 0.2
@@ -42365,6 +43326,8 @@ Replicated evidence:
             "cause_low": "unstable",
             "family": "end drop",
             "points": 32,
+            "reading_high": "limit",
+            "reading_low": "resolved to (small-drop mesh limit)",
             "theta": 40,
             "v_high": 4.987500000000002,
             "v_low": 0.21250000000000008
@@ -42375,6 +43338,8 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 25,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 40,
             "v_high": 6,
             "v_low": 1.3999999999999986
@@ -42385,18 +43350,22 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 32,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 40,
             "v_high": 9.975000000000003,
             "v_low": 0.42500000000000016
         },
         {
             "aspect_ratio": 1.1,
-            "cause_high": "unstable",
+            "cause_high": "state_jump",
             "cause_low": "unstable",
             "family": "end drop",
-            "points": 30,
+            "points": 26,
+            "reading_high": "jump to another state",
+            "reading_low": "resolved to (small-drop mesh limit)",
             "theta": 60,
-            "v_high": 4.875000000000002,
+            "v_high": 4.400000000000001,
             "v_low": 0.21250000000000008
         },
         {
@@ -42405,28 +43374,34 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 29,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 60,
             "v_high": 6,
             "v_low": 0.8499999999999988
         },
         {
             "aspect_ratio": 1.1,
-            "cause_high": "unstable",
+            "cause_high": "state_jump",
             "cause_low": "",
             "family": "split sleeve",
-            "points": 30,
+            "points": 26,
+            "reading_high": "jump to another state",
+            "reading_low": "not continued",
             "theta": 60,
-            "v_high": 9.750000000000004,
+            "v_high": 8.800000000000002,
             "v_low": 0.42500000000000016
         },
         {
             "aspect_ratio": 1.1,
-            "cause_high": "contact_fold",
+            "cause_high": "state_jump",
             "cause_low": "unstable",
             "family": "end drop",
-            "points": 26,
+            "points": 25,
+            "reading_high": "jump to another state",
+            "reading_low": "resolved to (small-drop mesh limit)",
             "theta": 80,
-            "v_high": 4.400000000000001,
+            "v_high": 4.200000000000001,
             "v_low": 0.21250000000000008
         },
         {
@@ -42435,6 +43410,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "side drop",
             "points": 1,
+            "reading_high": "single point",
+            "reading_low": "single point",
             "theta": 80,
             "v_high": 0.2,
             "v_low": 0.2
@@ -42445,18 +43422,22 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 31,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 80,
             "v_high": 6,
             "v_low": 0.2999999999999987
         },
         {
             "aspect_ratio": 1.1,
-            "cause_high": "contact_fold",
+            "cause_high": "state_jump",
             "cause_low": "",
             "family": "split sleeve",
-            "points": 26,
+            "points": 25,
+            "reading_high": "jump to another state",
+            "reading_low": "not continued",
             "theta": 80,
-            "v_high": 8.800000000000002,
+            "v_high": 8.400000000000002,
             "v_low": 0.42500000000000016
         },
         {
@@ -42465,6 +43446,8 @@ Replicated evidence:
             "cause_low": "unstable",
             "family": "end drop",
             "points": 23,
+            "reading_high": "marginal (one small negative mode)",
+            "reading_low": "marginal (one small negative mode)",
             "theta": 10,
             "v_high": 4.087500000000001,
             "v_low": 0.8250000000000001
@@ -42475,6 +43458,8 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 23,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 10,
             "v_high": 6,
             "v_low": 2.0499999999999985
@@ -42485,6 +43470,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 23,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 10,
             "v_high": 8.175000000000002,
             "v_low": 1.6500000000000001
@@ -42495,6 +43482,8 @@ Replicated evidence:
             "cause_low": "unstable",
             "family": "end drop",
             "points": 34,
+            "reading_high": "range end",
+            "reading_low": "resolved to (small-drop mesh limit)",
             "theta": 20,
             "v_high": 6,
             "v_low": 0.1125
@@ -42505,6 +43494,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "side drop",
             "points": 1,
+            "reading_high": "single point",
+            "reading_low": "single point",
             "theta": 20,
             "v_high": 0.2,
             "v_low": 0.2
@@ -42515,6 +43506,8 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 23,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 20,
             "v_high": 6,
             "v_low": 1.9499999999999984
@@ -42525,6 +43518,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 34,
+            "reading_high": "range end",
+            "reading_low": "not continued",
             "theta": 20,
             "v_high": 12,
             "v_low": 0.225
@@ -42535,6 +43530,8 @@ Replicated evidence:
             "cause_low": "unstable",
             "family": "end drop",
             "points": 33,
+            "reading_high": "range end",
+            "reading_low": "resolved to (small-drop mesh limit)",
             "theta": 40,
             "v_high": 6,
             "v_low": 0.4125000000000001
@@ -42545,6 +43542,8 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 26,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 40,
             "v_high": 6,
             "v_low": 1.4499999999999986
@@ -42555,18 +43554,22 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 33,
+            "reading_high": "range end",
+            "reading_low": "not continued",
             "theta": 40,
             "v_high": 12,
             "v_low": 0.8250000000000002
         },
         {
             "aspect_ratio": 1.5,
-            "cause_high": "self_proximity",
+            "cause_high": "state_jump",
             "cause_low": "unstable",
             "family": "end drop",
-            "points": 33,
+            "points": 32,
+            "reading_high": "jump to another state",
+            "reading_low": "resolved to (small-drop mesh limit)",
             "theta": 60,
-            "v_high": 5.650000000000002,
+            "v_high": 5.600000000000002,
             "v_low": 0.21250000000000008
         },
         {
@@ -42575,28 +43578,34 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 29,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 60,
             "v_high": 6,
             "v_low": 0.8749999999999987
         },
         {
             "aspect_ratio": 1.5,
-            "cause_high": "self_proximity",
+            "cause_high": "state_jump",
             "cause_low": "",
             "family": "split sleeve",
-            "points": 33,
+            "points": 32,
+            "reading_high": "jump to another state",
+            "reading_low": "not continued",
             "theta": 60,
-            "v_high": 11.300000000000004,
+            "v_high": 11.200000000000005,
             "v_low": 0.42500000000000016
         },
         {
             "aspect_ratio": 1.5,
-            "cause_high": "unstable",
+            "cause_high": "state_jump",
             "cause_low": "unstable",
             "family": "end drop",
-            "points": 31,
+            "points": 30,
+            "reading_high": "jump to another state",
+            "reading_low": "resolved to (small-drop mesh limit)",
             "theta": 80,
-            "v_high": 5.400000000000002,
+            "v_high": 5.200000000000002,
             "v_low": 0.21250000000000008
         },
         {
@@ -42605,18 +43614,22 @@ Replicated evidence:
             "cause_low": "self_proximity",
             "family": "plug",
             "points": 31,
+            "reading_high": "range end",
+            "reading_low": "limit",
             "theta": 80,
             "v_high": 6,
             "v_low": 0.2999999999999987
         },
         {
             "aspect_ratio": 1.5,
-            "cause_high": "unstable",
+            "cause_high": "state_jump",
             "cause_low": "",
             "family": "split sleeve",
-            "points": 31,
+            "points": 30,
+            "reading_high": "jump to another state",
+            "reading_low": "not continued",
             "theta": 80,
-            "v_high": 10.800000000000004,
+            "v_high": 10.400000000000004,
             "v_low": 0.42500000000000016
         },
         {
@@ -42625,6 +43638,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "end drop",
             "points": 18,
+            "reading_high": "resolved to (not an existence limit, RV-07)",
+            "reading_low": "not continued",
             "theta": 40,
             "v_high": 2.3375000000000004,
             "v_low": 0.2
@@ -42635,6 +43650,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "plug",
             "points": 13,
+            "reading_high": "not continued",
+            "reading_low": "not continued",
             "theta": 40,
             "v_high": 4,
             "v_low": 1.5999999999999985
@@ -42645,6 +43662,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 18,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 40,
             "v_high": 4.675000000000001,
             "v_low": 0.4
@@ -42655,6 +43674,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "end drop",
             "points": 35,
+            "reading_high": "resolved to (not an existence limit, RV-07)",
+            "reading_low": "not continued",
             "theta": 60,
             "v_high": 5.875000000000003,
             "v_low": 0.2
@@ -42665,6 +43686,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 35,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 60,
             "v_high": 11.750000000000005,
             "v_low": 0.4
@@ -42675,6 +43698,8 @@ Replicated evidence:
             "cause_low": "",
             "family": "end drop",
             "points": 4,
+            "reading_high": "resolved to (not an existence limit, RV-07)",
+            "reading_low": "not continued",
             "theta": 80,
             "v_high": 0.28750000000000003,
             "v_low": 0.2
@@ -42685,12 +43710,14 @@ Replicated evidence:
             "cause_low": "",
             "family": "split sleeve",
             "points": 4,
+            "reading_high": "limit",
+            "reading_low": "not continued",
             "theta": 80,
             "v_high": 0.5750000000000001,
             "v_low": 0.4
         }
     ],
-    "review": "data/results/ellipse-map-3/task49-review.md",
+    "review": "data/results/ellipse-map-4/task49-review.md",
     "run_ids": [
         "20261114-200625-1",
         "20261114-201252-1",
@@ -42726,7 +43753,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -42735,13 +43762,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -42785,40 +43812,64 @@ Gate:
 Replicated evidence:
 ```json
 {
-    "created": "2026-11-16T01:18:51.648Z",
+    "created": "2026-11-17T19:47:19.352Z",
     "figures": [
     ],
     "format_version": 1,
+    "gaps": [
+        {
+            "aspect_ratio": 3,
+            "reason": "Not a winner map (review RV-12): the end-drop branches stop where the computation stopped, not at existence limits (RV-07), the plug exists only at 40 deg with the fold caveat, and the split-sleeve cells are artifacts of the early stops."
+        }
+    ],
     "inputs": {
         "path": "data/inputs/P5-3.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "intervals": [
         {
             "aspect_ratio": 1.1,
             "family": "end drop",
-            "points": 31,
+            "points": 26,
             "theta": 10,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.1,
-            "v_to": 3.1
+            "v_to": 2.6
+        },
+        {
+            "aspect_ratio": 1.1,
+            "family": "connected sleeve or end drop",
+            "points": 9,
+            "theta": 10,
+            "tie": true,
+            "v_from": 2.7,
+            "v_to": 3.5000000000000004
         },
         {
             "aspect_ratio": 1.1,
             "family": "connected sleeve",
-            "points": 12,
+            "points": 8,
             "theta": 10,
-            "ties": 0,
-            "v_from": 3.2,
+            "tie": false,
+            "v_from": 3.6,
             "v_to": 4.3
         },
         {
             "aspect_ratio": 1.1,
-            "family": "plug",
-            "points": 17,
+            "family": "connected sleeve or plug",
+            "points": 1,
             "theta": 10,
-            "ties": 0,
+            "tie": true,
             "v_from": 4.3999999999999995,
+            "v_to": 4.3999999999999995
+        },
+        {
+            "aspect_ratio": 1.1,
+            "family": "plug",
+            "points": 16,
+            "theta": 10,
+            "tie": false,
+            "v_from": 4.5,
             "v_to": 6
         },
         {
@@ -42826,7 +43877,7 @@ Replicated evidence:
             "family": "end drop",
             "points": 40,
             "theta": 20,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.1,
             "v_to": 4
         },
@@ -42835,7 +43886,7 @@ Replicated evidence:
             "family": "plug",
             "points": 20,
             "theta": 20,
-            "ties": 0,
+            "tie": false,
             "v_from": 4.1,
             "v_to": 6
         },
@@ -42844,7 +43895,7 @@ Replicated evidence:
             "family": "end drop",
             "points": 34,
             "theta": 40,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.30000000000000004,
             "v_to": 3.6
         },
@@ -42853,7 +43904,7 @@ Replicated evidence:
             "family": "plug",
             "points": 24,
             "theta": 40,
-            "ties": 0,
+            "tie": false,
             "v_from": 3.7,
             "v_to": 6
         },
@@ -42862,7 +43913,7 @@ Replicated evidence:
             "family": "end drop",
             "points": 32,
             "theta": 60,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.30000000000000004,
             "v_to": 3.4000000000000004
         },
@@ -42871,7 +43922,7 @@ Replicated evidence:
             "family": "plug",
             "points": 26,
             "theta": 60,
-            "ties": 0,
+            "tie": false,
             "v_from": 3.5000000000000004,
             "v_to": 6
         },
@@ -42880,7 +43931,7 @@ Replicated evidence:
             "family": "side drop",
             "points": 1,
             "theta": 80,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.2,
             "v_to": 0.2
         },
@@ -42889,35 +43940,53 @@ Replicated evidence:
             "family": "end drop",
             "points": 31,
             "theta": 80,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.30000000000000004,
             "v_to": 3.3000000000000003
         },
         {
             "aspect_ratio": 1.1,
-            "family": "plug",
-            "points": 27,
+            "family": "end drop or plug",
+            "points": 1,
             "theta": 80,
-            "ties": 0,
+            "tie": true,
             "v_from": 3.4000000000000004,
+            "v_to": 3.4000000000000004
+        },
+        {
+            "aspect_ratio": 1.1,
+            "family": "plug",
+            "points": 26,
+            "theta": 80,
+            "tie": false,
+            "v_from": 3.5000000000000004,
             "v_to": 6
         },
         {
             "aspect_ratio": 1.5,
             "family": "end drop",
-            "points": 29,
+            "points": 8,
             "theta": 10,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.9,
-            "v_to": 3.7
+            "v_to": 1.6
+        },
+        {
+            "aspect_ratio": 1.5,
+            "family": "end drop or split sleeve",
+            "points": 24,
+            "theta": 10,
+            "tie": true,
+            "v_from": 1.7000000000000002,
+            "v_to": 4
         },
         {
             "aspect_ratio": 1.5,
             "family": "split sleeve",
-            "points": 13,
+            "points": 10,
             "theta": 10,
-            "ties": 0,
-            "v_from": 3.8000000000000003,
+            "tie": false,
+            "v_from": 4.1,
             "v_to": 5
         },
         {
@@ -42925,17 +43994,26 @@ Replicated evidence:
             "family": "plug",
             "points": 10,
             "theta": 10,
-            "ties": 0,
+            "tie": false,
             "v_from": 5.1,
             "v_to": 6
         },
         {
             "aspect_ratio": 1.5,
             "family": "end drop",
-            "points": 45,
+            "points": 44,
             "theta": 20,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.2,
+            "v_to": 4.5
+        },
+        {
+            "aspect_ratio": 1.5,
+            "family": "end drop or plug",
+            "points": 1,
+            "theta": 20,
+            "tie": true,
+            "v_from": 4.6,
             "v_to": 4.6
         },
         {
@@ -42943,17 +44021,26 @@ Replicated evidence:
             "family": "plug",
             "points": 14,
             "theta": 20,
-            "ties": 0,
+            "tie": false,
             "v_from": 4.7,
             "v_to": 6
         },
         {
             "aspect_ratio": 1.5,
             "family": "end drop",
-            "points": 38,
+            "points": 37,
             "theta": 40,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.5,
+            "v_to": 4.1
+        },
+        {
+            "aspect_ratio": 1.5,
+            "family": "end drop or plug",
+            "points": 1,
+            "theta": 40,
+            "tie": true,
+            "v_from": 4.2,
             "v_to": 4.2
         },
         {
@@ -42961,17 +44048,26 @@ Replicated evidence:
             "family": "plug",
             "points": 18,
             "theta": 40,
-            "ties": 0,
+            "tie": false,
             "v_from": 4.3,
             "v_to": 6
         },
         {
             "aspect_ratio": 1.5,
             "family": "end drop",
-            "points": 38,
+            "points": 37,
             "theta": 60,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.30000000000000004,
+            "v_to": 3.9000000000000004
+        },
+        {
+            "aspect_ratio": 1.5,
+            "family": "end drop or plug",
+            "points": 1,
+            "theta": 60,
+            "tie": true,
+            "v_from": 4,
             "v_to": 4
         },
         {
@@ -42979,7 +44075,7 @@ Replicated evidence:
             "family": "plug",
             "points": 20,
             "theta": 60,
-            "ties": 0,
+            "tie": false,
             "v_from": 4.1,
             "v_to": 6
         },
@@ -42988,7 +44084,7 @@ Replicated evidence:
             "family": "end drop",
             "points": 37,
             "theta": 80,
-            "ties": 0,
+            "tie": false,
             "v_from": 0.30000000000000004,
             "v_to": 3.9000000000000004
         },
@@ -42997,125 +44093,71 @@ Replicated evidence:
             "family": "plug",
             "points": 21,
             "theta": 80,
-            "ties": 0,
+            "tie": false,
             "v_from": 4,
             "v_to": 6
-        },
-        {
-            "aspect_ratio": 3,
-            "family": "end drop",
-            "points": 22,
-            "theta": 40,
-            "ties": 0,
-            "v_from": 0.2,
-            "v_to": 2.3000000000000003
-        },
-        {
-            "aspect_ratio": 3,
-            "family": "split sleeve",
-            "points": 23,
-            "theta": 40,
-            "ties": 0,
-            "v_from": 2.4000000000000004,
-            "v_to": 4.6
-        },
-        {
-            "aspect_ratio": 3,
-            "family": "end drop",
-            "points": 57,
-            "theta": 60,
-            "ties": 0,
-            "v_from": 0.2,
-            "v_to": 5.8
-        },
-        {
-            "aspect_ratio": 3,
-            "family": "split sleeve",
-            "points": 2,
-            "theta": 60,
-            "ties": 0,
-            "v_from": 5.9,
-            "v_to": 6
-        },
-        {
-            "aspect_ratio": 3,
-            "family": "end drop",
-            "points": 1,
-            "theta": 80,
-            "ties": 0,
-            "v_from": 0.2,
-            "v_to": 0.2
-        },
-        {
-            "aspect_ratio": 3,
-            "family": "split sleeve",
-            "points": 2,
-            "theta": 80,
-            "ties": 0,
-            "v_from": 0.4,
-            "v_to": 0.5
         }
     ],
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
-    "method": "Runs of equal winning family in winners.csv (energy stage, CC-12) per AR and theta on the 0.1 V* grid; *_switches counts the winner changes along V*. Only families with an accepted branch at a volume compete there, so a gap in existence (task49-review.md) is a gap in the map.",
+    "method": "Runs of equal winning family in winners.csv (energy stage, CC-12) per AR and theta on the 0.1 V* grid; a cell whose runner-up is within tie_threshold E* (the J-02 gate) is a tie and is labelled \"A or B\" (review RV-14); *_switches counts the label changes along V*. Only families with an accepted branch at a volume compete there, so a gap in existence (task49-review.md) is a gap in the map. AR 3.0 is listed as a gap, not a map (review RV-12).",
     "metrics": {
         "AR1_1_th10_switches": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 2
+            "value": 4
         },
         "AR1_1_th20_switches": {
             "reference": 0,
@@ -43139,51 +44181,33 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 2
+            "value": 3
         },
         "AR1_5_th10_switches": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 2
+            "value": 3
         },
         "AR1_5_th20_switches": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 1
+            "value": 2
         },
         "AR1_5_th40_switches": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 1
+            "value": 2
         },
         "AR1_5_th60_switches": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 1
+            "value": 2
         },
         "AR1_5_th80_switches": {
-            "reference": 0,
-            "reference_unit": "1",
-            "unit": "1",
-            "value": 1
-        },
-        "AR3_th40_switches": {
-            "reference": 0,
-            "reference_unit": "1",
-            "unit": "1",
-            "value": 1
-        },
-        "AR3_th60_switches": {
-            "reference": 0,
-            "reference_unit": "1",
-            "unit": "1",
-            "value": 1
-        },
-        "AR3_th80_switches": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
@@ -43193,7 +44217,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_maps.m",
-        "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+        "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
         "tool": "matlab"
     },
     "run_ids": [
@@ -43231,7 +44255,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -43240,13 +44264,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -43263,7 +44287,8 @@ Replicated evidence:
         "20261116-010404-1"
     ],
     "status": "ok",
-    "target": "P5-3"
+    "target": "P5-3",
+    "tie_threshold": 0.02
 }
 ```
 Evaluation: needs_review (human review required)
@@ -43290,65 +44315,65 @@ Gate:
 Replicated evidence:
 ```json
 {
-    "created": "2026-11-16T01:18:51.716Z",
+    "created": "2026-11-17T19:47:19.420Z",
     "figures": [
     ],
     "format_version": 1,
     "inputs": {
         "path": "data/inputs/P5-4.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
     "method": "Ellipse (solved) minus stadium (traced) boundary volume per AR, boundary and theta, from the J-09..J-11 and T-3 comparisons; resolved means |shift| >= 0.1 V*, the published-grid resolution (A-09). Gaps stay in those results.",
@@ -43383,6 +44408,24 @@ Replicated evidence:
             "unit": "1",
             "value": 0.3326003688466378
         },
+        "J_09_AR1_1_endcap_side_th20": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -6.920032983401901
+        },
+        "J_09_AR1_1_endcap_side_th60": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -12.524507022272662
+        },
+        "J_09_AR1_1_endcap_side_th80": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -14.255710029791457
+        },
         "J_09_AR1_1_side_plug_th10": {
             "reference": 0,
             "reference_unit": "1",
@@ -43405,13 +44448,13 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 10.466939167985347
+            "value": 10.466939167985352
         },
         "J_09_AR1_1_side_plug_th80": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 8.018819601986706
+            "value": 8.017878831979045
         },
         "J_10_AR1_5_BC_plugmin_th10": {
             "reference": 0,
@@ -43443,6 +44486,30 @@ Replicated evidence:
             "unit": "1",
             "value": 0.05809334657396914
         },
+        "J_10_AR1_5_DEF_dropmax_th10": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -1.4740920697971216
+        },
+        "J_10_AR1_5_endcap_side_th20": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -3.1283515392254215
+        },
+        "J_10_AR1_5_endcap_side_th60": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -6.674155908639523
+        },
+        "J_10_AR1_5_endcap_side_th80": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -6.719534685771031
+        },
         "J_10_AR1_5_side_plug_th20": {
             "reference": 0,
             "reference_unit": "1",
@@ -43465,13 +44532,31 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": -0.44335773716088767
+            "value": -0.4433577371608921
         },
         "J_11_AR3_BC_plugmin_th40": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
             "value": -0.44669314796424997
+        },
+        "J_11_AR3_endcap_side_th40": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": 0.8555734856007946
+        },
+        "J_11_AR3_endcap_side_th60": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -0.3652557100297915
+        },
+        "J_11_AR3_endcap_side_th80": {
+            "reference": 0,
+            "reference_unit": "1",
+            "unit": "1",
+            "value": -2.0707015179458077
         },
         "T_3_AR1_1_BC_plugmin_thesisFig_5_8__th10": {
             "reference": 0,
@@ -43543,7 +44628,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_maps.m",
-        "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+        "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
         "tool": "matlab"
     },
     "run_ids": [
@@ -43581,7 +44666,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -43590,13 +44675,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -43655,6 +44740,16 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 1.1,
+            "boundary": "endcap-side",
+            "ellipse": 0.11875,
+            "resolved": true,
+            "shift": -0.6920032983401901,
+            "source": "J-09",
+            "stadium": 0.8107532983401902,
+            "theta": 20
+        },
+        {
+            "aspect_ratio": 1.1,
             "boundary": "BC-plugmin",
             "ellipse": 1.3999999999999986,
             "resolved": false,
@@ -43686,11 +44781,21 @@ Replicated evidence:
         {
             "aspect_ratio": 1.1,
             "boundary": "side-plug",
-            "ellipse": 3.473421112145392,
+            "ellipse": 3.4734211121453926,
             "resolved": true,
-            "shift": 1.0466939167985347,
+            "shift": 1.0466939167985352,
             "source": "J-09",
             "stadium": 2.4267271953468574,
+            "theta": 60
+        },
+        {
+            "aspect_ratio": 1.1,
+            "boundary": "endcap-side",
+            "ellipse": 0.275,
+            "resolved": true,
+            "shift": -1.2524507022272662,
+            "source": "J-09",
+            "stadium": 1.527450702227266,
             "theta": 60
         },
         {
@@ -43706,11 +44811,21 @@ Replicated evidence:
         {
             "aspect_ratio": 1.1,
             "boundary": "side-plug",
-            "ellipse": 3.399271660865432,
+            "ellipse": 3.399177583864666,
             "resolved": true,
-            "shift": 0.8018819601986706,
+            "shift": 0.8017878831979046,
             "source": "J-09",
             "stadium": 2.5973897006667612,
+            "theta": 80
+        },
+        {
+            "aspect_ratio": 1.1,
+            "boundary": "endcap-side",
+            "ellipse": 0.3500000000000001,
+            "resolved": true,
+            "shift": -1.4255710029791457,
+            "source": "J-09",
+            "stadium": 1.7755710029791458,
             "theta": 80
         },
         {
@@ -43721,6 +44836,16 @@ Replicated evidence:
             "shift": -0.005185132642929968,
             "source": "J-10",
             "stadium": 2.0551851326429285,
+            "theta": 10
+        },
+        {
+            "aspect_ratio": 1.5,
+            "boundary": "DEF-dropmax",
+            "ellipse": 4.087500000000001,
+            "resolved": true,
+            "shift": -0.14740920697971216,
+            "source": "J-10",
+            "stadium": 4.234909206979713,
             "theta": 10
         },
         {
@@ -43741,6 +44866,16 @@ Replicated evidence:
             "shift": -0.048206545356404895,
             "source": "J-10",
             "stadium": 4.658320329124698,
+            "theta": 20
+        },
+        {
+            "aspect_ratio": 1.5,
+            "boundary": "endcap-side",
+            "ellipse": 0.17500000000000004,
+            "resolved": true,
+            "shift": -0.3128351539225422,
+            "source": "J-10",
+            "stadium": 0.48783515392254223,
             "theta": 20
         },
         {
@@ -43785,6 +44920,16 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 1.5,
+            "boundary": "endcap-side",
+            "ellipse": 0.23750000000000004,
+            "resolved": true,
+            "shift": -0.6674155908639523,
+            "source": "J-10",
+            "stadium": 0.9049155908639523,
+            "theta": 60
+        },
+        {
+            "aspect_ratio": 1.5,
             "boundary": "BC-plugmin",
             "ellipse": 0.2999999999999987,
             "resolved": false,
@@ -43796,11 +44941,21 @@ Replicated evidence:
         {
             "aspect_ratio": 1.5,
             "boundary": "side-plug",
-            "ellipse": 3.9493158080685618,
+            "ellipse": 3.9493158080685613,
             "resolved": false,
-            "shift": -0.04433577371608877,
+            "shift": -0.04433577371608921,
             "source": "J-10",
             "stadium": 3.9936515817846505,
+            "theta": 80
+        },
+        {
+            "aspect_ratio": 1.5,
+            "boundary": "endcap-side",
+            "ellipse": 0.3500000000000001,
+            "resolved": true,
+            "shift": -0.6719534685771031,
+            "source": "J-10",
+            "stadium": 1.0219534685771032,
             "theta": 80
         },
         {
@@ -43812,6 +44967,36 @@ Replicated evidence:
             "source": "J-11",
             "stadium": 1.618669314796425,
             "theta": 40
+        },
+        {
+            "aspect_ratio": 3,
+            "boundary": "endcap-side",
+            "ellipse": 0.34375,
+            "resolved": false,
+            "shift": 0.08555734856007946,
+            "source": "J-11",
+            "stadium": 0.25819265143992054,
+            "theta": 40
+        },
+        {
+            "aspect_ratio": 3,
+            "boundary": "endcap-side",
+            "ellipse": 0.28125,
+            "resolved": false,
+            "shift": -0.03652557100297915,
+            "source": "J-11",
+            "stadium": 0.31777557100297915,
+            "theta": 60
+        },
+        {
+            "aspect_ratio": 3,
+            "boundary": "endcap-side",
+            "ellipse": 0.2625,
+            "resolved": true,
+            "shift": -0.20707015179458077,
+            "source": "J-11",
+            "stadium": 0.4695701517945808,
+            "theta": 80
         },
         {
             "aspect_ratio": 1.1,
@@ -43952,13 +45137,13 @@ Gate:
 Replicated evidence:
 ```json
 {
-    "created": "2026-11-16T01:18:52.067Z",
+    "created": "2026-11-17T19:47:19.799Z",
     "figures": [
     ],
     "format_version": 1,
     "inputs": {
         "path": "data/inputs/P5-5.json",
-        "sha256": "bacdd8629c15a18a814fa1636c0fd64c9541701be08b9641835762345353877d"
+        "sha256": "77175600e411e056710c7429d6c8fc81598e7a1145ad16e53347c4798a73b2c7"
     },
     "kind": "evolver-research-result",
     "method": "Each side-seeded drop search (the latest per AR and theta): how many starts converged with a negative eigenvalue (unstable at the side) and which classes they reached. U-8: a drop on the flat side either moves to the major-axis end, where the end-drop family holds it, or is unstable at the side.",
@@ -44057,7 +45242,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_maps.m",
-        "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+        "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
         "tool": "matlab"
     },
     "run_ids": [
@@ -44095,7 +45280,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -44104,13 +45289,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -44332,24 +45517,24 @@ Replicated evidence:
             "aspect_ratio": 1.1,
             "connected_sleeve_vmax": null,
             "crossing": null,
-            "end_drop_vmax": 4.875000000000002,
+            "end_drop_vmax": 4.400000000000001,
             "split_lower_fraction": 0,
-            "split_minus_plug_at_from": 3.6131532018125827,
+            "split_minus_plug_at_from": 3.024970150505404,
             "split_minus_plug_at_to": 4.9014041495763,
             "theta": 60,
-            "v_from": 4.875000000000002,
+            "v_from": 4.400000000000001,
             "v_to": 6
         },
         {
             "aspect_ratio": 1.1,
             "connected_sleeve_vmax": null,
             "crossing": null,
-            "end_drop_vmax": 4.400000000000001,
+            "end_drop_vmax": 4.200000000000001,
             "split_lower_fraction": 0,
-            "split_minus_plug_at_from": 3.6513333456461265,
+            "split_minus_plug_at_from": 3.3917135737815087,
             "split_minus_plug_at_to": 5.466822615025318,
             "theta": 80,
-            "v_from": 4.400000000000001,
+            "v_from": 4.200000000000001,
             "v_to": 6
         },
         {
@@ -44368,40 +45553,28 @@ Replicated evidence:
             "aspect_ratio": 1.5,
             "connected_sleeve_vmax": null,
             "crossing": null,
-            "end_drop_vmax": 5.650000000000002,
+            "end_drop_vmax": 5.600000000000002,
             "split_lower_fraction": 0,
-            "split_minus_plug_at_from": 3.531015570151801,
+            "split_minus_plug_at_from": 3.4782690874717863,
             "split_minus_plug_at_to": 3.900239205982101,
             "theta": 60,
-            "v_from": 5.650000000000002,
+            "v_from": 5.600000000000002,
             "v_to": 6
         },
         {
             "aspect_ratio": 1.5,
             "connected_sleeve_vmax": null,
             "crossing": null,
-            "end_drop_vmax": 5.400000000000002,
+            "end_drop_vmax": 5.200000000000002,
             "split_lower_fraction": 0,
-            "split_minus_plug_at_from": 3.9234960628574322,
+            "split_minus_plug_at_from": 3.713440405503225,
             "split_minus_plug_at_to": 4.536179928429869,
             "theta": 80,
-            "v_from": 5.400000000000002,
+            "v_from": 5.200000000000002,
             "v_to": 6
-        },
-        {
-            "aspect_ratio": 3,
-            "connected_sleeve_vmax": null,
-            "crossing": null,
-            "end_drop_vmax": 2.3375000000000004,
-            "split_lower_fraction": 1,
-            "split_minus_plug_at_from": -1.5871314940138264,
-            "split_minus_plug_at_to": -0.17296100338586534,
-            "theta": 40,
-            "v_from": 2.3375000000000004,
-            "v_to": 4
         }
     ],
-    "created": "2026-11-16T01:18:51.812Z",
+    "created": "2026-11-17T19:47:19.522Z",
     "figures": [
     ],
     "format_version": 1,
@@ -44418,80 +45591,85 @@ Replicated evidence:
         },
         {
             "aspect_ratio": 3,
-            "reason": "No end-drop, split-sleeve or plug branch (task49-review.md).",
+            "reason": "Not compared (review RV-12): the AR 3.0 end-drop branch stops where the computation stopped (RV-07), so the split sleeve above its last point is an artifact; where a single end drop exists it beats two half drops.",
             "theta": 10
         },
         {
             "aspect_ratio": 3,
-            "reason": "No end-drop, split-sleeve or plug branch (task49-review.md).",
+            "reason": "Not compared (review RV-12): the AR 3.0 end-drop branch stops where the computation stopped (RV-07), so the split sleeve above its last point is an artifact; where a single end drop exists it beats two half drops.",
             "theta": 20
         },
         {
             "aspect_ratio": 3,
-            "reason": "No end-drop, split-sleeve or plug branch (task49-review.md).",
+            "reason": "Not compared (review RV-12): the AR 3.0 end-drop branch stops where the computation stopped (RV-07), so the split sleeve above its last point is an artifact; where a single end drop exists it beats two half drops.",
+            "theta": 40
+        },
+        {
+            "aspect_ratio": 3,
+            "reason": "Not compared (review RV-12): the AR 3.0 end-drop branch stops where the computation stopped (RV-07), so the split sleeve above its last point is an artifact; where a single end drop exists it beats two half drops.",
             "theta": 60
         },
         {
             "aspect_ratio": 3,
-            "reason": "No end-drop, split-sleeve or plug branch (task49-review.md).",
+            "reason": "Not compared (review RV-12): the AR 3.0 end-drop branch stops where the computation stopped (RV-07), so the split sleeve above its last point is an artifact; where a single end drop exists it beats two half drops.",
             "theta": 80
         }
     ],
     "inputs": {
         "path": "data/inputs/P5-6.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
     "method": "E* of the derived split sleeve (two end drops of half the volume, CC-22) minus the plug E* at equal V*, over the common V* range above the end drop's largest accepted volume; *_split_minus_plug is the mean (negative: the split sleeve is lower). connected_sleeve_vmax is the connected sleeve's largest accepted V* where it exists (AR 1.1 only; at AR >= 1.5 it drains to the split sleeve, U-9).",
@@ -44518,13 +45696,13 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 4.268661190988713
+            "value": 3.987145525847913
         },
         "AR1_1_th80_split_minus_plug": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 4.589431831933402
+            "value": 4.47070235090355
         },
         "AR1_5_th10_split_minus_plug": {
             "reference": 0,
@@ -44536,25 +45714,19 @@ Replicated evidence:
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 3.7156277596766625
+            "value": 3.689254580269783
         },
         "AR1_5_th80_split_minus_plug": {
             "reference": 0,
             "reference_unit": "1",
             "unit": "1",
-            "value": 4.232736224188167
-        },
-        "AR3_th40_split_minus_plug": {
-            "reference": 0,
-            "reference_unit": "1",
-            "unit": "1",
-            "value": -0.7949425273652821
+            "value": 4.129158244835396
         }
     },
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_maps.m",
-        "script_sha256": "13a8783ed9c8aaad9c27eec58587977805284d9ec189bf5ea0ac7ba8196c1b68",
+        "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
         "tool": "matlab"
     },
     "run_ids": [
@@ -44592,7 +45764,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -44601,13 +45773,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -44796,7 +45968,7 @@ Replicated evidence:
             "trace": "thesis-fig5.8-AR3.0"
         }
     ],
-    "created": "2026-11-16T01:15:14.306Z",
+    "created": "2026-11-17T19:47:17.682Z",
     "figures": [
     ],
     "format_version": 1,
@@ -44828,59 +46000,59 @@ Replicated evidence:
     ],
     "inputs": {
         "path": "data/inputs/T-3.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
     "method": "Plug minimum volume (T-3) and the E* at that volume (T-4) from the production elliptic map, against thesis Figs. 5.8 and 5.9 (stadium). T-4 compares E*/2 with Fig. 5.9, which plots one meniscus of the symmetric plug model (D-08). Shifts in units of 0.1.",
@@ -44955,7 +46127,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_map_comparisons.m",
-        "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
         "tool": "matlab"
     },
     "run_ids": [
@@ -44993,7 +46165,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -45002,13 +46174,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -45153,7 +46325,7 @@ Replicated evidence:
             "trace": "thesis-fig5.9-AR3.0"
         }
     ],
-    "created": "2026-11-16T01:15:14.519Z",
+    "created": "2026-11-17T19:47:17.903Z",
     "figures": [
     ],
     "format_version": 1,
@@ -45185,59 +46357,59 @@ Replicated evidence:
     ],
     "inputs": {
         "path": "data/inputs/T-4.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
     "method": "Plug minimum volume (T-3) and the E* at that volume (T-4) from the production elliptic map, against thesis Figs. 5.8 and 5.9 (stadium). T-4 compares E*/2 with Fig. 5.9, which plots one meniscus of the symmetric plug model (D-08). Shifts in units of 0.1.",
@@ -45312,7 +46484,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_map_comparisons.m",
-        "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
         "tool": "matlab"
     },
     "run_ids": [
@@ -45350,7 +46522,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -45359,13 +46531,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -45565,7 +46737,7 @@ Replicated evidence:
             "v_to": 4
         }
     ],
-    "created": "2026-11-16T01:15:14.820Z",
+    "created": "2026-11-17T19:47:18.109Z",
     "figures": [
     ],
     "format_version": 1,
@@ -45597,59 +46769,59 @@ Replicated evidence:
     ],
     "inputs": {
         "path": "data/inputs/T-5.json",
-        "sha256": "6632d3891a5af7e07b171c4546a1d3a2c9388999afed4751991453c7651c5a25"
+        "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
     },
     "kind": "evolver-research-result",
     "map_artifacts": [
         {
             "path": "data/tables/ellipse-regime/points.csv",
-            "sha256": "a838873dcca4fdb6ac79a66c0f0c23355c2847e8f0e16a3190054a9ba4a7683e",
-            "source": "runs/t49-ellipse-map-3/points.csv"
+            "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+            "source": "runs/t49-ellipse-map-4/points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/points.csv.json",
             "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
-            "source": "runs/t49-ellipse-map-3/points.csv.json"
+            "source": "runs/t49-ellipse-map-4/points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv",
-            "sha256": "a722745ccf3a79d6e6fa1b52966a3d8c3bd2c09c5e93c23648165062ec8e4d91",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv"
+            "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+            "source": "runs/t49-ellipse-map-4/boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/boundaries.csv.json",
             "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
-            "source": "runs/t49-ellipse-map-3/boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv",
-            "sha256": "ba428f7f427adf38e9d48c3521ca3bfe4c9ad9d01d2a35827a377caafd2b37cd",
-            "source": "runs/t49-ellipse-map-3/winners.csv"
+            "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+            "source": "runs/t49-ellipse-map-4/winners.csv"
         },
         {
             "path": "data/tables/ellipse-regime/winners.csv.json",
             "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
-            "source": "runs/t49-ellipse-map-3/winners.csv.json"
+            "source": "runs/t49-ellipse-map-4/winners.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv",
-            "sha256": "144d97c327efa95b1d4805c8c3e991921be35035fd1e82043675132e4fb9a61e",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv"
+            "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+            "source": "runs/t49-ellipse-map-4/derived-points.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-points.csv.json",
             "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
-            "source": "runs/t49-ellipse-map-3/derived-points.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv",
-            "sha256": "4746c130defc9771d6766c998b7819dbeb9cf452df0a45091fbd65fc1a9cf37b",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv"
+            "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
         },
         {
             "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
             "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
-            "source": "runs/t49-ellipse-map-3/derived-boundaries.csv.json"
+            "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
         }
     ],
     "method": "Straight-line fit of the elliptic plug branch E*(V*) for V* >= V_min + 0.3, against the prism plug law dE*/dV* = -cos(theta) P/(L A/L^2) (D-09; *_slope, relative) and against the straight thesis Fig. 5.10 trace (stadium; *_line, mean E* offset over the common V* range in units of 0.1). Fig. 5.10 plots the full plug E*, not one meniscus (its slopes equal -cos(theta) P/sqrt(pi A) of the stadium to 0.1%).",
@@ -45790,7 +46962,7 @@ Replicated evidence:
     "producer": {
         "matlab_release": "2025b",
         "script": "matlab/ellipse_map_comparisons.m",
-        "script_sha256": "d2ff58366311e39034a50ef7386cd0c60dc6998fe0148e9640fd6992502fbc75",
+        "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
         "tool": "matlab"
     },
     "run_ids": [
@@ -45828,7 +47000,7 @@ Replicated evidence:
         "20261115-204348-1",
         "20261115-204706-1",
         "20261115-205017-1",
-        "20261115-212718-1",
+        "20261115-212600-1",
         "20261115-213735-1",
         "20261115-220048-1",
         "20261115-220359-1",
@@ -45837,13 +47009,13 @@ Replicated evidence:
         "20261115-220610-1",
         "20261115-220816-1",
         "20261115-221143-1",
-        "20261115-223747-1",
+        "20261115-222150-1",
+        "20261115-225851-1",
         "20261115-230001-1",
         "20261115-230116-1",
-        "20261115-230400-1",
+        "20261115-230935-1",
         "20261115-231836-1",
         "20261115-231928-1",
-        "20261115-232111-1",
         "20261116-000240-1",
         "20261116-000944-1",
         "20261116-002906-1",
@@ -46517,7 +47689,8 @@ Evaluation: needs_review (result did not complete successfully)
         "evidence": [
             "data/results/C-07.result.json",
             "data/results/A-06.result.json",
-            "runs/20261104-003655-1/results.json"
+            "runs/20261104-003655-1/results.json",
+            "reports/capillary-channels-review.md RV-10: the low-angle plug pressure deficit is systematic. Engine P* from V* 3 to 6 against the prism value: AR 1.1 10 deg -1.961 to -1.938 (-1.973); AR 1.1 20 deg -1.876 to -1.865 (-1.883); AR 1.5 10 deg -1.996 to -1.971 (-2.030); AR 1.5 20 deg -1.921 to -1.909 (-1.937). Energies on the same branches follow the prism law to 0.15 % (T-5), so the states are not exact minimizers along the wall; pressure statements at theta <= 20 deg carry a 1-3 % caveat. C-07 stays a discrepancy (review Q-12)."
         ],
         "finding": "Follow-up to D-15: After valid-geometry replacement, C-07 still fails only worked_pressure2 at unchanged absolute0.02. Machine metric: {\"value\": 1.8561311145736799, \"reference\": 1.8793852415718169, \"unit\": \"P*\", \"reference_unit\": \"P*\"}. Run20261104-003655-1 has passing CLI replay and sheet-crossing audit. Energy lines and one-versus-two evidence remain separately recorded.",
         "id": "D-19",
@@ -46646,12 +47819,15 @@ Evaluation: needs_review (result did not complete successfully)
     {
         "evidence": [
             "matlab/ellipse_map_comparisons.m (J-08 section)",
-            "figures/paper-fig10/published.png"
+            "figures/paper-fig10/published.png",
+            "reports/capillary-channels-review.md RV-01: paper Fig. 10 is the flat droplet (section IV.A.1, caption 'Flat droplet Energy vs volume plots'), not the end-cap drop; its curves end at circle markers labelled with the contact angle (AR 3.0 markers at V* 0.5, 1.2, 2.5 match a cap reaching the flat edge at 30 and 60 deg and a hemisphere touching the opposite flat at 90 deg). Jaron's side droplet (Fig. 11) is the campaign's end drop.",
+            "matlab/ellipse_map_comparisons.m: J-08 now compares with Fig. 11 only; the Fig. 10 traces belong to the deferred J-07 (flat drop).",
+            "Fig. 10's ordinate does not follow paper Eq. 16; recorded separately as D-31."
         ],
         "finding": "Paper Fig. 10 (end-cap drop E-V) cannot be compared with the solved end drops. Its point labels run 160, 170, 180 deg along one AR 1.1 curve, so the labels are not contact angles, and the registered paper-fig10-AR*-theta* traces assume they are. Its ordinate (for example 5.03 at V* 0.89, AR 3.0 '60 deg') matches neither the solved E* (0.53), the free area (2.58) nor free plus wetted area (6.68).",
         "id": "D-28",
         "plan": "J-08 compares the elliptic end-drop branch with Fig. 11 only; the Fig. 10 traces stay registered and are reported as gaps until the curve parameter and ordinate are identified from the thesis (Fig. 5.3 text).",
-        "status": "open",
+        "status": "resolved",
         "title": "Paper Fig. 10 axes"
     },
     {
@@ -46659,13 +47835,41 @@ Evaluation: needs_review (result did not complete successfully)
             "data/results/J-09.result.json",
             "data/results/J-10.result.json",
             "figures/paper-fig15/published.png",
-            "figures/pof-fig16-IKC/trace.csv"
+            "figures/pof-fig16-IKC/trace.csv",
+            "reports/capillary-channels-review.md RV-03: paper IV.C.1 says the AR 1.1 plug/side-droplet boundary 'is determined by the droplet maximum volume value', and IV.A.3 that the side droplet becomes unstable when its contact line touches the second end cap. Fig. 15's boundary (2.25, 2.03, 2.24, 2.43, 2.60 at 10-80 deg) matches the ends of the Fig. 11 AR 1.1 curves (2.2, 1.8, 2.1, 2.4, 2.5). So it is an existence limit of Jaron's side-droplet model, not an energy crossing; the elliptic value is an energy crossing and is not like for like.",
+            "data/results/J-09.result.json: AR 1.1 side-plug comparisons carry definition 'stadium: existence limit of the side-droplet model; ellipse: energy crossing'.",
+            "data/results/J-12.result.json: the paper's 'droplet always lower than the plug at AR 1.1' is false in the ellipse (plug lower from V* 4.29, 4.03, 3.67, 3.47, 3.41 at 10-80 deg).",
+            "Correction: below about 21 deg circular curve IKC is the annulus/plug crossing; at AR 1.1 and 10 deg the like-for-like value is the sleeve/plug crossing 4.3-4.4 against 4.36. Whether the stadium drop is physically unstable at the second cap is review question Q-2 (Collicott)."
         ],
         "finding": "At AR 1.1 the paper's drop/plug boundary (Fig. 15 side-plug trace, 2.27-2.60 V* over theta 10-80) lies 0.8-2.0 V* below the solved elliptic end-drop/plug energy crossing (4.28, 4.03, 3.66, 3.47, 3.40 at theta 10, 20, 40, 60, 80) and below the paper's own circular-tube drop/plug crossing IKC (PoF Fig. 16 and paper Fig. 6: 4.35, 3.99, 3.54, 3.33, 3.25). The solved AR 1.1 values lie within 0.15 V* of the circular curve, as a near-circular tube should; at AR 1.5 the same comparison agrees with Fig. 16 within 0.15 V*.",
         "id": "D-29",
         "plan": "Report the AR 1.1 side-plug shift as a published-figure inconsistency, not an elliptic shape effect (P5-4). Check the thesis Fig. 5.12 caption and text for what the Fig. 15 plug boundary denotes (energy crossing or plug existence) before the final report.",
-        "status": "open",
+        "status": "resolved",
         "title": "Paper Fig. 15 drop-plug boundary"
+    },
+    {
+        "evidence": [
+            "data/results/J-05.result.json (figure13)",
+            "matlab/ellipse_sleeves.m (annulusE, the G-CC5 oracle)",
+            "reports/capillary-channels-review.md RV-04",
+            "figures/paper-fig13-AR1.01-theta*/trace.csv"
+        ],
+        "finding": "Paper Fig. 13 (annulus E-V) does not reduce to the circular annulus. At AR 1.01, where the stadium is a circle to four digits, its curves lie below the axisymmetric annulus in a circular tube by 0.56, 0.58, 0.62, 0.67, 0.71, 0.74, 0.76 and 0.78 E* at 10-45 deg over the whole volume range. Its AR 1.5 curve at 10 deg is about -7.4 E* and independent of volume over V* 3.2-5.8, which would make the annulus the minimum up to V* 5.6, while the paper says the annulus is never the minimum at AR 1.5. The solved AR 1.1 sleeve agrees with the circular annulus within 0.03 E* at 10 deg, so its +1.53 and +1.02 E* offsets from Fig. 13 are a property of the figure, not an ellipse/stadium shape shift.",
+        "id": "D-30",
+        "plan": "J-05 compares the elliptic sleeve with the circular annulus oracle. Fig. 13 offsets are reported as a figure property. Fig. 13 is not used for annulus energy levels.",
+        "status": "open",
+        "title": "Paper Fig. 13 annulus levels"
+    },
+    {
+        "evidence": [
+            "reports/capillary-channels-review.md RV-01",
+            "figures/paper-fig10/published.png"
+        ],
+        "finding": "Paper Fig. 10 (flat droplet) does not follow paper Eq. 16. At AR 3.0 the spherical-cap energies at its three markers (V* 0.5, 1.2, 2.5; 30, 60, 90 deg) are 0.71, 2.94 and 7.07 E*, while the figure reads about 1.5, 6.2 and 15. At AR 1.1 the single curve is the free-sphere energy (36 pi)^(1/3) V^(2/3) (11.15 at V* 3.5, figure 11.2). All four fit E divided by (A/pi)^3 instead of (A/pi), a likely plotting slip.",
+        "id": "D-31",
+        "plan": "No effect on Problem 5. The flat droplet is the deferred J-07. Record it and use Fig. 10 only after rescaling, if J-07 is ever run.",
+        "status": "open",
+        "title": "Paper Fig. 10 ordinate"
     }
 ]
 ```
@@ -46673,6 +47877,231 @@ Evaluation: needs_review (result did not complete successfully)
 ## Run provenance (latest 200; full ledger linked)
 ```json
 [
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "a93e2089dd64bdada48aaf76cb6086537356bd36421b65378b4b7117afd6f326",
+        "energy": "-3.5984943656326509",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":20,\"v\":5}",
+        "replay": "not_run",
+        "run_id": "20261117-191438-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T19:14:40.507Z"
+    },
+    {
+        "coefficient": "",
+        "converged": false,
+        "design_sha256": "5905ea9ad2d510fe50d690c9ae01f97839e143da3407729b25277cc6309d221e",
+        "energy": "-5.4271311347098079",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":10,\"v\":5}",
+        "replay": "not_run",
+        "run_id": "20261117-191307-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T19:13:10.257Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "319af6fd7d110070517dc35191e81745c130abc540d3252ae0402f203c6aa158",
+        "energy": "-3.2258041179062906",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":20,\"v\":4.5}",
+        "replay": "not_run",
+        "run_id": "20261117-190458-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T19:05:00.370Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "1727c9eaf925684551918c6729d1f924c9eaee696a487666c787702793e09d8c",
+        "energy": "-176.72016120547116",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":10,\"v\":0.5}",
+        "replay": "not_run",
+        "run_id": "20261117-190418-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T19:04:20.902Z"
+    },
+    {
+        "coefficient": "",
+        "converged": false,
+        "design_sha256": "3f2cb6ce40ee44d15124e761899af22e19530a8d0c9b31cb23b4592137f90231",
+        "energy": "-4.8784940877985754",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":10,\"v\":4.5}",
+        "replay": "not_run",
+        "run_id": "20261117-190447-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T19:04:49.499Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "88c4c8396f83f3f2391156f813718af519f7cba3e79f3952ba900cd6b28db309",
+        "energy": "-0.51443948300637266",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":15,\"v\":0.5}",
+        "replay": "not_run",
+        "run_id": "20261117-190403-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T19:04:05.759Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "1e1887fc53b0409f01eab2480555962d3b4e18e14840995483b612b2169eb407",
+        "energy": "4.9267623085565608",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":80,\"v\":5.200000000000002}",
+        "replay": "pass",
+        "run_id": "20261115-225851-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-15T22:58:53.857Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "5f15921b7c244e58fb91dc22d4ebf706e37e0ff438926eea61fc331c23a5bc6a",
+        "energy": "-2.8457571175666452",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":20,\"v\":4}",
+        "replay": "not_run",
+        "run_id": "20261117-185419-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T18:54:21.648Z"
+    },
+    {
+        "coefficient": "",
+        "converged": false,
+        "design_sha256": "6b1e92cefcc93bbb513364c41a7a1d8a5c53e25700d083a313ad5ebca59fb4ae",
+        "energy": "-4.3235714681110702",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":10,\"v\":4}",
+        "replay": "not_run",
+        "run_id": "20261117-185342-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T18:53:44.706Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "1727c9eaf925684551918c6729d1f924c9eaee696a487666c787702793e09d8c",
+        "energy": "-0.355206731596934",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":10,\"v\":0.3}",
+        "replay": "not_run",
+        "run_id": "20261117-185658-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T18:57:00.949Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "88c4c8396f83f3f2391156f813718af519f7cba3e79f3952ba900cd6b28db309",
+        "energy": "-0.31022794472714366",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":15,\"v\":0.3}",
+        "replay": "not_run",
+        "run_id": "20261117-185734-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-17T18:57:37.161Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "8992a8e7fc93384d4b33055dff7a11133c2c8d1b79b8241150c125e51845ae5e",
+        "energy": "1.9755534540429112",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":60,\"v\":4.600000000000001}",
+        "replay": "pass",
+        "run_id": "20261115-222413-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-15T22:24:15.544Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "c6a77ed76f319df9578fca6834d0cd27b5e737a2d9be202eb4e13d2421387514",
+        "energy": "1.2525714689169236",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":60,\"v\":5.600000000000002}",
+        "replay": "pass",
+        "run_id": "20261115-230935-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-15T23:09:37.697Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "1148c455aad507f46b52a8e83d823c9aaa2d22141d0801255b96d1ff42c6c9e0",
+        "energy": "5.3848020860160988",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":80,\"v\":4.200000000000001}",
+        "replay": "pass",
+        "run_id": "20261115-212600-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-15T21:26:01.703Z"
+    },
+    {
+        "coefficient": "",
+        "converged": true,
+        "design_sha256": "8992a8e7fc93384d4b33055dff7a11133c2c8d1b79b8241150c125e51845ae5e",
+        "energy": "2.2595737972859675",
+        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
+        "kind": "existence_point",
+        "params": "{\"restore\":\"\",\"theta\":60,\"v\":4.400000000000001}",
+        "replay": "pass",
+        "run_id": "20261115-222150-1",
+        "schedule": "fluid_solve",
+        "status": "ok",
+        "target": "",
+        "time": "2026-11-15T22:21:52.381Z"
+    },
     {
         "coefficient": "",
         "converged": true,
@@ -48371,21 +49800,6 @@ Evaluation: needs_review (result did not complete successfully)
     {
         "coefficient": "",
         "converged": true,
-        "design_sha256": "c6a77ed76f319df9578fca6834d0cd27b5e737a2d9be202eb4e13d2421387514",
-        "energy": "1.2525714689169236",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":60,\"v\":5.600000000000002}",
-        "replay": "not_run",
-        "run_id": "20261115-230935-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T23:09:37.697Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
         "design_sha256": "c308662d0c5ea61ed66f0f91970969a065188aba7fd9bd6f0582606948736041",
         "energy": "-3.613463100868342",
         "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
@@ -48532,21 +49946,6 @@ Evaluation: needs_review (result did not complete successfully)
         "status": "ok",
         "target": "",
         "time": "2026-11-15T22:57:20.078Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "1e1887fc53b0409f01eab2480555962d3b4e18e14840995483b612b2169eb407",
-        "energy": "4.9267623085565608",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":80,\"v\":5.200000000000002}",
-        "replay": "not_run",
-        "run_id": "20261115-225851-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:58:53.857Z"
     },
     {
         "coefficient": "",
@@ -49477,201 +50876,6 @@ Evaluation: needs_review (result did not complete successfully)
         "status": "ok",
         "target": "",
         "time": "2026-11-15T22:31:25.842Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "c308662d0c5ea61ed66f0f91970969a065188aba7fd9bd6f0582606948736041",
-        "energy": "-2.3796233373919335",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":10,\"v\":2.6}",
-        "replay": "not_run",
-        "run_id": "20261115-222724-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:27:26.385Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "540dd87275c7d1652ba30003427267563cffb99023d7b72850cfd258109dbc11",
-        "energy": "-1.2115833723345353",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":40,\"v\":1.9499999999999997}",
-        "replay": "not_run",
-        "run_id": "20261115-222713-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:27:15.056Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "1e1887fc53b0409f01eab2480555962d3b4e18e14840995483b612b2169eb407",
-        "energy": "4.278517930058702",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":80,\"v\":3.400000000000001}",
-        "replay": "not_run",
-        "run_id": "20261115-222903-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:29:05.048Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "f1e9c76214786b75e7cd5f2d963e2ec7a0abf44423b81d7ec3579a25168f2053",
-        "energy": "-0.014057612684064205",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":60,\"v\":3.087500000000001}",
-        "replay": "not_run",
-        "run_id": "20261115-222942-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:29:43.698Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "6f8e4897185c15a78d04b3780e3593d113eac9cebe596338840e2225eef71c9d",
-        "energy": "-2.0602563319081684",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":20,\"v\":3.0000000000000004}",
-        "replay": "not_run",
-        "run_id": "20261115-222629-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:26:31.902Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "8992a8e7fc93384d4b33055dff7a11133c2c8d1b79b8241150c125e51845ae5e",
-        "energy": "1.6949595819041183",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":60,\"v\":4.800000000000002}",
-        "replay": "not_run",
-        "run_id": "20261115-222826-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:28:28.009Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "c6a77ed76f319df9578fca6834d0cd27b5e737a2d9be202eb4e13d2421387514",
-        "energy": "1.6824896892175432",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":60,\"v\":3.2000000000000006}",
-        "replay": "not_run",
-        "run_id": "20261115-222742-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:27:43.854Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "f1e9c76214786b75e7cd5f2d963e2ec7a0abf44423b81d7ec3579a25168f2053",
-        "energy": "0.035736569075338717",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":60,\"v\":2.8875000000000006}",
-        "replay": "not_run",
-        "run_id": "20261115-222756-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:27:58.633Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "1d8f55b0f455824c0efa83348f55520dc4d9ecf40b4a27d18108a3ada66bd6a1",
-        "energy": "-1.8314416178147588",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":20,\"v\":2.1999999999999997}",
-        "replay": "not_run",
-        "run_id": "20261115-222415-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:24:17.150Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "1e1887fc53b0409f01eab2480555962d3b4e18e14840995483b612b2169eb407",
-        "energy": "4.1714779433970612",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":80,\"v\":3.2000000000000006}",
-        "replay": "not_run",
-        "run_id": "20261115-222602-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:26:04.495Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "db3e0ffae4b590ce8972cd0505391319ab82c0e56ed53d73c7a2b3061e39a3c9",
-        "energy": "-0.83487228185423423",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":40,\"v\":4.400000000000001}",
-        "replay": "not_run",
-        "run_id": "20261115-222338-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:23:39.774Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "8992a8e7fc93384d4b33055dff7a11133c2c8d1b79b8241150c125e51845ae5e",
-        "energy": "1.9755534540429112",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":60,\"v\":4.600000000000001}",
-        "replay": "not_run",
-        "run_id": "20261115-222413-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:24:15.544Z"
-    },
-    {
-        "coefficient": "",
-        "converged": true,
-        "design_sha256": "f1e9c76214786b75e7cd5f2d963e2ec7a0abf44423b81d7ec3579a25168f2053",
-        "energy": "0.083298353802906344",
-        "engine_build": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03",
-        "kind": "existence_point",
-        "params": "{\"restore\":\"\",\"theta\":60,\"v\":2.6875000000000004}",
-        "replay": "not_run",
-        "run_id": "20261115-222617-1",
-        "schedule": "fluid_solve",
-        "status": "ok",
-        "target": "",
-        "time": "2026-11-15T22:26:19.324Z"
     }
 ]
 ```

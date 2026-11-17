@@ -23,29 +23,48 @@ names = containers.Map({inputs.end_id,inputs.side_id,inputs.plug_id,inputs.sleev
     {'end drop','side drop','plug','connected sleeve','split sleeve'});
 thetas = [10 20 40 60 80];
 
-% P5-3
-metrics = struct(); intervals = {};
+% P5-3. A cell whose runner-up is within TIE E* (the J-02 gate) is a tie,
+% reported as "A or B" (review RV-14). AR 3.0 is not a winner map: its end-drop
+% branches stop where the computation stopped and its plug carries the fold
+% caveat (review RV-07, RV-12).
+TIE = 0.02;
+metrics = struct(); intervals = {}; gaps = {};
 for k = 1:numel(inputs.ars)
-    ar = str2double(inputs.ars{k});
+    ar = str2double(inputs.ars{k}); factor = inputs.estar_per_energy.(matlab.lang.makeValidName(inputs.ars{k}));
+    if ar == 3
+        gaps{end+1} = struct('aspect_ratio',ar,'reason',['Not a winner map (review RV-12): the end-drop branches stop ' ...
+            'where the computation stopped, not at existence limits (RV-07), the plug exists only at 40 deg with the fold ' ...
+            'caveat, and the split-sleeve cells are artifacts of the early stops.']); %#ok<SAGROW>
+        continue
+    end
     for theta = thetas
         w = sortrows(winners(winners.geometry == ar & winners.theta == theta,:),'v');
         if isempty(w), continue, end
-        fam = string(w.family); start = 1;
+        fam = string(w.family); label = strings(height(w),1);
+        for i = 1:height(w)
+            label(i) = names(char(fam(i)));
+            if w.candidates(i) > 1 && w.margin(i)*factor < TIE && strlength(string(w.runner_up(i))) > 0
+                pair = sort([label(i) string(names(char(string(w.runner_up(i)))))]);
+                label(i) = pair(1) + " or " + pair(2);
+            end
+        end
+        start = 1;
         for i = 2:height(w)+1
-            if i <= height(w) && fam(i) == fam(start), continue, end
-            name = names(char(fam(start)));
-            intervals{end+1} = struct('aspect_ratio',ar,'theta',theta,'family',name, ...
-                'v_from',w.v(start),'v_to',w.v(i-1),'points',i-start,'ties',sum(w.tie(start:i-1))); %#ok<SAGROW>
+            if i <= height(w) && label(i) == label(start), continue, end
+            intervals{end+1} = struct('aspect_ratio',ar,'theta',theta,'family',char(label(start)), ...
+                'tie',contains(label(start)," or "),'v_from',w.v(start),'v_to',w.v(i-1),'points',i-start); %#ok<SAGROW>
             start = i;
         end
-        metrics.(strrep(sprintf('AR%g_th%02d_switches',ar,theta),'.','_')) = struct('value',sum(fam(2:end) ~= fam(1:end-1)), ...
+        metrics.(strrep(sprintf('AR%g_th%02d_switches',ar,theta),'.','_')) = struct('value',sum(label(2:end) ~= label(1:end-1)), ...
             'reference',0,'unit','1','reference_unit','1');
     end
 end
-result = struct('metrics',metrics,'intervals',{intervals},'run_ids',{inputs.replay_pass_ids}, ...
+result = struct('metrics',metrics,'intervals',{intervals},'gaps',{gaps},'tie_threshold',TIE,'run_ids',{inputs.replay_pass_ids}, ...
     'map_artifacts',inputs.artifacts,'method',['Runs of equal winning family in winners.csv (energy stage, CC-12) per AR ' ...
-    'and theta on the 0.1 V* grid; *_switches counts the winner changes along V*. Only families with an accepted ' ...
-    'branch at a volume compete there, so a gap in existence (task49-review.md) is a gap in the map.']);
+    'and theta on the 0.1 V* grid; a cell whose runner-up is within tie_threshold E* (the J-02 gate) is a tie and is ' ...
+    'labelled "A or B" (review RV-14); *_switches counts the label changes along V*. Only families with an accepted ' ...
+    'branch at a volume compete there, so a gap in existence (task49-review.md) is a gap in the map. AR 3.0 is listed ' ...
+    'as a gap, not a map (review RV-12).']);
 ev_write_result('P5-3',result,'matlab/ellipse_maps.m',root,true);
 fprintf('P5-3: %d intervals\n',numel(intervals));
 
@@ -80,6 +99,12 @@ for k = 1:numel(inputs6.ars)
         split = derived(derived.geometry == ar & derived.theta == theta & string(derived.family) == "split_sleeve",:);
         sleeve = points(points.geometry == ar & points.theta == theta & string(points.family) == inputs6.sleeve_id,:);
         key = strrep(sprintf('AR%g_th%02d',ar,theta),'.','_');
+        if ar == 3   % review RV-12: the end drop stops early, so the split sleeve above it is an artifact
+            gaps{end+1} = struct('aspect_ratio',ar,'theta',theta,'reason',['Not compared (review RV-12): the AR 3.0 ' ...
+                'end-drop branch stops where the computation stopped (RV-07), so the split sleeve above its last ' ...
+                'point is an artifact; where a single end drop exists it beats two half drops.']); %#ok<SAGROW>
+            continue
+        end
         if isempty(drop) || height(split) < 2 || height(plug) < 2
             gaps{end+1} = struct('aspect_ratio',ar,'theta',theta,'reason','No end-drop, split-sleeve or plug branch (task49-review.md).'); %#ok<SAGROW>
             continue
@@ -151,7 +176,8 @@ for k = 1:numel(inputs2.ars)
             if ~isempty(b) && abs(b.v_ok(j)-hi) < 1e-6 && b.v_fail(j) >= b.v_ok(j), causeHi = char(b.cause(j)); end
             name = names(fam{1});
             rows{end+1} = struct('aspect_ratio',ar,'theta',theta,'family',name,'v_low',lo,'cause_low',causeLo, ...
-                'v_high',hi,'cause_high',causeHi,'points',height(p)); %#ok<SAGROW>
+                'reading_low',reading(name,ar,theta,'low',lo,causeLo,height(p)),'v_high',hi,'cause_high',causeHi, ...
+                'reading_high',reading(name,ar,theta,'high',hi,causeHi,height(p)),'points',height(p)); %#ok<SAGROW>
             key = matlab.lang.makeValidName(sprintf('AR%g_th%02d_%s',ar,theta,name));
             metrics.([key '_low']) = struct('value',lo,'reference',0,'unit','1','reference_unit','1');
             metrics.([key '_high']) = struct('value',hi,'reference',0,'unit','1','reference_unit','1');
@@ -162,7 +188,10 @@ result = struct('metrics',metrics,'ranges',{rows},'run_ids',{inputs2.replay_pass
     'method',['Accepted V* range of each family per AR and theta from the map points, with the boundary cause at ' ...
     'each end where a boundary sits there (range_end: the searched range ended; empty: the branch was not ' ...
     'continued further). The split sleeve range is derived from the end drop (two drops of half the volume, CC-22). ' ...
-    'Unresolved cases are listed in the review (task49-review.md).'],'review',inputs2.review);
+    'Unresolved cases are listed in the review (task49-review.md). reading_low and reading_high say what each end ' ...
+    'is (reports/capillary-channels-review.md RV-06 to RV-08): "limit" (a robust terminal event), "marginal" (one or ' ...
+    'two small negative modes only), "jump to another state" (state_jump), "resolved to" (where the computation ' ...
+    'stopped, not an existence limit), "range end", "not continued", "unconfirmed" or "single point".'],'review',inputs2.review);
 ev_write_result('P5-2',result,'matlab/ellipse_maps.m',root,true);
 fprintf('P5-2: %d ranges\n',numel(rows));
 
@@ -186,4 +215,25 @@ fprintf('P5-5: %d searches\n',numel(rows));
 
 function y = interp1u(x,v,q)
 [x,keep] = unique(x); y = interp1(x,v(keep),q,'linear',NaN);
+end
+function r = reading(family,ar,theta,side,v,cause,n)
+% What one end of an existence range is (review RV-06 to RV-08).
+marginal = {'end drop',1.1,20,'high'; 'end drop',1.5,10,'high'; 'end drop',1.5,10,'low'};
+if n == 1, r = 'single point'; return, end
+if strcmp(family,'connected sleeve') && ar == 1.1 && theta == 20
+    r = 'unconfirmed (negative modes on 7 of 8 points, continuity residual 0.12 E*)'; return
+end
+if strcmp(cause,'state_jump'), r = 'jump to another state'; return, end
+if strcmp(cause,'range_end'), r = 'range end'; return, end
+if isempty(cause), r = 'not continued'; return, end
+if strcmp(family,'end drop') && ar == 3, r = 'resolved to (not an existence limit, RV-07)'; return, end
+if strcmp(family,'end drop') && strcmp(side,'low') && v < 0.45 && ~strcmp(cause,'self_proximity')
+    r = 'resolved to (small-drop mesh limit)'; return
+end
+for i = 1:size(marginal,1)
+    if strcmp(family,marginal{i,1}) && ar == marginal{i,2} && theta == marginal{i,3} && strcmp(side,marginal{i,4})
+        r = 'marginal (one small negative mode)'; return
+    end
+end
+r = 'limit';
 end

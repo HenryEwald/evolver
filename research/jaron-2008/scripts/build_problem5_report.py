@@ -48,6 +48,13 @@ def image(path, caption):
             f'<figcaption>{esc(caption)}</figcaption></figure>')
 
 
+def filament_text():
+    path = PROJECT/'data/results/ellipse-map-4/rv09-filament.json'
+    if not path.exists():
+        return 'An engine check at AR 3.0 is pending (review RV-09).'
+    return json.loads(path.read_text(encoding='utf-8'))['summary']
+
+
 def main():
     research = json.loads((PROJECT/'research.json').read_text(encoding='utf-8'))
     targets = {t['id']: t for t in research['targets']}
@@ -60,8 +67,18 @@ def main():
         'over which volumes, and which one has the lowest energy. The tube is a true ellipse (U-12) with the '
         'same perimeter as Jaron and Collicott\'s stadium at each aspect ratio (A-08). V* and E* are scaled by '
         'L_ref = &radic;(A/&pi;). Solved: AR 1.1, 1.5 and 3.0 at contact angles 10, 20, 40, 60 and 80&deg; (U-14). '
-        'Every end-drop branch is at refinement 2 (R-78). The complete evidence, gate by gate, is '
-        '<code>reports/replication.html</code>.</p>')
+        'Every end-drop branch is at refinement 2 (R-78). The map is <code>data/results/ellipse-map-4</code>: map-3 '
+        'with four end-drop branches ended where they jump to another state (review RV-06). The complete evidence, '
+        'gate by gate, is <code>reports/replication.html</code>; the review behind this edition is '
+        '<code>reports/capillary-channels-review.md</code>.</p>')
+    add('<p><b>Names.</b> Jaron\'s names do not match the campaign\'s family names, and the mismatch caused errors '
+        'in the first edition (review RV-01).</p>')
+    add(table(['Jaron (stadium)', 'This report (ellipse)'],
+              [['End-cap droplet (wets the circular end only)', 'end drop, small volumes'],
+               ['Side droplet (wets one end cap and both flats)', 'end drop, larger volumes'],
+               ['Flat droplet (wets a flat only)', 'side-seeded drop'],
+               ['Annulus', 'connected sleeve'], ['Plug', 'plug'],
+               ['(not considered)', 'split sleeve: two end drops of V/2 (U-9, CC-22)']]))
     add('<p><b>Engine.</b> "Surface Evolver" here is this branch\'s engine: Surface Evolver 2.30c with GUI '
         'bridge, headless and Windows changes that leave the energy, gradient and constraint mathematics '
         'unchanged. The native CLI reproduces the GUI engine\'s recorded values bit for bit (G-CC12). A Linux '
@@ -91,25 +108,40 @@ def main():
         'meet (a plug pinching off, a drop closing over). <i>contact_fold</i>: the contact line folds. '
         'The split sleeve is two end drops of half the volume each (CC-22). Missing rows are unresolved and listed '
         'in section 10.</p>')
+    add('<p>Each end also has a <b>reading</b> (review RV-06 to RV-08): <i>limit</i> (a robust terminal event), '
+        '<i>marginal</i> (only one or two small negative modes; at &theta; &le; 20&deg; the stability probe reports '
+        'such modes on plugs that are stable), <i>jump to another state</i> (the branch leaves its family), '
+        '<i>resolved to</i> (where the computation stopped, not an existence limit), <i>range end</i>, '
+        '<i>unconfirmed</i> or <i>single point</i>.</p>')
     for ar in sorted({g['aspect_ratio'] for g in r['ranges']}):
         add(f'<h3>AR {num(ar, 1)}</h3>')
-        add(table(['&theta; (deg)', 'Shape', 'V* low', 'cause', 'V* high', 'cause'],
-                  [[str(g['theta']), esc(g['family']), num(g['v_low']), esc(g['cause_low']), num(g['v_high']),
-                    esc(g['cause_high'])] for g in r['ranges'] if g['aspect_ratio'] == ar]))
+        add(table(['&theta; (deg)', 'Shape', 'V* low', 'cause', 'reading', 'V* high', 'cause', 'reading'],
+                  [[str(g['theta']), esc(g['family']), num(g['v_low']), esc(g['cause_low']), esc(g['reading_low']),
+                    num(g['v_high']), esc(g['cause_high']), esc(g['reading_high'])]
+                   for g in r['ranges'] if g['aspect_ratio'] == ar]))
 
     r = result('P5-3')
     add('<h2>5. Minimum-energy maps (P5-3)</h2>')
-    for ar in ('1.1', '1.5', '3.0'):
-        add(image(f'figures/p5-3-ellipse-map-AR{ar}.png', f'Minimum-energy shape, AR {ar}.'))
+    add(f"<p>A cell whose runner-up is within {num(r['tie_threshold'], 2)} E* (the J-02 gate) is a tie, shown "
+        "hatched and listed as \"A or B\" (review RV-14).</p>")
+    for ar in ('1.1', '1.5'):
+        add(image(f'figures/p5-3-ellipse-map-AR{ar}.png', f'Minimum-energy shape, AR {ar}. Hatched: tie within 0.02 E*.'))
         rows = [[str(i['theta']), esc(i['family']), num(i['v_from'], 2), num(i['v_to'], 2)]
                 for i in r['intervals'] if f"{i['aspect_ratio']:.1f}" == ar]
         add(table(['&theta; (deg)', 'Winner', 'from V*', 'to V*'], rows))
-    add('<ul><li><b>AR 1.1</b>: the end drop wins up to V* 3.1-4.0; then the plug wins. At 10&deg; the connected '
-        'sleeve wins between them (3.2-4.3), as the annulus does in the circular tube.</li>'
-        '<li><b>AR 1.5</b>: the end drop wins up to 3.7-4.6; then the plug wins. At 10&deg; the split sleeve '
-        'wins over 3.8-5.0. No connected sleeve exists (section 7).</li>'
-        '<li><b>AR 3.0</b> (40, 60, 80&deg; only): the end drop wins to its upper limit; then the split sleeve. '
-        'The AR 3.0 plug carries the contact-line fold caveat (section 7).</li></ul>')
+    add('<ul><li><b>AR 1.1</b>: the end drop wins up to V* 3.4-4.0; then the plug wins. At 10&deg; the connected '
+        'sleeve wins between them and gives way to the plug at 4.3-4.4, as the annulus does in the circular tube '
+        '(4.36). Below about V* 3.5 the sleeve and the end drop are tied, so where the sleeve window starts is not '
+        'resolved. The map is continuous with the circular map.</li>'
+        '<li><b>AR 1.5</b>: the end drop wins up to 3.95-4.6; then the plug wins, within 0.15 V* of Jaron\'s stadium '
+        'at 20-80&deg;. At 10&deg; the end drop is a filament along the end (section 7); one filament and two '
+        'half-volume filaments are tied, and above the single filament\'s limit (4.09) two filaments beat the plug '
+        'up to V* 5.03.</li>'
+        '<li><b>AR 3.0</b>: no winner map (review RV-12). The end drop is the lowest resolved state wherever it was '
+        'resolved; its branches stop where the computation stopped, the plug exists only at 40&deg; with the fold '
+        'caveat, and the split-sleeve cells of the first edition were artifacts of those early stops. From the '
+        'plug\'s exact energy slope the plug takes over near V* 5 at 40 and 60&deg; (an estimate), below the '
+        'stadium\'s 6.0-6.2.</li></ul>')
 
     r = result('P5-6')
     add('<h2>6. Split sleeve against plug (P5-6)</h2>')
@@ -119,21 +151,41 @@ def main():
                 num(c['split_minus_plug_at_from']), num(c['split_minus_plug_at_to']), num(c['crossing']),
                 num(c['connected_sleeve_vmax'])] for c in r['comparisons']]))
     add('<p>Positive: the plug is lower. Above the end drop\'s largest volume the plug is lower at AR 1.1 and at '
-        'AR 1.5, 60-80&deg;. At AR 1.5, 10&deg; the split sleeve is lower up to V* 5.03. At AR 3.0, 40&deg; it is '
-        'lower over the whole common range.</p>')
+        'AR 1.5, 60-80&deg;. At AR 1.5, 10&deg; the split sleeve is lower up to V* 5.03 (it rests on the marginal '
+        '4.09 end-drop limit, review Q-3). AR 3.0 is not compared: its end drops stop early, so a split sleeve above '
+        'them is an artifact (review RV-12).</p>')
 
     add('<h2>7. Physics found (U-8, U-9)</h2>')
     r = result('P5-5')
-    add('<p><b>Side drops migrate or are unstable (U-8, P5-5).</b> A drop seeded on the flat side converges with '
-        'at least one negative eigenvalue, or becomes the end-drop shape. Only AR 1.1 at 10&deg; keeps a side '
-        'branch (V* 0.5-4.1).</p>')
+    add('<p><b>Side drops migrate or are unstable (U-8, P5-5).</b> A drop seeded on the flatter side converges '
+        'with at least one negative eigenvalue, or becomes the end-drop shape. Jaron saw the same in the stadium '
+        '(thesis 4.4.3). Only AR 1.1 at 10&deg; keeps a side-centred branch (V* 0.5-4.1), 0.03-0.06 E* above the end '
+        'drop. Its stability is not resolved (review RV-15): rotated 8&deg; about the tube axis toward an end, the '
+        'drop at V* 1.92 neither slides to the end nor returns; after 6000 steps it sits at 98.8&deg; with energy '
+        '3.3e-4 above the relaxed unrotated state (<code>data/results/ellipse-map-4/rv15-side-rotation.txt</code>). '
+        'So it is a higher-energy equilibrium whose sliding mode is nearly neutral at this mesh, below what the '
+        'stability probe can see.</p>')
     add(table(['AR', '&theta;', 'search', 'state', 'starts', 'unstable starts', 'classes reached'],
               [[num(s['aspect_ratio'], 1), str(s['theta']), esc(s['job']), esc(s['state']), str(s['starts']),
                 str(s['unstable_starts']), esc(s['classes'])] for s in r['side_drops']]))
-    add('<p><b>The connected sleeve drains off the flats (U-9).</b> At AR 1.5 and above, the film thins on the '
-        'flat sides under every schedule until it touches the wall along the minor axis. The connected sleeve is '
-        'therefore not an equilibrium there, and the sleeve family is the split sleeve. It exists only at AR 1.1 '
-        '(10&deg;: V* 1-4.5; 20&deg;: 1-4.25).</p>')
+    r6 = result('J-06')
+    add('<p><b>The connected sleeve drains off the flats (U-9).</b> At AR 1.5 and above, every sleeve seed tried '
+        'thins on the flatter sides until the film touches the wall, leaving liquid at the two ends. The connected '
+        'sleeve was found only at AR 1.1: at 10&deg; over V* 1-4.5, the whole searched range; at 20&deg; states were '
+        'found over V* 1-4.25 but with many negative modes, so that range is not confirmed. '
+        + esc(r6.get('finding', '')) + '</p>')
+    add('<p><b>Low angles: the end drop is a filament (review RV-09; advisory model).</b> At AR 1.5 and 10&deg; '
+        'the end drop has constant pressure (P* about &minus;1.18) and an energy linear in volume (&minus;1.186 per '
+        'V*): the liquid lies along the end as a filament of fixed cross-section that lengthens with volume. A 2-D '
+        'model of that cross-section (a circular meniscus across the end, meeting both walls at &theta;) gives '
+        '&minus;1.208, within 2 %. The model gives a filament for &theta; up to about 10&deg; at AR 1.5, 15&deg; at '
+        'AR 2, 30&deg; at AR 3 and 35&deg; at AR 5, and never at AR 1.1. A filament gains energy &minus;P* per unit '
+        'volume without limit, since it can always lengthen; at AR 3.0 the model filament gains 2.98 per V* at '
+        '10&deg; and 2.48 at 15&deg;, more than the plug\'s 2.42 and 2.37. So for &theta; below about 17&deg; at '
+        'AR 3.0 the model says the plug is never the minimum, while in Jaron\'s blunter stadium (end radius 0.44 '
+        'against 0.157) the plug wins at large volume at every angle. With a linear E(V), one filament and two '
+        'half-volume filaments differ only by the end cost (under 0.01 E* here), which is why the AR 1.5, 10&deg; '
+        'map shows ties. ' + filament_text() + '</p>')
     add('<p><b>AR 3.0 contact-line fold.</b> AR 3.0 plugs fold where the sharp ends meet the flats (2-4% of the '
         'contact line), and refinement makes it worse. Only 40&deg; is kept, above V* 1.57 by the loop-ratio rule. '
         'AR 3.0 end drops at 10 and 20&deg; find no start at refinement 1 or 2.</p>')
@@ -156,34 +208,55 @@ def main():
     add(table(['AR', 'boundary', '&theta;', 'ellipse V*', 'stadium V*', 'shift', 'resolved'],
               [[num(s['aspect_ratio'], 1), esc(s['boundary']), str(s['theta']), num(s['ellipse']), num(s['stadium']),
                 num(s['shift']), 'yes' if s['resolved'] else 'no'] for s in r['shifts']]))
-    add('<ul><li>Plug minimum volume (BC): the ellipse and stadium agree within 0.05 V* at every resolved point.</li>'
-        '<li>Drop/plug boundary at AR 1.5: within 0.15 V* of Fig. 16.</li>'
-        '<li>Drop/plug boundary at AR 1.1: 0.8-2.0 V* above Fig. 15. The solved values follow the paper\'s own '
-        'circular curve (IKC, PoF Fig. 16) within 0.15 V*, so Fig. 15 is inconsistent with the circle (D-29).</li>'
-        '<li>End-cap/side boundary: not comparable. Jaron draws an energy boundary between two drop shapes; in the '
-        'ellipse the side drop does not exist as a branch, so no crossing exists (reported as definitional gaps).</li></ul>')
+    add('<ul><li>Plug minimum volume (BC): the ellipse and stadium agree within 0.06 V* at every resolved point.</li>'
+        '<li>Drop/plug boundary at AR 1.5: within 0.15 V* of Fig. 16. The paper says this boundary is an energy '
+        'boundary, so the comparison is like for like.</li>'
+        '<li>Drop/plug boundary at AR 1.1: not like for like (D-29, resolved). Paper IV.C.1 says the Fig. 15 line is '
+        'the side droplet\'s <i>maximum volume</i>: Jaron\'s side-droplet model ends where its contact line reaches '
+        'the second end cap. The elliptic drop continues past that point with no negative mode, and the plug takes '
+        'over by energy at 3.4-4.3, within 0.15 V* of the circular curve IKC. J-12 below follows from this.</li>'
+        '<li>End-cap/side boundary: a geometric transition, not an energy crossing (paper IV.A.2; review RV-02). The '
+        'table compares the end drop\'s class_change (its contact line leaves the end) with the stadium line where '
+        'the contact line leaves the cap. The comparison depends on where the ellipse\'s "end" is taken to stop.</li>'
+        '<li>DEF-dropmax: the end drop\'s largest volume against the side droplet\'s maximum-volume curve DEF '
+        '(review RV-07). At AR 1.5, 10&deg; they agree within 0.15 V*; at 20 and 40&deg; the ellipse drop runs past '
+        'V* 6 and the stadium ends at 5.6 and 6.4; at 60 and 80&deg; the ellipse branch jumps to another state at '
+        '5.6-5.65 and 5.2-5.4 against 5.3 and 5.0. At AR 3.0 the stadium drop exists to V* 10-18, the ellipse '
+        'branches were resolved only to 0.3-5.9.</li></ul>')
     r = result('J-08')
     add('<p><b>J-08, end drop E-V against paper Fig. 11.</b> Mean E* offset over the common V* range.</p>')
     add(table(['comparison', 'from V*', 'to V*', 'mean offset', 'max |offset|'],
               [[esc(c['metric']), num(c['v_from'], 2), num(c['v_to'], 2), num(c['mean_offset']), num(c['max_abs_offset'])]
                for c in r['comparisons']]))
-    add('<p>Paper Fig. 10 is not compared (D-28): its point labels are not contact angles, and its ordinate matches '
-        'no solved quantity.</p>')
+    add('<p>Fig. 11 is Jaron\'s side droplet, which is the campaign\'s end drop, so the pairing is right. Paper '
+        'Fig. 10 is the flat droplet (D-28, resolved), the deferred J-07; its ordinate does not follow paper Eq. 16 '
+        '(D-31).</p>')
+    r = result('J-12')
+    add('<p><b>J-12, "at AR 1.1 the droplet is always lower than the plug" (paper IV.C.1).</b> False in the '
+        'ellipse: over the range where both exist, the plug is lower from the volumes below. In the stadium the '
+        'side-droplet model ends before that point (D-29).</p>')
+    add(table(['&theta;', 'common V* range', 'plug lower from V*'],
+              [[str(c['theta']), f"{num(c['common_from'], 2)}-{num(c['common_to'], 2)}", num(c['plug_lower_from'], 2)]
+               for c in r['comparisons']]))
     r = result('J-05')
-    add('<p><b>J-05, connected sleeve E-V against paper Fig. 13.</b> Mean E* offset over the common V* range. The '
-        'solved sleeve lies about 1-1.5 E* above the stadium traces; the trace approval leaves some Fig. 13 curve '
-        'identities unresolved, so this needs review before it counts as a shape shift.</p>')
+    add('<p><b>J-05, connected sleeve E-V.</b> The reference is the axisymmetric annulus in a circular tube (the '
+        'G-CC5 oracle), which AR 1.1 should approach. Paper Fig. 13 cannot be the reference: at AR 1.01, where the '
+        'stadium is a circle, its curves lie 0.56-0.78 E* below the annulus over the whole volume range (D-30). The '
+        'AR 1.1, 20&deg; branch has negative modes on 7 of 8 points and is not a clean branch.</p>')
     add(table(['comparison', 'from V*', 'to V*', 'mean offset', 'max |offset|', 'max negative modes'],
               [[esc(c['metric']), num(c['v_from'], 2), num(c['v_to'], 2), num(c['mean_offset']), num(c['max_abs_offset']),
                 esc(c['max_negative'])] for c in r['comparisons']]))
+    add('<p>Fig. 13 offsets, a property of the figure (D-30):</p>')
+    add(table(['AR', '&theta;', 'against', 'mean offset'],
+              [[num(f['aspect_ratio'], 2), str(f['theta']), esc(f.get('against', 'elliptic sleeve')), num(f['mean_offset'])]
+               for f in r['figure13']]))
     add(table(['AR', '&theta;', 'gap'], [[num(g['aspect_ratio'], 2), esc(g['theta']), esc(g['reason'])] for g in r['gaps']]))
     r = result('J-06')
     m = r['metrics']
     add(f"<p><b>J-06, largest AR with a connected sleeve at 10&deg;.</b> Ellipse: a connected sleeve at AR "
-        f"{num(m['largest_ar_connected']['value'], 2)}, none from AR {num(m['first_ar_without']['value'], 2)} (every "
-        f"seed touches the wall and the liquid splits into the two end menisci, U-9). Paper (stadium): a sleeve up to "
-        f"AR {num(m['largest_ar_connected']['reference'], 2)}, none at {num(m['first_ar_without']['reference'], 2)}. "
-        f"The ellipse loses the connected sleeve at a lower AR than the stadium.</p>")
+        f"{num(m['largest_ar_connected']['value'], 2)}, none found from AR {num(m['first_ar_without']['value'], 2)}. "
+        f"Paper (stadium): a sleeve up to AR {num(m['largest_ar_connected']['reference'], 2)}, none at "
+        f"{num(m['first_ar_without']['reference'], 2)}. {esc(r.get('finding', ''))}</p>")
 
     add('<h2>9. Pictures (U-16)</h2>')
     for target in ('P5-2', 'P5-6', 'P5-5'):
@@ -196,11 +269,20 @@ def main():
     add('<h2>10. Discrepancies and deferred targets</h2>')
     add(table(['ID', 'Status', 'Finding'],
               [[esc(d['id']), esc(d['status']), esc(d['finding'][:300])] for d in research['discrepancies']
-               if d['id'] in ('D-06', 'D-07', 'D-08', 'D-09', 'D-28', 'D-29')]))
-    add('<ul><li>AR 2.0 and 5.0 (T-1, T-2, J-12, J-16) are deferred (U-14).</li>'
+               if d['id'] in ('D-06', 'D-07', 'D-08', 'D-09', 'D-19', 'D-28', 'D-29', 'D-30', 'D-31')]))
+    add('<ul><li>AR 2.0 and 5.0 (T-1, T-2, J-16) are deferred (U-14). J-16 (which shapes win at AR 3.0) is '
+        'blocked: AR 3.0 has no winner map (review RV-12).</li>'
         '<li>AR 3.0: plugs at 10, 20, 60 and 80&deg; and end drops at 10 and 20&deg; are unresolved (fold or no '
-        'start).</li><li>J-04 (sleeve at AR 1.01) is deferred with AR 1.01 (U-14). Sleeves were searched only at '
-        '10, 20 and 60&deg; (U-15).</li></ul>')
+        'start); the end drops at 40-80&deg; are resolved only to where the computation stopped.</li>'
+        '<li>J-04 (sleeve at AR 1.01) is deferred with AR 1.01 (U-14). Sleeves were searched only at 10, 20 and '
+        '60&deg; (U-15).</li>'
+        '<li>The circular-tube targets J-03, C-04, C-05, C-06 and J-14 still rest on the Task 47 regime map, built '
+        'before the F-S2B fix (its drop branches ended at V* 1.1-1.6); C-02 and C-03 use sleeve runs from before the '
+        'seed fix 3083a38c (review RV-13). They are stale. Independent circular checks that stand: plugs (J-01, '
+        'J-02), drop limits at 30-70&deg; within 0.03-0.07 of PoF Fig. 6 (C-01), the annulus/plug crossing within '
+        '0.004 of curve IKC at 10 and 20&deg;, and G-CC5.</li>'
+        '<li>Plug pressures at &theta; &le; 20&deg; are 1-3 % low and drift with volume (D-19, review RV-10); '
+        'energies are not affected.</li></ul>')
 
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Problem 5 Report</title>
