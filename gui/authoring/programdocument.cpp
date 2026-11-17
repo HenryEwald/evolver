@@ -1344,8 +1344,13 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         if(s.text.trimmed().isEmpty()) return fail("The kept text is empty");
         return s.text;
     case Statement::Kind::FixNamed:
-        if(s.verb!="fix" && s.verb!="unfix") return fail("Choose fix or unfix");
+        if(s.verb!="fix" && s.verb!="unfix" && s.verb!="set") return fail("Choose fix, unfix or a role");
         if(s.callee.trimmed().isEmpty()) return fail("Choose the quantity or parameter");
+        if(s.verb=="set") {
+            if(!QStringList{"energy","fixed","conserved","info_only"}.contains(s.spelling))
+                return fail("Choose energy, fixed, conserved or info_only");
+            return "set "+s.callee.trimmed()+" "+s.spelling;
+        }
         return s.verb+" "+s.callee.trimmed();
     }
     return fail("Unknown block kind");
@@ -1406,6 +1411,7 @@ QString ProgramDocument::describe(const Statement &s) const
         return (v && v->name.size()==1?"Redefine single letter: ":"Define command: ")+shown+" ... }";
     }
     case Statement::Kind::FixNamed:
+        if(s.verb=="set") return "Set quantity role: "+shown;   // Task 52a
         return (s.verb=="unfix"?"Unfix quantity or parameter: ":"Fix quantity or parameter: ")+shown;
     case Statement::Kind::Opaque:
         return "Kept as written, not visually editable ("+s.coverage+"): "+
@@ -3307,8 +3313,13 @@ struct Checker {
             // 21w: FIX_ QUANTITY_NAME_ / FIX_ IDENT_ (an optimizing
             // parameter).  Measured: a method instance or an unknown name is
             // ERROR 2398.
-            if(s.verb!="fix" && s.verb!="unfix")
-                issue(out,"fix_mode","The block is 'fix' or 'unfix'",s.authorId,"verb");
+            if(s.verb!="fix" && s.verb!="unfix" && s.verb!="set")
+                issue(out,"fix_mode","The block is 'fix', 'unfix' or a quantity role",s.authorId,"verb");
+            // Task 52a: `set NAME role` takes a named quantity only (SET_
+            // QUANTITY_NAME_); the role is one of four (engine error 1736).
+            if(s.verb=="set" && !QStringList{"energy","fixed","conserved","info_only"}.contains(s.spelling))
+                issue(out,"quantity_role","The role must be energy, fixed, conserved or info_only (engine error "
+                      "1736)",s.authorId,"role");
             const auto name=s.callee.trimmed();
             static const QRegularExpression identifier("^[A-Za-z_][A-Za-z0-9_]*$");
             if(name.isEmpty()) { issue(out,"fix_name","Choose the quantity or parameter",s.authorId,"name"); break; }
@@ -3324,6 +3335,15 @@ struct Checker {
                 break;
             }
             const auto *symbol=engineSymbol(name);
+            if(s.verb=="set") {
+                if(symbol && symbol->kind!="quantity")
+                    issue(out,"fix_name","'"+name+"' is not a named quantity; only a named quantity takes a role",
+                          s.authorId,"name");
+                else if(!engine.isEmpty() && !symbol)
+                    issue(out,"fix_name","'"+name+"' is not a named quantity the engine knows",s.authorId,"name",
+                          Diagnostic::Warning);
+                break;
+            }
             if(symbol && symbol->kind=="method_instance")
                 issue(out,"fix_name","'"+name+"' is a method instance; only a named quantity or an optimizing "
                       "parameter can be fixed (engine error 2398)",s.authorId,"name");
@@ -3888,7 +3908,8 @@ struct Emitter {
             break;
         case Statement::Kind::FixNamed: {
             const int at=field(s.authorId,"verb",text,lineBegin,prefix,s.verb,0);
-            field(s.authorId,"name",text,lineBegin,prefix,s.callee.trimmed(),at);
+            const int named=field(s.authorId,"name",text,lineBegin,prefix,s.callee.trimmed(),at);
+            if(s.verb=="set") field(s.authorId,"role",text,lineBegin,prefix,s.spelling,named);
             break;
         }
         // 21aa
@@ -4467,6 +4488,7 @@ QJsonObject statementToJson(const Statement &s)
         break;
     case Statement::Kind::FixNamed:
         o.insert("verb",s.verb); o.insert("callee",s.callee);
+        if(!s.spelling.isEmpty()) o.insert("spelling",s.spelling);               // Task 52a: the role
         break;
     }
     return o;

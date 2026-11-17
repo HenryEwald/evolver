@@ -2494,6 +2494,23 @@ Tier B. Run once, after `mcp-research` Task 53.
 
 Commit: `chore(release): validate capillary channels and rebuild the package`
 
+### Task 52a: Type `set QUANTITY role` in the program author
+
+Added 2026-11-16 from the Task 52 regression. Tier B.
+
+`fe/ellipse-tube-sweep.cmd` (capillary branch) uses `set gap_quant
+info_only` and `set gap_quant energy` (src/command.yac: SET QUANTITY_NAME_
+with ENERGY, FIXED, CONSERVED or INFO_ONLY; doc/quants.htm). The program
+author does not type that form, so the corpus holds source-only text for
+`program.element_ops`, an implemented row, and the `element-ops` and
+`acceptance` routes fail. Type it as a SetAttribute statement with no element
+selector (or a new kind), with import, emission, checking (the name must be a
+declared quantity; engine error 1736 roles), JSON, the Program editor form and
+round-trip tests; then rerun `element-ops`, `acceptance` and the program
+routes. Do not edit the sample file to avoid the form.
+
+Commit: `feat(authoring): type set quantity role commands`
+
 ## Phase CC12: engine provenance (documentation)
 
 Added 2026-11-02. Every gate so far compares the engine with an analytic
