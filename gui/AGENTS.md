@@ -1,8 +1,8 @@
 # Desktop GUI guidance
 
 `gui/` is the native Windows Qt 6 Widgets application `evolver-gui` and the
-`protocol/` transport it shares with the engine. Read `../CLAUDE.md` ("Desktop
-GUI and the engine bridge") for the architecture, `README.md` for the build
+`protocol/` transport it shares with the engine. Read `ARCHITECTURE.md` for the
+architecture, `README.md` for the build
 and the per-phase behavior, and `../planning/gui/STATUS.md` for the current
 state and the next task. `../planning/gui/DECISIONS.md` records why things are
 the way they are; cite a decision (D-nnn) rather than re-arguing it.
