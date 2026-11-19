@@ -54,9 +54,9 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
     const QString renderer=v.renderer.toLower();
     check(v.isValid()&&v.failure.isEmpty()&&!renderer.isEmpty()&&!renderer.contains("software")&&!renderer.contains("llvmpipe")&&!renderer.contains("gdi generic"),"real hardware OpenGL draws navigation");
     log<<"renderer "<<v.renderer<<" GL "<<v.version<<'\n';
-    auto programActions=shell.findChild<QComboBox *>("programAction");
-    check(programActions&&programActions->findData("viewport.front")<0&&programActions->findData("display.rotate_r")>=0,
-          "Program palette keeps engine graphics commands and excludes window navigation");
+    // D-238: the Program dock and its operation palette are gone; programs are
+    // written as text in the Editor, so no palette can offer window navigation.
+    check(!shell.findChild<QComboBox *>("programAction"),"no Program palette remains to offer window navigation (D-238)");
     auto presentation=ViewPresentation::studio();v.setPresentation(presentation);
     check(reset(),"initial fitted camera committed");
 

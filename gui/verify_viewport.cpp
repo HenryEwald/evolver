@@ -236,14 +236,30 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
           "the engine's view_matrix is exactly the camera the GUI committed");
 
     shell.viewport->setFocus();
-    const QPoint from(160, 140);
+    // A drag that starts on the model orbits about the picked point, so start
+    // where nothing is picked: then it orbits about the scene centre, as r does.
+    // The fixed (160,140) used before D-238 can land on the model.
+    QPoint from(160, 140);
+    log << "pixel 160,140 picks the model: " << shell.viewport->pickAt(from).hit << '\n';
     // degreesPerPixel is 0.5, so twelve pixels is the engine's own 6-degree step.
-    const QPoint to = from + QPoint(int(6.0 / Viewport::degreesPerPixel), 0);
+    const QPoint step(int(6.0 / Viewport::degreesPerPixel), 0);
+    auto empty = [&](const QPoint &p) {
+        return !shell.viewport->pickAt(p).hit &&
+               shell.viewport->cubeHit(p).kind == ViewCube::HitKind::None;
+    };
+    bool found = false;
+    for (int y = 20; y < shell.viewport->height() - 20 && !found; y += 10)
+        for (int x = 20; x + step.x() < shell.viewport->width() - 20 && !found; x += 10)
+            if (empty(QPoint(x, y)) && empty(QPoint(x, y) + step)) { from = QPoint(x, y); found = true; }
+    check(found, QString("an empty pixel to start the drag from: %1,%2").arg(from.x()).arg(from.y()));
+    const QPoint to = from + step;
     QTest::mousePress(shell.viewport, Qt::LeftButton, Qt::NoModifier, from);
     QTest::mouseMove(shell.viewport, to, 40);
     const double dragged = cameraDifference(shell.viewport->camera, typedSpin);
     log << "pointer drag vs typed graphics r, largest entry difference: "
-        << QString::number(dragged, 'g', 6) << '\n';
+        << QString::number(dragged, 'g', 6) << " (viewport " << shell.viewport->width() << 'x'
+        << shell.viewport->height() << ", moved from the restored camera "
+        << QString::number(cameraDifference(shell.viewport->camera, origin), 'g', 6) << ")\n";
     check(dragged <= 1e-9, "a pointer drag reaches the same camera as the typed r");
     check(shell.viewport->previewing, "dragging previews locally without an engine round trip");
     QTest::mouseRelease(shell.viewport, Qt::LeftButton, Qt::NoModifier, to);
