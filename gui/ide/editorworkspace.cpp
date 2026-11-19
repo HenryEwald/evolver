@@ -203,18 +203,19 @@ void EditorWorkspace::buildRibbon()
     ribbonWidget=new QWidget; ribbonWidget->setObjectName("ribbonPage_Editor");
     // The ribbon never sets the window width: narrow windows clip its right end.
     ribbonWidget->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-    auto row=new QHBoxLayout(ribbonWidget); row->setContentsMargins(6,2,6,2); row->setSpacing(0);
+    auto row=new QHBoxLayout(ribbonWidget); row->setContentsMargins(2,2,2,2); row->setSpacing(0);
     for(const auto &group:ribbonGroups()) {
         auto box=new QWidget; box->setObjectName(QString("ribbonGroup_Editor_")+group.name);
-        auto column=new QVBoxLayout(box); column->setContentsMargins(4,0,4,0); column->setSpacing(0);
-        auto buttons=new QHBoxLayout; buttons->setSpacing(2);
+        auto column=new QVBoxLayout(box); column->setContentsMargins(2,0,2,0); column->setSpacing(0);
+        auto buttons=new QHBoxLayout; buttons->setSpacing(1);
         for(const auto &item:group.items) {
             auto b=new QToolButton; const QString id=QString("editor.")+item.id;
             QString name=id; name.replace('.','_'); b->setObjectName("ribbon_"+name);
             b->setText(item.title); Theme::themed(b,item.icon); b->setIconSize(QSize(20,20));
             b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); b->setAutoRaise(true);
             b->setStyleSheet("QToolButton { font-size: 11px; padding: 1px 2px; }"); b->ensurePolished();
-            b->setMinimumWidth(qMax(40,QFontMetrics(b->font()).horizontalAdvance(b->text())+10));
+            // Checkpoint F: tight enough that all six groups fit a 1280 px (logical) window.
+            b->setMinimumWidth(qMax(34,QFontMetrics(b->font()).horizontalAdvance(b->text())+6));
             if(item.task) { b->setEnabled(false); b->setToolTip(QString("%1 arrives in Task %2").arg(item.title).arg(item.task)); }
             else b->setToolTip(item.title);
             connect(b,&QToolButton::clicked,this,[this,id] { ribbonAction(id); });

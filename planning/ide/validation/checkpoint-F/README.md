@@ -75,3 +75,17 @@ The full regression batch with `-Build build-ide-gui`, `24-numerical.py` and
 QScintilla and the GPL statement, `Qt6PrintSupport.dll` staged, new package
 hashes, not published); then your choice of the repository's top-level
 licence file, since `evolver-gui.exe` is now GPL-3.0.
+
+## Item 1 follow-up (2026-11-19)
+
+The ribbon labels overlapped because the six groups needed 1414 px and the
+route window gives the ribbon 1272 logical px (1600 physical px at device
+pixel ratio 1.25); the ribbon's `Ignored` size policy then squeezed the
+buttons below their text. The labels stay as in the mockup. Button minimums
+are now the text width plus 6 px (at least 34 px), with 1 px between buttons
+and 2 px group and row margins, so the ribbon needs 1266 px.
+`ide-editor` gained the check "every Editor ribbon label fits its button at
+1600 px" (it failed before the change with 12 squeezed buttons). The five
+Editor routes pass again: `ide-editor` 67/67, `ide-writing` 35/35,
+`ide-navigation` 58/58, `ide-diagnostics` 54/54, `ide-session` 59/59.
+`editor-dark-ribbon-fit.png` shows the result.

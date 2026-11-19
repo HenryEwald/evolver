@@ -11,6 +11,7 @@
 #include "theme.h"
 
 #include <QApplication>
+#include <algorithm>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QDir>
@@ -66,6 +67,23 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         if(!ws->findChild<QWidget *>(name)) check(false,QString("object %1 exists").arg(name));
     check(!shell.modelDock->isVisible(),"Explore docks are hidden in the Editor");
     check(shell.width()<=1600,QString("the Editor fits the 1600 px route window (%1x%2)").arg(shell.width()).arg(shell.height()));
+    {   // Checkpoint F: at 1600 px every ribbon label fits its button and no two buttons overlap.
+        QStringList squeezed; int previous=-1;
+        auto buttons=ws->ribbon()->findChildren<QToolButton *>();
+        std::sort(buttons.begin(),buttons.end(),[&](QToolButton *a,QToolButton *b) {
+            return a->mapTo(ws->ribbon(),QPoint()).x()<b->mapTo(ws->ribbon(),QPoint()).x(); });
+        for(auto *b:buttons) {
+            const int left=b->mapTo(ws->ribbon(),QPoint()).x(),text=b->fontMetrics().horizontalAdvance(b->text());
+            if(b->width()<text+4 || left<previous)
+                squeezed<<QString("%1 (width %2, text %3, left %4, previous right %5)")
+                    .arg(b->text()).arg(b->width()).arg(text).arg(left).arg(previous);
+            previous=left+b->width();
+        }
+        note(QString("Editor ribbon %1 px of %2, minimum %3").arg(ws->ribbon()->width()).arg(shell.width())
+             .arg(ws->ribbon()->minimumSizeHint().width()));
+        check(!buttons.isEmpty() && squeezed.isEmpty() && previous<=ws->ribbon()->width(),
+              "every Editor ribbon label fits its button at 1600 px "+squeezed.join(", "));
+    }
 
     QElapsedTimer opened; opened.start();
     QString why;
