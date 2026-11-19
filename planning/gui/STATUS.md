@@ -1,15 +1,16 @@
 # Integrated GUI implementation status
 
-Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): Tasks 1-33,
-34.1-34.6, 35 and 37 done (2026-11-07); the adjust batch 34.7 has two open
-failures (design-workspace gizmo exposure, channel-physics one Solve) and Task 36
-waits for the MCP equivalence run. The Editor replaced the Author workspace, the Program dock and
-the Source dock; the Author routes were retired (13), ported to
-`ide-port-*` routes in six batches (Task 34.1-34.6) or adjusted (Task 34.7, open);
-coverage moved to the Editor (authoring 77/77 plus 4 reviewed exclusions,
-operational 213/213, Task 35). Then: Task 38 step 1, checkpoint F (final
-Editor tour), then the full regression batch, numerics and package after the
-user's approval. See [the plan](../ide/2026-11-04-fe-ide-plan.md).
+Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): Tasks 1-37
+done; checkpoint F recorded and taken as approved on 2026-11-19, with the
+ribbon labels refitted at 1600 px. The Editor replaced the Author workspace,
+the Program dock and the Source dock; the Author routes were retired (13),
+ported to `ide-port-*` routes in six batches (Task 34.1-34.6) or adjusted
+(Task 34.7; channel-physics keeps physics-only failures that belong to the
+capillary-channels campaign). Coverage moved to the Editor (authoring 77/77
+plus 4 reviewed exclusions, operational 213/213, Task 35). Task 38 (full
+regression batch, numerics, package) is in progress; the selftest install and
+the top-level licence file wait for the user. See
+[the plan](../ide/2026-11-04-fe-ide-plan.md).
 
 Capillary channels through Task 46 implemented (2026-11-03, D-235): prism Tube
 walls, five starting shapes, design Checks, the interface classifier and
