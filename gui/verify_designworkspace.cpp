@@ -1,7 +1,8 @@
 #include "shell.h"
 #include "ribbon.h"
 #include "engine.h"
-#include "authoring/editordocument.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "fluid/vecmath.h"
 #include "fluid/commanddialog.h"
 #include <QApplication>
@@ -58,7 +59,15 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     log << "platform " << QGuiApplication::platformName() << "; window DPR " << shell.devicePixelRatioF() << "; viewport DPR " << v.devicePixelRatioF() << '\n';
     const int history=shell.historyRecords.size(),commits=v.commits;
     const auto engineCamera=v.camera;
-    const auto author=shell.authorDocument->model().toJson();
+    // D-238 Task 34: the Editor's documents (the Author document before D-238)
+    // keep their text and undo across Design edits.
+    auto editorState=[&] {
+        QStringList state;
+        if(auto *ws=shell.editorWorkspace) for(int i=0;i<ws->documentCount();++i)
+            if(auto *ed=ws->editorAt(i)) state<<ed->text()+(ed->isUndoAvailable()?"#undo":"#clean");
+        return state;
+    };
+    const auto author=editorState();
     // This legacy fixture's geometry and independent oracles are in mm.
     // New documents remain dimensionless; choose SI explicitly for this test.
     auto fixture=shell.design;fixture.units.system="si";fixture.gravity.bond.clear();
@@ -154,7 +163,7 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     check(n>0&&shell.design.serialize()==empty,"Design Undo xN restores empty document byte-identical");
     while(shell.designUndo.canRedo())shell.designUndo.redo();
     check(shell.design.serialize()==completed,"Design Redo xN restores completed document byte-identical");
-    check(shell.authorDocument->model().toJson()==author,"Author document and Undo independent");
+    check(editorState()==author,"Editor documents and their Undo independent of Design Undo");
     check(completed == expected.serialize(), "completed bytes equal the independent contact document");
     auto sceneSignature = [&] {
         QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -209,6 +218,11 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
         QTest::qWait(30);
     };
     auto drag = [&](const QPoint &from, const QPoint &to) {
+        for(const auto &p: {from, to}) {
+            const auto *w = shell.childAt(v.mapTo(&shell, p));
+            if(w != &v) log << "gizmo point " << p.x() << "," << p.y() << " in viewport " << v.width() << "x" << v.height()
+                            << " covered by " << (w ? w->metaObject()->className() + QString(" ") + w->objectName() : QString("nothing")) << '\n';
+        }
         check(v.rect().contains(from) && shell.childAt(v.mapTo(&shell, from)) == &v && v.rect().contains(to) && shell.childAt(v.mapTo(&shell, to)) == &v, "gizmo gesture endpoints exposed in viewport");
         QTest::mousePress(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, v.mapTo(&shell, from));
         QTest::mouseMove(shell.windowHandle(), v.mapTo(&shell, to), 80);
@@ -341,8 +355,12 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
         for (int i = 0; i < 3; ++i)
             extent = qMax(extent, v.designScene().high[i] - v.designScene().low[i]);
         const double radius = extent * 0.2;
-        const double first[] = {radius / std::sqrt(2.0), radius / std::sqrt(2.0), 0};
-        const double last[] = {-radius / std::sqrt(2.0), radius / std::sqrt(2.0), 0};
+        // D-238 Task 34: the same +90 degree quarter turn on the lower half of
+        // the ring (225 to 315 degrees). Without the Author docks the window is
+        // shorter, the fitted scene larger, and the upper half lies under the
+        // Rotate dialog below the view cube.
+        const double first[] = {-radius / std::sqrt(2.0), -radius / std::sqrt(2.0), 0};
+        const double last[] = {radius / std::sqrt(2.0), -radius / std::sqrt(2.0), 0};
         QPointF firstPixel;
         QPointF lastPixel;
         check(v.projectPoint(first, &firstPixel) && v.projectPoint(last, &lastPixel), "independent quarter-turn Z ring endpoints project");

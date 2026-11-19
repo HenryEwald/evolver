@@ -112,7 +112,7 @@ target_sources(evolver-gui-unit PRIVATE fluid/designscene.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_gizmo.cpp)
 target_sources(evolver-gui PRIVATE fluid/gizmo.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/gizmo.cpp)
-# D-238 Task 33: verify_designworkspace.cpp waits for Task 34.
+target_sources(evolver-gui PRIVATE verify_designworkspace.cpp)   # D-238 Task 34: adjusted
 target_sources(evolver-gui-unit PRIVATE tests/test_designcommands.cpp fluid/designcommands.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_renderrules.cpp)

@@ -297,6 +297,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-section") verifySectionDir=value;
             else if(option=="--verify-presentation") verifyPresentationDir=value;
             else if(option=="--verify-navigation") verifyNavigationDir=value;
+            else if(option=="--verify-design-workspace") verifyDesignWorkspaceDir=value;
             else if(option=="--verify-fluid-physics") verifyFluidPhysicsDir=value;
             else if(option=="--verify-fluid-gg") verifyFluidGgDir=value;
             else if(option=="--verify-console") verifyConsoleDir=value;
@@ -527,6 +528,9 @@ int main(int argc, char **argv)
         });
         if(!verifyNavigationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyNavigationDir] {
             app.exit(verifyNavigation(shell,*engine,verifyNavigationDir));
+        });
+        if(!verifyDesignWorkspaceDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyDesignWorkspaceDir] {
+            app.exit(verifyDesignWorkspace(shell,*engine,verifyDesignWorkspaceDir));
         });
         if(!verifyFluidPhysicsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidPhysicsDir] {
             app.exit(verifyFluidPhysics(shell,*engine,verifyFluidPhysicsDir));
