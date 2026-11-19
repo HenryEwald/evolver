@@ -18,7 +18,7 @@ Surface Evolver desktop GUI (evolver-gui.exe)
   because it statically links QScintilla (below).
 
 Qt 6.8.3 (Qt6Core, Qt6Gui, Qt6Widgets, Qt6OpenGL, Qt6OpenGLWidgets,
-Qt6Network, Qt6Test, Qt6Svg, Qt6PrintSupport and the platform, style, image-format and
+Qt6Network, Qt6Test, Qt6Svg and the platform, style, image-format and
 icon-engine plugins)
   Copyright (C) The Qt Company Ltd. and other contributors.
   Used under the GNU Lesser General Public License version 3
