@@ -7,9 +7,12 @@ the Program dock and the Source dock; the Author routes were retired (13),
 ported to `ide-port-*` routes in six batches (Task 34.1-34.6) or adjusted
 (Task 34.7; channel-physics keeps physics-only failures that belong to the
 capillary-channels campaign). Coverage moved to the Editor (authoring 77/77
-plus 4 reviewed exclusions, operational 213/213, Task 35). Task 38 (full
-regression batch, numerics, package) is in progress; the selftest install and
-the top-level licence file wait for the user. See
+plus 4 reviewed exclusions, operational 213/213, Task 35). Task 38: all 126
+routes in the full batch pass after three route fixes (channel-physics as
+above); numerics and coverage pass; the package is staged (installer sha256
+c1cc4c6f..., not published). The self-test install (this machine already has
+an install under the same AppId) and the top-level licence file wait for the
+user ([evidence](../ide/validation/ide-task-38/checks.txt)). See
 [the plan](../ide/2026-11-04-fe-ide-plan.md).
 
 Capillary channels through Task 46 implemented (2026-11-03, D-235): prism Tube
