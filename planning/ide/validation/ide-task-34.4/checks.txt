@@ -1,0 +1,75 @@
+Task 34.4: port batch P4 routes to the Editor (D-238), 2026-11-06
+Base 9f78c4d6. Pinned kit, Release, build-ide-gui; routes run together with
+regressions.ps1 -Engine build-ide-native/bin/evolver-engine.exe.
+
+route (old -> new)                                   old  new  result
+output -> ide-port-output                             35   28  PASS
+periodic -> ide-port-periodic                         79   68  PASS
+physical-settings -> ide-port-physical-settings       30   28  PASS
+quantities -> ide-port-quantities                     62   46  PASS
+quantity-methods -> ide-port-quantity-methods         20   20  PASS
+references -> ide-port-references                     21   20  PASS
+(old counts: planning/gui/validation/zero-vanes-ZV4/routes.txt;
+physical-settings was not in regression-routes.txt and has no recorded run,
+so its old count is the number of checks in verify_physicalsettings.cpp;
+ide-port-physical-settings is added to the list.)
+Also run with them: ide-session 59/59, ide-diagnostics 54/54,
+ide-editor 66/66, ide-port-debugger 92/92, ide-port-internals 18/18.
+
+Editor fix found by this batch (gui/ide/editorworkspace.cpp
+sessionDiagnostic): a runtime error inside a procedure names the outer read
+line (abort in a procedure: "Line 8"); the message's "(source file F, line
+N)" suffix names the failing statement. The Program dock mapped errors by
+that suffix; the Editor now does too, so Problems lists the abort on line 4.
+
+Engine and CLI comparisons and tolerances are unchanged. Per route:
+- output: the program the dock gestures built (errprintf, redirection,
+  binary_printf, eprint, abort, exit) is typed in the Editor and imports as
+  typed blocks; the printf-to-errprintf edit is one Editor edit; the
+  generated program and the abort program run with Run script and match the
+  separate engine and CLI as before; the abort error is listed in the
+  Editor's Problems on the abort line. Dropped (builder-only): the dock's
+  controls check, the seven per-form checks with their notes, the undo
+  AuthorId check; manual links became manual-index topics.
+- periodic: the tube's torus header and all 24 edge wraps are typed back
+  into the handwritten fixture as one Editor edit; Validate (preview engine)
+  and Apply replace Preview and Apply; the tube, twointor and phelanc engine
+  comparisons are unchanged; display_periods is an Editor edit and Undo; the
+  rotate group with rotation_order 6 and a wrap code is typed in the Editor
+  and accepted by the preview engine. The refusals run on an authoring
+  document opened on the Editor's text. Dropped (builder-only): the chooser
+  and dock checks, vertex/edge/facet/body building counts and the edge-line
+  spelling of the builder, the edge table and wrap table texts, the domain
+  text, the viewport author overlay (removed in Task 33) and the dock
+  screenshots (an Editor screenshot instead), the dock source map, the group
+  parameter table.
+- physical-settings: temperature 0.2 typed in the Editor on the cube imports
+  into its field, survives JSON, and the applied session's energy equals the
+  CLI's within 1e-10 (new). Dropped (builder-only): panel exists, the
+  read-only identity edit of the Author document, the metadata label; manual
+  buttons became manual-index topics. content_rank has no anchor anywhere in
+  doc/*.htm (the old button checked only that datafile.htm exists); its
+  topic is datafile.htm#constraint decl.
+- quantities: the method instance, five quantities and the toplen and zsum
+  namings are typed back into the handwritten fixture as one Editor edit; the
+  text equals the fixture; Validate and Apply; both engines publish the same
+  quantities and print all 44 values identically. Refusals run on an
+  authoring document opened on the fixture. Dropped (builder-only): the
+  method browser counts (2), the template and the cube building (vertices,
+  edges, facets, reversals), each dock declaration's history entry, the
+  quantity table text, the panel's empty-component refusal, the dock source
+  map list, the history names; the dock screenshot is an Editor screenshot.
+- quantity-methods: the compound and defaults fixtures' declarations are
+  typed back in the Editor; kept-text changes are Editor edits undone
+  exactly; Apply prints the fixture's values; the 1737, 1447 and 2095
+  refusals are the importer's. The browser detail line became the catalog's
+  family notes; manual buttons became manual-index topics.
+- references: the program the builder made is typed in the Editor (6 typed
+  blocks, validated with the expression validator) and run with Run script;
+  three engines agree as before; the 18 refusals are the expression
+  validator's with the engine's codes; knotty's reads are typed and run in
+  the Editor; the picker's Manual entries became manual-index topics for
+  every attribute and quantity attribute. Dropped (builder-only): the
+  builder-gesture sources check (folded into the typed-program check).
+
+RESULT PASS

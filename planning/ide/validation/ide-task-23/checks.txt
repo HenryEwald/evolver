@@ -1,0 +1,37 @@
+Task 23: local datafile checks with quick fixes (gui/ide/felint.*), 2026-11-04
+Base 1a44ddbc. Pinned kit (Qt 6.8.3, GCC 13.1.0), Release, build-ide-gui.
+
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS evolver-gui-unit felint: 45 passed, 0 failed (one positive and one negative case per rule,
+     card D fix order, Renumber fix, every fe/*.fe (32 files) gives no local error)
+PASS evolver-gui-unit fehover: 15 passed (blockShape string-model fix)
+PASS ctest -R gui-unit (all suites)
+
+Rules: IDE-L01 unknown keyword (error), L02 undefined constraint/boundary/quantity (error),
+L03 undefined element reference (error), L04 duplicate label (error), L05 broken face loop
+(error; fixes "Change 6 to -6", "Reverse the whole loop"), L06 open body (info), L07 edge used
+by no face (info), L08 skipped labels (info; "Renumber faces..."), L09 block shape incomplete
+(warning), L10 hessian with a method without Hessian (warning), L11 #define after read (error),
+L12 single-letter or keyword name (warning).
+
+Engine cross-check, bin/evolver.exe -x on edited copies of fe/mound.fe:
+  unedited                    exit 0
+  L01 header gravity_constnt  exit 82  SYNTAX ERROR 1106: Illegal token 'gravity_constnt'.
+  L02 constraint 9            exit 101 DATAFILE ERROR 1125: Bad constraint number 9 for vertex 4.
+  L02 boundary 2              exit 99  DATAFILE ERROR 1123: Bad boundary number 2 for vertex 4.
+  L03 edge 12 -> vertex 99    exit 108 DATAFILE ERROR 1132: Edge 12: vertex 99 is not defined.
+  L03 face 5 -> edge -88      exit 133 DATAFILE ERROR 1157: Facet 5: edge -88 is not defined.
+  L04 face 5 twice            exit 128 DATAFILE ERROR 1152: Duplicate face number 5
+  L05 face 2 with 6           exit 64  DATAFILE ERROR 2112: Inconsistency in face 2, edge 6 tail vertex disagrees with previous head.
+  L01 edge no_refne           exit 0   WARNING 2110: Unexpected token: no_refne
+  L02 quantity nosuch         exit 0   WARNING 2115: Unexpected token: nosuch
+  L11 #define after read      exit 0   WARNING 2853: #define valid only in top of datafile.
+CONCERN: the last three are engine warnings, not refusals, under -x. The card and mockup make
+them errors; kept as specified. Task 26 expects the preview engine (DisposableValidation, -x)
+to reject no_refne at line 46; with -x the engine only warns, so Task 24/26 must decide how a
+warning shows (see report).
+
+Calibration against fe/: named constraints (constraint tankout, vanetank-zero-thickness.fe),
+#define inside an element section (symtest.fe), open string-model faces (slidestr.fe),
+single-component string constraint integrands (slidestr.fe, doc/constrnt.htm) and
+internal-variable assignments (target_tolerance := 1e-7) are accepted without error.

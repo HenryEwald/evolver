@@ -1,0 +1,38 @@
+PASS real engine ready
+PASS fe/mound.fe read from the repository
+PASS the workspace selector names Editor in place of Author
+MEASURED Explore window 1280x1233
+MEASURED Editor minimum 356x341, ribbon 62
+PASS Editor workspace and its ribbon are shown
+PASS Explore docks are hidden in the Editor
+PASS the Editor fits the 1600 px route window (1280x1233)
+PASS opens a copy of fe/mound.fe 
+MEASURED open to editor 4 ms
+PASS the tab is titled mound.fe
+PASS status shows the encoding and newline (UTF-8, CRLF)
+PASS section words of lines 18, 32, 50, 58 and 61 are styled as sections
+PASS vertex and edge attributes are styled as attributes (7 7 7)
+PASS face references are styled with their sign
+PASS face 2's label on line 52 is styled as an element label
+PASS folding vertices hides lines 19-30 and keeps edges visible
+PASS unfolding shows the vertices again
+PASS Ctrl+Alt+Down adds carets (4)
+PASS typing with 4 carets inserts 4 characters
+PASS one Undo removes all four
+PASS Alt+drag makes a column selection
+PASS the ( on line 9 matches the last ) of the line
+PASS Ctrl+/ comments line 7
+PASS Ctrl+/ again restores it
+PASS { auto-closes to {} (zz := {})
+PASS Return inside {} indents 4 and moves } down
+PASS Undo returns to the opened text
+PASS saving the unchanged text writes identical bytes
+PASS save after one edit
+PASS only the edited line's bytes differ (1 lines)
+PASS the saved tab has no unsaved mark
+PASS capture editor-dark.png
+PASS capture editor-detail-dark.png
+PASS capture editor-light.png
+PASS capture editor-detail-light.png
+PASS leaving the Editor restores the Explore docks
+ROUTE PASS

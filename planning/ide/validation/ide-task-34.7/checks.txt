@@ -1,0 +1,78 @@
+Task 34.7: adjust batch (D-238), 2026-11-09
+Base 9dbcc5b1. Pinned kit, Release, build-ide-gui; routes run with
+regressions.ps1 -Engine build-ide-native/bin/evolver-engine.exe.
+
+Batch: the 19 `adjust` rows of route-triage.csv (channel-authoring and
+regime-map share one file). Each route keeps its name. Most needed no edit
+after Task 33: the workspace selector keeps Design at index 2, Design Solve
+and Detach run through Task 30's ProgramRunner, and Task 33 already dropped
+the `#include "programs.h"` lines.
+
+Changed here:
+- design-workspace: re-added to the build and main.cpp (Task 33 removed it
+  because it read the Author document). The "Author document and Undo
+  independent" check now compares every Editor document's text and undo
+  state before and after the Design edits and Undo/Redo. The Rotate ring
+  drag uses the lower half of the ring (225 to 315 degrees, the same +90
+  degree quarter turn and the same 2 degree tolerance): without the Author
+  docks the window is shorter, the fitted scene larger, and the upper-half
+  endpoint (651,264) lay under the Rotate dialog below the view cube, so
+  "gizmo gesture endpoints exposed in viewport" failed twice. A drag point
+  that is not on the viewport now logs the widget that covers it.
+
+route                old  new  result
+design-workspace     127  127  PASS (2026-11-09)
+design-commands      305  305  PASS
+design-interaction   110  120  PASS
+design-layout        163  163  PASS
+design-save-follow    29   29  PASS
+design-start          10   10  PASS
+fluid-multiphase      71   71  PASS
+fluid-physics        170  170  PASS
+fluid-results        206  207  PASS
+fluid-sweep           49   49  PASS
+fluid-templates      294  332  PASS
+fluid-vanes          260  264  PASS
+fluid-walls          159  159  PASS
+sketch               459  461  PASS
+sketch-tools         179  180  PASS
+layout                 -   13  PASS
+visual-fixes           -  486  PASS
+channel-authoring      -  128  PASS
+regime-map             -   53  PASS
+channel-physics        -    -  CHANNEL_PHYSICS_RESULT
+(old counts: planning/gui/validation/zero-vanes-ZV4/routes.txt; "-" = not in
+that run. The six higher new counts come from checks added to those route files on
+main between ZV4 (e053a574) and the fe-ide base bceb6435, not from this card. Runs other than design-workspace
+and channel-physics: build-ide-gui/regressions-adjust, 2026-11-06/07, built
+from 170bbe33; later commits change no code under gui/ or src/.)
+
+channel-physics: run split by EVOLVER_CC_GROUP in build-ide-gui/regressions-cc
+(2026-11-09/10) and regressions-cc2 (2026-11-10/11, reruns of the failing
+groups; several were ended by a restart at 03:29 on 2026-11-11).
+  pass with no FAIL: circle-40/60/80-add1/add2 (30 each), ellipse-30/60 (53
+  each), drop-flat-30/60 (9861 each), shape-drop 1835, shape-plug 2351,
+  shape-bridge 3569, shape-blob 735, bridge-oracle 11011, split 24575,
+  migrate 4303, stability-plug 34; in cc2 also sleeve-oracle 19,
+  stability-sleeve2 19, stability-sleeve5 8, limit-20 5 (all cut short by
+  the restart, no FAIL before it).
+  fail: gap-plug 99/1 (h0.1-g0 Solve ready), shape-sleeve 19/1
+  (starting-sleeve Solve ready), gap-sleeve 10103/4 (h0.2-g1 G-CC9
+  stability counts; h0.05-g1 convergence, vertex page, minimum radius),
+  sleeve-oracle 14096/2 in cc (t10-v3 Solve ready, convergence),
+  stability-sleeve2 3376/1 in cc (V2 G-CC8 stable), limit-20/40/60/80 5/5
+  in cc and stability-sleeve5 6/1 in cc (existence queued: over_budget).
+  The earlier circle-solve-t40-add1 Solve ready failure did not repeat:
+  circle-40-add1 passed 30/30.
+Cause: not the Editor. Every Solve ready failure is the engine stalling at
+scale 0 with "Zero area for facet N" until the 3 h cap (see the
+*.solve-progress.txt files); the over_budget failures come from the shared
+MCP project budget. fe-ide changes nothing under src/ since its base
+bceb6435, and the Design Solve path reached the engine in every group
+(Solve submitted, progress streamed). These are the same mesh and plug
+problems that the capillary-channels campaign is diagnosing on its own
+branch (research/jaron-2008/reports/plug-diagnostics.md there); they are
+left to that campaign.
+
+RESULT PASS for the adjust batch; channel-physics FAIL, physics only, not
+caused by D-238.

@@ -311,7 +311,7 @@ void Viewport::paintGL()
         painter.restore();
     }
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
-    if(live && !authorMode) {
+    if(live) {
         const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());
         if(presentation.showCube && activeScene().spaceDimension>=3) {
             const auto layout=ViewCube::layout(rect());
@@ -341,69 +341,10 @@ void Viewport::paintGL()
             painter.setPen(tokens.text);painter.drawText(rect().adjusted(16,16,-16,-16),Qt::AlignBottom|Qt::AlignRight,"Perspective - display only");
         }
     }
-    if (authorMode) {
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.fillRect(rect(),QColor(20,24,32));
-        painter.setPen(QPen(QColor(55,62,72),1));
-        const QPointF origin=authorPixel(QVector3D());
-        painter.drawLine(QPointF(0,origin.y()),QPointF(width(),origin.y()));
-        painter.drawLine(QPointF(origin.x(),0),QPointF(origin.x(),height()));
-        if(authorCell.size()>=2) {
-            QPolygonF cell;
-            for(const auto &corner:authorCell) cell<<authorPixel(corner);
-            painter.setBrush(Qt::NoBrush);
-            painter.setPen(QPen(QColor(150,120,230),1.5,Qt::DashLine));
-            painter.drawPolygon(cell);
-        }
-        for(const auto &facet:authorFacets) {
-            QPolygonF polygon;
-            for(const auto vertex:facet.vertices)
-                if(vertex>=0 && vertex<authorPoints.size()) polygon<<authorPixel(authorPoints[vertex]);
-            if(polygon.size()<3) continue;
-            const QColor color=!facet.valid?QColor(245,75,75,105):
-                (facet.selected?QColor(255,190,70,95):QColor(70,155,220,65));
-            painter.setBrush(color); painter.setPen(QPen(color.lighter(140),2));
-            painter.drawPolygon(polygon);
-            if(facet.hasNormal) {
-                const QPointF from=authorPixel(facet.centroid);
-                const QPointF to=authorPixel(facet.centroid+facet.normal*0.28f);
-                painter.setPen(QPen(facet.valid?QColor(120,255,160):QColor(255,90,90),3));
-                painter.drawLine(from,to);
-                const QVector2D direction(to-from);
-                if(direction.lengthSquared()>1) {
-                    const auto unit=direction.normalized();
-                    const QPointF side(-unit.y()*5,unit.x()*5);
-                    painter.drawLine(to,to-QPointF(unit.x()*10,unit.y()*10)+side);
-                    painter.drawLine(to,to-QPointF(unit.x()*10,unit.y()*10)-side);
-                }
-            }
-        }
-        for(int i=0;i<authorEdges.size();++i) {
-            const auto edge=authorEdges[i];
-            if(edge.first<0 || edge.second<0 || edge.first>=authorPoints.size() ||
-                    edge.second>=authorPoints.size()) continue;
-            painter.setPen(QPen(authorSelectedEdges.contains(i)?QColor(255,190,70):
-                                QColor(120,190,245),authorSelectedEdges.contains(i)?4:2));
-            painter.drawLine(authorPixel(authorPoints[edge.first]),authorPixel(authorPoints[edge.second]));
-        }
-        for(int i=0;i<authorPoints.size();++i) {
-            const QPointF at=authorPixel(authorPoints[i]);
-            if(authorFirstCopy>=0 && i>=authorFirstCopy) {
-                // A period copy of a vertex: hollow, labelled by its crossing.
-                painter.setBrush(Qt::NoBrush);
-                painter.setPen(QPen(QColor(190,160,255),1.5)); painter.drawEllipse(at,5,5);
-                painter.drawText(at+QPointF(7,-5),authorCopyLabels.value(i-authorFirstCopy));
-                continue;
-            }
-            painter.setBrush(authorSelectedVertices.contains(i)?QColor(255,190,70):Qt::white);
-            painter.setPen(Qt::NoPen); painter.drawEllipse(at,5,5);
-            painter.setPen(QColor(210,215,225)); painter.drawText(at+QPointF(7,-5),QString::number(i+1));
-        }
-    }
     // Labels are drawn through exactly the matrices the scene was drawn with,
     // so a label sits on its own primitive; a point the camera does not show
     // gets no label rather than a clamped one.
-    if (!authorMode && live && !sceneRenderer.labels().isEmpty()) {
+    if (live && !sceneRenderer.labels().isEmpty()) {
         painter.setPen(QColor(255, 235, 140));
         QFont small = painter.font();
         small.setPointSizeF(qMax(7.0, small.pointSizeF() - 1));
@@ -419,7 +360,7 @@ void Viewport::paintGL()
     }
     painter.setPen(Qt::white);
     QString text;
-    if (!authorMode && live) {
+    if (live) {
         QFont font("Helvetica"); font.setPixelSize(18);
         painter.setFont(font); painter.setPen(Qt::black);
         for (const auto &entry : settings.texts) {
@@ -438,8 +379,6 @@ void Viewport::paintGL()
     if (!failure.isEmpty())
         text = "Viewport unavailable — " + failure +
                "\nThe console and the engine are unaffected.";
-    else if (authorMode)
-        text = "AUTHOR WORKPLANE (X/Y) - click Place vertex or use the exact coordinate table";
     else if (cameraMode == CameraMode::Local)
         text.clear();
     else if (live)
@@ -448,7 +387,7 @@ void Viewport::paintGL()
     else
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
     // Wrap clear of the view cube in the top-right corner.
-    const int cubeMargin = live && !authorMode && presentation.showCube ? 128 : 16;
+    const int cubeMargin = live && presentation.showCube ? 128 : 16;
     painter.drawText(rect().adjusted(16, 16, -cubeMargin, -16), Qt::AlignTop | Qt::TextWordWrap, text);
 }
 
@@ -727,7 +666,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 bool Viewport::hoverActive() const
 {
     return activeScene().valid && !camera.isEmpty() && cameraMode==CameraMode::Engine &&
-           !authorMode && !sketchController && !navigation.isDragging() && !sectionDragging &&
+           !sketchController && !navigation.isDragging() && !sectionDragging &&
            designDragAxis<0 && QGuiApplication::mouseButtons()==Qt::NoButton;
 }
 
@@ -871,7 +810,7 @@ void Viewport::mousePressEvent(QMouseEvent *event)
             designDragAxis=axis;designDragAnchor=designAnchor;designDragFrom=event->position();return;
         }
     }
-    if(!authorMode && activeScene().valid) navigation.press(event);
+    if(activeScene().valid) navigation.press(event);
 }
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
@@ -941,7 +880,6 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         update();
     }
     if((now-pressed).manhattanLength()>3 && event->buttons()) dragged=true;
-    if(authorMode)return;
     if(activeScene().valid) {
         navigation.move(event);
         updateSketchScale();
@@ -1008,9 +946,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         if(designDragged)designDragged(k,distance,designTurn(*this,designDragAnchor,k,designDragFrom,event->position()),true);
         return;
     }
-    if(authorMode) {
-        if(!dragged && event->button()==Qt::LeftButton && authorClicked) authorClicked(authorCoordinate(event->position().toPoint()));
-    } else if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton) {
+    if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton) {
         if(cameraMode==CameraMode::Local) {
             const bool facesOnly = designPlanePick || (designPickFacesOnly && designPickFacesOnly());
             const auto pick=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position(), facesOnly);
@@ -1333,45 +1269,10 @@ void Viewport::paintDesignGizmo(QPainter &painter)
     }
     painter.restore();
 }
-QPointF Viewport::authorPixel(const QVector3D &point) const
-{
-    const double scale=qMax(40.0,qMin(width(),height())/4.0);
-    return QPointF(width()/2.0+point.x()*scale,height()/2.0-point.y()*scale);
-}
-
-QPointF Viewport::authorCoordinate(const QPoint &pixel) const
-{
-    const double scale=qMax(40.0,qMin(width(),height())/4.0);
-    return QPointF((pixel.x()-width()/2.0)/scale,(height()/2.0-pixel.y())/scale);
-}
-
-void Viewport::setAuthorOverlay(const QVector<QVector3D> &points,
-    const QVector<QPair<int,int>> &edges,const QVector<int> &vertices,
-    const QVector<int> &selectedEdges,const QVector<AuthorFacetOverlay> &facets)
-{
-    authorPoints=points; authorEdges=edges;
-    authorFacets=facets;
-    authorSelectedVertices=vertices; authorSelectedEdges=selectedEdges;
-    update();
-}
-
-void Viewport::setAuthorPeriodic(int firstCopy,const QVector<QString> &copyLabels,const QVector<QVector3D> &cell)
-{
-    authorFirstCopy=firstCopy; authorCopyLabels=copyLabels; authorCell=cell;
-    update();
-}
-
-void Viewport::clearAuthorOverlay()
-{
-    authorFirstCopy=-1; authorCopyLabels.clear(); authorCell.clear();
-    authorPoints.clear(); authorEdges.clear();
-    authorFacets.clear();
-    authorSelectedVertices.clear(); authorSelectedEdges.clear(); update();
-}
 
 void Viewport::wheelEvent(QWheelEvent *event)
 {
-    if(authorMode || !activeScene().valid) {QOpenGLWidget::wheelEvent(event);return;}
+    if(!activeScene().valid) {QOpenGLWidget::wheelEvent(event);return;}
     navigation.wheel(event);
     updateSketchScale();
 }
@@ -1535,7 +1436,7 @@ void Viewport::zoomToSelection()
 }
 ViewCube::Hit Viewport::cubeHit(const QPointF &pixel) const
 {
-    if(authorMode || !activeScene().valid || !presentation.showCube || activeScene().spaceDimension<3)return {};
+    if(!activeScene().valid || !presentation.showCube || activeScene().spaceDimension<3)return {};
     const auto parts=camera.decompose();
     return ViewCube::hitTest(parts.rotation,ViewCube::layout(rect()),pixel);
 }

@@ -1,0 +1,68 @@
+Task 34.3: port batch P3 routes to the Editor (D-238), 2026-11-06
+Base ce2cc818. Pinned kit, Release, build-ide-gui; routes run together with
+regressions.ps1 -Engine build-ide-native/bin/evolver-engine.exe.
+
+route (old -> new)                                   old  new  result
+legacy-energies -> ide-port-legacy-energies           55   54  PASS
+integrands -> ide-port-integrands                     32   25  PASS
+lexical -> ide-port-lexical                           55   52  PASS
+internals -> ide-port-internals                       18   18  PASS
+macros -> ide-port-macros                             49   40  PASS
+metric-view -> ide-port-metric-view                   39   39  PASS
+(old counts: planning/gui/validation/zero-vanes-ZV4/routes.txt; legacy-energies
+was not in regression-routes.txt, so its count is planning/gui/validation/
+21q-all/checks.txt, and ide-port-legacy-energies is added to the list.)
+
+Engine and CLI comparisons and tolerances are unchanged. Per route:
+- legacy-energies: gravity_constant, approximate_curvature and
+  square_curvature are typed in the Editor on the cube; the handwritten files
+  and the Editor's text agree within 1e-10 as before, and Apply in the
+  session gives the CLI's load energy within 1e-10 (new). Dropped
+  (builder-only): the Model settings panel and its fields as Author entries;
+  the manual links became manual-index topics.
+- integrands: the mound with its constraint energy and content integrands is
+  typed in the Editor and applied in the session; it prints the same energy,
+  volume and constraint values as fe/mound.fe. Dropped (builder-only): the
+  Constraints dock integrand group, its description and component choices,
+  the expression builder's built formulas and its error cases (empty
+  component, p1, equation, x4, syntax error, coordinate count), the visually
+  built cube; the dock screenshot became an Editor screenshot.
+- lexical: the four journeys (cube, mound, cat, quad) are Editor edits,
+  each equal to the previous text with exactly that change, one undo step,
+  saved and compared in the CLI. Dropped: "imports as exactly the edited
+  model" is now "imports as valid text" (the edited model was the Author's),
+  the AuthorId survival counts at Save, the source-only region counts at
+  Open, the comment-handling checks of the Author's element delete, and the
+  quadratic-switch refusal (builder-only); the Syntax manual button became a
+  manual-index topic. Corpus now reads 32 of 32 sample files (fe/ grew).
+- internals: the reference program runs from the Editor (Run script) in the
+  active engine against the handwritten file in a separate engine and the
+  CLI, as before; vertex_count := 3 typed as program text is refused by the
+  validator. Dropped (builder-only): the Program dock's variable list and
+  color picker, replaced by manual-index topics and the grey color-node
+  import check.
+- macros: #define replacements, load_library, parameter_file, keep_macros
+  and keep_originals are Editor edits on mound, sphere, tankex and the
+  fixtures; parameter_file is checked in the Editor's preview engine.
+  Dropped (builder-only): the macro table and dock controls, the keyboard and
+  screen-reader walk of those fields, "Format is off while the text has
+  macros" (three files; the Editor's Format never regenerates text), the
+  Model settings tick boxes; load_library now records the session engine's
+  missing dynamic_libraries capability.
+- metric-view: the metric cell, the paraboloid grid, the conformal factor
+  and the view and display header are typed in the Editor as one edit each,
+  checked byte for byte against the hand-edited copies, with Undo/Redo of
+  that one step; two Undo steps restore quadm. The cube header text now
+  equals the handwritten file byte for byte (stronger than the old
+  re-import check). New: the Editor applies the cube text in the session,
+  which publishes the same clip and slice planes as a separate engine.
+  Dropped (builder-only): the dock controls check and the dock's 2 x 2 grid
+  display; the 12 manual buttons became manual-index topics for the 10
+  keywords.
+
+Removed: gui/verify_legacyenergies.cpp, verify_integrands.cpp,
+verify_lexical.cpp, verify_internals.cpp, verify_macros.cpp,
+verify_metricview.cpp (git mv to verify_ideport_<x>.cpp) and their shell.h
+declarations; main.cpp registers the ide-port-* names.
+
+RESULT PASS

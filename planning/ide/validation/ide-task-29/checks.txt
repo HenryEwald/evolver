@@ -1,0 +1,34 @@
+Task 29: session hints, preview and inspector (D-238), 2026-11-05
+Base a93b8bf3. Pinned kit, Release, build-ide-gui.
+
+PASS build evolver-gui (exit 0)
+PASS route binding 25/25 (Author binding unchanged)
+PASS routes ide-editor 44/44, ide-writing 35/35, ide-navigation 58/58, ide-diagnostics 54/54,
+     ide-session 51/51, workflow 63/63, console 32/32, debugger 93/93, file-commands 41/41
+
+Manual smoke with captures (the Task 29 part of --verify-ide-session, real window, real engine):
+  5:PASS the Console tab holds the session transcript and input (shared)
+  13:PASS the angle line shows the published value verbatim: session: 90
+  14:PASS body 1 shows its published volume: session volume 1 · pressure 0
+  15:PASS the caret on face 1 shows the closed loop ⟳ 1→2→6→5 (card D)
+  16:MEASURED binding 0 ms: Bound to generation 2 (revision 1): 12 of 12 vertices, 16 of 16 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 16 of 16, facet vertices 6 of 6. Selecting one author element selects its engine element.
+  17:PASS the binding of the applied labels completes: Bound to generation 2 (revision 1): 12 of 12 vertices, 16 of 16 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 16 of 16, facet vertices 6 of 6. Selecting one author element selects its engine element.
+  18:PASS the caret on face 2 highlights its engine facet in the preview (4 entries)
+  19:PASS the inspector lists face 2's loop, closure and its engine facet
+  20:PASS the preview caption: synced · rev 1
+  21:PASS a preview click on a facet (face:2) moves the caret to its row: line 52 "2   2 11 -6 -10"
+  22:PASS the ▶ menu runs gogo in the session: ▶  Run gogo in session | ▷  Apply file, then run gogo
+  33:PASS the session hints hide while the text differs
+  34:PASS the preview says last applied · text differs
+  38:PASS after Apply the angle line shows session: 45
+  51:PASS capture session-dark.png
+  52:PASS capture session-light.png
+
+Notes:
+- authorBinding is reused, keyed by the applied file's labels ("face:2") from its FeIndex; the
+  paging, structure check and refusals in authorbinding.cpp are unchanged.
+- The preview is a second Viewport fed the same decoded snapshot and camera; it has no
+  submitCommand, so it never commits a camera. A click selects through selectElement.
+- Body hints match bodies by file order (the engine numbers bodies 1..N in file order without -i).
+- Closed-loop hint (added at checkpoint D) is drawn on the caret's face row.
+- Capture: planning/ide/validation/ide-task-29/session-dark.png

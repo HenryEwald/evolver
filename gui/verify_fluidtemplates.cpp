@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "ide/programrunner.h"
 #include "ribbon.h"
 #include "engine.h"
 #include "fluid/designcommandmodel.h"
@@ -11,7 +12,6 @@
 #include "fluid/fluidshape.h"
 #include "fluid/prismwall.h"
 #include <cmath>
-#include "programs.h"
 #include "authoring/validation.h"
 #include <QAction>
 #include <QApplication>
@@ -626,7 +626,7 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
     check(shell.viewport->isValid()&&!renderer.contains("software")&&!renderer.contains("llvmpipe")&&!renderer.contains("gdi generic"),"real hardware OpenGL");
     log<<"renderer "<<shell.viewport->renderer<<" GL "<<shell.viewport->version<<'\n';
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
-    shell.programPanel->checkpointFirst->setChecked(false);
+    shell.programRunner->checkpointFirst=false;
     shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QTest::qWait(100);
     auto tab = [&](QString name) {
         if (name == "Create" || name == "Modify") {
@@ -703,7 +703,7 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
         engine->status=[&](const QString &text){if(text.startsWith("FAILED:"))failureStatus=text;if(previousStatus)previousStatus(text);};
         tab("Study");button("designStudy_solve");check(wait([&]{return engine->busy()||shell.studyStatus.startsWith("Solve submitted");},30000)&&settle(),name+" production Solve finishes");
         engine->status=previousStatus;
-        save(name+"-solve-program.cmd",shell.programPanel->runEmission.source);
+        save(name+"-solve-program.cmd",shell.programRunner->runEmission.source);
         if(engine->failed) {
             wait([&]{return engine->hasExited();},5000);
             log<<name<<" failed child exited "<<engine->hasExited()<<" code "<<engine->exitCode()<<'\n';

@@ -1,0 +1,44 @@
+Task 27: Apply, Run procedure, Run selection, Run script (D-238), 2026-11-05
+Base d247a3bd. Pinned kit (Qt 6.8.3, GCC 13.1.0), Release, build-ide-gui.
+
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS evolver-gui-unit runstate: 25 passed, 0 failed (plan 5.8 table as runAvailability)
+PASS real-window smoke: the first part of --verify-ide-session (Task 31 extends it), off the desktop:
+     PASS real engine ready
+     PASS a temporary copy of fe/mound.fe
+     PASS opens the copy 
+     PASS before Apply the status says not applied: Session: not applied
+     PASS the Console tab holds the session transcript and input (shared)
+     PASS the read procedures re, gogo .. gogo5 get a run mark (6 lines, gogo on line 65)
+     PASS before Apply the run menu offers: Apply file, then run gogo
+     MEASURED Apply to in sync: 40 ms
+     PASS F5 applies the file and the document is in sync
+     PASS the simulation records an Editor origin: the Editor document C:\Users\Henry\AppData\Local\Temp\evolver-gui-HxhRbD\mound.fe, applied from its saved file
+     PASS History records the load with origin Editor Apply
+     PASS status: mound.fe applied, rev 1
+     PASS the ▶ menu runs gogo in the session: ▶  Run gogo in session | ▷  Apply file, then run gogo
+     PASS gogo finishes (6 ms)
+     PASS History records gogo with origin editor
+     PASS Ctrl+Enter runs the current line of the script
+     PASS the energy after gogo equals a fresh evolver.exe run: 3.8467589036770962 vs 3.8467589036770962
+     PASS Ctrl+Enter runs the selected lines
+     PASS after g 5 the energy equals the CLI: 3.8465883556210652 vs 3.8465883556210652
+     PASS Run selection of g 5 is in History with origin editor
+     PASS a script is never applied as a model
+     PASS finds the angle parameter
+     PASS after the edit the status says text differs: mound.fe applied, rev 4 · text differs
+     PASS a dirty document offers: Save, apply, then run gogo
+     PASS Run selection is off for unsaved text outside read
+     PASS F5 saves and applies the edit
+     PASS capture session-dark.png
+     PASS capture session-light.png
+     PASS leaving the Editor returns the console to its dock
+     ROUTE PASS
+
+Notes:
+- F5, F9, Ctrl+F5 and Ctrl+Enter are claimed by the editor (ShortcutOverride): Explore's Run action
+  holds F5 as a window shortcut and took the key before the editor.
+- Busy row of 5.8: Explore's Open is refused, not queued, while the engine is busy, so Apply is
+  disabled with the reason 'the engine is busy; wait for it or press Stop' instead of queueing.
+- ModelOrigin::Editor is added beside Author; Author is removed with the workspace in Task 33.
+- The Console tab borrows the console dock's widget while the Editor is shown and returns it on leaving.

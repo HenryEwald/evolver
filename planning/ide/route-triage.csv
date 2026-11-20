@@ -1,0 +1,68 @@
+route,file,decision,reason,replacement_route
+channel-physics,gui/verify_channelphysics.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+channel-authoring+regime-map,gui/verify_channelui.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+design-commands,gui/verify_designcommands.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+design-interaction,gui/verify_designinteraction.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+design-layout,gui/verify_designlayout.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+design-save-follow,gui/verify_designsavefollow.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+design-start,gui/verify_designstart.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+design-workspace,gui/verify_designworkspace.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+fluid-multiphase,gui/verify_fluidmultiphase.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+fluid-physics,gui/verify_fluidphysics.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+fluid-results,gui/verify_fluidresults.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+fluid-sweep,gui/verify_fluidsweep.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+fluid-templates,gui/verify_fluidtemplates.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+fluid-vanes,gui/verify_fluidvanes.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+fluid-walls,gui/verify_fluidwalls.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+layout,gui/verify_layout.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+sketch,gui/verify_sketch.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+sketch-tools,gui/verify_sketchtools.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+visual-fixes,gui/verify_visualfixes.cpp,adjust,"incidental workspaceMode, Design Detach or Program-run use; keep route, switch to Editor or ProgramRunner",
+aliases,gui/verify_aliases.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P1,ide-port-aliases
+arrays,gui/verify_arrays.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P1,ide-port-arrays
+attributes,gui/verify_attributes.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P1,ide-port-attributes
+chrome,gui/verify_chrome.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P1,ide-port-chrome
+debugger,gui/verify_debugger.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P1,ide-port-debugger
+definitions,gui/verify_definitions.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P1,ide-port-definitions
+element-flags,gui/verify_elementflags.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P2,ide-port-element-flags
+element-ops,gui/verify_elementops.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P2,ide-port-element-ops
+element-values,gui/verify_elementvalues.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P2,ide-port-element-values
+evolution-settings,gui/verify_evolutionsettings.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P2,ide-port-evolution-settings
+file-commands,gui/verify_filecommands.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P2,ide-port-file-commands
+geometry-calls,gui/verify_geometrycalls.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P2,ide-port-geometry-calls
+integrands,gui/verify_integrands.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P3,ide-port-integrands
+internals,gui/verify_internals.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P3,ide-port-internals
+legacy-energies,gui/verify_legacyenergies.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P3,ide-port-legacy-energies
+lexical,gui/verify_lexical.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P3,ide-port-lexical
+macros,gui/verify_macros.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P3,ide-port-macros
+metric-view,gui/verify_metricview.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P3,ide-port-metric-view
+output,gui/verify_output.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P4,ide-port-output
+periodic,gui/verify_periodic.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P4,ide-port-periodic
+physical-settings,gui/verify_physicalsettings.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P4,ide-port-physical-settings
+quantities,gui/verify_quantities.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P4,ide-port-quantities
+quantity-methods,gui/verify_quantitymethods.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P4,ide-port-quantity-methods
+references,gui/verify_references.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P4,ide-port-references
+runtime-commands,gui/verify_runtime.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P5,ide-port-runtime-commands
+selectors,gui/verify_selectors.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P5,ide-port-selectors
+simplex,gui/verify_simplex.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P5,ide-port-simplex
+special,gui/verify_special.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P5,ide-port-special
+strings,gui/verify_strings.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P5,ide-port-strings
+targets,gui/verify_targets.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P5,ide-port-targets
+tolerances,gui/verify_tolerances.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P6,ide-port-tolerances
+torus-display,gui/verify_torusdisplay.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P6,ide-port-torus-display
+transform-definitions,gui/verify_transformdefs.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P6,ide-port-transform-definitions
+variables,gui/verify_variables.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P6,ide-port-variables
+view-transforms,gui/verify_viewtransforms.cpp,port,real-engine or CLI checks of datafile/command behaviour; batch P6,ide-port-view-transforms
+acceptance,gui/verify_acceptance.cpp,retire,V14 authoring acceptance of the removed docks,
+authoring,gui/verify_authoring.cpp,retire,V04-V05 builder tables and workplane; replaced by Editor (D-238),
+binding,gui/verify_binding.cpp,retire,21b binding through Author/Program docks; binding is rebased and checked by ide-session,ide-session
+constraints,gui/verify_constraints.cpp,retire,V07 builds a model from an empty author document through forms,
+control,gui/verify_control.cpp,retire,V10 control-flow block builder,
+expressions,gui/verify_expressions.cpp,retire,V06 Expression builder widgets only,
+integration,gui/verify_integration.cpp,retire,V13 author/run integration; replaced by ide-session,ide-session
+model-text,gui/verify_modeltext.cpp,retire,21a Author text pane sync; byte exactness moves to documentstate unit tests and ide-editor,
+models,gui/verify_modelsettings.cpp,retire,V08-02 Model settings forms; representation keywords covered by ide-writing completion,
+procedures,gui/verify_procedures.cpp,retire,V11 callable forms of the Program dock,
+programs,gui/verify_programs.cpp,retire,V09 Program dock IR emitter,
+roundtrip,gui/verify_roundtrip.cpp,retire,V12 program text/visual round trip; no visual side remains,
+source,gui/verify_source.cpp,retire,"Phase 18 Source dock; Editor open/run replaces it, checked by ide-session",ide-session

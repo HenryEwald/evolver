@@ -1,0 +1,55 @@
+Task 33: Remove the Author workspace (D-238, plan 7.1), 2026-11-05
+Base a4c28390. Pinned kit, Release, build-ide-gui.
+
+PASS build evolver-gui, evolver-gui-unit, evolver-mcp (exit 0)
+PASS evolver-gui-unit all suites: 269 suites, 9776 passed, 0 failed
+PASS rg "authorDock|expressionDock|declarationDock|quantityDock|settingsDock|programDock|sourceDock|setAuthorMode" gui --glob '!verify_*' prints nothing
+PASS routes (regressions.ps1, -Engine build-ide-native/bin/evolver-engine.exe):
+     layout 13/13, ide-editor 66/66, ide-writing 35/35, ide-navigation 58/58,
+     ide-diagnostics 54/54, ide-session 59/59,
+     files 84/84, session 77/77, info-queries 291/291, geometry-queries 330/330,
+     design-start 10/10, fluid-core 102/102, fluid-results 207/207,
+     channel-authoring 128/128, mcp-equivalence 57/57, checkpoints 113/113
+
+Removed: gui/author.cpp, expressions.cpp/.h, declarations.cpp/.h,
+quantities.cpp/.h, modelsettings.cpp/.h, programs.cpp/.h, sourceeditor.cpp,
+verify_idespike.cpp; the viewport author overlay and authorMode; the Shell
+member blocks V04, V06-V09, the Author parts of V13 and 21a, the phase 18
+Source dock; beginAuthorBinding; ProgramRunner's Author check.
+Kept and moved: the workspace selector (ideshell.cpp buildWorkspaceSelector),
+applyValidatedSource, engineFileResolution and dynamicLibraryRefusal
+(workflow.cpp). The Model tree's procedure "Open source" opens the procedure
+in the Editor (showProcedureInEditor). Workspace save/load, the Files panel's
+Save source and status, checkpoint dependencies and the unsaved-documents
+list use the Editor's documents.
+
+Retired routes (deleted with their main.cpp registrations and
+regression-routes.txt lines): acceptance, authoring, binding, constraints,
+control, expressions, integration, model-text, models, procedures, programs,
+roundtrip, source.
+
+Route adjustments made here because the files were not in the triage or
+only included a deleted header:
+  files, session: open the source document in the Editor (same checks)
+  info-queries, geometry-queries: the removed builder's Import became
+    Authoring::Expressions::parse (same checks)
+  fluid-templates, fluid-physics, fluid-walls, fluid-results,
+    channel-physics: dropped `#include "programs.h"` only
+  ide-writing: card I scrolls line 65 into view first; the window is
+    shorter without the Author docks' minimum sizes
+Environment: files needs a CLI beside the GUI; build-ide-native/bin/evolver.exe
+was copied to build-ide-gui/gui/bin (build tree only).
+
+Route files that no longer compile, removed from the build list and from
+main.cpp for Task 34 (their regression-routes.txt lines stay until then):
+verify_aliases.cpp verify_arrays.cpp verify_attributes.cpp verify_chrome.cpp 
+verify_debugger.cpp verify_definitions.cpp verify_designworkspace.cpp 
+verify_elementflags.cpp verify_elementops.cpp verify_elementvalues.cpp 
+verify_evolutionsettings.cpp verify_filecommands.cpp verify_geometrycalls.cpp 
+verify_integrands.cpp verify_internals.cpp verify_legacyenergies.cpp 
+verify_lexical.cpp verify_macros.cpp verify_metricview.cpp verify_output.cpp 
+verify_periodic.cpp verify_physicalsettings.cpp verify_quantities.cpp 
+verify_quantitymethods.cpp verify_references.cpp verify_runtime.cpp 
+verify_selectors.cpp verify_simplex.cpp verify_special.cpp verify_strings.cpp 
+verify_targets.cpp verify_tolerances.cpp verify_torusdisplay.cpp 
+verify_transformdefs.cpp verify_variables.cpp verify_viewtransforms.cpp 

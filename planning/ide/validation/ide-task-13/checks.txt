@@ -1,0 +1,21 @@
+﻿PASS fecompletion: edge 13 after 9 10 co is an edge attribute slot: attribute:edge
+PASS fecompletion: constraint comes first: constraint, constraints, color
+PASS fecompletion: color is offered, density is not
+PASS fecompletion: after constraint: 1 with its comment and formula: the table top (x3 = 0)
+PASS fecompletion: method fac lists the fac* methods with their element tags (12)
+PASS fecompletion: facet_area has gradient and Hessian marks
+PASS fecompletion: the H mark follows the engine table: FACET ∇
+PASS fecompletion: a face row offers 16 edges and their negatives (32)
+PASS fecompletion: edge 6 is 6->7 and -6 is 7->6
+PASS fecompletion: an edge row offers the 12 vertices
+PASS fecompletion: read after ref gives refine first: refine, refine_count
+PASS fecompletion: file procedures, then published engine symbols: gogo, gogo2, gogo3, gogo4, gogo5, gogo_session
+PASS fecompletion: read "mou lists mound_sweep.cmd: mound.fe, mound_sweep.cmd
+PASS fecompletion: nothing is offered in a comment
+PASS fecompletion: a .cmd script completes its procedures
+PASS fecompletion: a constraint block offers its parts and e1..e3
+PASS fecompletion: MEASURED mound.fe: detect and complete 1.2 ms each
+PASS fecompletion: MEASURED channel-stadium-sector.fe: detect and complete 2.0 ms each
+1 suites, 18 passed, 0 failed
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites

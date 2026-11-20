@@ -1,0 +1,316 @@
+// Editor workspace Task 9 (D-238): the Editor core in the real window,
+// through the production workspace selector and editor. Checkpoint A
+// captures (dark and light) are written beside checks.txt.
+#include "engine.h"
+#include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/breadcrumbbar.h"
+#include "ide/feindex.h"
+#include "ide/minimap.h"
+#include "theme.h"
+
+#include <QApplication>
+#include <algorithm>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QLabel>
+#include <QTabBar>
+#include <QToolButton>
+#include <QTreeView>
+#include <QTemporaryDir>
+#include <QTextStream>
+#include <QtTest/QTest>
+
+using namespace Ide;
+namespace {
+using SB=QsciScintillaBase;
+QByteArray readAll(const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray(); }
+}
+
+int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
+{
+    QDir().mkpath(directory); const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) { log<<(ok?"PASS ":"FAIL ")<<name<<'\n'; log.flush(); passed&=ok; };
+    auto note=[&](const QString &text) { log<<"MEASURED "<<text<<'\n'; log.flush(); };
+    QElapsedTimer wait; wait.start();
+    while(!(active.ready && !active.busy()) && wait.elapsed()<30000) QTest::qWait(20);
+    check(active.ready,"real engine ready");
+
+    QTemporaryDir temp; const QString copy=QDir(temp.path()).filePath("mound.fe");
+    const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
+    { QFile f(copy); f.open(QIODevice::WriteOnly); f.write(original); }
+    check(!original.isEmpty(),"fe/mound.fe read from the repository");
+
+    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    check(mode && mode->itemText(1)=="Editor","the workspace selector names Editor in place of Author");
+    note(QString("Explore window %1x%2").arg(shell.width()).arg(shell.height()));
+    if(mode) mode->setCurrentIndex(1);
+    QTest::qWait(200);
+    if(shell.editorWorkspace) note(QString("Editor minimum %1x%2, ribbon %3")
+        .arg(shell.editorWorkspace->minimumSizeHint().width()).arg(shell.editorWorkspace->minimumSizeHint().height())
+        .arg(shell.editorWorkspace->ribbon()->sizeHint().height()));
+    auto *ws=shell.editorWorkspace;
+    check(ws && ws->isVisible() && shell.findChild<QWidget *>("ribbonPage_Editor") &&
+          shell.findChild<QWidget *>("ribbonPage_Editor")->isVisible(),"Editor workspace and its ribbon are shown");
+    if(!ws) { log<<"ROUTE FAIL\n"; return 1; }
+    for(const char *name:{"ideProjectTree","ideOutline","ideBookmarks","ideTabs","ideBreadcrumbs","ideBottom",
+                          "ideProblems","ideReferences","ideEngineOutput","ideSearch","ideConsole","idePreview",
+                          "ideInspector","ideStatusPosition","ideStatusEncoding","ideStatusNewline"})
+        if(!ws->findChild<QWidget *>(name)) check(false,QString("object %1 exists").arg(name));
+    check(!shell.modelDock->isVisible(),"Explore docks are hidden in the Editor");
+    check(shell.width()<=1600,QString("the Editor fits the 1600 px route window (%1x%2)").arg(shell.width()).arg(shell.height()));
+    {   // Checkpoint F: at 1600 px every ribbon label fits its button and no two buttons overlap.
+        QStringList squeezed; int previous=-1;
+        auto buttons=ws->ribbon()->findChildren<QToolButton *>();
+        std::sort(buttons.begin(),buttons.end(),[&](QToolButton *a,QToolButton *b) {
+            return a->mapTo(ws->ribbon(),QPoint()).x()<b->mapTo(ws->ribbon(),QPoint()).x(); });
+        for(auto *b:buttons) {
+            const int left=b->mapTo(ws->ribbon(),QPoint()).x(),text=b->fontMetrics().horizontalAdvance(b->text());
+            if(b->width()<text+4 || left<previous)
+                squeezed<<QString("%1 (width %2, text %3, left %4, previous right %5)")
+                    .arg(b->text()).arg(b->width()).arg(text).arg(left).arg(previous);
+            previous=left+b->width();
+        }
+        note(QString("Editor ribbon %1 px of %2, minimum %3").arg(ws->ribbon()->width()).arg(shell.width())
+             .arg(ws->ribbon()->minimumSizeHint().width()));
+        check(!buttons.isEmpty() && squeezed.isEmpty() && previous<=ws->ribbon()->width(),
+              "every Editor ribbon label fits its button at 1600 px "+squeezed.join(", "));
+    }
+
+    QElapsedTimer opened; opened.start();
+    QString why;
+    check(ws->openFile(copy,&why),"opens a copy of fe/mound.fe "+why);
+    note(QString("open to editor %1 ms").arg(opened.elapsed()));
+    FeEditor *ed=ws->currentEditor();
+    if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
+    auto tabs=ws->findChild<QTabBar *>("ideTabs");
+    check(tabs && tabs->tabText(0)=="mound.fe","the tab is titled mound.fe");
+    auto label=[&](const char *name) { auto l=ws->findChild<QLabel *>(name); return l?l->text():QString(); };
+    check(label("ideStatusEncoding")=="UTF-8" && (label("ideStatusNewline")=="LF" || label("ideStatusNewline")=="CRLF"),
+          "status shows the encoding and newline ("+label("ideStatusEncoding")+", "+label("ideStatusNewline")+")");
+    ed->SendScintilla(SB::SCI_COLOURISE,0UL,-1L); QTest::qWait(50);
+
+    // Section words (1-based lines 18, 32, 50, 58, 61).
+    bool sections=true;
+    for(int line:{18,32,50,58,61}) {
+        const long pos=ed->SendScintilla(SB::SCI_POSITIONFROMLINE,long(line-1));
+        sections=sections && ed->SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)pos)==int(Style::SectionWord);
+    }
+    check(sections,"section words of lines 18, 32, 50, 58 and 61 are styled as sections");
+    auto styleOfWord=[&](int line,const QString &word) {
+        const int column=int(ed->lineText(line).indexOf(word));
+        return column<0?-1:int(ed->SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)ed->positionFromLineIndex(line,column)));
+    };
+    check(styleOfWord(18,"constraint")==int(Style::Attribute) && styleOfWord(32,"constraint")==int(Style::Attribute) &&
+          styleOfWord(26,"fixed")==int(Style::Attribute),
+          QString("vertex and edge attributes are styled as attributes (%1 %2 %3)")
+          .arg(styleOfWord(18,"constraint")).arg(styleOfWord(32,"constraint")).arg(styleOfWord(26,"fixed")));
+    check(styleOfWord(51,"-6")==int(Style::NegativeReference),"face references are styled with their sign");
+    const long face2=ed->SendScintilla(SB::SCI_POSITIONFROMLINE,51L);
+    check(ed->SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)face2)==int(Style::ElementLabel),
+          "face 2's label on line 52 is styled as an element label");
+
+    // Fold the vertices section.
+    ed->setCursorPosition(17,0); ed->foldAtCaret(true); QTest::qWait(50);
+    check(!ed->SendScintilla(SB::SCI_GETLINEVISIBLE,18L) && !ed->SendScintilla(SB::SCI_GETLINEVISIBLE,29L) &&
+          ed->SendScintilla(SB::SCI_GETLINEVISIBLE,31L),"folding vertices hides lines 19-30 and keeps edges visible");
+    ed->foldAtCaret(false); QTest::qWait(30);
+    check(ed->SendScintilla(SB::SCI_GETLINEVISIBLE,18L),"unfolding shows the vertices again");
+
+    // Four carets on vertices 5-8 (lines 23-26).
+    const QString before=ed->text();
+    ed->setFocus(); QTest::qWait(30);
+    ed->setCursorPosition(22,0);
+    for(int i=0;i<3;++i) QTest::keyClick(ed,Qt::Key_Down,Qt::ControlModifier|Qt::AltModifier);
+    check(ed->selectionCount()==4,QString("Ctrl+Alt+Down adds carets (%1)").arg(ed->selectionCount()));
+    QTest::keyClick(ed,Qt::Key_X);
+    const QString typed=ed->text();
+    check(typed.size()==before.size()+4 && ed->lineText(22).startsWith('x') && ed->lineText(25).startsWith('x'),
+          "typing with 4 carets inserts 4 characters");
+    QTest::keyClick(ed,Qt::Key_Escape);
+    ed->undo();
+    check(ed->text()==before,"one Undo removes all four");
+
+    // Alt+drag column selection.
+    auto pointOf=[&](int line,int column) {
+        const long pos=ed->positionFromLineIndex(line,column);
+        return QPoint(int(ed->SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,pos))+1,
+                      int(ed->SendScintilla(SB::SCI_POINTYFROMPOSITION,0UL,pos))+4);
+    };
+    ed->setFirstVisibleLine(10);
+    QTest::mousePress(ed->viewport(),Qt::LeftButton,Qt::AltModifier,pointOf(19,4));
+    QTest::mouseMove(ed->viewport(),pointOf(22,8)); QTest::qWait(30);
+    QTest::mouseRelease(ed->viewport(),Qt::LeftButton,Qt::AltModifier,pointOf(22,8));
+    check(ed->SendScintilla(SB::SCI_SELECTIONISRECTANGLE)!=0,"Alt+drag makes a column selection");
+    ed->setCursorPosition(0,0);
+
+    // Bracket match on line 9: `#define WALLT  (-cos(angle*pi/180))`.
+    const QString line9=ed->lineText(8);
+    const int open=int(line9.indexOf('(')), close=int(line9.lastIndexOf(')'));
+    const long openPos=ed->positionFromLineIndex(8,open);
+    check(ed->SendScintilla(SB::SCI_BRACEMATCH,(unsigned long)openPos,0L)==ed->positionFromLineIndex(8,close),
+          "the ( on line 9 matches the last ) of the line");
+
+    // Ctrl+/ toggles a line comment on line 7.
+    const QString line7=ed->lineText(6);
+    ed->setCursorPosition(6,3); QTest::keyClick(ed,Qt::Key_Slash,Qt::ControlModifier);
+    check(ed->lineText(6)=="// "+line7,"Ctrl+/ comments line 7");
+    QTest::keyClick(ed,Qt::Key_Slash,Qt::ControlModifier);
+    check(ed->lineText(6)==line7,"Ctrl+/ again restores it");
+
+    // Auto-close and auto-indent in the read section.
+    const int last=ed->lines()-1;
+    ed->setCursorPosition(last,int(ed->lineText(last).size()));
+    QTest::keyClicks(ed,"zz := ");
+    QTest::keyClick(ed,Qt::Key_BraceLeft,Qt::NoModifier,'{');
+    check(ed->lineText(last).endsWith("zz := {}"),"{ auto-closes to {} ("+ed->lineText(last)+")");
+    QTest::keyClick(ed,Qt::Key_Return);
+    check(ed->lineText(last+1)=="    " && ed->lineText(last+2)=="}","Return inside {} indents 4 and moves } down");
+    while(ed->isUndoAvailable() && ed->text()!=before) ed->undo();
+    check(ed->text()==before,"Undo returns to the opened text");
+
+    // Save: unchanged text saves the identical bytes; one edit changes one line.
+    check(ws->save(0,&why) && readAll(copy)==original,"saving the unchanged text writes identical bytes");
+    QString edited=ed->lineText(4); edited.replace("= 90","= 45"); ed->replaceLine(4,edited);
+    check(ws->save(0,&why),"save after one edit");
+    const QList<QByteArray> a=original.split('\n'), b=readAll(copy).split('\n');
+    int different=0; for(int i=0;i<qMin(a.size(),b.size());++i) if(a[i]!=b[i]) ++different;
+    check(a.size()==b.size() && different==1 && b[4].contains("= 45"),
+          QString("only the edited line's bytes differ (%1 lines)").arg(different));
+    check(tabs->tabText(0)=="mound.fe","the saved tab has no unsaved mark");
+    ed->replaceLine(4,ed->lineText(4).replace("= 45","= 90"));
+    ws->save(0,&why);
+
+    // Task 12: the index of the current revision drives semantic styles,
+    // the outline, the breadcrumbs and the fold summaries.
+    QElapsedTimer indexed; indexed.start();
+    while(!ws->indexAt(0) && indexed.elapsed()<5000) QTest::qWait(20);
+    check(ws->indexAt(0)!=nullptr,QString("the index arrives for the current revision (%1 ms)").arg(indexed.elapsed()));
+    check(styleOfWord(8,"angle")==int(Style::Parameter) && styleOfWord(13,"WALLT")==int(Style::MacroUse) &&
+          styleOfWord(64,"re;")==int(Style::Procedure),
+          QString("semantic styles: angle, WALLT and re (%1 %2 %3)").arg(styleOfWord(8,"angle"))
+              .arg(styleOfWord(13,"WALLT")).arg(styleOfWord(64,"re;")));
+    auto outlineView=ws->findChild<QTreeView *>("ideOutline");
+    QStringList top;
+    if(outlineView) for(int i=0;i<outlineView->model()->rowCount();++i) top<<outlineView->model()->index(i,0).data().toString();
+    check(top==QStringList({"Declarations","vertices","edges","faces","bodies","read"}),"outline top level: "+top.join(", "));
+    ed->setCursorPosition(51,14); QTest::qWait(50);
+    auto crumbBar=dynamic_cast<BreadcrumbBar *>(ws->findChild<QWidget *>("ideBreadcrumbs"));
+    const QString minus=QString(QChar(0x2212));
+    check(crumbBar && crumbBar->texts()==QStringList({"mound.fe","faces","face 2","edge "+minus+"10"}),
+          "breadcrumbs mound.fe > faces > face 2 > edge -10: "+(crumbBar?crumbBar->texts().join(" > "):QString()));
+    check(outlineView && outlineView->currentIndex().data().toString()=="face 2","the caret selects face 2 in the outline");
+    if(outlineView) {
+        const auto vertices=outlineView->model()->index(1,0);
+        emit outlineView->clicked(vertices); QTest::qWait(30);
+        int l=0,c=0; ed->getCursorPosition(&l,&c);
+        check(l==17,QString("clicking vertices in the outline moves the caret to line 18 (%1)").arg(l+1));
+    }
+    {   // A stale result is dropped: type, and the index waits for the new revision.
+        const quint64 before=ws->stateAt(0)->revision;
+        ed->setCursorPosition(6,0); QTest::keyClicks(ed,"x");
+        check(!ws->indexAt(0) && ws->stateAt(0)->revision>before,"an edit makes the shown index stale");
+        ed->undo();
+        indexed.restart(); while(!ws->indexAt(0) && indexed.elapsed()<5000) QTest::qWait(20);
+        check(ws->indexAt(0) && ws->indexAt(0)->revision==ws->stateAt(0)->revision,"the next index matches the new revision");
+    }
+    ed->setFirstVisibleLine(0); ed->setCursorPosition(17,0); ed->foldAtCaret(true); QTest::qWait(100);
+    bool foldHint=false;
+    for(const auto &h:ed->hints()) if(h.line==17 && h.kind==InlayHint::Kind::Fold && h.text.contains("12 vertices")) foldHint=true;
+    check(foldHint,"the vertices fold summary is ready");
+    check(ed->grab().save(out.filePath("editor-fold-dark.png")),"capture editor-fold-dark.png");
+    ed->foldAtCaret(false); QTest::qWait(30);
+
+    {   // Task 32: the minimap (plan 5.1, mockup `.mini`).
+        Minimap *map=ws->minimapWidget();
+        check(map && map->isVisible() && map->width()==62 && map->editor()==ed,"the 62 px minimap follows the current editor");
+        if(map) {
+            QTest::qWait(250);
+            const auto &bars=map->bars();
+            check(bars.size()==ed->lines(),QString("one minimap bar per line (%1 of %2)").arg(bars.size()).arg(ed->lines()));
+            check(bars.size()>51 && bars[17].style==Style::SectionWord && bars[19].style==Style::Number &&
+                  bars[51].style==Style::NegativeReference && bars[0].style==Style::Comment,
+                  "bars take the line's class: section, vertex coordinates, signed face references, comment");
+            ed->setFirstVisibleLine(0); QTest::qWait(30);
+            const QRect window=map->viewWindow();
+            check(window.top()==4 && window.height()>20,QString("the view window starts at the top (y %1, h %2)").arg(window.top()).arg(window.height()));
+            QTest::mouseClick(map,Qt::LeftButton,{},QPoint(30,map->height()-6)); QTest::qWait(30);
+            check(ed->firstVisibleLine()>0 && map->viewWindow().top()>window.top(),
+                  QString("a click near the end scrolls the editor (first line %1)").arg(ed->firstVisibleLine()+1));
+            auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_minimap");
+            if(button) { button->click(); QTest::qWait(30); }
+            check(button && !map->isVisible() && !button->isChecked(),"View › Minimap hides the minimap");
+            if(button) { button->click(); QTest::qWait(30); }
+            check(map->isVisible() && button && button->isChecked(),"View › Minimap shows it again");
+            ed->setFirstVisibleLine(0);
+        }
+    }
+    {   // Task 32: View › Split, a second view of the same document.
+        auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_split");
+        if(button) { button->click(); QTest::qWait(60); }
+        FeEditor *split=ws->splitEditor();
+        check(button && button->isChecked() && split && split->isVisible() && ws->splitShown(),"View › Split shows a second editor");
+        if(split) {
+            check(split->SendScintilla(SB::SCI_GETDOCPOINTER)==ed->SendScintilla(SB::SCI_GETDOCPOINTER),
+                  "both views share one Scintilla document");
+            check(split->mapToGlobal(QPoint()).x()>ed->mapToGlobal(QPoint()).x()+ed->width() && split->width()>200 && ed->width()>200,QString("the views are side by side (%1 px and %2 px)").arg(ed->width()).arg(split->width()));
+            const QString before=ed->text();
+            split->setCursorPosition(6,0); split->setFocus(); QTest::keyClicks(split,"q");
+            check(ed->lineText(6).startsWith('q') && ws->stateAt(0)->revision>0,"typing in the split view edits the document");
+            ed->undo();
+            check(ed->text()==before && split->text()==before,"Undo in the first view undoes it in both");
+            button->click(); QTest::qWait(30);
+            check(!split->isVisible() && !ws->splitShown(),"View › Split again closes the second view");
+        }
+    }
+    {   // Task 32 (IDE-9): a 50,000-line vertices file opens in large-file mode.
+        QStringList lines{QStringLiteral("// Task 32 large-file check"),QStringLiteral("vertices")};
+        for(int i=1;i<=50000;++i) lines<<QString("%1  %2 %3 0").arg(i).arg(i*0.001,0,'f',3).arg(i*0.002,0,'f',3);
+        lines<<QStringLiteral("edges")<<QStringLiteral("1  1 2")<<QString();
+        const QString big=QDir(temp.path()).filePath("large.fe");
+        { QFile f(big); f.open(QIODevice::WriteOnly); f.write(lines.join('\n').toUtf8()); }
+        QElapsedTimer opening; opening.start();
+        check(ws->openFile(big,&why),"opens the 50,000-line file "+why);
+        const int bi=ws->currentIndex(); FeEditor *be=ws->currentEditor();
+        check(ws->largeFileMode(bi),QString("it is in large-file mode (opened in %1 ms)").arg(opening.elapsed()));
+        QTest::qWait(600);
+        check(label("ideStatusLanguage").contains("large file"),"the status bar says large file: "+label("ideStatusLanguage"));
+        check(!ws->indexAt(bi),"the index does not run on open");
+        check(be && be->SendScintilla(SB::SCI_GETLINEVISIBLE,1L) && !be->SendScintilla(SB::SCI_GETLINEVISIBLE,2L) &&
+              !be->SendScintilla(SB::SCI_GETLINEVISIBLE,50001L),"the element sections start folded");
+        check(be && be->hints().isEmpty(),"no inlay hints in large-file mode");
+        be->setCursorPosition(0,0); QTest::keyClicks(be,"x"); QTest::qWait(600);
+        check(!ws->indexAt(bi),"an edit does not start the index");
+        be->undo();
+        ws->refreshOutline(bi);
+        QElapsedTimer indexed; indexed.start(); while(!ws->indexAt(bi) && indexed.elapsed()<10000) QTest::qWait(20);
+        check(ws->indexAt(bi) && be->hints().isEmpty(),QString("Outline refresh builds the index on request (%1 ms), still without hints").arg(indexed.elapsed()));
+        ws->closeDocument(bi); QTest::qWait(30);
+        check(ws->currentEditor()==ed,"closing it returns to mound.fe");
+    }
+
+    // Captures for checkpoint A.
+    ed->setFirstVisibleLine(0); ed->setCursorPosition(51,14);
+    for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {
+        Theme::setOverride(scheme); Theme::apply(*qApp); ws->applyTheme(scheme);
+        QTest::qWait(250);
+        const QString name=scheme==Theme::Scheme::Dark?"dark":"light";
+        check(shell.grab().save(out.filePath("editor-"+name+".png")),"capture editor-"+name+".png");
+        check(ed->grab().save(out.filePath("editor-detail-"+name+".png")),"capture editor-detail-"+name+".png");
+    }
+    Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
+    if(mode) mode->setCurrentIndex(0);
+    QTest::qWait(100);
+    check(shell.modelDock->isVisible() || !shell.modelDock->property("beforeEditorVisible").toBool(),
+          "leaving the Editor restores the Explore docks");
+    log<<(passed?"ROUTE PASS\n":"ROUTE FAIL\n");
+    return passed?0:1;
+}

@@ -1,9 +1,11 @@
 #include "shell.h"
+#include "ide/programrunner.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "ribbon.h"
 #include "engine.h"
 #include "viewport.h"
 #include "actions.h"
-#include "programs.h"
 #include "fluid/generator.h"
 #include "authoring/validation.h"
 #include "authoring/editordocument.h"
@@ -168,12 +170,13 @@ int verifyFluidPhysics(Shell &shell,Engine &active,const QString &directory) {
     if(auto mode=shell.findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(0);
     QTest::qWait(200);auto withGhost=shell.viewport->grabFramebuffer();withGhost.save(out.filePath("ghost.png"));
     shell.viewport->setGhostScene({});QTest::qWait(100);auto without=shell.viewport->grabFramebuffer();check(withGhost!=without,"ghost wall framebuffer differs");shell.refreshDesignGhosts();
-    shell.programPanel->checkpointFirst->setChecked(false);
+    shell.programRunner->checkpointFirst=false;
     click("solve");check(shell.studyStatus.startsWith("Solve submitted"),"Solve uses Program run route");
-    check(!shell.programPanel->editor.program().statements.isEmpty()&&shell.programPanel->editor.program().statements.last().actionId=="fluid.solve","Program contains registered solve operation");
+    check(!shell.programRunner->editor.program().statements.isEmpty()&&shell.programRunner->editor.program().statements.last().actionId=="fluid.solve","Program contains registered solve operation");
     check(wait([&]{return active.busy();}),"Study solve reaches running engine");click("stop");check(settle(active,120000),"Study Stop returns to ready boundary");
     click("detach");shell.refreshDesignGhosts();check(shell.loadedDesignHash.isEmpty()&&shell.viewport->ghostTriangles()==0,"Detach clears provenance and ghosts");
-    check(!shell.authorDocument->model().vertices.isEmpty(),"Detach imports generated elements into Author");
+    check(shell.editorWorkspace && shell.editorWorkspace->currentEditor() && shell.editorWorkspace->currentEditor()->text().contains("vertices") &&
+          shell.editorMode,"Detach opens the generated source as an untitled Editor document");
     check(shell.openModel(QFileInfo("fe/cube.fe").absoluteFilePath())&&settle(active),"cube reload");check(shell.viewport->ghostTriangles()==0,"ghost walls disappear on cube reload");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

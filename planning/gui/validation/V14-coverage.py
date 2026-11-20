@@ -45,6 +45,8 @@ def authoring_class(status: str) -> str:
         return "visual"
     if status == "classified":
         return "classified"
+    if status == "reviewed_exclusion":   # D-238: the visual builder was removed
+        return "excluded"
     if status.startswith("partial"):
         return "partial"
     if status.startswith("opaque"):
@@ -53,7 +55,7 @@ def authoring_class(status: str) -> str:
 
 
 def operational_class(status: str) -> str:
-    if status == "implemented":
+    if status in ("implemented", "implemented_ide"):   # implemented_ide: D-238 Editor
         return "implemented"
     if status == "excluded_reviewed":
         return "excluded"
@@ -82,7 +84,7 @@ if shared:
 by_id = {r["id"]: r for r in authoring}
 for row in authoring:
     cls = authoring_class(row["implementation_status"])
-    if cls not in ("visual", "classified") and not row.get("continuation_card"):
+    if cls not in ("visual", "classified", "excluded") and not row.get("continuation_card"):
         ERRORS.append(f"{row['id']}: outstanding without a continuation card")
     card = row.get("continuation_card")
     if card and not (GUI / "sessions" / f"{card}.md").exists():
@@ -107,7 +109,7 @@ for row in operational:
 
 # ---- authoring report -------------------------------------------------------
 a_counts = Counter(authoring_class(r["implementation_status"]) for r in authoring)
-a_denominator = len(authoring) - a_counts["classified"]
+a_denominator = len(authoring) - a_counts["classified"] - a_counts["excluded"]
 cards: dict[str, list[str]] = defaultdict(list)
 for r in authoring:
     if r.get("continuation_card"):
@@ -140,7 +142,10 @@ out.append("")
 out.append("A row counts as **visual** only when its constructs are authored with visual")
 out.append("editors and verified against a real engine. A source-only region, an opaque")
 out.append("block or a raw-text box never counts. Outstanding rows require numbered")
-out.append("phase-21 cards. Coverage closure alone does not certify a release: the")
+out.append("phase-21 cards. Since D-238 (the Editor workspace replaced the visual builders)")
+out.append("a row also counts as visual when its constructs are written, checked and applied")
+out.append("in the Editor against a real engine (`implemented_ide`); rows whose visual builder")
+out.append("was removed are reviewed exclusions. Coverage closure alone does not certify a release: the")
 out.append("clean-install and release-audit gates are tracked in [STATUS.md](STATUS.md).")
 out.append("")
 out.append("## Denominator")
@@ -151,9 +156,10 @@ for cls in ("visual", "partial", "source-only", "not started"):
     out.append(f"| {cls} | {a_counts[cls]} | {pct(a_counts[cls], a_denominator)} |")
 out.append(f"| **denominator** | **{a_denominator}** | 100% |")
 out.append(f"| classified non-action (reviewed, not counted) | {a_counts['classified']} | - |")
+out.append(f"| reviewed exclusions, D-238 (not counted) | {a_counts['excluded']} | - |")
 out.append("")
 open_cards = {r["continuation_card"] for r in authoring
-              if authoring_class(r["implementation_status"]) not in ("visual", "classified")
+              if authoring_class(r["implementation_status"]) not in ("visual", "classified", "excluded")
               and r.get("continuation_card")}
 out.append(f"Visual: **{a_counts['visual']} of {a_denominator}**. Outstanding: "
            f"**{a_denominator - a_counts['visual']}** rows on **{len(open_cards)}** cards.")

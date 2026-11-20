@@ -23,7 +23,6 @@
 // whole map too.
 #include "shell.h"
 #include "engine.h"
-#include "authoring/editordocument.h"
 #include "authoring/modeldocument.h"
 #include <QJsonArray>
 #include <QLabel>
@@ -62,44 +61,6 @@ QString typePlural(int type)
 
 } // namespace
 
-void Shell::beginAuthorBinding(quint64 fromGeneration)
-{
-    AuthorBinding binding;
-    const auto &model=authorDocument->model();
-    binding.documentId=model.authorId;
-    binding.fromGeneration=fromGeneration;
-    binding.state=AuthorBinding::State::Pending;
-    QHash<QString,const Authoring::Edge *> edges;
-    for(const auto &vertex: model.vertices) {
-        const auto label=canonicalLabel(vertex.properties.original.isEmpty()?vertex.sourceLabel:vertex.properties.original);
-        if(!label.isEmpty()) binding.labels[ElementKey::Vertex].insert(label,vertex.authorId);
-    }
-    for(const auto &edge: model.edges) {
-        edges.insert(edge.authorId,&edge);
-        const auto label=canonicalLabel(edge.properties.original.isEmpty()?edge.sourceLabel:edge.properties.original);
-        if(!label.isEmpty()) binding.labels[ElementKey::Edge].insert(label,edge.authorId);
-        binding.edgeEnds.insert(edge.authorId,{edge.tail,edge.head});
-    }
-    for(const auto &facet: model.facets) {
-        const auto label=canonicalLabel(facet.properties.original.isEmpty()?facet.sourceLabel:facet.properties.original);
-        if(!label.isEmpty()) binding.labels[ElementKey::Facet].insert(label,facet.authorId);
-        QVector<QString> vertices;
-        if(model.simplex()) vertices=facet.vertices;
-        else for(const auto &ref: facet.boundary) {
-            const auto *edge=edges.value(ref.target);
-            if(!edge) { vertices.clear(); break; }
-            vertices<<(ref.reversed?edge->head:edge->tail);
-        }
-        binding.facetVertices.insert(facet.authorId,vertices);
-    }
-    for(const auto &body: model.bodies) {
-        const auto label=canonicalLabel(body.original.isEmpty()?body.sourceLabel:body.original);
-        if(!label.isEmpty()) binding.labels[ElementKey::Body].insert(label,body.authorId);
-    }
-    authorBinding=binding;
-    bindingQueryInFlight=false;
-    renderAuthorBinding();
-}
 
 void Shell::invalidateAuthorBinding(const QString &why)
 {

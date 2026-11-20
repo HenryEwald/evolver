@@ -151,17 +151,7 @@ void Shell::activateModelTreeItem(const QString &key)
             else if(index>=0) { browseType=type; browseOffset=0; requestElementPage(type,0); }
         }
     } else if(group=="procedures" && !name.isEmpty()) {
-        raiseDock(sourceDock);
-        const int index=sourceProcedures?sourceProcedures->findData(name):-1;
-        if(index>=0) {
-            sourceProcedures->setCurrentIndex(index);
-            const auto fields=procedureFields?procedureFields->findChildren<QLineEdit *>():QList<QLineEdit *>();
-            focus(fields.isEmpty()?static_cast<QWidget *>(sourceProcedures):fields.first());
-        } else if(sourceSymbols)
-            for(int i=0;i<sourceSymbols->count();++i)
-                if(sourceSymbols->item(i)->data(Qt::UserRole).toString()==name) {
-                    sourceSymbols->setCurrentRow(i); sourceSymbols->scrollToItem(sourceSymbols->item(i)); break;
-                }
+        showProcedureInEditor(name);           // D-238: the Editor replaces the Source dock
     } else if(group=="views" && !name.isEmpty()) {
         if(name=="Home" && viewport->presentation.home) viewport->homeView();
         else for(const auto &v:viewport->presentation.views)
@@ -295,7 +285,7 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
     menu.setObjectName("viewportContextMenu");
     menu.setToolTipsVisible(true);
     contextMenu=&menu;
-    const bool engineView=viewport->cameraMode==CameraMode::Engine && !viewport->authorMode;
+    const bool engineView=viewport->cameraMode==CameraMode::Engine;
     Viewport::Pick pick;
     if(engineView) pick=viewport->pickAt(pixel);
     QTimer refresh;

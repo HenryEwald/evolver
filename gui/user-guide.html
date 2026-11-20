@@ -12,13 +12,13 @@ th,td{border:1px solid #cbd4dc;padding:9px;text-align:left;vertical-align:top}na
 </style>
 <h1>Surface Evolver desktop user guide</h1>
 <p>Surface Evolver 2.30c minimizes constrained surface energies. The desktop
-application offers controls, visual model and program editors, a source editor
-and the usual command language. The isolated Evolver engine owns the simulation
+application offers controls, an Editor for datafiles and programs, and the
+usual command language. The isolated Evolver engine owns the simulation
 and its numerical results.</p>
 <nav aria-label="Contents"><a href="#start">Open and evolve</a> &middot;
 <a href="#inspect">Inspect and change a model</a> &middot;
-<a href="#author">Build a model</a> &middot;
-<a href="#program">Build a program</a> &middot;
+<a href="#editor">Edit a datafile</a> &middot;
+<a href="#program">Run a program</a> &middot;
 <a href="#recover">Save and recover</a> &middot;
 <a href="#navigate">Navigate and present</a> &middot;
 <a href="#fluid-design">Fluid design</a> &middot;
@@ -108,69 +108,100 @@ shows its reason, including absent optional builds and demonstrated engine
 defects. The viewport is an approximation of the engine's display primitives;
 use the reported coordinates and quantities for numerical work.</p>
 
-<h2 id="author">Build a closed cube visually</h2>
-<p>Switch to <strong>Author</strong> and show its dock. Author edits change a
-document; <strong>Apply to simulation</strong> is the explicit transition that
-loads it into the engine. <strong>Author Undo/Redo</strong> affects the document.</p>
+<h2 id="editor">Edit a datafile in Editor</h2>
+<p>Editor is the workspace for writing <code>.fe</code> datafiles and
+<code>.cmd</code> programs as text. Switch to <strong>Editor</strong> in the
+workspace selector. The text is the model: Editor never keeps a second copy,
+and every button that changes the file (a quick fix, Format, Rename, Reverse
+orientation) makes an ordinary text edit that one Undo removes. Files keep
+their encoding and newline style byte for byte. Editor Undo/Redo is the
+document's own; it does not undo the simulation or the Design workspace.</p>
+<p id="author">This walkthrough writes the unit cube that
+<code>fe/cube.fe</code> describes.</p>
 <ol>
-<li>Choose <strong>New empty</strong>, a linear soap-film model in three
-dimensions. Place these eight vertices with the Coordinates field and
-<strong>Place vertex</strong>, in this order:<pre>0,0,0    1,0,0    1,1,0    0,1,0
-0,0,1    1,0,1    1,1,1    0,1,1</pre></li>
-<li>Select pairs of vertex rows and choose <strong>Connect selected vertices</strong>.
-Connect the following twelve pairs in order, using the displayed vertex
-numbers:<pre>1-2  2-3  3-4  4-1
-5-6  6-7  7-8  8-5
-1-5  2-6  3-7  4-8</pre></li>
-<li>Select the corresponding edge rows and choose <strong>Make facet</strong>
-for each loop:<pre>1,2,3,4       5,6,7,8
-1,10,5,9      2,11,6,10
-3,12,7,11     4,9,8,12</pre>Read the validity report and normals. Reverse a facet whose normal points
-into the cube. Correct disconnected loops or invalid incidence before proceeding.</li>
-<li>Select all six facet rows, set the body's target volume to 1 and choose
-<strong>Make body</strong>. The report must describe a valid closed body.
-The body gesture orients a closed shell outward.</li>
-<li>Choose <strong>Save model .fe</strong>, then <strong>Preview in disposable
-engine</strong>. Resolve diagnostics before <strong>Apply to simulation</strong>.
-Run 10 iterations to evolve your cube.</li>
+<li><strong>Open.</strong> Choose <strong>New</strong> on Editor's ribbon
+(<kbd>Ctrl+N</kbd>), or <strong>Open</strong> (<kbd>Ctrl+O</kbd>)
+<code>fe/cube.fe</code> and save a copy under a new name. Keywords, numbers,
+comments and element labels are coloured; the outline lists the sections.</li>
+<li><strong>Complete.</strong> Type <code>vertices</code> on an empty line and
+press <kbd>Enter</kbd>. Completion (<kbd>Ctrl+Space</kbd>) offers keywords,
+declared names and element labels; structure help
+(<kbd>Ctrl+Shift+Space</kbd>) shows the shape of the block at the caret, for
+example what a <code>faces</code> row needs. Snippets fill a block with stops
+you move between with <kbd>Tab</kbd>.</li>
+<li><strong>Write the elements.</strong> Eight vertices, twelve edges, six
+faces as oriented edge loops, and one body with <code>volume 1</code>, as in
+<code>fe/cube.fe</code>. Hover a label to see where it is used;
+<kbd>F12</kbd> goes to its definition and <kbd>Shift+F12</kbd> lists its
+references.</li>
+<li><strong>Fold.</strong> <kbd>Ctrl+Shift+[</kbd> folds the section at the
+caret; <kbd>Ctrl+K Ctrl+0</kbd> folds every section.</li>
+<li><strong>Check.</strong> Local checks run while you type: an edge that names
+a missing vertex, a face loop that does not close, a body face used twice.
+The Problems list shows them with quick fixes (<kbd>Ctrl+.</kbd>). Validate
+(<kbd>Ctrl+Shift+V</kbd>, and 1.2 s after you stop typing) loads the bytes
+in a throwaway preview engine, never the session, and lists what the engine
+reports. The engine has the last word: a warning the engine only warns about
+is a warning here too.</li>
+<li><strong>Apply and Run.</strong> <kbd>F5</kbd> saves the file and loads it
+into the session. Then run iterations from the ribbon or type
+<code>g 10</code> in the console.</li>
 </ol>
-<p>For constraints, declare a named parameter or constraint in the Constraints
-and boundaries dock. Build its formula in Expression builder, select only the
-intended Author rows and assign the declaration. Clear selections in other
-element tables first. Preview checks the result with a disposable engine.</p>
-<p>To edit an existing datafile visually, use Author's <strong>Open .fe</strong>.
-The file's text is kept. A visual edit rewrites the relevant region; an invalid
-text edit stays visible while the last valid document remains protected.
-Use <strong>Apply text</strong> to commit a valid text edit. Save an
-<strong>author document</strong> to retain editor identity metadata as well.</p>
+<p><strong>Text and session.</strong> After Apply the document is <em>in
+sync</em>: its bytes are the ones the session loaded, and the session has not
+loaded another model since. While in sync, parameter lines show the session's
+value, body rows show the session's volume and pressure, the preview follows
+the caret's element, and the inspector shows that element. Any edit makes the
+document <em>out of sync</em>: the session hints disappear, the preview keeps
+the last applied geometry with the caption "last applied &middot; text
+differs", and the status bar says "text differs". Apply again to load the new
+text.</p>
+<table>
+<thead><tr><th>Key</th><th>Action</th></tr></thead><tbody>
+<tr><td>Ctrl+S / Ctrl+Shift+S</td><td>Save / Save all</td></tr>
+<tr><td>Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z</td><td>Undo / Redo (the document's own)</td></tr>
+<tr><td>Ctrl+Space / Ctrl+Shift+Space</td><td>Completion / structure help</td></tr>
+<tr><td>Tab / Shift+Tab</td><td>Next and previous snippet stop; otherwise indent and outdent</td></tr>
+<tr><td>Esc</td><td>Close popup, leave snippet, clear extra carets</td></tr>
+<tr><td>Ctrl+/ / Shift+Alt+A</td><td>Toggle <code>//</code> line comment / <code>/* */</code> block comment</td></tr>
+<tr><td>Alt+click, Alt+drag, Ctrl+Alt+Up/Down</td><td>Add caret, column selection, caret above/below</td></tr>
+<tr><td>Ctrl+D / Ctrl+Shift+L</td><td>Add next occurrence / caret at every occurrence</td></tr>
+<tr><td>Ctrl+Shift+[ / ]</td><td>Fold / unfold; Ctrl+K Ctrl+0 fold all, Ctrl+K Ctrl+J unfold all</td></tr>
+<tr><td>Ctrl+Shift+\</td><td>Jump to matching bracket</td></tr>
+<tr><td>Shift+Alt+F</td><td>Format document; Ctrl+K Ctrl+F format selection</td></tr>
+<tr><td>F12 / Shift+F12 / Alt+F12</td><td>Go to definition / find references / peek</td></tr>
+<tr><td>F2</td><td>Rename a symbol or renumber an element (preview first)</td></tr>
+<tr><td>Alt+Left / Alt+Right</td><td>Back / forward</td></tr>
+<tr><td>Ctrl+P</td><td>Go to anything; Ctrl+Shift+O symbols in file, Ctrl+T in project, Ctrl+G line</td></tr>
+<tr><td>Ctrl+F / Ctrl+H</td><td>Find / replace in file; Ctrl+Shift+F / Ctrl+Shift+H in project</td></tr>
+<tr><td>Ctrl+F2, F3 / Shift+F3</td><td>Toggle bookmark; next / previous match</td></tr>
+<tr><td>F1</td><td>Manual page for the keyword at the caret</td></tr>
+<tr><td>Ctrl+Enter</td><td>Run the selection (or current line) in the session</td></tr>
+<tr><td>Ctrl+F5</td><td>Run the procedure at the caret</td></tr>
+<tr><td>F5</td><td>Apply: save, then load into the session</td></tr>
+<tr><td>Ctrl+Shift+V</td><td>Validate in the preview engine</td></tr>
+<tr><td>F9</td><td>Toggle a breakpoint (read-section procedures and <code>.cmd</code> lines)</td></tr>
+<tr><td>Ctrl+.</td><td>Quick fixes at the caret</td></tr>
+</tbody></table>
 
-<h2 id="program">Build and run a reusable program</h2>
+<h2 id="program">Write and run a program</h2>
 <ol>
-<li>Apply your Author model, then show the <strong>Program</strong> dock and
-choose <strong>New program</strong>.</li>
-<li>Add an operation block for Run iterations with count 10; add a Refine
-operation; add another Run iterations block with count 10. Use
-<strong>Parameters</strong> to configure operation blocks and inspect their
-generated Evolver text.</li>
-<li>Add a Print value block. Use Expression builder's internal-variable
-catalog to choose <code>total_energy</code>, then commit it to the block's
-expression field.</li>
-<li>Choose <strong>Check in disposable engine</strong>. When valid, choose
-<strong>Run in simulation</strong>. The session area identifies the model it
-was checked against; apply or recheck if that model has changed.</li>
-<li>Save the program document to retain AuthorIds, and use <strong>Export
-.cmd</strong> for a portable command file. The source editor can also open
-and run an existing <code>.cmd</code>.</li>
+<li>Apply your model, then open a <code>.cmd</code> file in Editor, or add
+procedures after <code>read</code> in the datafile.</li>
+<li>Type the program, for example <code>g 10; r; g 10</code> and
+<code>print total_energy</code>. Completion offers commands, toggles,
+internal variables such as <code>total_energy</code>, and the procedures and
+quantities the loaded model defines.</li>
+<li><kbd>F5</kbd> on a <code>.cmd</code> is <strong>Run script</strong>: it
+saves the file and reads it in the session (<code>read "file.cmd"</code>); <kbd>Ctrl+Enter</kbd> runs the selection or
+the current line; the &#9654; mark beside a procedure, or
+<kbd>Ctrl+F5</kbd>, runs that procedure. Output appears in the console; an
+engine error is listed in Problems on the line that failed.</li>
+<li><kbd>F9</kbd> sets an engine breakpoint on a procedure line. At the
+Debug prompt use Continue, Step or Abort.</li>
 </ol>
-<p>Use compound, repeat, conditional and loop blocks to build larger programs,
-and definition/call blocks for procedures and functions. Breakpoint on selected
-block uses a line of the last Run. At a Debug prompt use Step, Continue or
-Abort command. A runtime diagnostic selects its block and source line.</p>
-<p>Program text and blocks share one document. After typing, use
-<strong>Apply text</strong> or <strong>Discard text edits</strong>. Invalid text
-can be exported without losing it; block edits and execution wait for a valid
-document. <strong>Format</strong> intentionally replaces kept text with its
-canonical form. Ordinary edits retain the file's newline convention.</p>
+<p>A Design study's Solve runs its generated program without Editor; Detach
+copies the generated source into Editor for hand editing.</p>
 
 <p>To try the tank reference, use <strong>File &gt; Open model</strong> on
 <code>vanetank.fe</code>, then enter <code>gomesh</code>,
@@ -208,12 +239,12 @@ editor documents. Uninstall keeps your working files.</p>
 <tr><td><code>dump "name.dmp"</code></td><td>File &gt; Save snapshot, Ctrl+S</td></tr>
 <tr><td><code>q</code> at the main prompt</td><td>Close model form; File &gt; Exit closes the application</td></tr>
 <tr><td><code>help</code></td><td>Operation form's Manual link; installed HTML manual</td></tr>
-<tr><td><code>read "file.cmd"</code></td><td>Source editor &gt; Run file; Program &gt; Run in simulation</td></tr>
+<tr><td><code>read "file.cmd"</code></td><td>Editor: open the file, then F5 (Run script)</td></tr>
 <tr><td><code>Q</code>, <code>i</code>, list/report commands</td><td>Analysis forms; action search Ctrl+Shift+A</td></tr>
 <tr><td>Set parameters, constraints, solver switches</td><td>Model and Evolve forms, with current engine values and command preview</td></tr>
 <tr><td>Selected-element edits</td><td>Confirmed Selection plus scoped forms</td></tr>
-<tr><td>Write a new <code>.fe</code></td><td>Author tables and declaration docks; Save model .fe</td></tr>
-<tr><td>Write a new <code>.cmd</code></td><td>Program blocks, Expression builder and editable text</td></tr>
+<tr><td>Write a new <code>.fe</code></td><td>Editor: New, completion and structure help; Validate; F5 Apply</td></tr>
+<tr><td>Write a new <code>.cmd</code></td><td>Editor: New, completion; Ctrl+Enter runs a selection, Ctrl+F5 a procedure</td></tr>
 <tr><td>Type a command directly</td><td>Focus console, Ctrl+L; Enter submits at the current input context; Tab accepts the gray suggestion (see <a href="#console">Console aids</a>)</td></tr>
 <tr><td>Choose launch flags</td><td>Startup options, Ctrl+Shift+O; apply through an engine restart</td></tr>
 <tr><td>Query current published state</td><td>Refresh state, Ctrl+Shift+R; this does not run recalc</td></tr>
@@ -269,7 +300,7 @@ restore <code>R</code> is discontinued; use ASCII snapshots and checkpoints.</p>
 with explanations. Coverage measures guided operations and visual constructs,
 not a promise that every historical command works in every model. Geometry is
 tessellated and may project higher-dimensional coordinates into three axes.
-Author and Program Undo restore documents; simulation restore uses checkpoints.</p>
+Editor Undo restores documents; simulation restore uses checkpoints.</p>
 <p>For the complete inventory, measured results and exclusions, see the
 repository's <code>planning/gui/release-checklist.md</code>,
 <code>coverage-operational.md</code> and <code>coverage-authoring.md</code>.</p>
@@ -427,7 +458,7 @@ mesh display</a>, <a href="#section-plane">Section plane</a> and
 <a href="#model-tree">Model tree, context menus and hover</a>.</p>
 <p>The bottom viewport HUD shares View-menu actions for Home, Fit, selection
 framing, standard views, perspective, style, lighting, section and display
-options. Its chevron collapses it. Author hides it; Design uses a local camera.
+options. Its chevron collapses it. Design uses a local camera.
 Toolbar commands keep their shortcuts and menu paths. Preferences &gt; Theme
 offers System, Dark and Light. Dock captions provide Float and Close buttons;
 short tabs retain full-title tooltips. Status chips display engine state,
@@ -451,8 +482,8 @@ options are local presentation settings and leave the simulation unchanged.</p>
 <p>Save your Design document as .fe, then choose Study. Generate reports named
 geometry and mesh errors. Preview uses a disposable engine. Apply validates and
 explicitly loads the saved design document (see <a href="#design-datafiles">Datafiles
-in Design</a>). Solve runs through the Program dock. Stop requests safe cancellation.
-Detach copies the generated source into Author for element editing.</p>
+in Design</a>). Solve runs the generated program in the session. Stop requests safe cancellation.
+Detach copies the generated source into Editor for editing as text.</p>
 <p>Maximum convergence iterations sets the final loop's workload separately
 from iterations per refinement stage. Its default is 2,000, and its supported
 range is 1 through 1,000,000. Increasing it keeps the convergence tolerance
@@ -546,7 +577,7 @@ engine confirms the selection. Right-click empty space for views, Fit, Home,
 Save view, Visual style, Perspective, Grid, Section and Copy view image.</p>
 <p>Moving the pointer without a button highlights the element under it; after a
 moment a tooltip names it, for example "edge 7 - boundary - copy 2". Hover
-uses the same pick as a click and is off while dragging, in Author and Design,
+uses the same pick as a click and is off while dragging, in Design,
 and without a model.</p>
 <h2 id="fluid-multiphase">Containers and multiple fluids</h2>
 <p>In Design, open Fluid and choose a tank, a fluid, and a fill height or

@@ -22,15 +22,12 @@
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 namespace Fluid { class SeedSweepRunner; }
+namespace Ide { class EditorWorkspace; }
+class QStackedWidget;
 class ConsoleInput;
 class PlaceFluidPanel;
 class AiHelp;
 class AutomationRuntime;
-class ExpressionPanel;
-class DeclarationPanel;
-class QuantityPanel;
-class ModelSettingsPanel;
-class ProgramPanel;
 struct ActionSpec;
 struct ParamSpec;
 class ActionForm;
@@ -48,6 +45,7 @@ class QScrollArea;
 class QTabWidget;
 class QComboBox;
 class Viewport;
+class ProgramRunner;
 class Engine;
 class QCloseEvent;
 class SolverPlot;
@@ -95,21 +93,6 @@ public:
     bool autoDisplay=true;
     std::function<void()> restartRequested;
 
-    // ---- V04: author vertex and edge workspace --------------------------
-    // This document and its undo history are GUI-owned and have no route to
-    // Engine::submit.  The labels intentionally say "Author" so they cannot
-    // be mistaken for the simulation's `u` command or for a checkpoint.
-    Authoring::EditorDocument *authorDocument=nullptr;
-    QDockWidget *authorDock=nullptr;
-    QTableWidget *authorVertexTable=nullptr,*authorEdgeTable=nullptr,
-                 *authorFacetTable=nullptr,*authorBodyTable=nullptr;
-    Authoring::DisposableValidation *authorValidation=nullptr;
-    QTemporaryDir *authorApplyDirectory=nullptr;
-    void buildAuthorPanel();
-    void renderAuthor();
-    void setAuthorMode(bool enabled);
-    void previewAuthor(bool applyAfterValidation=false);
-    bool authorMode=false;
     // MD-7: Design document and its history are entirely GUI-local.
     Fluid::FluidDesign design=Fluid::FluidDesign::empty();
     QUndoStack designUndo;
@@ -167,6 +150,15 @@ public:
     QToolBar *ribbonHost = nullptr;
     QSpinBox *designRunCount = nullptr;
     bool designMode=false;
+    // D-238 Editor workspace (planning/ide/): replaces Author as workspace 1.
+    Ide::EditorWorkspace *editorWorkspace=nullptr;
+    QStackedWidget *centreStack=nullptr;
+    QToolBar *editorRibbonHost=nullptr;
+    bool editorMode=false;
+    void buildEditorWorkspace();
+    void setEditorMode(bool on);
+    void buildWorkspaceSelector();      // Task 33: Explore / Evolve, Editor, Design
+    bool showProcedureInEditor(const QString &name);   // Task 33: the Model tree's "Open source"
     Fluid::Id designSelection;
     QSet<Fluid::Id> designHidden;
     QString designPath;
@@ -288,60 +280,13 @@ public:
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
     QString fluidResultsSession;
     bool applyValidatedSource(const QString &path,const QByteArray &source);
-    // ---- V06: visual expression builder (gui/expressions.cpp) ----------
-    ExpressionPanel *expressionPanel=nullptr;
-    QDockWidget *expressionDock=nullptr;
-    void buildExpressionPanel();
-    // ---- V07: parameter, constraint and boundary declarations ------------
-    // (gui/declarations.cpp) Declarations and their element assignments are
-    // author-document edits; formulas come from the V06 builder or exact text.
-    DeclarationPanel *declarationPanel=nullptr;
-    QDockWidget *declarationDock=nullptr;
-    void buildDeclarationPanel();
-    // ---- V08-01: named quantities and method instances -----------------
-    // (gui/quantities.cpp) The method browser, integrand editor and element
-    // naming are author-document edits; nothing is evaluated in the GUI.
-    QuantityPanel *quantityPanel=nullptr;
-    QDockWidget *quantityDock=nullptr;
-    void buildQuantityPanel();
-    // ---- V08-02: representation, element order and integration ----------
-    // (gui/modelsettings.cpp) Settings and quadratic midpoints are
-    // author-document edits.
-    ModelSettingsPanel *settingsPanel=nullptr;
-    QDockWidget *settingsDock=nullptr;
-    void buildModelSettingsPanel();
-    // ---- V08-04: the author viewport's 3D projection ---------------------
-    // The space axis (0-based) each viewport axis shows, or -1 for none.  A
-    // display choice only: it is not document state and is never emitted.
-    QVector<int> authorProjection{0,1,2};
-    // ---- V09: program documents (gui/programs.cpp) ------------------------
-    // An ordered block program with its own Program Undo history.  Check runs
-    // the whole emitted program in a disposable engine; Run sends the whole
-    // emitted .cmd to the simulation through the registry's `read` action.
-    ProgramPanel *programPanel=nullptr;
-    QDockWidget *programDock=nullptr;
-    void buildProgramPanel();
+    // D-238 Task 30: whole-program Runs without the Program dock (Design Solve).
+    std::unique_ptr<ProgramRunner> programRunner;
     // ---- V13: author/run integration --------------------------------------
     // Asked before a document with unsaved changes would be replaced; true
     // discards them.  Unset, a dialog asks.  Nothing is replaced silently.
     std::function<bool(const QString &what)> confirmDiscard;
     bool askDiscard(const QString &what);
-    // Save the Author model document as a .fe file; it becomes the
-    // document's baseline, and Apply then loads that file.
-    bool saveAuthorModel(const QString &path,QString *why);
-    // ---- 21a: open, save and text/visual synchronization ------------------
-    // Open a datafile as an editable Author model (its text is kept exactly
-    // and it is the saved baseline), or an author document (JSON) saved by
-    // saveAuthorDocument.  Both ask before replacing unsaved changes.
-    bool openAuthorModel(const QString &path,QString *why);
-    bool openAuthorDocument(const QString &path,QString *why);
-    bool saveAuthorDocument(const QString &path,QString *why);
-    // The model text pane: typed text is pending until Apply text (one Author
-    // history entry; invalid text changes nothing and stays as typed) or
-    // Discard; Format replaces kept text with the generated form.
-    QPlainTextEdit *authorSourceView=nullptr;
-    QString authorShownText;
-    bool authorTextPending() const;
     // 21e: where the engine (its working directory and EVOLVERPATH, or this
     // process's without an engine) would open a load_library or
     // parameter_file name, or why it would not find it.
@@ -349,20 +294,6 @@ public:
     // 21e: whether this engine reports it can load dynamic libraries; empty
     // when it can, else why a load_library model would be refused.
     QString dynamicLibraryRefusal() const;
-    bool applyAuthorText(QString *why);
-    void discardAuthorText();
-    bool formatAuthorText(QString *why);
-    // The file the Author document was last opened from or saved to, with
-    // the bytes it had then.  A save over it asks first when the file has
-    // changed on disk since.
-    QString authorFilePath;
-    QByteArray authorFileBytes;
-    bool authorFileChangedOnDisk() const;
-    // Reload replaces the document with the file (asking first when it has
-    // unsaved changes); Compare puts the datafile's text in the pane as
-    // typed text, which Apply text takes as one entry and Discard drops.
-    bool reloadAuthorFile(QString *why);
-    bool compareAuthorFile(QString *why);
     // ---- 21b: runtime binding of author elements to engine elements -------
     // After Apply, the ephemeral map (document, AuthorId) -> (generation,
     // type, packed engine ID) of the gui/authoring/README.md contract.  It is
@@ -401,7 +332,6 @@ public:
     } authorBinding;
     bool bindingQueryInFlight=false;
     bool selectionFromBinding=false;
-    void beginAuthorBinding(quint64 fromGeneration);
     void updateAuthorBinding();
     void consumeAuthorBindingPage(const QJsonObject &page);
     void finishAuthorBinding();
@@ -411,13 +341,13 @@ public:
     bool selectAuthorElement(const QString &authorId,QString *message);
     QString authorBindingText() const;
     void renderAuthorBinding();
-    bool writeAuthorFile(const QString &path,const QByteArray &bytes,QString *why);
     // Where the model the simulation holds came from, recorded when it was
     // loaded: a datafile, the Author document's Apply, or a snapshot (a
     // dump or a restored checkpoint: an evolved surface, not a generator).
     // 21aa: Program is a model a program Run loaded (a load block) whose
     // file the shell could not resolve; a resolved one is a Datafile.
-    enum class ModelOrigin { None, Datafile, Author, Snapshot, Program };
+    // D-238 Task 27: Editor is a datafile the Editor workspace applied.
+    enum class ModelOrigin { None, Datafile, Author, Snapshot, Program, Editor };
     ModelOrigin modelOrigin=ModelOrigin::None;
     // The historyRecords index of the command that loaded it (-1: loaded
     // at launch) and the exact bytes that were loaded.
@@ -459,7 +389,17 @@ public:
     bool dispatch(const QString &command, const QString &origin);
     // Loads a model, honouring the two places the engine accepts one: the
     // startup file-name prompt and an ordinary `load` at READY_MAIN.
-    bool openModel(const QString &path);
+    bool openModel(const QString &path,const QString &origin=QStringLiteral("Open"));
+    // D-238 Task 27: the Editor's Apply. The same load as Open (or a fresh
+    // engine when the session one has ended), recorded as an Editor origin.
+    bool applyEditorFile(const QString &path,QString *why);
+    // D-238 Task 29: the Editor binding reuses authorBinding, keyed by the
+    // applied file's datafile labels ("face:2") from its FeIndex, and the
+    // Editor's preview is a second, read-only view of the same snapshots.
+    void beginEditorBinding(quint64 fromGeneration,const QString &path);
+    QString editorBindingDetail(const QString &key) const;
+    QString editorKeyFor(int type,quint64 packedId) const;
+    Viewport *editorPreview=nullptr;
     // Runtime `dump` of the live surface. Source save and workspace save are
     // deliberately separate ideas (plan rule 8).
     bool saveSnapshot(const QString &path);
@@ -660,34 +600,6 @@ public:
                           const QString &origin);
     bool displayRefreshing=false;
 
-    // ---- phase 18: source editor and procedures ------------------------
-    // Editor buffers are documents owned by the GUI. They are never treated
-    // as engine state: Run file executes the saved file through LOAD/READ,
-    // while Run selection explicitly submits only the selected text.
-    QDockWidget *sourceDock=nullptr;
-    QTabWidget *sourceTabs=nullptr;
-    QListWidget *sourceDiagnostics=nullptr,*sourceSymbols=nullptr;
-    QComboBox *sourceProcedures=nullptr;
-    QWidget *procedureFields=nullptr;
-    QLabel *sourceStatus=nullptr,*sourceHelpTarget=nullptr,*procedurePreview=nullptr;
-    void buildSourcePanel();
-    bool openSourceFile(const QString &path);
-    bool saveCurrentSource(const QString &path=QString());
-    bool runCurrentSourceFile();
-    bool runSourceSelection();
-    bool invokeCurrentProcedure();
-    void renderSourceAssistance();
-    void addSourceDiagnostic(const QString &severity,const QString &code,
-        const QString &text,const QString &file,int line,const QString &kind);
-    bool navigateSource(const QString &file,int line);
-    QString sourceHelpPath(const QString &word) const;
-    bool showSourceHelp(const QString &word);
-    QPlainTextEdit *currentSourceEditor() const;
-    QString activeSourcePath;
-    int activeSourceLine=1;
-    int activeSourcePrefixLines=0;
-    bool activeSourceSelection=false;
-    QMap<QString,QJsonObject> procedureMetadata;
 
     // ---- phase 19: files, exports and reproducibility -------------------
     // Four different things are saved from this window and they are kept
@@ -963,50 +875,8 @@ int verifyMesh(Shell &,Engine &,const QString &);
 int verifyModel(Shell &,Engine &,const QString &);
 int verifyAnalysis(Shell &,Engine &,const QString &);
 int verifyDisplay(Shell &,Engine &,const QString &);
-int verifySource(Shell &,Engine &,const QString &);
 int verifyFiles(Shell &,Engine &,const QString &);
 int verifyCheckpoints(Shell &,Engine &,const QString &);
-int verifyAuthoring(Shell &,Engine &,const QString &,const QString &);
-int verifyExpressions(Shell &,Engine &,const QString &,const QString &);
-int verifyConstraints(Shell &,Engine &,const QString &,const QString &);
-int verifyQuantities(Shell &,Engine &,const QString &,const QString &);
-int verifyModelSettings(Shell &,Engine &,const QString &,const QString &);
-int verifyPeriodic(Shell &,Engine &,const QString &,const QString &);
-int verifySimplex(Shell &,Engine &,const QString &,const QString &);
-int verifyPrograms(Shell &,Engine &,const QString &,const QString &);
-int verifyControl(Shell &,Engine &,const QString &,const QString &);
-int verifyProcedures(Shell &,Engine &,const QString &,const QString &);
-int verifyRoundtrip(Shell &,Engine &,const QString &,const QString &);
-int verifyIntegration(Shell &,Engine &,const QString &,const QString &);
-int verifyAcceptance(Shell &,Engine &,const QString &,const QString &);
-int verifyModelText(Shell &,Engine &,const QString &,const QString &);
-int verifyBinding(Shell &,Engine &,const QString &,const QString &);
-int verifyLexical(Shell &,Engine &,const QString &,const QString &);
-int verifyAliases(Shell &,Engine &,const QString &,const QString &);
-int verifyMacros(Shell &,Engine &,const QString &,const QString &);
-int verifyInternals(Shell &,Engine &,const QString &,const QString &);
-int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
-int verifyStrings(Shell &,Engine &,const QString &,const QString &);   // 21h
-int verifyReferences(Shell &,Engine &,const QString &,const QString &);   // 21i
-int verifyIntegrands(Shell &,Engine &,const QString &,const QString &);   // 21j
-int verifyElementValues(Shell &,Engine &,const QString &,const QString &);   // 21k
-int verifyElementFlags(Shell &,Engine &,const QString &,const QString &);    // 21l
-int verifyAttributes(Shell &,Engine &,const QString &,const QString &);      // 21m
-int verifyTolerances(Shell &,Engine &,const QString &,const QString &);      // 21n
-int verifyEvolutionSettings(Shell &,Engine &,const QString &,const QString &);   // 21o
-int verifyLegacyEnergies(Shell &,Engine &,const QString &,const QString &);   // 21q
-int verifyPhysicalSettings(Shell &,Engine &,const QString &,const QString &);   // 21r
-int verifyTorusDisplay(Shell &,Engine &,const QString &,const QString &);   // 21t1
-int verifyViewTransforms(Shell &,Engine &,const QString &,const QString &);   // 21t2
-int verifyMetricView(Shell &,Engine &,const QString &,const QString &);       // 21u
-int verifySelectors(Shell &,Engine &,const QString &,const QString &);        // 21v
-int verifyElementOps(Shell &,Engine &,const QString &,const QString &);       // 21w
-int verifyVariables(Shell &,Engine &,const QString &,const QString &);        // 21x
-int verifyArrays(Shell &,Engine &,const QString &,const QString &);           // 21x-arrays
-int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
-int verifyDefinitions(Shell &,Engine &,const QString &,const QString &);      // 21y
-int verifyOutput(Shell &,Engine &,const QString &,const QString &);           // 21z
-int verifyFileCommands(Shell &,Engine &,const QString &,const QString &);     // 21aa
 int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 21ad
 int verifySession(Shell &,Engine &,const QString &,const QString &);         // 21ae
 int verifySessionFiles(Shell &,Engine &,const QString &,const QString &);    // 21af
@@ -1014,10 +884,6 @@ int verifyExternalIO(Shell &,Engine &,const QString &,const QString &);      // 
 int verifyDisplayEntry(Shell &,Engine &,const QString &,const QString &);    // 21ah
 int verifyDisplayText(Shell &,Engine &,const QString &,const QString &);     // 21ah1
 int verifyDisplayBackend(Shell &,Engine &,const QString &,const QString &);  // 21ah2
-int verifyRuntimeCommands(Shell &,Engine &,const QString &,const QString &); // 21ac1
-int verifyGeometryCalls(Shell &,Engine &,const QString &,const QString &);   // 21ac2
-int verifyTransformDefinitions(Shell &,Engine &,const QString &,const QString &);   // 21ac3
-int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
 
@@ -1030,7 +896,6 @@ int verifyFluidMultiphase(Shell &,Engine &,const QString &);
 
 int verifySection(Shell &,Engine &,const QString &);
 
-int verifyChrome(Shell &,Engine &,const QString &);
 int verifySketch(Shell &,Engine &,const QString &);
 int verifySketchTools(Shell &, Engine &, const QString &);
 int verifyDesignCommands(Shell &, Engine &, const QString &);

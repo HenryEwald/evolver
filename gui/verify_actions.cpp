@@ -100,9 +100,12 @@ int verifyActions(Shell &shell, Engine &engine, const QString &directory)
         const auto path = Actions::manualPath(action, docRoot);
         bool anchor = false;
         QFile page(path);
-        if (!path.isEmpty() && page.open(QIODevice::ReadOnly | QIODevice::Text))
-            anchor = QString::fromUtf8(page.readAll())
-                     .contains("name=\"" + action.manualAnchor + "\"");
+        // The legacy manual marks anchors with name=, gui/user-guide.html with id=.
+        if (!path.isEmpty() && page.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            const auto text = QString::fromUtf8(page.readAll());
+            anchor = text.contains("name=\"" + action.manualAnchor + "\"") ||
+                     text.contains("id=\"" + action.manualAnchor + "\"");
+        }
         if (path.isEmpty() || !anchor) {
             manualsOk = false;
             log << "  missing manual anchor: " << action.id << ' '

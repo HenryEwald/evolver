@@ -1,0 +1,4 @@
+QScintilla 2.14.1 (GPL-3.0), Riverbank Computing Limited
+URL: https://www.riverbankcomputing.com/static/Downloads/QScintilla/2.14.1/QScintilla_src-2.14.1.zip
+SHA-256 of the archive: 2c805cc7914acb47e923acf176ddb75025cdf025c42e4e954f255ca3e99db7b2
+Copied 2026-11-04: src/ (without translations and qmake feature files) and scintilla/ unmodified; LICENSE.

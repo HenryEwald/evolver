@@ -1,6 +1,6 @@
 # This directory is intentionally independent of the engine's C flags and ABI.
 cmake_minimum_required(VERSION 3.21)
-find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Test Network Svg)
+find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Test Network Svg PrintSupport)
 if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
                   CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "13.1.0"))
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
@@ -8,19 +8,21 @@ endif ()
 add_executable(evolver-gui WIN32 main.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
   workflow.cpp actions.cpp actionform.cpp actionshell.cpp constraintview.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
-  display.cpp sourceeditor.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
+  display.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
   authoring/modeldocument.cpp authoring/sourceimport.cpp authoring/validation.cpp
-  authoring/editordocument.cpp authoring/expression.cpp author.cpp authorbinding.cpp expressions.cpp declarations.cpp
-  authoring/methodcatalog.cpp quantities.cpp modelsettings.cpp authoring/symmetrycatalog.cpp
-  authoring/programdocument.cpp authoring/programsource.cpp programs.cpp
+  authoring/editordocument.cpp authoring/expression.cpp authorbinding.cpp
+  authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp
+  authoring/programdocument.cpp authoring/programsource.cpp
   verify.cpp engine.cpp verify_bridge.cpp verify_tankreference.cpp verify_livegeometry.cpp verify_constraintsurfaces.cpp verify_viewport.cpp verify_presentation.cpp
   verify_workflow.cpp verify_actions.cpp verify_selection.cpp verify_evolution.cpp
-  verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_source.cpp verify_files.cpp verify_checkpoints.cpp verify_authoring.cpp verify_expressions.cpp verify_constraints.cpp verify_quantities.cpp
-  verify_modelsettings.cpp verify_periodic.cpp verify_simplex.cpp verify_programs.cpp verify_control.cpp verify_procedures.cpp verify_roundtrip.cpp verify_integration.cpp verify_acceptance.cpp
-  verify_modeltext.cpp verify_binding.cpp verify_lexical.cpp verify_aliases.cpp verify_macros.cpp verify_internals.cpp verify_special.cpp verify_strings.cpp verify_references.cpp verify_integrands.cpp verify_elementvalues.cpp verify_elementflags.cpp verify_attributes.cpp verify_tolerances.cpp verify_evolutionsettings.cpp verify_quantitymethods.cpp verify_legacyenergies.cpp verify_physicalsettings.cpp verify_torusdisplay.cpp verify_viewtransforms.cpp verify_metricview.cpp verify_selectors.cpp verify_elementops.cpp verify_variables.cpp verify_arrays.cpp verify_targets.cpp verify_definitions.cpp verify_output.cpp verify_filecommands.cpp verify_startup.cpp verify_session.cpp verify_sessionfiles.cpp verify_externalio.cpp verify_runtime.cpp verify_geometrycalls.cpp verify_transformdefs.cpp
-  verify_displayentry.cpp verify_displaytext.cpp verify_displaybackend.cpp verify_cameracommands.cpp verify_jiggle.cpp verify_gravity.cpp verify_optimization.cpp verify_topologysettings.cpp verify_topologytoggles.cpp verify_torusduplicate.cpp verify_mergerebody.cpp verify_deletedissolve.cpp verify_modelorder.cpp verify_runtimeattributes.cpp verify_elementcreation.cpp verify_elementorientation.cpp verify_quantitytools.cpp verify_elementreports.cpp verify_energyforce.cpp verify_infoqueries.cpp verify_geometryqueries.cpp verify_curvaturesettings.cpp verify_secondorder.cpp verify_flowmodels.cpp verify_numericsettings.cpp verify_outputsettings.cpp verify_debugger.cpp verify_memorydiagnostics.cpp verify_platformtoggles.cpp verify_optionalbuilds.cpp verify_usability.cpp verify_layout.cpp verify_package.cpp protocol/protocol.c protocol/vendor/cJSON.c)
+  verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_files.cpp verify_checkpoints.cpp
+ 
+  verify_startup.cpp verify_session.cpp verify_sessionfiles.cpp verify_externalio.cpp
+  verify_displayentry.cpp verify_displaytext.cpp verify_displaybackend.cpp verify_cameracommands.cpp verify_jiggle.cpp verify_gravity.cpp verify_optimization.cpp verify_topologysettings.cpp verify_topologytoggles.cpp verify_torusduplicate.cpp verify_mergerebody.cpp verify_deletedissolve.cpp verify_modelorder.cpp verify_runtimeattributes.cpp verify_elementcreation.cpp verify_elementorientation.cpp verify_quantitytools.cpp verify_elementreports.cpp verify_energyforce.cpp verify_infoqueries.cpp verify_geometryqueries.cpp verify_curvaturesettings.cpp verify_secondorder.cpp verify_flowmodels.cpp verify_numericsettings.cpp verify_outputsettings.cpp verify_memorydiagnostics.cpp verify_platformtoggles.cpp verify_optionalbuilds.cpp verify_usability.cpp verify_layout.cpp verify_package.cpp protocol/protocol.c protocol/vendor/cJSON.c)
 target_compile_features(evolver-gui PRIVATE cxx_std_17)
 target_link_libraries(evolver-gui PRIVATE Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test Qt6::Network)
+add_subdirectory(third_party/qscintilla)
+target_link_libraries(evolver-gui PRIVATE evolver-qscintilla)
 target_compile_definitions(evolver-gui PRIVATE CJSON_NESTING_LIMIT=16)
 set_target_properties(evolver-gui PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
@@ -110,7 +112,7 @@ target_sources(evolver-gui-unit PRIVATE fluid/designscene.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_gizmo.cpp)
 target_sources(evolver-gui PRIVATE fluid/gizmo.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/gizmo.cpp)
-target_sources(evolver-gui PRIVATE verify_designworkspace.cpp)
+target_sources(evolver-gui PRIVATE verify_designworkspace.cpp)   # D-238 Task 34: adjusted
 target_sources(evolver-gui-unit PRIVATE tests/test_designcommands.cpp fluid/designcommands.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_renderrules.cpp)
@@ -130,7 +132,6 @@ target_sources(evolver-gui PRIVATE sectiontool.cpp enginesectionpanel.cpp)
 
 target_sources(evolver-gui PRIVATE verify_section.cpp)
 
-target_sources(evolver-gui PRIVATE verify_chrome.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_sketch.cpp)
 target_sources(evolver-gui PRIVATE fluid/sketch.cpp)
@@ -457,4 +458,47 @@ if(TARGET evolver-mcp)
     COMPILE_DEFINITIONS "EVOLVER_MCP_BUILD_PATH=\"$<TARGET_FILE:evolver-mcp>\"")
 endif()
 set_source_files_properties(verify_researchui.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
+
+# D-238 Editor workspace (planning/ide/). Pure files go in both targets.
+target_include_directories(evolver-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_sources(evolver-gui PRIVATE ide/felexer.cpp ide/fekeywords.cpp ide/documentstate.cpp ide/festylerpalette.cpp ide/festyler.cpp ide/feeditor.cpp ide/editorworkspace.cpp ideshell.cpp verify_ideeditor.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/felexer.cpp ide/fekeywords.cpp tests/test_fekeywords.cpp tests/test_felexer.cpp ide/documentstate.cpp tests/test_documentstate.cpp ide/festylerpalette.cpp tests/test_festyler.cpp)
+set(EVOLVER_IDE_TEST_SOURCES tests/test_felexer.cpp tests/test_fekeywords.cpp tests/test_documentstate.cpp tests/test_feindex.cpp tests/test_fetopology.cpp tests/test_ideoutline.cpp tests/test_fecompletion.cpp tests/test_snippets.cpp tests/test_manualindex.cpp tests/test_fehover.cpp tests/test_idenavigation.cpp tests/test_gotobox.cpp tests/test_fesearch.cpp tests/test_ferename.cpp tests/test_felint.cpp tests/test_problemsmodel.cpp tests/test_feformat.cpp)
+target_sources(evolver-gui PRIVATE ide/feindex.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/feindex.cpp tests/test_feindex.cpp)
+target_sources(evolver-gui PRIVATE ide/fetopology.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/fetopology.cpp tests/test_fetopology.cpp)
+target_sources(evolver-gui PRIVATE ide/outlinemodel.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/outlinemodel.cpp tests/test_ideoutline.cpp)
+target_sources(evolver-gui PRIVATE ide/outlinepanel.cpp ide/breadcrumbbar.cpp)
+target_sources(evolver-gui PRIVATE ide/fecompletion.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/fecompletion.cpp tests/test_fecompletion.cpp)
+target_sources(evolver-gui PRIVATE ide/snippets.cpp ide/fehover.cpp ide/completionpopup.cpp ide/structurehelp.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/snippets.cpp tests/test_snippets.cpp ide/fehover.cpp)
+target_sources(evolver-gui PRIVATE ide/manualindex.cpp ide/hovercard.cpp ide/minimap.cpp verify_idewriting.cpp verify_idenavigation.cpp verify_idediagnostics.cpp verify_idesession.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/manualindex.cpp tests/test_manualindex.cpp tests/test_fehover.cpp)
+target_sources(evolver-gui PRIVATE ide/idenavigation.cpp ide/referencespanel.cpp ide/peekview.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/idenavigation.cpp tests/test_idenavigation.cpp)
+target_sources(evolver-gui PRIVATE ide/fegoto.cpp ide/gotobox.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/fegoto.cpp tests/test_gotobox.cpp)
+target_sources(evolver-gui PRIVATE ide/fesearch.cpp ide/findbar.cpp ide/searchpanel.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/fesearch.cpp tests/test_fesearch.cpp)
+target_sources(evolver-gui PRIVATE ide/ferename.cpp ide/renamepreview.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/ferename.cpp tests/test_ferename.cpp)
+target_sources(evolver-gui PRIVATE ide/felint.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/felint.cpp tests/test_felint.cpp)
+target_sources(evolver-gui PRIVATE ide/problemsmodel.cpp ide/problemspanel.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/problemsmodel.cpp tests/test_problemsmodel.cpp)
+target_sources(evolver-gui PRIVATE ide/feformat.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/feformat.cpp tests/test_feformat.cpp)
+target_sources(evolver-gui PRIVATE ide/runstate.cpp ide/programrunner.cpp)
+# D-238 Task 34: the ide-port-* routes.
+target_sources(evolver-gui PRIVATE verify_ideport.cpp verify_ideport_definitions.cpp verify_ideport_chrome.cpp verify_ideport_debugger.cpp verify_ideport_aliases.cpp verify_ideport_arrays.cpp verify_ideport_attributes.cpp verify_ideport_elementflags.cpp verify_ideport_elementops.cpp verify_ideport_elementvalues.cpp verify_ideport_evolutionsettings.cpp verify_ideport_filecommands.cpp verify_ideport_geometrycalls.cpp verify_ideport_legacyenergies.cpp verify_ideport_integrands.cpp verify_ideport_lexical.cpp verify_ideport_internals.cpp verify_ideport_macros.cpp verify_ideport_metricview.cpp verify_ideport_physicalsettings.cpp verify_ideport_output.cpp verify_ideport_quantities.cpp verify_ideport_quantitymethods.cpp verify_ideport_references.cpp verify_ideport_periodic.cpp verify_ideport_runtime.cpp verify_ideport_variables.cpp verify_ideport_targets.cpp verify_ideport_simplex.cpp verify_ideport_special.cpp verify_ideport_strings.cpp verify_ideport_torusdisplay.cpp verify_ideport_viewtransforms.cpp verify_ideport_tolerances.cpp verify_ideport_transformdefs.cpp verify_ideport_selectors.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/runstate.cpp tests/test_runstate.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_largefile.cpp)
+set(EVOLVER_IDE_SNIPPETS ide/snippets/datafile.json ide/snippets/read.json)
+qt_add_resources(evolver-gui ide-snippets PREFIX "/ide" BASE ide FILES ${EVOLVER_IDE_SNIPPETS})
+qt_add_resources(evolver-gui-unit ide-snippets-unit PREFIX "/ide" BASE ide FILES ${EVOLVER_IDE_SNIPPETS})
+set_source_files_properties(${EVOLVER_IDE_TEST_SOURCES} PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")

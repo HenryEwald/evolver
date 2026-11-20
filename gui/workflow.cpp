@@ -7,10 +7,12 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/programrunner.h"
 #include "actions.h"
 #include "engine.h"
 #include "install.h"
-#include "programs.h"
+#include "authoring/sourceimport.h"
 #include "theme.h"
 #include "fluid/datafiledoc.h"
 #include "fluid/datafilescene.h"
@@ -240,6 +242,8 @@ QString Shell::modelOriginText() const
     switch(modelOrigin) {
     case ModelOrigin::Author:
         return "the Author model document, applied from "+name;
+    case ModelOrigin::Editor:
+        return "the Editor document "+name+", applied from its saved file";
     case ModelOrigin::Snapshot:
         return "a snapshot of an evolved surface ("+name+"); it is not the generator that produced it";
     case ModelOrigin::Datafile:
@@ -274,7 +278,7 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     return true;
 }
 
-bool Shell::openModel(const QString &path)
+bool Shell::openModel(const QString &path,const QString &origin)
 {
     if(path.isEmpty() || !engine) return false;
     const auto absolute=QFileInfo(path).absoluteFilePath();
@@ -283,7 +287,7 @@ bool Shell::openModel(const QString &path)
     // READY_MAIN. Anything else is refused rather than guessed at.
     bool sent=false;
     if(engine->inputContext()=="file_name")
-        sent=dispatch(QDir::fromNativeSeparators(absolute),"Open (startup prompt)");
+        sent=dispatch(QDir::fromNativeSeparators(absolute),origin+" (startup prompt)");
     else if(engine->ready) {
         // The READY_MAIN command text comes from the registry entry the Open
         // action and the action search both use.
@@ -294,7 +298,7 @@ bool Shell::openModel(const QString &path)
             transcript->appendPlainText("[Open not sent: "+problem+"]");
             return false;
         }
-        sent=dispatch(command,"Open");
+        sent=dispatch(command,origin);
     }
     else transcript->appendPlainText("[Open needs a ready engine boundary or the "
              "startup file-name prompt]");
@@ -434,6 +438,7 @@ void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
     if(viewport->sectionChanged)viewport->sectionChanged();
+    if(editorWorkspace && editorMode) editorWorkspace->sessionChanged();   // D-238 Task 27: Run group and Stop
     // Phase 22: tabbed dock titles scroll instead of eliding to "I..."; the
     // layout check found them unreadable at every scale factor.
     const auto docks=findChildren<QDockWidget *>();
@@ -534,8 +539,8 @@ void Shell::updateWorkflow()
     refreshActionAvailability();
     // The console itself is never disabled: answering a prompt is exactly what
     // it is for, and a visible usable console is a phase-06 recovery property.
-    // V13: the Program dock's Run waits on a pre-run checkpoint here.
-    if(programPanel) programPanel->pump();
+    // V13: a program Run (ProgramRunner, D-238 Task 30) waits on a pre-run checkpoint here.
+    if(programRunner) programRunner->pump();
     if(input) input->setPlaceholderText(prompting?
         "Input needed ("+context+") - this line answers the engine's prompt":
         ready?"Enter an Evolver command":
@@ -608,4 +613,39 @@ void Shell::rebuildRecent()
         workflowSettings().remove("recentModels");
         rebuildRecent();
     });
+}
+
+// Moved from author.cpp by D-238 Task 33: the Design hand-off's load of a
+// validated datafile and the 21e engine file checks.
+bool Shell::applyValidatedSource(const QString &path,const QByteArray &source)
+{
+    if(seedSweepRunning())return false;
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)||file.readAll()!=source)return false;
+    return openModel(path);
+}
+
+Authoring::FileResolution Shell::engineFileResolution(const QString &spelling,const QString &kind) const
+{
+    // The engine runs in its working directory with the EVOLVERPATH it was
+    // launched with (engine.cpp); without one, this process's.
+    if(engine && !engine->workingDirectory().isEmpty())
+        return Authoring::resolveEngineFile(spelling,kind,QDir(engine->workingDirectory()).absolutePath(),
+                                            engine->searchPath());
+    return Authoring::resolveEngineFile(spelling,kind,QDir::currentPath(),qEnvironmentVariable("EVOLVERPATH"));
+}
+
+QString Shell::dynamicLibraryRefusal() const
+{
+    // src/userfunc.c load_library(): only an engine compiled with ENABLE_DLL
+    // loads a library; any other stops the datafile with error 2204.  The
+    // bridge publishes no dynamic_libraries capability, so it is unknown and
+    // a load_library model is not sent to an engine.
+    const auto capabilities=engine?engine->stateValues.value("capabilities").toObject():QJsonObject();
+    if(capabilities.value("dynamic_libraries").toBool()) return {};
+    return capabilities.contains("dynamic_libraries")?
+        QString("the engine reports dynamic_libraries false: it was not compiled with ENABLE_DLL and would stop "
+                "with error 2204"):
+        QString("this engine does not report a dynamic_libraries capability, so it is not known to load "
+                "libraries; builds without ENABLE_DLL (this repository's CMake defines none) stop with error 2204");
 }

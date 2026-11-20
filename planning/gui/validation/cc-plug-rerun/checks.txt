@@ -1,4 +1,4 @@
-2026-11-19 — supplied seed measurements (D-239)
+2026-11-19 — supplied seed measurements (D-240)
 
 PASS Native engine and CLI build. Engine SHA-256
 74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03.

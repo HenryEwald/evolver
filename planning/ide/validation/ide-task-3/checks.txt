@@ -1,0 +1,19 @@
+PASS fe/mound.fe opens from the working directory
+PASS smoke: QsciScintilla holds and returns text (Task 2)
+PASS 1. typing with 4 carets inserts 4 characters
+MEASURED 2. Alt+drag rectangular=1 selections=4
+PASS 2. Alt+drag gives a rectangular selection
+PASS 3. SCI_MULTIPLESELECTADDNEXT adds the next match (2 selections)
+MEASURED 4. SCI_EOLANNOTATIONSETTEXT absent from Qsci/qsciscintillabase.h (Scintilla 3.x): inlay hints use the overlay painter
+PASS 4. an overlay hint painted after the base paint is visible at the line end (#ff00ff)
+PASS 5. folding a code-set header hides lines 19-30 of mound.fe
+PASS 6. squiggle, dots and round-box indicators mark exact ranges
+MEASURED 7. dwell start 0, end 0 after a synthetic hover
+DECISION hover: FeEditor's own 450 ms timer (no dwell off the desktop)
+PASS 8. colour margin and five custom markers
+MEASURED 9. one keystroke: 4 ms, styleText calls 1, characters restyled 44119 of 92674
+PASS 9. one keystroke in 3000 lines restyles within the 8 ms budget
+PASS 10. non-ASCII and CRLF text round-trips through setText/text
+DECISION inlay hints: overlay painter in FeEditor::paintEvent (no EOL annotations in Scintilla 3.x)
+DECISION Ctrl+D: native SCI_MULTIPLESELECTADDNEXT
+ROUTE PASS

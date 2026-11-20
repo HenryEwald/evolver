@@ -27,6 +27,8 @@
 #include "responsive.h"
 #include "actions.h"
 #include "engine.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QCryptographicHash>
@@ -426,13 +428,12 @@ void Shell::pumpCheckpoint()
     dependency(checkpointOriginModel(),"origin datafile");
     if(loadedModelPath!=checkpointOriginModel())
         dependency(loadedModelPath,"file the engine currently has loaded");
-    if(sourceTabs)
-        for(int i=0;i<sourceTabs->count();++i) {
-            auto editor=qobject_cast<QPlainTextEdit *>(sourceTabs->widget(i));
-            if(!editor) continue;
-            const auto path=editor->property("sourcePath").toString();
+    // D-238: the Editor's documents are the authored ones.
+    if(editorWorkspace)
+        for(int i=0;i<editorWorkspace->documentCount();++i) {
+            const auto path=editorWorkspace->pathAt(i);
             if(path.isEmpty()) continue;
-            dependency(path,editor->document()->isModified()?
+            dependency(path,editorWorkspace->editorAt(i)->isModified()?
                 QString("authored document, modified in the editor and NOT in "
                         "this checkpoint"):QString("authored document"));
         }

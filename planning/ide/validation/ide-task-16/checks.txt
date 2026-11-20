@@ -1,0 +1,19 @@
+﻿PASS fehover: the title is edge 10  2 -> 6: edge 10  2 → 6
+PASS fehover: subtitle: line 42 · used reversed here
+PASS fehover: In face 2: −10 runs vertex 6 → vertex 2 and closes the loop at vertex 2
+PASS fehover: Also used: face 1 as +10 (2 → 6)
+PASS fehover: Attributes: none
+PASS fehover: no session row when the text is not in sync
+PASS fehover: the footer lists the actions and keys
+PASS fehover: a session row when in sync
+PASS fehover: WALLT expands to (-cos(angle*pi/180)) with no value
+PASS fehover: the hover on 6 says the loop breaks: 6 runs vertex 6 → vertex 7, but the edge before it, 11, ends at vertex 7
+PASS fehover: hessian hovers with commands.htm#hessian: Main prompt command. Does one step using Newton's method wit
+PASS fehover: keywordAt gives hessian for F1
+PASS fehover: hessian warns that quantity wet's method has no Hessian
+PASS fehover: constraint 1: x3 = 0 / 4 edge, 4 vertex
+PASS fehover: angle: declared = 90
+1 suites, 15 passed, 0 failed
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (260 suites, 9558 checks)
+NOT RUN hover timing and F1 in the real window: route ide-writing (Task 17)

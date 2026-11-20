@@ -1,0 +1,2488 @@
+// Editor workspace (D-238): see editorworkspace.h. Task 8 builds the layout
+// of plan section 5.1 with its object names; panels whose card comes later
+// show a one-line placeholder and their ribbon buttons are disabled with the
+// card that delivers them.
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/breadcrumbbar.h"
+#include "ide/popupstyle.h"
+#include "ide/fetopology.h"
+#include "ide/feindex.h"
+#include "ide/outlinepanel.h"
+#include "ide/completionpopup.h"
+#include "ide/fehover.h"
+#include "ide/structurehelp.h"
+#include "ide/hovercard.h"
+#include "ide/referencespanel.h"
+#include "ide/peekview.h"
+#include "ide/gotobox.h"
+#include "ide/findbar.h"
+#include "ide/searchpanel.h"
+#include "ide/renamepreview.h"
+#include "ide/felint.h"
+#include "ide/problemspanel.h"
+#include "ide/feformat.h"
+#include "ide/minimap.h"
+#include "ide/largefile.h"
+#include "authoring/programdocument.h"
+#include "authoring/validation.h"
+#include "actions.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QFileDialog>
+#include <QFileSystemModel>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QJsonArray>
+#include <QDesktopServices>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QUrl>
+#include <QMenu>
+#include <QStandardPaths>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QSaveFile>
+#include <QSet>
+#include <QSettings>
+#include <QSplitter>
+#include <QStackedWidget>
+#include <QTabBar>
+#include <QTabWidget>
+#include <QThread>
+#include <QTimer>
+#include <QToolButton>
+#include <QTreeView>
+#include <QVBoxLayout>
+#include <QRegularExpression>
+#include <QWidgetAction>
+
+#include <tuple>
+
+namespace Ide {
+namespace {
+struct RibbonItem { const char *id, *title, *icon; int task; };
+struct RibbonGroupDef { const char *name; QVector<RibbonItem> items; };
+
+const QVector<RibbonGroupDef> &ribbonGroups()
+{
+    static const QVector<RibbonGroupDef> groups{
+        {"File",{{"new","New","ev-document",0},{"open","Open","folder-open",0},{"save","Save","save",0},
+                 {"save_all","Save all","ev-save",0}}},
+        {"Edit",{{"undo","Undo","ev-undo",0},{"redo","Redo","ev-redo",0},{"format","Format","layout-dashboard",0},
+                 {"renumber","Renumber","refresh-cw",0},{"comment","Comment","pen-line",0}}},
+        {"Navigate",{{"find","Find","search",0},{"replace","Replace","copy",0},{"symbol","Symbol","focus",19},
+                     {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
+        {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
+                   {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
+        {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",0},{"run_procedure","Run proc","play",0},
+                {"run_selection","Run sel.","step-forward",0},{"stop","Stop","ev-stop",0}}},
+        {"View",{{"split","Split","grid-2x2",0},{"minimap","Minimap","layers",0},{"hints","Hints","info",12},
+                 {"settings","Settings","settings-2",32}}},
+    };
+    return groups;
+}
+
+// IDE-9: a large file opens with each element section folded at its header.
+void foldElementSections(FeEditor *e)
+{
+    e->SendScintilla(QsciScintillaBase::SCI_COLOURISE,0L,-1L);        // fold levels come from styling
+    const FeLexer lexer(e->styler()->isScript());
+    LineState state=lexer.initialState();
+    const QStringList lines=e->text().split(u'\n');
+    for(int line=0;line<lines.size();++line) {
+        QStringView text(lines[line]); if(text.endsWith(u'\r')) text.chop(1);
+        const LexedLine l=lexer.lexLine(text,state);
+        state=l.end;
+        if(l.sectionLine && FeLexer::isElementRegion(l.end.region) &&
+           e->SendScintilla(QsciScintillaBase::SCI_GETFOLDEXPANDED,(unsigned long)line))
+            e->SendScintilla(QsciScintillaBase::SCI_TOGGLEFOLD,(unsigned long)line);
+    }
+}
+
+QLabel *placeholder(const QString &name,const QString &text)
+{
+    auto label=new QLabel(text); label->setObjectName(name);
+    label->setAlignment(Qt::AlignCenter); label->setWordWrap(true); label->setEnabled(false);
+    label->setMargin(12);
+    return label;
+}
+
+QLabel *panelHeader(const QString &text)
+{
+    auto label=new QLabel(text.toUpper());
+    label->setStyleSheet("QLabel { font-size: 10.5px; font-weight: 600; letter-spacing: 1px; padding: 6px 10px 2px 10px; }");
+    return label;
+}
+
+// Bookmarks of one file (Task 18). The path is percent-encoded so it stays
+// one QSettings key instead of a group per folder.
+QString bookmarkKey(const QString &path)
+{
+    return QStringLiteral("ide/bookmarks/")+QString::fromLatin1(QUrl::toPercentEncoding(QFileInfo(path).absoluteFilePath()));
+}
+
+QString regionName(Region r)
+{
+    switch(r) {
+    case Region::Header: return QStringLiteral("header");
+    case Region::Vertices: return QStringLiteral("vertices");
+    case Region::Edges: return QStringLiteral("edges");
+    case Region::Faces: return QStringLiteral("faces");
+    case Region::Bodies: return QStringLiteral("bodies");
+    case Region::Read: return QStringLiteral("read");
+    case Region::Script: return QStringLiteral("script");
+    }
+    return {};
+}
+}
+
+EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Theme::current())
+{
+    setObjectName("ideWorkspace");
+    hoverTimer=new QTimer(this); hoverTimer->setSingleShot(true); hoverTimer->setInterval(450);
+    connect(hoverTimer,&QTimer::timeout,this,[this] { if(hoverEditor) showHoverAt(hoverEditor,hoverPoint); });
+    hoverHideTimer=new QTimer(this); hoverHideTimer->setSingleShot(true); hoverHideTimer->setInterval(300);
+    connect(hoverHideTimer,&QTimer::timeout,this,[this] { for(auto &d:docs) d.hover->hide(); });
+    // Built-in snippets, then the user's (plan 5.6).
+    snippets=loadSnippets(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/snippets");
+    buildRibbon();
+    auto outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); outer->setSpacing(0);
+    auto row=new QHBoxLayout; row->setContentsMargins(0,0,0,0); row->setSpacing(0);
+    // Activity bar.
+    auto activity=new QWidget; activity->setObjectName("ideActivity");
+    auto bar=new QVBoxLayout(activity); bar->setContentsMargins(4,8,4,8); bar->setSpacing(10);
+    const QList<QPair<QString,QString>> acts{{"Files","ev-folder"},{"Search","search"},{"Outline","list-tree"},
+                                             {"Bookmarks","pin"},{"Settings","settings-2"}};
+    for(const auto &[name,icon]:acts) {
+        auto b=new QToolButton; b->setObjectName("ideActivity_"+name); b->setToolTip(name);
+        Theme::themed(b,icon); b->setIconSize(QSize(20,20)); b->setAutoRaise(true); b->setCheckable(name=="Files");
+        b->setChecked(name=="Files"); bar->addWidget(b);
+        if(name=="Outline")                     // IDE-9: the Outline button indexes a large file
+            connect(b,&QToolButton::clicked,this,[this] { if(largeFile(currentIndex())) refreshOutline(currentIndex()); });
+    }
+    bar->addStretch();
+    row->addWidget(activity);
+    auto split=new QSplitter(Qt::Horizontal); split->setObjectName("ideSplit");
+    split->addWidget(buildSide()); split->addWidget(buildCentre()); split->addWidget(buildRight());
+    split->setStretchFactor(0,0); split->setStretchFactor(1,1); split->setStretchFactor(2,0);
+    split->setSizes({262,1000,330});
+    const auto saved=QSettings().value("ide/layout").toByteArray();
+    if(!saved.isEmpty()) split->restoreState(saved);
+    connect(split,&QSplitter::splitterMoved,this,[split] { QSettings().setValue("ide/layout",split->saveState()); });
+    row->addWidget(split,1);
+    outer->addLayout(row,1);
+    outer->addWidget(buildStatus());
+    connect(qApp,&QApplication::applicationStateChanged,this,[this](Qt::ApplicationState s) {
+        if(s==Qt::ApplicationActive && isVisible()) checkDisk();
+    });
+    // Task 19: Go to anything floats over the top of the workspace.
+    gotoBox=new GoToBox(this);
+    gotoBox->sources=[this](bool project) { return goToSources(project); };
+    gotoBox->chosen=[this](const GoToCandidate &c) { goToChosen(c); };
+    renamer=new RenamePreview(this);              // Task 21
+    finder->applyTheme(scheme==Theme::Scheme::Dark); projectSearch->applyTheme(scheme==Theme::Scheme::Dark);
+    crumbBar->setDark(scheme==Theme::Scheme::Dark);
+    refreshStatus();
+}
+
+EditorWorkspace::~EditorWorkspace()
+{
+    for(const auto &t:indexThreads) if(t) t->wait();
+}
+
+void EditorWorkspace::buildRibbon()
+{
+    ribbonWidget=new QWidget; ribbonWidget->setObjectName("ribbonPage_Editor");
+    // The ribbon never sets the window width: narrow windows clip its right end.
+    ribbonWidget->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+    auto row=new QHBoxLayout(ribbonWidget); row->setContentsMargins(2,2,2,2); row->setSpacing(0);
+    for(const auto &group:ribbonGroups()) {
+        auto box=new QWidget; box->setObjectName(QString("ribbonGroup_Editor_")+group.name);
+        auto column=new QVBoxLayout(box); column->setContentsMargins(2,0,2,0); column->setSpacing(0);
+        auto buttons=new QHBoxLayout; buttons->setSpacing(1);
+        for(const auto &item:group.items) {
+            auto b=new QToolButton; const QString id=QString("editor.")+item.id;
+            QString name=id; name.replace('.','_'); b->setObjectName("ribbon_"+name);
+            b->setText(item.title); Theme::themed(b,item.icon); b->setIconSize(QSize(20,20));
+            b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); b->setAutoRaise(true);
+            b->setStyleSheet("QToolButton { font-size: 11px; padding: 1px 2px; }"); b->ensurePolished();
+            // Checkpoint F: tight enough that all six groups fit a 1280 px (logical) window.
+            b->setMinimumWidth(qMax(34,QFontMetrics(b->font()).horizontalAdvance(b->text())+6));
+            if(item.task) { b->setEnabled(false); b->setToolTip(QString("%1 arrives in Task %2").arg(item.title).arg(item.task)); }
+            else b->setToolTip(item.title);
+            connect(b,&QToolButton::clicked,this,[this,id] { ribbonAction(id); });
+            if(id=="editor.split" || id=="editor.minimap") b->setCheckable(true);      // Task 32
+            ribbonButtons.insert(id,b); buttons->addWidget(b);
+        }
+        column->addLayout(buttons);
+        auto label=new QLabel(QString(group.name).toUpper()); label->setAlignment(Qt::AlignHCenter);
+        label->setStyleSheet("QLabel { font-size: 10px; font-weight: 600; }"); label->setEnabled(false);
+        column->addWidget(label);
+        row->addWidget(box);
+        if(&group!=&ribbonGroups().last()) {
+            auto line=new QFrame; line->setFrameShape(QFrame::VLine); line->setFrameShadow(QFrame::Plain);
+            line->setEnabled(false); row->addWidget(line);
+        }
+    }
+    row->addStretch();
+}
+
+QWidget *EditorWorkspace::buildSide()
+{
+    auto side=new QSplitter(Qt::Vertical); side->setObjectName("ideSide");
+    auto project=new QWidget; auto pl=new QVBoxLayout(project); pl->setContentsMargins(0,0,0,0); pl->setSpacing(0);
+    pl->addWidget(panelHeader("Project"));
+    projectModel=new QFileSystemModel(this);
+    projectModel->setNameFilters({"*.fe","*.cmd","*.txt"}); projectModel->setNameFilterDisables(false);
+    projectTree=new QTreeView; projectTree->setObjectName("ideProjectTree"); projectTree->setModel(projectModel);
+    for(int c=1;c<4;++c) projectTree->hideColumn(c);
+    projectTree->header()->hide(); projectTree->setFrameShape(QFrame::NoFrame);
+    connect(projectTree,&QTreeView::activated,this,[this](const QModelIndex &index) {
+        const QString path=projectModel->filePath(index);
+        if(QFileInfo(path).isFile()) { QString why; if(!openFile(path,&why) && statusMessage) statusMessage(why); }
+    });
+    pl->addWidget(projectTree);
+    side->addWidget(project);
+    auto outlineBox=new QWidget; auto ol=new QVBoxLayout(outlineBox); ol->setContentsMargins(0,0,0,0); ol->setSpacing(0);
+    ol->addWidget(panelHeader("Outline"));
+    outline=new OutlinePanel;
+    outline->activatedAt=[this](int line,int column) { moveCaret(line,column); };
+    ol->addWidget(outline);
+    side->addWidget(outlineBox);
+    auto marks=new QWidget; auto ml=new QVBoxLayout(marks); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
+    ml->addWidget(panelHeader("Bookmarks"));
+    bookmarks=new QListWidget; bookmarks->setObjectName("ideBookmarks"); bookmarks->setFrameShape(QFrame::NoFrame);
+    connect(bookmarks,&QListWidget::itemActivated,this,[this](QListWidgetItem *item) {
+        jumpTo(item->data(Qt::UserRole).toString(),item->data(Qt::UserRole+1).toInt(),0);
+    });
+    // F2 in the list toggles (removes) the selected bookmark (plan 5.2).
+    auto remove=new QAction(bookmarks); remove->setShortcut(Qt::Key_F2); remove->setShortcutContext(Qt::WidgetShortcut);
+    connect(remove,&QAction::triggered,this,[this] {
+        auto *item=bookmarks->currentItem(); if(!item) return;
+        const int i=indexOfPath(item->data(Qt::UserRole).toString());
+        if(i>=0) toggleBookmark(docs[i].editor,item->data(Qt::UserRole+1).toInt());
+    });
+    bookmarks->addAction(remove);
+    ml->addWidget(bookmarks);
+    side->addWidget(marks);
+    side->setSizes({220,420,120});
+    setProjectRoot(QDir::currentPath());
+    return side;
+}
+
+QWidget *EditorWorkspace::buildCentre()
+{
+    auto centre=new QSplitter(Qt::Vertical); centre->setObjectName("ideCentre");
+    auto editors=new QWidget; auto el=new QVBoxLayout(editors); el->setContentsMargins(0,0,0,0); el->setSpacing(0);
+    tabs=new QTabBar; tabs->setObjectName("ideTabs"); tabs->setDocumentMode(true); tabs->setTabsClosable(true);
+    tabs->setMovable(false); tabs->setExpanding(false);
+    el->addWidget(tabs);
+    crumbBar=new BreadcrumbBar;
+    crumbBar->jump=[this](int line,int column) { moveCaret(line,column); };
+    crumbBar->fileChosen=[this](int index) { setCurrent(index); };
+    el->addWidget(crumbBar);
+    finder=new FindBar;                         // Task 20: above the editor
+    el->addWidget(finder);
+    pages=new QStackedWidget; pages->setObjectName("ideEditors");
+    pages->addWidget(placeholder("ideEmpty","Open a datafile (.fe) or script (.cmd), or start a new one."));
+    // Task 32: the editors, the minimap (62 px, plan 5.1) and the split view.
+    auto editorRow=new QSplitter(Qt::Horizontal); editorRow->setObjectName("ideEditorSplit"); editorRow->setChildrenCollapsible(false);
+    auto mainView=new QWidget; auto ml=new QHBoxLayout(mainView); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
+    ml->addWidget(pages,1);
+    minimap=new Minimap; ml->addWidget(minimap);
+    { const bool shown=QSettings().value("ide/minimap",true).toBool(); minimap->setVisible(shown);
+      if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(shown); }
+    editorRow->addWidget(mainView);
+    splitHost=new QWidget; splitHost->setObjectName("ideSplitHost"); auto sl=new QHBoxLayout(splitHost); sl->setContentsMargins(0,0,0,0);
+    editorRow->addWidget(splitHost); splitHost->hide();
+    el->addWidget(editorRow,1);
+    centre->addWidget(editors);
+    bottom=new QTabWidget; bottom->setObjectName("ideBottom"); bottom->setDocumentMode(true);
+    problems=new ProblemsPanel;                 // Task 24
+    problems->activated=[this](const Problem &p) {
+        if(p.range.line>=0) { if(!jumpTo(pathAt(currentIndex()),p.range.line,p.range.column)) moveCaret(p.range.line,p.range.column); }
+        else if(!p.fixes.isEmpty() && p.fixes[0].second.isEmpty()) bottom->setCurrentWidget(engineText);
+    };
+    problems->fixRequested=[this](const Problem &p,int fix) { applyFix(currentIndex(),p,fix); };
+    bottom->addTab(problems,"Problems");
+    references=new ReferencesPanel;
+    references->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
+    bottom->addTab(references,"References");
+    engineText=new EngineOutputView;
+    bottom->addTab(engineText,"Engine output");
+    projectSearch=new SearchPanel;
+    projectSearch->files=[this](const QString &filter) { return searchFiles(filter); };
+    projectSearch->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
+    projectSearch->replaceAll=[this](const QVector<FileMatches> &m) { replaceInProject(m); };
+    bottom->addTab(projectSearch,"Search");
+    // Task 27: the Console tab borrows Shell's console (transcript and input)
+    // while the Editor is shown; it is the same widget, not a copy.
+    consolePage=new QWidget; consolePage->setObjectName("ideConsole");
+    { auto l=new QVBoxLayout(consolePage); l->setContentsMargins(0,0,0,0);
+      // Task 28: at the Debug prompt, the prompt replies the Program dock sent.
+      debugBar=new QWidget; debugBar->setObjectName("ideDebugBar");
+      auto row=new QHBoxLayout(debugBar); row->setContentsMargins(8,3,8,3);
+      auto where=new QLabel; where->setObjectName("ideDebugWhere"); row->addWidget(where,1);
+      for(const auto &b:{std::make_tuple("ideDebugContinue","Continue (q)","debug.continue"),
+                         std::make_tuple("ideDebugStep","Step (n)","debug.step"),
+                         std::make_tuple("ideDebugAbort","Abort command","debug.abort"),
+                         std::make_tuple("ideDebugWhereami","Where am I","debug.whereami")}) {
+          auto button=new QToolButton; button->setObjectName(std::get<0>(b)); button->setText(std::get<1>(b));
+          const QString id=std::get<2>(b);
+          connect(button,&QToolButton::clicked,this,[this,id] { if(runActionId) runActionId(id); });
+          row->addWidget(button);
+      }
+      debugBar->hide();
+      l->addWidget(debugBar);
+      l->addWidget(placeholder("ideConsoleEmpty","The session console shows here while the Editor is open.")); }
+    bottom->addTab(consolePage,"Console");
+    centre->addWidget(bottom);
+    centre->setStretchFactor(0,1); centre->setSizes({760,196});
+    connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
+        pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index)); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
+        if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
+    });
+    connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
+    return centre;
+}
+
+QWidget *EditorWorkspace::buildRight()
+{
+    auto right=new QSplitter(Qt::Vertical); right->setObjectName("ideRight");
+    // Task 29 (legend 13): the session's geometry, drawn by Shell's preview
+    // view, under a caption that says whether it matches the text.
+    previewPage=new QWidget; previewPage->setObjectName("idePreview");
+    {
+        auto l=new QVBoxLayout(previewPage); l->setContentsMargins(0,0,0,0); l->setSpacing(0);
+        l->addWidget(panelHeader("Model preview"));
+        previewLabel=new QLabel; previewLabel->setObjectName("idePreviewCaption");
+        previewLabel->setContentsMargins(10,2,10,4); l->addWidget(previewLabel);
+        l->addWidget(placeholder("idePreviewEmpty","Apply the document to see the session's model here."),1);
+    }
+    right->addWidget(previewPage);
+    // The inspector: the caret's element from the text, and the session's
+    // word on it through the binding. Its buttons are text edits (IDE-7).
+    inspectorPage=new QWidget; inspectorPage->setObjectName("ideInspector");
+    {
+        auto l=new QVBoxLayout(inspectorPage); l->setContentsMargins(0,0,0,0); l->setSpacing(0);
+        l->addWidget(panelHeader("Inspector"));
+        inspectorText=new QLabel; inspectorText->setObjectName("ideInspectorText");
+        inspectorText->setWordWrap(true); inspectorText->setTextFormat(Qt::RichText);
+        inspectorText->setAlignment(Qt::AlignLeft|Qt::AlignTop); inspectorText->setContentsMargins(10,6,10,6);
+        inspectorText->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        l->addWidget(inspectorText);
+        auto row=new QHBoxLayout; row->setContentsMargins(10,4,10,4);
+        reverseButton=new QToolButton; reverseButton->setObjectName("ideInspectorReverse"); reverseButton->setText("Reverse orientation");
+        exploreButton=new QToolButton; exploreButton->setObjectName("ideInspectorExplore"); exploreButton->setText("Select in Explore");
+        row->addWidget(reverseButton); row->addWidget(exploreButton); row->addStretch();
+        l->addLayout(row);
+        auto note=new QLabel("Changes made here are edits of the text. They land in the editor's Undo stack, like typing.");
+        note->setWordWrap(true); note->setEnabled(false); note->setContentsMargins(10,4,10,6);
+        l->addWidget(note);
+        l->addStretch(1);
+        connect(reverseButton,&QToolButton::clicked,this,[this] {
+            const int i=currentIndex();
+            if(i<0 || !docs[i].index || !caretKey.startsWith(u"face:")) return;
+            const int label=caretKey.section(u':',1).toInt();
+            for(int r=0;r<docs[i].index->rows.size();++r) {
+                const auto &row=docs[i].index->rows[r];
+                if(row.type!=SymbolKind::Face || row.label!=label) continue;
+                const auto edits=reverseLoopFix(docs[i].editor->text(),*docs[i].index,r);
+                if(!edits.isEmpty() && docs[i].editor->applyTextEdits(edits) && statusMessage)
+                    statusMessage(QString("Reversed face %1 (one Undo step)").arg(label));
+                return;
+            }
+        });
+        connect(exploreButton,&QToolButton::clicked,this,[this] { if(selectInExplore && !caretKey.isEmpty()) selectInExplore(caretKey); });
+    }
+    right->addWidget(inspectorPage);
+    right->setSizes({300,500});
+    return right;
+}
+
+QWidget *EditorWorkspace::buildStatus()
+{
+    auto bar=new QWidget; bar->setObjectName("ideStatus");
+    auto l=new QHBoxLayout(bar); l->setContentsMargins(10,2,10,2); l->setSpacing(18);
+    const QStringList left{"ideStatusProblems","ideStatusPosition","ideStatusContext","ideStatusPreview","ideStatusSession"};
+    const QStringList right{"ideStatusIndent","ideStatusEncoding","ideStatusNewline","ideStatusLanguage"};
+    for(const auto &n:left) { auto lab=new QLabel; lab->setObjectName(n); status.insert(n,lab); l->addWidget(lab); }
+    l->addStretch();
+    for(const auto &n:right) { auto lab=new QLabel; lab->setObjectName(n); status.insert(n,lab); l->addWidget(lab); }
+    return bar;
+}
+
+void EditorWorkspace::setProjectRoot(const QString &folder)
+{
+    const auto index=projectModel->setRootPath(folder);
+    projectTree->setRootIndex(index);
+}
+
+void EditorWorkspace::rememberRecent(const QString &path)
+{
+    QStringList recent=QSettings().value("ide/recent").toStringList();
+    recent.removeAll(path); recent.prepend(path); while(recent.size()>12) recent.removeLast();
+    QSettings().setValue("ide/recent",recent);
+}
+
+bool EditorWorkspace::confirm(const QString &question)
+{
+    if(askYesNo) return askYesNo(question);
+    return QMessageBox::question(this,"Editor",question,QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+}
+
+int EditorWorkspace::indexOfPath(const QString &path) const
+{
+    const QString canonical=QFileInfo(path).canonicalFilePath();
+    for(int i=0;i<docs.size();++i)
+        if(!docs[i].untitled && QFileInfo(docs[i].state.path).canonicalFilePath()==canonical) return i;
+    return -1;
+}
+
+bool EditorWorkspace::openFile(const QString &path,QString *why)
+{
+    const int existing=indexOfPath(path);
+    if(existing>=0) { setCurrent(existing); return true; }
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)) { if(why) *why="Cannot open "+path+": "+file.errorString(); return false; }
+    Doc doc; doc.state=DocumentState::fromBytes(file.readAll(),QFileInfo(path).absoluteFilePath());
+    doc.state.diskStamp=QFileInfo(path).lastModified();
+    doc.editor=new FeEditor(QFileInfo(path).suffix().compare("cmd",Qt::CaseInsensitive)==0);
+    doc.editor->setText(doc.state.text());
+    doc.editor->setSavedText(doc.state.text());
+    doc.editor->setModified(false);
+    doc.editor->SendScintilla(QsciScintillaBase::SCI_EMPTYUNDOBUFFER);
+    rememberRecent(doc.state.path);
+    setProjectRoot(QFileInfo(path).absolutePath());
+    adopt(doc);
+    return true;
+}
+
+void EditorWorkspace::newDocument(const QString &text,bool script,const QString &title)
+{
+    Doc doc; doc.untitled=true;
+    doc.title=title.isEmpty()?QString("untitled-%1.%2").arg(++untitledCount).arg(script?"cmd":"fe"):title;
+    doc.state=DocumentState::fromBytes(text.toUtf8()); doc.state.savedSha256.clear();
+    doc.editor=new FeEditor(script); doc.editor->setText(doc.state.text()); doc.editor->setSavedText(QString());
+    adopt(doc);
+}
+
+void EditorWorkspace::adopt(Doc doc)
+{
+    FeEditor *editor=doc.editor;
+    docs.append(doc);
+    pages->addWidget(editor);
+    const int index=tabs->addTab(QString());
+    refreshTitle(index);
+    connect(editor,&QsciScintilla::modificationChanged,this,[this,editor](bool) {
+        for(int i=0;i<docs.size();++i) if(docs[i].editor==editor) refreshTitle(i);
+    });
+    connect(editor,&QsciScintilla::cursorPositionChanged,this,[this](int,int) { refreshStatus(); });
+    // Task 29: the caret's element drives the inspector, the preview highlight
+    // and the closed-loop hint.
+    connect(editor,&QsciScintilla::cursorPositionChanged,this,[this,editor](int line,int) {
+        const int i=indexOfEditor(editor); if(i<0 || i!=currentIndex()) return;
+        const QString key=elementKeyAt(i,line);
+        refreshSessionHints(i);
+        if(key==caretKey) return;
+        caretKey=key; refreshInspector();
+        if(caretElement) caretElement(key);
+    });
+    // Task 12: the index runs 250 ms after the last edit (plan section 3).
+    auto timer=new QTimer(editor); timer->setSingleShot(true); timer->setInterval(250);
+    connect(timer,&QTimer::timeout,this,[this,editor] { runIndex(editor); });
+    docs.last().indexTimer=timer;
+    attachWritingHelp(int(docs.size())-1);
+    // Task 18: Ctrl+click goes to the definition; the marker column toggles a
+    // bookmark (Ctrl there is the breakpoint of Task 28).
+    editor->definitionRequested=[this,editor](int line,int column) { goToDefinition(editor,line,column); };
+    editor->formatRequested=[this,editor](bool selection) { formatDocument(indexOfEditor(editor),selection); };
+    editor->symbolMarginClicked=[this,editor](int line,Qt::KeyboardModifiers mods) {
+        // Task 27: ▶ opens the Run menu (card J); elsewhere the column toggles a bookmark.
+        if(!(mods & Qt::ControlModifier) && editor->hasRunMark(line)) { openRunMenu(indexOfEditor(editor),line); return; }
+        if(!(mods & Qt::ControlModifier)) toggleBookmark(editor,line);
+        else toggleBreakpoint(indexOfEditor(editor),line);                    // Task 28: Ctrl+click
+    };
+    if(!docs.last().untitled) {
+        QVector<Bookmark> saved;
+        for(const auto &v:QSettings().value(bookmarkKey(docs.last().state.path)).toList()) {
+            const auto m=v.toMap(); saved.append({m.value("line").toInt(),m.value("text").toString()});
+        }
+        restoreBookmarks(index,saved);
+    }
+    // The manual index loads once, after the first open, not on the first keystroke.
+    if(!manualLoaded) QTimer::singleShot(0,this,[this] { manualIndex(); });
+    // Task 24: the preview engine checks 1200 ms after the last edit, except
+    // in large-file mode (IDE-9).
+    auto preview=new QTimer(editor); preview->setSingleShot(true); preview->setInterval(1200);
+    connect(preview,&QTimer::timeout,this,[this,editor] { const int i=indexOfEditor(editor); if(i>=0) startPreview(i,false); });
+    docs.last().previewTimer=preview;
+    connect(editor,&QsciScintilla::textChanged,this,[this,editor,timer,preview] {
+        const int i=indexOfEditor(editor); if(i<0) return;
+        auto &d=docs[i];
+        ++d.state.revision;
+        if(!largeFile(i)) timer->start();
+        if(!largeFile(i)) preview->start();
+        // Engine rows name lines of the text they checked: they leave with the first edit.
+        if(d.previewResult.ran && d.previewRevision+1==d.state.revision) refreshProblems(i);
+        else if(i==currentIndex()) refreshStatus();
+    });
+    // IDE-9: a large file is not indexed until asked; its element sections start folded.
+    if(!largeFile(index)) runIndex(editor);
+    else foldElementSections(editor);
+    if(!largeFile(index)) preview->start();
+    tabs->setCurrentIndex(index);
+    editor->setFocus();
+}
+
+void EditorWorkspace::refreshTitle(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    const auto &d=docs[index];
+    const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+    const bool dirty=d.untitled?d.editor->length()>0 && d.editor->isModified():d.editor->isModified();
+    tabs->setTabText(index,name+(dirty?QStringLiteral(" ●"):QString()));
+    tabs->setTabToolTip(index,d.untitled?d.title:d.state.path);
+}
+
+int EditorWorkspace::currentIndex() const { return tabs?tabs->currentIndex():-1; }
+FeEditor *EditorWorkspace::editorAt(int index) const { return index>=0 && index<docs.size()?docs[index].editor:nullptr; }
+FeEditor *EditorWorkspace::currentEditor() const { return editorAt(currentIndex()); }
+QString EditorWorkspace::pathAt(int index) const { return index>=0 && index<docs.size() && !docs[index].untitled?docs[index].state.path:QString(); }
+DocumentState *EditorWorkspace::stateAt(int index) { return index>=0 && index<docs.size()?&docs[index].state:nullptr; }
+void EditorWorkspace::setCurrent(int index) { if(index>=0 && index<docs.size()) tabs->setCurrentIndex(index); }
+
+bool EditorWorkspace::saveAs(int index,const QString &path,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    const QString text=d.editor->text();
+    const QByteArray bytes=d.state.toBytes(text);
+    QSaveFile file(path);
+    if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) {
+        if(why) *why="Not saved: "+file.errorString(); return false;
+    }
+    d.state.path=QFileInfo(path).absoluteFilePath(); d.untitled=false;
+    d.state.markSaved(text); d.state.diskStamp=QFileInfo(path).lastModified();
+    d.editor->setModified(false); d.editor->setSavedText(text);
+    rememberRecent(d.state.path); refreshTitle(index); refreshStatus();
+    saveBookmarks(index); refreshBookmarkList();
+    if(statusMessage) statusMessage("Saved "+QFileInfo(path).fileName());
+    if(!largeFile(index)) startPreview(index,false);      // Task 24: on save
+    return true;
+}
+
+bool EditorWorkspace::save(int index,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    if(docs[index].untitled) { if(why) *why="choose a file name with Save as"; return false; }
+    return saveAs(index,docs[index].state.path,why);
+}
+
+bool EditorWorkspace::saveAll(QString *why)
+{
+    bool ok=true;
+    for(int i=0;i<docs.size();++i) if(docs[i].editor->isModified() && !docs[i].untitled) ok=save(i,why) && ok;
+    return ok;
+}
+
+QStringList EditorWorkspace::unsavedNames() const
+{
+    QStringList out;
+    for(const auto &d:docs) if(d.editor->isModified() && (d.editor->length()>0 || !d.untitled))
+        out<<(d.untitled?d.title:QFileInfo(d.state.path).fileName());
+    return out;
+}
+
+bool EditorWorkspace::closeDocument(int index)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    if(d.editor->isModified() && (d.editor->length()>0 || !d.untitled)) {
+        const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+        if(!confirm(name+" has changes that are not saved. Close it and discard them?")) return false;
+    }
+    saveBookmarks(index);
+    delete d.preview.data();                    // stops its engine
+    FeEditor *editor=d.editor;
+    docs.removeAt(index);
+    tabs->removeTab(index);
+    pages->removeWidget(editor); editor->deleteLater();
+    pages->setCurrentIndex(tabs->currentIndex()<0?0:tabs->currentIndex()+1);
+    refreshStatus(); refreshBookmarkList();
+    return true;
+}
+
+bool EditorWorkspace::confirmCloseAll()
+{
+    const auto names=unsavedNames();
+    return names.isEmpty() || confirm("These Editor documents have changes that are not saved: "+names.join(", ")+
+                                      ". Discard them?");
+}
+
+void EditorWorkspace::checkDisk()
+{
+    const int index=currentIndex();
+    if(index<0 || docs[index].untitled) return;
+    auto &d=docs[index];
+    const QFileInfo info(d.state.path);
+    if(!info.exists() || info.lastModified()==d.state.diskStamp) return;
+    QFile file(d.state.path); if(!file.open(QIODevice::ReadOnly)) return;
+    const QByteArray bytes=file.readAll();
+    d.state.diskStamp=info.lastModified();
+    if(DocumentState::sha256(bytes)==d.state.savedSha256) return;
+    if(!confirm(info.fileName()+" changed on disk. Reload it?"+
+                (d.editor->isModified()?" Your unsaved changes in the Editor will be lost.":""))) return;
+    const QString path=d.state.path;
+    // Bookmarks find their line text again in the new text (Task 18).
+    const QVector<Bookmark> marks=currentBookmarks(index);
+    // The revision keeps counting: an index of the old text must never match the new one (IDE-3).
+    const quint64 revision=d.state.revision;
+    d.state=DocumentState::fromBytes(bytes,path); d.state.diskStamp=info.lastModified(); d.state.revision=revision+1;
+    d.editor->setText(d.state.text()); d.editor->setSavedText(d.state.text()); d.editor->setModified(false);
+    restoreBookmarks(index,marks); saveBookmarks(index);
+    refreshTitle(index);
+}
+
+void EditorWorkspace::applyTheme(Theme::Scheme s)
+{
+    scheme=s;
+    for(auto &d:docs) d.editor->applyTheme(s);
+    minimap->setScheme(s); if(splitView) splitView->applyTheme(s);
+    finder->applyTheme(s==Theme::Scheme::Dark); projectSearch->applyTheme(s==Theme::Scheme::Dark);
+    problems->applyTheme(s); engineText->applyTheme(s); crumbBar->setDark(s==Theme::Scheme::Dark);
+    showIndex(currentIndex());
+}
+
+void EditorWorkspace::refreshStatus()
+{
+    const int index=currentIndex();
+    auto set=[&](const QString &name,const QString &text) { if(auto l=status.value(name)) l->setText(text); };
+    if(index<0) {
+        for(auto l:std::as_const(status)) l->clear();
+        crumbBar->setPath({},-1,{},{}); outline->clearOutline();
+        set("ideStatusSession","No document");
+        refreshRunButtons();
+        return;
+    }
+    const auto &d=docs[index];
+    int line=0,col=0; d.editor->getCursorPosition(&line,&col);
+    const auto lexed=d.editor->styler()->lexedLine(line);
+    const Region region=lexed.sectionLine?lexed.end.region:d.editor->styler()->stateBefore(line).region;
+    const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+    set("ideStatusProblems",countsText(countProblems(problemsAt(index))));
+    set("ideStatusPosition",QString("Ln %1, Col %2").arg(line+1).arg(col+1));
+    set("ideStatusContext",regionName(region));
+    // Task 24: "checking", "accepted 0.4 s" or "rejected line N" for the
+    // current text; an outcome of older text is not shown.
+    QString preview=QStringLiteral("Preview: not run");
+    if(d.preview) preview=QStringLiteral("Preview: checking");
+    else if(d.previewResult.ran && d.previewRevision==d.state.revision) {
+        const int at=rejectedLine(d.previewResult);
+        preview=d.previewResult.accepted?QString("Preview: accepted %1 s").arg(d.previewResult.seconds,0,'f',1):
+                at>0?QString("Preview: rejected line %1").arg(at):QStringLiteral("Preview: rejected");
+        // Task 26 (R-1): the engine warns, without refusing, about an unknown
+        // token in an element row; an accepted file says so.
+        int warnings=0; for(const auto &m:d.previewResult.messages) if(m.severity==u"warning") ++warnings;
+        if(d.previewResult.accepted && warnings)
+            preview+=QString::fromUtf8(" · %1 %2").arg(warnings).arg(warnings==1?"warning":"warnings");
+    } else if(d.previewTimer && d.previewTimer->isActive()) preview=QStringLiteral("Preview: waiting");
+    else if(largeFile(index)) preview=QStringLiteral("Preview: large file, Validate to check");
+    set("ideStatusPreview",preview);
+    // Task 27 (IDE-6): "mound.fe applied, rev N", and "text differs" once the
+    // text or the session has moved on.
+    {
+        const SessionView s=sessionNow();
+        QString session=QStringLiteral("Session: not applied");
+        if(d.applyPending) session=QStringLiteral("Session: applying");
+        else if(d.scriptPending) session=QStringLiteral("Session: reading script");
+        else if(!d.state.appliedSha256.isEmpty()) {
+            session=QString("%1 %2, rev %3").arg(name,d.editor->styler()->isScript()?"read":"applied").arg(s.revision);
+            if(!inSync(index)) session+=QString::fromUtf8(" · text differs");
+        }
+        set("ideStatusSession",session);
+    }
+    set("ideStatusIndent","Spaces: 4");
+    set("ideStatusEncoding",d.state.encodingName());
+    set("ideStatusNewline",d.state.newlineName());
+    set("ideStatusLanguage",QString(d.editor->styler()->isScript()?"Evolver script":"Evolver datafile")+
+                            (largeFile(index)?QString::fromUtf8(" · large file"):QString()));
+    refreshRunButtons();
+    refreshCrumbs();
+    if(d.index) outline->selectLine(line);
+}
+
+int EditorWorkspace::indexOfEditor(const FeEditor *editor) const
+{
+    for(int i=0;i<docs.size();++i) if(docs[i].editor==editor) return i;
+    return -1;
+}
+
+const FeIndex *EditorWorkspace::indexAt(int index) const
+{
+    if(index<0 || index>=docs.size() || !docs[index].index) return nullptr;
+    return docs[index].index->revision==docs[index].state.revision?docs[index].index.get():nullptr;
+}
+
+void EditorWorkspace::reindexNow(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    docs[index].indexTimer->stop();
+    runIndex(docs[index].editor);
+}
+
+// IDE-3b: FeIndex::build runs on a worker thread; the result comes back to
+// the GUI thread and is dropped when the text has changed since.
+void EditorWorkspace::runIndex(FeEditor *editor)
+{
+    const int index=indexOfEditor(editor);
+    if(index<0) return;
+    const QString text=editor->text(), path=docs[index].state.path;
+    const bool script=editor->styler()->isScript();
+    const quint64 revision=docs[index].state.revision;
+    QPointer<FeEditor> target(editor);
+    QThread *thread=QThread::create([this,target,text,path,script,revision] {
+        auto ix=std::make_shared<const FeIndex>(FeIndex::build(text,path,script,revision));
+        auto issues=std::make_shared<const QVector<LintIssue>>(lint(text,*ix));     // Task 24: same revision
+        QMetaObject::invokeMethod(this,[this,target,ix,issues] { if(target) indexReady(target,ix,issues); },Qt::QueuedConnection);
+    });
+    connect(thread,&QThread::finished,thread,&QObject::deleteLater);
+    indexThreads.removeAll(nullptr);
+    indexThreads.append(thread);
+    thread->start();
+}
+
+void EditorWorkspace::indexReady(FeEditor *editor,std::shared_ptr<const FeIndex> ix,std::shared_ptr<const QVector<LintIssue>> issues)
+{
+    const int index=indexOfEditor(editor);
+    if(index<0 || ix->revision!=docs[index].state.revision) return;
+    docs[index].index=std::move(ix);
+    docs[index].lint=std::move(issues);
+    showIndex(index);
+    refreshProblems(index);
+    if(index==currentIndex()) refreshStatus();
+    refreshBookmarkList();                      // marker lines follow edits
+}
+
+void EditorWorkspace::showIndex(int index)
+{
+    if(index<0 || index>=docs.size()) { outline->clearOutline(); return; }
+    const auto &d=docs[index];
+    if(!d.index) { if(index==currentIndex()) outline->clearOutline(); return; }
+    const FeIndex &ix=*d.index;
+    // Semantic styles: parameters, macro uses and procedure names.
+    QHash<int,QVector<SemanticSpan>> spans;
+    auto styleFor=[](SymbolKind k) {
+        switch(k) {
+        case SymbolKind::Parameter: return Style::Parameter;
+        case SymbolKind::Macro: return Style::MacroUse;
+        case SymbolKind::Procedure: case SymbolKind::Function: return Style::Procedure;
+        default: return Style::Default;
+        }
+    };
+    for(const auto &r:ix.references) {
+        if(r.role!=u"use" || r.symbol<0) continue;
+        const Style s=styleFor(ix.symbols[r.symbol].kind);
+        if(s!=Style::Default) spans[r.range.line].append({r.range.column,r.range.endColumn-r.range.column,s});
+    }
+    for(const auto &sym:ix.symbols) {
+        if(sym.kind==SymbolKind::Macro) continue;
+        const Style s=styleFor(sym.kind);
+        if(s!=Style::Default) spans[sym.selection.line].append({sym.selection.column,sym.selection.endColumn-sym.selection.column,s});
+    }
+    if(largeFile(index)) spans.clear();           // IDE-9: lexer highlighting only
+    if(splitView && splitView->SendScintilla(QsciScintillaBase::SCI_GETDOCPOINTER)==d.editor->SendScintilla(QsciScintillaBase::SCI_GETDOCPOINTER))
+        splitView->styler()->setSemantic(spans);
+    d.editor->styler()->setSemantic(std::move(spans));
+    d.editor->recolor();
+    // Fold summaries (legend 7), drawn only while a section is folded.
+    QVector<InlayHint> hints;
+    for(const auto &h:d.editor->hints()) if(h.kind!=InlayHint::Kind::Fold) hints.append(h);
+    if(!largeFile(index)) for(int s=0;s<ix.symbols.size();++s) if(ix.symbols[s].kind==SymbolKind::Section)
+        hints.append({ix.symbols[s].selection.line,foldSummary(ix,s),InlayHint::Kind::Fold});
+    d.editor->setHints(hints);
+    d.editor->setRunLines(runLines(index));       // Task 27: ▶ on each read procedure (card J)
+    refreshSessionHints(index);                   // Task 29
+    if(index==currentIndex()) {
+        const QString key=elementKeyAt(index,d.editor->caretLine());
+        if(key!=caretKey) { caretKey=key; if(caretElement) caretElement(key); }
+        refreshInspector();
+    }
+    if(index==currentIndex()) {
+        outline->setOutline(buildOutline(ix,d.editor->text()),scheme);
+        outline->selectLine(d.editor->caretLine());
+    }
+}
+
+void EditorWorkspace::refreshCrumbs()
+{
+    const int index=currentIndex();
+    if(index<0) return;
+    const auto &d=docs[index];
+    QStringList files;
+    for(const auto &doc:docs) files<<(doc.untitled?doc.title:QFileInfo(doc.state.path).fileName());
+    int line=0,col=0; d.editor->getCursorPosition(&line,&col);
+    if(!d.index) { crumbBar->setPath(files,index,{},{}); return; }
+    crumbBar->setPath(files,index,breadcrumbPath(*d.index,line,col),shapeText(d.index->shape));
+}
+
+void EditorWorkspace::moveCaret(int line,int column)
+{
+    FeEditor *editor=currentEditor();
+    if(!editor || line<0) return;
+    editor->setCursorPosition(line,column);
+    editor->ensureLineVisible(line);
+    editor->setFocus();
+}
+
+CompletionPopup *EditorWorkspace::completionPopup(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].popup:nullptr;
+}
+
+StructureHelp *EditorWorkspace::structureHelp(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].structure:nullptr;
+}
+
+// Task 14 (plan 5.4-5.6): completion, structure help and snippets of one editor.
+void EditorWorkspace::attachWritingHelp(int index)
+{
+    Doc &d=docs[index];
+    FeEditor *editor=d.editor;
+    d.popup=new CompletionPopup(editor->viewport());
+    d.popup->accepted=[this,editor](const CompletionItem &item) { acceptCompletion(editor,item); };
+    d.popup->documentation=[this](const CompletionItem &item) { return completionDoc(item); };
+    d.structure=new StructureHelp(editor->viewport());
+    d.popup->installEventFilter(this);          // the structure help steps aside while the popup is open
+    d.hover=new HoverCard(editor->viewport());
+    d.hover->pointerInside=[this](bool inside) { if(inside) hoverHideTimer->stop(); else hoverHideTimer->start(); };
+    editor->viewport()->setMouseTracking(true);
+    editor->viewport()->installEventFilter(this);
+    editor->keyFilter=[this,editor](QKeyEvent *e) {
+        const int i=indexOfEditor(editor); if(i<0) return false;
+        if(docs[i].popup->handleKey(e)) return true;
+        if(e->key()==Qt::Key_F1 && e->modifiers()==Qt::NoModifier) { openManualAtCaret(); return true; }
+        {   // Task 24 (plan 5.2): Ctrl+Shift+V validates, Ctrl+. offers the quick fixes.
+            const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+            if(e->key()==Qt::Key_V && m==(Qt::ControlModifier|Qt::ShiftModifier)) { validateNow(i); return true; }
+            if(e->key()==Qt::Key_Period && m==Qt::ControlModifier) { quickFixAtCaret(); return true; }
+            if(e->key()==Qt::Key_F && m==(Qt::ShiftModifier|Qt::AltModifier)) { formatDocument(i,false); return true; }   // Task 25
+            // Task 27 (plan 5.2): F5 Apply (Run script for a .cmd), Ctrl+F5 the procedure at the caret, Ctrl+Enter the selection.
+            if(e->key()==Qt::Key_F5 && m==Qt::NoModifier) { if(editor->styler()->isScript()) runScript(i); else applyDocument(i); return true; }
+            if(e->key()==Qt::Key_F5 && m==Qt::ControlModifier) { runProcedure(i,procedureAt(i,editor->caretLine())); return true; }
+            if((e->key()==Qt::Key_Return || e->key()==Qt::Key_Enter) && m==Qt::ControlModifier) { runSelection(i); return true; }
+            if(e->key()==Qt::Key_F9 && m==Qt::NoModifier) { toggleBreakpoint(i,editor->caretLine()); return true; }   // Task 28
+        }
+        {   // Task 18 (plan 5.2): F12, Shift+F12, Alt+F12, Alt+Left/Right, Ctrl+F2.
+            const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+            int line=0,column=0; editor->getCursorPosition(&line,&column);
+            if(e->key()==Qt::Key_F12 && m==Qt::NoModifier) { goToDefinition(editor,line,column); return true; }
+            if(e->key()==Qt::Key_F12 && m==Qt::ShiftModifier) { findReferences(editor,line,column); return true; }
+            if(e->key()==Qt::Key_F12 && m==Qt::AltModifier) { peekDefinition(editor,line,column); return true; }
+            if(e->key()==Qt::Key_Left && m==Qt::AltModifier) { goBack(); return true; }
+            if(e->key()==Qt::Key_Right && m==Qt::AltModifier) { goForward(); return true; }
+            if(e->key()==Qt::Key_F2 && m==Qt::ControlModifier) { toggleBookmark(editor,line); return true; }
+            // Task 19: Ctrl+P, Ctrl+Shift+O, Ctrl+T, Ctrl+G (QScintilla's Ctrl+T transpose is rebound, plan 5.2).
+            if(e->key()==Qt::Key_P && m==Qt::ControlModifier) { openGoTo(QString()); return true; }
+            if(e->key()==Qt::Key_O && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openGoTo(QStringLiteral("@")); return true; }
+            if(e->key()==Qt::Key_T && m==Qt::ControlModifier) { openGoTo(QStringLiteral("@"),true); return true; }
+            if(e->key()==Qt::Key_G && m==Qt::ControlModifier) { openGoTo(QStringLiteral(":")); return true; }
+            // Task 20: find and replace.
+            if(e->key()==Qt::Key_F2 && m==Qt::NoModifier) { renameAtCaret(); return true; }   // Task 21
+            if(e->key()==Qt::Key_F && m==Qt::ControlModifier) { openFind(false); return true; }
+            if(e->key()==Qt::Key_H && m==Qt::ControlModifier) { openFind(true); return true; }
+            if(e->key()==Qt::Key_F && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openProjectSearch(false); return true; }
+            if(e->key()==Qt::Key_H && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openProjectSearch(true); return true; }
+            if(e->key()==Qt::Key_F3 && (m==Qt::NoModifier || m==Qt::ShiftModifier)) {
+                if(finder->findEdit()->text().isEmpty()) { openFind(false); return true; }
+                finder->setEditor(editor); finder->next(m==Qt::ShiftModifier?-1:1); return true;
+            }
+        }
+        if(e->key()==Qt::Key_Escape && docs[i].hover->isVisible()) { docs[i].hover->hide(); return true; }
+        const auto mods=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+        if(e->key()==Qt::Key_Space && mods==Qt::ControlModifier) { triggerCompletion(editor,true); return true; }
+        if(e->key()==Qt::Key_Space && mods==(Qt::ControlModifier|Qt::ShiftModifier)) { refreshStructure(editor,true); return true; }
+        if(e->key()==Qt::Key_Escape && docs[i].structure->isVisible() && !editor->snippetActive()) {
+            const FeIndex empty;
+            docs[i].structureDismissed=blockShape(docs[i].index?*docs[i].index:empty,editor->text(),editor->caretLine()).headerLine;
+            docs[i].structure->hide(); return true;
+        }
+        return false;
+    };
+    // Opens after 2 identifier characters, or after a space where a keyword
+    // or a reference is expected; refilters while open (plan 5.4).
+    connect(editor,&QsciScintillaBase::SCN_CHARADDED,this,[this,editor](int ch) {
+        const int i=indexOfEditor(editor); if(i<0) return;
+        const QChar c(ch);
+        if(docs[i].popup->isVisible() || c.isLetterOrNumber() || c==u'_' || c==u' ' || c==u'"') triggerCompletion(editor,false);
+    });
+    connect(editor,&QsciScintilla::cursorPositionChanged,this,[this,editor](int line,int column) {
+        const int i=indexOfEditor(editor); if(i<0) return;
+        const auto &ctx=docs[i].completion;
+        if(docs[i].popup->isVisible()) {
+            const int last=line;
+            int l=0,c=0; editor->getCursorPosition(&l,&c); Q_UNUSED(column);
+            if(l!=last || c<ctx.replaceBegin || c>qMax(ctx.replaceEnd,ctx.replaceBegin+int(ctx.prefix.size())+1)) docs[i].popup->hide();
+        }
+        refreshStructure(editor,false);
+    });
+}
+
+QStringList EditorWorkspace::fileCandidates(int index) const
+{
+    QStringList dirs;
+    if(index>=0 && index<docs.size() && !docs[index].untitled) dirs<<QFileInfo(docs[index].state.path).absolutePath();
+    else dirs<<QDir::currentPath();
+    for(const auto &p:qEnvironmentVariable("EVOLVERPATH").split(QDir::listSeparator(),Qt::SkipEmptyParts)) dirs<<p;
+    QStringList out;
+    for(const auto &dir:dirs) for(const auto &name:QDir(dir).entryList({"*.fe","*.cmd"},QDir::Files,QDir::Name))
+        if(!out.contains(name)) out<<name;
+    return out;
+}
+
+QString EditorWorkspace::completionDoc(const CompletionItem &item) const
+{
+    QString html="<b>"+item.label.toHtmlEscaped()+"</b>";
+    if(!item.detail.isEmpty()) html+=" &mdash; "+item.detail.toHtmlEscaped();
+    // The manual excerpt of a keyword, when the index is loaded (Task 15).
+    if(manualLoaded && !item.snippet && (item.kindTag==u"kw" || item.kindTag==u"attr" || item.kindTag==u"method"))
+        if(const Topic *t=manual.find(item.label)) {
+            QString text=t->text; if(text.startsWith(t->title,Qt::CaseInsensitive)) text=text.mid(t->title.size()).trimmed();
+            html+="<br>"+(text.size()>220?text.left(219)+QChar(0x2026):text).toHtmlEscaped();
+            if(item.manualAnchor.isEmpty()) html+="<br><span style='color:#4c9be8'>"+(t->file+u'#'+t->anchor).toHtmlEscaped()+" &#8599;</span>";
+        }
+    if(!item.manualAnchor.isEmpty())
+        html+="<br><span style='color:#4c9be8'>"+QString(item.manualAnchor).remove("doc/").toHtmlEscaped()+" &#8599;</span>";
+    return html;
+}
+
+void EditorWorkspace::triggerCompletion(FeEditor *editor,bool explicitly)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    manualIndex();                              // documentation pane excerpts
+    Doc &d=docs[i];
+    const QString text=editor->text();
+    std::shared_ptr<const FeIndex> ix=d.index;
+    if(!ix) ix=std::make_shared<const FeIndex>(FeIndex::build(text,d.state.path,editor->styler()->isScript(),d.state.revision));
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    const CompletionContext ctx=detectContext(text,*ix,line,column);
+    const QString &x=ctx.expecting;
+    const bool afterSpace=column>0 && editor->lineText(line).mid(column-1,1)==u" ";
+    const bool spaceSlot=x==u"keyword" || x.startsWith(u"ref:") || x.startsWith(u"number:") || x==u"method" ||
+                         x==u"name:quantity";
+    const bool open=explicitly || d.popup->isVisible() || ctx.prefix.size()>=2 || (afterSpace && spaceSlot) || x==u"file";
+    if(!open || (ctx.prefix.isEmpty() && afterSpace && !spaceSlot && !explicitly)) { d.popup->hide(); return; }
+    QVector<CompletionItem> items=x.isEmpty()?QVector<CompletionItem>():
+        complete(ctx,*ix,engineSymbols?engineSymbols():QJsonArray(),x==u"file"?fileCandidates(i):QStringList());
+    // Snippets of this context whose prefix matches what is typed (plan 5.6).
+    QString snippetContext=ctx.contextName;
+    if(snippetContext.endsWith(u"_block") || snippetContext.endsWith(u"_decl")) snippetContext=QStringLiteral("header");
+    if(snippetContext==u"script") snippetContext=QStringLiteral("read");
+    static const QHash<QString,QString> sections{{"vertex_attr","vertices"},{"edge_attr","edges"},
+                                                  {"face_attr","faces"},{"body_attr","bodies"}};
+    snippetContext=sections.value(snippetContext,snippetContext);
+    if(x!=u"file" && (!ctx.prefix.isEmpty() || explicitly)) {
+        int at=0; while(at<items.size() && items[at].rank<=1) ++at;
+        for(const auto &s:snippets) {
+            if(s.context!=snippetContext || !s.prefix.startsWith(ctx.prefix,Qt::CaseInsensitive)) continue;
+            CompletionItem item{s.prefix,"snippet:"+s.id,QStringLiteral("snip"),s.title,QString(),1,true};
+            items.insert(at++,item);
+        }
+    }
+    d.completion=ctx;
+    if(items.isEmpty()) { d.popup->hide(); return; }
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,pos));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QString element=x.startsWith(u"attribute:")?x.mid(10):x.startsWith(u"ref:")?x.mid(4):QString();
+    d.popup->showItems(items,element,QPoint(qMax(0,px-24),py+lineHeight+2),scheme==Theme::Scheme::Dark);
+}
+
+void EditorWorkspace::acceptCompletion(FeEditor *editor,const CompletionItem &item)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    const auto ctx=docs[i].completion;
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    if(item.snippet) {
+        const QString id=item.insertText.mid(8);
+        const QString lead=editor->lineText(line).left(ctx.replaceBegin);
+        const FeIndex empty;
+        for(const auto &s:snippets) if(s.id==id) {
+            // Later lines take the caret line's indentation.
+            const auto env=snippetEnv(docs[i].index?*docs[i].index:empty,lead.trimmed().isEmpty()?lead:QString());
+            editor->insertSnippet(expandSnippet(s,env),line,ctx.replaceBegin,qMax(ctx.replaceEnd,column));
+            refreshStructure(editor,false);
+            return;
+        }
+        return;
+    }
+    editor->replaceAtCarets(qMax(0,column-ctx.replaceBegin),qMax(0,ctx.replaceEnd-column),item.insertText);
+}
+
+void EditorWorkspace::refreshStructure(FeEditor *editor,bool explicitly)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    Doc &d=docs[i];
+    if(editor->styler()->isScript()) { d.structure->hide(); return; }
+    // One popup at a time: completion and the snippet walk cover the same block.
+    if(!explicitly && (d.popup->isVisible() || editor->snippetActive())) { d.structure->hide(); return; }
+    const FeIndex empty;
+    const int line=editor->caretLine();
+    const auto shape=blockShape(d.index?*d.index:empty,editor->text(),line);
+    if(!shape.valid) { d.structure->hide(); d.structureDismissed=-1; return; }
+    if(!explicitly && shape.headerLine==d.structureDismissed) return;
+    if(explicitly) d.structureDismissed=-1;
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,long(line));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    d.structure->showShape(shape,QPoint(px+40,py+lineHeight*2),scheme==Theme::Scheme::Dark);
+}
+
+void EditorWorkspace::insertSnippetById(const QString &id)
+{
+    FeEditor *editor=currentEditor(); if(!editor) return;
+    const int i=currentIndex();
+    for(const auto &s:snippets) if(s.id==id) {
+        int line=0,column=0; editor->getCursorPosition(&line,&column);
+        const QString current=editor->lineText(line);
+        if(!current.trimmed().isEmpty()) {
+            editor->insertAt(QStringLiteral("\n"),line,int(current.size()));
+            ++line; column=0;
+        } else column=int(current.size());
+        const FeIndex empty;
+        editor->insertSnippet(expandSnippet(s,snippetEnv(docs[i].index?*docs[i].index:empty,QString())),line,0,column);
+        editor->setFocus();
+        return;
+    }
+}
+
+HoverCard *EditorWorkspace::hoverCard(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].hover:nullptr;
+}
+
+const ManualIndex &EditorWorkspace::manualIndex()
+{
+    // The same doc/*.htm the help command and install.cpp use (plan 5.5).
+    if(!manualLoaded) { manual=ManualIndex::load(Actions::documentationRoot()); manualLoaded=true; }
+    return manual;
+}
+
+// Plan 5.3: a card opens after the pointer rests 450 ms on a token, stays
+// while the pointer is on it and closes 300 ms after the pointer leaves.
+bool EditorWorkspace::eventFilter(QObject *watched,QEvent *event)
+{
+    if(event->type()==QEvent::MouseMove || event->type()==QEvent::Leave) {
+        for(const auto &d:docs) {
+            if(watched!=d.editor->viewport()) continue;
+            if(event->type()==QEvent::Leave) { hoverTimer->stop(); if(d.hover->isVisible()) hoverHideTimer->start(); break; }
+            const QPoint p=static_cast<QMouseEvent *>(event)->position().toPoint();
+            if(d.hover->isVisible() && !d.hover->geometry().contains(p)) hoverHideTimer->start();
+            hoverEditor=d.editor; hoverPoint=p;
+            if(!(static_cast<QMouseEvent *>(event)->buttons())) hoverTimer->start();
+            break;
+        }
+    }
+    if(event->type()==QEvent::Show || event->type()==QEvent::Hide)
+        for(const auto &d:docs) if(watched==d.popup) {
+            if(event->type()==QEvent::Show) d.structure->hide();
+            else { FeEditor *editor=d.editor; QTimer::singleShot(0,this,[this,editor] { if(indexOfEditor(editor)>=0) refreshStructure(editor,false); }); }
+            break;
+        }
+    return QWidget::eventFilter(watched,event);
+}
+
+void EditorWorkspace::showHoverAt(FeEditor *editor,QPoint point)
+{
+    const int i=indexOfEditor(editor); if(i<0) return;
+    Doc &d=docs[i];
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMPOINTCLOSE,(unsigned long)point.x(),long(point.y()));
+    if(pos<0) { return; }
+    const int line=int(editor->SendScintilla(QsciScintillaBase::SCI_LINEFROMPOSITION,(unsigned long)pos));
+    const long start=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,(unsigned long)line);
+    const int column=int(QString::fromUtf8(editor->text(line).toUtf8().left(int(pos-start))).size());
+    const QString text=editor->text();
+    std::shared_ptr<const FeIndex> ix=d.index;
+    if(!ix) ix=std::make_shared<const FeIndex>(FeIndex::build(text,d.state.path,editor->styler()->isScript(),d.state.revision));
+    // Session values wait for Task 29: the card shows none until then (IDE-6).
+    const auto record=hoverAt(*ix,text,line,column,&manualIndex(),false,QString());
+    if(!record.valid) { d.hover->hide(); return; }
+    hoverHideTimer->stop();
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const long tokenPos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,(unsigned long)record.range.line)+
+                        editor->text(record.range.line).left(record.range.column).toUtf8().size();
+    const int x=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,tokenPos));
+    const int y=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,tokenPos));
+    d.hover->showRecord(record,QPoint(qMax(0,x-8),y+lineHeight+2),scheme==Theme::Scheme::Dark);
+}
+
+bool EditorWorkspace::openManualAtCaret()
+{
+    FeEditor *editor=currentEditor(); if(!editor) return false;
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    const QString word=keywordAt(editor->text(),editor->styler()->isScript(),line,column);
+    const Topic *t=word.isEmpty()?nullptr:manualIndex().find(word);
+    if(!t) { if(statusMessage) statusMessage(word.isEmpty()?"No keyword at the caret":"No manual topic for "+word); return false; }
+    QUrl url=QUrl::fromLocalFile(QDir(manualIndex().directory()).filePath(t->file));
+    url.setFragment(t->anchor);
+    if(openManual) openManual(url); else QDesktopServices::openUrl(url);
+    return true;
+}
+
+void EditorWorkspace::ribbonAction(const QString &id)
+{
+    FeEditor *editor=currentEditor();
+    QString why;
+    if(id=="editor.new") newDocument();
+    else if(id=="editor.open") {
+        const QString path=QFileDialog::getOpenFileName(this,"Open in Editor",QString(),"Evolver files (*.fe *.cmd);;All files (*)");
+        if(!path.isEmpty() && !openFile(path,&why) && statusMessage) statusMessage(why);
+    } else if(id=="editor.save" && editor) {
+        if(!save(currentIndex(),&why) && statusMessage) statusMessage(why);
+    } else if(id=="editor.save_all") { if(!saveAll(&why) && statusMessage) statusMessage(why); }
+    else if(id=="editor.undo" && editor) editor->undo();
+    else if(id=="editor.redo" && editor) editor->redo();
+    else if(id=="editor.comment" && editor) editor->toggleLineComment();
+    else if(id=="editor.renumber") renumberSectionAtCaret();
+    else if(id=="editor.validate") validateNow(currentIndex());
+    // Task 27: Apply (Run script for a .cmd), the procedure at the caret, the selection, Stop.
+    else if(id=="editor.apply") { const int i=currentIndex(); if(i>=0) { if(docs[i].editor->styler()->isScript()) runScript(i); else applyDocument(i); } }
+    else if(id=="editor.run_procedure") { const int i=currentIndex(); if(i>=0) runProcedure(i,procedureAt(i,docs[i].editor->caretLine())); }
+    else if(id=="editor.run_selection") runSelection(currentIndex());
+    else if(id=="editor.stop") { if(stopRun) stopRun(); }
+    else if(id=="editor.format" && editor) formatDocument(currentIndex(),editor->hasSelectedText());
+    else if(id=="editor.find") openFind(false);
+    else if(id=="editor.replace") openFind(true);
+    else if(id=="editor.split") setSplit(!splitShown());              // Task 32
+    else if(id=="editor.minimap") setMinimapShown(!minimap->isVisible());
+    else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
+    else if(id=="editor.element") openGoTo(QString());
+    else if(id=="editor.back") goBack();
+    else if(id=="editor.forward") goForward();
+    else if(id=="editor.constraint") insertSnippetById(QStringLiteral("constraint"));
+    else if(id=="editor.snippet" || id=="editor.quantity" || id=="editor.elements") {
+        // Insert menus: every snippet, the quantity family, or the element rows.
+        QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
+        for(const auto &s:snippets) {
+            const bool row=s.context==u"vertices" || s.context==u"edges" || s.context==u"faces" || s.context==u"bodies";
+            if(id=="editor.quantity" && !s.id.startsWith(u"quantity_")) continue;
+            if(id=="editor.elements" && !row) continue;
+            const QString sid=s.id;
+            menu.addAction(s.title,this,[this,sid] { insertSnippetById(sid); });
+        }
+        if(auto b=ribbonButtons.value(id)) menu.exec(b->mapToGlobal(QPoint(0,b->height())));
+    }
+}
+
+// Task 18 (plan 5.2, 5.3 and section 6 item 2): definitions, references,
+// peek, Back and Forward, bookmarks.
+Location EditorWorkspace::here() const
+{
+    const int i=currentIndex();
+    if(i<0) return {};
+    int line=0,column=0; docs[i].editor->getCursorPosition(&line,&column);
+    return {docs[i].untitled?docs[i].title:docs[i].state.path,line,column};
+}
+
+std::shared_ptr<const FeIndex> EditorWorkspace::indexOrBuild(int index) const
+{
+    const auto &d=docs[index];
+    if(d.index && d.index->revision==d.state.revision) return d.index;
+    return std::make_shared<const FeIndex>(FeIndex::build(d.editor->text(),d.state.path,d.editor->styler()->isScript(),d.state.revision));
+}
+
+// The file's own folder first, then EVOLVERPATH, as the engine looks for
+// `read` and `#include` files (src/utility.c path search).
+QString EditorWorkspace::resolveInclude(int index,const QString &spelling) const
+{
+    if(QFileInfo(spelling).isAbsolute()) return QFileInfo(spelling).isFile()?spelling:QString();
+    QStringList dirs;
+    if(!docs[index].untitled) dirs<<QFileInfo(docs[index].state.path).absolutePath();
+    dirs<<QDir::currentPath();
+    for(const auto &p:qEnvironmentVariable("EVOLVERPATH").split(QDir::listSeparator(),Qt::SkipEmptyParts)) dirs<<p;
+    for(const auto &dir:dirs) { const QString path=QDir(dir).filePath(spelling); if(QFileInfo(path).isFile()) return path; }
+    return {};
+}
+
+bool EditorWorkspace::jumpTo(const QString &path,int line,int column)
+{
+    const Location from=here();
+    int target=-1;
+    for(int i=0;i<docs.size();++i)
+        if((docs[i].untitled && docs[i].title==path) || (!docs[i].untitled && indexOfPath(path)==i)) target=i;
+    if(target<0) {
+        QString why;
+        if(!openFile(path,&why)) { if(statusMessage) statusMessage(why); return false; }
+        target=indexOfPath(path);
+    }
+    if(target<0) return false;
+    setCurrent(target);
+    FeEditor *editor=docs[target].editor;
+    line=qBound(0,line,qMax(0,editor->lines()-1));
+    editor->setCursorPosition(line,column);
+    editor->ensureLineVisible(line);
+    editor->setFocus();
+    history.record(from,here(),true);       // a navigation command always pushes
+    return true;
+}
+
+bool EditorWorkspace::goToDefinition(FeEditor *editor,int line,int column)
+{
+    const int i=indexOfEditor(editor); if(i<0) return false;
+    const QString include=includeAt(editor->lineText(line),column);
+    if(!include.isEmpty()) {
+        const QString path=resolveInclude(i,include);
+        if(path.isEmpty()) { if(statusMessage) statusMessage("Cannot find "+include+" beside the file or on EVOLVERPATH"); return false; }
+        return jumpTo(path,0,0);
+    }
+    const auto ix=indexOrBuild(i);
+    const int s=ix->symbolAt(line,column);
+    if(s<0 || ix->symbols[s].kind==SymbolKind::Section) { if(statusMessage) statusMessage("No definition at the caret"); return false; }
+    const Range &r=ix->symbols[s].selection;
+    return jumpTo(docs[i].untitled?docs[i].title:docs[i].state.path,r.line,r.column);
+}
+
+bool EditorWorkspace::findReferences(FeEditor *editor,int line,int column)
+{
+    const int i=indexOfEditor(editor); if(i<0) return false;
+    const auto ix=indexOrBuild(i);
+    const auto result=referencesFor(*ix,ix->symbolAt(line,column));
+    if(!result.valid) { if(statusMessage) statusMessage("No symbol or element label at the caret"); return false; }
+    references->setResult(result,docs[i].untitled?docs[i].title:docs[i].state.path,
+                          [editor](int l) { return editor->lineText(l); });
+    bottom->setCurrentWidget(references);
+    return true;
+}
+
+PeekView *EditorWorkspace::peekView(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].peek:nullptr;
+}
+
+bool EditorWorkspace::peekDefinition(FeEditor *editor,int line,int column)
+{
+    const int i=indexOfEditor(editor); if(i<0) return false;
+    const auto ix=indexOrBuild(i);
+    const int s=ix->symbolAt(line,column);
+    if(s<0 || ix->symbols[s].kind==SymbolKind::Section) { if(statusMessage) statusMessage("No definition at the caret"); return false; }
+    Doc &d=docs[i];
+    if(!d.peek) {
+        d.peek=new PeekView(editor->viewport(),editor->styler()->isScript());
+        d.peek->goTo=[this,editor](int target) {
+            const int k=indexOfEditor(editor); if(k<0) return;
+            jumpTo(docs[k].untitled?docs[k].title:docs[k].state.path,target,0);
+        };
+    }
+    const int target=ix->symbols[s].selection.line;
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,(unsigned long)line);
+    const int y=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+    d.peek->showAt(QString("%1:%2  %3").arg(name).arg(target+1).arg(ix->symbols[s].name),editor->text(),target,
+                   y+lineHeight,scheme==Theme::Scheme::Dark);
+    return true;
+}
+
+bool EditorWorkspace::goBack()
+{
+    if(!history.canBack()) return false;
+    const Location to=history.back(here());
+    LocationStack keep=history;                 // a step back is not itself a jump
+    const bool ok=jumpTo(to.path,to.line,to.column);
+    history=keep;
+    return ok;
+}
+
+bool EditorWorkspace::goForward()
+{
+    if(!history.canForward()) return false;
+    const Location to=history.forward(here());
+    LocationStack keep=history;
+    const bool ok=jumpTo(to.path,to.line,to.column);
+    history=keep;
+    return ok;
+}
+
+void EditorWorkspace::toggleBookmark(FeEditor *editor,int line)
+{
+    const int i=indexOfEditor(editor); if(i<0 || line<0) return;
+    editor->setBookmark(line,!editor->hasBookmark(line));
+    saveBookmarks(i);
+    refreshBookmarkList();
+}
+
+QVector<Bookmark> EditorWorkspace::currentBookmarks(int index) const
+{
+    QVector<Bookmark> out;
+    if(index<0 || index>=docs.size()) return out;
+    for(int line:docs[index].editor->bookmarkLines()) out.append({line,docs[index].editor->lineText(line)});
+    return out;
+}
+
+void EditorWorkspace::saveBookmarks(int index)
+{
+    if(index<0 || index>=docs.size() || docs[index].untitled) return;
+    QVariantList list;
+    for(const auto &b:currentBookmarks(index)) list.append(QVariantMap{{"line",b.line},{"text",b.text}});
+    QSettings settings;
+    if(list.isEmpty()) settings.remove(bookmarkKey(docs[index].state.path));
+    else settings.setValue(bookmarkKey(docs[index].state.path),list);
+}
+
+void EditorWorkspace::restoreBookmarks(int index,const QVector<Bookmark> &marks)
+{
+    if(index<0 || index>=docs.size()) return;
+    FeEditor *editor=docs[index].editor;
+    QStringList lines; for(int l=0;l<editor->lines();++l) lines<<editor->lineText(l);
+    for(const auto &b:marks) { const int line=reanchorBookmark(b,lines); if(line>=0) editor->setBookmark(line,true); }
+    refreshBookmarkList();
+}
+
+void EditorWorkspace::refreshBookmarkList()
+{
+    if(!bookmarks) return;
+    const int row=bookmarks->currentRow();
+    bookmarks->clear();
+    for(const auto &d:docs) {
+        const QString path=d.untitled?d.title:d.state.path;
+        const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+        for(int line:d.editor->bookmarkLines()) {
+            auto item=new QListWidgetItem(QString("%1:%2  %3").arg(name).arg(line+1).arg(d.editor->lineText(line).trimmed()));
+            item->setData(Qt::UserRole,path); item->setData(Qt::UserRole+1,line);
+            bookmarks->addItem(item);
+        }
+    }
+    if(row>=0 && row<bookmarks->count()) bookmarks->setCurrentRow(row);
+}
+
+// Task 19 (plan 5.2, card H): Go to anything.
+namespace {
+struct EditorCommand { const char *id, *title, *key; };
+// ">" lists the workspace's own commands (their ActionSpec rows move to the
+// registry in Task 35), then the registry's titles.
+const QVector<EditorCommand> &editorCommands()
+{
+    static const QVector<EditorCommand> list{
+        {"editor.new","New document","Ctrl+N"},{"editor.open","Open file","Ctrl+O"},{"editor.save","Save","Ctrl+S"},
+        {"editor.save_all","Save all","Ctrl+Shift+S"},{"editor.comment","Toggle line comment","Ctrl+/"},
+        {"editor.definition","Go to definition","F12"},{"editor.references","Find references","Shift+F12"},
+        {"editor.peek","Peek definition","Alt+F12"},{"editor.back","Back","Alt+Left"},{"editor.forward","Forward","Alt+Right"},
+        {"editor.rename","Rename symbol or renumber element","F2"},{"editor.renumber","Renumber the section 1 to N",""},
+        {"editor.find","Find in file","Ctrl+F"},{"editor.replace","Replace in file","Ctrl+H"},
+        {"editor.project_search","Search the project","Ctrl+Shift+F"},
+        {"editor.bookmark","Toggle bookmark","Ctrl+F2"},{"editor.symbol","Go to symbol in file","Ctrl+Shift+O"},
+        {"editor.project_symbol","Go to symbol in project","Ctrl+T"},{"editor.line","Go to line","Ctrl+G"},
+        {"editor.manual","Manual page for the keyword at the caret","F1"},{"editor.snippet","Insert snippet",""},
+        {"editor.constraint","Insert constraint",""},{"editor.quantity","Insert quantity",""},{"editor.elements","Insert element rows",""},
+    };
+    return list;
+}
+QStringList projectFiles(const QString &root)
+{
+    QStringList out;
+    if(root.isEmpty()) return out;
+    QDirIterator it(root,{"*.fe","*.cmd"},QDir::Files,QDirIterator::Subdirectories);
+    while(it.hasNext() && out.size()<500) out<<QFileInfo(it.next()).absoluteFilePath();
+    out.sort(Qt::CaseInsensitive);
+    return out;
+}
+}
+
+void EditorWorkspace::openGoTo(const QString &prefix,bool projectScope)
+{
+    if(projectScope) refreshProjectIndex();
+    gotoBox->open(prefix,projectScope,scheme==Theme::Scheme::Dark);
+}
+
+GoToSources EditorWorkspace::goToSources(bool projectScope)
+{
+    GoToSources src;
+    const QString root=projectModel->rootPath();
+    for(const auto &path:projectFiles(root)) {
+        GoToCandidate c; c.kind=QStringLiteral("file"); c.label=QFileInfo(path).fileName(); c.path=path; c.line=0;
+        c.detail=QDir(root).relativeFilePath(path);
+        src.files<<c;
+    }
+    const int current=currentIndex();
+    QSet<QString> open;
+    for(int i=0;i<docs.size();++i) {
+        const QString path=docs[i].untitled?docs[i].title:docs[i].state.path;
+        open.insert(QFileInfo(path).absoluteFilePath());
+        if(docs[i].untitled) { GoToCandidate c; c.kind=QStringLiteral("file"); c.label=c.path=docs[i].title; c.line=0; src.files<<c; }
+        if(i!=current && !projectScope) continue;
+        const auto ix=indexOrBuild(i);
+        src.symbols<<symbolCandidates(*ix,path);
+        if(i==current) {
+            QStringList lines; for(int l=0;l<docs[i].editor->lines();++l) lines<<docs[i].editor->lineText(l);
+            src.elements=elementCandidates(*ix,path,lines);
+            src.currentPath=path; src.lineCount=docs[i].editor->lines();
+        }
+    }
+    if(projectScope)
+        for(auto it=projectIndex.cbegin();it!=projectIndex.cend();++it)
+            if(!open.contains(it.key())) src.symbols<<it->symbols;
+    for(const auto &c:editorCommands()) {
+        GoToCandidate g; g.kind=QStringLiteral("command"); g.label=QString::fromUtf8(c.title); g.detail=QString::fromUtf8(c.key);
+        g.command=QString::fromUtf8(c.id); src.commands<<g;
+    }
+    if(actionTitles) for(const auto &[id,title]:actionTitles()) {
+        GoToCandidate g; g.kind=QStringLiteral("action"); g.label=title; g.detail=id; g.command="action:"+id; src.commands<<g;
+    }
+    for(const auto &t:manualIndex().all()) {
+        GoToCandidate g; g.kind=QStringLiteral("topic"); g.label=t.title.isEmpty()?t.anchor:t.title;
+        g.detail=t.file+u'#'+t.anchor; g.command="manual:"+t.file+u'#'+t.anchor; src.topics<<g;
+    }
+    return src;
+}
+
+// Ctrl+T: an FeIndex of every .fe and .cmd under the project root, built on a
+// worker and cached by file stamp (Task 19).
+void EditorWorkspace::refreshProjectIndex()
+{
+    QVector<QPair<QString,QDateTime>> missing;
+    const QStringList files=projectFiles(projectModel->rootPath());
+    for(const auto &path:files) {
+        const QDateTime stamp=QFileInfo(path).lastModified();
+        if(projectIndex.value(path).stamp!=stamp) missing.append({path,stamp});
+    }
+    for(auto it=projectIndex.begin();it!=projectIndex.end();) it=files.contains(it.key())?std::next(it):projectIndex.erase(it);
+    if(missing.isEmpty()) return;
+    ++projectPending;
+    QThread *thread=QThread::create([this,missing] {
+        QHash<QString,ProjectEntry> built;
+        for(const auto &[path,stamp]:missing) {
+            QFile f(path); if(!f.open(QIODevice::ReadOnly)) continue;
+            const QString text=DocumentState::fromBytes(f.readAll(),path).text();
+            const auto ix=FeIndex::build(text,path,path.endsWith(".cmd",Qt::CaseInsensitive),0);
+            built.insert(path,{stamp,symbolCandidates(ix,path),{}});
+        }
+        QMetaObject::invokeMethod(this,[this,built] {
+            for(auto it=built.cbegin();it!=built.cend();++it) projectIndex.insert(it.key(),it.value());
+            --projectPending;
+            if(gotoBox->isVisible() && gotoBox->projectScope()) gotoBox->reload();
+        },Qt::QueuedConnection);
+    });
+    connect(thread,&QThread::finished,thread,&QObject::deleteLater);
+    indexThreads.removeAll(nullptr);
+    indexThreads.append(thread);
+    thread->start();
+}
+
+void EditorWorkspace::goToChosen(const GoToCandidate &c)
+{
+    if(c.command.startsWith(u"action:")) { if(runAction) runAction(c.command.mid(7)); return; }
+    if(c.command.startsWith(u"manual:")) {
+        const QString target=c.command.mid(7);
+        QUrl url=QUrl::fromLocalFile(QDir(manualIndex().directory()).filePath(target.section(u'#',0,0)));
+        url.setFragment(target.section(u'#',1));
+        if(openManual) openManual(url); else QDesktopServices::openUrl(url);
+        return;
+    }
+    if(!c.command.isEmpty()) {
+        FeEditor *editor=currentEditor();
+        int line=0,column=0; if(editor) editor->getCursorPosition(&line,&column);
+        const QString &id=c.command;
+        if(id=="editor.definition" && editor) goToDefinition(editor,line,column);
+        else if(id=="editor.references" && editor) findReferences(editor,line,column);
+        else if(id=="editor.peek" && editor) peekDefinition(editor,line,column);
+        else if(id=="editor.bookmark" && editor) toggleBookmark(editor,line);
+        else if(id=="editor.project_symbol") openGoTo(QStringLiteral("@"),true);
+        else if(id=="editor.line") openGoTo(QStringLiteral(":"));
+        else if(id=="editor.manual") openManualAtCaret();
+        else if(id=="editor.rename") renameAtCaret();
+        else if(id=="editor.project_search") openProjectSearch(false);
+        else ribbonAction(id);
+        return;
+    }
+    if(!c.path.isEmpty()) jumpTo(c.path,qMax(0,c.line),c.column);
+}
+
+// Task 20 (plan 5.2, card G): find and replace.
+void EditorWorkspace::openFind(bool replace)
+{
+    FeEditor *editor=currentEditor(); if(!editor) return;
+    finder->open(editor,replace);
+}
+
+void EditorWorkspace::openProjectSearch(bool replace)
+{
+    bottom->setCurrentWidget(projectSearch);
+    // Card G needs room for its results: the bottom panel grows to 320 px.
+    if(auto *split=qobject_cast<QSplitter *>(bottom->parentWidget())) {
+        const auto sizes=split->sizes();
+        if(sizes.size()==2 && sizes[1]<320) split->setSizes({qMax(200,sizes[0]+sizes[1]-320),320});
+    }
+    if(FeEditor *editor=currentEditor(); editor && editor->hasSelectedText() && !editor->selectedText().contains(u'\n'))
+        projectSearch->queryEdit()->setText(editor->selectedText());
+    projectSearch->focusQuery(replace);
+}
+
+// "fe/*.fe" is that folder of the project root; "*.fe" searches every folder
+// under it. Open documents give their current text.
+QVector<SearchFile> EditorWorkspace::searchFiles(const QString &filter)
+{
+    const QString root=projectModel->rootPath();
+    QStringList paths;
+    const QStringList patterns=filter.split(u' ',Qt::SkipEmptyParts);
+    for(const QString &p:patterns.isEmpty()?QStringList{"*.fe","*.cmd"}:patterns) {
+        if(p.contains(u'/')) {
+            const QDir dir(QDir(root).filePath(p.section(u'/',0,-2)));
+            for(const auto &name:dir.entryList({p.section(u'/',-1)},QDir::Files,QDir::Name)) paths<<dir.absoluteFilePath(name);
+        } else {
+            QDirIterator it(root,{p},QDir::Files,QDirIterator::Subdirectories);
+            while(it.hasNext() && paths.size()<2000) paths<<QFileInfo(it.next()).absoluteFilePath();
+        }
+    }
+    paths.removeDuplicates();
+    std::sort(paths.begin(),paths.end(),[](const QString &a,const QString &b) { return a.compare(b,Qt::CaseInsensitive)<0; });
+    QVector<SearchFile> out;
+    for(const auto &path:paths) {
+        const bool script=path.endsWith(".cmd",Qt::CaseInsensitive);
+        const int open=indexOfPath(path);
+        if(open>=0) { out.append({path,docs[open].editor->text(),script}); continue; }
+        QFile f(path); if(!f.open(QIODevice::ReadOnly)) continue;
+        out.append({path,DocumentState::fromBytes(f.readAll(),path).text(),script});
+    }
+    // Untitled documents are part of the project search too.
+    for(const auto &d:docs) if(d.untitled) out.append({d.title,d.editor->text(),d.editor->styler()->isScript()});
+    return out;
+}
+
+int EditorWorkspace::replaceInProject(const QVector<FileMatches> &matches)
+{
+    int total=0, closed=0;
+    for(const auto &f:matches) { total+=int(f.matches.size()); bool open=false;
+        for(const auto &d:docs) if((d.untitled && d.title==f.path) || (!d.untitled && indexOfPath(f.path)>=0)) open=true;
+        if(!open) ++closed; }
+    if(!total) return 0;
+    if(!confirm(QString("Replace %1 matches in %2 files? %3 open files change as edits you can undo; %4 closed files are written to disk now.")
+                    .arg(total).arg(matches.size()).arg(matches.size()-closed).arg(closed))) return 0;
+    int done=0; QStringList failed;
+    for(const auto &f:matches) {
+        int open=indexOfPath(f.path);
+        for(int i=0;i<docs.size();++i) if(docs[i].untitled && docs[i].title==f.path) open=i;
+        if(open>=0) {
+            if(docs[open].editor->applyTextEdits(replaceEdits(f.matches))) done+=int(f.matches.size()); else failed<<f.path;
+            continue;
+        }
+        // IDE-8: a closed file changes only at its matches.
+        QFile in(f.path); if(!in.open(QIODevice::ReadOnly)) { failed<<f.path; continue; }
+        bool ok=false;
+        const QByteArray bytes=replaceInBytes(in.readAll(),f.path,f.matches,&ok);
+        in.close();
+        QSaveFile out(f.path);
+        if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) { failed<<f.path; continue; }
+        done+=int(f.matches.size());
+    }
+    if(statusMessage) statusMessage(QString("Replaced %1 matches").arg(done)+(failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
+    projectSearch->runSearch();
+    return done;
+}
+
+// Task 21 (IDE-7, plan section 6 items 2 and 10): rename and renumber, with
+// the preview first.
+bool EditorWorkspace::renameAtCaret()
+{
+    const int i=currentIndex(); FeEditor *editor=currentEditor();
+    if(i<0 || !editor) return false;
+    const QString path=docs[i].untitled?docs[i].title:docs[i].state.path;
+    const QString text=editor->text();
+    const auto ix=indexOrBuild(i);
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    const int s=ix->symbolAt(line,column);
+    if(s<0 || ix->symbols[s].kind==SymbolKind::Section || ix->symbols[s].kind==SymbolKind::File) {
+        if(statusMessage) statusMessage("No symbol or element label at the caret to rename");
+        return false;
+    }
+    const Symbol sym=ix->symbols[s];
+    const bool element=sym.kind==SymbolKind::Vertex || sym.kind==SymbolKind::Edge || sym.kind==SymbolKind::Face || sym.kind==SymbolKind::Body;
+    renamer->applied=[this,path](const RenamePlan &p) { applyRenamePlan(p,path); };
+    if(element) {
+        int label=-1; for(const auto &r:ix->rows) if(r.symbol==s) label=r.label;
+        const SymbolKind type=sym.kind;
+        renamer->planFor=[text,ix,type,label](const QString &name) {
+            bool ok=false; const int to=name.trimmed().toInt(&ok);
+            if(!ok) { RenamePlan p; p.refusal="a label is a positive integer"; return p; }
+            return renumberElement(text,*ix,type,label,to);
+        };
+        renamer->textOf=[text](const QString &) { return text; };
+        const QString word=type==SymbolKind::Vertex?"vertex":type==SymbolKind::Edge?"edge":type==SymbolKind::Face?"face":"body";
+        renamer->showPlan(QString("Renumber %1 %2 and every reference to it").arg(word).arg(label),QString::number(label),true);
+        return true;
+    }
+    // The open documents, then the project's .cmd scripts that are not open.
+    QHash<QString,QString> texts; QHash<QString,FeIndex> indexes;
+    for(int k=0;k<docs.size();++k) {
+        const QString p=docs[k].untitled?docs[k].title:docs[k].state.path;
+        texts.insert(p,docs[k].editor->text()); indexes.insert(p,*indexOrBuild(k));
+    }
+    for(const auto &f:searchFiles("*.cmd")) if(!texts.contains(f.path)) {
+        texts.insert(f.path,f.text); indexes.insert(f.path,FeIndex::build(f.text,f.path,true,0));
+    }
+    renamer->planFor=[texts,indexes,path,s](const QString &name) { return renameSymbol(texts,indexes,path,s,name.trimmed()); };
+    renamer->textOf=[texts,path](const QString &file) { return texts.value(file.isEmpty()?path:file); };
+    renamer->showPlan(QString("Rename %1 where it is bound").arg(sym.name),sym.name,true);
+    return true;
+}
+
+bool EditorWorkspace::renumberSectionAtCaret()
+{
+    const int i=currentIndex(); FeEditor *editor=currentEditor();
+    if(i<0 || !editor) return false;
+    const auto lexed=editor->styler()->lexedLine(editor->caretLine());
+    const Region region=lexed.sectionLine?lexed.end.region:editor->styler()->stateBefore(editor->caretLine()).region;
+    const SymbolKind type=region==Region::Vertices?SymbolKind::Vertex:region==Region::Edges?SymbolKind::Edge:
+                          region==Region::Faces?SymbolKind::Face:region==Region::Bodies?SymbolKind::Body:SymbolKind::Section;
+    if(type==SymbolKind::Section) { if(statusMessage) statusMessage("Put the caret in an element section to renumber it"); return false; }
+    const QString path=docs[i].untitled?docs[i].title:docs[i].state.path;
+    const QString text=editor->text();
+    const RenamePlan plan=renumberSection(text,*indexOrBuild(i),type);
+    renamer->planFor=[plan](const QString &) { return plan; };
+    renamer->textOf=[text](const QString &) { return text; };
+    renamer->applied=[this,path](const RenamePlan &p) { applyRenamePlan(p,path); };
+    renamer->showPlan(QString("Renumber the %1 section 1 to N in file order").arg(regionName(region)),QString(),false);
+    return true;
+}
+
+bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path)
+{
+    if(!plan.refusal.isEmpty() || plan.edits.isEmpty()) return false;
+    QStringList order; QHash<QString,QVector<TextEdit>> byFile;
+    for(int k=0;k<plan.edits.size();++k) {
+        const QString f=plan.files.value(k).isEmpty()?path:plan.files.value(k);
+        if(!byFile.contains(f)) order<<f;
+        byFile[f].append(plan.edits[k]);
+    }
+    QStringList failed;
+    for(const QString &f:order) {
+        int open=indexOfPath(f);
+        for(int k=0;k<docs.size();++k) if(docs[k].untitled && docs[k].title==f) open=k;
+        if(open>=0) { if(!docs[open].editor->applyTextEdits(byFile[f])) failed<<f; continue; }
+        // IDE-8: a closed file changes only at the edits.
+        QFile in(f); if(!in.open(QIODevice::ReadOnly)) { failed<<f; continue; }
+        const DocumentState state=DocumentState::fromBytes(in.readAll(),f); in.close();
+        bool ok=false; const QString text=applyEdits(state.text(),byFile[f],&ok);
+        const QByteArray bytes=state.toBytes(text);
+        QSaveFile out(f);
+        if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) failed<<f;
+    }
+    if(statusMessage) statusMessage(QString("%1 edits in %2 files").arg(plan.edits.size()).arg(order.size())+
+                                    (failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
+    return failed.isEmpty();
+}
+
+
+// Task 24 (plan 5.7, IDE-5): local checks, the preview engine and Problems.
+bool EditorWorkspace::largeFile(int index) const
+{
+    if(index<0 || index>=docs.size()) return false;
+    FeEditor *e=docs[index].editor;
+    return isLargeFile(e->length(),e->lines());
+}
+
+void EditorWorkspace::validateNow(int index)
+{
+    if(largeFile(index)) refreshOutline(index);    // IDE-9: Validate also builds the index
+    startPreview(index,true);
+}
+
+// Task 32 (plan 5.1): View › Split shows the current document in a second
+// FeEditor beside the first. Both views share one Scintilla document
+// (QsciScintilla::setDocument is SCI_SETDOCPOINTER with the reference
+// counting), so an edit in either is the document's edit.
+bool EditorWorkspace::splitShown() const { return splitHost && !splitHost->isHidden(); }
+
+void EditorWorkspace::setSplit(bool on)
+{
+    if(auto b=ribbonButtons.value("editor.split")) b->setChecked(on);
+    if(!on) { splitHost->hide(); return; }
+    splitHost->show();
+    attachSplit();
+    if(auto *row=qobject_cast<QSplitter *>(splitHost->parentWidget())) {
+        const int total=row->width();
+        row->setSizes({total/2,total-total/2});
+    }
+}
+
+void EditorWorkspace::attachSplit()
+{
+    if(!splitShown()) return;
+    FeEditor *main=currentEditor();
+    if(!main) { splitHost->hide(); if(auto b=ribbonButtons.value("editor.split")) b->setChecked(false); return; }
+    const bool script=main->styler()->isScript();
+    if(!splitView || splitView->styler()->isScript()!=script) {
+        delete splitView;
+        splitView=new FeEditor(script); splitView->setObjectName("ideSplitEditor"); splitView->setSecondaryView(true);
+        splitHost->layout()->addWidget(splitView);
+        splitView->applyTheme(scheme);
+    }
+    splitView->setDocument(main->document());
+    splitView->setProperty("path",main->property("path"));
+}
+
+void EditorWorkspace::setMinimapShown(bool on)
+{
+    minimap->setVisible(on);
+    QSettings().setValue("ide/minimap",on);
+    if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
+}
+
+// IDE-9: in large-file mode the index runs only on request: Validate and the
+// Outline button.
+void EditorWorkspace::refreshOutline(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    docs[index].indexTimer->stop();
+    runIndex(docs[index].editor);
+}
+
+bool EditorWorkspace::previewRunning(int index) const
+{
+    return index>=0 && index<docs.size() && docs[index].preview;
+}
+
+PreviewOutcome EditorWorkspace::previewOutcome(int index) const
+{
+    if(index<0 || index>=docs.size()) return {};
+    const auto &d=docs[index];
+    return d.previewResult.ran && d.previewRevision==d.state.revision?d.previewResult:PreviewOutcome{};
+}
+
+// One DisposableValidation per document at a time; a newer revision deletes
+// the running one, which stops its engine. The bytes are the document's own
+// (IDE-8), checked in the document's folder so relative reads resolve.
+void EditorWorkspace::startPreview(int index,bool forced)
+{
+    if(index<0 || index>=docs.size()) return;
+    auto &d=docs[index];
+    d.previewTimer->stop();
+    if(largeFile(index) && !forced) { if(index==currentIndex()) refreshStatus(); return; }
+    delete d.preview.data();
+    const QString exe=engineExecutable?engineExecutable():QString();
+    const QString folder=d.untitled?QDir::currentPath():QFileInfo(d.state.path).absolutePath();
+    const QByteArray bytes=d.state.toBytes(d.editor->text());
+    auto *v=new Authoring::DisposableValidation(this);
+    d.preview=v; d.previewRevision=d.state.revision; d.previewResult={}; d.previewClock.start();
+    FeEditor *editor=d.editor; const quint64 revision=d.state.revision;
+    QPointer<QObject> token(v);
+    v->completed=[this,token,editor,revision](const Authoring::ValidationResult &r) {
+        PreviewOutcome o; o.ran=true; o.accepted=r.accepted; o.failure=r.failure;
+        for(const auto &m:r.engineDiagnostics) o.messages.append({m.severity,m.code,m.message,m.line});
+        const QByteArray out=r.stdoutBytes, err=r.stderrBytes;
+        // Not inside the validation's own call stack: it is deleted here.
+        QTimer::singleShot(0,this,[this,token,editor,revision,o,out,err] {
+            if(!token) return;                      // cancelled by a newer revision
+            const int i=indexOfEditor(editor);
+            if(i<0 || docs[i].preview!=token) { token->deleteLater(); return; }
+            PreviewOutcome done=o; done.seconds=docs[i].previewClock.elapsed()/1000.0;
+            token->deleteLater(); docs[i].preview=nullptr;
+            previewFinished(editor,revision,done,out,err);
+        });
+    };
+    if(index==currentIndex()) refreshStatus();
+    v->startDatafile(bytes,exe,folder);
+}
+
+void EditorWorkspace::previewFinished(FeEditor *editor,quint64 revision,const PreviewOutcome &outcome,
+                                      const QByteArray &out,const QByteArray &err)
+{
+    const int index=indexOfEditor(editor);
+    if(index<0) return;
+    auto &d=docs[index];
+    // IDE-3: an outcome of older text is dropped.
+    if(revision!=d.state.revision) { if(index==currentIndex()) refreshStatus(); return; }
+    d.previewResult=outcome; d.previewRevision=revision; d.previewOut=out; d.previewErr=err;
+    refreshProblems(index);
+}
+
+QVector<Problem> EditorWorkspace::problemsAt(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].merged:QVector<Problem>{};
+}
+
+void EditorWorkspace::refreshProblems(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    auto &d=docs[index];
+    const bool freshIndex=d.index && d.index->revision==d.state.revision;
+    const QVector<LintIssue> none;
+    d.merged=mergeProblems(d.editor->text(),d.lint?*d.lint:none,d.index?d.index->diagnostics:QVector<IndexDiagnostic>{},
+                           previewOutcome(index),d.session);
+    // Ranges of an older index would land on the wrong text; the squiggles
+    // already placed move with the edits until the next index arrives.
+    if(freshIndex || !d.lint) {
+        QVector<DiagnosticMark> marks;
+        // An engine row names a line, not a token: it marks the gutter only.
+        for(const auto &p:d.merged) if(p.range.line>=0) marks.append({p.severity,p.range,p.source==SourceLocal});
+        d.editor->setDiagnostics(marks);
+        // Card D: a broken face loop says where it breaks after the row.
+        QVector<InlayHint> hints;
+        for(const auto &h:d.editor->hints()) if(h.kind!=InlayHint::Kind::Error) hints.append(h);
+        static const QRegularExpression breaks(QStringLiteral("loop breaks at vertex \\d+"));
+        for(const auto &p:d.merged) if(p.code==u"IDE-L05") {
+            const auto m=breaks.match(p.message);
+            if(m.hasMatch()) hints.append({p.range.line,m.captured(0),InlayHint::Kind::Error});
+        }
+        if(largeFile(index)) hints.clear();      // IDE-9: no inlay hints
+        d.editor->setHints(hints);
+    }
+    if(index!=currentIndex()) return;
+    const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
+    problems->setProblems(name,d.merged);
+    { QVector<QPair<int,int>> dots;              // Task 32: the minimap dots
+      for(const auto &p:d.merged) if(p.range.line>=0) dots.append({p.range.line,p.severity});
+      minimap->setProblems(dots); }
+    bottom->setTabText(bottom->indexOf(problems),d.merged.isEmpty()?QStringLiteral("Problems"):QString("Problems %1").arg(d.merged.size()));
+    if(d.previewResult.ran && d.previewRevision==d.state.revision) {
+        const int at=rejectedLine(d.previewResult);
+        const QString verdict=d.previewResult.accepted?QString("accepted %1 s").arg(d.previewResult.seconds,0,'f',1):
+                              at>0?QString("rejected line %1").arg(at):QStringLiteral("rejected");
+        engineText->setOutput(QString::fromUtf8("evolver-engine preview of %1 · %2").arg(name,verdict),d.previewOut,d.previewErr);
+    } else if(!d.previewResult.ran) engineText->setOutput({},{},{});
+    refreshStatus();
+}
+
+bool EditorWorkspace::applyFix(int index,const Problem &problem,int fix)
+{
+    if(index<0 || index>=docs.size() || fix<0 || fix>=problem.fixes.size()) return false;
+    if(problem.fixes[fix].second.isEmpty()) { bottom->setCurrentWidget(engineText); return true; }
+    auto &d=docs[index];
+    QVector<TextEdit> edits=problem.fixes[fix].second;
+    // The edits name offsets of the text the checks read: on newer text the
+    // same problem is found again and its fix taken from there (IDE-7).
+    if(!d.index || d.index->revision!=d.state.revision) {
+        const QString text=d.editor->text();
+        const FeIndex ix=FeIndex::build(text,d.state.path,d.editor->styler()->isScript(),d.state.revision);
+        edits.clear();
+        for(const auto &i:lint(text,ix))
+            if(i.code==problem.code && i.message==problem.message && fix<i.fixes.size()) { edits=i.fixes[fix].second; break; }
+        if(edits.isEmpty()) { if(statusMessage) statusMessage("That problem is no longer in the text"); return false; }
+    }
+    if(!d.editor->applyTextEdits(edits)) return false;
+    reindexNow(index);
+    return true;
+}
+
+bool EditorWorkspace::quickFixAtCaret()
+{
+    const int index=currentIndex();
+    if(index<0) return false;
+    FeEditor *editor=docs[index].editor;
+    int line=0,column=0; editor->getCursorPosition(&line,&column);
+    QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
+    for(const auto &p:docs[index].merged) {
+        if(p.range.line<0 || line<p.range.line || line>p.range.endLine) continue;
+        bool any=false; for(const auto &f:p.fixes) any=any || !f.second.isEmpty();
+        if(!any) continue;
+        // Card D: the problem's text above its fixes.
+        auto *text=new QLabel(p.message); text->setWordWrap(true); text->setMaximumWidth(420); text->setMinimumWidth(320);
+        text->setContentsMargins(10,6,10,6); text->setObjectName("ideQuickFixText");
+        auto *head=new QWidgetAction(&menu); head->setDefaultWidget(text); head->setEnabled(false);
+        menu.addAction(head);
+        for(int f=0;f<p.fixes.size();++f) {
+            if(p.fixes[f].second.isEmpty()) continue;
+            const Problem copy=p;
+            menu.addAction(QString::fromUtf8("💡 ")+p.fixes[f].first,this,[this,index,copy,f] { applyFix(index,copy,f); });
+        }
+    }
+    if(menu.isEmpty()) { if(statusMessage) statusMessage("No quick fix on this line"); return false; }
+    const long pos=editor->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,pos));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,pos));
+    const int lineHeight=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QPoint at=editor->viewport()->mapToGlobal(QPoint(px,py+lineHeight));
+    if(showMenu) showMenu(at,&menu); else menu.exec(at);
+    return true;
+}
+
+void EditorWorkspace::sessionDiagnostic(const QString &severity,const QString &code,const QString &text,
+                                        const QString &sourceFile,int line)
+{
+    // A runtime error inside a procedure or loop names the outer read line;
+    // the message's "(source file F, line N)" suffix names where the failing
+    // statement was read, as the Program dock mapped it. That place wins.
+    QString detailFile; int detail=0;
+    int index=-1;
+    if(Authoring::ProgramDocument::sourceDetail(text,&detailFile,&detail) && detail>0 &&
+       (index=indexOfPath(detailFile))>=0)
+        line=detail;
+    else if(!sourceFile.isEmpty())
+        index=indexOfPath(sourceFile);
+    if(index<0) return;
+    auto &d=docs[index];
+    d.session.append({severity,code,text,line});
+    while(d.session.size()>200) d.session.removeFirst();
+    refreshProblems(index);
+}
+
+void EditorWorkspace::clearSessionDiagnostics(const QString &path)
+{
+    const int index=indexOfPath(path);
+    if(index<0 || docs[index].session.isEmpty()) return;
+    docs[index].session.clear();
+    refreshProblems(index);
+}
+
+
+// Task 25 (card F, IDE-7, IDE-8): format through text edits, one per
+// changed line, applied as one undo step.
+bool EditorWorkspace::formatDocument(int index,bool selection,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    const QString text=d.editor->text();
+    const auto ix=indexOrBuild(index);
+    int from=-1, to=-1;
+    if(selection) {
+        int l1=-1,c1=0,l2=-1,c2=0; d.editor->getSelection(&l1,&c1,&l2,&c2);
+        if(l1<0) { l1=l2=d.editor->caretLine(); c2=1; }
+        from=l1; to=(c2==0 && l2>l1)?l2-1:l2;
+    }
+    const FormatResult r=format(text,*ix,from,to);
+    auto tell=[&](const QString &m) { if(why) *why=m; if(statusMessage) statusMessage(m); };
+    if(!r.refusal.isEmpty()) { tell("Format refused: "+r.refusal); return false; }
+    if(!r.changed) { tell("Already formatted"); return true; }
+    const QStringList a=text.split(u'\n'), b=r.text.split(u'\n');
+    if(a.size()!=b.size()) { tell("Format refused: the line count would change"); return false; }
+    QVector<TextEdit> edits;
+    qsizetype at=0;
+    for(int i=0;i<a.size();++i) {
+        if(a[i]!=b[i]) edits.append({at,at+a[i].size(),b[i]});
+        at+=a[i].size()+1;
+    }
+    if(!d.editor->applyTextEdits(edits)) { tell("Format refused: the edits overlap"); return false; }
+    tell(QString("Formatted %1 %2").arg(edits.size()).arg(edits.size()==1?"line":"lines"));
+    return true;
+}
+
+
+// Task 27 (plan IDE-5, IDE-6, 5.8, card J): Apply and the runs. Everything
+// that reaches the engine leaves through applyPath and runCommand, which
+// Shell sends through its startup load and Shell::dispatch(text, "editor").
+bool EditorWorkspace::inSync(int index) const
+{
+    if(index<0 || index>=docs.size()) return false;
+    const auto &d=docs[index];
+    const SessionView s=sessionNow();
+    return s.engine && s.haveState && d.appliedEngine==s.engineId && d.state.inSync(d.editor->text(),s.generation);
+}
+
+RunState EditorWorkspace::runStateAt(int index,int line) const
+{
+    RunState r;
+    if(index<0 || index>=docs.size()) return r;
+    const auto &d=docs[index];
+    const SessionView s=sessionNow();
+    r.engine=s.engine;
+    r.busy=s.engine && !s.canLoad;
+    r.script=d.editor->styler()->isScript();
+    r.untitled=d.untitled;
+    r.dirty=d.untitled || d.state.dirty(d.editor->text());
+    r.inSync=inSync(index);
+    if(line<0) line=d.editor->caretLine();
+    r.inRead=!r.script && d.editor->styler()->stateBefore(line).region==Region::Read;
+    return r;
+}
+
+RunAvailability EditorWorkspace::availability(int index,RunAction action,const QString &procedure,int line) const
+{
+    RunAvailability a=runAvailability(action,runStateAt(index,line),procedure);
+    // A run needs a model in the session: the file-name prompt has none.
+    const SessionView s=sessionNow();
+    if(a.enabled && action!=RunAction::Apply && !a.needsApply && s.engine && !s.canRun)
+        a={false,{},QStringLiteral("no model is loaded; Apply first")};
+    return a;
+}
+
+QString EditorWorkspace::procedureAt(int index,int line) const
+{
+    if(index<0 || index>=docs.size() || !docs[index].index) return {};
+    const auto &d=docs[index];
+    const bool script=d.editor->styler()->isScript();
+    for(const auto &s:d.index->symbols) {
+        if(s.kind!=SymbolKind::Procedure || s.selection.line!=line) continue;
+        if(!script && d.editor->styler()->stateBefore(line).region!=Region::Read) continue;
+        return s.name;
+    }
+    return {};
+}
+
+QVector<int> EditorWorkspace::runLines(int index) const
+{
+    QVector<int> out;
+    if(index<0 || index>=docs.size() || !docs[index].index) return out;
+    for(const auto &s:docs[index].index->symbols)
+        if(s.kind==SymbolKind::Procedure && !procedureAt(index,s.selection.line).isEmpty()) out<<s.selection.line;
+    return out;
+}
+
+bool EditorWorkspace::applyDocument(int index,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    auto refuse=[&](const QString &text) { d.thenRun.clear(); if(why) *why=text; if(statusMessage) statusMessage("Apply: "+text); return false; };
+    const RunAvailability a=availability(index,RunAction::Apply);
+    if(!a.enabled) return refuse(a.reason);
+    const QString name=QFileInfo(d.state.path).fileName();
+    if(a.needsSave) {
+        if(!confirm(name+" has unsaved changes. Save it, then load it into the simulation?")) return refuse("not saved");
+        QString problem;
+        if(!save(index,&problem)) return refuse(problem);
+    }
+    QFile file(d.state.path);
+    if(!file.open(QIODevice::ReadOnly)) return refuse(file.errorString());
+    const SessionView s=sessionNow();
+    d.applySha=DocumentState::sha256(file.readAll());
+    d.applyBefore=s.generation; d.applyEngine=s.engineId;
+    QString problem;
+    if(!applyPath || !applyPath(d.state.path,&problem)) return refuse(problem.isEmpty()?QStringLiteral("not sent"):problem);
+    d.applyPending=true; d.scriptPending=false;
+    refreshStatus();
+    return true;
+}
+
+bool EditorWorkspace::runScript(int index,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    auto refuse=[&](const QString &text) { d.thenRun.clear(); if(why) *why=text; if(statusMessage) statusMessage("Run script: "+text); return false; };
+    const RunAvailability a=availability(index,RunAction::RunScript);
+    if(!a.enabled) return refuse(a.reason);
+    if(a.needsSave) {
+        QString problem;
+        if(!confirm(QFileInfo(d.state.path).fileName()+" has unsaved changes. Save it, then run it?")) return refuse("not saved");
+        if(!save(index,&problem)) return refuse(problem);
+    }
+    QFile file(d.state.path);
+    if(!file.open(QIODevice::ReadOnly)) return refuse(file.errorString());
+    const QByteArray sha=DocumentState::sha256(file.readAll());
+    const SessionView before=sessionNow();
+    // The engine's own read command, with the path in forward slashes.
+    const QString command=QString("read \"%1\"").arg(QDir::fromNativeSeparators(QFileInfo(d.state.path).absoluteFilePath()));
+    if(!runCommand || !runCommand(command)) return refuse("the engine did not take the command");
+    d.applySha=sha; d.applyBefore=before.generation; d.applyEngine=before.engineId;
+    d.scriptPending=true; d.applyPending=false;
+    refreshStatus();
+    return true;
+}
+
+bool EditorWorkspace::runProcedure(int index,const QString &name,QString *why)
+{
+    if(index<0 || index>=docs.size() || name.isEmpty()) { if(why) *why="no procedure here"; return false; }
+    auto &d=docs[index];
+    const RunAvailability a=availability(index,RunAction::RunProcedure,name);
+    if(!a.enabled) { if(why) *why=a.reason; if(statusMessage) statusMessage("Run "+name+": "+a.reason); return false; }
+    if(!a.needsApply) {
+        if(runCommand && runCommand(name)) return true;
+        if(why) *why="the engine did not take the command";
+        return false;
+    }
+    d.thenRun=name;
+    return d.editor->styler()->isScript()?runScript(index,why):applyDocument(index,why);
+}
+
+bool EditorWorkspace::runSelection(int index,QString *why)
+{
+    if(index<0 || index>=docs.size()) return false;
+    auto &d=docs[index];
+    const RunAvailability a=availability(index,RunAction::RunSelection);
+    if(!a.enabled) { if(why) *why=a.reason; if(statusMessage) statusMessage("Run selection: "+a.reason); return false; }
+    QString text=d.editor->selectedText();
+    if(text.isEmpty()) text=d.editor->lineText(d.editor->caretLine());
+    text.replace(QStringLiteral("\r\n"),QStringLiteral("\n"));
+    while(text.endsWith(u'\n')) text.chop(1);
+    if(text.trimmed().isEmpty()) { if(why) *why="nothing to run"; return false; }
+    if(!runCommand || !runCommand(text)) { if(why) *why="the engine did not take the command"; return false; }
+    if(a.label.contains("text differs") && statusMessage)
+        statusMessage("Ran the selection; the session holds other text than this document (text differs)");
+    return true;
+}
+
+// An Apply is done when the session publishes a new generation (or a new
+// engine) at a boundary; a script read is done when its command ends.
+void EditorWorkspace::finishPending(int index,const SessionView &s)
+{
+    auto &d=docs[index];
+    if(!d.applyPending && !d.scriptPending) return;
+    if(s.busy || !s.haveState) return;
+    const bool moved=s.engineId!=d.applyEngine || s.generation!=d.applyBefore;
+    if(d.applyPending && !moved) return;
+    const bool same=QFileInfo(s.loadedPath).absoluteFilePath().compare(QFileInfo(d.state.path).absoluteFilePath(),Qt::CaseInsensitive)==0;
+    const bool loaded=d.scriptPending || (s.modelPresent && same);
+    const QString name=QFileInfo(d.state.path).fileName();
+    if(loaded) {
+        d.state.appliedSha256=d.applySha; d.state.appliedGeneration=s.generation; d.appliedEngine=s.engineId;
+        if(statusMessage) statusMessage(d.scriptPending?name+" was read into the session":name+" applied");
+    } else if(statusMessage) statusMessage("Apply of "+name+" did not load; see the Console");
+    d.applyPending=d.scriptPending=false;
+    const QString next=d.thenRun; d.thenRun.clear();
+    if(loaded && !next.isEmpty() && s.canRun && runCommand) runCommand(next);
+}
+
+void EditorWorkspace::sessionChanged()
+{
+    const SessionView s=sessionNow();
+    for(int i=0;i<docs.size();++i) finishPending(i,s);
+    refreshBreakpoints();
+    refreshSessionHints(currentIndex());
+    refreshInspector();
+    pumpCommands();
+    refreshStatus();
+}
+
+void EditorWorkspace::refreshRunButtons()
+{
+    const SessionView s=sessionNow();
+    const int i=currentIndex();
+    // Ribbon buttons follow the 5.8 table for the current document.
+    auto enable=[&](const QString &id,const RunAvailability &a) {
+        if(auto b=ribbonButtons.value(id)) { b->setEnabled(a.enabled); b->setToolTip(a.enabled?a.label:a.reason); }
+    };
+    if(i>=0) {
+        const bool script=docs[i].editor->styler()->isScript();
+        enable("editor.apply",availability(i,script?RunAction::RunScript:RunAction::Apply));
+        const QString proc=procedureAt(i,docs[i].editor->caretLine());
+        RunAvailability rp=availability(i,RunAction::RunProcedure,proc);
+        if(proc.isEmpty()) rp={false,{},QStringLiteral("put the caret on a procedure line")};
+        enable("editor.run_procedure",rp);
+        enable("editor.run_selection",availability(i,RunAction::RunSelection));
+    } else for(const char *id:{"editor.apply","editor.run_procedure","editor.run_selection"})
+        enable(id,{false,{},QStringLiteral("no document")});
+    if(auto b=ribbonButtons.value("editor.stop")) {
+        b->setEnabled(s.engine && s.busy);
+        b->setToolTip(s.busy?QStringLiteral("Stop the running command"):QStringLiteral("nothing is running"));
+    }
+}
+
+void EditorWorkspace::openRunMenu(int index,int line)
+{
+    const QString name=procedureAt(index,line);
+    if(name.isEmpty()) return;
+    FeEditor *editor=docs[index].editor;
+    QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark)); menu.setToolTipsVisible(true);
+    const RunAvailability now=availability(index,RunAction::RunProcedure,name,line);
+    // Card J: run in the session (Ctrl+F5), or Apply first when the text differs.
+    QAction *run=menu.addAction(QString::fromUtf8("▶  ")+(now.enabled?now.label:"Run "+name+" in session"),
+                                this,[this,index,name] { runProcedure(index,name); });
+    run->setShortcut(QKeySequence(Qt::CTRL|Qt::Key_F5));
+    run->setEnabled(now.enabled);
+    if(!now.enabled) run->setToolTip(now.reason);
+    if(!now.needsApply && !editor->styler()->isScript()) {
+        const RunAvailability apply=availability(index,RunAction::Apply);
+        QAction *both=menu.addAction(QString::fromUtf8("▷  Apply file, then run ")+name,this,[this,index,name] {
+            docs[index].thenRun=name; applyDocument(index); });
+        both->setEnabled(apply.enabled);
+        if(!apply.enabled) both->setToolTip(apply.reason);
+    }
+    const long start=editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,long(line));
+    const int px=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTXFROMPOSITION,0UL,start));
+    const int py=int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION,0UL,start));
+    const int lh=int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT,0UL));
+    const QPoint at=editor->viewport()->mapToGlobal(QPoint(qMax(0,px-8),py+lh));
+    if(showMenu) showMenu(at,&menu); else menu.exec(at);
+}
+
+void EditorWorkspace::setConsoleWidget(QWidget *w)
+{
+    if(!w || borrowedConsole==w) return;
+    if(auto empty=consolePage->findChild<QLabel *>("ideConsoleEmpty")) empty->hide();
+    borrowedConsole=w;
+    consolePage->layout()->addWidget(w); w->show();
+}
+
+QWidget *EditorWorkspace::takeConsoleWidget()
+{
+    QWidget *w=borrowedConsole; borrowedConsole=nullptr;
+    if(w) consolePage->layout()->removeWidget(w);
+    if(auto empty=consolePage->findChild<QLabel *>("ideConsoleEmpty")) empty->show();
+    return w;
+}
+
+
+// Task 28 (plan 5.8, protocol 21ax): breakpoints are the engine's own
+// `breakpoint <procedure> <line>`, sent through runCommand like any run.
+bool EditorWorkspace::breakpointTarget(int index,int line,QString *procedure,int *fileLine,QString *why) const
+{
+    auto refuse=[&](const QString &text) { if(why) *why=text; return false; };
+    if(index<0 || index>=docs.size() || !docs[index].index) return refuse("the document is not indexed yet");
+    const auto &d=docs[index];
+    const bool script=d.editor->styler()->isScript();
+    if(!script && d.editor->styler()->stateBefore(line).region!=Region::Read)
+        return refuse("a breakpoint goes on a line of a read procedure or a .cmd procedure");
+    const Symbol *owner=nullptr;
+    for(const auto &s:d.index->symbols)
+        if(s.kind==SymbolKind::Procedure && line>=s.definition.line && line<=s.definition.endLine) owner=&s;
+    if(!owner) return refuse("the line is not inside a procedure");
+    // As the Program dock's breakpointTarget: a breakpoint names a line of
+    // the file the engine read. Apply and Run script read this document's
+    // saved bytes (in sync), so the editor line is that file's line, from 1.
+    if(procedure) *procedure=owner->name;
+    if(fileLine) *fileLine=line+1;
+    return true;
+}
+
+bool EditorWorkspace::toggleBreakpoint(int index,int line,QString *why)
+{
+    auto refuse=[&](const QString &text) {
+        if(why) *why=text;
+        if(statusMessage) statusMessage("Breakpoint: "+text);
+        return false;
+    };
+    if(index<0 || index>=docs.size()) return refuse("no document");
+    const RunAvailability a=availability(index,RunAction::Breakpoint,{},line);
+    if(!a.enabled) return refuse(a.reason);
+    QString procedure; int fileLine=0; QString reason;
+    if(!breakpointTarget(index,line,&procedure,&fileLine,&reason)) return refuse(reason);
+    const SessionView s=sessionNow();
+    bool exists=false;
+    QVector<QPair<QString,int>> others;
+    for(const auto &v:s.breakpoints) {
+        const auto b=v.toObject();
+        const QString p=b.value("procedure").toString();
+        const int l=b.value("line").toString().toInt();
+        if(p==procedure && l==fileLine) exists=true;
+        else if(b.value("active").toBool()) others.append({p,l});
+    }
+    if(!exists) {
+        commandQueue<<QString("breakpoint %1 %2").arg(procedure).arg(fileLine);
+        if(statusMessage) statusMessage(QString("Breakpoint on %1 line %2").arg(procedure).arg(fileLine)+(s.canRun?QString():" (sent when the engine is ready)"));
+    } else {
+        // unset_one_breakpoint is false (its syntax is not in the grammar,
+        // 2333), so clearing one is `unset breakpoints` and then setting the
+        // others again, as the Program dock's Unset all did.
+        commandQueue<<QStringLiteral("unset breakpoints");
+        for(const auto &o:others) commandQueue<<QString("breakpoint %1 %2").arg(o.first).arg(o.second);
+        if(statusMessage) statusMessage(QString("Cleared %1 line %2 with unset breakpoints, then set the other %3 again: "
+                                                "the engine cannot unset one breakpoint (2333)")
+                                            .arg(procedure).arg(fileLine).arg(others.size()));
+    }
+    pumpCommands();
+    return true;
+}
+
+void EditorWorkspace::pumpCommands()
+{
+    if(commandQueue.isEmpty() || !runCommand) return;
+    if(!sessionNow().canRun) return;
+    runCommand(commandQueue.takeFirst());
+}
+
+bool EditorWorkspace::atDebugPrompt() const
+{
+    return sessionNow().prompt.trimmed().startsWith(QStringLiteral("Debug"));
+}
+
+void EditorWorkspace::refreshBreakpoints()
+{
+    const SessionView s=sessionNow();
+    for(int i=0;i<docs.size();++i) {
+        QVector<QPair<int,bool>> marks;
+        if(inSync(i) && docs[i].index) {
+            QSet<QString> defined;
+            for(const auto &sym:docs[i].index->symbols) if(sym.kind==SymbolKind::Procedure) defined.insert(sym.name);
+            for(const auto &v:s.breakpoints) {
+                const auto b=v.toObject();
+                if(!defined.contains(b.value("procedure").toString())) continue;
+                marks.append({b.value("line").toString().toInt()-1,b.value("active").toBool()});
+            }
+        }
+        docs[i].editor->setBreakpoints(marks);
+    }
+    // At the Debug prompt the Console takes focus and the prompt buttons show.
+    const bool debug=atDebugPrompt();
+    if(debugBar) {
+        const bool was=debugBar->isVisible();
+        debugBar->setVisible(debug);
+        if(auto label=debugBar->findChild<QLabel *>("ideDebugWhere")) label->setText(s.prompt.trimmed());
+        if(auto where=debugBar->findChild<QToolButton *>("ideDebugWhereami")) {
+            const QString reason=actionUnavailable?actionUnavailable(QStringLiteral("debug.whereami")):QString();
+            where->setEnabled(reason.isEmpty()); where->setToolTip(reason.isEmpty()?QStringLiteral("Print the stack trace"):reason);
+        }
+        if(debug && !was) {
+            bottom->setCurrentWidget(consolePage);
+            if(borrowedConsole) if(auto input=borrowedConsole->findChild<QLineEdit *>()) input->setFocus();
+        }
+    }
+}
+
+
+// Task 29 (plan IDE-6, section 6 items 3, 5 and 8): session hints, the
+// preview and the inspector. Elements are named by their datafile labels.
+namespace {
+QString keyWord(SymbolKind k)
+{
+    switch(k) {
+    case SymbolKind::Vertex: return QStringLiteral("vertex");
+    case SymbolKind::Edge: return QStringLiteral("edge");
+    case SymbolKind::Face: return QStringLiteral("face");
+    case SymbolKind::Body: return QStringLiteral("body");
+    default: return {};
+    }
+}
+QString signedText(int v) { return v<0?QString::fromUtf8("−%1").arg(-v):QString::number(v); }
+}
+
+QString EditorWorkspace::elementKeyAt(int index,int line) const
+{
+    if(index<0 || index>=docs.size() || !docs[index].index) return {};
+    for(const auto &row:docs[index].index->rows)
+        if(row.line==line && !keyWord(row.type).isEmpty()) return keyWord(row.type)+u':'+QString::number(row.label);
+    return {};
+}
+
+bool EditorWorkspace::moveCaretToElement(const QString &path,const QString &key)
+{
+    const int index=indexOfPath(path);
+    if(index<0 || !docs[index].index) return false;
+    const QString word=key.section(u':',0,0);
+    const int label=key.section(u':',1).toInt();
+    for(const auto &row:docs[index].index->rows) {
+        if(keyWord(row.type)!=word || row.label!=label) continue;
+        setCurrent(index);
+        docs[index].editor->setCursorPosition(row.line,0);
+        docs[index].editor->ensureLineVisible(row.line);
+        docs[index].editor->setFocus();
+        return true;
+    }
+    return false;
+}
+
+void EditorWorkspace::setPreviewWidget(QWidget *w)
+{
+    if(!w || !previewPage) return;
+    if(auto empty=previewPage->findChild<QLabel *>("idePreviewEmpty")) empty->hide();
+    static_cast<QVBoxLayout *>(previewPage->layout())->addWidget(w,1);
+}
+
+// "synced · rev N" when the text is what the session loaded; otherwise the
+// session's last applied geometry stays, labelled so.
+QString EditorWorkspace::previewCaption() const
+{
+    const int i=currentIndex();
+    if(i<0) return {};
+    if(docs[i].state.appliedSha256.isEmpty()) return QStringLiteral("not applied · Apply (F5) loads this document");
+    if(inSync(i)) return QString::fromUtf8("synced · rev %1").arg(sessionNow().revision);
+    return QString::fromUtf8("last applied · text differs");
+}
+
+// Live hints (legend 6): published parameter values and body volume and
+// pressure, only while in sync, verbatim. The closed-loop chain (card D) on
+// the caret's face row is local and always shown.
+void EditorWorkspace::refreshSessionHints(int index)
+{
+    if(index<0 || index>=docs.size()) return;
+    auto &d=docs[index];
+    QVector<InlayHint> hints;
+    for(const auto &h:d.editor->hints())
+        if(h.kind!=InlayHint::Kind::Live && !(h.kind==InlayHint::Kind::Plain && h.text.startsWith(QChar(0x27F3)))) hints.append(h);
+    if(d.index && !largeFile(index)) {
+        if(inSync(index)) {
+            const SessionView s=sessionNow();
+            QHash<QString,QString> values;
+            for(const auto &v:s.parameters) {
+                const auto p=v.toObject();
+                values.insert(p.value("name").toString().toLower(),p.value("value").toString());
+            }
+            for(const auto &sym:d.index->symbols)
+                if(sym.kind==SymbolKind::Parameter && values.contains(sym.name.toLower()))
+                    hints.append({sym.selection.line,"session: "+values.value(sym.name.toLower()),InlayHint::Kind::Live});
+            // Without -i the engine numbers bodies 1..N in file order.
+            int ordinal=0;
+            for(const auto &row:d.index->rows) {
+                if(row.type!=SymbolKind::Body) continue;
+                ++ordinal;
+                for(const auto &v:s.bodies) {
+                    const auto b=v.toObject();
+                    if(b.value("ordinal").toString().toInt()!=ordinal) continue;
+                    QString text="session volume "+b.value("volume").toString();
+                    if(!b.value("pressure").toString().isEmpty()) text+=QString::fromUtf8(" · pressure ")+b.value("pressure").toString();
+                    hints.append({row.line,text,InlayHint::Kind::Live});
+                }
+            }
+        }
+        const int line=d.editor->caretLine();
+        for(int r=0;r<d.index->rows.size();++r) {
+            const auto &row=d.index->rows[r];
+            if(row.type!=SymbolKind::Face || row.line!=line) continue;
+            const LoopResult loop=faceLoop(*d.index,r);
+            if(loop.closed && !loop.vertices.isEmpty())
+                hints.append({row.line,QString(QChar(0x27F3))+u' '+chainText(loop.vertices),InlayHint::Kind::Plain});
+        }
+    }
+    d.editor->setHints(hints);
+}
+
+void EditorWorkspace::refreshInspector()
+{
+    if(previewLabel) previewLabel->setText(previewCaption());
+    if(!inspectorText) return;
+    const int i=currentIndex();
+    reverseButton->setVisible(false); exploreButton->setEnabled(false);
+    if(i<0 || !docs[i].index || caretKey.isEmpty()) {
+        inspectorText->setText("<span style='color:#8a93a0'>Put the caret on a vertex, edge, face or body row.</span>");
+        return;
+    }
+    const auto &ix=*docs[i].index;
+    const QString word=caretKey.section(u':',0,0);
+    const int label=caretKey.section(u':',1).toInt();
+    int rowIndex=-1;
+    for(int r=0;r<ix.rows.size();++r) if(keyWord(ix.rows[r].type)==word && ix.rows[r].label==label) rowIndex=r;
+    if(rowIndex<0) { inspectorText->clear(); return; }
+    const auto &row=ix.rows[rowIndex];
+    const bool dark=scheme==Theme::Scheme::Dark;
+    const QString dim=dark?"#8a93a0":"#6b7380", ok=dark?"#62c07a":"#2e8b47", bad=dark?"#f0605a":"#c62828";
+    QStringList rows;
+    auto add=[&](const QString &caption,const QString &value) {
+        rows<<QString("<tr><td style='color:%1;padding-right:12px'>%2</td><td>%3</td></tr>").arg(dim,caption,value);
+    };
+    auto usedBy=[&](SymbolKind owner) {
+        QStringList out;
+        for(const auto &r:ix.rows) {
+            if(r.type!=owner) continue;
+            for(int ref:r.refs) if(qAbs(ref)==label) out<<QString("%1 %2 as %3").arg(keyWord(owner)).arg(r.label).arg(ref<0?"−":"+");
+        }
+        return out.isEmpty()?QStringLiteral("none"):out.join(", ");
+    };
+    if(row.type==SymbolKind::Face) {
+        QStringList chips; for(int ref:row.refs) chips<<signedText(ref);
+        add("Edge loop",chips.join("  "));
+        const LoopResult loop=faceLoop(ix,rowIndex);
+        add("Vertices",chainText(loop.vertices)+(loop.closed?QString(" <span style='color:%1'>✓ closed</span>").arg(ok):
+                                                 QString(" <span style='color:%1'>✗ %2</span>").arg(bad,loop.why.toHtmlEscaped())));
+        add("Bodies",usedBy(SymbolKind::Body));
+        reverseButton->setVisible(true);
+    } else if(row.type==SymbolKind::Edge) {
+        const auto ends=verticesOfEdge(ix,rowIndex);
+        if(ends.size()==2) add("Ends",QString("%1 → %2").arg(ends[0]).arg(ends[1]));
+        add("Faces",usedBy(SymbolKind::Face));
+    } else if(row.type==SymbolKind::Vertex) {
+        add("Row",docs[i].editor->lineText(row.line).trimmed().toHtmlEscaped());
+        add("Edges",usedBy(SymbolKind::Edge));
+    } else if(row.type==SymbolKind::Body) {
+        QStringList faces; for(int ref:row.refs) faces<<signedText(ref);
+        add("Faces",faces.join("  "));
+        QString why;
+        add("Closure",bodyCloses(ix,rowIndex,&why)?QString("<span style='color:%1'>✓ closed</span>").arg(ok):why.toHtmlEscaped());
+    }
+    add("Attributes",row.attributes.isEmpty()?QStringLiteral("none"):row.attributes.join(" ").toHtmlEscaped());
+    const QString session=!inSync(i)?QStringLiteral("text differs from the session; Apply to bind"):
+                          sessionDetail?sessionDetail(caretKey):QString();
+    if(!session.isEmpty()) add("Session",session.toHtmlEscaped());
+    exploreButton->setEnabled(inSync(i));
+    QString title=word; title[0]=title[0].toUpper();
+    inspectorText->setText(QString("<b>%1 %2</b> <span style='color:%3'>· line %4</span><table cellspacing='0' cellpadding='2' style='margin-top:6px'>%5</table>")
+                               .arg(title).arg(label).arg(dim).arg(row.line+1).arg(rows.join(QString())));
+}
+
+}

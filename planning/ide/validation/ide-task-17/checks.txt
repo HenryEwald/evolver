@@ -1,0 +1,41 @@
+PASS real engine ready
+PASS opens a copy of fe/mound.fe 
+PASS the index is ready
+MEASURED theme dark
+MEASURED completion after the second character: 2 ms
+PASS card A: the popup opens with constraint first
+PASS capture card-A.png
+PASS Enter inserts constraint: 13   9 10 constraint
+PASS after constraint and a space: 1 with its formula
+PASS Tab accepts 1: 13   9 10 constraint 1
+PASS accepting completes both carets: 13   9 10 no_refine / 14 10 11 no_refine
+PASS card B: methods with marks; facet_2form_sq_integral has no H (src/quantity.c)
+PASS capture card-B.png
+PASS Esc closes the popup
+PASS capture card-C.png
+PASS card C: the checklist follows typing: ✓x1 ○x2 ○x3 | ✓x1 ✓x2 ○x3 | ✓x1 ✓x2 ✓x3
+PASS the hover opens after 450 ms, not before
+PASS the hover on -10 shows edge 10 and its use in face 2: edge 10  2 → 6
+PASS capture hover.png
+PASS side by side hover-side-by-side.png
+PASS the hover closes after the pointer leaves
+PASS card I: hessian shows the manual and warns about quantity wet
+PASS capture card-I.png
+PASS F1 opens commands.htm#hessian: file:///C:/Users/Henry/Documents/evolver-ide/doc/commands.htm#hessian
+PASS the wall snippet is offered in the header
+PASS the snippet starts on its first stop (constraint 2)
+PASS capture card-L.png
+PASS the tab walk of card L: 2 | wall | x | 0 | -cos(angle*pi/180)*z | 0
+PASS the last Tab ends the snippet at $0
+PASS the final text matches byte for byte (2179 bytes, expected 2179)
+PASS capture writing-dark.png
+PASS side by side card-A-side-by-side.png
+PASS side by side card-B-side-by-side.png
+PASS side by side card-C-side-by-side.png
+PASS side by side card-I-side-by-side.png
+PASS side by side card-L-side-by-side.png
+PASS capture writing-light.png
+ROUTE PASS
+PASS build evolver-gui and evolver-gui-unit (exit 0)
+PASS all unit suites (ctest gui-unit, exit 0)
+NOT RUN full regression batch: Task 38

@@ -1,0 +1,51 @@
+Task 34.1: port batch P1 routes to the Editor (D-238), 2026-11-05
+Base 295e7c12. Pinned kit, Release, build-ide-gui; routes with
+regressions.ps1 -Engine build-ide-native/bin/evolver-engine.exe.
+
+New shared steps: gui/verify_ideport.h/.cpp (enter, leave, idle, open,
+apply = F5 to in sync, runScript = Run script, runText = Run selection of an
+untitled script).
+
+route (old -> new)                old checks  new checks  result
+aliases -> ide-port-aliases            54          59       PASS
+arrays -> ide-port-arrays              27          24       PASS
+attributes -> ide-port-attributes      20          18       PASS
+chrome -> ide-port-chrome             195         153       PASS
+debugger -> ide-port-debugger          93          92       PASS
+definitions -> ide-port-definitions    27          20       PASS
+(old counts: planning/gui/validation/zero-vanes-ZV4/routes.txt)
+
+Engine and CLI comparisons and tolerances are unchanged. Changes per route:
+- aliases: each dock gesture is now its text change typed in the Editor
+  (one edit), saved, checked byte for byte, run in the CLI (unchanged) and
+  also applied in the session, which prints the CLI's values (+5 checks).
+  Dropped: the dock's alias-name label and its manual button (builder UI);
+  the manual check now reads doc/datafile.htm, which the Editor indexes.
+- arrays: Program dock form (2 checks) and Declarations dock header-array
+  gestures (5 checks: dock controls, gesture output, reimport of the dock's
+  text, manual button, dock-file CLI run) are builder-only. Added: Run script
+  of the handwritten declarations in the session; the header file opened,
+  applied and read in the session; one value edited and undone/redone.
+- attributes: the Declarations/Author dock declaration and grid checks
+  (controls, form refusals by error number, wrong-element refusal, grid
+  read-back, dock screenshots) are builder-only. The same declarations and
+  values typed in the Editor give the handwritten file byte for byte; CLI,
+  canonical and session values are compared as before; value/clear/type/
+  remove are Editor text edits undone exactly; mylarcube's defines and
+  relaxed's ref_coord values are typed back in the Editor. The "copy
+  without defines is refused on open" check was an Author open rule.
+- chrome: "Author hides HUD" became "the Editor hides the HUD". The other
+  42 fewer checks are the per-dock title and button checks of the removed
+  Author, Expressions, Declarations, Quantities, Model settings, Program and
+  Source docks.
+- debugger: Program dock controls became the Editor's: Run script reads the
+  fixture, F9 sets and clears the breakpoint (`breakpoint pp N`,
+  `unset breakpoints`), the Editor runs qq, the Console tab's debug bar sends
+  n, q and abort; the Editor's markers follow the published breakpoints
+  (active, inactive, none). exprint is typed in both engines (the Program
+  dock's exprint form was builder UI).
+- definitions: the Program dock prototype/permanent-command form checks (7)
+  are builder-only. Added: the handwritten file run from the Editor (Run
+  script) prints what a CLI `read` of the same file prints. A `load` inside a
+  read file ends that file, so read prints 4 of the 5 lines -f prints
+  (measured; the -f comparison is unchanged).

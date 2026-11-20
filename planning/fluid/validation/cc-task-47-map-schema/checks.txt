@@ -2,7 +2,7 @@ Task47 supplemental regime-map response schema repair; BASE7fe9fc88.
 Henry authorized 2026-11-10: implement the narrow schema repair and continue
 with task47. No subagents. Product repair separate from research evidence.
 
-Catalog1.32/D-238: strict object anyOf unchanged job schema or synchronous
+Catalog1.32/D-239: strict object anyOf unchanged job schema or synchronous
 energy summary requiring folder/points/boundaries/ranges/artifacts/winners.
 No stage/physics/solver/table/protocol/budget/tolerance change.
 

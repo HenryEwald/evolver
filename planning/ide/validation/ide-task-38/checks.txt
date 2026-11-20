@@ -1,0 +1,86 @@
+Task 38: checkpoint F, full regression, numerics and package (D-238), 2026-11-19
+Pinned kit, Release, build-ide-gui (Qt 6.8.3, MinGW-w64 GCC 13.1.0) and
+build-ide-native (TDM-GCC 10.3.0). Routes run with regressions.ps1
+-Build build-ide-gui -Engine build-ide-native/bin/evolver-engine.exe, windows
+off the desktop. bin/evolver-engine.exe is byte-identical to
+build-ide-native/bin/evolver-engine.exe.
+
+Step 1, checkpoint F: ../checkpoint-F/README.md. The user said on 2026-11-19
+to keep working on the plan; that was taken as approval, with the recommended
+option for each review item. Item 1 (ribbon labels overlapping) was fixed in
+cd5110d0, with a new ide-editor check.
+
+Step 2, full regression batch (built from cd5110d0)
+  All 126 routes in regression-routes.txt except channel-physics, parallel 4,
+  5189 s: 123 PASS (research-ui passed on its retry), 3 FAIL.
+  Lines: routes-first-run.txt. Raw evidence: build-ide-gui/regressions-t38full
+  (not committed).
+  The 3 failures, fixed in efe004c2 (route changes only, no product code):
+    viewport 57/59: "a pointer drag reaches the same camera as the typed r"
+      and its engine-side twin. A drag that starts on the model orbits about
+      the picked point. Without the Author docks the viewport is 678x596 and
+      the fixed press pixel (160,140) picks the model (logged), so the drag
+      orbited about a surface point and missed the camera that r gives. The
+      route now starts at the first pixel that picks nothing and is off the
+      view cube (20,20). Difference to the typed r: 1.1e-16 (was 0.09482).
+      Passed 59/59 at zero-vanes ZV4.
+    navigation 141/142: "Program palette keeps engine graphics commands and
+      excludes window navigation" read the programAction combo of the
+      Program dock that Task 33 removed. Replaced by "no Program palette
+      remains to offer window navigation (D-238)".
+    actions 69/70: "every registry action links a manual page and anchor
+      that exist". Five design.* actions link gui/user-guide.html sections
+      (place-fluid, design-checks, regime-map) that use id= anchors, and the
+      check matched only name=. This predates the branch: those anchors and
+      actions came from the capillary-channels commits of 2026-11-03, before
+      the fe-ide base bceb6435. The check now accepts either attribute.
+  Rerun after the fixes: viewport 60/60, actions 70/70, navigation 142/142,
+  research-ui 27/27 (build-ide-gui/regressions-f3).
+  channel-physics: not rerun. Its case groups ran for Task 34.7 (see
+  ../ide-task-34.7/checks.txt). The failures that remain are engine physics
+  (zero-area facets stall solves) and the shared MCP budget. src/ is
+  unchanged on fe-ide.
+  ctest gui-unit: passed (271 s).
+
+  24-numerical.py: PASS for all 9 models (cube, mound, knotty, twointor,
+    quad, qmound, simplex3, 100grain, lagrange2), exact report lines at 17
+    digits, CLI against bridge. The output went to the untracked
+    planning/gui/validation/24-native/numerical directory.
+  V14-coverage.py: authoring 77/77 visual, operational 213/213 implemented,
+    excluded 2. Without --tally it fails on base bceb6435 and on fe-ide in
+    the same way: the V14 tally from 2026-10 predates the importer work.
+    With the newest committed tally,
+    --tally planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv,
+    it prints PASS, and coverage-authoring.md and coverage-operational.md
+    come out byte-identical to the committed files.
+
+Step 3, package (stage.ps1 -GuiBuild build-ide-gui -EngineBuild
+build-ide-native -Out build-ide-package, from clean commit 509022b6)
+  Full record: package-build.txt.
+  installer SurfaceEvolver-2.30c-win64-setup.exe, 32319560 bytes,
+    sha256 c1cc4c6f4ae72a48f37784bb7c1c73e759dfcf6ecc3f03d03838e25e9e0a1dae
+  gui    sha256 30d453ddb82da906123c13d8c2c35bf421a74deb59d80724e83b8544c4517fea
+  engine sha256 25d9b70aeab728e0b153bda8b51c527f9b40e98dfa1d0e44932492cfc65e984f
+  cli    sha256 4602ce17eb29de874498b9e92dcbad1ac73fa87c3c9a7f0b71cb7903c629d566
+  200 staged files. Not published.
+  PASS licenses/NOTICES.txt names QScintilla 2.14.1 (GPL-3.0) and states that
+       evolver-gui.exe is distributed under GPL-3.0 as a combined work;
+       licenses/QScintilla-LICENSE.txt and GPL-3.0.txt are staged.
+  CHANGED Qt6PrintSupport.dll is not staged, and that is correct.
+       evolver-gui.exe imports only Qt6Core, Gui, Network, OpenGL,
+       OpenGLWidgets, Svg, Test and Widgets (objdump -p): the linker drops
+       QScintilla's unused printing code, so windeployqt leaves the DLL out.
+       509022b6 removes Qt6PrintSupport from NOTICES.txt.
+  NOT RUN selftest.ps1. This machine has a per-user Surface Evolver 2.30c
+       install under the same AppId
+       ({7AADD921-AAD7-4914-91CA-7CCB4217D0DB},
+       %LOCALAPPDATA%\Programs\Surface Evolver). The self-test installs and
+       then uninstalls under that AppId, which would replace and then remove
+       the user's install. It waits for the user's go-ahead (or a clean
+       machine).
+
+Step 4: the repository's top-level licence file waits for the user's choice.
+No licence file was added.
+
+RESULT PASS for steps 1-3 except the self-test install (not run, waiting for
+the user); step 4 waits for the user.

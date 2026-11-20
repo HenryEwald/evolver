@@ -1,6 +1,21 @@
 # Integrated GUI implementation status
 
-Capillary plug controls (2026-11-19, D-239). Catalog 1.33 adds
+Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): Tasks 1-37
+done; checkpoint F recorded and taken as approved on 2026-11-19, with the
+ribbon labels refitted at 1600 px. The Editor replaced the Author workspace,
+the Program dock and the Source dock; the Author routes were retired (13),
+ported to `ide-port-*` routes in six batches (Task 34.1-34.6) or adjusted
+(Task 34.7; channel-physics keeps physics-only failures that belong to the
+capillary-channels campaign). Coverage moved to the Editor (authoring 77/77
+plus 4 reviewed exclusions, operational 213/213, Task 35). Task 38: all 126
+routes in the full batch pass after three route fixes (channel-physics as
+above); numerics and coverage pass; the package is staged (installer sha256
+c1cc4c6f..., not published). The self-test install (this machine already has
+an install under the same AppId) and the top-level licence file wait for the
+user ([evidence](../ide/validation/ide-task-38/checks.txt)). See
+[the plan](../ide/2026-11-04-fe-ide-plan.md).
+
+Capillary plug controls (2026-11-19, D-240). Catalog 1.33 adds
 single-point existence measurements with a supplied seed datafile. Four
 AR 3, 60° control runs kept their rim mesh and passed production geometry,
 stability and fresh CLI replay. The two end-drop controls also replayed.
@@ -8,7 +23,7 @@ The 40° proximity bracket remains mesh dependent. Native GUI regression
 results and the circular fixture watchdog failure are recorded in
 [the validation log](validation/cc-plug-rerun/checks.txt).
 
-Task47 supplemental map schema repair (2026-11-10, D-238): catalog1.32
+Task47 supplemental map schema repair (2026-11-10, D-239): catalog1.32
 advertises the existing job response and synchronous energy summary through
 strict alternatives. Both native builds,250 unit suites/9415 checks,
 official-SDK checks of both stages and nine malformed responses, all11 MCP

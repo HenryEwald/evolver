@@ -1,0 +1,38 @@
+// Editor workspace Task 15: the local manual index (D-238, plan 5.5).
+#include "unit.h"
+#include "ide/fekeywords.h"
+#include "ide/manualindex.h"
+
+#include <QElapsedTimer>
+
+using namespace Ide;
+
+UNIT_SUITE(manualindex)
+{
+    QElapsedTimer timer; timer.start();
+    const auto ix=ManualIndex::load(QStringLiteral(EVOLVER_SOURCE_ROOT "/doc"));
+    const qint64 ms=timer.elapsed();
+    u.check(ix.size()>500,QString("MEASURED %1 topics loaded in %2 ms").arg(ix.size()).arg(ms));
+    u.check(ms<300,QString("loading takes under 300 ms (%1 ms)").arg(ms));
+    const Topic *hessian=ix.find("hessian");
+    u.check(hessian && hessian->file=="commands.htm" && hessian->anchor=="hessian" && !hessian->text.isEmpty(),
+            "hessian finds commands.htm#hessian: "+(hessian?hessian->text.left(80):QString()));
+    // contexts.csv and the manual both put no_refine in elements.htm.
+    const Topic *noRefine=ix.find("no_refine");
+    u.check(noRefine && noRefine->file=="elements.htm","no_refine finds elements.htm#no_refine");
+    u.check(hessian && hessian->text.size()<=600 && !hessian->text.contains(u'<'),"topic text is plain and capped at 600");
+    // Every curated anchor resolves to a topic.
+    QStringList missing;
+    for(Context c:{Context::Header,Context::VertexAttr,Context::EdgeAttr,Context::FaceAttr,Context::BodyAttr,
+                   Context::ConstraintBlock,Context::BoundaryBlock,Context::QuantityDecl,Context::MethodInstanceDecl,
+                   Context::Read})
+        for(const auto &k:keywords(c)) {
+            if(k.manualAnchor.isEmpty()) continue;
+            const QString ref=QString(k.manualAnchor).remove("doc/");
+            if(!ix.topic(ref.section('#',0,0),ref.section('#',1))) missing<<k.manualAnchor;
+        }
+    missing.removeDuplicates();
+    u.check(missing.isEmpty(),QString("every contexts.csv anchor resolves (%1 missing) %2").arg(missing.size()).arg(missing.join(", ")));
+    u.check(!ix.search(u"refine").isEmpty(),"search finds refine topics");
+    u.check(!ix.find("no_such_keyword_here"),"an unknown keyword has no topic");
+}

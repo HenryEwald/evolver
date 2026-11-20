@@ -1,7 +1,7 @@
 #include "shell.h"
+#include "ide/programrunner.h"
 #include "engine.h"
 #include "viewport.h"
-#include "programs.h"
 #include "authoring/validation.h"
 #include "fluid/fluidshape.h"
 #include "fluid/meniscus.h"
@@ -133,7 +133,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
             log<<name<<" seed_volume "<<num(mesh.seedVolume)<<" requested_volume "<<num(target)<<" kind "<<kind<<'\n';log.flush();
         }
         if(solve) {
-            if(auto program=shell.programPanel)program->checkpointFirst->setChecked(false);
+            if(shell.programRunner)shell.programRunner->checkpointFirst=false;
             const auto begin=active.stdoutBytes.size();
             if(!button("designStudy_solve")||!check(shell.studyStatus.startsWith("Solve submitted"),name+" Solve: "+shell.studyStatus))return result;
             QElapsedTimer progress;progress.start();

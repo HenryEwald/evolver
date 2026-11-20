@@ -1,0 +1,23 @@
+Task 31: route ide-session and checkpoint E (D-238), 2026-11-05
+Base e6553c01. Pinned kit, Release, build-ide-gui.
+
+PASS build evolver-gui (exit 0)
+PASS route ide-session 59/59 (route-checks.txt), every card item:
+     Apply and session: 90; Run gogo through the ▶ menu with the energy equal
+     to a fresh evolver.exe run at 17 digits (3.8467589036770962); angle 45
+     hides the hint and says text differs, Apply shows session: 45; a
+     breakpoint in gogo stops at the Debug prompt, then Continue; the caret on
+     face 2 highlights the face in the preview and a preview click moves the
+     caret to its row; Run selection of g 5 is in History with origin editor;
+     Design Detach opens the generated source as an untitled Editor document.
+PASS routes ide-editor 44/44, binding 25/25, debugger 93/93 (same batch)
+
+Added in this task: the Design Detach section (template 01 through the Study
+panel's own button) and the captures preview-face2.png and detach.png. The
+other sections grew with Tasks 27-29.
+
+Run with -Engine build-ide-native/bin/evolver-engine.exe (a copy of
+bin/evolver-engine.exe; see ide-task-30/checks.txt for why).
+
+Checkpoint E packet: ../checkpoint-E/README.md. Stopped for the user's
+approval before Task 32.

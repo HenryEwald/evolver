@@ -1,0 +1,347 @@
+#pragma once
+// Editor workspace (D-238): the source-first IDE that replaces Author. Layout
+// and object names follow planning/ide/2026-11-04-fe-ide-plan.md section 5.1
+// and the approved mockup. This widget owns its documents and edits only
+// text; anything that reaches the engine goes through the callbacks that
+// Shell wires to Shell::dispatch (IDE-5).
+#include "ide/documentstate.h"
+#include "ide/fecompletion.h"
+#include "ide/idenavigation.h"
+#include "ide/fegoto.h"
+#include "ide/fesearch.h"
+#include "ide/ferename.h"
+#include "ide/manualindex.h"
+#include "ide/snippets.h"
+#include "ide/problemsmodel.h"
+#include "ide/runstate.h"
+#include "theme.h"
+
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QHash>
+#include <QJsonArray>
+#include <QPointer>
+#include <QWidget>
+#include <functional>
+#include <memory>
+
+class QFileSystemModel;
+class QLabel;
+class QSplitter;
+class QStackedWidget;
+class QTabBar;
+class QTabWidget;
+class QToolButton;
+class QTreeView;
+class QListWidget;
+class QMenu;
+class QThread;
+class QTimer;
+class QUrl;
+namespace Authoring { class DisposableValidation; }
+
+namespace Ide {
+
+class FeEditor;
+class FeIndex;
+class OutlinePanel;
+class BreadcrumbBar;
+class CompletionPopup;
+class StructureHelp;
+class HoverCard;
+class ReferencesPanel;
+class PeekView;
+class GoToBox;
+class FindBar;
+class SearchPanel;
+class RenamePreview;
+class ProblemsPanel;
+class EngineOutputView;
+class Minimap;
+
+class EditorWorkspace : public QWidget {
+public:
+    explicit EditorWorkspace(QWidget *parent=nullptr);
+    ~EditorWorkspace() override;
+
+    QWidget *ribbon() const { return ribbonWidget; }    // shown in its own tool bar by Shell
+
+    // Documents. `why` explains a refusal.
+    bool openFile(const QString &path,QString *why=nullptr);
+    void newDocument(const QString &text={},bool script=false,const QString &title={});
+    bool save(int index,QString *why=nullptr);
+    bool saveAs(int index,const QString &path,QString *why=nullptr);
+    bool saveAll(QString *why=nullptr);
+    bool closeDocument(int index);              // asks about unsaved changes
+    bool confirmCloseAll();                     // false: the user cancelled
+    QStringList unsavedNames() const;
+    int documentCount() const { return int(docs.size()); }
+    int currentIndex() const;
+    FeEditor *currentEditor() const;
+    FeEditor *editorAt(int index) const;
+    QString pathAt(int index) const;
+    DocumentState *stateAt(int index);
+    int indexOfPath(const QString &path) const;
+    void setCurrent(int index);
+    void checkDisk();                           // reload or keep a file changed outside
+    void applyTheme(Theme::Scheme);
+    // Task 12: the index of the document's current revision, or null while
+    // one is being built (IDE-3b).
+    const FeIndex *indexAt(int index) const;
+    void reindexNow(int index);                 // skips the 250 ms debounce
+    // Task 14: writing help of a document, for the routes.
+    CompletionPopup *completionPopup(int index) const;
+    StructureHelp *structureHelp(int index) const;
+    const QVector<SnippetDef> &snippetLibrary() const { return snippets; }
+    void triggerCompletion(FeEditor *,bool explicitly);
+    void insertSnippetById(const QString &id);   // at the caret, on its own line
+    std::function<QJsonArray()> engineSymbols;   // published values.symbols (read and script slots)
+    // Task 16: hover cards and F1. `openManual` replaces the system browser
+    // (the existing help route, QDesktopServices) in the routes.
+    HoverCard *hoverCard(int index) const;
+    void showHoverAt(FeEditor *,QPoint viewportPoint);
+    const ManualIndex &manualIndex();
+    bool openManualAtCaret();                   // F1
+    std::function<void(const QUrl &)> openManual;
+    // Task 18: definitions, references, peek, Back and Forward, bookmarks
+    // (plan 5.2 and 5.3, card K).
+    bool goToDefinition(FeEditor *,int line,int column);         // F12, Ctrl+click
+    bool findReferences(FeEditor *,int line,int column);         // Shift+F12
+    bool peekDefinition(FeEditor *,int line,int column);         // Alt+F12
+    bool jumpTo(const QString &path,int line,int column);        // records Back
+    bool goBack();                                               // Alt+Left
+    bool goForward();                                            // Alt+Right
+    void toggleBookmark(FeEditor *,int line);                    // Ctrl+F2, marker column
+    ReferencesPanel *referencesPanel() const { return references; }
+    PeekView *peekView(int index) const;
+    QListWidget *bookmarkList() const { return bookmarks; }
+    // Task 19: Go to anything (card H). `actionTitles` lists the registry's
+    // actions for ">" and `runAction` opens one; Shell sets both.
+    void openGoTo(const QString &prefix,bool projectScope=false);
+    GoToBox *goToBox() const { return gotoBox; }
+    bool projectIndexReady() const { return projectPending==0; }
+    std::function<QVector<QPair<QString,QString>>()> actionTitles;   // (id, title)
+    std::function<void(const QString &id)> runAction;
+    // Task 20: find and replace in the file (Ctrl+F, Ctrl+H) and the project
+    // (Ctrl+Shift+F, Ctrl+Shift+H), card G.
+    FindBar *findBar() const { return finder; }
+    SearchPanel *searchPanel() const { return projectSearch; }
+    void openFind(bool replace);
+    void openProjectSearch(bool replace);
+    int replaceInProject(const QVector<FileMatches> &);   // asks first; the number replaced
+    // Task 21: F2 renames the symbol or renumbers the element at the caret;
+    // Renumber relabels the section 1..N. Both preview first (IDE-7).
+    bool renameAtCaret();
+    bool renumberSectionAtCaret();
+    RenamePreview *renamePreview() const { return renamer; }
+    bool applyRenamePlan(const RenamePlan &,const QString &path);
+    // Task 24 (plan 5.7, IDE-5): local checks run with the index; the preview
+    // engine checks the bytes 1200 ms after the last edit, on save and on
+    // Validate (Ctrl+Shift+V), in a throwaway engine, never the session.
+    ProblemsPanel *problemsPanel() const { return problems; }
+    EngineOutputView *engineOutput() const { return engineText; }
+    QVector<Problem> problemsAt(int index) const;          // merged, unfiltered
+    void validateNow(int index);
+    bool previewRunning(int index) const;
+    PreviewOutcome previewOutcome(int index) const;        // of the current text, else ran=false
+    bool applyFix(int index,const Problem &,int fix);      // a fix without edits opens Engine output
+    bool quickFixAtCaret();                                 // Ctrl+.
+    // Session diagnostics from Shell's engine; kept for the document whose
+    // path the engine named (source_file).
+    void sessionDiagnostic(const QString &severity,const QString &code,const QString &text,const QString &sourceFile,int line);
+    void clearSessionDiagnostics(const QString &path);
+    std::function<QString()> engineExecutable;              // the session engine's executable
+    std::function<void(const QPoint &,QMenu *)> showMenu;   // tests replace QMenu::exec
+    // Task 25 (card F): Shift+Alt+F formats the document, Ctrl+K Ctrl+F the
+    // selected lines; one undo step, refused when the tokens would change.
+    bool formatDocument(int index,bool selection,QString *why=nullptr);
+    // Task 27 (plan IDE-5, IDE-6, 5.8, card J): Apply and runs. Shell fills
+    // the session view from its engine and sends through its own load and
+    // Shell::dispatch(text, "editor"); this widget never talks to the engine.
+    struct SessionView {
+        bool engine=false;          // a session engine process that has not ended
+        bool canLoad=false;         // at READY_MAIN or the startup file-name prompt
+        bool canRun=false;          // at READY_MAIN with a model
+        bool busy=false, haveState=false, modelPresent=false;
+        quint64 engineId=0, generation=0, revision=0;
+        QString loadedPath;
+        QJsonArray breakpoints;     // Task 28: values.breakpoints as published
+        QString prompt;             // the engine's prompt text ("Debug (...)" at a breakpoint)
+        QJsonArray parameters, bodies;   // Task 29: values.parameters and values.bodies as published
+    };
+    std::function<SessionView()> session;
+    std::function<bool(const QString &path,QString *why)> applyPath;
+    std::function<bool(const QString &command)> runCommand;
+    std::function<void()> stopRun;
+    void sessionChanged();                      // Shell: each published state and command end
+    RunState runStateAt(int index,int line=-1) const;
+    RunAvailability availability(int index,RunAction,const QString &procedure={},int line=-1) const;
+    bool inSync(int index) const;
+    bool applyDocument(int index,QString *why=nullptr);                         // F5
+    bool runProcedure(int index,const QString &name,QString *why=nullptr);     // Ctrl+F5, ▶
+    bool runSelection(int index,QString *why=nullptr);                         // Ctrl+Enter
+    bool runScript(int index,QString *why=nullptr);
+    QString procedureAt(int index,int line) const;          // the procedure defined on that line
+    QVector<int> runLines(int index) const;                 // lines that get ▶
+    void openRunMenu(int index,int line);                   // ▶ click (card J)
+    void setConsoleWidget(QWidget *);                       // the session console, borrowed from Shell
+    QWidget *takeConsoleWidget();                           // gives it back
+    // Task 28 (plan 5.8, protocol 21ax): F9 and Ctrl+click in the marker
+    // column toggle the engine's `breakpoint <procedure> <line>`; markers
+    // come from values.breakpoints. At the Debug prompt the Console takes
+    // focus and Continue, Step and Abort send the registry's prompt replies.
+    bool breakpointTarget(int index,int line,QString *procedure,int *fileLine,QString *why) const;
+    bool toggleBreakpoint(int index,int line,QString *why=nullptr);
+    bool atDebugPrompt() const;
+    std::function<bool(const QString &actionId)> runActionId;               // Shell::runAction(id, {}, "editor")
+    std::function<QString(const QString &actionId)> actionUnavailable;      // empty, or the published reason
+    // Task 29 (plan IDE-6, section 6 items 3, 5 and 8; legend 6 and 13):
+    // session hints, the preview and the inspector. Elements are named by
+    // keys "vertex:6", "edge:10", "face:2", "body:1" (the datafile labels).
+    QString elementKeyAt(int index,int line) const;          // the element row on that line, or empty
+    bool moveCaretToElement(const QString &path,const QString &key);   // a preview click
+    void setPreviewWidget(QWidget *);                       // Shell's preview view
+    QString previewCaption() const;
+    std::function<void(const QString &key)> caretElement;  // Shell highlights it in the preview
+    std::function<void(const QString &key)> selectInExplore;
+    std::function<QString(const QString &key)> sessionDetail;   // the binding's word on that element
+
+
+    // Task 32 (plan 5.1, IDE-9): the minimap, View › Split (a second view of
+    // the current document, SCI_SETDOCPOINTER) and large-file mode.
+    Minimap *minimapWidget() const { return minimap; }
+    FeEditor *splitEditor() const { return splitView; }
+    bool splitShown() const;
+    void setSplit(bool on);
+    void setMinimapShown(bool on);
+    bool largeFileMode(int index) const { return largeFile(index); }
+    void refreshOutline(int index);             // runs the index now, also in large-file mode
+
+    std::function<void(const QString &)> statusMessage;
+    std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
+
+protected:
+    bool eventFilter(QObject *,QEvent *) override;
+
+private:
+    struct Doc {
+        FeEditor *editor=nullptr;
+        DocumentState state;
+        QString title;           // untitled name
+        bool untitled=false;
+        std::shared_ptr<const FeIndex> index;    // last result that matched its revision
+        QTimer *indexTimer=nullptr;
+        CompletionPopup *popup=nullptr;
+        StructureHelp *structure=nullptr;
+        HoverCard *hover=nullptr;
+        PeekView *peek=nullptr;                // created on the first Alt+F12
+        int structureDismissed=-1;             // header line of a block the user closed with Esc
+        CompletionContext completion{};
+        std::shared_ptr<const QVector<LintIssue>> lint;   // with `index`, same revision
+        QTimer *previewTimer=nullptr;
+        QPointer<QObject> preview;                         // the running DisposableValidation
+        quint64 previewRevision=0;                         // of the running or last outcome
+        QElapsedTimer previewClock;
+        PreviewOutcome previewResult;
+        QByteArray previewOut, previewErr;
+        QVector<EngineMessage> session;
+        QVector<Problem> merged;                           // what Problems and the squiggles show
+        // Task 27: an Apply or Run script waiting for the session to answer,
+        // and what to run once it has (Apply, then run).
+        bool applyPending=false, scriptPending=false;
+        quint64 applyEngine=0, applyBefore=0, appliedEngine=0;
+        QByteArray applySha;
+        QString thenRun;
+    };
+    QVector<Doc> docs;
+    QWidget *ribbonWidget=nullptr;
+    QTabBar *tabs=nullptr;
+    QStackedWidget *pages=nullptr;
+    BreadcrumbBar *crumbBar=nullptr;
+    QTreeView *projectTree=nullptr;
+    QFileSystemModel *projectModel=nullptr;
+    OutlinePanel *outline=nullptr;
+    QListWidget *bookmarks=nullptr;
+    QTabWidget *bottom=nullptr;
+    QHash<QString,QLabel *> status;
+    QHash<QString,QToolButton *> ribbonButtons;
+    int untitledCount=0;
+    Theme::Scheme scheme;
+    QVector<QPointer<QThread>> indexThreads;
+    QVector<SnippetDef> snippets;
+    ManualIndex manual; bool manualLoaded=false;
+    QTimer *hoverTimer=nullptr, *hoverHideTimer=nullptr;
+    QPointer<FeEditor> hoverEditor; QPoint hoverPoint;
+    ReferencesPanel *references=nullptr;
+    LocationStack history;
+    GoToBox *gotoBox=nullptr;
+    FindBar *finder=nullptr;
+    SearchPanel *projectSearch=nullptr;
+    RenamePreview *renamer=nullptr;
+    QVector<SearchFile> searchFiles(const QString &filter);
+    struct ProjectEntry { QDateTime stamp; QVector<GoToCandidate> symbols, elements; };
+    QHash<QString,ProjectEntry> projectIndex;   // Ctrl+T, cached by file stamp
+    int projectPending=0;
+    GoToSources goToSources(bool projectScope);
+    void refreshProjectIndex();
+    void goToChosen(const GoToCandidate &);
+
+    Location here() const;
+    std::shared_ptr<const FeIndex> indexOrBuild(int index) const;   // the current index, else a fresh one
+    QString resolveInclude(int index,const QString &spelling) const;
+    void saveBookmarks(int index);
+    void restoreBookmarks(int index,const QVector<Bookmark> &);
+    QVector<Bookmark> currentBookmarks(int index) const;
+    void refreshBookmarkList();
+
+    void buildRibbon();
+    QWidget *buildSide();
+    QWidget *buildCentre();
+    QWidget *buildRight();
+    QWidget *buildStatus();
+    void adopt(Doc doc);
+    void refreshTitle(int index);
+    void refreshStatus();
+    void setProjectRoot(const QString &folder);
+    void rememberRecent(const QString &path);
+    void ribbonAction(const QString &id);
+    bool confirm(const QString &question);
+    int indexOfEditor(const FeEditor *) const;
+    void runIndex(FeEditor *);
+    void indexReady(FeEditor *,std::shared_ptr<const FeIndex>,std::shared_ptr<const QVector<LintIssue>>);
+    ProblemsPanel *problems=nullptr;
+    EngineOutputView *engineText=nullptr;
+    QWidget *consolePage=nullptr;                  // Task 27: the Console tab, hosting Shell's console
+    QPointer<QWidget> borrowedConsole;
+    SessionView sessionNow() const { return session?session():SessionView{}; }
+    void finishPending(int index,const SessionView &);
+    void refreshRunButtons();                      // the Run group follows plan 5.8
+    QStringList commandQueue;                      // Task 28: sent one at a time when the session is ready
+    QWidget *debugBar=nullptr;                     // Continue, Step, Abort, Where am I
+    QWidget *previewPage=nullptr, *inspectorPage=nullptr;   // Task 29
+    QLabel *previewLabel=nullptr, *inspectorText=nullptr;
+    QToolButton *reverseButton=nullptr, *exploreButton=nullptr;
+    QString caretKey;                              // the element the caret is on
+    void refreshSessionHints(int index);
+    void refreshInspector();
+    void pumpCommands();
+    void refreshBreakpoints();
+    bool largeFile(int index) const;               // IDE-9 thresholds
+    Minimap *minimap=nullptr;                      // Task 32
+    FeEditor *splitView=nullptr;                   // created on the first Split
+    QWidget *splitHost=nullptr;
+    void attachSplit();                            // shows the current document in the split view
+    void startPreview(int index,bool forced);
+    void previewFinished(FeEditor *,quint64 revision,const PreviewOutcome &,const QByteArray &out,const QByteArray &err);
+    void refreshProblems(int index);               // Problems, squiggles, status
+    void showIndex(int index);                  // semantic styles, fold summaries, outline
+    void refreshCrumbs();
+    void moveCaret(int line,int column);
+    void attachWritingHelp(int index);
+    void acceptCompletion(FeEditor *,const CompletionItem &);
+    void refreshStructure(FeEditor *,bool explicitly);
+    QStringList fileCandidates(int index) const;
+    QString completionDoc(const CompletionItem &) const;
+};
+
+}
