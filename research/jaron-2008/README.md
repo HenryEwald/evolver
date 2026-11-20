@@ -59,6 +59,18 @@ wrote are corrected in `data/inputs/ledger-corrections.json`.
   `data/inputs/rv05-sleeve-jobs.json` on state `build-mcp-gui/cc-rv05`.
 - **Open questions.** Q-1 to Q-12 in that review are Henry's decisions.
 
+The [November 18 diagnostics](reports/plug-diagnostics.md) follow up on the
+low-angle filament argument, the pressure deficit and the folded AR 3 plugs.
+They include independent height-graph calculations and paired native CLI
+runs, with reproduction commands and links to the numerical records.
+
+The [November 18–19 rerun](reports/channel-rerun.md) records the production
+60° plug controls, the 40° proximity brackets, and the AR 1.5 filament
+continuation tests. The linked job list and evidence include the supplied
+meshes' provenance and fresh replay results.
+The [rerun handoff](reports/rerun-handoff.md) gives the next production
+cases, their starting dumps, acceptance checks and available run budget.
+
 The circular-tube targets J-03, C-04, C-05, C-06 and J-14 below still rest on
 the Task 47 map and are stale (review RV-13, decision Q-8).
 
@@ -135,7 +147,8 @@ Deferred IDs (not created in research.json): J-07, J-13, J-15, T-6, T-7, T-8, T-
 4. Task 50: elliptic energy maps and stadium-trace comparisons.
 5. Task 51: Problem 5 answer and report (checkpoint D).
 
-Budget: 6 engines, 200 job-hours (user approved), 16 GB (user approved; activated at the next idle host restart) and 20000 sweep points. One elliptic
+Original budget: 6 engines, 200 job-hours, 16 GB and 20000 sweep points.
+See the November re-baseline above for the approved increases. One elliptic
 existence stage is about 32 jobs per AR (4 families × 8 angles), each 40-60
 points. Approval is required before exceeding the budget. Keep reporting
 gap constant 1; fix tolerances before first evaluation and record the reason.
@@ -176,13 +189,13 @@ boundary causes and coverage gaps, and leaves missing evidence partial.
 Unidentified PoF Fig. 10 pressure curves remain gaps.
 
 `data/inputs/circular-regime-spec.json` contains the production J-03 map
-request. Its existence and energy stages are complete; map replays remain
-pending. After every reported map run's replay, `scripts/collect_regime_evidence.py
+request. Its existence and energy stages are complete, as are the 351 source
+replays. After every reported map run's replay, `scripts/collect_regime_evidence.py
 <map-folder>` preserves the production tables and their sidecars under
 `data/tables/circular-regime/`. Run `matlab/circular_regime_comparisons.m`
 for J-03 and `matlab/circular_claim_checks.m` for the finite C-06/J-14 evidence.
-Both claim targets retain their human review gates. These producers have
-passed syntax checks; complete campaign execution is still pending.
+Both claim targets retain their human review gates. The Task 47 circular
+map predates the drop continuation repair described above (RV-13).
 
 `matlab/circular_map_trace_check.m` compares the two published maps' common
 OK and IKC wetting boundaries independently of the engine map. Its result

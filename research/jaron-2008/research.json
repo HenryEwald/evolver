@@ -1673,7 +1673,7 @@
   "status": "needs_review",
   "review": null,
   "trace": null,
-  "figure_files": ["figures/p5-3-ellipse-map-AR1.1.png","figures/p5-3-ellipse-map-AR1.5.png","figures/p5-3-ellipse-map-AR3.0.png"]
+  "figure_files": ["figures/p5-3-ellipse-map-AR1.1.png","figures/p5-3-ellipse-map-AR1.5.png"]
 },
 {
   "id": "P5-4",

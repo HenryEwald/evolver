@@ -1,8 +1,11 @@
 # Capillary channels: plan
 
-Status: approved by the user 2026-10-23 (plan and mockups). Not started.
-Task 1 records decision D-223 (or the next free number) adopting CC-1 to
-CC-22, the way D-143 adopted MD-n.
+Approved 2026-10-23. D-235 records CC-1 to CC-22. The campaign has produced
+the [Problem 5 report](../../research/jaron-2008/reports/problem5.html) and
+the [stock-engine comparison](validation/CC12-engine-equivalence.md).
+The [results review](../../research/jaron-2008/reports/capillary-channels-review.md)
+and [plug diagnostics](../../research/jaron-2008/reports/plug-diagnostics.md)
+track the open physics questions and subsequent checks.
 
 Revised 2026-10-24: the user supplied Jaron's MS thesis. Both sources are now
 in `research/jaron-2008/source/` (section 0.1). Changed: U-2 (update note),
@@ -694,7 +697,7 @@ U-12). They stay listed here for a later campaign and are not written to
 | J-05 | validate at AR 1.01; compare at 1.1, 1.5 | Sleeve E-V | Fig. 13 (trace) | regime map |
 | J-06 | compare | Largest AR with a connected sleeve (ellipse) | text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0 | existence finder over AR |
 | J-07 | deferred | Flat drop E-V (the ellipse has no flat) | Fig. 10 | — |
-| J-08 | compare | End drop E-V, AR 1.1, 1.5, 3.0, 5.0 | Fig. 11 (side drop) and Fig. 10 (traces) | regime map |
+| J-08 | compare | End drop E-V, AR 1.1, 1.5, 3.0, 5.0 | Fig. 11 (Jaron's side drop, RV-01) | regime map |
 | J-09 | compare | AR 1.1 map | Fig. 15 (trace) | regime map |
 | J-10 | compare | AR 1.5 map | Fig. 16 (trace) | regime map |
 | J-11 | compare | AR 3.0 map | Fig. 17 (trace) | regime map |

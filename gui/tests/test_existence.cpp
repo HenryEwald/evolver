@@ -48,6 +48,12 @@ UNIT_SUITE(existence){
     u.check(second.attempts[0].seed&&second.attempts[1].seed&&second.output.value("seed_v").toString()=="1","next seed tried after failure");
     auto none=run(seeds,{},[](const ExistenceAttempt &)->std::optional<StepOutcome>{return StepOutcome{};});
     u.check(none.output.value("state")==QJsonValue("no_seed")&&none.attempts.size()==2&&none.why.isEmpty(),"no acceptable seed ends with no_seed");
+    auto seedOnly=plan; seedOnly.directions.clear(); seedOnly.maximum=1;
+    const auto single=run(seedOnly);
+    u.check(single.output.value("state")=="done"&&single.attempts.size()==1&&single.output.value("branches").toArray().isEmpty(),"seed-only records one accepted point without continuing");
+    seedOnly.seeds={0.25};
+    const auto rejected=run(seedOnly);
+    u.check(rejected.output.value("state")=="no_seed"&&rejected.output.value("rows").toArray().size()==1,"seed-only retains failed stability evidence");
 
     auto cancelled=run(plan,[](const ExistenceAttempt &a,JobManager &jobs,const QString &id){if(a.index==3)jobs.cancel(id);});
     u.check(cancelled.output.value("state")==QJsonValue("cancelled")&&cancelled.attempts.size()==4,"cancel stops with the points so far");

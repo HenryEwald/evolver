@@ -138,10 +138,13 @@ def point_runs(project, result):
 
 
 class Runner:
-    def __init__(self, jobs_path, state_path, engines, dry):
+    def __init__(self, jobs_path, state_path, engines, dry, server=None):
         self.jobs_path, self.state_path, self.dry = Path(jobs_path).resolve(), Path(state_path).resolve(), dry
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
-        self.config, self.args, self.budget, self.project = launch_config()
+        config, self.args, self.budget, self.project = launch_config()
+        self.server = str(Path(server).resolve()) if server else config['command']
+        if server and not Path(self.server).is_file():
+            raise SystemExit(f'MCP executable not found: {self.server}')
         approved(self.budget)
         spec = read_json(self.jobs_path)
         if Path(ROOT / spec['project']).resolve() != self.project.resolve():
@@ -262,12 +265,12 @@ class Runner:
         args = self.args + ['--engine', str(ROOT / 'build-native/bin/evolver-engine.exe'),
                             '--cli', str(ROOT / 'build-native/bin/evolver.exe'),
                             '--toolsets', 'core,advanced,design,jobs,research']
-        params = sdk.StdioServerParameters(command=str(ROOT / self.config['command']), args=args, env=env, cwd=ROOT)
+        params = sdk.StdioServerParameters(command=str(ROOT / self.server), args=args, env=env, cwd=ROOT)
         log = self.state_path.with_suffix('.server.txt').open('a', encoding='utf-8')
         async with sdk.stdio_client(params, errlog=log) as (read, write):
             async with sdk.ClientSession(read, write, read_timeout_seconds=timedelta(seconds=120)) as session:
                 await session.initialize()
-                self.state['server'] = dict(command=self.config['command'], args=args)
+                self.state['server'] = dict(command=self.server, args=args)
                 while True:
                     try:
                         self.merge(read_json(self.jobs_path))   # jobs appended to the file join this batch
@@ -324,9 +327,10 @@ def main():
     parser.add_argument('--jobs', required=True)
     parser.add_argument('--state', required=True)
     parser.add_argument('--engines', type=int, default=0)
+    parser.add_argument('--server', help='MCP executable override; launch arguments and budget still come from .mcp.json')
     parser.add_argument('--dry-run', action='store_true')
     a = parser.parse_args()
-    runner = Runner(a.jobs, a.state, a.engines, a.dry_run)
+    runner = Runner(a.jobs, a.state, a.engines, a.dry_run, a.server)
     try:
         asyncio.run(runner.run())
     except BaseException as error:

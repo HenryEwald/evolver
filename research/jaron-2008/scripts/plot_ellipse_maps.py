@@ -35,15 +35,17 @@ def main():
     for ar in sorted({r['geometry [1]'] for r in rows if r['geometry [1]'] != '3.0'}, key=float):
         fig, ax = plt.subplots(figsize=(9, 4.2))
         seen = set()
+        has_tie = False
         for r in rows:
             if r['geometry [1]'] != ar:
                 continue
             name = NAMES.get(r['family [1]'], r['family [1]'])
             seen.add(name)
             v, theta = float(r['v [volume]']), float(r['theta [deg]'])
-            ax.add_patch(plt.Rectangle((v - 0.05, theta - 4), 0.1, 8, color=COLOURS.get(name, 'black'), lw=0,
-                                       hatch='///' if int(r['candidates [1]']) > 1 and
-                                       float(r['margin [energy]'])*factors[ar] < TIE else None))
+            tied = int(r['candidates [1]']) > 1 and float(r['margin [energy]'])*factors[ar] < TIE
+            has_tie |= tied
+            ax.add_patch(plt.Rectangle((v - 0.05, theta - 4), 0.1, 8, facecolor=COLOURS[name],
+                                       edgecolor='black', lw=0, hatch='///' if tied else None))
         ax.set_xlim(0, 6.1)
         ax.set_ylim(0, 90)
         ax.set_yticks([10, 20, 40, 60, 80])
@@ -51,8 +53,10 @@ def main():
         ax.set_ylabel('contact angle (deg)')
         ax.set_title(f'Minimum-energy shape, elliptic tube AR {ar}')
         ax.grid(True, alpha=0.3)
-        ax.legend(handles=[Patch(color=COLOURS[n], label=n) for n in COLOURS if n in seen],
-                  loc='center left', bbox_to_anchor=(1.01, 0.5))
+        legend = [Patch(color=COLOURS[n], label=n) for n in COLOURS if n in seen]
+        if has_tie:
+            legend.append(Patch(facecolor='white', edgecolor='black', hatch='///', label='within 0.02 E*'))
+        ax.legend(handles=legend, loc='center left', bbox_to_anchor=(1.01, 0.5))
         fig.tight_layout()
         out = PROJECT/f'figures/p5-3-ellipse-map-AR{ar}.png'
         fig.savefig(out, dpi=150)

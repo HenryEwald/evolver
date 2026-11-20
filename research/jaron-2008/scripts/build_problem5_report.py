@@ -37,7 +37,7 @@ def num(value, digits=3):
 
 
 def table(headers, rows):
-    head = ''.join(f'<th>{esc(h)}</th>' for h in headers)
+    head = ''.join(f'<th>{esc(html.unescape(h))}</th>' for h in headers)
     body = ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in row) + '</tr>' for row in rows)
     return f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
@@ -53,6 +53,83 @@ def filament_text():
     if not path.exists():
         return 'An engine check at AR 3.0 is pending (review RV-09).'
     return json.loads(path.read_text(encoding='utf-8'))['summary']
+
+
+def channel_rerun(folder):
+    path = folder/'production-rerun.json'
+    if not path.exists():
+        return ''
+    rerun = json.loads(path.read_text(encoding='utf-8'))
+    controls = rerun['production']['grouped-state']
+    anchors = rerun['production'].get('anchor40-state', {})
+    anchors_replayed = len(anchors) == 2 and all(x['replay']['verdict'] == 'pass' for x in anchors.values())
+    rows = []
+    for name, record in controls.items():
+        row = record['row']
+        contact = record.get('contact', {})
+        if not (record['replay']['verdict'] == 'pass' and row.get('converged')
+                and row.get('class') == 'Plug' and row.get('negative') == 0 and not row.get('events')
+                and contact.get('axial_clearance_star', 0) > 0 and contact.get('guard_hits') == 0):
+            continue
+        rows.append([row['v'], name.rsplit('-', 1)[-1], row['run_id'], num(float(row['e_star']), 6),
+                     num(record['drop_minus_plug_energy_star'], 6),
+                     f"{record['replay']['relative_energy_error']:.2g}"])
+    return ('<p>The <a href="channel-rerun.md">November 18–19 rerun</a> tests the 60&deg; ordering '
+            'for the plug and end drop at the same volume. '
+            + ('Two 40&deg; production plugs at V* = 4 passed fresh replay. ' if anchors_replayed else '')
+            + 'The 40&deg; proximity stop moved about 0.10 V* under refinement, '
+            'beyond the 0.02 V* tolerance. The filament continuation '
+            'remains open beyond the last accepted map point at V* = 4.0875.</p>'
+            + (table(['V*', 'Rim mesh', 'Plug run', 'Plug E*', 'Drop minus plug E*',
+                      'CLI relative energy error'], rows) if rows else ''))
+
+
+def plug_diagnostics():
+    folder = PROJECT/'data/results/plug-diagnostics'
+    graphs = json.loads((folder/'plug-graph.json').read_text(encoding='utf-8'))
+    releases = json.loads((folder/'graph-release.json').read_text(encoding='utf-8'))['cases']
+    pressures = json.loads((folder/'pressure-probe.json').read_text(encoding='utf-8'))['cases']
+    filaments = json.loads((folder/'filament-stretch.json').read_text(encoding='utf-8'))['cases']
+    rows = []
+    for case in graphs['cases']:
+        if case['ar'] != 3:
+            continue
+        theta = case['theta_deg']
+        line = case['meshes'][-1]
+        free, fixed = sorted((s for s in releases if s['theta_deg'] == theta and s['v_star'] == 8),
+                             key=lambda s: s['fixed_rim_azimuth'])
+        rows.append([theta, num(line['v_touch']), num(line['energy_intercept']+8*line['pressure_star']),
+                     num(fixed['cli_energy_star']), num(free['cli_energy_star']),
+                     num(free['largest_rim_interval_deg'], 1)])
+    witness = graphs['graph_flux_witness']
+    return ('<h3>Independent plug checks</h3><p>Two reflected height graphs give a plug energy line and the '
+            'volume where the menisci first touch. At V* = 8 the native CLI started from these heights. '
+            'One run held each wall vertex at its initial azimuth and let its height vary. The other also '
+            'let the azimuth vary. At 60&deg; the latter mesh lost resolution around the rim while recording '
+            'zero folded length.</p>'
+            + table(['θ (deg)', 'graph V* at touch', 'graph E* at 8', 'fixed azimuth E*', 'free azimuth E*',
+                     'largest free rim interval (deg)'], rows)
+            + f'<p>Below {num(witness["threshold_deg"], 2)}&deg; at AR 3.0, vertical force balance rules out a '
+            'smooth meniscus spanning the section as a height graph. Surface tension along a cut across the tip '
+            'cannot carry the force required by the wetted wall and the prism pressure. Finite filament energies '
+            'and stability still need independent evidence.</p>'
+            '<p>At V* = 6 the saved plugs were relaxed for another 1000 conjugate-gradient steps. The last column '
+            'measures dE*/dV* by translating both menisci on the relaxed mesh. The low-angle pressure multiplier '
+            'retains a deficit even where the translation slope agrees with the prism law.</p>'
+            + table(['AR', 'θ (deg)', 'map P*', 'relaxed P*', 'prism P*', 'translation dE*/dV*'],
+                    [[num(s['aspect_ratio'], 1), int(s['theta_deg']), num(s['map_pressure_star'], 4),
+                      num(s['samples']['gradient_readout']['pressure']*s['l_ref'], 4),
+                      num(s['prism_pressure_star'], 4), num(s['translation_pressure_star'], 4)] for s in pressures])
+            + '<h3>Single-filament trials beyond V* 4.09</h3><p>At AR 1.5 and 10&deg;, axially stretching the '
+            'last accepted end drop gives single-filament trials within the 0.02 E* tie threshold of the derived '
+            'split sleeve at V* 4.5 and 5.0. Full continuation and geometry checks are still open.</p>'
+            + table(['V*', 'single trial E* after relaxation', 'derived split E*', 'map plug E*', 'gap-off negative modes'],
+                    [[num(s['v_star'], 4), num(s['samples']['relaxed']['energy_star'], 4),
+                      num(s['split_energy_star'], 4), num(s['plug_energy_star'], 4),
+                      s['gap_off_inertia'][0]] for s in filaments])
+            + '<p>Mesh convergence, CLI replays and the assumptions behind these comparisons are in the '
+            '<a href="plug-diagnostics.md">plug diagnostics</a>.</p>'
+            + channel_rerun(folder))
 
 
 def main():
@@ -105,7 +182,7 @@ def main():
     add('<h2>4. Existence ranges (P5-2)</h2>')
     add('<p>Accepted V* range of each shape, with the cause that ends it. <i>range_end</i>: the searched range '
         'ended. <i>unstable</i>: a negative eigenvalue appeared. <i>self_proximity</i>: two sheets of the surface '
-        'meet (a plug pinching off, a drop closing over). <i>contact_fold</i>: the contact line folds. '
+        'come within the mesh-based distance threshold. <i>contact_fold</i>: the contact line folds. '
         'The split sleeve is two end drops of half the volume each (CC-22). Missing rows are unresolved and listed '
         'in section 10.</p>')
     add('<p>Each end also has a <b>reading</b> (review RV-06 to RV-08): <i>limit</i> (a robust terminal event), '
@@ -135,13 +212,13 @@ def main():
         'resolved. The map is continuous with the circular map.</li>'
         '<li><b>AR 1.5</b>: the end drop wins up to 3.95-4.6; then the plug wins, within 0.15 V* of Jaron\'s stadium '
         'at 20-80&deg;. At 10&deg; the end drop is a filament along the end (section 7); one filament and two '
-        'half-volume filaments are tied, and above the single filament\'s limit (4.09) two filaments beat the plug '
-        'up to V* 5.03.</li>'
-        '<li><b>AR 3.0</b>: no winner map (review RV-12). The end drop is the lowest resolved state wherever it was '
-        'resolved; its branches stop where the computation stopped, the plug exists only at 40&deg; with the fold '
-        'caveat, and the split-sleeve cells of the first edition were artifacts of those early stops. From the '
-        'plug\'s exact energy slope the plug takes over near V* 5 at 40 and 60&deg; (an estimate), below the '
-        'stadium\'s 6.0-6.2.</li></ul>')
+        'half-volume filaments are tied over part of the sampled range. In a pairwise comparison the split '
+        'filament beats the plug from V* 4.09 to 5.03. The last accepted single-filament map point is V* 4.0875.</li>'
+        '<li><b>AR 3.0</b>: no winner map (review RV-12). The frozen map contains a plug branch only at 40&deg;, '
+        'with under-resolved rims. The early stops in the end-drop branches created the split-sleeve cells '
+        'in the first edition. The production controls in section 7 and the independent graph place the '
+        'pairwise drop/plug crossing near V* 5.73 at 60&deg;. '
+        'At 40&deg; the sampled end drop ends before a crossing can be located (section 7).</li></ul>')
 
     r = result('P5-6')
     add('<h2>6. Split sleeve against plug (P5-6)</h2>')
@@ -151,9 +228,9 @@ def main():
                 num(c['split_minus_plug_at_from']), num(c['split_minus_plug_at_to']), num(c['crossing']),
                 num(c['connected_sleeve_vmax'])] for c in r['comparisons']]))
     add('<p>Positive: the plug is lower. Above the end drop\'s largest volume the plug is lower at AR 1.1 and at '
-        'AR 1.5, 60-80&deg;. At AR 1.5, 10&deg; the split sleeve is lower up to V* 5.03 (it rests on the marginal '
-        '4.09 end-drop limit, review Q-3). AR 3.0 is not compared: its end drops stop early, so a split sleeve above '
-        'them is an artifact (review RV-12).</p>')
+        'AR 1.5, 60-80&deg;. At AR 1.5, 10&deg; the split sleeve is lower than the plug up to V* 5.03. '
+        'The single-filament range above the last accepted map point at 4.0875 remains open (Q-3). '
+        'AR 3.0 split comparisons remain unresolved because the end-drop branches stop early (RV-12).</p>')
 
     add('<h2>7. Physics found (U-8, U-9)</h2>')
     r = result('P5-5')
@@ -179,16 +256,15 @@ def main():
         'V*): the liquid lies along the end as a filament of fixed cross-section that lengthens with volume. A 2-D '
         'model of that cross-section (a circular meniscus across the end, meeting both walls at &theta;) gives '
         '&minus;1.208, within 2 %. The model gives a filament for &theta; up to about 10&deg; at AR 1.5, 15&deg; at '
-        'AR 2, 30&deg; at AR 3 and 35&deg; at AR 5, and never at AR 1.1. A filament gains energy &minus;P* per unit '
-        'volume without limit, since it can always lengthen; at AR 3.0 the model filament gains 2.98 per V* at '
-        '10&deg; and 2.48 at 15&deg;, more than the plug\'s 2.42 and 2.37. So for &theta; below about 17&deg; at '
-        'AR 3.0 the model says the plug is never the minimum, while in Jaron\'s blunter stadium (end radius 0.44 '
-        'against 0.157) the plug wins at large volume at every angle. With a linear E(V), one filament and two '
+        'AR 2, 30&deg; at AR 3 and 35&deg; at AR 5; it found none at the sampled angles for AR 1.1. At AR 3.0 '
+        'the model filament\'s energy decreases by 2.98 per V* at 10&deg; and 2.48 at 15&deg;, faster than the '
+        'prism slopes of 2.42 and 2.37 in magnitude. A finite filament also pays an end cost. One filament and two '
         'half-volume filaments differ only by the end cost (under 0.01 E* here), which is why the AR 1.5, 10&deg; '
         'map shows ties. ' + filament_text() + '</p>')
     add('<p><b>AR 3.0 contact-line fold.</b> AR 3.0 plugs fold where the sharp ends meet the flats (2-4% of the '
         'contact line), and refinement makes it worse. Only 40&deg; is kept, above V* 1.57 by the loop-ratio rule. '
         'AR 3.0 end drops at 10 and 20&deg; find no start at refinement 1 or 2.</p>')
+    add(plug_diagnostics())
 
     add('<h2>8. Comparison with Jaron (paper 2008, thesis 2007)</h2>')
     r = result('T-5')
@@ -270,10 +346,11 @@ def main():
     add(table(['ID', 'Status', 'Finding'],
               [[esc(d['id']), esc(d['status']), esc(d['finding'][:300])] for d in research['discrepancies']
                if d['id'] in ('D-06', 'D-07', 'D-08', 'D-09', 'D-19', 'D-28', 'D-29', 'D-30', 'D-31')]))
-    add('<ul><li>AR 2.0 and 5.0 (T-1, T-2, J-16) are deferred (U-14). J-16 (which shapes win at AR 3.0) is '
+    add('<ul><li>AR 2.0 and 5.0 (T-1, T-2) are deferred (U-14). J-16 (which shapes win at AR 3.0) is '
         'blocked: AR 3.0 has no winner map (review RV-12).</li>'
-        '<li>AR 3.0: plugs at 10, 20, 60 and 80&deg; and end drops at 10 and 20&deg; are unresolved (fold or no '
-        'start); the end drops at 40-80&deg; are resolved only to where the computation stopped.</li>'
+        '<li>AR 3.0: the plug existence ranges remain open. Section 7 records two production plug control '
+        'volumes at 60&deg;. End-drop searches at 10 and 20&deg; remain unresolved and those at 40-80&deg; '
+        'are resolved only to where the computation stopped.</li>'
         '<li>J-04 (sleeve at AR 1.01) is deferred with AR 1.01 (U-14). Sleeves were searched only at 10, 20 and '
         '60&deg; (U-15).</li>'
         '<li>The circular-tube targets J-03, C-04, C-05, C-06 and J-14 still rest on the Task 47 regime map, built '
@@ -282,7 +359,7 @@ def main():
         'J-02), drop limits at 30-70&deg; within 0.03-0.07 of PoF Fig. 6 (C-01), the annulus/plug crossing within '
         '0.004 of curve IKC at 10 and 20&deg;, and G-CC5.</li>'
         '<li>Plug pressures at &theta; &le; 20&deg; are 1-3 % low and drift with volume (D-19, review RV-10); '
-        'energies are not affected.</li></ul>')
+        'section 7 compares those multipliers with an independent energy derivative.</li></ul>')
 
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Problem 5 Report</title>

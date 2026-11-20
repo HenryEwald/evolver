@@ -86,6 +86,12 @@ sits on the continued branch. `contact_fold` means more than 0.5% of the contact
 line lies over 30° from its mean contact angle, or a free facet has all three
 vertices on the wall: the contact-line mesh has folded, and the bracket is a
 mesh limit, not a physical one.
+Use `directions: "seed_only"` to measure a single point. With
+`seed_datafile`, supply exactly one seed volume and a project datafile that
+matches the design's body, wall fields, runtime parameters and report
+procedure. The worker freezes those bytes for the CLI replay and applies
+the ordinary relaxation, stability and geometry checks without running the
+generated schedule's ramp, refinement or mesh cleanup.
 `regime_map_run` runs existence over families, angles and geometry values,
 then an energy stage picks the least-energy shape. Results with Tube walls
 name `wall_contacts: "prism wall fields (CC-4)"` in their provenance.

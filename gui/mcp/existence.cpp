@@ -54,6 +54,9 @@ struct Driver:std::enable_shared_from_this<Driver> {
     void next() {
         if(!manager || finished) return;
         if(job.cancelled()) { end("cancelled","Cancelled"); return; }
+        if(plan.directions.isEmpty() && (seeded || seedIndex>=plan.seeds.size())) {
+            end(seeded?"done":"no_seed"); return;
+        }
         if(attempts>=plan.maximum) { end("over_budget","over_budget"); return; }
         ExistenceAttempt attempt; attempt.index=attempts;
         if(!seeded) {
@@ -167,6 +170,14 @@ struct Execution:std::enable_shared_from_this<Execution> {
         p->record.time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); p->record.schedule=schedule; p->record.replay="not_run";
         p->record.paramsJson=QString::fromUtf8(QJsonDocument(QJsonObject{{"v",attempt.v},{"theta",spec.value("theta")},{"restore",attempt.restore}}).toJson(QJsonDocument::Compact));
         if(p->record.id.isEmpty()) { reply({},{},store.error()); return; }
+        if(!request.seedDatafile.isEmpty()) {
+            if(job.cancelled() || !w) { publish(p,"Cancelled"); return; }
+            p->record.engineBuild=w->engineBuild();
+            p->row["start"]="supplied_seed";
+            if(!store.writeArtifact(p->record.id,"model.fe",request.seedDatafile)) { publish(p,store.error()); return; }
+            reload(p,store.artifactPath(p->record.id,"model.fe"),true);
+            return;
+        }
         // Seed card (2026-11-15): a seed built at the design's volume and ramped to a
         // distant target by fluid_solve drags the contact line into a folded basin
         // (AR 3.0 plug at 60 deg: E -2.30 ramped, -3.09 seeded at the target). Every
@@ -235,7 +246,10 @@ struct Execution:std::enable_shared_from_this<Execution> {
         },sessions.policy.budget.jobHours*3600);
     }
     void seedSolve(std::shared_ptr<Point> p) {
-        auto self=shared_from_this(); const QString step="cc_theta := "+full(spec.value("theta").toDouble())+";\n"+volumeParameter+" := "+full(p->model)+";\n"+schedule+";\n";
+        auto self=shared_from_this();
+        QString step="cc_theta := "+full(spec.value("theta").toDouble())+";\n"+volumeParameter+" := "+full(p->model)+";\n";
+        if(request.seedDatafile.isEmpty()) step+=schedule+";\n";
+        else step+="gap_constant := "+full(study->gapConstant)+";\nbody["+body+"].target := "+volumeParameter+";\ng 1;\n";
         submit(p,step,[self,p] { self->current=p->model; self->warmStep(p); });
     }
     // R-55: fluid_solve refines and restarts its ramp from the seed volume, so
@@ -489,7 +503,8 @@ QJsonObject existenceSchema()
 {
     return objectSchema({{"design",prop("object","Full design document")},{"family",prop("string","FluidShape feature ID")},{"theta",prop("number","Contact angle, degrees")},{"geometry",prop("object","Design parameter overrides, name to value")},
         {"v0",prop("array","Seed volumes tried in order")},{"v_min",prop("number","Lower volume bound")},{"v_max",prop("number","Upper volume bound")},{"step",prop("number","Volume step")},{"min_step",prop("number","Bracket width, default 0.01")},
-        {"directions",enumProp({"both","up","down"},{})},{"thresholds",prop("object","proximity and wall factors, default 0.5 and 0.25")},{"disabled_events",prop("array","Events that do not end a branch, for example unstable; rows keep their values")},{"schedule",prop("string","Generated command, default fluid_solve")},{"normalized",prop("boolean","Volumes are V* from report scales")}},
+        {"directions",enumProp({"both","up","down","seed_only"},{})},{"thresholds",prop("object","proximity and wall factors, default 0.5 and 0.25")},{"disabled_events",prop("array","Events that do not end a branch, for example unstable; rows keep their values")},{"schedule",prop("string","Generated command, default fluid_solve")},{"normalized",prop("boolean","Volumes are V* from report scales")},
+        {"seed_datafile",prop("string","Project datafile matching the applied design; seed_only with one volume. Preserves the input mesh during relaxation.")}},
         {"design","family","theta","v0","v_min","v_max","step"});
 }
 void findExistence(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QJsonObject &args,ToolContext context,std::function<void(ToolResult)> done)
@@ -502,7 +517,9 @@ void findExistence(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool
         const auto &s=plan.settings;
         if(plan.seeds.isEmpty() || !std::isfinite(s.vMin) || !std::isfinite(s.vMax) || s.vMin>=s.vMax || !(s.step>0) || !(s.minStep>0) || s.minStep>s.step) { reply(failure("Invalid volume range, step or seeds")); return; }
         for(double v:plan.seeds) if(!(v>s.vMin && v<s.vMax)) { reply(failure("Seed volumes must lie inside the range")); return; }
-        const auto direction=a.value("directions").toString("both"); if(direction!="down") plan.directions.append(1); if(direction!="up") plan.directions.append(-1);
+        const auto direction=a.value("directions").toString("both");
+        if(direction=="both" || direction=="up") plan.directions.append(1);
+        if(direction=="both" || direction=="down") plan.directions.append(-1);
         const auto thresholds=a.value("thresholds").toObject(); const double proximity=thresholds.value("proximity").toDouble(0.5),wall=thresholds.value("wall").toDouble(0.25);
         if(!(proximity>0) || !(wall>0)) { reply(failure("Thresholds must be positive")); return; }
         plan.maximum=sessions.policy.budget.sweepPoints; if(jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { reply({{{"error","over_budget"},{"needs_confirmation",true},{"kind","over_budget"}},"over_budget",{},true}); return; }
@@ -511,6 +528,20 @@ void findExistence(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool
         const QString schedule=a.value("schedule").toString("fluid_solve"); const auto *v=study.program.variableNamed(schedule);
         if(!v || v->role!="command") { reply(failure("Unknown generated schedule")); return; }
         ExistenceJob spec; spec.design=*design; spec.plan=plan; spec.spec=a; spec.schedule=schedule; spec.family=a.value("family").toString(); spec.proximity=proximity; spec.wall=wall; spec.normalized=a.value("normalized").toBool(); for(const auto &off:a.value("disabled_events").toArray()) spec.disabledEvents<<off.toString();
+        if(a.contains("seed_datafile")) {
+            if(direction!="seed_only" || plan.seeds.size()!=1 || schedule!="fluid_solve" || design->study.fixedScaleWindow) {
+                reply(failure("A supplied seed requires seed_only, one volume and the ordinary fluid_solve relaxation")); return;
+            }
+            const auto path=sessions.policy.resolve(a.value("seed_datafile").toString(),sessions.project);
+            if(!sessions.policy.canRead(path,&why)) { reply(failure(why)); return; }
+            QFile source(path);
+            if(!source.open(QIODevice::ReadOnly)) { reply(failure(source.errorString())); return; }
+            constexpr qint64 limit=32*1024*1024;
+            spec.seedDatafile=source.read(limit+1);
+            if(spec.seedDatafile.isEmpty() || spec.seedDatafile.size()>limit || source.error()!=QFileDevice::NoError) {
+                reply(failure("Supplied seed must be a readable nonempty datafile of at most 32 MiB")); return;
+            }
+        }
         const auto id=jobs.start("existence_find",{},[&tools,&sessions,&pool,&jobs,spec,ctx](JobHandle &h) {
             h.engineSeconds=[&h] { return h.elapsedSeconds(); };
             const auto cancel=runExistenceJob(tools,sessions,pool,jobs,h,spec,ctx,[&h](QJsonObject result,QString why) {

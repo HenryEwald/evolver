@@ -5127,3 +5127,18 @@ with `anyOf`: the unchanged job schema or a strict summary requiring `folder`,
 rejects unknown fields. Stage behavior, tables, solver commands, protocol v1
 and budgets are unchanged. Validate both actual handler responses through the
 official SDK; never disable output validation to resume a campaign.
+
+## D-239 - Supplied seed for a single existence measurement (2026-11-19)
+
+An AR 3 plug loses circumferential resolution under the generated refine and
+relax schedule. The research control uses a graph initialization and radial
+planes at the contact vertices, with contact height free. MCP catalog 1.33
+adds `directions: "seed_only"` to `existence_find`. An optional
+`seed_datafile` in this mode supplies the initial mesh for one requested
+volume. The caller supplies the matching design for body, wall, scaling and
+report metadata. The job checks read policy, freezes the datafile as
+`model.fe` and records commands for the fresh CLI replay. It skips the
+generated ramp and remeshing and uses the existing relaxation, convergence,
+stability and interface events. Ordinary continuation still uses the
+generated schedule. The fixed-scale rolling-window schedule requires its
+own initialization and is outside this seed route.

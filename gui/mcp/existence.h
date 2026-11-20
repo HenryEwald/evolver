@@ -35,7 +35,7 @@ std::optional<Fluid::FluidDesign> existenceDesign(const Fluid::FluidDesign &, co
 // v0 ([V*...] tried in order), v_min, v_max, step, min_step, directions ("both"|"up"|"down"),
 // thresholds ({proximity, wall}), schedule ("fluid_solve"), normalized (bool: V* when report scales exist)
 QJsonObject existenceSchema();
-struct ExistenceJob { Fluid::FluidDesign design; ExistencePlan plan; QJsonObject spec; QString schedule = "fluid_solve"; Fluid::Id family; double proximity = 0.5, wall = 0.25; bool normalized = false, split = false; QStringList disabledEvents; };
+struct ExistenceJob { Fluid::FluidDesign design; ExistencePlan plan; QJsonObject spec; QString schedule = "fluid_solve"; Fluid::Id family; double proximity = 0.5, wall = 0.25; bool normalized = false, split = false; QStringList disabledEvents; QByteArray seedDatafile; };
 // One family at one angle on its own pooled engine, under a job the caller owns.
 // The full result, rows included, reaches done; the return value cancels the engine.
 std::function<void()> runExistenceJob(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, JobHandle &,

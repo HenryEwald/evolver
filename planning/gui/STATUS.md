@@ -1,5 +1,13 @@
 # Integrated GUI implementation status
 
+Capillary plug controls (2026-11-19, D-239). Catalog 1.33 adds
+single-point existence measurements with a supplied seed datafile. Four
+AR 3, 60° control runs kept their rim mesh and passed production geometry,
+stability and fresh CLI replay. The two end-drop controls also replayed.
+The 40° proximity bracket remains mesh dependent. Native GUI regression
+results and the circular fixture watchdog failure are recorded in
+[the validation log](validation/cc-plug-rerun/checks.txt).
+
 Task47 supplemental map schema repair (2026-11-10, D-238): catalog1.32
 advertises the existing job response and synchronous energy summary through
 strict alternatives. Both native builds,250 unit suites/9415 checks,

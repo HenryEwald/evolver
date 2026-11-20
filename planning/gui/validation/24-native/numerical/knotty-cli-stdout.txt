@@ -1,0 +1,103 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: // some initialization commands 
+Enter command: r 2     // refining twice produces 40 vertices
+Vertices: 20  Edges: 20  Facets: 0  Bodies: 0  Facetedges: 20
+Element memory: 6880
+Total data memory: 426545 bytes.
+Vertices: 40  Edges: 40  Facets: 0  Bodies: 0  Facetedges: 40
+Element memory: 13760
+Total data memory: 427345 bytes.
+Enter command: unset vertices boundary 1   // release from parametric curve
+Enter command: unset edges boundary 1 
+Enter command: set edge tension 0    // get rid of default tension energy
+Enter command: set edge color white where id <= edge_count/2  // dashed coloring
+Enter command: 
+Enter command: // Set all quantity moduli to zero
+Enter command: zero_moduli := {
+more>   bending_energy.modulus := 0;
+more>   conduct_energy.modulus := 0;
+more>   insul_energy.modulus := 0;
+more>   buck_energy.modulus := 0;
+more>   proj_energy.modulus := 0;
+more>   circle_energy.modulus := 0;
+more> }
+Enter command: 
+Enter command: // Set up individual types of energy
+Enter command: set_bending := { zero_moduli; bending_energy.modulus := 1; }
+Enter command: set_conduct := { zero_moduli; conduct_energy.modulus := 1; }
+Enter command: set_insul := { zero_moduli; insul_energy.modulus := 1; }
+Enter command: set_buck := { zero_moduli; buck_energy.modulus := 1; }
+Enter command: set_proj := { zero_moduli; proj_energy.modulus := 1; }
+Enter command: set_circle := { zero_moduli; circle_energy.modulus := 1; }
+Enter command: 
+Enter command: // Set up type of length constraint
+Enter command: hooke_length := total_length/edge_count;
+Enter command: set edge hooke_size total_length/edge_count;
+Enter command: set_length := { fix knot_length; hooke.modulus := 0; hooke2.modulus := 0; }
+Enter command: set_hooke := { unfix knot_length; hooke.modulus := 1000; hooke2.modulus := 0; }
+Enter command: set_hooke2 := { unfix knot_length; hooke.modulus := 0; hooke2.modulus := 1000; }
+Enter command: 
+Enter command: // Sample evolution
+Enter command: gogo := { g 50; U; g 50;  }
+Enter command: autodisplay off
+Autodisplay OFF. (was off)
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 517.61987638437745 40 40 0 0 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+Enter command: g 5
+  5. length:  24.0001933592338 energy:  621.486863519344  scale: 0.0140152
+  4. length:  24.0008561342555 energy:  603.942712096038  scale: 0.00347776
+  3. length:  23.9999950961299 energy:  593.184239703441  scale: 0.00557416
+  2. length:  23.9999868783691 energy:  585.721435663721  scale: 0.00438835
+  1. length:  23.9999449582678 energy:  579.731678235792  scale: 0.00632641
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 579.73167823579195 40 40 0 0 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+Enter command: foreach vertex vv do { printf "RELEASE_VERTEX %d", vv.id; for ( release_axis := 1; release_axis <= space_dimension; release_axis += 1 ) printf " %.17g", vv.x[release_axis]; printf "\n"; }
+RELEASE_VERTEX 1 2.3001474453452904 0.0024655931014178722 0.0011736836453647109
+RELEASE_VERTEX 2 0.79592189924953682 1.4495372254755643 0.60330068595032449
+RELEASE_VERTEX 3 -1.1853485420692236 0.61473267720948999 -0.41493379414064852
+RELEASE_VERTEX 4 -1.6762951469941838 -1.4446254114835233 -0.32639163785775466
+RELEASE_VERTEX 5 0.32724585508939552 -1.9414376960186503 0.55608750627868853
+RELEASE_VERTEX 6 1.1827464619812587 0.00029176886430199058 -0.00012712691412959356
+RELEASE_VERTEX 7 0.32291335918843633 1.9400422057556383 -0.55552147869440927
+RELEASE_VERTEX 8 -1.6800603407767261 1.4417201479339008 0.32787920068630938
+RELEASE_VERTEX 9 -1.1851046447567599 -0.61604910896912601 0.41494652028496309
+RELEASE_VERTEX 10 0.79703289753818152 -1.4466393220060032 -0.602751014178733
+RELEASE_VERTEX 11 1.8528098591536086 1.0056679052993216 0.45712424289554365
+RELEASE_VERTEX 12 -0.29386247673955518 1.189850565797393 0.22680021971433867
+RELEASE_VERTEX 13 -1.8080264565992838 -0.33861170812442454 -0.60565728839773814
+RELEASE_VERTEX 14 -0.79188846576944605 -2.1111764787049871 0.17305516554453987
+RELEASE_VERTEX 15 1.0468653981731604 -1.0580069189569936 0.53798047078419631
+RELEASE_VERTEX 16 1.045704025436399 1.0580098586093922 -0.53790142414145314
+RELEASE_VERTEX 17 -0.79803223181863736 2.1091690676581436 -0.17089556636553233
+RELEASE_VERTEX 18 -1.8085206572719517 0.336460554889083 0.6060759808423023
+RELEASE_VERTEX 19 -0.29310042681116366 -1.1896722884430657 -0.22686017476929063
+RELEASE_VERTEX 20 1.8551986573657586 -1.0019480464269925 -0.45567052513163275
+RELEASE_VERTEX 21 2.1748149527960701 0.55217374133631547 0.25206951643736669
+RELEASE_VERTEX 22 0.17926805997370809 1.3878518775301041 0.47633986833677194
+RELEASE_VERTEX 23 -1.534943904186884 0.24325118766296894 -0.57079183645923381
+RELEASE_VERTEX 24 -1.304469651283316 -1.8668493116890694 -0.085066824582150716
+RELEASE_VERTEX 25 0.78118016143336189 -1.5447997649008312 0.60887421172087319
+RELEASE_VERTEX 26 1.1660484471689758 0.50652974718688026 -0.31983886702717651
+RELEASE_VERTEX 27 -0.21923691898015815 2.1309672343695132 -0.39962503189110798
+RELEASE_VERTEX 28 -1.8488937554622911 0.87790952728741045 0.51340990630738947
+RELEASE_VERTEX 29 -0.7313658375390496 -0.94774414559390241 0.10622261233999657
+RELEASE_VERTEX 30 1.331697519572683 -1.3277911790107195 -0.58534652412737698
+RELEASE_VERTEX 31 1.3277895379241795 1.3317790911646048 0.58622239057119852
+RELEASE_VERTEX 32 -0.73254394677197143 0.9467207699336323 -0.10674271131768595
+RELEASE_VERTEX 33 -1.8471648457195367 -0.8812905813885038 -0.51250020954888875
+RELEASE_VERTEX 34 -0.21306547587843966 -2.132416565000621 0.40112375759762586
+RELEASE_VERTEX 35 1.1664765169625992 -0.50564767163876667 0.31959230567727709
+RELEASE_VERTEX 36 0.77757597631866349 1.5451951348590252 -0.60872677295401656
+RELEASE_VERTEX 37 -1.3100091418195177 1.8642496818323042 0.087247382550008912
+RELEASE_VERTEX 38 -1.5344207661689226 -0.24584142696558006 0.5708244860828261
+RELEASE_VERTEX 39 0.18250352929029101 -1.3865843759734726 -0.47665026570770086
+RELEASE_VERTEX 40 2.1769526678308924 -0.54753115239886463 -0.24993378391895296
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

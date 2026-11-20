@@ -3,7 +3,7 @@
 Read-only. Nothing here is a research result: no target status, table or
 manifest is written. Run from anywhere:
 
-    py -3 research/jaron-2008/scripts/review_checks.py [branches|limits|filament|regime|fig13|reach] [MAP]
+    py -3 research/jaron-2008/scripts/review_checks.py [branches|limits|filament|regime|fig13|reach|rim] [MAP]
 
 MAP is a frozen map folder under the project (default data/results/ellipse-map-3).
 
@@ -17,6 +17,7 @@ fig13     paper Fig. 13 annulus traces against the axisymmetric annulus in a
           circular tube (first integral of the gui/fluid/meniscus.cpp ODE).
 reach     volume at which the AR 1.1 end drop's contact line first passes
           x = -L_F, where the second end cap of Jaron's stadium begins.
+rim       largest azimuthal gap between contact vertices on each archived plug.
 """
 import collections
 import csv
@@ -261,9 +262,43 @@ def reach(folder):
             last = (float(p["v"]), lowest)
 
 
+def rim(folder):
+    """Boundary edges occur once on the two open menisci in interface.txt."""
+    print("AR theta | dumps | smallest and largest per-dump maximum rim interval (deg) | worst run")
+    for (ar, family, theta), rows in sorted(groups(table(folder, "points")).items()):
+        if FAMILY.get(family) != "plug":
+            continue
+        a, b, _ = ellipse(float(ar))
+        maxima = []
+        for row in rows:
+            source = ROOT/"runs"/row["run_id"]/"interface.txt"
+            incidence = collections.Counter()
+            xy = {}
+            for line in source.read_text(encoding="utf-8").splitlines():
+                fields = line.split()
+                if fields[:1] == ["v"]:
+                    xy[int(fields[1])] = (float(fields[2])/a, float(fields[3])/b)
+                elif fields[:1] == ["f"]:
+                    i, j, k = map(int, fields[1:4])
+                    incidence.update((min(u, v), max(u, v)) for u, v in ((i, j), (j, k), (k, i)))
+            angles = []
+            for (i, j), n in incidence.items():
+                if n != 1:
+                    continue
+                x1, y1 = xy[i]
+                x2, y2 = xy[j]
+                if max(abs(math.hypot(x1, y1)-1), abs(math.hypot(x2, y2)-1)) > 1e-6:
+                    raise ValueError(f"Open edge off the ellipse in {source}")
+                angles.append(math.degrees(abs(math.atan2(x1*y2-x2*y1, x1*x2+y1*y2))))
+            maxima.append((max(angles), row["run_id"]))
+        largest, run = max(maxima)
+        print(ar, theta, "|", len(maxima), "| %.2f %.2f |" % (min(maxima)[0], largest), run)
+
+
 if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if not a.startswith("data") and "/" not in a]
     folder = next((a for a in sys.argv[1:] if a not in names), "data/results/ellipse-map-3")
     for name in names or ["branches", "limits", "filament", "regime", "fig13", "reach"]:
         print(f"\n== {name} ==")
-        {"branches": branches, "limits": limits, "filament": filament, "regime": regime, "fig13": fig13, "reach": reach}[name](folder)
+        {"branches": branches, "limits": limits, "filament": filament, "regime": regime, "fig13": fig13, "reach": reach,
+         "rim": rim}[name](folder)
