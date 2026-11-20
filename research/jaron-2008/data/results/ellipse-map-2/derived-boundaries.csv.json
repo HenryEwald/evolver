@@ -1,0 +1,29 @@
+{
+    "complete": true,
+    "design_sha256": "1a6deac6d6aec4230f203c9a76ca34a7b872cb097f84149783161595e61399f2",
+    "settings": {
+        "derived": {
+            "split_sleeve": "split:25368f1a-38c6-4a93-a2ce-6b4bcb762ff5"
+        },
+        "families": [
+            "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+            "2d6260a0-91d8-4942-aa96-36e3407ad418",
+            "8b590960-45e8-44d2-8b6f-048fe32753b0",
+            "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+        ],
+        "geometry_parameter": "AR",
+        "geometry_values": "1.1,1.5,3.0",
+        "stage": "energy",
+        "v_from": "0.1",
+        "v_to": "6"
+    },
+    "table": "derived-boundaries",
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "system": "dimensionless",
+        "tension": "mN/m"
+    }
+}

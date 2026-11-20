@@ -473,7 +473,18 @@ void Shell::buildSessionControls()
         commandHelp->setToolTip("Shows the engine's own help <topic> text next to its manual anchor");
         connect(commandHelp,&QAction::triggered,this,[this] { showCommandHelp(); });
         help->insertAction(help->actions().value(0),commandHelp);
-        help->insertSeparator(help->actions().value(1));
+        // D-221: console aids and the optional AI help key.
+        auto tips=new QAction("Console &tips",this);
+        tips->setObjectName("consoleTipsAction");
+        tips->setToolTip("Prints the console's completion, history, check and help keys in the console");
+        connect(tips,&QAction::triggered,this,[this] { showConsoleTips(); });
+        help->insertAction(help->actions().value(1),tips);
+        auto aiKey=new QAction("&AI help key...",this);
+        aiKey->setObjectName("aiKeyAction");
+        aiKey->setToolTip("Sets the Gemini API key that help <question> uses; stored in your user settings");
+        connect(aiKey,&QAction::triggered,this,[this] { editAiKey(); });
+        help->insertAction(help->actions().value(2),aiKey);
+        help->insertSeparator(help->actions().value(3));
     }
 
     auto exitTimer=new QTimer(this);

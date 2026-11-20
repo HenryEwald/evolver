@@ -1,0 +1,111 @@
+#include "hosttools.h"
+#include "toolregistry.h"
+#include "sessions.h"
+#include "tools_core.h"
+#include "tools_actions.h"
+#include "tools_design.h"
+#include "tools_study.h"
+#include "jobs.h"
+#include "sweepplan.h"
+#include "tools_export.h"
+#include "tools_replay.h"
+#include "tools_physics.h"
+#include "tools_topology.h"
+#include "tools_criticalfill.h"
+#include "tools_channel.h"
+#include "tools_research.h"
+#include "version.h"
+#include "runstore.h"
+#include <QJsonDocument>
+#include <QFile>
+#include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
+namespace Mcp {
+void registerPrompts(PromptRegistry &prompts)
+{
+    auto add=[&](const QString &name,const QStringList &required,const QStringList &optional,const QString &text) {
+        QJsonArray arguments;
+        for(const auto &key:required) arguments.append(QJsonObject{{"name",key},{"required",true}});
+        for(const auto &key:optional) arguments.append(QJsonObject{{"name",key},{"required",false}});
+        prompts.add({name,name,text,arguments,[text](const QJsonObject &args)->QJsonArray {
+            QString message=text;
+            for(auto it=args.begin();it!=args.end();++it) message+="\n"+it.key()+": "+it.value().toString();
+            return {QJsonObject{{"role","user"},{"content",QJsonObject{{"type","text"},{"text",message}}}}};
+        }});
+    };
+    add("replicate-target",{"target"},{},"Read evolver://guide/research. Use target_get to inspect the target and its fixed gates, record assumptions with assumption_add and discrepancies with discrepancy_add, retain run evidence and replay_cli verdicts, then call target_evaluate. Respect the user's budget and leave human approvals pending.");
+    add("critical-fill-study",{},{"design","gas"},"Read evolver://guide/critical-fill and evolver://guide/study. Inspect the design with design_get, then use critical_fill_find, job_wait, moments_get and topology_get. Preserve fixed tolerances, check convergence and replay qualified evidence with replay_cli; stop for budget or user approval gates.");
+    add("gg-tank-setup",{},{"radius","body"},"Read evolver://guide/fluid-statics and evolver://guide/physics. Use acceleration_compute and scales_compute for references, design_new and design_edit for the tank, then design_generate and design_apply. Use engine results through results_get; record coefficient assumptions and respect the user's budget.");
+    add("matlab-handoff",{},{"target"},"Read evolver://guide/research and evolver://guide/matlab-contract. Use target_get for fixed gates and MATLAB MCP run_matlab_file or run_matlab_test_file for execution. Keep scripts and result files in the research project, use figure_register for evidence and target_evaluate for status; leave overlay and review approvals to the user.");
+}
+void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli,const QString &docRoot)
+{
+    sessions.charge=[&sessions,&jobs](const QString &tool,const QString &id,double seconds) {
+        jobs.previousSeconds+=seconds;
+        RunStore store(sessions.project); store.diskGb=sessions.policy.budget.diskGb; QString why;
+        sessions.usageRecorded=store.appendUsage(tool,id,seconds,&why);
+    };
+    sessions.remainingSeconds=[&jobs] { return jobs.hourBudget*3600-jobs.runtimeSeconds(); };
+    Mcp::registerSessionTools(tools,sessions);
+    Mcp::registerCoreTools(tools,sessions);
+    Mcp::registerActionTools(tools,sessions);
+    Mcp::registerDesignTools(tools,sessions);
+    Mcp::registerStudyTools(tools,sessions,pool,jobs);
+    Mcp::registerJobTools(tools,jobs);
+    Mcp::registerSweepTools(tools,sessions,pool,jobs);
+    Mcp::registerExportTools(tools,sessions,pool,jobs);
+    Mcp::registerReplayTools(tools,sessions,pool,jobs,cli);
+    Mcp::registerPhysicsTools(tools);
+    Mcp::registerTopologyTools(tools,sessions);
+    Mcp::registerCriticalFillTools(tools,sessions,pool,jobs);
+    Mcp::registerChannelTools(tools,sessions);
+    Mcp::registerChannelJobTools(tools,sessions,pool,jobs);
+    Mcp::registerResearchTools(tools,resources,sessions);
+    Policy manualPolicy; manualPolicy.addRoot(docRoot,false);
+    resources.add({"evolver://manual/{page}","manual","Manual page","Allowed repository manual HTML page","text/html",[&sessions,docRoot,manualPolicy](const QString &uri)->std::optional<QByteArray> {
+        const auto page=uri.mid(QString("evolver://manual/").size());
+        if(docRoot.isEmpty() || !QRegularExpression("\\A[A-Za-z0-9_-]+\\.htm\\z").match(page).hasMatch()) return {};
+        const auto path=QDir(docRoot).filePath(page); QString why;
+        if(!manualPolicy.canRead(path,&why) || !sessions.policy.canRead(path,&why)) return {};
+        QFile file(path); if(!file.open(QIODevice::ReadOnly)) return {}; return file.readAll();
+    },true});
+    resources.add({"evolver://run/{id}/{file}","run","Run artifact","Policy-checked run artifact, at most 16 MiB","application/octet-stream",[&sessions](const QString &uri)->std::optional<QByteArray> {
+        const auto parts=uri.mid(QString("evolver://run/").size()).split('/'); if(parts.size()!=2) return {};
+        const auto path=RunStore(sessions.project).artifactPath(parts[0],parts[1]); QString why;
+        if(path.isEmpty() || !sessions.policy.canRead(path,&why)) return {};
+        QFile file(path); if(!file.open(QIODevice::ReadOnly) || file.size()>16*1024*1024) return {};
+        const auto bytes=file.read(16*1024*1024); if(!file.atEnd() || file.error()!=QFile::NoError) return {}; return bytes;
+    },true,[](const QString &uri) {
+        const QMap<QString,QString> types{{"json","application/json"},{"txt","text/plain"},{"fe","text/plain"},{"cmd","text/plain"},{"csv","text/csv"}};
+        return types.value(QFileInfo(uri).suffix(),"application/octet-stream");
+    }});
+    resources.add({"evolver://catalog","catalog","Tool catalog","Enabled tools and catalog version","application/json",[&tools](const QString &)->std::optional<QByteArray> {
+        QJsonArray entries; for(const auto &v:tools.listJson()) { const auto name=v.toObject().value("name").toString(); entries.append(QJsonObject{{"name",name},{"toolset",tools.find(name)->toolset}}); }
+        return QJsonDocument(QJsonObject{{"catalog_version",Mcp::catalogVersion()},{"tools",entries}}).toJson(QJsonDocument::Compact);
+    },false});
+    const QMap<QString,QString> guides{
+        {"study","set_study accepts optional convergence_iterations, an integer from 1 through 1000000 (default 2000). It controls the final standard volume/film energy-change loop separately from pre-refinement iterations, without changing tolerance. The default adds no JSON key. Optional conjugate_gradient is boolean, default off: supported volume schedules approach with conjugate gradients, then certify with plain-gradient final 40 steps and the unchanged convergence loop. Cylinder and box tank contacts, films and specialized Zero (vane) studies refuse this option. It is not proof of equilibrium. "
+         "Optional hessian_interleave is a strict boolean, default off and omitted from default JSON. It is experimental and cannot be combined with conjugate_gradient; conflicting edits are refused atomically. Only one fixed-volume spherical gas feature and one spherical zero-length DomedTank wall with both dome aspects 1 are supported, without explicit nonspherical seeds, other active geometry, a variable wall offset or a sweep. After the existing approach it adds exactly ten cycles of four plain-gradient steps and one Hessian seek with maximum scale 1. Final 40 steps and convergence remain plain gradient with unchanged tolerance and limit. H1 has no qualified scientific schedule; it does not establish equilibrium. Geometry refusals come from the shared generator. "
+         "Optional fixed_scale_window is a strict boolean, default off and omitted when false. It is experimental F1, not scientifically qualified, with the same exact spherical gas/DomedTank support as H1. It refuses either conjugate_gradient or hessian_interleave atomically. After unchanged approach it fixes scale 0.001 before the final 40 plain-gradient steps, then requires the range of a full rolling 11-energy window to be at or below the existing tolerance, within the existing final step cap. The backend verifies the engine history/count/span/certificate and final fixed scale/plain solver; missing or contradictory evidence never falls back to the single-step test. It is not proof of equilibrium. GUI: Study > Fixed-scale window (experimental), with shared document Undo and conflict refusals. "
+         "Reaching the limit does not certify convergence; critical_fill_find with require_convergence checks the recipe's published convergence evidence against the recorded design. Custom relaxation schedules retain their own controls. All project budgets, cancellation and CLI replay requirements remain in force."},
+        {"moments","moments_get explicitly reports each applied body's volume, first volume moments M_x/M_y/M_z and centroid from published engine quantities, using the same dispatcher and report as results_get. SI units are m^3, m^4 and m; dimensionless designs use 1. Missing or stale values are null. precision full returns decimal strings; files always retain full precision. Tables above 200 bodies are linked in the report CSV and JSON sidecar. GUI location: Results, volume moments."},
+        {"critical-fill","critical_fill_find takes a full design document, gas ID/name, event, strictly interior fill bracket, tolerance, per_round (default 4), cold/warm start and a generated named schedule. Events use advisory voxel severing, gas-vertex distance to analytic walls or a selected planar obstacle/vane, or the authoritative gas first-moment centroid's distance from the analytic tank centroid. distance uses model units. A single exact generated source first passes disposable-engine validation; parallel probes load those same bytes within the engine budget and set gas target=(1-fill)*tank volume. Cold probes reload; warm lanes retain cumulative replay commands. Each probe explicitly runs fluid_report for current content/moments. Target-volume relative tolerance is fixed at 1e-8. Convergence requires a published fluid_relax_converged flag or, for the standard fluid_solve schedule, a final absolute energy change at or below the study tolerance with positive integer steps inside the recorded convergence_iterations limit (default 2000). For fixed_scale_window, a flag alone is insufficient: complete engine history/count/span/steps and the final fixed scale/plain solver must agree; the single-step fallback is disabled. Exhausting the limit does not certify convergence. Brackets are advisory. Endpoints with equal events return not_bracketed, and nonmonotone rounds stop with every dispatched probe retained. Full-precision probes and run evidence live in owned files; lists above 20 probes or 200 regions are linked instead of embedded. Use job_wait, job_cancel and replay_cli. Preparation plus per-probe elapsed time is durable; point, disk, engine and cumulative job-hour budgets stay enforced."},
+        {"topology","topology_get reads the selected gas feature's facets and vertices in pages of at most 200, from a matching applied design. Specify gas by ID or unique name when multiple gases exist. voxels defaults to 96 (2..256). It returns advisory:true, voxel size, contact tolerance, ring coverage, liquid regions and drain reachability in engine model units. Analytic containers and zero-thickness vanes come from the exact applied study; unsupported containers, thick obstacles, periodic/nonlinear models and changed runtime geometry parameters are refused. Convergence is not established by this tool. There is no authored drain field: the reported drain assumption uses the tank axis one voxel inside the low end. Region volumes are advisory voxel estimates, never authoritative engine volumes."},
+        {"jobs","replay_cli replays a recorded run in a fresh CLI at relative 1e-12 and records the verdict in status and ledger; --cli selects the executable. export_data writes full-precision unit-headed CSV and provenance sidecars under data/tables, from a session or run. where is equality on fields/columns; element pages stop with a warning at 200000 rows. Stored-run geometry is replayed in a budgeted worker with matching build and energy at 1e-12. Long exports return a job after 15 seconds. Existing files require overwrite:true. sweep_run accepts a full design JSON object or session and named document parameters with values, linspace or decimal-exponent logspace. Cold regenerates each point; warm permits runtime parameters only and preserves point order. parallel is a concurrency ceiling (currently actual 1). Per-point run evidence and sweep.csv/sweep.json retain full precision; parameter units are unspecified. Solves use an owned worker from the applied source and published parameters; the parent stays available. Full evidence lives under runs/<id>/. Intact matching successful runs may return cached:true; custom user text disables reuse. Completion does not establish convergence or CLI replay. Apply a matching design, then use design_solve with fluid_solve or a named applied command or zero-argument procedure. The initial wait defaults to 15 seconds and cannot exceed 20; wait_s: 0 returns immediately. Use job_wait with waits of at most 20 seconds instead of polling. job_status shows published engine boundary progress; job_result returns results and full-precision file links. job_cancel requests cleanup. A nonresponsive owned engine is retired after the existing cancellation deadline; open a new session to continue. Exhausting the cumulative project job-hour budget returns needs_confirmation; only the user can authorize an increase."},
+        {"design","Use design_new with a template file stem (for example 15-zero-vane-tank), or omit template for an empty document. design_open reads an embedded design from an allowed .fe file. design_get returns an authoring outline and generator diagnostics. design_edit applies an atomic ops list through the workspace. design_save writes the generated .fe and embedded document; replacing a file requires overwrite: true. design_generate writes a generated file and returns input scales and Bond numbers. design_apply first validates in a sandboxed disposable engine within the engine budget, then loads the same bytes into the session. results_get explicitly runs fluid_report(), using the GUI parser and converter; it refuses a changed design or model generation. Results include units and source/build hashes, with full-precision CSV and a state sidecar. Request precision: full for decimal strings."},
+        {"physics","acceleration_compute and scales_compute take SI inputs and return analytic references. acceleration_compute defaults to Earth at 320 km with unit density contrast, tension and length; bo_gg=3*rho*omega^2*length^3/(4*sigma), uniform_equivalent_bond=4*bo_gg. oracle_solve provides spherical_cap, tube_meniscus and slot_meniscus references, with assumptions and units; cap/tube use sigma=1 and no gravity. These are reference calculations, not measured simulation results. design_edit set_acceleration accepts all acceleration fields in snake_case, with scalar/vector expression strings."},
+        {"matlab-contract","MATLAB scripts read data/inputs/<target>.json and write data/results/<target>.result.json with kind evolver-research-result and format_version 1. Include target, producer tool/version/script/hash, variant, metrics with units, curves, figures and notes. MATLAB results remain files in the research project."}};
+    for(auto it=guides.begin();it!=guides.end();++it) {
+        const QByteArray text=it.value().toUtf8();
+        resources.add({"evolver://guide/"+it.key(),it.key(),it.key(),"Research workflow guide","text/plain",[text](const QString &)->std::optional<QByteArray> { return text; },false});
+    }
+    for(const auto &name:QStringList{"research","fluid-statics"}) {
+        resources.add({"evolver://guide/"+name,name,name,"Research workflow guide","text/markdown",[name](const QString &)->std::optional<QByteArray> {
+            QFile file(":/agent-guides/"+name+".md");
+            if(!file.open(QIODevice::ReadOnly))return std::nullopt;
+            return file.readAll();
+        },false});
+    }
+}
+}

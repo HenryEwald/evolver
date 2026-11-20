@@ -1,0 +1,68 @@
+Task9 setup repair and implementation (2026-10-30)
+BASEd62a844da8d65c73f0b9d087961d0b170688831c; branch capillary-channels.
+Original task BASE3f3c607c3ab72309b3e395e997da33a50c2fddf1 retained.
+User explicitly requested fixing setup after original BLOCKED result.
+SELF-REVIEW only; independent review pending; no subagents.
+
+Ruling R-24 and derivation: setup.md. Original checks.txt failures retained.
+Correct the invalid slot polygon reference, not the CC-4 field. Reference
+accuracy1e-9, requested-volume1e-3 and fresh CLI replay1e-12 unchanged.
+Centred-circle polygon-volume1e-9 control remains. No added gap volume.
+Generic segment-join sampling starts from prescribed P/h, rounds intervals
+per segment, then refines while needed (up to8, <=200000facets). Requested
+V and ell=V/A never adjusted. Fixture64samples fails target;128 passes.
+
+Implementation: FluidShape JSON kind (enum appended), immutable host id,
+host-only lookup (no recursive shape evaluation), plug caps using meshFaces,
+free face0/contact face1, missing-wall loop orientation, field-based SI
+seed volume; hosted solids stay in the host world frame. Other starting
+shapes and normalized volumes refuse with the required messages.
+No generator, engine, parser or protocol source changed. Defaults and
+existing template resources unchanged. Profiles.cpp needed because that
+is the actual Tube profile construction site.
+
+PASS pinned TDM-GCC10.3 CLI/engine build, exit0:
+ cmake --build build-native --parallel2
+PASS pinned Qt6.8.3/GCC13.1 GUI/MCP/unit build, exit0:
+ cmake --build build-mcp-gui --parallel12
+Initial Qt build FAIL exit2: GCC13.1 internal compiler error at
+ gimplify_var_or_parm_decl, gimplify.cc:3058, test_fluidshape.cpp:17.
+Nested runtime SketchEntity aggregate fixture assignment replaced by
+explicit construction; same compiler/flags; original diagnostic retained.
+
+PASS fluidshape28checks/0failed, exit0, with actual mesh export:
+ $env:EVOLVER_FLUIDSHAPE_FIXTURE=<repo>/build-mcp-gui/cc-task-9-mesh.json
+ build-mcp-gui/gui/bin/evolver-gui-unit.exe fluidshape
+Contact max residual1.1102230246251565e-16 <=1e-12; every free boundary
+edge belongs to exactly one reversed contact loop. Host identity, two
+faces/two loops, geometry dispatch, exact JSON round trip, messages and
+refusals pass. Circle polygon volume and SI rotated/translated host pass.
+
+PASS actual production mesh native CLI/oracle gate, exit0:
+ python scripts/channel-seed-check.py --mesh build-mcp-gui/cc-task-9-mesh.json --output build-native/cc-task-9-seed
+The helper uses actual mesh vertices/triangles/loops, Task2 constraint
+fields/signs, CONVEX contact and reporting GAP_CONSTANT1. No evolve step.
+Contact samples128; independent closed-form reference1.9990351433644524.
+Production seed1.9990351433644529; relative reference error2.2215177723321237e-16.
+Both fresh CLI volumes1.999035143364453, errors3.3322766584981857e-16 <=1e-9.
+Maximum requested-volume relative error0.00048242831777356443 <=1e-3.
+Both fresh CLI energies3.7936350418998335, replay relative error0 <=1e-12.
+Polygon reference1.9991277214303005 is different, explicitly not called exact.
+Native model SHA2565a20e89af431443fbc84b8dccebe5ba8722daa389472be0847ae549935ba0834.
+
+PASS focused existing fluidDesignJson31/fluidGeometry24/tubewall40/
+fluidGenerator16/fluidTemplates158 checks, each exit0.
+PASS all215suites/8594checks/0failed; CTest exit0,158.02seconds:
+ ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure
+PASS CLI smoke, exit0, unchanged cube6->4.90465376266204:
+ cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe -P scripts/smoke.cmake
+PASS working and staged git diff --check before commit.
+
+Raw logs: build-mcp-gui/cc-task-9-{build,build-retry,fluidshape,all}.log,
+cc-task-9-<focused-suite>.log; actual mesh cc-task-9-mesh.json;
+build-native/cc-task-9-{build,smoke}.log;
+build-native/cc-task-9-seed/{seed.fe,run-1.txt,run-2.txt,summary.json}.
+Earlier setup probes in build-native/cc-task-9-setup/; no probe result
+substitutes for the actual production-mesh gate above.
+NOT RUN: independent review, generated FluidShape integration (Task10),
+converged prism physics route (Task13), UI, campaign, full regression/package.

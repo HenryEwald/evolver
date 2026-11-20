@@ -1,0 +1,57 @@
+{
+  "source": {
+    "path": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c"
+  },
+  "citation": "PDF pp.20,33,86,88-89; Eqs.3.11,5.22-5.24",
+  "crosscheck_reason": "Initial raw comparison at1e-12 failed against documented compact-only10digit MCP output; retained failure. Corrected comparison uses exact equality after identical10significant digit serialization. No full-precision cross-check pass claimed; no tolerance increased.",
+  "cases": [
+    {
+      "id": "earth_320",
+      "body": "Earth",
+      "mu_m3_s2": 398600000000000.0,
+      "canonical_mu_m3_s2": 398600441800000.0,
+      "body_radius_m": 6371000,
+      "altitude_m": 320000,
+      "published_omega_rad_s": 0.00115,
+      "mcp_literal_omega_rad_s": 0.001153538522,
+      "mcp_canonical_omega_rad_s": 0.001153539162
+    },
+    {
+      "id": "earth_80",
+      "body": "Earth",
+      "mu_m3_s2": 390000000000000.0,
+      "canonical_mu_m3_s2": 398600441800000.0,
+      "body_radius_m": 6371000,
+      "altitude_m": 80000,
+      "published_omega_rad_s": 0.0012,
+      "mcp_literal_omega_rad_s": 0.00120529052,
+      "mcp_canonical_omega_rad_s": 0.001218507832
+    },
+    {
+      "id": "moon_50",
+      "body": "Moon",
+      "mu_m3_s2": 4903000000000.0,
+      "canonical_mu_m3_s2": 4904869500000.0,
+      "body_radius_m": 1737400,
+      "altitude_m": 50000,
+      "published_omega_rad_s": 0.000926,
+      "mcp_literal_omega_rad_s": 0.000926612845,
+      "mcp_canonical_omega_rad_s": 0.0009267894856
+    },
+    {
+      "id": "mars_125",
+      "body": "Mars",
+      "mu_m3_s2": 42830000000000.0,
+      "canonical_mu_m3_s2": 42828370000000.0,
+      "body_radius_m": 3390000,
+      "altitude_m": 125000,
+      "published_omega_rad_s": 0.000993,
+      "mcp_literal_omega_rad_s": 0.0009930841334,
+      "mcp_canonical_omega_rad_s": 0.0009930652361
+    }
+  ],
+  "interpretation": "Literal equation constants are primary; product reference mu reported separately. Explicit radius3390km overrides product Mars3389.5km. All rounded published values retained with existing relative gate0.001.",
+  "initial_crosscheck_relative_tolerance": 1e-12,
+  "crosscheck_comparison": "exact equality of MATLAB sprintf %.10g projection and MCP number"
+}

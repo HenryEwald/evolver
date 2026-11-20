@@ -1,0 +1,23 @@
+Task 45: templates 16-flattened-tube and 17-elliptic-tube. 2026-11-03.
+Authored with --author-fluid-templates (EVOLVER_AUTHOR_TEMPLATE=16 / 17), saved through Shell::saveDesign; both generate with no errors and no design-check errors (info axial_drift only).
+Profile anchors from the evaluated prism: cap +u at s 0.25 and flat -v at s 0 (16); end +u at the default anchor 0 (17).
+
+== --verify-fluid-templates scoped EVOLVER_VERIFY_TEMPLATE=16-flattened-tube
+SCOPED RERUN 16-flattened-tube (not the complete template matrix)
+16-flattened-tube warnings: centroid not available for End-cap drop (open boundary)
+16-flattened-tube Solve status: Solve submitted through Program; Stop requests safe cancellation.; input: ; failed: 0; finished: 0; retained events: 914; protocol error: 
+16-flattened-tube solve 95.599000000000004 s, energy 7.6855795758651482
+16-flattened-tube fresh CLI replay energy equals the GUI engine measured 7.6855795758651482 expected 7.6855795758651482 relative 0 tolerance 9.9999999999999998e-13
+RESULT PASS
+PASS lines: 24
+== --verify-fluid-templates scoped EVOLVER_VERIFY_TEMPLATE=17-elliptic-tube
+SCOPED RERUN 17-elliptic-tube (not the complete template matrix)
+17-elliptic-tube warnings: centroid not available for End drop (open boundary)
+17-elliptic-tube Solve status: Solve submitted through Program; Stop requests safe cancellation.; input: ; failed: 0; finished: 0; retained events: 656; protocol error: 
+17-elliptic-tube solve 66.635000000000005 s, energy -3.7487321840347363
+17-elliptic-tube fresh CLI replay energy equals the GUI engine measured -3.7487321840347363 expected -3.7487321840347363 relative 0 tolerance 9.9999999999999998e-13
+RESULT PASS
+PASS lines: 24
+
+Unit: fluidTemplates, channelTemplates 10/0, fluidSiEmissionCompatibility 64/0, generatorGradient (template byte baselines added for 16 and 17), full ctest gui-unit PASS (206 s).
+NOT RUN: the complete 17-template matrix of --verify-fluid-templates (templates 01-15 unchanged; their bytes are pinned by generatorGradient); the agent-attach equivalence route.

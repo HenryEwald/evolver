@@ -5,7 +5,12 @@
 #include "seedsweeprunner.h"
 #include "seedvariants.h"
 #include "../theme.h"
+#include "../responsive.h"
+#include "../ribbon.h"
+#include "lifecycle.h"
 #include <QComboBox>
+#include <QDockWidget>
+#include <QElapsedTimer>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QLabel>
@@ -13,7 +18,10 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QScrollBar>
+#include <QScrollArea>
+#include <QSignalBlocker>
 #include <QTableWidget>
+#include <QTabWidget>
 #include <QTimer>
 #include <QUuid>
 #include <QVBoxLayout>
@@ -46,6 +54,61 @@ QString auditTip(const Fluid::SweepRow &r)
         <<"Energy: "+n(r.energy)+" [model energy]";
     return lines.join('\n');
 }
+QString sweepProgress(const Shell &shell,bool seam)
+{
+    const bool historical=shell.property("fluidSeedSweepHistorical").toBool()||(!shell.fluidSweepHash.isEmpty()&&(shell.fluidSweepHash!=shell.design.sha256Hex()||!shell.engine||shell.fluidSweepSession!=shell.engine->session||shell.fluidSweepGeneration!=shell.engine->stateGeneration));
+    QString progress=shell.fluidSweepStatus;
+    const auto records=shell.seedSweepRunner?shell.seedSweepRunner->records():QVector<Fluid::SeedSweepRecord>{};
+    if(seam&&!records.isEmpty()) {
+        const auto phase=shell.seedSweepRunner->phase();
+        const bool partial=std::any_of(records.cbegin(),records.cend(),[](const auto &r){return !r.outcome.isEmpty()&&r.outcome!="ok";});
+        const auto activity=shell.seedSweepRunning()?(phase==Fluid::SeedSweepState::StoppingChild?QString("stopping; partial"):QString("running")):
+            partial?QString("finished; partial"):QString("finished");
+        progress=QString("Starting shape %1/%2: %3 — %4\n").arg(records.size()).arg(shell.property("fluidSeedSweepCount").toInt()).arg(records.last().seed,activity)+progress;
+    }
+    if(seam&&shell.property("fluidSeedSweepHasPushes").isValid()&&!shell.property("fluidSeedSweepHasPushes").toBool())
+        progress+="\nBaseline-only summary; no pushes requested, no post-push range.";
+    if(historical)progress+="\nHistorical snapshot: recorded results from an earlier design or engine model.";
+    return progress;
+}
+bool refreshPrivateSweep(Shell &shell)
+{
+    auto dock=shell.designResultsDock;
+    if(!dock||!dock->isVisible()||!dock->property("designPanelExposed").toBool())return false;
+    auto tabs=dock->findChild<QTabWidget *>("fluidResultsTabs");
+    if(!tabs||tabs->count()!=2)return false;
+    auto old=tabs->widget(1);
+    // Rows are finalized before publication and append-only within one private
+    // run. A phase/status change therefore needs only a label update, retaining
+    // the table, plot, selection and their layout until another row arrives.
+    auto status=old->findChild<QLabel *>("fluidSweepStatus");
+    if(!shell.fluidSweepToken.isEmpty()&&old->property("privateSweepToken").toString()==shell.fluidSweepToken&&
+       old->property("privateSweepRowCount").toInt()==shell.fluidSweepRows.size()&&
+       old->property("privateSweepTheme").toInt()==int(Theme::current())&&status&&status->property("sweepProgress").isValid()) {
+        const auto previous=status->property("sweepProgress").toString();
+        if(status->text().startsWith(previous)) {
+            const auto progress=sweepProgress(shell,true);
+            status->setText(progress+status->text().mid(previous.size()));
+            status->setProperty("sweepProgress",progress);
+            return true;
+        }
+    }
+    QElapsedTimer refreshClock;refreshClock.start();
+    auto scroll=static_cast<QScrollArea *>(dock->widget());
+    const auto view=Responsive::saveView(scroll);
+    const bool updates=scroll->updatesEnabled();scroll->setUpdatesEnabled(false);
+    const QSignalBlocker blocked(tabs);
+    const int current=tabs->currentIndex();
+    for(auto child:old->findChildren<QObject *>()) {
+        QObject::disconnect(child,nullptr,&shell,nullptr);child->setObjectName(QString());
+    }
+    tabs->removeTab(1);old->hide();old->deleteLater();
+    auto sweep=shell.buildSweepPanel();Responsive::tame(sweep,scroll->viewport());
+    tabs->addTab(sweep,"Sweep");tabs->setCurrentIndex(current);
+    Responsive::restoreView(scroll,view);scroll->setUpdatesEnabled(updates);
+    shell.setProperty("fluidPanelRenderTimings",QString("designResultsDock Sweep %1 ms; Report retained").arg(refreshClock.elapsed()));
+    return true;
+}
 }
 
 QWidget *Shell::buildSweepPanel()
@@ -54,20 +117,13 @@ QWidget *Shell::buildSweepPanel()
     const bool seam=fluidSweepRows.isEmpty()?(seedSweepRunning()||property("fluidSeedSweepRun").toBool()||(generatedStudy&&generatedStudy->seam.enabled)):
         std::any_of(fluidSweepRows.cbegin(),fluidSweepRows.cend(),[](const auto &r){return r.seam;});
     const auto &tokens=Theme::tokens(Theme::current());
-    const bool historical=property("fluidSeedSweepHistorical").toBool()||(!fluidSweepHash.isEmpty()&&(fluidSweepHash!=design.sha256Hex()||!engine||fluidSweepSession!=engine->session||fluidSweepGeneration!=engine->stateGeneration));
-    QString progress=fluidSweepStatus;
+    panel->setProperty("privateSweepToken",fluidSweepToken);
+    panel->setProperty("privateSweepRowCount",int(fluidSweepRows.size()));
+    panel->setProperty("privateSweepTheme",int(Theme::current()));
+    const QString progress=sweepProgress(*this,seam);
     const auto records=seedSweepRunner?seedSweepRunner->records():QVector<Fluid::SeedSweepRecord>{};
-    if(seam&&!records.isEmpty()) {
-        const auto phase=seedSweepRunner->phase();
-        const bool partial=std::any_of(records.cbegin(),records.cend(),[](const auto &r){return !r.outcome.isEmpty()&&r.outcome!="ok";});
-        const auto activity=seedSweepRunning()?(phase==Fluid::SeedSweepState::StoppingChild?QString("stopping; partial"):QString("running")):
-            partial?QString("finished; partial"):QString("finished");
-        progress=QString("Starting shape %1/%2: %3 — %4\n").arg(records.size()).arg(property("fluidSeedSweepCount").toInt()).arg(records.last().seed,activity)+progress;
-    }
-    if(seam&&property("fluidSeedSweepHasPushes").isValid()&&!property("fluidSeedSweepHasPushes").toBool())
-        progress+="\nBaseline-only summary; no pushes requested, no post-push range.";
-    if(historical)progress+="\nHistorical snapshot: recorded results from an earlier design or engine model.";
     auto status=new QLabel(progress);status->setObjectName("fluidSweepStatus");status->setTextFormat(Qt::PlainText);status->setWordWrap(true);status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Maximum);layout->addWidget(status);
+    status->setProperty("sweepProgress",progress);
     auto warning=new QLabel;warning->setObjectName("fluidSweepWarning");warning->setWordWrap(true);warning->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     warning->setTextFormat(Qt::PlainText);
     for(const auto &row:fluidSweepRows) {
@@ -108,8 +164,9 @@ QWidget *Shell::buildSweepPanel()
     }
     layout->addWidget(table);
     auto summary=new QLabel;summary->setObjectName("fluidSweepRangeSummary");summary->setTextFormat(Qt::PlainText);summary->setMinimumHeight(36);summary->setWordWrap(true);summary->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Maximum);summary->setVisible(seam);layout->addWidget(summary);
-    auto selectFill=[this,status,summary,progress,seam](int row) {
+    auto selectFill=[this,status,summary,seam](int row) {
         if(!seam)return;
+        const auto progress=status->property("sweepProgress").toString();
         if(row<0||row>=fluidSweepRows.size()){summary->setText("No sweep rows; post-push range unresolved.");return;}
         const auto selected=fluidSweepRows[row];setProperty("fluidSweepSelectedFill",selected.value);setProperty("fluidSweepSelectedBond",selected.bond);
         int count=0;double low=INFINITY,high=-INFINITY;const Fluid::SweepRow *best=nullptr;
@@ -187,7 +244,9 @@ bool Shell::runFluidSweep()
         const auto state=engine->stateValues;const auto modelBytes=modelLoadBytes;
         const auto loadedHash=loadedDesignHash;
         auto refresh=new QTimer(runner);refresh->setSingleShot(true);refresh->setInterval(100);
-        connect(refresh,&QTimer::timeout,this,[this]{renderDesignPanels();});
+        // Private children cannot change the applied report. Retain its form,
+        // selection and controls while updating only the sweep's presentation.
+        connect(refresh,&QTimer::timeout,this,[this]{if(!refreshPrivateSweep(*this))renderDesignPanels();});
         runner->rowAdded=[this,refresh](const Fluid::SweepRow &row) {
             fluidSweepRows.append(row);if(!refresh->isActive())refresh->start();
         };
@@ -219,6 +278,7 @@ bool Shell::runFluidSweep()
             }
         });
         runner->finished=[this,applied,pid,session,generation,revision,state,modelBytes,loadedHash,refresh,watch,snapshot=design](const QString &summary) {
+            QElapsedTimer completionClock;completionClock.start();
             refresh->stop();watch->stop();fluidSweepActive=false;
             for(const auto &seed:seedSweepRunner->records())for(int i=0;i<historyRecords.size();++i) {
                 auto &h=historyRecords[i];
@@ -236,7 +296,17 @@ bool Shell::runFluidSweep()
             fluidSweepStatus=summary+(unchanged?"; applied PID/session/generation/revision/state/model unchanged.":
                 "; applied model changed during run; seed results remain historical.");
             if(property("fluidSeedSweepHistorical").toBool()||!design.sameDocument(snapshot))fluidSweepStatus+=" Historical design snapshot.";
-            renderDesignPanels();updateWorkflow();
+            const auto historyMs=completionClock.elapsed();
+            // A private child's completion cannot change the applied report.
+            // Keep its controls just as during progress; refresh the final rows.
+            if(refreshPrivateSweep(*this)) {
+                if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
+                if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(designFacts().running);
+            } else renderDesignPanels();
+            const auto panelsMs=completionClock.elapsed();
+            updateWorkflow();
+            setProperty("fluidSweepCompletionTimings",QString("history %1 panels %2 workflow %3 ms")
+                .arg(historyMs).arg(panelsMs-historyMs).arg(completionClock.elapsed()-panelsMs));
         };
         fluidResultsTab=1;fluidSweepStatus="Private seed sweep running; Stop cancels only its owned child.";
         watch->start();runner->start(request);renderDesignPanels();updateWorkflow();return true;

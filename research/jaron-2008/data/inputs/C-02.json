@@ -1,0 +1,525 @@
+{
+  "family": "sleeve",
+  "limits": [
+    {
+      "case": "sleeve-theta10",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7500000000000027",
+        "v_ok": "3.7437500000000026"
+      },
+      "accepted": {
+        "run_id": "20261105-021422-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.7437500000000039",
+        "model_volume": "3.7437499999996979",
+        "requested_volume": "3.7437500000000026",
+        "energy": "-3.5006846465569472",
+        "pressure": "-1.1213441339058703",
+        "converged": true,
+        "negative": 170,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-021422-1/results.json",
+        "search_source": "runs/20261104-202105-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261105-014858-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 180
+      }
+    },
+    {
+      "case": "sleeve-theta20",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7937500000000024",
+        "v_ok": "3.7875000000000023"
+      },
+      "accepted": {
+        "run_id": "20261105-005803-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.7875000000000036",
+        "model_volume": "3.7874999999996928",
+        "requested_volume": "3.7875000000000023",
+        "energy": "-2.7067269922671842",
+        "pressure": "-1.0391421439025024",
+        "converged": true,
+        "negative": 43,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-005803-1/results.json",
+        "search_source": "runs/20261104-202127-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261105-010541-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 72
+      }
+    },
+    {
+      "case": "sleeve-theta30",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.9533024017467242",
+        "v_ok": "3.9470524017467241"
+      },
+      "accepted": {
+        "run_id": "20261104-203244-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.9470524017467254",
+        "model_volume": "3.9470524017464008",
+        "requested_volume": "3.9470524017467241",
+        "energy": "-1.6072219715323042",
+        "pressure": "-0.94269804405016522",
+        "converged": true,
+        "negative": 51,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261104-203244-1/results.json",
+        "search_source": "runs/20261104-202312-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261104-205055-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 46
+      }
+    },
+    {
+      "case": "sleeve-theta40",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "4.0924217612809315",
+        "v_ok": "4.0861717612809318"
+      },
+      "accepted": {
+        "run_id": "20261104-232207-1",
+        "replay": "pass",
+        "theta": 40,
+        "volume": "4.0861717612809336",
+        "model_volume": "4.0861717612805997",
+        "requested_volume": "4.0861717612809318",
+        "energy": "-0.31588272808441442",
+        "pressure": "-0.91478570208800902",
+        "converged": true,
+        "negative": 55,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261104-232207-1/results.json",
+        "search_source": "runs/20261104-205610-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261105-001013-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 48
+      }
+    },
+    {
+      "case": "sleeve-theta50",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7905112809315873",
+        "v_ok": "3.7842612809315872"
+      },
+      "accepted": {
+        "run_id": "20261105-043329-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "3.7842612809315885",
+        "model_volume": "3.7842612809312772",
+        "requested_volume": "3.7842612809315872",
+        "energy": "1.6798473890250516",
+        "pressure": "-0.66551068837184202",
+        "converged": true,
+        "negative": 55,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-043329-1/results.json",
+        "search_source": "runs/20261105-003819-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261105-044516-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 55
+      }
+    },
+    {
+      "case": "sleeve-theta60",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "3.7451965065502195",
+        "v_ok": "3.7389465065502194"
+      },
+      "accepted": {
+        "run_id": "20261105-072130-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "3.7389465065502208",
+        "model_volume": "3.7389465065499139",
+        "requested_volume": "3.7389465065502194",
+        "energy": "3.6968714302111985",
+        "pressure": "-0.4956706342888999",
+        "converged": true,
+        "negative": 52,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-072130-1/results.json",
+        "search_source": "runs/20261105-011531-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261105-055549-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 39
+      }
+    },
+    {
+      "case": "sleeve-theta70",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "2.9990902474526937",
+        "v_ok": "2.9928402474526936"
+      },
+      "accepted": {
+        "run_id": "20261105-073214-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "2.9928402474526945",
+        "model_volume": "2.9928402474524489",
+        "requested_volume": "2.9928402474526936",
+        "energy": "5.7877650362186213",
+        "pressure": "-0.305605930604048",
+        "converged": true,
+        "negative": 73,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-073214-1/results.json",
+        "search_source": "runs/20261105-022301-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261105-054114-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 28
+      }
+    },
+    {
+      "case": "sleeve-theta80",
+      "boundary": {
+        "cause": "loop_proximity",
+        "from": "Sleeve",
+        "terminal": true,
+        "to": "",
+        "v_fail": "2.5644650655021843",
+        "v_ok": "2.5582150655021842"
+      },
+      "accepted": {
+        "run_id": "20261105-093003-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "2.5582150655021851",
+        "model_volume": "2.558215065501976",
+        "requested_volume": "2.5582150655021842",
+        "energy": "7.0580903456522437",
+        "pressure": "-0.047361244622460004",
+        "converged": true,
+        "negative": 42,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-093003-1/results.json",
+        "search_source": "runs/20261105-051431-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261105-085832-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 54
+      }
+    }
+  ],
+  "drop_limits": [
+    {
+      "case": "drop-theta20",
+      "boundary": {
+        "cause": "self_proximity",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "5.6062499999999975",
+        "v_ok": "5.599999999999997"
+      },
+      "accepted": {
+        "run_id": "20261114-035650-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "5.5999999999999996",
+        "model_volume": "5.5999999999995405",
+        "requested_volume": "5.599999999999997",
+        "energy": "-4.6812929528635481",
+        "pressure": "-1.2803297985379924",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261114-035650-1/results.json",
+        "search_source": "runs/20261114-024705-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261114-040148-1",
+        "events": [
+          "self_proximity",
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 0
+      }
+    },
+    {
+      "case": "drop-theta30",
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "5.1187499999999986",
+        "v_ok": "5.1124999999999989"
+      },
+      "accepted": {
+        "run_id": "20261114-035512-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "5.1125000000000007",
+        "model_volume": "5.1124999999995815",
+        "requested_volume": "5.1124999999999989",
+        "energy": "-2.839219394141193",
+        "pressure": "-1.1425463933716984",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261114-035512-1/results.json",
+        "search_source": "runs/20261114-024754-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261114-035624-1",
+        "events": [],
+        "converged": true,
+        "negative": 1
+      }
+    },
+    {
+      "case": "drop-theta40",
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "4.8187499999999996",
+        "v_ok": "4.8125"
+      },
+      "accepted": {
+        "run_id": "20261114-035149-1",
+        "replay": "pass",
+        "theta": 40,
+        "volume": "4.8125000000000018",
+        "model_volume": "4.8124999999996074",
+        "requested_volume": "4.8125",
+        "energy": "-1.404580658119013",
+        "pressure": "-1.2789652712697823",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261114-035149-1/results.json",
+        "search_source": "runs/20261114-024823-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261114-035258-1",
+        "events": [],
+        "converged": true,
+        "negative": 2
+      }
+    },
+    {
+      "case": "drop-theta50",
+      "boundary": {
+        "cause": "solve_failed",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "4.5437500000000011",
+        "v_ok": "4.5375000000000005"
+      },
+      "accepted": {
+        "run_id": "20261114-071629-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "4.5375000000000023",
+        "model_volume": "4.5374999999996302",
+        "requested_volume": "4.5375000000000005",
+        "energy": "0.68057700232544371",
+        "pressure": "-0.68625060268845151",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261114-071629-1/results.json",
+        "search_source": "runs/20261114-053855-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261114-072058-1",
+        "events": [],
+        "converged": false,
+        "negative": 1
+      }
+    },
+    {
+      "case": "drop-theta60",
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "4.4000000000000012",
+        "v_ok": "4.3937500000000007"
+      },
+      "accepted": {
+        "run_id": "20261114-052742-1",
+        "replay": "pass",
+        "theta": 60,
+        "volume": "4.3937500000000016",
+        "model_volume": "4.3937499999996419",
+        "requested_volume": "4.3937500000000007",
+        "energy": "2.3561554739199626",
+        "pressure": "-0.39519515492033375",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261114-052742-1/results.json",
+        "search_source": "runs/20261114-043357-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261114-052443-1",
+        "events": [],
+        "converged": true,
+        "negative": 1
+      }
+    },
+    {
+      "case": "drop-theta70",
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "4.2562500000000014",
+        "v_ok": "4.2500000000000018"
+      },
+      "accepted": {
+        "run_id": "20261114-051528-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "4.2500000000000036",
+        "model_volume": "4.2499999999996554",
+        "requested_volume": "4.2500000000000018",
+        "energy": "3.9684084219060209",
+        "pressure": "-0.13536905414172723",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261114-051528-1/results.json",
+        "search_source": "runs/20261114-043438-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261114-051920-1",
+        "events": [],
+        "converged": true,
+        "negative": 1
+      }
+    },
+    {
+      "case": "drop-theta80",
+      "boundary": {
+        "cause": "unstable",
+        "from": "Side drop",
+        "terminal": true,
+        "to": "",
+        "v_fail": "1.2125000000000001",
+        "v_ok": "1.2062500000000003"
+      },
+      "accepted": {
+        "run_id": "20261114-055607-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.2062500000000007",
+        "model_volume": "1.2062499999999019",
+        "requested_volume": "1.2062500000000003",
+        "energy": "3.1565128130401003",
+        "pressure": "1.4677668942443045",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Side drop",
+        "source": "runs/20261114-055607-1/results.json",
+        "search_source": "runs/20261114-054104-1/existence.json"
+      },
+      "failed": {
+        "run_id": "20261114-055440-1",
+        "events": [
+          "loop_proximity"
+        ],
+        "converged": true,
+        "negative": 2
+      }
+    }
+  ],
+  "gaps": [],
+  "collector": "scripts/collect_circular_evidence.py"
+}

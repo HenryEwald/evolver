@@ -1,0 +1,326 @@
+// ellipse-tube.fe -- empty elliptic capillary tube, no liquid.
+//
+// Plain Surface Evolver 2.30c syntax: loads in the stock CLI and the GUI.
+// The tube wall is constraint 1 (the wall itself is never meshed). The
+// fixed wireframe below only shows where the wall is; it carries no
+// energy and no volume. Add liquid with the add_plug procedure, e.g.
+//
+//   Enter command: add_plug(-0.5, 0.5, 24)    // plug from z=-0.5 to 0.5
+//   Enter command: r; g 50; r; g 100          // refine and evolve
+//   Enter command: th := 60; g 100            // change contact angle
+//
+// Geometry: ellipse x^2/a_e^2 + y^2/b_e^2 = 1, axis along z, aspect ratio
+// ar = a_e/b_e, scaled so the perimeter is 2*pi (as in the capillary
+// channels plan). ar is read once at load: edit it here, then reload.
+// th (contact angle, degrees) can be changed at any time.
+// Zero gravity. Volume of a plug is the body's target; set it with
+//   set body[1] target 1.2*body[1].volume
+
+parameter ar = 1.5          // aspect ratio a/b (>= 1); edit before loading
+parameter th = 30           // contact angle in degrees
+parameter eps2 = 1e-24      // guard against sqrt(0) on the axis
+parameter a_e = pi/(2*ellipticE(1-1/ar^2))   // semi-major axis (x)
+parameter b_e = a_e/ar                       // semi-minor axis (y)
+parameter wall_len = 4      // length of the drawn wireframe only
+
+symmetric_content
+integral_order 5
+gap_constant 1
+
+// Wall. Liquid lies inside (formula >= 0). The energy integrand is the
+// wetting energy -cos(th)*(wetted wall area) for edges on the contact line;
+// the content integrand adds the volume between the wall and the free surface.
+constraint 1 convex
+formula: b_e*(1-sqrt((x/a_e)^2+(y/b_e)^2+eps2)) = 0
+energy:
+e1: -cos(th*pi/180)*z*((y/b_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2)))
+e2: cos(th*pi/180)*z*((x/a_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2)))
+e3: 0
+content:
+c1: -z*(x*((x/a_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2)))+y*((y/b_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2))))/3*((y/b_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2)))
+c2: z*(x*((x/a_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2)))+y*((y/b_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2))))/3*((x/a_e^2/sqrt(x^2/a_e^4+y^2/b_e^4+eps2)))
+c3: 0
+
+// One-sided fence for free-surface vertices: keeps them inside the tube.
+constraint 2 nonnegative
+formula: b_e*(1-sqrt((x/a_e)^2+(y/b_e)^2+eps2)) = 0
+
+// Wall wireframe (display only): fixed, unrefined, bare edges.
+vertices
+1 (a_e*cos(2*pi*0/16)) (b_e*sin(2*pi*0/16)) (-wall_len/2+wall_len*0/4) fixed
+2 (a_e*cos(2*pi*1/16)) (b_e*sin(2*pi*1/16)) (-wall_len/2+wall_len*0/4) fixed
+3 (a_e*cos(2*pi*2/16)) (b_e*sin(2*pi*2/16)) (-wall_len/2+wall_len*0/4) fixed
+4 (a_e*cos(2*pi*3/16)) (b_e*sin(2*pi*3/16)) (-wall_len/2+wall_len*0/4) fixed
+5 (a_e*cos(2*pi*4/16)) (b_e*sin(2*pi*4/16)) (-wall_len/2+wall_len*0/4) fixed
+6 (a_e*cos(2*pi*5/16)) (b_e*sin(2*pi*5/16)) (-wall_len/2+wall_len*0/4) fixed
+7 (a_e*cos(2*pi*6/16)) (b_e*sin(2*pi*6/16)) (-wall_len/2+wall_len*0/4) fixed
+8 (a_e*cos(2*pi*7/16)) (b_e*sin(2*pi*7/16)) (-wall_len/2+wall_len*0/4) fixed
+9 (a_e*cos(2*pi*8/16)) (b_e*sin(2*pi*8/16)) (-wall_len/2+wall_len*0/4) fixed
+10 (a_e*cos(2*pi*9/16)) (b_e*sin(2*pi*9/16)) (-wall_len/2+wall_len*0/4) fixed
+11 (a_e*cos(2*pi*10/16)) (b_e*sin(2*pi*10/16)) (-wall_len/2+wall_len*0/4) fixed
+12 (a_e*cos(2*pi*11/16)) (b_e*sin(2*pi*11/16)) (-wall_len/2+wall_len*0/4) fixed
+13 (a_e*cos(2*pi*12/16)) (b_e*sin(2*pi*12/16)) (-wall_len/2+wall_len*0/4) fixed
+14 (a_e*cos(2*pi*13/16)) (b_e*sin(2*pi*13/16)) (-wall_len/2+wall_len*0/4) fixed
+15 (a_e*cos(2*pi*14/16)) (b_e*sin(2*pi*14/16)) (-wall_len/2+wall_len*0/4) fixed
+16 (a_e*cos(2*pi*15/16)) (b_e*sin(2*pi*15/16)) (-wall_len/2+wall_len*0/4) fixed
+17 (a_e*cos(2*pi*0/16)) (b_e*sin(2*pi*0/16)) (-wall_len/2+wall_len*1/4) fixed
+18 (a_e*cos(2*pi*1/16)) (b_e*sin(2*pi*1/16)) (-wall_len/2+wall_len*1/4) fixed
+19 (a_e*cos(2*pi*2/16)) (b_e*sin(2*pi*2/16)) (-wall_len/2+wall_len*1/4) fixed
+20 (a_e*cos(2*pi*3/16)) (b_e*sin(2*pi*3/16)) (-wall_len/2+wall_len*1/4) fixed
+21 (a_e*cos(2*pi*4/16)) (b_e*sin(2*pi*4/16)) (-wall_len/2+wall_len*1/4) fixed
+22 (a_e*cos(2*pi*5/16)) (b_e*sin(2*pi*5/16)) (-wall_len/2+wall_len*1/4) fixed
+23 (a_e*cos(2*pi*6/16)) (b_e*sin(2*pi*6/16)) (-wall_len/2+wall_len*1/4) fixed
+24 (a_e*cos(2*pi*7/16)) (b_e*sin(2*pi*7/16)) (-wall_len/2+wall_len*1/4) fixed
+25 (a_e*cos(2*pi*8/16)) (b_e*sin(2*pi*8/16)) (-wall_len/2+wall_len*1/4) fixed
+26 (a_e*cos(2*pi*9/16)) (b_e*sin(2*pi*9/16)) (-wall_len/2+wall_len*1/4) fixed
+27 (a_e*cos(2*pi*10/16)) (b_e*sin(2*pi*10/16)) (-wall_len/2+wall_len*1/4) fixed
+28 (a_e*cos(2*pi*11/16)) (b_e*sin(2*pi*11/16)) (-wall_len/2+wall_len*1/4) fixed
+29 (a_e*cos(2*pi*12/16)) (b_e*sin(2*pi*12/16)) (-wall_len/2+wall_len*1/4) fixed
+30 (a_e*cos(2*pi*13/16)) (b_e*sin(2*pi*13/16)) (-wall_len/2+wall_len*1/4) fixed
+31 (a_e*cos(2*pi*14/16)) (b_e*sin(2*pi*14/16)) (-wall_len/2+wall_len*1/4) fixed
+32 (a_e*cos(2*pi*15/16)) (b_e*sin(2*pi*15/16)) (-wall_len/2+wall_len*1/4) fixed
+33 (a_e*cos(2*pi*0/16)) (b_e*sin(2*pi*0/16)) (-wall_len/2+wall_len*2/4) fixed
+34 (a_e*cos(2*pi*1/16)) (b_e*sin(2*pi*1/16)) (-wall_len/2+wall_len*2/4) fixed
+35 (a_e*cos(2*pi*2/16)) (b_e*sin(2*pi*2/16)) (-wall_len/2+wall_len*2/4) fixed
+36 (a_e*cos(2*pi*3/16)) (b_e*sin(2*pi*3/16)) (-wall_len/2+wall_len*2/4) fixed
+37 (a_e*cos(2*pi*4/16)) (b_e*sin(2*pi*4/16)) (-wall_len/2+wall_len*2/4) fixed
+38 (a_e*cos(2*pi*5/16)) (b_e*sin(2*pi*5/16)) (-wall_len/2+wall_len*2/4) fixed
+39 (a_e*cos(2*pi*6/16)) (b_e*sin(2*pi*6/16)) (-wall_len/2+wall_len*2/4) fixed
+40 (a_e*cos(2*pi*7/16)) (b_e*sin(2*pi*7/16)) (-wall_len/2+wall_len*2/4) fixed
+41 (a_e*cos(2*pi*8/16)) (b_e*sin(2*pi*8/16)) (-wall_len/2+wall_len*2/4) fixed
+42 (a_e*cos(2*pi*9/16)) (b_e*sin(2*pi*9/16)) (-wall_len/2+wall_len*2/4) fixed
+43 (a_e*cos(2*pi*10/16)) (b_e*sin(2*pi*10/16)) (-wall_len/2+wall_len*2/4) fixed
+44 (a_e*cos(2*pi*11/16)) (b_e*sin(2*pi*11/16)) (-wall_len/2+wall_len*2/4) fixed
+45 (a_e*cos(2*pi*12/16)) (b_e*sin(2*pi*12/16)) (-wall_len/2+wall_len*2/4) fixed
+46 (a_e*cos(2*pi*13/16)) (b_e*sin(2*pi*13/16)) (-wall_len/2+wall_len*2/4) fixed
+47 (a_e*cos(2*pi*14/16)) (b_e*sin(2*pi*14/16)) (-wall_len/2+wall_len*2/4) fixed
+48 (a_e*cos(2*pi*15/16)) (b_e*sin(2*pi*15/16)) (-wall_len/2+wall_len*2/4) fixed
+49 (a_e*cos(2*pi*0/16)) (b_e*sin(2*pi*0/16)) (-wall_len/2+wall_len*3/4) fixed
+50 (a_e*cos(2*pi*1/16)) (b_e*sin(2*pi*1/16)) (-wall_len/2+wall_len*3/4) fixed
+51 (a_e*cos(2*pi*2/16)) (b_e*sin(2*pi*2/16)) (-wall_len/2+wall_len*3/4) fixed
+52 (a_e*cos(2*pi*3/16)) (b_e*sin(2*pi*3/16)) (-wall_len/2+wall_len*3/4) fixed
+53 (a_e*cos(2*pi*4/16)) (b_e*sin(2*pi*4/16)) (-wall_len/2+wall_len*3/4) fixed
+54 (a_e*cos(2*pi*5/16)) (b_e*sin(2*pi*5/16)) (-wall_len/2+wall_len*3/4) fixed
+55 (a_e*cos(2*pi*6/16)) (b_e*sin(2*pi*6/16)) (-wall_len/2+wall_len*3/4) fixed
+56 (a_e*cos(2*pi*7/16)) (b_e*sin(2*pi*7/16)) (-wall_len/2+wall_len*3/4) fixed
+57 (a_e*cos(2*pi*8/16)) (b_e*sin(2*pi*8/16)) (-wall_len/2+wall_len*3/4) fixed
+58 (a_e*cos(2*pi*9/16)) (b_e*sin(2*pi*9/16)) (-wall_len/2+wall_len*3/4) fixed
+59 (a_e*cos(2*pi*10/16)) (b_e*sin(2*pi*10/16)) (-wall_len/2+wall_len*3/4) fixed
+60 (a_e*cos(2*pi*11/16)) (b_e*sin(2*pi*11/16)) (-wall_len/2+wall_len*3/4) fixed
+61 (a_e*cos(2*pi*12/16)) (b_e*sin(2*pi*12/16)) (-wall_len/2+wall_len*3/4) fixed
+62 (a_e*cos(2*pi*13/16)) (b_e*sin(2*pi*13/16)) (-wall_len/2+wall_len*3/4) fixed
+63 (a_e*cos(2*pi*14/16)) (b_e*sin(2*pi*14/16)) (-wall_len/2+wall_len*3/4) fixed
+64 (a_e*cos(2*pi*15/16)) (b_e*sin(2*pi*15/16)) (-wall_len/2+wall_len*3/4) fixed
+65 (a_e*cos(2*pi*0/16)) (b_e*sin(2*pi*0/16)) (-wall_len/2+wall_len*4/4) fixed
+66 (a_e*cos(2*pi*1/16)) (b_e*sin(2*pi*1/16)) (-wall_len/2+wall_len*4/4) fixed
+67 (a_e*cos(2*pi*2/16)) (b_e*sin(2*pi*2/16)) (-wall_len/2+wall_len*4/4) fixed
+68 (a_e*cos(2*pi*3/16)) (b_e*sin(2*pi*3/16)) (-wall_len/2+wall_len*4/4) fixed
+69 (a_e*cos(2*pi*4/16)) (b_e*sin(2*pi*4/16)) (-wall_len/2+wall_len*4/4) fixed
+70 (a_e*cos(2*pi*5/16)) (b_e*sin(2*pi*5/16)) (-wall_len/2+wall_len*4/4) fixed
+71 (a_e*cos(2*pi*6/16)) (b_e*sin(2*pi*6/16)) (-wall_len/2+wall_len*4/4) fixed
+72 (a_e*cos(2*pi*7/16)) (b_e*sin(2*pi*7/16)) (-wall_len/2+wall_len*4/4) fixed
+73 (a_e*cos(2*pi*8/16)) (b_e*sin(2*pi*8/16)) (-wall_len/2+wall_len*4/4) fixed
+74 (a_e*cos(2*pi*9/16)) (b_e*sin(2*pi*9/16)) (-wall_len/2+wall_len*4/4) fixed
+75 (a_e*cos(2*pi*10/16)) (b_e*sin(2*pi*10/16)) (-wall_len/2+wall_len*4/4) fixed
+76 (a_e*cos(2*pi*11/16)) (b_e*sin(2*pi*11/16)) (-wall_len/2+wall_len*4/4) fixed
+77 (a_e*cos(2*pi*12/16)) (b_e*sin(2*pi*12/16)) (-wall_len/2+wall_len*4/4) fixed
+78 (a_e*cos(2*pi*13/16)) (b_e*sin(2*pi*13/16)) (-wall_len/2+wall_len*4/4) fixed
+79 (a_e*cos(2*pi*14/16)) (b_e*sin(2*pi*14/16)) (-wall_len/2+wall_len*4/4) fixed
+80 (a_e*cos(2*pi*15/16)) (b_e*sin(2*pi*15/16)) (-wall_len/2+wall_len*4/4) fixed
+
+edges
+1 1 2 fixed no_refine bare color lightgray
+2 2 3 fixed no_refine bare color lightgray
+3 3 4 fixed no_refine bare color lightgray
+4 4 5 fixed no_refine bare color lightgray
+5 5 6 fixed no_refine bare color lightgray
+6 6 7 fixed no_refine bare color lightgray
+7 7 8 fixed no_refine bare color lightgray
+8 8 9 fixed no_refine bare color lightgray
+9 9 10 fixed no_refine bare color lightgray
+10 10 11 fixed no_refine bare color lightgray
+11 11 12 fixed no_refine bare color lightgray
+12 12 13 fixed no_refine bare color lightgray
+13 13 14 fixed no_refine bare color lightgray
+14 14 15 fixed no_refine bare color lightgray
+15 15 16 fixed no_refine bare color lightgray
+16 16 1 fixed no_refine bare color lightgray
+17 17 18 fixed no_refine bare color lightgray
+18 18 19 fixed no_refine bare color lightgray
+19 19 20 fixed no_refine bare color lightgray
+20 20 21 fixed no_refine bare color lightgray
+21 21 22 fixed no_refine bare color lightgray
+22 22 23 fixed no_refine bare color lightgray
+23 23 24 fixed no_refine bare color lightgray
+24 24 25 fixed no_refine bare color lightgray
+25 25 26 fixed no_refine bare color lightgray
+26 26 27 fixed no_refine bare color lightgray
+27 27 28 fixed no_refine bare color lightgray
+28 28 29 fixed no_refine bare color lightgray
+29 29 30 fixed no_refine bare color lightgray
+30 30 31 fixed no_refine bare color lightgray
+31 31 32 fixed no_refine bare color lightgray
+32 32 17 fixed no_refine bare color lightgray
+33 33 34 fixed no_refine bare color lightgray
+34 34 35 fixed no_refine bare color lightgray
+35 35 36 fixed no_refine bare color lightgray
+36 36 37 fixed no_refine bare color lightgray
+37 37 38 fixed no_refine bare color lightgray
+38 38 39 fixed no_refine bare color lightgray
+39 39 40 fixed no_refine bare color lightgray
+40 40 41 fixed no_refine bare color lightgray
+41 41 42 fixed no_refine bare color lightgray
+42 42 43 fixed no_refine bare color lightgray
+43 43 44 fixed no_refine bare color lightgray
+44 44 45 fixed no_refine bare color lightgray
+45 45 46 fixed no_refine bare color lightgray
+46 46 47 fixed no_refine bare color lightgray
+47 47 48 fixed no_refine bare color lightgray
+48 48 33 fixed no_refine bare color lightgray
+49 49 50 fixed no_refine bare color lightgray
+50 50 51 fixed no_refine bare color lightgray
+51 51 52 fixed no_refine bare color lightgray
+52 52 53 fixed no_refine bare color lightgray
+53 53 54 fixed no_refine bare color lightgray
+54 54 55 fixed no_refine bare color lightgray
+55 55 56 fixed no_refine bare color lightgray
+56 56 57 fixed no_refine bare color lightgray
+57 57 58 fixed no_refine bare color lightgray
+58 58 59 fixed no_refine bare color lightgray
+59 59 60 fixed no_refine bare color lightgray
+60 60 61 fixed no_refine bare color lightgray
+61 61 62 fixed no_refine bare color lightgray
+62 62 63 fixed no_refine bare color lightgray
+63 63 64 fixed no_refine bare color lightgray
+64 64 49 fixed no_refine bare color lightgray
+65 65 66 fixed no_refine bare color lightgray
+66 66 67 fixed no_refine bare color lightgray
+67 67 68 fixed no_refine bare color lightgray
+68 68 69 fixed no_refine bare color lightgray
+69 69 70 fixed no_refine bare color lightgray
+70 70 71 fixed no_refine bare color lightgray
+71 71 72 fixed no_refine bare color lightgray
+72 72 73 fixed no_refine bare color lightgray
+73 73 74 fixed no_refine bare color lightgray
+74 74 75 fixed no_refine bare color lightgray
+75 75 76 fixed no_refine bare color lightgray
+76 76 77 fixed no_refine bare color lightgray
+77 77 78 fixed no_refine bare color lightgray
+78 78 79 fixed no_refine bare color lightgray
+79 79 80 fixed no_refine bare color lightgray
+80 80 65 fixed no_refine bare color lightgray
+81 1 17 fixed no_refine bare color lightgray
+82 2 18 fixed no_refine bare color lightgray
+83 3 19 fixed no_refine bare color lightgray
+84 4 20 fixed no_refine bare color lightgray
+85 5 21 fixed no_refine bare color lightgray
+86 6 22 fixed no_refine bare color lightgray
+87 7 23 fixed no_refine bare color lightgray
+88 8 24 fixed no_refine bare color lightgray
+89 9 25 fixed no_refine bare color lightgray
+90 10 26 fixed no_refine bare color lightgray
+91 11 27 fixed no_refine bare color lightgray
+92 12 28 fixed no_refine bare color lightgray
+93 13 29 fixed no_refine bare color lightgray
+94 14 30 fixed no_refine bare color lightgray
+95 15 31 fixed no_refine bare color lightgray
+96 16 32 fixed no_refine bare color lightgray
+97 17 33 fixed no_refine bare color lightgray
+98 18 34 fixed no_refine bare color lightgray
+99 19 35 fixed no_refine bare color lightgray
+100 20 36 fixed no_refine bare color lightgray
+101 21 37 fixed no_refine bare color lightgray
+102 22 38 fixed no_refine bare color lightgray
+103 23 39 fixed no_refine bare color lightgray
+104 24 40 fixed no_refine bare color lightgray
+105 25 41 fixed no_refine bare color lightgray
+106 26 42 fixed no_refine bare color lightgray
+107 27 43 fixed no_refine bare color lightgray
+108 28 44 fixed no_refine bare color lightgray
+109 29 45 fixed no_refine bare color lightgray
+110 30 46 fixed no_refine bare color lightgray
+111 31 47 fixed no_refine bare color lightgray
+112 32 48 fixed no_refine bare color lightgray
+113 33 49 fixed no_refine bare color lightgray
+114 34 50 fixed no_refine bare color lightgray
+115 35 51 fixed no_refine bare color lightgray
+116 36 52 fixed no_refine bare color lightgray
+117 37 53 fixed no_refine bare color lightgray
+118 38 54 fixed no_refine bare color lightgray
+119 39 55 fixed no_refine bare color lightgray
+120 40 56 fixed no_refine bare color lightgray
+121 41 57 fixed no_refine bare color lightgray
+122 42 58 fixed no_refine bare color lightgray
+123 43 59 fixed no_refine bare color lightgray
+124 44 60 fixed no_refine bare color lightgray
+125 45 61 fixed no_refine bare color lightgray
+126 46 62 fixed no_refine bare color lightgray
+127 47 63 fixed no_refine bare color lightgray
+128 48 64 fixed no_refine bare color lightgray
+129 49 65 fixed no_refine bare color lightgray
+130 50 66 fixed no_refine bare color lightgray
+131 51 67 fixed no_refine bare color lightgray
+132 52 68 fixed no_refine bare color lightgray
+133 53 69 fixed no_refine bare color lightgray
+134 54 70 fixed no_refine bare color lightgray
+135 55 71 fixed no_refine bare color lightgray
+136 56 72 fixed no_refine bare color lightgray
+137 57 73 fixed no_refine bare color lightgray
+138 58 74 fixed no_refine bare color lightgray
+139 59 75 fixed no_refine bare color lightgray
+140 60 76 fixed no_refine bare color lightgray
+141 61 77 fixed no_refine bare color lightgray
+142 62 78 fixed no_refine bare color lightgray
+143 63 79 fixed no_refine bare color lightgray
+144 64 80 fixed no_refine bare color lightgray
+
+read
+
+// add_plug(z0, z1, nseg): a liquid plug filling the tube between z0 < z1,
+// started as two flat elliptic caps with nseg contact vertices each.
+// Contact edges are stored bottom CCW, top CW; cap facets point out of the
+// liquid. Target volume is the starting volume, pi*a_e*b_e*(z1-z0).
+define plug_ring integer[257]
+define plug_edge integer[257]
+define plug_spoke integer[257]
+procedure add_plug(real z0, real z1, integer nseg)
+{
+  local bb, capno, zz, kk, ang, cv, ff;
+  if nseg < 3 or nseg > 256 then
+  { errprintf "add_plug: nseg must be between 3 and 256
+"; return; };
+  if z1 <= z0 then
+  { errprintf "add_plug: need z0 < z1
+"; return; };
+  bb := new_body;
+  for ( capno := 1 ; capno <= 2 ; capno += 1 )
+  { if capno == 1 then zz := z0 else zz := z1;
+    for ( kk := 1 ; kk <= nseg ; kk += 1 )
+    { ang := 2*pi*(kk-1)/nseg;
+      plug_ring[kk] := new_vertex(a_e*cos(ang), b_e*sin(ang), zz);
+      set vertex[plug_ring[kk]] constraint 1;
+    };
+    plug_ring[nseg+1] := plug_ring[1];
+    cv := new_vertex(0, 0, zz);
+    set vertex[cv] constraint 2;
+    for ( kk := 1 ; kk <= nseg ; kk += 1 )
+    { if capno == 1 then plug_edge[kk] := new_edge(plug_ring[kk], plug_ring[kk+1])
+      else plug_edge[kk] := new_edge(plug_ring[kk+1], plug_ring[kk]);
+      set edge[plug_edge[kk]] constraint 1;
+      plug_spoke[kk] := new_edge(cv, plug_ring[kk]);
+    };
+    plug_spoke[nseg+1] := plug_spoke[1];
+    for ( kk := 1 ; kk <= nseg ; kk += 1 )
+    { if capno == 1 then ff := new_facet(plug_spoke[kk+1], -plug_edge[kk], -plug_spoke[kk])
+      else ff := new_facet(plug_spoke[kk], -plug_edge[kk], -plug_spoke[kk+1]);
+      set facet[ff] frontbody bb;
+    };
+  };
+  recalc;
+  set body[bb] target body[bb].volume;
+  printf "add_plug: body %d, volume %g (expected %g)
+", bb, body[bb].volume, pi*a_e*b_e*(z1-z0);
+}
+
+// Keep refined free-surface vertices inside the wall.
+fence := { set vertex constraint 2 where not fixed and not on_constraint 1 }

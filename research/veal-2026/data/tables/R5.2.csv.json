@@ -1,0 +1,16 @@
+{
+  "columns": [
+    "geometry",
+    "initial_radius",
+    "x",
+    "radius"
+  ],
+  "units": {
+    "geometry": "1",
+    "initial_radius": "in",
+    "x": "in",
+    "radius": "in"
+  },
+  "rows": 3758,
+  "csv_sha256": "9949f8c42c5b8af1c9b548c0ae7430226a4d3721ebb83179d7c26bc2a85ccdc8"
+}

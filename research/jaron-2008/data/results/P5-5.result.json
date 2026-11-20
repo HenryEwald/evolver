@@ -1,0 +1,314 @@
+{
+  "metrics": {
+    "AR1_1_th10_unstable_fraction": {
+      "value": 0.068965517241379309,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_unstable_fraction": {
+      "value": 0.66666666666666663,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_unstable_fraction": {
+      "value": 0.875,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_unstable_fraction": {
+      "value": 0.875,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_0_th10_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_0_th20_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_0_th40_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_0_th60_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR3_0_th80_unstable_fraction": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "side_drops": [
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "job": "p5-ar1.1-side-th10",
+      "state": "done",
+      "starts": 29,
+      "unstable_starts": 2,
+      "classes": "Drop, Side drop"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "job": "p5-ar1.1-side-th20",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "job": "p5-ar1.1-side-th40",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 2,
+      "classes": "Drop, Flat drop"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "job": "p5-ar1.1-side-th60",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop, Flat drop"
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "job": "p5-ar1.1-side-th80",
+      "state": "done",
+      "starts": 8,
+      "unstable_starts": 7,
+      "classes": "Drop, Flat drop"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "job": "p5-ar1.5-side-th10",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop, Side drop"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "job": "p5-ar1.5-side-th20",
+      "state": "done",
+      "starts": 8,
+      "unstable_starts": 7,
+      "classes": "Drop, Side drop"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "job": "p5-ar1.5-side-th40",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop, Flat drop, Side drop"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "job": "p5-ar1.5-side-th60",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop, Flat drop, Side drop"
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "job": "p5-ar1.5-side-th80",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop, Flat drop, Side drop"
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 10,
+      "job": "p5-ar3.0-side-th10-s2b7",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Side drop"
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 20,
+      "job": "p5-ar3.0-side-th20-s2b7",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop, Flat drop, Side drop"
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 40,
+      "job": "p5-ar3.0-side-th40-s2b7",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Drop, Flat drop"
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 60,
+      "job": "p5-ar3.0-side-th60-s2b7",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Flat drop"
+    },
+    {
+      "aspect_ratio": 3,
+      "theta": 80,
+      "job": "p5-ar3.0-side-th80-s2b9",
+      "state": "no_seed",
+      "starts": 3,
+      "unstable_starts": 3,
+      "classes": "Flat drop"
+    }
+  ],
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212600-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-222150-1",
+    "20261115-225851-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230935-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "method": "Each side-seeded drop search (the latest per AR and theta): how many starts converged with a negative eigenvalue (unstable at the side) and which classes they reached. U-8: a drop on the flat side either moves to the major-axis end, where the end-drop family holds it, or is unstable at the side.",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "P5-5",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_maps.m",
+    "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-17T19:47:19.799Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/P5-5.json",
+    "sha256": "77175600e411e056710c7429d6c8fc81598e7a1145ad16e53347c4798a73b2c7"
+  }
+}

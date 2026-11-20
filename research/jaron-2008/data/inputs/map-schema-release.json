@@ -1,0 +1,29 @@
+{
+  "kind": "evolver-map-schema-release",
+  "approved_by": "Henry",
+  "approval": "implement the narrow schema repair",
+  "product_commit": "b74a2ea8ed88cd71725ed5181fb9601acd2750c9",
+  "pinned_server": "build-mcp-cc47-map-schema/gui/bin/evolver-mcp.exe",
+  "server_sha256": "d6cc769a70dac8c9312b96137074b049c57165619ad6d5faf701701de2886f5f",
+  "budget": {
+    "job_hours": 200,
+    "engines": 6,
+    "disk_gb": 16,
+    "sweep_points": 20000
+  },
+  "validation": "build-mcp-gui/cc47-map-schema-sdk-final/summary.json",
+  "usage_transfer": "build-mcp-gui/cc47-campaign/map-schema-validation-usage.json",
+  "activation": "build-mcp-gui/cc47-campaign/map-schema-activation.json",
+  "production_tables_unchanged": {
+    "boundaries.csv": "f22e3a01222d3a7dca1d66fe9569caa9db7a2b2509c3f584f05da0c461f7b273",
+    "boundaries.csv.json": "f8a77fa06e1e46bc1db6d190fcf1d5f065aca26879a49072ee937d0bee98a169",
+    "derived-boundaries.csv": "e62221c5743b74634d53bc7fbb9650bf5349e06b465852e1c70ba6c3d16aa6c3",
+    "derived-boundaries.csv.json": "34bfdd9905785525e1fd9d12c39c06ac466447c35730de76a5799a92ffef0f2c",
+    "derived-points.csv": "ab179a46b7d7db118ab2b4f2d42bb189d77f4a44121fe0ccedaba0fd39197a9b",
+    "derived-points.csv.json": "d62f34cd691336d3b3ee260843f73bb3a2dca8adb0b63f7c670502c42ed21e4f",
+    "points.csv": "bcf8e3c98151ff3560a1cb3d09a87566db4c844887b6dbf5060bd2d2d6354d82",
+    "points.csv.json": "caa97135c4af46de04572bded18889cfe87c85b409fd915d1547b967489aaa3a",
+    "winners.csv": "342f4d024502495cdaaa9fcc943d1cd7d1f239b9fb11d568f892e7728f0d1f2c",
+    "winners.csv.json": "4d8489f1814430d37eb0e361995cd62e121fa1fe2f8f271d100fef48f95391d7"
+  }
+}

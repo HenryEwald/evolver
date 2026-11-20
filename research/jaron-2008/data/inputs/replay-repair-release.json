@@ -1,0 +1,17 @@
+{
+  "kind": "evolver-replay-repair-release",
+  "approved_by": "Henry",
+  "approval": "start the replay repair",
+  "product_commit": "7fe9fc88b3437a0dce7b7391599da1017d340521",
+  "pinned_server": "build-mcp-cc47-replay/gui/bin/evolver-mcp.exe",
+  "server_sha256": "a721c0b52ae30e3ff2a1dd3f012b4ae053b6690f69259d672348c50f4fd9a48c",
+  "budget": {
+    "job_hours": 200,
+    "engines": 6,
+    "disk_gb": 16,
+    "sweep_points": 20000
+  },
+  "validation": "build-mcp-gui/cc47-replay-repair-final-checks/summary.json",
+  "usage_transfer": "build-mcp-gui/cc47-replay-repair-final-checks/usage-transfer.json",
+  "activation": "build-mcp-gui/cc47-campaign/replay-repair-activation.json"
+}

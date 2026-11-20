@@ -1,0 +1,631 @@
+P9 / Task83 MCP product release refresh: BLOCKED, 2026-10-29.
+BASE bba177d600a81019d233fe37e663f884f79e30bc; branch mcp-research; catalog1.28.0.
+D-228 recovery, D-229 engine-hours, D-230 conjugate gradients, D-232 Hessian,
+D-233 fixed-scale window and D-234 numerical detail are included.
+
+Resumed the existing detached ordered run under build-mcp-gui/p9-final/mc2;
+no executable check was rerun in this reporting session. Both pinned builds,
+209 unit suites/8270 checks/0 failures, protocol CTest2/Python22/real-engine,
+official SDK11 plus numerical compatibility, nine exact17digit numerical
+fixtures at tolerance0, CLI smoke identical to pre-bridge baseline, and
+strict22 default generated-byte comparisons PASS. All16 prematrix gates exit0.
+
+Full131 native real-window routes completed in6210s, Parallel1/Retry0:
+130 PASS; fluid-vanes FAIL258/260, exit1. Verbatim failures:
+FAIL ZV3 active-run event-loop maximum100ms
+FAIL ZV3 lifecycle event-loop maximum100ms stdout drain
+Recorded gaps: active run530ms; stdout drain112ms; fixed gate100ms unchanged.
+Critical-fill37/37, agent41/41 and agent-attach55/55 PASS.
+Root cause UNDETERMINED; timing alone does not identify product or harness cause.
+The ordered wrapper stopped at regressions exit1. V14 coverage, staging,
+manifest verification and portable MCP/GUI checks NOT RUN for this attempt.
+No current-source package or release-readiness claim is made.
+
+All2073 tracked files, baseline index, all465 scientific files,
+client configuration and five validated binary hashes were exact at resume.
+Five configured-path executables match the validated build outputs; existing
+configuration bytes unchanged. Original bin executables restored exactly.
+No Evolver process observed at audit. Original raw evidence/workflows retained
+and hash-bound; first interrupted release p9-final/mcp also remains preserved.
+No scientific job/replay, budget/tolerance/configuration/product change,
+subagent, installation, publication, push or merge in this session.
+Recorded scientific usage remains17677.3059521/43200s; no new usage charged.
+
+SELF-REVIEW spec FAIL for release acceptance; required stop/preservation PASS.
+Quality CHANGES: release blocked by the two event-loop failures. Independent
+review pending. Task84 is not started. Task83 remains open. The execution
+contract allows one card per session and requires a separate product fix card.
+Next: bounded diagnosis/correction with the100ms gates unchanged, followed
+by a fresh full ordered Task83. No retry or correction launched here.
+
+Evidence: planning/agent/validation/mcp-product-release-blocked/proof.json.
+Exact commands: .sdd/mcp-research/product-finalization/release2-ordered.ps1.
+Raw exits/logs/per-route checks: build-mcp-gui/p9-final/mc2/.
+
+Superseded 2026-10-29: prior release evidence retained verbatim below; valid only for its recorded source baseline.
+
+P9 / Task83 release refresh after F1A/F1B: PASS, 2026-10-27.
+BASE 6d0fbb28b007158c2106c934223a1bc80eb528b3; branch mcp-research; validation-only card.
+D-228 recovery, D-229 engine-hours, D-230 conjugate gradients, D-232
+experimental Hessian interleaving and D-233 experimental fixed-scale window
+are included. Both F1 UI captures were approved before the product commit.
+F1 remains scientifically unqualified; scientific execution NOT RUN and
+requires separate exact-packet approval. No scientific budget was charged.
+
+Prescribed ordered checks PASS: native TDM-GCC10.3 and Qt6.8.3/GCC13.1
+configure/build; 208 unit suites/8252 passed/0 failed; protocol CTest2/2,
+Python22 and real-engine harness; SDK11; nine exact numerical fixtures
+at17digits/tolerance0; CLI smoke; strict22 default generated-byte comparisons
+against the frozen pre-Task55 MCP executable. Original bin executables
+restored with SHA256 equality. Product sources were unchanged.
+Full131 native real-window routes PASS, 6700s,
+Parallel1/Retry0, every route exit0, critical-fill37/37 included.
+V14 authoring80/80 and operational211/211 PASS. Fresh package/installer,
+all195 manifest hashes, exact payload coverage and four
+current executable identities PASS. Portable MCP1.27.0 with packaged engine,
+three guides, manual, four prompts and exact cube energy4.9046537626620408;
+portable GUI22/22; both process exits0. Windows-only PATH, no EVOLVERPATH,
+private LOCALAPPDATA. Install/clean-machine validation/publication NOT RUN.
+
+Fresh short evidence path f1r chosen before launch; no prior output reused.
+All307 scientific run files, manifest/config, full baseline index, unrelated
+tracked files and five validated binaries preserved. Prior numerical output
+archived inside the workspace. Qt cache emits to task-32-runtime/gui/bin;
+SDK, regressions and staging use that actual build output. Only generated
+coverage links and compact release/status evidence change in this card.
+User "continue here" authorizes continuing Task83 in this session.
+
+Exact commands/exits are hash-bound in proof.json and local workflows:
+.sdd/mcp-research/task83-f1.ps1: ordered builds through V14/staging.
+.sdd/mcp-research/task83-f1-portable.ps1: portable MCP then native GUI.
+.sdd/mcp-research/task83-f1-package.py: manifest/payload/executable audit.
+.sdd/mcp-research/task83-f1-audit.py: all evidence/preservation gates.
+Raw logs and route evidence: build-mcp-gui/p9-final/f1r/.
+Compact proof: planning/agent/validation/finalize-83-f1/proof.json.
+Release-record writer correction: original LF-only header search stopped on
+STATUS.md CRLF after writing the compact packet/P9. Partial bytes and exact
+ValueError are preserved under report-line-ending-correction.json. Only the
+writer resumed with explicit CRLF support; no validation was repeated.
+
+SELF-REVIEW specification PASS; quality APPROVED; independent review pending.
+No product/C/protocol/default-byte/tolerance/budget/config change, scientific
+solve/replay, subagents, install, publish, push or merge.
+
+Superseded 2026-10-27: previous complete evidence retained verbatim below.
+
+P9 / Task83 release refresh after H1A/H1B: PASS, 2026-10-27.
+BASE db9e00571056a0dc20a8562d4b216270dd19cf1e, branch mcp-research; validation-only card.
+D-228 recovery, D-229 engine-hours, D-230 conjugate gradients and D-232
+experimental default-off Hessian controls are included in the current builds.
+No scientific qualification of H1 is claimed. Exact scientific packet approval
+is still required; the H1 campaign is NOT RUN.
+
+Prescribed order PASS: native TDM-GCC10.3 and Qt6.8.3/GCC13.1 builds;
+205 unit suites / 8146 passed / 0 failed; protocol CTest2/2, Python22 and
+real-engine harness; official SDK11; nine exact numerical fixtures at17digits
+with tolerance0; CLI smoke; strict22 default generated-byte comparisons.
+Original bin executables restored with SHA256 equality.
+Full131 native real-window routes PASS, 6426s, Parallel1,
+Retry0, every route process exit0; critical-fill26/26 included.
+V14 authoring80/80 and operational211/211 pass. Fresh package/installer build,
+all195 manifest hashes, exact payload coverage and four
+current executable identities pass. Portable MCP1.26.0, packaged guides,
+manual and four prompts, exact cube energy4.9046537626620408 and GUI22/22
+pass; both portable process exits0. Windows-only PATH, no EVOLVERPATH,
+private LOCALAPPDATA. Install/clean-machine validation/publication NOT RUN.
+
+Validation setup correction retained: the initial evidence location made the
+Softimage basename101bytes versus its unchanged95byte limit. The controller
+stopped only its recorded owned tree after six route directories had started,
+preserved that incomplete attempt, and restarted the full matrix at h1r/routes
+(basename85bytes). All15 completed pre-matrix gates were preserved without
+repetition. No product failure or completed matrix was claimed for the partial
+attempt. No source fix, tolerance, assertion or budget changed. Prior failed
+attempts remain preserved; none is relabelled as passing.
+
+The user independently committed the former65staged research files in
+db9e0057 during setup. Their bytes, the new full baseline index, all protected
+manifest/ledger/config bytes, all other tracked source and five validated
+binaries were preserved. Qt cache output remains task-32-runtime/gui/bin;
+regressions and staging consume that actual output. Only generated coverage
+and compact release/status evidence change in this validation card.
+
+Commands (exact arguments in hash-bound local workflows below):
+.sdd/mcp-research/task83-h1.ps1: ordered builds and pre-matrix gates.
+.sdd/mcp-research/task83-h1-resume.ps1: short-path full matrix, V14 and stage.
+.sdd/mcp-research/task83-h1-portable.ps1: portable MCP then native GUI.
+.sdd/mcp-research/task83-h1-package.py: exact manifest/payload/executable audit.
+.sdd/mcp-research/task83-h1-audit.py: evidence and preservation checks.
+Raw logs: build-mcp-gui/p9-final/h1-refresh-20261026/.
+Completed raw routes: build-mcp-gui/p9-final/h1r/routes/.
+Compact hash inventory: planning/agent/validation/finalize-83-h1/proof.json.
+
+SELF-REVIEW specification PASS; quality APPROVED; independent review pending.
+No product/C/protocol/default-byte change, campaign solve, config/budget/
+tolerance change, subagents, install, publish, push or merge.
+
+Superseded 2026-10-27: previous complete evidence retained verbatim below.
+
+P9 / Task83 COMPLETE after Task65, 2026-10-26. No install or publication.
+Product BASE 94ec064fd359c526644742d6f912ea52a9335593; branch mcp-research. Validated product source matches this fix commit.
+D-228 recovery, D-229 engine-hour accounting and D-230 conjugate-gradient
+document/generator/MCP/GUI controls included. Independent review pending.
+
+Ordered checks PASS: both pinned builds (TDM-GCC10.3; Qt6.8.3/GCC13.1),
+203unit suites/8082checks/0fail; protocol CTest2/2, Python22 and real-engine
+harness; official SDK11; nine exact17-digit numerical fixtures, tolerance0;
+CLI smoke. Original bin restore SHA256 equality retained.
+All131native real-window routes PASS, 5994s, Parallel1 Retry0;
+critical-fill21/21 included, all process exits0. V14 authoring80/80 and
+operational211/211 PASS, disjoint inventories. Fresh stage and local installer
+PASS; all195manifest hashes, exact payload coverage and four executable
+identities PASS. Portable MCP catalog1.25.0, packaged guides/manual/prompts,
+exact cube energy4.9046537626620408 and GUI22/22 PASS; both process exits0.
+Portable checks use Windows-only PATH, no EVOLVERPATH, private LOCALAPPDATA.
+Clean-machine install NOT RUN; no installer was executed.
+
+Preserved failures: earlier long-path attempt exceeded the existing95byte
+Softimage basename guard (98bytes), interrupted with69route directories.
+The targeted short-path files route passed84/84. First full p65 run completed
+131routes with130PASS and this failure verbatim:
+fluid-vanes FAIL 259/260 2150s exit=1 exit 1
+    FAIL fluid vanes at QT_SCALE_FACTOR 2
+FAIL ZV3 partial Stop event-loop maximum100ms
+Observed107ms, factor2/actualDPR3. Unmodified child reproduced792ms;
+frame composition782ms/15ms GUI-thread CPU. Diagnostic-only instrumentation
+reproduced1322ms/78.125ms CPU and also failed verbatim:
+FAIL ZV3 finalized partial rows retained; no next seed after Stop
+The first private child reported a truncated control frame; no failed run
+was replayed or used as a scientific result. NVIDIA observations99% GPU use supported graphics contention, but the
+unchanged child still failed106ms after load fell. A new Report-lifetime check
+failed before the fix, while the existing100ms assertion measured108ms.
+First candidate retained the applied report at completion (49ms instead of
+102ms) but still failed108ms while opening Results. Detailed instrumentation
+measured36ms constructing hidden Report controls plus39ms for Sweep; its
+failed131/132ms runs and exact source diff remain preserved.
+The final correction retains the applied Report at private completion and
+builds auxiliary Report controls on first Report selection when Sweep is
+initially selected. The actual value table and copy actions remain present.
+One-shot callback ownership follows the Report page; normal Report-first
+construction is unchanged. Run/Stop availability still uses the shared helpers.
+Temporary phase instrumentation was reverted. The added lifetime and first-
+selection checks pass, as do all original assertions. Targeted max gap61ms,
+completion33ms; fixed100ms limit unchanged. Full matrix above then passed.
+The agent-added GPU readiness heuristic delayed testing unnecessarily and was
+removed; it is not a release gate. No user process was stopped. No numerical,
+model, dispatcher, protocol, default JSON or generated-byte changes.
+The full checks and package ran against the frozen candidate based on
+087f0e03; source hashes were checked again before recording the fix commit.
+Package build.txt honestly records that original HEAD and dirty working tree;
+all product source and four executable hashes match the validated fix. No
+product file changed between its build, package checks and commit.
+All previous raw failures and reports remain retained.
+
+Commands: .sdd/mcp-research/task83-p65i.ps1 (ordered refresh plus strict22),
+task83-p65i-portable.ps1 and task83-p65i-package.py (portable checks),
+task83-p65i-check.py (frozen candidate/evidence guards),
+task83-p65i-fix-finish.py and task83-p65i-finish.py (guarded evidence commits).
+Actual Qt output cache build-mcp-gui/task-32-runtime/gui/bin is used by the
+regressions and staging. Raw logs build-mcp-gui/p9-final/p65i/ and p65-stop/.
+SELF-REVIEW specification PASS; quality APPROVED; independent review pending.
+Scientific campaign and Tasks66/77/79 human gates remain pending. Task76 is complete.
+No budget/config/tolerance changes, subagents, install, publish, push or merge.
+
+Finalization recovery: original PowerShell wrapper treated a Git CRLF warning as
+a terminating native stderr error. The original logs remain unchanged. Its
+ownership list also omitted the V14-generated coverage-authoring.md link.
+Resumed local scripts retain all seven frozen hashes and check the eighth
+file equals the original Git text with only refresh2 replaced by p65i in
+the tally path. This generated documentation is included in this commit.
+No validation gate or product source changed during finalization recovery.
+
+Evidence SHA256:
+3f01a80db7b81753247543a47031c92c7126decffd4d8526e85688ac81e57dde  build-mcp-gui/p9-final/p65-stop/baseline-scale2/checks.txt
+c7cfcd9defd84f71eff9b75d9387008ba1c4e9066e707485011fd17b5b92699f  build-mcp-gui/p9-final/p65-stop/build-diagnostic/checks.txt
+61aabb272bda55aa2bb99cecf740b0bc25554ab76594fd8f6466fa03badd7157  build-mcp-gui/p9-final/p65-stop/diagnostic-code.diff
+62dd62f456bbc243578e8b0c92d2318e1f0a1a8755ae5c482209c7403f162c8a  build-mcp-gui/p9-final/p65-stop/diagnostic-scale2/checks.txt
+f7799c212647117c8c15d17c1e1e3454d6187f5e0f3fb702a5653e5a25b29332  build-mcp-gui/p9-final/p65-stop/environment-handoff.json
+d9a53e3a9467c62b393bb06ab9e9d76abbb6f4db600d6f73e82fbdb11b1e3226  build-mcp-gui/p9-final/p65-stop/fix-commit.json
+4dacbf2f61e334933b737029ae47bb9e0262a7b5c56fc1eaa96226a0a40caa1e  build-mcp-gui/p9-final/p65-stop/gpu-readiness.csv
+f899722e83a053859757043fb63b3e3febd0b82f63fa8c075c7b31ddd82cfc7e  build-mcp-gui/p9-final/p65-stop/green-report-retention/checks.txt
+6206a49e23711ad120af573c0329d28f0556eef353eb9c2fb042e7dc5b1c99ed  build-mcp-gui/p9-final/p65-stop/idle-scale2/checks.txt
+52a1461537fbebbaffc47a2cdacf2d10c31597634219501af4de30d430af067a  build-mcp-gui/p9-final/p65-stop/investigation-summary.json
+9f3f1f4a95c31e4947f7eac425eda89792948b1fdab52313014edd7de2a13108  build-mcp-gui/p9-final/p65-stop/open-diagnostic/checks.txt
+e26445df24ae0ab061887977375d757996ca5319875fc8db77608f187722031f  build-mcp-gui/p9-final/p65-stop/red-report-retention/checks.txt
+3fa6c7e5d6cee9dc77270ee4c18bb4262adaed2ef16f10b22edcdd147b2766ea  build-mcp-gui/p9-final/p65-stop/round2-candidate.diff
+efe5e8abb4e61532253d6c47d6357d1de19c35fdef222567eec9947e341f990e  build-mcp-gui/p9-final/p65-stop/round2-report-controls/checks.txt
+ea68701541c4fcbe6602674c9dc49784ec352955a6b85542c51f1308527b85df  build-mcp-gui/p9-final/p65-stop/setup-correction.txt
+c0e210b2fbdd5ef94fec83588f414007b2b345f91ee11603392a9471423c7940  build-mcp-gui/p9-final/p65i/binary-provenance.log
+c84d2adc72952eac7531670a87fb3504923e53cf0e70b26750276e5c81e8f0c7  build-mcp-gui/p9-final/p65i/coverage.log
+d31cf2c638d4dc79b0b2e65bb2b62e958181b131494b948efcf3aecf43c75624  build-mcp-gui/p9-final/p65i/default-bytes.log
+3a8261770a605f856ad91c7005bbc0c1fb2ef0fcdaa5da22e98d1672c30e0c3b  build-mcp-gui/p9-final/p65i/exits.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/p9-final/p65i/finalize.log
+d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a  build-mcp-gui/p9-final/p65i/native-build.log
+c505d3c86251492ae083e8efc64392b2e52f845c0b5c77700d0dda3427ac0422  build-mcp-gui/p9-final/p65i/native-configure.log
+4a04ca1a44d15a0f79a5df807d0fc63ef8379222f1684742918071e47e3c62cb  build-mcp-gui/p9-final/p65i/numerical.log
+805dee2571f367972866f3ee438f01c6e7929ffd08a1b884c8052145611cb234  build-mcp-gui/p9-final/p65i/package/build.txt
+8c3b22decf6ac1e8d8eedc1053e7f76644e1aa4e1b61b7add70106a43a391b77  build-mcp-gui/p9-final/p65i/package/stage/MANIFEST.sha256
+e3a0633dcc016c295b37782ae273440c7bd9a534a05979eb34a737bdc9bb24c9  build-mcp-gui/p9-final/p65i/portable-gui/checks.txt
+8b912b8323de06f781d62ca0ef6a6ec123fe19ba3cc9ddc1afaa19f6e80f57ff  build-mcp-gui/p9-final/p65i/portable-mcp/summary.json
+c9e8547b7b8c619272fdfb554b24029bf2a2fe40872c40390c1d50ba6260738f  build-mcp-gui/p9-final/p65i/portable-mcp.log
+e86e9bc1b8e3b8b7f8df309b33e27dc93e3398d3d27d7031fd3f95c2b8c10f56  build-mcp-gui/p9-final/p65i/portable-state.json
+c3a167871156f8ab7dca25d9fcd09bedcdb050aae75ef137518867da6f875201  build-mcp-gui/p9-final/p65i/protocol-build.log
+7f5b3b380b23ca723058d437b7f6f46570ac74b4154c09cb0056bbf8e6268424  build-mcp-gui/p9-final/p65i/protocol-configure.log
+43b01952cee7cd4c4c25b69826b82532625bb56648e991b1e789994f197f9716  build-mcp-gui/p9-final/p65i/protocol-ctest.log
+82b3200b37fef3cdad41f1a47ade4c10c4a39bbfaf42cc0c3b3cab9c1b9dbc9e  build-mcp-gui/p9-final/p65i/protocol-python.log
+bbab7072a74e095e8956c66dd5289705874f5a74163edf3c9f6ed75aac63717a  build-mcp-gui/p9-final/p65i/protocol-real-engine.log
+53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65  build-mcp-gui/p9-final/p65i/qt-build.log
+090440cc6c6861633539a34b57e67c8d95bb0b4fe1e9b44d1ea8456f3bd71ac3  build-mcp-gui/p9-final/p65i/qt-configure.log
+3698355d53aab4b20ae335bd370fd4dabe00848b82f85198c917b78354df332e  build-mcp-gui/p9-final/p65i/regressions-summary.txt
+504506b348cc0be5c78bdfe3f8ed6f220c235ff2f5c39c78ea34f18da616ad5d  build-mcp-gui/p9-final/p65i/regressions.log
+4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b  build-mcp-gui/p9-final/p65i/sdk.log
+afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03  build-mcp-gui/p9-final/p65i/smoke.log
+4e47e3bbb935a10d6d73618e7412926822a10a154766762d90eef3ac27e16809  build-mcp-gui/p9-final/p65i/stage.log
+a8e0ca457a9757f0860fe102dc757224f22896fa66dcf0af977731872fce8812  build-mcp-gui/p9-final/p65i/state.json
+145c51779614fc3e109ebcba0d4b619c98a220d695901027606b64074246e4f4  build-mcp-gui/p9-final/p65i/unit-full.log
+fe9fcc5989ce03b69440370785587b94e9243362001a87ba412712695c975f33  build-mcp-gui/p9-final/p65i/unit.log
+
+Earlier full p65f retained a144ms active-run event-loop failure at actualDPR1.5;
+physical acceptance, fresh typed/CLI comparisons and all scale children passed.
+Three180s diagnostic profiles were intentionally incomplete, exit2: actualDPR1
+maximum78ms; actualDPR1.5 maximum104ms; event-level actualDPR1.5 maximum98ms.
+Each diagnostic restored the source bytes; the earlier build-exit0 binary claims are superseded by the explicit restoration-provenance correction below.
+The later event-level probe waited for a separate checkout's GUI verification
+to end. That separate run began after the first two probes and cannot explain
+their results. No user process was stopped and no GPU-utilization heuristic used.
+The144ms cause remains unestablished; these short profiles do not certify its
+absence. No additional production fix was guessed. This is a fresh full ordered
+validation of the same candidate, with original assertions and Retry0, under the
+current display context recorded below. Historical timing failures are retained
+as a limitation, never relabelled PASS or claimed solved by this correction.
+
+Current native root display: requested QT_SCALE_FACTOR 1 display scale 1 actual DPR 1
+
+Restoration-provenance correction, 2026-10-26: attempt p65g was interrupted
+after69started route directories. Copying the saved source retained its old
+mtime, so CMake's successful exit did not mean the verifier was recompiled.
+A binary audit found the temporary profile marker still present. Only the
+identity-checked owned controllers/descendants were stopped; invalid GUI/object
+and all partial logs remain in p65g. No result from that attempt certifies this
+release. The source bytes were correct; advancing its mtime forced an actual
+verifier compilation and GUI relink. The restored-binary receipt verifies the
+frozen source hash, object hash, absent diagnostic marker and positive genuine
+route marker. These checks are repeated below against the current artifact.
+The earlier diagnostic measurements remain intentionally incomplete; old
+restored-build exit0 statements did not establish restored binary provenance
+and are superseded by this explicit correction. No source tolerance, budget,
+configuration, compiler option or product behavior was changed to repair this.
+
+Prior p65h was interrupted after129started route directories, with its required
+factor1.5 layout child failing Esc/focus checks and reporting focus none.
+Its genuinely restored binary/provenance and partial checks were preserved;
+no completed131summary, package or release PASS was claimed. A peer validation
+controller overlapped that batch, but the specifically observed peer vane GUI
+started AFTER the failed child ended. The exact prior focus owner/cause remains
+unestablished. Only our own identity-checked processes were stopped.
+After waiting for that controller to exit and observing no competing GUI
+verification, the unchanged original isolated layout route passed163/163,
+exit0, Parallel1 Retry0, including all three previously failed child assertions.
+No source fix, assertion removal or tolerance change was made for this issue.
+This supports serializing GUI validation; it does not relabel the prior failure
+or prove its cause. The current full run repeats every required gate; no partial
+run or isolated result substitutes for its131-route summary and package checks.
+
+Superseded 2026-10-26: earlier evidence retained verbatim below.
+
+Task83 p65h INCOMPLETE: interrupted after required layout failure, 2026-10-26.
+129route directories started; no completed131-route summary. Latest complete
+matrix remains p65f with active-run144ms failure; its cause remains unknown.
+p65h used the genuinely restored candidate: actual compile/link, source/object
+hashes and negative/positive GUI binary-marker checks PASS. Both pinned builds,
+203unit suites/8082checks, protocol2/2+Python22+real,SDK11,numerical9exact,
+CLI smoke and strict22default bytes PASS. Critical-fill logged21/21 RESULT PASS;
+template suite RESULT PASS. These partial results do not establish release PASS.
+
+Verbatim required failures:
+FAIL Design layout at QT_SCALE_FACTOR 1.5
+Child:
+FAIL Esc after the ribbon click hides the planes and the chooser
+FAIL offset field has focus after typing
+FAIL Esc from the offset field hides the planes and the chooser
+Both Esc diagnostics recorded focus none, viewport focused0. The identified
+other vane GUI started04:21:31 AFTER this child finished04:21:00. Therefore
+that specific GUI is not proven to have caused the failure. Its validation
+controller53440 was active since03:35:14, overlapping our batch. Which window
+held focus during the failure is unestablished. No guessed product fix, dropped
+assertion or tolerance change. Only identity-checked own controllers/children
+were stopped; peer processes were preserved. Frozen GUI/object and all logs
+remain in p65h. Coverage/staging/portable NOT RUN; no fix/release commit.
+
+Next: wait for peer controller exit, then run the unchanged isolated layout
+route with Parallel1 Retry0 under l65. Review every original child assertion
+before deciding on a code fix or fresh complete ordered validation. User desktop
+coordination question is pending; default is to let the existing peer finish.
+Task66 and77 exact writes/human gates remain pending. SELF-REVIEW specification
+INCOMPLETE; quality CHANGES; independent review pending. No subagents, install,
+publish, client config edit, budget increase or tolerance widening.
+
+--- Superseded continuation record retained 2026-10-26 ---
+Current continuation p65h RUNNING; no new release PASS.
+
+Restoration-provenance correction, 2026-10-26: attempt p65g was interrupted
+after69started route directories. Copying the saved source retained its old
+mtime, so CMake's successful exit did not mean the verifier was recompiled.
+A binary audit found the temporary profile marker still present. Only the
+identity-checked owned controllers/descendants were stopped; invalid GUI/object
+and all partial logs remain in p65g. No result from that attempt certifies this
+release. The source bytes were correct; advancing its mtime forced an actual
+verifier compilation and GUI relink. The restored-binary receipt verifies the
+frozen source hash, object hash, absent diagnostic marker and positive genuine
+route marker. These checks are repeated below against the current artifact.
+The earlier diagnostic measurements remain intentionally incomplete; old
+restored-build exit0 statements did not establish restored binary provenance
+and are superseded by this explicit correction. No source tolerance, budget,
+configuration, compiler option or product behavior was changed to repair this.
+
+P9 / Task83 post-Task65 correction refresh INCOMPLETE, 2026-10-26.
+Product source BASE e2d1bb8b plus uncommitted candidate2, identified by hashes
+below. Current HEAD087f0e03 contains only the approved Task76 research commit;
+no GUI/product source changed during p65f. Branch mcp-research.
+D-228 recovery, D-229 durable accounting and D-230 conjugate-gradient controls
+included. No subagents, install, publish, config edit, budget increase or
+tolerance widening. Candidate2 remains uncommitted; independent review pending.
+
+Both pinned builds PASS;203unit suites/8082checks/0fail; protocol CTest2/2,
+Python22 and real-engine harness PASS; official SDK11 PASS; nine exact17digit
+numerical fixtures/tolerance0 PASS; CLI smoke PASS; strict22 default bytes PASS.
+Full native matrix131routes,130PASS,1FAIL,7046s,Parallel1 Retry0:
+fluid-vanes FAIL 259/260 2114s exit=1 exit 1
+    FAIL ZV3 active-run event-loop maximum100ms
+ZV3 full max event-loop gap 144 ms; elapsed 892783 ms
+UI gap outside capture 144 ms at67566ms phase3 rows0. Root cause unestablished.
+Later GPU observation28percent/2524MiB does not establish the earlier conditions.
+Vane physical acceptance and fresh independent-engine/CLI comparisons pass;
+all three scale children pass. Partial-Stop maxima44/58/62ms at factors1/1.5/2
+(actualDPR1.5/2.25/3); targeted candidate2 had61ms. All original100ms
+assertions retained, as are new Report retention/first-selection checks.
+Critical-fill21/21 PASS. No retry, assertion removal or widened limit.
+
+Coverage, staging, manifest verification, portable MCP and portable GUI:
+NOT RUN after the failed matrix. Portable helper and strict finalizer refused
+their prerequisite. No fix commit, release commit or current package PASS.
+Earlier107/106/108ms, loaded-GPU and diagnostic failures remain preserved.
+Raw evidence build-mcp-gui/p9-final/p65f; source snapshots and targeted/failed
+investigations build-mcp-gui/p9-final/p65-stop. SELF-REVIEW spec INCOMPLETE;
+quality CHANGES: unchanged active-run100ms gate remains unsatisfied.
+
+Frozen GUI source SHA256:
+39af4b65b3ecd562d0c3137830e40b6716cd0274a49196fe90f461a904fca460  gui/fluid/resultspanel.cpp
+02a96422b784b49c16e1dcf958f1c79dec490a90b85fcdd19aec5a610a8e8518  gui/fluid/sweeppanel.cpp
+4c317b33b7b41ebcd72d519ae89ae2650ea28a8c26dfd5baa5ea1a024e67e43c  gui/verify_fluidvanes.cpp
+65f480409b4170ba6e57d803323e67e8bbb88e17f36325a1613e693a04749d5a  gui/README.md
+1a6ede2d0318675fe873624959076e0d4692b35e79d90129aafcf127c6a74767  gui/user-guide.html
+
+Raw evidence SHA256:
+14d5d91581ac33d52287fcc2fc883eba3c88af4c72ab34b1f709cd62b3c6e15d  build-mcp-gui/p9-final/p65f/regressions-summary.txt
+56a6d047961ac070b1ab7b376cd0477aab490e79b766fc25a58782c5e4c5ce5f  build-mcp-gui/p9-final/p65f/exits.txt
+d2cfa4eca3153607aaafec2643e368d8232dbbe0638116165a052f2bff1e1a23  build-mcp-gui/p9-final/p65f/state.json
+94467021998c2fddec4d20276701b7eee5ec4f081a29f1040439066cab1a0996  build-mcp-gui/p9-final/p65f/finalize-state.json
+9e0d2081dee974952f23bd7e2b309ef1e072e65b656da19bd16829df40eb7c12  build-mcp-gui/p9-final/p65f/runtime-observation-0132.txt
+03ceaa3ed190c47ce2576dccd48259a8588c457532a96e4da0159ee56b5872e5  build-mcp-gui/p9-final/p65f/routes/fluid-vanes/checks.txt
+
+--- Superseded evidence retained 2026-10-26 ---
+P9 / Task83 post-Task65 refresh INCOMPLETE: regression failure, 2026-10-25.
+Product BASE / current HEAD e2d1bb8b71f3a3c7d2f012cda4afb6b83ac65713; branch mcp-research.
+D-228 recovery, D-229 durable engine-hour accounting and D-230 document,
+generator, MCP and GUI conjugate-gradient controls are included.
+This current evidence supersedes the older completed refresh below.
+
+Resumed existing detached drivers43596/47600; both have exited. No duplicate
+launch, route retry, product edit or additional solve was made this session.
+Ordered native/Qt configure and builds PASS; all203unit suites/8082checks,
+0failed PASS; protocol CTest2/2, Python22 and real-engine harness PASS;
+official SDK11groups PASS; nine exact17-digit numerical fixtures PASS,
+tolerance0; CLI smoke PASS (6 -> 4.90465376266204). Original bin restore
+SHA256 equality recorded. These are results of the existing p65 run.
+
+Full native matrix:131routes,130PASS,1FAIL,6912s, Parallel1 Retry0.
+Critical-fill21/21 PASS; files84/84 PASS. Failing summary verbatim:
+fluid-vanes FAIL 259/260 2150s exit=1 exit 1
+    FAIL fluid vanes at QT_SCALE_FACTOR 2
+Nested child checks verbatim:
+partial Stop max event-loop gap 107 ms stage progress paint/wait
+FAIL ZV3 partial Stop event-loop maximum100ms
+Child capture reports logical1600x960,physical4800x2880,actualDPR3 at
+QT_SCALE_FACTOR2. Do not describe it as actualDPR2.
+The fixed100ms limit remains unchanged (gui/verify_fluidvanes.cpp:976).
+The capture labels progress paint/wait as the worst stage; root cause is
+NOT established. Other forced-Stop diagnostics are expected scenario evidence
+and are not by themselves additional failed assertions.
+
+V14 coverage, fresh staging, manifest verification and portable MCP/GUI:
+NOT RUN after the matrix failure. Portable sequencing helper failed because
+its prerequisite failed; it did not execute the portable checks.
+No current package or release PASS is claimed. Earlier package hashes apply
+only to the superseded baseline. No install or publication.
+
+Earlier long-path attempt remains preserved under post-65-20261025/:
+Softimage basename98bytes exceeded existing95byte guard,69route directories
+retained before interruption. Short-path targeted files84/84 PASS retained
+under p65t/. Full p65 rerun above preserved without retries or changed gates.
+
+Commands executed by existing driver: .sdd/mcp-research/task83-p65.ps1;
+portable sequencing: .sdd/mcp-research/task83-p65-portable.ps1.
+Raw evidence: build-mcp-gui/p9-final/p65/ (untracked).
+Actual Qt output cache: build-mcp-gui/task-32-runtime/gui/bin.
+Post65 investigation continuation (2026-10-25; user asked to keep working):
+Unmodified factor2/actualDPR3 child reproduced failure:792ms gap, frame
+composition782ms with15ms threadCPU; completion panel rebuild329ms.
+Diagnostic-only CPU/stage instrumentation built successfully and reproduced
+1322ms wall gap with78.125ms GUI-thread CPU; frame composition707ms/0ms CPU.
+That instrumented run also failed the finalized-row/no-next-seed assertion:
+its first child reported a truncated control frame; both failures retained.
+NVIDIA observations reported99% GPU use twice. Graphics contention is supported
+by these timings; a product root cause has NOT been established.
+Instrumentation diff, raw checks and hashes are retained under p65-stop/.
+Own diagnostic source edits were reverse-checked and reverted; original-source
+rebuild PASS, product source diff empty. No production fix was guessed.
+Setup correction at23:35 on2026-10-25: the saturated GPU workload ended
+around23:32, with memory dropping toabout3GB. The agent-added six<=25%
+readiness heuristic delayed testing unnecessarily during ordinary desktop
+activity. Only identity-checked waiting controllers15200/45044 were stopped;
+no test GUI/engine had started. Replacement continuation51060 and guarded
+finalizer47040 now run ONE unchanged factor2/actualDPR3 child, then onlyifPASS
+full ordered p65r and portable checks. The actual100ms limit, all numerics,
+scopes and Retry0 remain unchanged. No GPU wait heuristic is a release gate.
+Native child started23:35; first observed frame-compose maximum10ms.
+The additional no-op original-source rebuild passed. Its stdout reused the
+successful restored-build.log path; the earlier successful log is superseded
+rather than retained separately. All failed-route/diagnostic logs are intact.
+The nested historical investigation-summary.json still records its original
+successful-build log hash; the current rebuilt-log hash below supersedes it.
+No completion claim until all strict result and ownership guards pass.
+SELF-REVIEW: specification INCOMPLETE; quality CHANGES; independent pending.
+Tasks66/76/79 user gates remain pending. No budget/tolerance/config changes
+or subagents. External evolver-perf process50616 observed and left untouched.
+
+Raw evidence SHA256 (relative paths):
+caa0a223fd2577b8566b8a77eba3897dd48ae079fe5e3868d254c201a1861917  build-mcp-gui/p9-final/p65/bin-restored.txt
+a3dcdcd9e6976ff1b64964f18037b6c4fba189ebb2e1a2132b02cadab16380d0  build-mcp-gui/p9-final/p65/exits.txt
+d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a  build-mcp-gui/p9-final/p65/native-build.log
+efe17ad3cf77dbcf7223c51f04df9e166821e0597ee42d917026e5dfcdb75942  build-mcp-gui/p9-final/p65/native-configure.log
+4a04ca1a44d15a0f79a5df807d0fc63ef8379222f1684742918071e47e3c62cb  build-mcp-gui/p9-final/p65/numerical.log
+69f9c42f8428eee6875ae237fad5aaff0b3553338a2ae36f520cb8b685542881  build-mcp-gui/p9-final/p65/portable-driver-error.txt
+2a542d2b98334008186aa29ce33eb3fddb26a207ae520dd49081c82faf7dbb35  build-mcp-gui/p9-final/p65/portable-state.json
+c3a167871156f8ab7dca25d9fcd09bedcdb050aae75ef137518867da6f875201  build-mcp-gui/p9-final/p65/protocol-build.log
+7f5b3b380b23ca723058d437b7f6f46570ac74b4154c09cb0056bbf8e6268424  build-mcp-gui/p9-final/p65/protocol-configure.log
+a5bc0226c9182028ccc59f5ceef2d0ed49785291e209d2f3e97a843ff1a81d8b  build-mcp-gui/p9-final/p65/protocol-ctest.log
+39dad22dfbbc93174701b79be3aad49e447052bee0a838e566f443922028937a  build-mcp-gui/p9-final/p65/protocol-python.log
+bbab7072a74e095e8956c66dd5289705874f5a74163edf3c9f6ed75aac63717a  build-mcp-gui/p9-final/p65/protocol-real-engine.log
+53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65  build-mcp-gui/p9-final/p65/qt-build.log
+dd4dae1f3ec6b010071d2f5d5a86c251bbd519c840578b0ba10c68dfd8fde9e9  build-mcp-gui/p9-final/p65/qt-configure.log
+0ea82b86117c63223cbf888d83c34814f153942eb043adeb51869d9f30383619  build-mcp-gui/p9-final/p65/regressions-summary.txt
+f8c7bc1694b01ebeb121118362582c92540cf2438bb7f8e4da8a77e2489b1a44  build-mcp-gui/p9-final/p65/regressions.log
+6f25a236ead5f1c95e5e852885003648d45337d154964674fad32b12a120ef7a  build-mcp-gui/p9-final/p65/routes/fluid-vanes/checks.txt
+a67e2c8a36418d32231f0d376908a59e342a7f5cd4784c2ab10e426f2a7dc42f  build-mcp-gui/p9-final/p65/routes/fluid-vanes/zv3-scale2/checks.txt
+4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b  build-mcp-gui/p9-final/p65/sdk.log
+afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03  build-mcp-gui/p9-final/p65/smoke.log
+5b8a934a4c9087cb107d42f91b3a6cfa8cfed3e3175a4aca389a575f41da48e1  build-mcp-gui/p9-final/p65/state.json
+fb6ecab6c18f4897bf2515d15eb3e55874286e0d1bb0e6b69b8c3d8e2b963718  build-mcp-gui/p9-final/p65/unit-full.log
+75e1565eec6df0cfc432b1ae22416c80475ee12b637be9f446a3820760fdd3b6  build-mcp-gui/p9-final/p65/unit.log
+
+Post65 investigation evidence SHA256:
+52a1461537fbebbaffc47a2cdacf2d10c31597634219501af4de30d430af067a  build-mcp-gui/p9-final/p65-stop/investigation-summary.json
+61aabb272bda55aa2bb99cecf740b0bc25554ab76594fd8f6466fa03badd7157  build-mcp-gui/p9-final/p65-stop/diagnostic-code.diff
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/p9-final/p65-stop/source-identity.txt
+53eee950189b0d11c3cb7e9462f4f2cb919a7c812971ed6371e44601a1219c65  build-mcp-gui/p9-final/p65-stop/restored-build.log
+a32b40f681921ef43a5985f155a0c51984d7c83e692a9360c7caf676c2e0ae10  build-mcp-gui/p9-final/p65-stop/gpu-observation.csv
+3f01a80db7b81753247543a47031c92c7126decffd4d8526e85688ac81e57dde  build-mcp-gui/p9-final/p65-stop/baseline-scale2/checks.txt
+62dd62f456bbc243578e8b0c92d2318e1f0a1a8755ae5c482209c7403f162c8a  build-mcp-gui/p9-final/p65-stop/diagnostic-scale2/checks.txt
+
+Superseded 2026-10-25: pre-Task64/65 completed refresh retained verbatim below.
+
+P9 / Task83 COMPLETE, 2026-10-25; local release refresh, no install or publish.
+OriginalBASE5802dcac6eae16085c93cdda09497f0f9cdcd11e; branch mcp-research.
+Product fixes through ea791622 (F1-F5); last production behavior a48a1385.
+Exact commands: .sdd/mcp-research/task83-refresh2.ps1 (local raw driver).
+Both pinned configure/builds PASS: TDM-GCC10.3; Qt6.8.3/GCC13.1.
+Current Qt output cache: build-mcp-gui/task-32-runtime/gui/bin;
+regressions/staging use that build root, preserving locked user hosts.
+All202 unit suites/8047 checks/0fail; CTest1/1,80.25s PASS.
+Protocol CTest2/2 PASS; Python adversarial22 PASS; real-engine Python PASS.
+Official MCP SDK11/11 PASS, including fresh CLI parity and cancellation.
+Nine numerical fixtures PASS: all authoritative report lines exactly equal
+at17 digits, tolerance0; temporary bin replacement restored original SHA256.
+CLI CMake smoke PASS:6 ->4.90465376266204.
+Full131 real-window routes PASS, including critical-fill18/18,research-ui27/27,
+serial Parallel1 Retry0,6298s; every process exit0. Native Windows hardware GL,
+off-desktop windows; route-specific DPR children included.
+V14 PASS: operational211/211,authoring80/80,disjoint inventories.
+stage.ps1 PASS, fresh workspace-contained stage, installer built locally.
+All195 manifest files match SHA256; payload coverage exact; all four
+staged executables match current built outputs. Portable MCP catalog1.24.0:
+packaged engine, research/fluid-statics raw guide bytes, existing inline MATLAB
+contract, manual iterate.htm and all four prompts PASS; exact cube energy
+4.9046537626620408. Windows-only PATH,noEVOLVERPATH,privateLOCALAPPDATA.
+Portable GUI22/22 PASS, native hardware, engine exit0, final process exit0
+captured by Start-Process -Wait -PassThru (portable-gui-exit).
+First two portable MCP harness attempts failed due to incorrect expectations:
+read_text newline normalization, then expecting the full MATLAB contract
+instead of the existing inline summary. Both retained; corrected harness
+compares raw decoded bytes and exact current inline source. No product change.
+Earlier GUI process launch recorded blank exit; checks22/22 passed; final
+repeat using -Wait captured exit0. Both earlier runs retained, no claims of
+process exit0 for those blank recordings.
+Failed initial batches and correction evidence preserved; final refresh2
+supersedes them. Run1 research-ui Access is denied failure retained verbatim
+in finalize-83-fix5; fixed only disposable verifier preparation with bounded
+retry, unchanged2000ms production assertions and all physics tolerances.
+D228 recovery,D229 engine-hour accounting,D231 cursor hold included;
+D230 study option NOT BUILT, reserved for conditional Tasks64-65.
+No actual research recovery or campaign solve in this card. CheckpointD,
+human reviews and Task84 independent review remain pending.
+SELF-REVIEW specPASS/qualityAPPROVED; independent review pending.
+No configuration/budget/tolerance edits, subagents,install/uninstall,push/merge.
+Developer-machine portable precheck only; clean-machine install gate NOT RUN.
+Any later product change requires another Task83 refresh.
+evolver-gui.exe SHA256 2a1e5e8c8d7ea5b0f2aab398fd3b76a7b83e5386f9a1077a5683d88903a6efeb
+evolver-mcp.exe SHA256 e8979f2e5e454b152d529fcce556b9b9598bee6b80689f34e35260247c4ad158
+evolver-engine.exe SHA256 954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97
+evolver.exe SHA256 12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+Installer SHA256 f833eda0db8549c7c9514736cc35dce6ce139ef0f38b86035e0687f788655f30
+
+Raw evidence SHA256 (paths relative to repository):
+74188597824d6b14a5ca78eb9fed4b3bc52d77b560868308b24190bc65eb5884  build-mcp-gui/p9-final/package/stage/MANIFEST.sha256
+0891ce2579ed7c15b2fc8f1effbe9d88a2c5fc2a67f71703f414500e7eff8b79  build-mcp-gui/p9-final/portable-gui-exit/checks.txt
+03266a5245e8997bda7019c6f87808244c45496e145aa782417e715ec3c8ac8d  build-mcp-gui/p9-final/portable-mcp-final/summary.json
+c84d2adc72952eac7531670a87fb3504923e53cf0e70b26750276e5c81e8f0c7  build-mcp-gui/p9-final/refresh2/coverage.log
+05a75e59ee967657d232cc79e1037826335966a6396575d296729195db421105  build-mcp-gui/p9-final/refresh2/exits.txt
+d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a  build-mcp-gui/p9-final/refresh2/native-build.log
+79522d37be3e8d58508943e4d6ff31dc08abe03c2b73d118f5f509b8361c4295  build-mcp-gui/p9-final/refresh2/native-configure.log
+4a04ca1a44d15a0f79a5df807d0fc63ef8379222f1684742918071e47e3c62cb  build-mcp-gui/p9-final/refresh2/numerical.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  build-mcp-gui/p9-final/refresh2/portable-gui-final.log
+e3743ec33aaa7f6e230d7b7b4e35e15a0489741e46daee2f175ef703dd3f96c9  build-mcp-gui/p9-final/refresh2/portable-mcp-check2.log
+c9e8547b7b8c619272fdfb554b24029bf2a2fe40872c40390c1d50ba6260738f  build-mcp-gui/p9-final/refresh2/portable-mcp-final.log
+2e10fc0758fe75b510e88ace4662e0d0f094f2872674a1ca312ae5ac0cf856b0  build-mcp-gui/p9-final/refresh2/portable-mcp.log
+c3a167871156f8ab7dca25d9fcd09bedcdb050aae75ef137518867da6f875201  build-mcp-gui/p9-final/refresh2/protocol-build.log
+7f5b3b380b23ca723058d437b7f6f46570ac74b4154c09cb0056bbf8e6268424  build-mcp-gui/p9-final/refresh2/protocol-configure.log
+85f8ee4696e6f07130c45582b5812eea2e3e680d931607e5858a32b89aefa9b2  build-mcp-gui/p9-final/refresh2/protocol-ctest.log
+28f871225f7f353499e85c9226ed455ec762c19a0e17605548a7cbeea0840fe6  build-mcp-gui/p9-final/refresh2/protocol-python.log
+bbab7072a74e095e8956c66dd5289705874f5a74163edf3c9f6ed75aac63717a  build-mcp-gui/p9-final/refresh2/protocol-real-engine.log
+f003664ac70da39a32fec6848783de7d516e0d74678becb16cee7eb39f7243a3  build-mcp-gui/p9-final/refresh2/qt-build.log
+f5b2b0ebca0a2925367ba102c1d8f5d64d0dffe331cc960dba6f6589e2d73d75  build-mcp-gui/p9-final/refresh2/qt-configure.log
+f7dd2bea3cccf530646504635397050f2f746e1a9336f0e91bf6e0c67d88adff  build-mcp-gui/p9-final/refresh2/regressions-summary.txt
+8bd36922369e41ca6e20d764589488ce407e472d69ae22f1ca3e5834caaece5e  build-mcp-gui/p9-final/refresh2/regressions.log
+4e7739f414bbc74f0efcf1808238f09e2857d9f30ae916ed86c659595ea2d41b  build-mcp-gui/p9-final/refresh2/sdk.log
+afacf6540942899e3566f5048df862ef3a678d51353add1c7ac9a3d929625a03  build-mcp-gui/p9-final/refresh2/smoke.log
+2453442c775d72a91118a2100be34fb5d3b4fd26333dedc629d31dd79baee95d  build-mcp-gui/p9-final/refresh2/stage.log
+21f9cae461f2d20b654af7af45cff30d6c76e0ada01c71f2160ce4b632dc51b1  build-mcp-gui/p9-final/refresh2/unit-full.log
+4b6574bf15f9cc5cee770ee8f64bfd9f7dfced079c07a52161650fcf2d5a45ba  build-mcp-gui/p9-final/refresh2/unit.log
+
+SUPERSEDED: prior Task53 evidence retained, originally 2026-10-23.
+P9 / Task53 IN PROGRESS, 2026-10-23; required release gates NOT COMPLETE.
+OriginalBASE3870be44580f7ae5af7d66fe1123dfc3b36d1af4;branchmcp-research.
+Packaging implementation stagesMCP+doc/agentandchecksallfourPEimports.
+PackagebuildPASS,noinstall:build-package-mcp-task53/stage andlocalinstaller.
+Manifest194files88225888bytes;all194hashesverifiedPASS.
+GUIsha07993be42c54ec1693622f4c91242efb2a191607dcce51668924eccfbd994288.
+MCPsha67f759292eb3cf57d52729ea4270331c9b9ef2761495afab967edb7a018a75f2.
+Engine44a1818e40c2b17c6423b73d1d35545af9d92a18b7716a6320e9757e4f796ab3.
+CLI12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f.
+Installer29778751bytesSHA90fddc5c623aeb643570d8b6ec7be5cd21f950135e824cb72895d2e25bd825d4.
+Buildrecords3870be44anddirtytree;includesuncommitteddeferredTask43code,notreleaseapproval.
+PortableGUI22/22PASS,hardwareWindowsnative,noEVOLVERPATH/Windows-onlyPATH.
+PortableMCPcatalog1.17/defaultpackagedengine/twoguides/realcubeenergy
+4.9046537626620408PASS. No Qt/devtooldependencyfromPATH.
+Protocolbuild/CTest2/2PASS8.20s;realengineprotocol57groupsPASS.
+OfficialMCP1.27.1SDK10/10PASS;freshCLIenergy4.9046537626620408exact17digits;
+centredmomentratio5.55364872814285e-17<fixed1e-10PASS,cancellation/sandboxPASS.
+Numericalcomparison:SDKfreshCLIparity+realprotocolvolume/pressurebaseline+
+fullbatchphysicsroutes(existingfixedtolerances/CLI1e-12);batchpending.
+Freshacceptanceroute48/48PASS;coveragePASS211/211operational,80/80visual,disjoint.
+Regeneratedwithbuild-mcp-gui/p9-routes/acceptance/source-only-tally.csv.
+InitialR7tallyinvocationsupersededbycurrentP9tally;historicalcorpusfiguresin
+thegeneratedreportremainV14's,asexplicitlylabelledbythegenerator.
+CLIcmake-smokePASS6->4.90465376266204.
+FullrequiredroutebatchINCOMPLETE:128of129routesselected,serial/Retry0,
+rawbuild-mcp-gui/p9-routes;critical-fillNOTRUNuserexplicitnextsessiondeferral.
+Task43isolationFAIL andDPR1.5/2NOTRUN retained;checkpointC/DNOTAPPROVED.
+Source-dependent46PARTIAL,47-50NEEDS_CONTEXT;sourcePDFandMATLABMCPunavailable.
+Task54optionalNOTRUNclientrevisionconditionnotestablished.
+SELF-REVIEW;independentpending. No merge,push,publish,installoruninstall.

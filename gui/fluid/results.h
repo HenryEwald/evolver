@@ -6,7 +6,7 @@
 #include <QDateTime>
 namespace Fluid {
 struct PhysicalResults {
-    struct Body { QString name; double volume=NAN,target=NAN,pressure=NAN,height=NAN; Vec3 centroid{NAN,NAN,NAN}; };
+    struct Body { QString name; double volume=NAN,target=NAN,pressure=NAN,height=NAN,freeArea=NAN; Vec3 centroid{NAN,NAN,NAN}; };
     struct Complement { QString container; double volume=NAN; Vec3 centroid{NAN,NAN,NAN}; Id containerId; QString phase="Liquid"; };
     struct ObstacleEstimate { double halfThickness=NAN, volume=NAN; };
     struct Wall { QString name; double wettedArea=NAN,contactLength=NAN,angleMean=NAN,angleMin=NAN,angleMax=NAN,normalForce=NAN,inputAngle=NAN; bool planar=true; };
@@ -15,8 +15,10 @@ struct PhysicalResults {
     QVector<ObstacleEstimate> obstacleEstimates;
     int obstacleCrossings = -1;
     double obstacleDeepest = NAN;
-    double capillaryLength=NAN,energy=NAN,energyConstant=NAN,sigma0=NAN,L0=NAN;
+    double capillaryLength=NAN,energy=NAN,energyConstant=NAN,sigma0=NAN,L0=NAN,reportLength=NAN;
+    QString reportLabel;
     QMap<QString,double> virtualForces;QStringList warnings;QString stability;
+    QString interfaceShape;   // Task 39: the advisory classifier class of the starting-shape body
 };
 struct ResultRow { QString quantity,value,unit; };
 // D-211 / VA-01: where a report came from. Conversions use these units, not
@@ -40,6 +42,8 @@ QVector<ResultRow> resultRows(const PhysicalResults &,const Units &);
 QByteArray toCsv(const PhysicalResults &,const Units &);
 QString virtualWorkCommand(const QString &parameter);
 QString stabilityCommand();
-struct StabilityResult { bool valid=false; int negative=0; QVector<double> values; };
+QString stabilityCommand(const QStringList &pins);
+QString stabilityCommand(const QStringList &pins,double gapConstant);
+struct StabilityResult { bool valid=false; int negative=0; QVector<double> values; int neutral=0; double lambdaMin=NAN; };
 StabilityResult parseStability(const QString &);
 }

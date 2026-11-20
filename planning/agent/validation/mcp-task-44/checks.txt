@@ -1,0 +1,24 @@
+Task44 DONE; BASE f72262108626156ed335793d9d87a5dc32d69837; branch mcp-research.
+SELF-REVIEW spec PASS / quality APPROVED; four fix rounds; independent review pending.
+Preserved dirty Task43 six source/test files and evidence; excluded from commit.
+Pinned TDM-GCC10.3 native build exit0; smoke energy6->4.90465376266204 exit0.
+Qt6.8.3/GCC13.1 alltarget final build exit0; ribbonModel88/88.
+Full195suites7650checks0failed; CTest1/1 exit0,73.94s.
+Native NVIDIA RTX4080SUPER Research route14/14 at actualDPR1,1.5,2.
+Checks include27Veal targets,producer filter,atomic filewatch<2s,review identity/time,
+discrepancy save,clipboard+Agent prompt,shared report_build.
+Affected native regressions: Design127/127,Actions70/70,Agent40/40.
+Design fixture now explicitly SI/mm for existing oracles; production defaults unchanged.
+Initial Design18FAIL,Actions2FAIL,and Research initialDPR1.5 save/preparation failures
+retained. Final Research uses observable fixture reload and scroll/tabified dock.
+Agent initial39/40 failures used nested executable layout; correct standard layout
+resolves existing Automation read-only sample-root lookup. No policy changed.
+Package stage+Inno6.7.3 PASS190files75656593bytes; no install/uninstall/publish.
+Portable --verify-package22/22 PASS with Windows-only PATH,no EVOLVERPATH.
+GUIsha2560cc7e63e6c0f1ebe7034055142755572a4112dc3fc2df1e297f372ce31ee580a
+InstallerSha256b43f2490d5879d59b38c47b4b4afcc6121e61850163573004e82eed49ca9c1f9
+Engine44a1818e40c2b17c6423b73d1d35545af9d92a18b7716a6320e9757e4f796ab3
+CLI12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+First package native-stderr warning terminated parentPS; separate powershell-FilePASS.
+Raw logs/captures build-mcp-gui/task-44-*; package build-package-mcp-task44-final.
+Task43 remains BLOCKED after5rounds; isolation Important OPEN; checkpointC not ready.

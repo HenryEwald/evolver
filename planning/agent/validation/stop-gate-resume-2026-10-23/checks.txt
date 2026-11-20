@@ -1,0 +1,76 @@
+Stop prerequisite diagnostic resume, 2026-10-23
+BASE 3597ce757b368ad56bc93dcad056a3439fd5bee3, branch mcp-research, clean baseline.
+First incomplete card Task46; brief freshly extracted with task-brief.ps1.
+No subagents. SELF-REVIEW; independent review pending. Required gates retained.
+
+Inherited Important findings remain OPEN:
+"fixed100ms responsiveness gate is not passing, including baseline."
+"ZV3 finalized partial rows retained; no next seed after Stop" failed in the
+previous original-factor2 route following a truncated control frame.
+
+Independent typed-Engine frozen-input diagnostic:
+Generated an ignored, standalone QCoreApplication diagnostic using engine.cpp
+with pretermination-only logging, pinned Qt6.8.3/GCC13.1 and the current
+install/protocol/cJSON objects. No numerical source changed.
+Input: build-mcp-gui/resume-stop-fix2-original-factor2/zv3-partial_Stop-W4_ring.fe.
+SHA256 18e48f4d826f31baeb1123afd113e716ad6582d7ee789940939152ec3f2e1fc4.
+Same engine build-native/bin/evolver-engine.exe; options -p1 -x;
+same working directory; submitted fluid_sweep(), no cancellation.
+Compile PASS exit0. Child replay PASS exit0, clean shutdown acknowledged,
+finalEnergy=5.7336536853490347, exactly equal to prior fresh CLI diagnostic.
+No failed protocol callback, so no pretermination failure record was produced.
+This is replay evidence, not campaign convergence or physical acceptance.
+Initial diagnostic setup attempts: python alias unavailable; used existing
+SDK venv interpreter. First compile lacked kit PATH; second lacked
+QCoreApplication include. Corrected local diagnostic; no install required.
+Raw source/compile/run/stdout/stderr: build-mcp-gui/resume-stop-typed-diagnostic/.
+Preparation script: .sdd/mcp-research/prepare-typed-stop.py (ignored).
+
+Original real-window gate with temporary pretermination observation:
+Engine::failure logging records decoder kind/header/length/used/failed,
+event counts, last events, QProcess state and OS exit code BEFORE termination.
+No callback, timer, assertion, physics, transport or cancellation changed.
+cmake --build build-mcp-gui --target evolver-gui --parallel 12: PASS exit0.
+EVOLVER_ENGINE_FAILURE_TRACE=1 powershell -NoProfile -File
+.sdd/mcp-research/stop-gate.ps1 -Name resume-stop-pretermination-factor2 -Factor 2:
+FAIL exit1;152PASS/1FAIL; requested factor2, native display1.5, actualDPR3.
+Hardware native window1600x960+-4000+-4000, framebuffer4800x2880.
+FAIL ZV3 partial Stop event-loop maximum100ms:
+maximum171ms, stage progress paint/wait; completion history0/panels50/workflow2ms;
+Results panel48ms; maximum measured composition39ms,190frames.
+CORRECTION from follow-up: the Windows GUI's qWarning observer did not reach
+redirected stderr. No captured ENGINE_PRETERMINATION/ENGINE_LAST_EVENT trace
+is not evidence that Engine::failure was never called. The expected forced
+Stop itself calls failure. Retained child diagnostics show no unexpected
+truncated-frame failure in this run; pretermination observation is NOT VALIDATED.
+PASS finalized partial rows retained; no next seed after Stop.
+Only W4 PID47584; Stop reached the existing5s deadline and forced termination,
+exit62097, recorded outcome stopped; force terminated after5s.
+PASS no owned live child/temp directory after Stop.
+PASS exact applied PID/session/generation/revision/energy/volume/model isolation.
+PASS inactive Study retention, refreshed finished controls on return, CSV export.
+Applied PID29852, route PID49120 and owned PID47584 absent after route.
+The earlier truncated-frame root cause remains UNPROVEN/intermittent; this
+passing one-seed assertion does not establish resolution or justify a C patch.
+The full event-loop gap remains authoritative; component timings do not excuse it.
+Raw route evidence: build-mcp-gui/resume-stop-pretermination-factor2/.
+
+Temporary gui/engine.cpp instrumentation saved to ignored
+build-mcp-gui/resume-stop-pretermination-instrumentation.diff, then removed.
+Restored engine.cpp matches HEAD (git diff --exit-code exit0).
+Restored production GUI rebuild PASS exit0; log resume-stop-restored-build.log.
+No executable source change remains in the final commit; documentation/evidence only.
+Full units, SDK, native build, smoke, other routes and package NOT RERUN:
+no production correction; prior evidence retained as historical, no new PASS claim.
+
+SELF-REVIEW specFAIL/qualityCHANGES for complete prerequisite acceptance.
+Two prior fix rounds retained; this is diagnostic work, not a third correction.
+No new Critical finding. Both Important findings remain unresolved.
+Smallest next step: attribute the171ms progress paint/wait interval with an
+event-dispatch/native render trace in the original real-window route; retain
+pretermination observation on any recurring connection failure. Do not widen
+100ms, exclude product work from the probe, change physics or infer a solver
+crash from cleanup's forced exit62097.
+Stopped at actual failed required gate. Task46 PARTIAL;47-50 NOT RUN;
+checkpointD unapproved; Task53 release validation incomplete. No scientific
+result files, target status, source PDF, install, merge, push or publish.

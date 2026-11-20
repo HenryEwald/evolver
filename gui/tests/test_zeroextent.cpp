@@ -212,7 +212,7 @@ UNIT_SUITE(fluidZeroExtent)
         order << f.key;
     u.check(order.indexOf("extent") > order.indexOf("fluid") && order.indexOf("extent") + 1 == order.indexOf("distance")
             && row("extent").type == CommandField::Choice
-            && row("extent").choices == QStringList{"Distance", "Volume", "Liquid fill fraction"},
+            && row("extent").choices == QStringList{"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)"},
             "closed Gas Extrude offers Extent after role/fluid and before the value row: " + order.join(","));
     u.check(row("extent").value == "Distance" && row("distance").label == "Distance" && row("distance").value == "3",
             "a document without extent opens as Distance 3");

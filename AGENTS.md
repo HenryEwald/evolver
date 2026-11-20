@@ -8,6 +8,8 @@ web application.
 
 ## Start here
 
+- For MCP and agent automation, read `gui/mcp/AGENTS.md`; for research
+  projects, read `research/README.md`.
 - Preserve `CLAUDE.md` and any Claude configuration. It remains the detailed
   architecture reference; read the relevant sections for unfamiliar subsystems.
 - Before editing a directory, read its `AGENTS.md`: `src/` for C code, `gui/` for

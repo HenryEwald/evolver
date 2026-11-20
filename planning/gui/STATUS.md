@@ -1,5 +1,606 @@
 # Integrated GUI implementation status
 
+Capillary plug controls (2026-11-19, D-239). Catalog 1.33 adds
+single-point existence measurements with a supplied seed datafile. Four
+AR 3, 60° control runs kept their rim mesh and passed production geometry,
+stability and fresh CLI replay. The two end-drop controls also replayed.
+The 40° proximity bracket remains mesh dependent. Native GUI regression
+results and the circular fixture watchdog failure are recorded in
+[the validation log](validation/cc-plug-rerun/checks.txt).
+
+Task47 supplemental map schema repair (2026-11-10, D-238): catalog1.32
+advertises the existing job response and synchronous energy summary through
+strict alternatives. Both native builds,250 unit suites/9415 checks,
+official-SDK checks of both stages and nine malformed responses, all11 MCP
+conformance groups, native MCP equivalence57 checks and unchanged CLI smoke
+pass. All10 production map table hashes remain unchanged. SELF-REVIEW;
+independent review pending. [Evidence](../fluid/validation/cc-task-47-map-schema/checks.txt).
+The Task47 campaign still requires its map replays and comparisons within
+the unchanged200h/6-engine/16GB/20000-point budget.
+
+Task47 supplemental replay repair (2026-11-08): warm-fallback records now
+freeze the accepted starting mesh and retain hashed cold-attempt artifacts.
+CLI replay validates these inputs, isolates literal output destinations and
+streams verbose transcripts within the disk budget. The fixed1e-12 comparison
+is unchanged. Legacy warm records without frozen inputs require regeneration.
+Both native builds,250 unit suites/9407 checks,24 focused replay checks,
+CLI smoke and native MCP equivalence57 checks pass. Two newly recorded warm
+points and the previously output-limited sleeve80 point pass fresh CLI replay;
+original primary/auxiliary source hashes remain unchanged. SELF-REVIEW;
+independent review pending. [Evidence](../fluid/validation/cc-task-47-replay-repair/checks.txt).
+The research campaign still needs replacement evidence and its circular map.
+
+Task 47 supplemental repair F-47D (2026-11-04): interface self-proximity now
+detects crossing facet interiors and close edges. The native known-answer
+theta30 plug boundary passes at the unchanged 0.05 V* tolerance; all three
+reported route runs pass fresh CLI replay at 1e-12. Both native builds,
+250 unit suites / 9389 checks and CLI smoke pass. The event remains advisory;
+solver, protocol and thresholds are unchanged. SELF-REVIEW; independent review
+pending. [Evidence](../fluid/validation/cc-task-47-F47D/checks.txt).
+The research campaign remains in progress with fixed tolerances.
+
+Capillary channels through Task 46 implemented (2026-11-03, D-235): prism Tube
+walls, five starting shapes, design Checks, the interface classifier and
+events, existence continuation, two-stage regime maps (MCP `regime_map_run`
+and STUDY > MAP > Regime map with the RESULTS > REPORT > Map view), and
+templates 16 (flattened tube) and 17 (elliptic tube, Problem 5). G-CC4 passes
+at all four angles ([Task 30 evidence](../fluid/validation/cc-task-30/checks.txt));
+F-30A, F-30C and F-30D stay open. Checkpoints B and C were approved by the user
+on 2026-11-03 ([B](../fluid/validation/checkpoint-B/),
+[C](../fluid/validation/checkpoint-C/)). Routes `channel-authoring` and
+`regime-map` pass; templates 16 and 17 pass the scoped template route with a
+CLI replay difference of 0. Reviews of Tasks 41-46 are SELF-REVIEW; independent
+review pending. Next: the campaign (Tasks 47-51), stopping for the user's
+existence review after Task 49. The full regression batch, numerics and package
+run once in Task 52.
+
+Earlier: capillary channels core through Task 18 (2026-10-31): prism
+walls/fields, five starting shapes, volume ramps and pure design health checks.
+D-236 fixes fillet sectors; D-237 marks explicit symmetry intent for advisory
+health warnings.
+See [the plan](../fluid/2026-10-23-capillary-channels-plan.md) and
+[research scaffold](../../research/jaron-2008/README.md). Review and actual
+validation results are recorded in [Task 18 evidence](../fluid/validation/cc-task-18/checks.txt).
+
+MCP product correction D (2026-10-29,D-149): unchanged workflow styles
+are no longer repolished; phase-only private-sweep updates retain Sweep widgets
+and current status/selection. Same-source nativeDPR1.5 probe:20->0 style events,
+3->0 unchanged-row widget replacements,101->59ms heartbeat gap. Both
+pinned builds,209suites/8270checks, four new native regressions,workflow/
+fluid-sweep/fluid-vanes Parallel1/Retry0 and exact CLI smoke PASS. Active gap
+48ms/stdout-drain24ms against unchanged100ms. No engine/numerical/
+science/config changes. Original failed release retained; fresh full Task83
+required. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/mcp-product-d/checks.txt).
+
+MCP product release refresh blocked (2026-10-29): D-228/D-229/D-230
+and D-234 included. Both pinned builds,209suites/8270checks,protocol/SDK11,
+numerical9 exact/strict22/smoke PASS. Full131 native routes,Parallel1/Retry0:
+130 PASS; fluid-vanes258/260 FAIL at unchanged100ms event-loop gates
+(active530ms,stdout-drain112ms). Critical37/agent41/attach55 PASS. Coverage,
+staging and portable checks NOT RUN after the failure; no current release
+qualification. Separate bounded correction required before fresh Task83.
+Science/config/budgets/tolerances preserved. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/mcp-product-release-blocked/checks.txt).
+
+MCP product review correction C (2026-10-29,D-234): numerical query
+replies no longer accumulate in ordinary desktop event retention. Native
+baseline reproduced the issue;25 repeated attached reads now retain no extra
+events. Existing10000/4MiB guards and source/framing checks unchanged.
+Both builds,focused18/all209-8270-0fail,SDK11,agent41+attach55 Retry0 and
+exact CLI smoke pass. First release batch interrupted for this correction;
+fresh full ordered refresh follows. Research/config unchanged. SELF-REVIEW;
+independent pending. [Evidence](../agent/validation/mcp-product-c/checks.txt).
+
+MCP product completion B (2026-10-28,D-234): catalog1.28 numerical
+state/study/topology/sweep/export reads use matched complete profile replies;
+ordinary GUI cache and History stay unchanged. No-model/summary/legacy
+compatibility retained. Both pinned builds,focused18/all209-8270-0fail,SDK11+
+profile checks,strict22,native agent/attach/critical-fill Retry0 and exact CLI
+smoke pass. Original SDK regression and stale-baseline helper failure retained
+and corrected. Research paused;465files/config preserved; no scientific
+qualification. Full ordered release refresh next. SELF-REVIEW; independent
+pending. [Evidence](../agent/validation/mcp-product-b/checks.txt).
+
+MCP product completion A (2026-10-28,D-234): bounded read-only numerical
+state queries implemented; default query selection retained. Exact F1 source
+load/query returns all34parameters/6quantities/1constraint without truncation.
+Malformed/stale/combined-profile refusals, oversized numerical truncation,
+both pinned builds,208suites/8252checks,protocolCTest2/Python22/realengine,
+SDK11 and byte-identical before/after CLI smoke pass. Client adoption B is
+next; full release refresh follows the final product change. Research paused;
+no scientific execution or qualification. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/mcp-product-a/checks.txt).
+
+Release refresh after F1A/F1B (2026-10-27): D-228 recovery, D-229
+engine-hours, D-230 conjugate gradients, D-232 Hessian and D-233 fixed-scale
+window included. Both pinned builds,208suites/8252checks,protocol/SDK11,
+nine exact numerical fixtures,strict22default bytes and CLI smoke PASS.
+All131 native routes PASS,Parallel1/Retry0,critical-fill37/37,everyexit0.
+V14 80/80authoring,211/211operational; fresh package/all195
+manifest hashes/fourcurrentexes and portable MCP1.27/GUI22 PASS. No install
+or publication. F1 scientific execution NOT RUN, exact packet approval still
+required. SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Task66 F1 prerequisite B (2026-10-27,D-233): Study experimental fixed-scale
+window control complete, with three-way conflict refusals and exact Undo.
+Both actual-DPR1/2 screenshots explicitly approved. Both builds,208suites/
+8252checks,SDK11,strict22 and CLI smoke pass. Native DPR1critical37/37+
+attach51/51,DPR2critical37/37 pass,Retry0/individualexit0. All new controls
+restore the original default-off physics fixture before its unchanged job.
+Research files/budget unchanged; F1 remains scientifically unqualified.
+Full ordered Task83 refresh is next after these final product changes.
+SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/task66-f1b/checks.txt).
+
+Task66 F1 prerequisite A (2026-10-27,D-233): experimental fixed-scale
+window document/generator/backend and shared MCP editing complete. Catalog1.27;
+strict/default/conflict/refusal checks, real-engine window fixtures and disposable
+F1 backend/CLI integration pass. Both builds,208suites/8252checks,SDK11,strict22,
+native agent41/41+attach51/51 and smoke pass. Initial fixture-only invalid-source
+failure retained and corrected without product change. Scientific usage unchanged;
+no F1 scientific qualification. GUI integration B remains next; full Task83 release
+refresh is stale after this product change. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/task66-f1a/checks.txt).
+
+Release refresh after H1A/H1B (2026-10-27): D-228 recovery, D-229
+engine-hours, D-230 conjugate gradients and D-232 experimental Hessian controls
+included. Both pinned builds,205suites/8146checks,protocol/SDK11,nine exact
+numerical fixtures,strict22default bytes and CLI smoke pass. All131 native
+routes pass,Parallel1/Retry0,critical-fill26/26,individual exits0. V14 80/80
+authoring and211/211 operational; fresh package and195manifest
+hashes/executable identities; portable MCP1.26.0 and GUI22/22 pass. Initial
+overlong evidence path was corrected before the completed full matrix; original
+partial attempt retained. No product/assertion/tolerance/budget change.
+H1 scientific execution remains unrun and needs later exact-packet approval.
+No install/publication. SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Task66 H1 prerequisite B (2026-10-26, D-232): shared MCP set_study and
+experimental Study checkbox complete; exact DPR1/2 screenshots approved.
+Catalog1.26 and the guide document the bounded unqualified schedule and atomic
+conflict refusals. Both pinned builds,205suites/8146checks,SDK11+real outline,
+strict22 defaultbytes and CLI smoke pass. Native actualDPR1/2 critical-fill26/26
+and DPR1 attach51/51 pass with Retry0. The original null-exit wrapper failure
+is retained; audited DPR1 passes were preserved and only pending DPR2 used
+corrected native shell exit capture. No product correction or assertion change.
+H1 scientific execution is unrun and needs later exact-packet approval.
+Task83 remains stale; its full refresh is next after these final product edits.
+SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/task66-h1b/checks.txt).
+
+Task66 H1 prerequisite A (2026-10-26, D-232): optional document setting and
+bounded generated Hessian approach implemented for spherical gas/DomedTank.
+Unsupported geometry and conflicting conjugate-gradient settings refuse
+emission. Both pinned builds, 205suites/8130checks, focused H1/JSON/film,
+SDK11, CLI smoke and strict22 default bytes pass. A disposable actual R3.1 H1
+design generates; no H1 solve or physics qualification is claimed.
+Prerequisite B (MCP/GUI editing and native integration) is next, already
+authorized. The Task83 release package is stale and requires the full refresh
+after the final product change. Scientific execution still needs the later
+exact-packet approval. SELF-REVIEW; independent review pending.
+[Evidence](../agent/validation/task66-h1a/checks.txt).
+
+Release refresh after Task65 (2026-10-26): D-228 recovery, D-229 engine-hour
+accounting and D-230 conjugate-gradient controls included. Both pinned builds,
+203suites/8082checks, protocol/SDK11, nine exact numerical fixtures, CLI smoke
+and all131native routes pass with Parallel1/Retry0, critical-fill21/21 included.
+V14 is211/211 operational and80/80 authoring. All195fresh package hashes
+and current executable identities match; portable MCP1.25.0 and GUI22/22 pass.
+Earlier107ms Stop failure and two loaded-GPU reproductions are preserved.
+Private completion retains Report controls, and hidden auxiliary Report
+controls are built on first selection. Targeted61ms and full ordered checks
+pass with unchanged100ms assertions; all earlier failures are preserved.
+No numerical/model/protocol/default output changes. No install/publication. SELF-REVIEW;
+independent review and scientific campaigns remain pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Post-Task65 Stop responsiveness correction: private sweep completion retains
+the applied Report controls, while hidden auxiliary Report controls are built
+on first Report selection. The unchanged100ms gate passes at61ms in the
+targeted actualDPR3 child, completion33ms. Both pinned builds,203/8082unit
+checks, protocol/SDK11, strict22default bytes, numerical9exact, CLI smoke and
+all131native regression routes pass on the same frozen candidate. Initial
+107/106/108ms and loaded-GPU/diagnostic failures remain retained. No numerical,
+model, protocol or default output changes. SELF-REVIEW; independent pending.
+[Evidence](../agent/validation/finalize-83-post65-stop/checks.txt).
+
+Release refresh incomplete (2026-10-26): p65h stopped after129started route
+directories because the factor1.5 Design-layout child failed three Esc/focus
+checks, reporting focus none. Source/binary provenance and pre-matrix checks
+pass; no complete131summary or package. A separate validation controller
+overlapped the batch; exact focus owner/cause is unestablished. Only our owned
+processes stopped. Wait for that controller, then original isolated layout
+verification before any new full run or code fix. No assertions or tolerances
+changed. Earlier p65f144ms and invalid-p65g evidence remain preserved.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Release-validation continuation (2026-10-26): p65g was interrupted after
+69started route directories because a source-restoration timestamp left the
+GUI binary instrumented. Invalid artifacts are preserved. A forced verifier
+compile/relink and positive/negative binary-marker checks now prove the actual
+candidate is restored. Fresh p65h validation is RUNNING; the last complete
+matrix still failed144ms against100ms. No release or correction commit yet.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Post-Task65 correction release refresh incomplete (2026-10-26): both pinned
+builds,203unit suites/8082checks, protocol/SDK11, nine exact numerical fixtures,
+CLI smoke and strict22default bytes pass. All131 native routes completed with
+Parallel1/Retry0:130PASS,1FAIL. Fluid-vanes259/260 fails its original active-run
+100ms gate at144ms; cause unestablished. Physical acceptance, independent
+engine/CLI comparisons and all scale children pass, including Stop maxima
+44/58/62ms. The candidate retains the Report on private completion and builds
+hidden auxiliary controls on first selection; it remains uncommitted.
+Coverage/staging/portable checks NOT RUN; strict finalizer refused completion.
+Task76's approved research-only commit087f0e03 did not alter this frozen GUI
+candidate. Earlier failure records and superseded release evidence are retained.
+No release PASS, install or publication. SELF-REVIEW incomplete; independent pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Post-Task65 release refresh incomplete (2026-10-25): D-228 recovery,
+D-229 engine-hour accounting and D-230 conjugate-gradient controls included.
+Both pinned builds,203unit suites/8082checks, protocol/SDK11, nine exact
+numerical fixtures and CLI smoke pass. Full131-route native matrix has
+130PASS and1FAIL with Parallel1/Retry0; critical-fill21/21 passes.
+Fluid-vanes259/260 fails: scale2 child reports partial Stop event-loop107ms
+against unchanged100ms limit (actualDPR3). Root cause remains unestablished;
+a bounded investigation reproduced GPU/frame stalls under99% GPU load.
+Diagnostic-only code was reverted; product source remains unchanged. An
+unchanged child is now running after removing an agent-added readiness
+heuristic that delayed testing after the saturated GPU workload ended. A
+fresh ordered refresh remains gated on its actual unchanged assertions. Coverage, fresh staging and portable
+checks NOT RUN. Earlier completed package evidence below is superseded.
+No install/publication. SELF-REVIEW incomplete; independent pending.
+[Evidence](../agent/validation/P9/checks.txt).
+
+Study conjugate-gradient controls complete (2026-10-25, D-230): checkbox
+and MCP set_study boolean are implemented, catalog1.25.0. Both pinned builds,
+203unit suites/8082checks,SDK11,strict22defaultbytes and CLI smoke pass.
+Critical-fill21/21 passes at actualDPR1 and2; same-output agent-attach51/51
+passes. Both displayed full-window captures received the user's go-ahead in
+response to the screenshot approval question; Task65 is complete. Early
+helper/DPR configuration failures are preserved. SELF-REVIEW; independent
+pending. Task66 certification and a
+fresh Task83 release refresh remain required.
+[Evidence](../agent/validation/finalize-65/checks.txt).
+
+Study conjugate-gradient document/generator option (2026-10-25, D-230):
+`study.conjugate_gradient` is default-off and omitted when false. Supported
+volume schedules enable it during approach, then use plain gradient for the
+final40steps and unchanged convergence loop. Cylinder/box contacts, films and
+specialized Zero(vane) schedules refuse it. Both pinned builds,203unit suites/
+8076checks,SDK11,CLI smoke and strict22old/new default outputs pass. The initial
+BoxTank fixture corner-contact failure is preserved with its correction.
+SELF-REVIEW,independent pending. Task65 controls and Task66 real-engine
+certification remain pending; no research result is certified by this option.
+The preceding Task83 package must be refreshed after final product changes.
+[Evidence](../agent/validation/finalize-64/checks.txt).
+
+MCP finalization release refresh (2026-10-25): both pinned builds, all202
+unit suites/8047checks, protocol CTest and Python harnesses, SDK11, nine exact
+numerical fixtures and CLI smoke pass. The full131-route native matrix passes
+serially with Retry0, including critical-fill. V14 reports211/211 operational
+and80/80 visual rows; all195 package manifest hashes and current executable
+identities match. Portable GUI22/22 and MCP pass with Windows-only PATH.
+D-228 interrupted-run recovery and D-229 engine-hour accounting are included,
+as is D-231 cursor-held drag stabilization. D-230 is reserved, not built.
+Earlier failures remain recorded, including the transient research-ui fixture
+save repaired in a separate verifier-only card. No install or publication.
+SELF-REVIEW; independent review and scientific campaign completion pending.
+[Evidence](../agent/validation/P9/checks.txt). Later product changes require refresh.
+
+D-227 convergence workload prerequisite (2026-10-24): Study and MCP `set_study`
+now expose optional `convergence_iterations`, default2000, separately from
+pre-refinement warmup. The final energy criterion is unchanged; exhaustion does
+not certify convergence. Default JSON omits the key, and22pre-change/new template
+and research outputs match strictly. Pinned builds,202unit suites/7758checks,
+SDK10,critical-fill18,capture51,layout163 and portable22pass;195package hashes match.
+The compiled guide correction was rebuilt and rechecked. SELF-REVIEW, independent
+pending. Task47 still requires actual scientific convergence/replay/captures;
+checkpointD remains unapproved. [Evidence](validation/convergence-limit-2026-10-24/checks.txt).
+
+MCP capture prerequisite (2026-10-24, D-226): `viewport_capture` saves the actual
+attached viewport and named camera with PNG/sidecar hashes, output policy and
+explicit display-only provenance. Images are bounded to1024 and returned only
+on request; headless refuses. Native Front/Isometric actualDPR1 and2 routes pass
+51/51 each, including the complete attach/equivalence gate. Full201unit suites /
+7734checks,SDK10,smoke,Navigation142,ResearchUI27,Files84,Agent41,Automation30 and
+portable22 pass;195package hashes match. Initial long-path Files and Agent
+fixture failures are preserved; the latter now loads an unchanged sample from
+the explicitly granted project, without widening production policy. Task47
+remains incomplete at its fixed convergence gate; real research attachment
+still needs consent. SELF-REVIEW, independent pending.
+[Evidence](validation/mcp-capture-2026-10-24/checks.txt).
+
+Stop prerequisite correction (2026-10-23): visible form repaint batching and
+Sweep-only private progress refresh resolve the measured rebuild stalls. A
+controlled single700ms client stall reproduces the truncated-frame symptom:
+the bridge fills its128-frame queue while the OS process is still alive.
+Verifier PNG encoding now runs on immutable images in a worker; engine events
+and the responsiveness probe resume before encoding. Bridge limits and all
+physics/assertions remain unchanged. Final native actualDPR1/1.5/2/2.25/3 routes
+pass154/154 each, maximum63/53/76/67/52ms against100ms; cleanup and exact applied
+isolation pass. Full201unit suites/7725checks,SDK10,smoke,seven affected native
+routes and portable22checks pass;195package hashes match. Five correction rounds
+total; SELF-REVIEW, independent pending. Task46 is ready to resume, not complete;
+checkpointD remains unapproved. [Evidence](../agent/validation/stop-gate-continue-2026-10-23/checks.txt).
+
+MCP diagnostic resume (2026-10-23): independent typed-Engine replay of the
+retained W4 source exits0, final energy5.7336536853490347 (same as the earlier
+fresh CLI). The original native factor2/actualDPR3 route now passes finalized
+row retention, one-seed Stop, child cleanup and exact applied-state isolation;
+the control-frame failure did not recur. It still FAILS the fixed100ms gate:
+171ms in progress paint/wait,152/153checks. Temporary pretermination tracing
+was removed and the unchanged production GUI rebuilt. No correction or Task46
+completion claimed; both timing and the intermittent frame finding remain open.
+SELF-REVIEW; independent pending. [Evidence](../agent/validation/stop-gate-resume-2026-10-23/checks.txt).
+
+MCP resume (2026-10-23): traced the Stop stall to rebuilding a covered Study
+tab; refresh now retains inactive forms and attaches completed forms once.
+The unchanged100ms timing gate passes at actualDPR1/1.5/2 and the finalDPR3
+diagnostic, but acceptance remains BLOCKED: the first private seed closes a
+truncated control frame before Stop, causing the one-seed assertion to fail.
+Its retained input completes in fresh CLI; root cause is unproven. Source PDF
+restored and hash verified; Task46 stays partial and checkpointD unapproved.
+Builds,201suites7725checks,SDK10 and portable22 pass. SELF-REVIEW; independent
+review pending. [Current evidence](../agent/validation/stop-gate-2026-10-23/checks.txt).
+
+D-225 vane extension (2026-10-23): polygon/finite/unequal coaxial profiles and
+MCP polygon authoring implemented in fbf65e55/dc81868e. Final201unit suites,
+7725checks,SDK10,15unchanged template files and74native checks at each actual
+DPR1/1.5/2 pass. Acceptance remains BLOCKED by the legacy Stop100ms gate,
+also reproduced on the pre-feature packaged GUI at128ms. No timing tolerance
+or required gate changed. [Current evidence](../agent/validation/vane-extensions/README.md).
+SELF-REVIEW; independent review pending. User requested stopping after this
+prerequisite; Task46 remains partial, no next campaign card started. CheckpointC
+was explicitly approved; historical approval states below describe their own time.
+
+Task43 revision6 (2026-10-23): traced Autosave request3/dump as the owner of
+revision3. Scoped fixture autosave suspension resolves the false isolation
+failure; production autosave unchanged, separate checkpoints route passes.
+Exact PID/generation/revision/full-state equality and zero outgoing controls
+pass16checks at actualDPR1/1.5/2;8freshCLI energies identical, unchanged physics
+tolerances. Native/Qtbuilds,198suites7663checks,SDK10,affected regressions,
+194packagehashes and portable22checks pass. CheckpointC refreshed with30current
+native captures, validationPASS/userapprovalPENDING; SELF-REVIEW,independent
+reviewpending. Earlier failures retained in mcp-task-43/checks.txt. No campaign
+or release approval, install or publication is implied. Historical status follows.
+
+MCP release work (2026-10-23): Task51 actual stdio attachment passes38checks,
+including18/18 exact generated outputs and Stop cleanup of an executing private
+worker. D-223/D-224 fix generated identity and caller arithmetic differences;
+fixed physics gates and fresh CLI comparisons pass. Task52 guides, research
+skill and local MCP configuration are committed;198unit suites/7663checks pass.
+Task53 stages MCP and agent guides with194verified manifest hashes;portable
+GUI22checks and portable MCP/default engine/guides pass. Protocol2/2,
+real-engine57groups,SDK10groups and CLI smoke pass;coverage211/211 and80/80.
+The broad128-route batch is running. Full release validation remains incomplete:
+critical-fill was excluded under the user's next-session deferral of Task43.
+Checkpoint C stays BLOCKED by isolation revision2->3 and missing finalDPR1.5/2.
+Next session: capture user-engine History/control requests across the baseline
+and identify the revision3 owner before a further fix. The six existing Task43
+files remain uncommitted. Campaign46 is partial;47-50 need the source PDF and
+MATLAB MCP access. Checkpoint D report explicitly lists27targets NOT RUN.
+Optional54 is NOT RUN because client support for that revision is unestablished.
+All reviews are SELF-REVIEW; independent review pending. No release published
+or installed. Evidence:planning/agent/validation/P9/checks.txt and checkpoint-C/D.
+
+MCP Task45 (2026-10-23): Figures review and Connect dialog implemented.
+Native Research27eachDPR1/1.5/2,Agent40each,Acceleration26each,Actions70,
+full195suites7650checks,package/portable22 PASS. Trace approvals bind reviewed
+bytes; Connect verifies current catalog1.17 from the actual target. SELF-REVIEW
+(two rounds); independent pending. Checkpoint C packet indexes24captures but is
+BLOCKED by Task43 isolation FAIL and missing finalDPR1.5/2 captures. No campaign
+or checkpoint approval claimed. Evidence planning/agent/validation/mcp-task-45/.
+
+MCP Task44 (2026-10-23): RESEARCH task tab and file-watched project dock,
+producer filters, reviews/discrepancies, Agent prompt and shared report build.
+Native Research14eachDPR1/1.5/2,Design127,Actions70,Agent40,portable22 PASS;
+full195suites7650checks PASS. Evidence planning/agent/validation/mcp-task-44/.
+SELF-REVIEW; independent pending. Task43 isolation gate still BLOCKED.
+Task45 Figures/Connect next; checkpoint C incomplete.
+
+
+MCP Task42 (2026-10-22): FLUID > Acceleration replaces the gravity section
+with uniform/orbital controls, SI orbit inputs, orientation/CM, coefficient
+and tidal model. Advisory references use shared orbit helpers; energy text
+comes from the current generation cache. Field directions are display only.
+Final native DPR1/1.5/2 routes26each,GG109/results207/templates294/actions70/
+bridge48 checks PASS;full195suites7618checks PASS;package/portable22 PASS.
+Evidence:planning/agent/validation/mcp-task-42/checks.txt. Task43 next;
+Task45 checkpoint and Task51 full attach/equivalence remain required.
+SELF-REVIEW;independent review pending.
+
+MCP Task41 (2026-10-22): Agent dock/chip exposes consented client/project,
+budget usage, pending questions and bounded completed-call log. Pause queues
+new calls; Stop cancels the latest unfinished job; Revoke removes access.
+Native hardware Agent41/actions70/bridge49/shell25 checks PASS;full194suites
+7608checks PASS. SI-fixture prerequisite preserves dimensionless new defaults.
+Evidence:planning/agent/validation/mcp-task-41/checks.txt. Task42 next;Task45
+DPI and Task51 attach/equivalence gates remain required. SELF-REVIEW,independent
+review pending.
+
+MCP Task40 (2026-10-22): Preferences > Automation enables the GUI host with
+named consent (native relay PID), session-scoped grants, project roots and
+budgets. Optional execution/overwrite approval and shared elicitation/trusted
+fallback questions are wired; revocation preserves the user engine. Interactive
+design generation runs in bounded workers and commits through normal Undo.
+Isolated builds/smoke,192 suites/7575 checks,SDK10/10,hardware-window automation29,
+actions70,bridge48 and shell25 PASS. Package/installer rebuilt with hashes;
+no installation. SELF-REVIEW after2 fix rounds;independent review pending.
+Evidence: [Task40](../agent/validation/mcp-task-40/checks.txt).
+Task41 Agent dock and Task51 attachment/equivalence gates remain;user requested
+stop after40. User concurrent edits preserved and excluded from task commits.
+
+MCP Task39 (2026-10-22): ShellWorkspace registers attached session `gui`,
+uses the shared dispatcher and Design Undo, and waits asynchronously up to
+30 seconds for user commands/dialogs. Boundary ownership protects cancellation
+and the stdout drain from later user commands. Isolated BASE+task validation:
+native/Qt builds, smoke, 190 suites/7531 checks, SDK9/9, bridge48/48 and
+shell25/25 PASS. Concurrent user edits were preserved; the earlier shared-tree
+112 unit failures and executable lock are retained in the task report.
+SELF-REVIEW; independent review pending. Consent/host wiring is Task40;
+the real-window attachment/equivalence gate remains required in Task51.
+Evidence: [Task39](../agent/validation/mcp-task-39/checks.txt).
+
+Console aids D-221 (2026-10-22): the console line now shows gray ghost
+completions (history, then the engine's keyword tables, evhelp topics and
+published model names; Tab/Right accepts), Up/Down history filtered by the
+typed prefix, a lexical check that underlines unknown statement words and
+bracket/string errors in red (orange for unclosed brackets), a hint line, and
+red/orange transcript colouring of engine ERROR/WARNING lines. `help <topic>`
+keeps the engine's text and adds the manual anchor, mentions and similar
+topics; misspelt topics are answered locally; `help <question>` asks Gemini
+3.1 Flash-Lite with matching help entries, published state and the transcript
+tail (key from GEMINI_API_KEY or Help > AI help key; never in the repository).
+The package keeps the Schannel TLS plugin. New route `console` (serial).
+Evidence: [D-221](validation/D221-console/checks.txt).
+
+MCP/research Task38 (2026-10-22): deferred Task24 and Tasks33-38 are complete.
+Volume moments, research tools/reports, MATLAB I/O and figure tracing have
+their recorded engine/CLI, MATLAB and synthetic-image gates. Private discovery
+uses a verified user-only Windows ACL (D-220); the opt-in host and relay have
+native pipe/startup tests. Hosting is not yet wired into Shell preferences;
+Task39 is the ShellWorkspace adapter, followed by Task40 consent/dock controls.
+The Task51 real-window relay/equivalence gate remains required. SELF-REVIEW;
+independent review pending. Next user checkpoint is C after Task45.
+Evidence: [Task38](../agent/validation/mcp-task-38/checks.txt).
+
+MCP Task32 (2026-10-21): engine element-page topology acquisition and
+`topology_get` added to shared design toolset (catalog1.12), with exact applied
+study metadata, stale-source checks and asynchronous advisory classification.
+The zero-acceleration centred gas sphere at liquidfill0.45 gives one liquid
+region/notsevered; sphere/cube energies exactly match freshCLI at fixed1e-12.
+Official SDK1.27.1 all8groups now runs in an isolated development environment,
+installed with explicit user authorization. Native/Qt builds and smoke pass;
+focused35/35 pass; full final suite is recorded in the task evidence. Serial
+real-window core102/102 andbridge48/48 pass. Current binaries use the isolated
+build-mcp-gui/task-32-runtime/gui/bin output while the user's original GUI
+remains open. Unsupported geometry and absent convergence/drain semantics are
+explicit; voxel estimates stay advisory. Deferred Task24 is next after review.
+SELF-REVIEW; independent review pending.
+Evidence: [Task32](../agent/validation/mcp-task-32/checks.txt).
+MCP Task 31 (2026-10-21): pure advisory topology classifier added, with
+closed gas-mesh parity, 72 contact bins, vane-aware six-neighbour regions,
+voxel volumes and drain reachability. The 30 checks pass fixed 2% analytic
+volume gates, including centre-aligned barriers, winding and axis changes,
+small-region pruning and invalid-input refusals. Native/Qt builds, smoke and
+all 173 suites / 7269 checks pass. No tool or GUI exposure in this card;
+real-model acquisition and its gate remain Task 32, followed by deferred
+Task 24. SELF-REVIEW; independent review pending.
+Evidence: [Task 31](../agent/validation/mcp-task-31/checks.txt).
+
+MCP Task 30 (2026-10-21): checkpoint B explicitly approved by the user.
+Catalog 1.11 adds analytic orbit/scale/cap/tube/slot helpers and the atomic
+`set_acceleration` design operation, preserving expression strings and default
+document serialization. Native and pinned Qt builds, smoke, 84 focused checks,
+all 172 suites / 7239 checks (including 15 exact template hashes), and final
+real-engine stdio checks pass. The real-window gravity-gradient route passes
+109/109 with fixed tolerances and fresh CLI replays. Current SDK conformance
+is blocked at import by missing Python `mcp`; no groups ran in this environment.
+SELF-REVIEW; independent review pending. Task 24 still requires Task 32;
+next card is Task 31. Evidence: [Task 30](../agent/validation/mcp-task-30/checks.txt).
+
+MCP/research current (2026-10-21): Tasks 1-23 and 25-29 are complete on
+`mcp-research`; Task 24 retains its declared Task 32 topology dependency.
+Task 22 adds budgeted fresh-CLI replay; Task 23 adds the pure critical-fill
+planner. Tasks 25-26 add the optional acceleration document/orbit inputs and
+free-surface gravity-gradient energy, with live coefficient/tidal provenance.
+Task 26 passes 98 generator checks, exact pre-change hashes for 15 templates
+under explicit fixed ID inputs, 168 suites / 6887 checks, SDK 7/7, four fixed
+sphere field integrals within the fixed 1% discretization tolerance, exact
+fresh CLI parity at 1e-12, and real-window core/results routes 102/207.
+Task 27 adds plane wall gradient fields and fixed plane/pinned constants.
+D-217 resolves the card's cubic-flux mismatch and permits matched gradient
+BoxTank inner corners while retaining actual rim/unrelated-corner refusals;
+the existing display rim geometry defect remains documented outside scope.
+Validation: 169 suites / 6960 checks, exact default hashes, aligned/tilted
+open/closed analytic fields within fixed 1e-10, fresh CLI parity at 1e-12,
+and serial real-window core/results/walls regressions. Fixed constants use
+the design field; runtime parameter edits require regeneration of constants.
+Task 28 adds exact cubic Fourier wall primitives for cylinders, spheres and
+cones, and the existing coefficient-fit path for profile walls. Boundary
+energies and curved fixed corners receive the same field. DomedTank sphere
+and capsule designs generate with gradient enabled. Curved-wall unit checks
+and real open/closed spherical-support physics/CLI checks pass; compact
+evidence is linked below. Task 29 passes G-GG0, G-GG1 and G-GG2 after
+D-218/D-219: moving BoxTank side integrals, independent analytic closed-wall
+references, a regular hemispherical pole gauge and cap/cylinder composition.
+Hydrostatic/published slot rises follow B and 2B, with exact fresh CLI replay.
+All four wall cases agree within 9.9e-16 against fixed 1e-10. No tolerance
+was widened. Checkpoint B packet awaits explicit user approval; Task 30 has
+not started. All reviews are
+SELF-REVIEW; independent review remains pending. The Task 51 independent
+cross-host UUID/byte gate is also still required.
+Evidence: [Task 22](validation/mcp-task-22/checks.txt),
+[Task 23](../agent/validation/mcp-task-23/checks.txt),
+[Task 25](validation/mcp-task-25/checks.txt),
+[Task 26](validation/mcp-task-26/checks.txt),
+[Task 27](validation/mcp-task-27/checks.txt),
+[Task 28](validation/mcp-task-28/checks.txt).
+
+MCP checkpoint A prepared (2026-10-20, D-214): Tasks 1-13 add the research
+scaffold, shared MCP core, headless workspaces/pool, stdio host, session/core
+tools and registry actions. Official SDK 1.27.1 conformance passes 7/7 groups,
+including exact 17-digit fresh-CLI parity, cancellation/recovery, roots and
+sandbox refusal. Final native builds, 155 suites / 6426 checks, unchanged
+CLI smoke and real-window bridge/external-I/O routes pass. The malformed
+UTF-8 suffix found by conformance is fixed and retested. GUI capture/prompt
+action contexts remain explicitly unavailable through MCP. Independent
+review is pending. User approved checkpoint A on 2026-10-20. Task 14 adds
+atomic document-level design operations, preserving expression strings and
+document serialization. Its 59 checks, full 156-suite / 6485-check unit run,
+native builds/smoke and real-window fluid-core gate pass. The route's stale
+ignored CLI artifact was replaced with the rebuilt native CLI; all four
+replays then match at 17 digits. SELF-REVIEW; independent review pending.
+Task 15 adds atomic feature/role/fill/seed operations using the existing
+GUI fill and deletion helpers. Its 45 checks, full 157-suite / 6530-check
+unit run, native/Qt builds, CLI smoke and serial Design command route at
+scales 1/1.5/2 pass. An initial scale-1.5 menu failure during concurrent
+widget tests is retained; the serial route passes unchanged. SELF-REVIEW;
+independent review pending. Task 16 adds headless design creation, embedded
+document open/save, compact outlines and atomic edits through the Workspace.
+Native and Qt builds, 63 design-tool checks, all 158 unit suites / 6593 checks,
+CLI smoke, real-engine QCore stdio exercise and the real-window fluid-core
+gate pass. The SDK harness is blocked at import by the missing Python mcp
+package; no SDK conformance group ran in this environment. The initial
+headless link diagnostic and corrected validation-script typo are retained.
+SELF-REVIEW; independent review pending. Task 17 adds generated-file export,
+budgeted sandboxed disposable validation before Apply, and generated reports
+using the GUI parser/converter with published state and source/build hashes.
+Native/Qt builds, 40 study-tool checks, all 159 suites / 6633 checks, CLI smoke,
+real-engine JSON-lines apply/report/refusal/cancellation checks and the serial
+207-check real-window Results gate pass. Cached generate/apply bytes match;
+independent cross-host byte equality remains unproven until Task 51 because
+the legacy generator assigns random author UUIDs. SDK groups remain blocked
+by the missing package. SELF-REVIEW; independent review pending. Task 18 adds
+asynchronous jobs, bounded waits, cancellation and applied-design solve jobs
+with published boundary progress and cumulative monotonic job-hour accounting.
+Native/Qt builds, 36 job checks, all 160 suites / 6669 checks, CLI smoke, real
+solve/job/progress/cancellation checks and the 48-check real-window bridge gate
+pass. Fresh CLI solve replay matches at 17 digits. Heavy cancellation uses the
+existing deadline fallback: retire the owned session, verify child exit, then
+recover in a new session. Nested confirmation details remain visible to clients.
+SELF-REVIEW; independent review pending. Tasks 19 and 20 add the run store,
+cache and parameter sweeps; their committed checks remain under mcp-task-19
+and mcp-task-20. Task 21 exports full-precision tables and provenance sidecars.
+Completion review found and corrected stale session reads and repeated-query
+event retention exhaustion (D-216). Final validation is recorded under
+mcp-task-21. The installed SDK 1.27.1 now passes all seven conformance groups;
+the earlier environment's import block no longer applies here. SELF-REVIEW;
+independent review pending. Next: Task 22.
+Evidence:
+[Task 14](validation/mcp-task-14/checks.txt),
+[Task 15](validation/mcp-task-15/checks.txt).
+[Task 16](validation/mcp-task-16/checks.txt).
+[Task 17](validation/mcp-task-17/checks.txt).
+[Task 18](validation/mcp-task-18/checks.txt).
+[Task 19](../agent/validation/mcp-task-19/checks.txt),
+[Task 20](../agent/validation/mcp-task-20/checks.txt),
+[Task 21](validation/mcp-task-21/checks.txt).
+Evidence and rulings: [checkpoint A](../agent/validation/checkpoint-A/checks.txt).
+
 MCP server and research coordination plan prepared (2026-10-20, proposed;
 D-214 on approval): an MCP server hosted by the GUI and by `evolver-mcp.exe`,
 MATLAB coordination through the MATLAB MCP Core Server and a research project
@@ -86,9 +687,9 @@ pass. The full regression matrix was not run, by user instruction, and no
 package was rebuilt. Evidence: [checks](validation/D-204-live-geometry/checks.txt).
 
 Vane-tank Phase A accepted (2026-10-16, D-205/D-206): the user accepted
-`fe/vanetank-zero-thickness.fe` (V25c) with the ring W4 and open seeds W1–W3
-as the hand reference. Twelve valid states (Bo 0: ring at fills 0.25–0.40,
-two-window W2 at 0.65–0.80; Bo 0.3: ring 0.30–0.35, W2 0.75–0.80) pass the
+`fe/vanetank-zero-thickness.fe` (V25c) with the ring W4 and open seeds W1â€“W3
+as the hand reference. Twelve valid states (Bo 0: ring at fills 0.25â€“0.40,
+two-window W2 at 0.65â€“0.80; Bo 0.3: ring 0.30â€“0.35, W2 0.75â€“0.80) pass the
 frozen row checks and the independent audit. The V25/V25c launches stopped early, so mid fills remain unresolved and
 the vertical pushes and mesh study did not run. Zero-thickness axial vanes
 replace thick plates for vanes through the axis (D-206). Records only; no
@@ -97,7 +698,7 @@ continue with the [zero-vane plan](../fluid/2026-10-16-zero-thickness-vanes-plan
 through the [ring handoff](../fluid/validation/PT2-ring-handoff.md).
 Evidence: [V25 results](../fluid/validation/PT2-ring-phaseA-V25-results.md).
 
-Vane-tank physics continuation (2026-10-15, superseded by D-205): CLI-only V18–V24 diagnostics
+Vane-tank physics continuation (2026-10-15, superseded by D-205): CLI-only V18â€“V24 diagnostics
 remain **FAIL / NOT ACCEPTED**. A separately settled Bo0/fill0.8 mesh meets
 the local quality bounds; Bo0.3 still collapses. Unfiltered trimming loses
 the torus handle, so further work must independently audit topology and
@@ -399,3 +1000,9 @@ and the new controls are not yet accepted.
    114-route matrix, and resolve the deferred review items.
 3. Installer lifecycle and clean-machine gates still need a machine without
    the user's per-user installation; publishing has not been requested.
+
+Task 19 adds replayable run artifacts, the RFC 4180 ledger and verified result caching (D-215). Native/Qt builds, smoke, 30 focused checks, all 161 suites/6699 checks, real stdio cache exercise, two exact CLI replays at 1e-12 and 48 bridge checks pass. SELF-REVIEW; independent review pending; SDK unavailable and Task 51 still open. Evidence: validation/mcp-task-19/checks.txt.
+
+Task 20 adds cold/regenerated and ordered warm runtime sweeps, with per-point run evidence and full-precision CSV/metadata. Native/Qt builds, focused sweep tests, real stdio sweeps, four exact CLI replays at 1e-12 and bridge route pass. SELF-REVIEW; independent review pending. See validation/mcp-task-20/checks.txt.
+
+Task22 MCP CLI replay passes native/Qt builds,10 replay checks,164suites/6750checks,real replay/status/ledger/refusal tests and48-check bridge. Evidence: [Task22](validation/mcp-task-22/checks.txt). SELF-REVIEW; independent review pending. Next Task23.

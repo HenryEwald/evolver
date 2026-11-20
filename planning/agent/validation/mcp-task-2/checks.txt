@@ -1,0 +1,5 @@
+Task 2
+BASE: dcbbfc758dedc93d09f15f666f86f7e66ba4082b
+PASS: referenced paths checked against tree/task titles; future files marked after Task N; git diff --check. NOT RUN: builds/tests (docs only).
+Release checklist has no prior numbered steps; added step 1 under Gate checklist. Skill created using skill-creator guidance.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

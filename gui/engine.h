@@ -23,6 +23,7 @@ public:
     explicit Engine(QObject *parent);
     ~Engine();
     void launch(const QString &executable,const QString &model,const QString &directory);
+    void setExtraArguments(const QStringList &arguments) { extraArguments=arguments; }
     QString executablePath() const { return launchedExecutable; }
     QString workingDirectory() const { return directory; }
     // The EVOLVERPATH this engine was launched with.
@@ -49,6 +50,9 @@ public:
     // Authoritative state (phase 07). The engine owns runtime truth; these
     // hold the last complete snapshot it published at a safe boundary.
     bool queryState();
+    bool queryNumericalState();
+    // D-234 replies belong to their explicit query, never the GUI state cache.
+    std::function<void(QJsonObject,QString)> numericalStateReceived;
     // Phase 12: the same safe-boundary query, additionally asking for one
     // bounded element page or one bounded list of packed element IDs. The
     // engine answers on the state snapshot as an optional additive v1 field
@@ -101,6 +105,12 @@ public:
     std::function<void(const Diagnostic &)> diagnostic;
     QString boundary,session;
     QStringList records;
+    // Optional observation of frames already queued to the transport. Verifiers
+    // use this to distinguish background GUI commands from private worker input.
+    std::function<void(const QJsonObject &)> controlSent;
+    // Headless consumers may release already consumed event evidence between
+    // reads. Desktop verification retains its existing bounded history.
+    void releaseEventRecords();
     QByteArray stdoutBytes,stderrBytes;
     quint64 stdoutDropped=0,stderrDropped=0;
     std::function<void(const QString &)> output;
@@ -108,12 +118,14 @@ public:
     std::function<void(int)> exited;
 private:
     QString directory,launchedExecutable,searchPathValue;
+    QStringList extraArguments;
     QProcess process;
     QTcpServer server;
     QTcpSocket *socket=nullptr;
     QTimer startup,frameTimer,closing;
     evg_decoder decoder;
     quint64 sendSequence=0,receiveSequence=0,request=0,execution=0,generation=0,prompt=0;
+    quint64 numericalRequest=0,numericalGeneration=0,numericalRevision=0;
     QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;

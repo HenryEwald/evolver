@@ -1,0 +1,40 @@
+{
+  "status": "partial",
+  "metrics": {},
+  "variants": {
+    "listing_A1": {
+      "metrics": {},
+      "reference_down_radius_in": 1,
+      "reference_up_roots_in": [],
+      "interpretation": "Both variants retain the downstream spandrel area explicitly printed in Eq4.2, and the identical large-upstream-radius segment formula. ListingA1 small-upstream branch is (pi/4)*Rup^2; the equation variant retains the literal Rdown^2*(1-pi/4) printed in Eq4.3. No inferred quarter-circle downstream substitution. ListingA1 comments identify the branch boundary as h; set its otherwise unspecified Rup_cutoff to the stated two-inch vane height as an explicit hypothesis, never fitted to the curve. Table4.1 rounded SI values remain literal."
+    },
+    "equations_4_2_4_3_literal": {
+      "metrics": {},
+      "reference_down_radius_in": 1,
+      "reference_up_roots_in": [],
+      "interpretation": "Both variants retain the downstream spandrel area explicitly printed in Eq4.2, and the identical large-upstream-radius segment formula. ListingA1 small-upstream branch is (pi/4)*Rup^2; the equation variant retains the literal Rdown^2*(1-pi/4) printed in Eq4.3. No inferred quarter-circle downstream substitution. ListingA1 comments identify the branch boundary as h; set its otherwise unspecified Rup_cutoff to the stated two-inch vane height as an explicit hypothesis, never fitted to the curve. Table4.1 rounded SI values remain literal."
+    }
+  },
+  "method": "Literal Eq4.1 and Table4.1; branch-separated sign-change brackets. All visible roots retained; no fitted constant or forced root.",
+  "limitations": "Find sign-changing roots separately on each continuous branch, with Rdown<=Rup<=10in, using a fixed grid. This is a bounded visible-curve diagnostic, not a proof of all roots or the choking threshold. Empty root lists remain empty. The root and Pa residual limits check numerical solution precision only, not a changed scientific gate. No MAPE/RMSE before human overlay approval.",
+  "figures": [],
+  "tables": [
+    "data/tables/R4.1-models.csv",
+    "data/tables/R4.1-root-counts.csv"
+  ],
+  "mape_rmse": "NOT COMPUTED: human approval required",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "R4.1",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/R4_1.m",
+    "script_sha256": "0f4da9716266a29c1198293f74bc5464d8b410f6431f3090945fa58d42f180b3",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-10-26T05:55:56.047Z",
+  "inputs": {
+    "path": "data/inputs/R4.1.json",
+    "sha256": "5f08f24e85110571ee7388fa0af51a1fbb06a988fb41ffad6e3f6de98ebcf7de"
+  }
+}

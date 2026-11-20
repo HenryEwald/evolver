@@ -1,0 +1,40 @@
+Task12 plug oracles, 2026-10-30.
+BASEa21c1b28c7c542cec10bfd181044aa99c919d1ee, clean capillary-channels.
+TDM-GCC10.3.0, Qt6.8.3/GCC13.1.0. New pure advisory formulas only;
+generator bytes, default design JSON, engine and protocol unchanged.
+
+Circular plugMinimum returns V_min, free/wetted area and energy, both angle
+branches0..180deg, sigma1. Rewrites (1-s)/c=c/(1+s) and
+(2-3s+s^3)/c^3=c*(2+s)/(1+s)^2 avoid cancellation/division by0 near90.
+Explicit c=0 at90 gives exact V_min0 and flat energy laws.
+plugEnergy returns NaN below minimum; plugEnergyPrism uses added band
+height(V-Vmin)/A and slope-cos(theta)*P/A (CC-15/D-09).
+Invalid/nonfinite inputs and overflowing results return NaN.
+
+Fixed card tolerances:1e-12 for cap geometry, area/energy/volume scaling,
+minimum joining, circular/prism equivalence and energy slopes;1e-6 for
+89.999/90.001deg continuity and the rounded2006 worked example (D-12).
+No tolerance widened. Independent cap radius/height geometry supplies the
+60/120deg references; special90/180deg cases are flat disks/a sphere.
+Slot slope uses area4*halfLength*r+pi*r^2 and perimeter2pi at AR1.5.
+
+Initial GUI build FAIL exit2: C++ initializer list mixed double values and
+float NAN in test_units.cpp:107/108. Retained cc-task-12-build.log. Corrected
+only explicit double(NAN) test input; same compiler/flags. Retry PASS exit0.
+Focused plugoracle: PASS56checks/0failed. Covers radius scaling and finite
+limits on both sides of90, both branches, all named card cases, below-minimum
+and invalid-input refusal. Existing oracle functions unchanged.
+Both pinned builds PASS (GUI/MCP/unit --parallel4, engine/CLI --parallel2).
+CLI cube smoke PASS6 ->4.90465376266204, unchanged. git diff --check PASS.
+All-unit final result/review appended after completion.
+
+Commands: cmake --build build-mcp-gui --parallel4;
+build-mcp-gui/gui/bin/evolver-gui-unit.exe plugoracle;
+ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure;
+cmake --build build-native --parallel2;
+cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe -P scripts/smoke.cmake.
+Raw build/unit/smoke logs stay in build trees under cc-task-12-*.
+NOT RUN: independent review; Task13 real-engine equilibrium/phase gate,
+later stability/existence/campaign/full regression/package. These remain
+required on their cards. No subagents or shipping third-party dependency.
+Final all-unit PASS219suites/8684checks/0failed, CTest118.70s exit0. SELF-REVIEW spec PASS/quality APPROVED,0fix rounds; independent review pending.

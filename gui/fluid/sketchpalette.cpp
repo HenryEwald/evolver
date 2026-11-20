@@ -483,11 +483,16 @@ void SketchPalette::openContextMenu(QPoint point)
     const QStringList tools = Fluid::sketchToolNames();
     for (int i = 0; i < tools.size(); ++i) {
         // The R3 tools keep their short titles; R4 create and edit tools
-        // follow in two separated runs with their registry titles.
+        // follow in two separated runs with their registry titles. The
+        // appended Ellipse sits with the create tools, after Slot.
+        if (i == int(Fluid::SketchTool::Ellipse))
+            continue;
         const bool early = i <= int(Fluid::SketchTool::Dimension);
         if (i == int(Fluid::SketchTool::CentreRectangle) || i == int(Fluid::SketchTool::Trim))
             menu.addSeparator();
         add("design.sketch_tool_" + tools[i], early ? tools[i].left(1).toUpper() + tools[i].mid(1) : QString());
+        if (i == int(Fluid::SketchTool::Slot))
+            add("design.sketch_tool_" + tools[int(Fluid::SketchTool::Ellipse)], QString());
     }
     menu.addSeparator();
     for (const auto &spec : Actions::all()) {

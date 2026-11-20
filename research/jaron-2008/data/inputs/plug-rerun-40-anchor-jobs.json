@@ -1,0 +1,51 @@
+{
+  "project": "research/jaron-2008",
+  "jobs": [
+    {
+      "id": "ar3-plug-40-4-base",
+      "tool": "existence_find",
+      "design_path": "data/inputs/plug-rerun-design.evfd",
+      "estimate_s": 90,
+      "replay": "points",
+      "arguments": {
+        "family": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+        "geometry": {
+          "AR": 3.0
+        },
+        "normalized": true,
+        "theta": 40,
+        "v0": [
+          4.0
+        ],
+        "v_min": 3.99,
+        "v_max": 4.01,
+        "step": 0.01,
+        "directions": "seed_only",
+        "seed_datafile": "runs/cc-plug-rerun-seeds/ar3-plug-40-4-base.fe"
+      }
+    },
+    {
+      "id": "ar3-plug-40-4-fine",
+      "tool": "existence_find",
+      "design_path": "data/inputs/plug-rerun-design.evfd",
+      "estimate_s": 240,
+      "replay": "points",
+      "arguments": {
+        "family": "8b590960-45e8-44d2-8b6f-048fe32753b0",
+        "geometry": {
+          "AR": 3.0
+        },
+        "normalized": true,
+        "theta": 40,
+        "v0": [
+          4.0
+        ],
+        "v_min": 3.99,
+        "v_max": 4.01,
+        "step": 0.01,
+        "directions": "seed_only",
+        "seed_datafile": "runs/cc-plug-rerun-seeds/ar3-plug-40-4-fine.fe"
+      }
+    }
+  ]
+}

@@ -6,8 +6,12 @@
 #include "zerovanegen.h"
 #include "seedmap.h"
 #include "seedvariants.h"
+#include "fluidshape.h"
+#include "units.h"
+#include "placefluid.h"
 #include "../theme.h"
 #include <QRegularExpression>
+#include <QSet>
 #include <QApplication>
 #include <QClipboard>
 #include <QFontDatabase>
@@ -119,6 +123,7 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
     const auto &set = layout.set;
     window->setText("Radius r: " + Fluid::shortest(set.window.s0) + " .. " + Fluid::shortest(set.window.s1) +
                     "\nHeight z: " + Fluid::shortest(set.window.t0) + " .. " + Fluid::shortest(set.window.t1) + " (model units)");
+    if(!set.profiles.isEmpty())window->setText("Polygonal openings; the bounds below are an envelope.\n"+window->text());
     sectors->setText(QString::number(set.count));
     error->setText(layout.errors.join('\n'));
     error->setVisible(!layout.errors.isEmpty());
@@ -137,7 +142,9 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
         title->setWordWrap(true);
         list->addWidget(title);
         const QString exact = describe(name);
-        auto expression = new QLabel(exact);
+        const QString shown=!set.profiles.isEmpty()&&c.radial.contains(name)
+            ? name+": polygon opening (exact formula in Copy constraints)":exact;
+        auto expression = new QLabel(shown);
         expression->setObjectName("designVaneExpression_" + QString::number(count++));
         expression->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         expression->setTextFormat(Qt::PlainText);
@@ -264,7 +271,12 @@ void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, 
         });
         addVaneDerivedConstraints(form, design, feature, zero);
     }
-    if (role == Fluid::Role::Wall || role == Fluid::Role::Constraint) {
+    if (feature.kind == Fluid::FeatureKind::FluidShape)
+        addFluidShapeProperties(form, feature);
+    const bool tube = role == Fluid::Role::Wall && feature.kind == Fluid::FeatureKind::Extrude && feature.dims.value("tube") == "inside";
+    if (tube)
+        addTubeWallProperties(form, feature);
+    if ((role == Fluid::Role::Wall || role == Fluid::Role::Constraint) && !tube) {
         const QStringList representations = Fluid::wallRepresentationKeys();
         auto combo = new QComboBox;
         combo->setObjectName("designWallRepresentation");
@@ -377,6 +389,136 @@ void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, 
 // saved sweep variants. Every change is one applyDesignEdit; an invalid map
 // candidate stays in the widget until Revert or a valid choice, and is never
 // written to the document or generated.
+// CC-5 (Task 36): a Tube wall's profile, patches and extent; contact angles
+// are the Wall rows every wall shows.
+// The representation is always the profile level set, so it has no chooser.
+void Shell::addTubeWallProperties(QFormLayout *form, const Fluid::Feature &feature)
+{
+    const auto selected = feature.id;
+    Fluid::Feature probe;
+    probe.dims["host"] = feature.id;
+    QString why;
+    const auto profile = Fluid::fluidShapeHost(design, probe, &why);
+    static const QStringList shapes = {"Circle", "Slot", "Ellipse", "Rounded rectangle", "Sectors"};
+    auto shape = new QLabel(profile ? shapes.value(int(profile->shape)) : why);
+    shape->setObjectName("designTubeProfile");
+    shape->setWordWrap(true);
+    form->addRow("Profile", shape);
+    auto patches = new QLineEdit(profile ? profile->patchNames.join(", ") : feature.dims.value("patch_names"));
+    patches->setObjectName("designTubePatches");
+    patches->setToolTip("Patch names in profile order, comma separated");
+    form->addRow("Patches", patches);
+    const int count = profile ? int(profile->patchNames.size()) : -1;
+    connect(patches, &QLineEdit::editingFinished, this, [this, selected, patches, count] {
+        QStringList names;
+        for (const auto &n : patches->text().split(','))
+            names << n.trimmed();
+        if (count >= 0 && (names.size() != count || names.contains(QString()) || QSet<QString>(names.begin(), names.end()).size() != names.size())) {
+            patches->setToolTip(QString("Give %1 distinct names, comma separated").arg(count));
+            patches->setStyleSheet("border: 1px solid #e5484d;");
+            return;
+        }
+        auto after = design;
+        for (auto &f : after.features)
+            if (f.id == selected)
+                f.dims["patch_names"] = names.join(", ");
+        applyDesignEdit(after, "Rename tube wall patches");
+    });
+    const bool infinite = feature.dims.value("extent") == "infinite";
+    auto extent = new QComboBox;
+    extent->setObjectName("designTubeExtent");
+    extent->addItems({"Distance", "Through all (infinite)"});
+    extent->setCurrentIndex(infinite ? 1 : 0);
+    extent->setMinimumWidth(160);
+    extent->setFixedHeight(28);
+    form->addRow("Extent", extent);
+    connect(extent, &QComboBox::activated, this, [this, selected](int index) {
+        auto after = design;
+        for (auto &f : after.features) {
+            if (f.id != selected) continue;
+            if (index == 1) f.dims["extent"] = "infinite";
+            else { f.dims.remove("extent"); f.dims.remove("display_length"); }
+        }
+        applyDesignEdit(after, "Set tube wall extent");
+    });
+    if (infinite) {
+        auto length = new QLineEdit(feature.dims.value("display_length"));
+        length->setObjectName("designTubeDisplayLength");
+        length->setPlaceholderText("4 x profile size");
+        form->addRow("Display length", length);
+        connect(length, &QLineEdit::editingFinished, this, [this, selected, length] {
+            auto after = design;
+            for (auto &f : after.features) {
+                if (f.id != selected) continue;
+                if (length->text().trimmed().isEmpty()) f.dims.remove("display_length");
+                else f.dims["display_length"] = length->text().trimmed();
+            }
+            applyDesignEdit(after, "Set tube wall display length");
+        });
+    }
+    auto representation = new QLabel("Profile level set (contact lines cross segment joins)");
+    representation->setObjectName("designTubeRepresentation");
+    representation->setWordWrap(true);
+    form->addRow("Wall representation", representation);
+}
+
+// Task 39: a FluidShape's shape, host and volume mode as choices, and its seed
+// volume. The anchor, volume and shape keys are the dimension rows above.
+void Shell::addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &feature)
+{
+    const auto selected = feature.id;
+    static const QStringList shapes = {"drop", "plug", "sleeve", "bridge", "blob"};
+    auto shape = new QComboBox;
+    shape->setObjectName("designShapeKind");
+    for (const auto &s : shapes) shape->addItem(QString(s[0].toUpper()) + s.mid(1), s);
+    shape->setCurrentIndex(qMax(0, shape->findData(feature.dims.value("shape", "plug"))));
+    form->addRow("Shape", shape);
+    connect(shape, &QComboBox::activated, this, [this, selected, shape](int) {
+        auto after = design;
+        for (auto &f : after.features) if (f.id == selected) f.dims["shape"] = shape->currentData().toString();
+        applyDesignEdit(after, "Set starting shape");
+    });
+    auto host = new QComboBox;
+    host->setObjectName("designShapeHost");
+    for (const auto &id : Fluid::tubeWallHosts(design)) host->addItem(design.feature(id)->name, id);
+    host->setCurrentIndex(host->findData(feature.dims.value("host")));
+    form->addRow("Host", host);
+    connect(host, &QComboBox::activated, this, [this, selected, host](int) {
+        auto after = design;
+        for (auto &f : after.features) if (f.id == selected) f.dims["host"] = host->currentData().toString();
+        applyDesignEdit(after, "Set starting shape host");
+    });
+    auto mode = new QComboBox;
+    mode->setObjectName("designShapeVolumeMode");
+    mode->addItem("Design units", "physical");
+    if (!design.reportScales.isDefault() || feature.dims.value("volume_mode") == "normalized") mode->addItem("V*", "normalized");
+    mode->setCurrentIndex(qMax(0, mode->findData(feature.dims.value("volume_mode", "physical"))));
+    form->addRow("Volume mode", mode);
+    connect(mode, &QComboBox::activated, this, [this, selected, mode](int) {
+        auto after = design;
+        for (auto &f : after.features) if (f.id != selected) continue; else if (mode->currentData() == "normalized") f.dims["volume_mode"] = "normalized"; else f.dims.remove("volume_mode");
+        applyDesignEdit(after, "Set volume mode");
+    });
+    // The seed volume is the generated starting mesh's, read only (CC-6).
+    QString seed = "unavailable";
+    QString why;
+    const Fluid::Evaluator e(design);
+    const auto profile = Fluid::fluidShapeHost(design, feature, &why);
+    const double h = e.length(feature.meshLength.isEmpty() ? design.mesh.targetLength : feature.meshLength, &why).value_or(NAN);
+    if (profile && h > 0) {
+        const auto mesh = Fluid::fluidShapeMesh(design, feature, e, h);
+        if (mesh.errors.isEmpty())
+            seed = QString::number(Fluid::fromSI(Fluid::Quantity::Volume, Fluid::effectiveUnits(design.units).length, Fluid::shapeVolume(mesh, *profile)), 'g', 6);
+        else
+            seed = mesh.errors.join("; ");
+    } else if (!why.isEmpty())
+        seed = why;
+    auto seedLabel = new QLabel(seed);
+    seedLabel->setObjectName("designShapeSeedVolume");
+    seedLabel->setWordWrap(true);
+    form->addRow("Seed volume", seedLabel);
+}
+
 void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
 {
     const auto tokens = Theme::tokens(Theme::current());

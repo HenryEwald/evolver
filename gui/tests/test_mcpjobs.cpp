@@ -1,0 +1,78 @@
+#include "unit.h"
+#include "mcp/jobs.h"
+#include "mcp/schema.h"
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <stdexcept>
+UNIT_SUITE(mcpJobs)
+{
+    using namespace Mcp; JobManager jobs;
+    {
+        JobManager parallel;
+        const auto id=parallel.start("engine time",{},[](JobHandle &h) { h.engineSeconds=[] { return 100.; }; h.finish({}); });
+        QCoreApplication::processEvents();
+        u.check(parallel.status(id)->state=="done","engine charge fixture finishes");
+        u.near(parallel.runtimeSeconds(),100,0,"engine seconds replace wall time after completion");
+    }
+    auto pump=[](auto predicate,int limit=1000) { QElapsedTimer clock; clock.start(); while(!predicate() && clock.elapsed()<limit) QCoreApplication::processEvents(QEventLoop::AllEvents,5); return predicate(); };
+    const auto id=jobs.start("sync","s1",[](JobHandle &h) { h.setProgress(1,3,"boundary"); h.setProgress(4,3,"invalid"); h.finish({{"answer",42}}); h.fail("late"); });
+    u.check(jobs.status(id)->state=="queued" && !jobs.status(id)->started.isValid(),"body queued without blocking start");
+    JobRecord completed; int replies=0; jobs.wait(id,100,[&](JobRecord r) { completed=r; ++replies; });
+    u.check(pump([&] { return replies>0; }),"synchronous body completion wakes waiter");
+    u.check(replies==1 && completed.state=="done" && completed.result.value("answer")==42 && completed.progress==1 && completed.total==3,"done result, valid progress and late completion ignored");
+    u.check(completed.started.isValid() && completed.finished.isValid() && jobs.runtimeSeconds()>=0,"timestamps and monotonic runtime");
+    QString why; u.check(validateArgs(jobSchema(),jobJson(completed,true),&why),"record output schema");
+    bool immediate=false; jobs.wait(id,20000,[&](JobRecord r) { immediate=r.state=="done"; }); u.check(immediate,"completed wait returns immediately");
+    JobHandle *pending=nullptr; const auto waiting=jobs.start("async","s1",[&](JobHandle &h) { pending=&h; });
+    u.check(pump([&] { return pending!=nullptr; }) && jobs.status(waiting)->state=="running","asynchronous body remains running");
+    int timeouts=0; jobs.wait(waiting,3,[&](JobRecord r) { ++timeouts; u.check(r.state=="running","wait timeout returns current state without cancelling work"); });
+    u.check(pump([&] { return timeouts>0; }),"bounded timer wakes waiter"); pending->finish({{"done",true}});
+    u.check(timeouts==1 && jobs.status(waiting)->state=="done","timed-out waiter is removed and never called twice");
+    bool ran=false; const auto queued=jobs.start("queued","s1",[&](JobHandle &) { ran=true; });
+    u.check(jobs.cancel(queued) && jobs.status(queued)->state=="cancelled","queued cancellation is terminal");
+    QCoreApplication::processEvents(); u.check(!ran && jobs.cancel(queued),"cancelled queued body never executes; cancellation idempotent");
+    int cancellations=0; JobHandle *active=nullptr;
+    const auto running=jobs.start("running","s1",[&](JobHandle &h) { active=&h; h.setCancelHandler([&] { ++cancellations; QTimer::singleShot(0,&jobs,[&] { active->finish({}); }); }); });
+    u.check(pump([&] { return active!=nullptr; }),"running fixture started");
+    u.check(jobs.cancel(running) && jobs.status(running)->state=="running" && cancellations==1,"running cancel waits for cleanup acknowledgement");
+    u.check(jobs.cancel(running) && cancellations==1,"running cancel hook runs once");
+    u.check(pump([&] { return jobs.status(running)->state=="cancelled"; }),"cleanup acknowledgement finishes cancellation");
+    u.check(active->cancelled() && jobs.status(running)->finished.isValid(),"cancel request and completion retained");
+    const auto partial=jobs.start("partial","s1",[](JobHandle &h) { h.finish({{"partial",true},{"rows",2}}); });
+    const auto failed=jobs.start("failed","s1",[](JobHandle &h) { h.fail("actual diagnostic"); });
+    const auto exception=jobs.start("exception","s1",[](JobHandle &) { throw std::runtime_error("body exception"); });
+    u.check(pump([&] { return jobTerminal(jobs.status(exception)->state); }),"terminal fixtures complete");
+    u.check(jobs.status(partial)->state=="partial" && jobs.status(failed)->state=="failed" && jobs.status(failed)->result.value("error")=="actual diagnostic","partial and failed states preserve evidence");
+    u.check(jobs.status(exception)->result.value("error")=="body exception","body exception recorded");
+    const auto confirmation=jobs.start("confirmation","s1",[](JobHandle &h) { h.fail("disk budget",{{"needs_confirmation",true},{"kind","over_budget"}}); });
+    pump([&] { return jobTerminal(jobs.status(confirmation)->state); });
+    const auto confirmationJson=jobJson(*jobs.status(confirmation),true);
+    u.check(confirmationJson.value("needs_confirmation").toBool() && confirmationJson.value("confirmation_kind")=="over_budget","nested tool failure preserves confirmation for job clients");
+    bool unknown=false; jobs.wait("unknown",1,[&](JobRecord r) { unknown=r.state=="failed"; });
+    u.check(unknown && !jobs.status("unknown") && !jobs.cancel("unknown") && !jobs.cancel(id),"unknown and terminal cancellation are explicit");
+    ToolRegistry tools; registerJobTools(tools,jobs);
+    auto call=[&](const QString &name,QJsonObject args) { ToolResult r; bool done=false; tools.find(name)->handler(args,{},[&](const ToolResult &value) { r=value; done=true; }); u.check(done,"immediate job tool response"); if(!r.isError) u.check(validateArgs(tools.find(name)->outputSchema,r.structured,&why),"tool output schema"); return r; };
+    auto r=call("job_result",{{"id",id}}); u.check(r.structured.value("ready").toBool() && r.structured.value("result").toObject().value("answer")==42,"job_result retains structured output");
+    u.check(call("job_wait",{{"id",id},{"timeout_s",21}}).isError,"wait refuses over twenty seconds");
+    u.check(call("job_status",{{"id","missing"}}).isError,"unknown job tool refuses");
+    u.check(!call("job_cancel",{{"id",queued}}).isError,"job cancel tool is idempotent");
+    JobManager exhausted; exhausted.hourBudget=0; bool overRan=false;
+    const auto over=exhausted.start("budget","s1",[&](JobHandle &) { overRan=true; });
+    u.check(pump([&] { return jobTerminal(exhausted.status(over)->state); }) && !overRan && exhausted.status(over)->result.value("needs_confirmation").toBool(),"exhausted project budget asks before work");
+    JobManager limited; limited.hourBudget=0.01/3600; int stopped=0;
+    const auto timed=limited.start("budget","s1",[&](JobHandle &h) { h.setCancelHandler([&h,&stopped] { ++stopped; h.finish({{"partial",true}}); }); });
+    u.check(pump([&] { return jobTerminal(limited.status(timed)->state); }),"running cumulative budget triggers cancellation");
+    u.check(stopped==1 && limited.status(timed)->state=="partial" && limited.status(timed)->result.value("needs_confirmation").toBool(),"budget cleanup preserves partial work and confirmation requirement");
+    bool destroyed=false,started=false;
+    { JobManager owned; owned.start("owned","s1",[&](JobHandle &h) { started=true; h.setCancelHandler([&] { destroyed=true; }); }); pump([&] { return started; }); }
+    u.check(destroyed,"manager destruction cancels active owned work");
+    JobManager revoking; int revocations=0;
+    const auto activeJob=revoking.start("owned","s1",[&](JobHandle &h) { h.setCancelHandler([&] { ++revocations; }); });
+    u.check(pump([&] { return revoking.status(activeJob)->state=="running"; }),"revoke fixture started");
+    const auto queuedJob=revoking.start("queued","s1",[](JobHandle &) {});
+    u.check(revoking.current()==queuedJob,"current job is latest unfinished submission");
+    revoking.cancel(revoking.current());
+    u.check(revoking.current()==activeJob && revocations==0,"stopping latest job preserves older active work");
+    revoking.cancelAll(); revoking.cancelAll();
+    u.check(revocations==1 && revoking.status(queuedJob)->state=="cancelled","revoke cancels owned running and queued jobs once");
+}

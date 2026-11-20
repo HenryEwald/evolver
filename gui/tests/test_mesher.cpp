@@ -1,10 +1,11 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/mesher.h"
 #include "fluid/evaluator.h"
 #include "fluid/vecmath.h"
 using namespace Fluid;
 UNIT_SUITE(fluidMesher) {
-    FluidDesign d=FluidDesign::empty();d.units.length="m";Feature f;f.id=Authoring::newAuthorId();f.name="mesh";f.dims={{"width","1"},{"depth","1"},{"height","1"}};
+    FluidDesign d=siDesignFixture();d.units.length="m";Feature f;f.id=Authoring::newAuthorId();f.name="mesh";f.dims={{"width","1"},{"depth","1"},{"height","1"}};
     auto test=[&](double h){d.features={f};QStringList errors;auto solids=evaluate(d,&errors);QVector<int> faces;for(int i=0;i<solids[0].faces.size();++i)faces.append(i);MeshDiagnostics md;auto m=meshFaces(solids[0],faces,h,&md);u.check(md.errors.isEmpty(),"valid mesh settings");
         QMap<QPair<int,int>,int> edges;for(const auto &t:m.triangles)for(int i=0;i<3;++i){int a=t.v[i],b=t.v[(i+1)%3];edges[qMakePair(qMin(a,b),qMax(a,b))]++;}
         bool manifold=true,shortEdges=true;for(auto i=edges.cbegin();i!=edges.cend();++i){manifold&=i.value()==2;shortEdges&=norm(m.vertices[i.key().first].p-m.vertices[i.key().second].p)<=h*(1+1e-9);}
@@ -22,7 +23,7 @@ UNIT_SUITE(fluidMesher) {
 }
 
 UNIT_SUITE(coneMesher) {
-    FluidDesign d=FluidDesign::empty();Feature f;f.id=Authoring::newAuthorId();f.kind=FeatureKind::Cylinder;f.dims={{"radius","1"},{"height","2"}};d.features={f};QStringList errors;auto solid=evaluate(d,&errors)[0];
+    FluidDesign d=siDesignFixture();Feature f;f.id=Authoring::newAuthorId();f.kind=FeatureKind::Cylinder;f.dims={{"radius","1"},{"height","2"}};d.features={f};QStringList errors;auto solid=evaluate(d,&errors)[0];
     auto &side=solid.faces[2];side.surface.type=SurfaceType::Cone;side.surface.k=0.5;side.surface.s0=-0.002;
     for(auto &loop:solid.faces[1].loops)for(auto &p:loop.points){p.x*=2;p.y*=2;}
     side.loops[1]=solid.faces[1].loops[0];MeshDiagnostics md;auto mesh=meshFaces(solid,{0,1,2},0.0002,&md);u.check(md.errors.isEmpty(),"cone mesh: "+md.errors.join("; "));

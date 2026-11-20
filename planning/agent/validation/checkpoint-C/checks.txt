@@ -1,0 +1,23 @@
+CheckpointC validationPASS / user approvalPENDING,2026-10-23.
+Task43 round6 isolation findingRESOLVED; original exact full-state gate retained.
+critical-fill actualDPR1: 16/16 PASS, exit0 (324.51s).
+critical-fill actualDPR1.5: 16/16 PASS, exit0 (309.42s).
+critical-fill actualDPR2: 16/16 PASS, exit0 (308.13s).
+checkpoints actualDPR1: 113/113 PASS, exit0 (12.84s).
+actions actualDPR1: 70/70 PASS, exit0 (3.45s).
+bridge actualDPR1: 48/48 PASS, exit0 (3.17s).
+fluid-results actualDPR1: 207/207 PASS, exit0 (52.47s).
+fluid-sweep actualDPR1: 49/49 PASS, exit0 (26.64s).
+agent actualDPR1: 40/40 PASS, exit0 (4.53s).
+agent actualDPR1.5: 40/40 PASS, exit0 (4.57s).
+agent actualDPR2: 40/40 PASS, exit0 (4.58s).
+acceleration-ui actualDPR1: 26/26 PASS, exit0 (6.84s).
+acceleration-ui actualDPR1.5: 26/26 PASS, exit0 (7.01s).
+acceleration-ui actualDPR2: 26/26 PASS, exit0 (7.42s).
+research-ui actualDPR1: 27/27 PASS, exit0 (4.32s).
+research-ui actualDPR1.5: 27/27 PASS, exit0 (4.34s).
+research-ui actualDPR2: 27/27 PASS, exit0 (4.35s).
+198suites7663checks/SDK10/native+Qtbuilds/smoke/CLI8exact/194hashes/portable22PASS.
+30fresh native captures at actualDPR1/1.5/2, indexed README.md and captures.txt.
+SELF-REVIEW specPASS/qualityAPPROVED; independent reviewPENDING.
+CheckpointD/campaign/source prerequisites remain incomplete; no approval inferred.

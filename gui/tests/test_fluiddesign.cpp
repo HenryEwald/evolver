@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/fluiddesign.h"
 #include "fluid/datafiledoc.h"
 #include <QJsonArray>
@@ -6,9 +7,44 @@
 #include <QDir>
 #include <QFile>
 using namespace Fluid;
+UNIT_SUITE(studyWindowJson) {
+    auto d=siDesignFixture();QString error;
+    u.check(!d.study.fixedScaleWindow&&!d.toJson()["study"].toObject().contains("fixed_scale_window"),"F1 default is off and omitted");
+    d.study.fixedScaleWindow=true;const auto back=FluidDesign::fromJson(d.toJson(),&error);
+    u.check(back&&back->study.fixedScaleWindow&&back->serialize()==d.serialize(),"F1 round trips exactly");
+    auto json=d.toJson();auto settings=json["study"].toObject();settings["fixed_scale_window"]=false;json["study"]=settings;
+    const auto off=FluidDesign::fromJson(json,&error);u.check(off&&!off->study.fixedScaleWindow&&!off->toJson()["study"].toObject().contains("fixed_scale_window"),"explicit false restores omitted default");
+    for(const auto &bad:QVector<QJsonValue>{0,1,"true",QJsonValue::Null,QJsonArray{},QJsonObject{}}) {
+        json=d.toJson();settings=json["study"].toObject();settings["fixed_scale_window"]=bad;json["study"]=settings;
+        u.check(!FluidDesign::fromJson(json,&error)&&error=="study fixed_scale_window must be a boolean","F1 rejects nonboolean values");
+    }
+    for(int which=0;which<2;++which) {
+        auto conflict=d;conflict.study.conjugateGradient=which==0;conflict.study.hessianInterleave=which==1;
+        u.check(!FluidDesign::fromJson(conflict.toJson(),&error)&&error.contains("fixed_scale_window cannot be combined"),"F1 refuses either alternative solver on read");
+    }
+}
+UNIT_SUITE(studyHessianJson)
+{
+    auto d=siDesignFixture();QString error;
+    u.check(!d.study.hessianInterleave&&!d.toJson()["study"].toObject().contains("hessian_interleave"),"H1 is off and omitted by default");
+    d.study.hessianInterleave=true;const auto enabled=FluidDesign::fromJson(d.toJson(),&error);
+    u.check(enabled&&enabled->study.hessianInterleave&&enabled->serialize()==d.serialize(),"H1 true round trips byte-identically");
+    auto json=d.toJson();auto settings=json["study"].toObject();settings["hessian_interleave"]=false;json["study"]=settings;
+    const auto disabled=FluidDesign::fromJson(json,&error);
+    u.check(disabled&&!disabled->study.hessianInterleave&&!disabled->toJson()["study"].toObject().contains("hessian_interleave"),"explicit H1 false returns to omitted default");
+    for(const auto &bad:QVector<QJsonValue>{0,1,"true",QJsonValue::Null,QJsonArray{},QJsonObject{}}) {
+        auto invalid=d.toJson();auto study=invalid["study"].toObject();study["hessian_interleave"]=bad;invalid["study"]=study;
+        u.check(!FluidDesign::fromJson(invalid,&error)&&error=="study hessian_interleave must be a boolean","nonboolean H1 refused on load");
+    }
+    d.study.conjugateGradient=true;
+    u.check(!FluidDesign::fromJson(d.toJson(),&error)&&error=="study hessian_interleave cannot be combined with conjugate_gradient","H1 plus conjugate gradients refused on load");
+    d.study.hessianInterleave=false;
+    const auto cg=FluidDesign::fromJson(d.toJson(),&error);
+    u.check(cg&&cg->study.conjugateGradient&&!cg->study.hessianInterleave,"existing conjugate option remains independently usable");
+}
 UNIT_SUITE(fluidDesignJson)
 {
-    FluidDesign d = FluidDesign::empty();
+    FluidDesign d = siDesignFixture();
     u.check(d.ambient() && d.ambient()->name == "Air", "empty design has an Air ambient");
     Feature plate; plate.id = Authoring::newAuthorId(); plate.name = "Plate"; plate.kind = FeatureKind::Plate;
     plate.role = Role::Wall; plate.dims = {{"width", "10"}, {"depth", "10"}, {"thickness", "1"}};
@@ -18,6 +54,25 @@ UNIT_SUITE(fluidDesignJson)
     const auto back = FluidDesign::fromJson(d.toJson(), &error);
     u.check(back.has_value() && error.isEmpty(), "round trip parses");
     u.check(back && back->serialize() == d.serialize(), "round trip is byte-identical");
+    u.check(!d.study.conjugateGradient&&!d.toJson()["study"].toObject().contains("conjugate_gradient"),"default conjugate approach adds no JSON key");
+    auto approach=d;approach.study.conjugateGradient=true;
+    const auto approachBack=FluidDesign::fromJson(approach.toJson(),&error);
+    u.check(approachBack&&approachBack->study.conjugateGradient&&approachBack->serialize()==approach.serialize(),"conjugate approach true round trips");
+    auto disabled=d.toJson();auto settings=disabled["study"].toObject();settings["conjugate_gradient"]=false;disabled["study"]=settings;
+    const auto disabledBack=FluidDesign::fromJson(disabled,&error);
+    u.check(disabledBack&&!disabledBack->study.conjugateGradient&&!disabledBack->toJson()["study"].toObject().contains("conjugate_gradient"),"explicit false returns to omitted default");
+    for(const auto &bad:QVector<QJsonValue>{0,1,"true",QJsonValue::Null,QJsonArray{},QJsonObject{}}) {
+        auto invalid=d.toJson();auto study=invalid["study"].toObject();study["conjugate_gradient"]=bad;invalid["study"]=study;
+        u.check(!FluidDesign::fromJson(invalid,&error)&&error=="study conjugate_gradient must be a boolean","nonboolean conjugate approach refused");
+    }
+    u.check(!d.toJson()["study"].toObject().contains("convergence_iterations") && d.study.convergenceIterations==2000,"default convergence cap adds no JSON key");
+    auto longer=d;longer.study.convergenceIterations=10000;
+    auto longerBack=FluidDesign::fromJson(longer.toJson(),&error);
+    u.check(longerBack && longerBack->study.convergenceIterations==10000 && longerBack->serialize()==longer.serialize(),"nondefault convergence cap round trips");
+    for(const auto &bad:QVector<QJsonValue>{0,-1,1.5,1000001,"10000",QJsonValue::Null}) {
+        auto invalid=d.toJson();auto settings=invalid["study"].toObject();settings["convergence_iterations"]=bad;invalid["study"]=settings;
+        u.check(!FluidDesign::fromJson(invalid,&error) && error.contains("convergence_iterations"),"invalid convergence cap rejected on file load");
+    }
     u.check(d.toJson().value("kind").toString() == "evolver-fluid-design", "kind key");
     u.check(d.toJson().value("format_version").toInt() == 1, "format version 1");
     QJsonObject future = d.toJson(); future["format_version"] = 2;
@@ -32,7 +87,7 @@ UNIT_SUITE(fluidDesignJson)
 }
 UNIT_SUITE(constructionJson)
 {
-    FluidDesign d = FluidDesign::empty();
+    FluidDesign d = siDesignFixture();
     Feature box; box.id = Authoring::newAuthorId(); box.name = "Box"; box.dims = {{"width", "1"}, {"depth", "1"}, {"height", "1"}};
     d.features.append(box);
     Sketch s; s.id = Authoring::newAuthorId(); s.name = "S";
@@ -129,7 +184,7 @@ UNIT_SUITE(tankDocumentJson)
     }
 }
 )json";
-    auto empty = FluidDesign::empty();
+    auto empty = siDesignFixture();
     empty.id = "empty-design";
     empty.fluids[0].id = "ambient-air";
     empty.fluids[1].id = "liquid-water";
@@ -157,7 +212,7 @@ UNIT_SUITE(tankDocumentJson)
     // Git checks out CRLF here; the unchanged Qt JSON writer emits repository LF bytes.
     const QDir templates(":/fluid/templates");
     const auto names = templates.entryList({"*.fe", "*.evfd"}, QDir::Files, QDir::Name);
-    u.check(names.size() == 15, "all fifteen actual template documents are present");
+    u.check(names.size() == 17, "all seventeen actual template documents are present");
     for (const auto &name : names) {
         QFile file(templates.filePath(name));
         u.check(file.open(QIODevice::ReadOnly), name + " template bytes open");
@@ -266,4 +321,14 @@ UNIT_SUITE(tankDocumentJson)
         const auto defaultsBack = FluidDesign::fromJson(defaultJson, &error);
         u.check(defaultsBack && defaultsBack->serialize() == d.serialize(), system + " omitted obstacle defaults round-trip");
     }
+}
+
+UNIT_SUITE(fluidNewDesignDefaults)
+{
+    const auto d=FluidDesign::empty();
+    u.check(d.units.system=="dimensionless" && d.gravity.bond=="0","new design starts dimensionless at Bond zero");
+    const auto json=d.toJson();
+    u.check(json.value("units").toObject().value("system")=="dimensionless" && json.value("gravity").toObject().value("bond")=="0","new default is explicit in saved documents");
+    QString why; const auto back=FluidDesign::fromJson(json,&why);
+    u.check(back && why.isEmpty() && back->serialize()==d.serialize(),"new default round trip preserves document bytes");
 }

@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/profiles.h"
 #include "fluid/geometry.h"
 #include "fluid/mesher.h"
@@ -9,7 +10,7 @@ static Sketch profileRectangle(double a,double b,double c,double d){
     for(int i=0;i<4;++i)s.entities.append({i,EntityKind::Line,i,(i+1)%4});return s;
 }
 UNIT_SUITE(sketchSweepMeshes){
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.1";auto s=profileRectangle(1,0,2,1);
+    auto d=siDesignFixture();d.gravity.enabled=false;d.mesh.targetLength="0.1";auto s=profileRectangle(1,0,2,1);
     s.points.append({4,0,0});s.points.append({5,0,2});s.entities.append({4,EntityKind::Line,4,5,-1,0,true});d.sketches={s};
     Feature f;f.id=Authoring::newAuthorId();f.name="Sweep";f.sketch=s.id;f.axisEntity=4;f.kind=FeatureKind::Revolve;f.fluid=d.fluids[1].id;d.features={f};
     auto checkMesh=[&](QString name){QStringList errors;auto solids=evaluate(d,&errors);u.check(errors.isEmpty()&&!solids.isEmpty(),name+" geometry: "+errors.join(';'));if(solids.isEmpty())return;
@@ -25,7 +26,7 @@ UNIT_SUITE(sketchSweepMeshes){
     d.sketches[0]=profileRectangle(0,0,1,1);d.sketches[0].id=s.id;d.sketches[0].points[2].x=2;d.sketches[0].points.append({4,0,2});d.sketches[0].entities.append({4,EntityKind::Line,0,4,-1,0,true});checkMesh("cone");
 }
 UNIT_SUITE(sketchPlacementProfiles){
-    auto d=FluidDesign::empty();d.gravity.enabled=false;Sketch s;s.id=Authoring::newAuthorId();s.points={{0,0,0},{1,3,0}};s.entities={{0,EntityKind::Circle,-1,-1,0,0.5},{1,EntityKind::Circle,-1,-1,1,1}};d.sketches={s};
+    auto d=siDesignFixture();d.gravity.enabled=false;Sketch s;s.id=Authoring::newAuthorId();s.points={{0,0,0},{1,3,0}};s.entities={{0,EntityKind::Circle,-1,-1,0,0.5},{1,EntityKind::Circle,-1,-1,1,1}};d.sketches={s};
     Feature f;f.id=Authoring::newAuthorId();f.name="Second profile";f.kind=FeatureKind::Extrude;f.sketch=s.id;f.distance="2";f.dims={{"profile_index","1"}};d.features={f};QStringList errors;auto solids=evaluate(d,&errors);
     u.check(errors.isEmpty()&&solids.size()==1,"choose a separate closed profile");if(!solids.isEmpty())u.near(solids[0].volume,2*M_PI*1e-9,1e-22,"selected profile volume");
     auto tiny=d;tiny.mesh.targetLength="1e-8";auto dense=evaluate(tiny,&errors);MeshDiagnostics md;
@@ -41,7 +42,7 @@ UNIT_SUITE(sketchProfiles){
     auto p=profiles(s,&errors);u.check(errors.isEmpty()&&p.size()==1&&p[0].holes.size()==1,"rectangle with circular hole");
     auto crossing=profileRectangle(0,0,2,2);std::swap(crossing.points[2].x,crossing.points[3].x);
     u.check(profiles(crossing,&errors).isEmpty()&&errors.join(' ').contains("profile crosses itself"),"figure eight refused");
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.sketches={profileRectangle(0,0,2,1)};
+    auto d=siDesignFixture();d.gravity.enabled=false;d.sketches={profileRectangle(0,0,2,1)};
     Feature f;f.id=Authoring::newAuthorId();f.name="Sweep";f.sketch=d.sketches[0].id;f.kind=FeatureKind::Extrude;f.distance="3";f.fluid=d.fluids[1].id;d.features={f};
     auto solids=evaluate(d,&errors);u.check(errors.isEmpty()&&solids.size()==1,"extrude evaluates: "+errors.join(';'));
     if(!solids.isEmpty()){u.near(solids[0].volume,6e-9,1e-22,"extrude volume six");u.check(solids[0].faces.size()==6&&std::all_of(solids[0].faces.cbegin(),solids[0].faces.cend(),[](auto f){return f.surface.type==SurfaceType::Plane;}),"six planes");}
@@ -58,7 +59,7 @@ UNIT_SUITE(sketchProfiles){
 }
 UNIT_SUITE(constructionPlanesAndAxes)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     d.gravity.enabled = false;
     d.parameters.append({Authoring::newAuthorId(), "h", "1", false});
     d.planes = {{Authoring::newAuthorId(), "Shelf", "xz", "2"}};
@@ -84,7 +85,7 @@ UNIT_SUITE(constructionPlanesAndAxes)
     ring.points.append({4, 0, 0});
     ring.points.append({5, 0, 1});
     ring.entities.append({4, EntityKind::Line, 4, 5, -1, 0, true});
-    auto e = FluidDesign::empty();
+    auto e = siDesignFixture();
     e.gravity.enabled = false;
     e.sketches = {ring};
     Feature f;
@@ -118,7 +119,7 @@ UNIT_SUITE(constructionPlanesAndAxes)
 }
 UNIT_SUITE(openProfileSurfaces)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     d.gravity.enabled = false;
     d.mesh.targetLength = "0.1";
     Sketch s;
@@ -166,7 +167,7 @@ UNIT_SUITE(openProfileSurfaces)
 }
 UNIT_SUITE(openChainBranching)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     d.gravity.enabled = false;
     d.mesh.targetLength = "0.1";
     Sketch s;
@@ -195,7 +196,7 @@ UNIT_SUITE(openChainBranching)
 }
 UNIT_SUITE(openRevolveSurface)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     d.gravity.enabled = false;
     d.mesh.targetLength = "0.1";
     Sketch s;

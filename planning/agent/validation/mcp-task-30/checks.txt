@@ -1,0 +1,47 @@
+Task30 physics helpers and set_acceleration; 2026-10-21.
+BASE29656ea518523f7161b4847d39fa3abba8ce6779; branch mcp-research.
+Checkpoint B explicitly approved by user (yep, continue), recorded in packet.
+PASS native TDM-GCC10.3 configure/build; task-30-configure/build.log.
+PASS native CLI smoke6->4.90465376266204; output lines identical to local
+Task21 smoke via Compare-Object. Raw log byte encodings are not compared.
+PASS pinned Qt6.8.3/GCC13.1 configure/full/final build; GUI/unit/MCP targets.
+PASS mcpPhysics84/84: four orbit references relative1e-6; explicit omega,
+Bond factor4, capillary/volume scales, hemisphere/tube/slot references,
+zero-angle tube, singular/domain/overflow refusal, all acceleration fields,
+expression/default-byte round trips, atomic rollback and toolset filter.
+PASS all172suites7239checks/CTest1of1,88.33s,including15 exact pre-change
+(default design) template hashes, no normalization or generator changes.
+PASS final real-engine stdio host exercise; task-30-stdio-final.log,
+raw task-30-stdio-2kdfw6nm: catalog1.11, guide/schema, four orbit references,
+scales/cap/slot, invalid input, design operation roundtrip/rollback and close.
+The empty author document has no generated liquid; no simulated result is
+claimed from it. References are explicitly source=analytic_reference.
+PASS real-window --verify-fluid-gg task-30-fluid-gg109/109,exit0;
+12 exact freshCLI energies (relative0, fixed1e-12), fixed G0/G1/G2 gates.
+G0 observed orders1.993102867/1.998272676; G1 maxrelative9.822690645e-16
+at fixed1e-10. G2 hydrostatic/published rise relatives4.806665024e-5 /
+2.403100447e-4 at fixed0.02; stable200/220iteration solves.
+PASS serial real-window core102/102,bridge48/48,each exit0;
+task-30-regressions.log. Default native desktop/OpenGL platform, windows
+off desktop; no software/offscreen platform. Bridge child-exit gate passes.
+
+R-30-1: wrappers use existing pure numerical helpers. bo_gg uses orbit.cpp
+3*rho*omega^2*length^3/(4*sigma); uniform_equivalent_bond is four times it.
+SI defaults, analytic model-unit oracles and sigma=1 assumptions explicit.
+set_acceleration retains expressions; all fields named in snake_case.
+Additional header/build/host/catalog/tests/docs are required integration.
+No C/protocol/generator/default document serialization change.
+Initial failures retained: syntax-only compiler invocation lacked runtime
+DLL PATH (exit1/no diagnostic; corrected pinned PATH exit0); initial stdio
+fixture expected default normal vector to serialize. Fixture changed only;
+existing default omission is preserved. No gate or tolerance was dropped.
+Official SDK harness ATTEMPTED exit1 at import mcp (ModuleNotFoundError);
+zero groups ran, not a conformance pass. Smallest next step: run the harness
+with an existing interpreter providing mcp1.27.1; no install performed.
+MATLAB, protocol harness(unchanged), packaging/campaign, cross-host UUID
+Task51 and independent review NOT RUN. Current tool versions verified;
+MATLAB R2025b executable presence only, not launched.
+SELF-REVIEW specPASS/qualityAPPROVED; no open Critical/Important findings;
+fix rounds0; independent review PENDING. No subagents.
+Raw logs under build-mcp-gui/task-30-* and build-native/task-30-*.
+PASS git diff --check and staged diff check; evidence/registration paths.

@@ -1,0 +1,100 @@
+MCP resume / D-225 prerequisite, 2026-10-23
+BASE 8a3cdc0ddb633752c299ebedd688b4a03386e80f; branch mcp-research.
+Clean user baseline. SELF-REVIEW; independent review PENDING.
+STATUS BLOCKED: required private-engine Stop route is not fully passing.
+Task46 remains PARTIAL; no campaign target or checkpointD approved.
+
+Reconciliation:
+Task43 isolation correction committed1cec248d; current research README and
+STATUS record explicit checkpointC approval after the older pending packet.
+Task46 partial designs2241bbf2; D-225 implementationfbf65e55/dc81868e/8a3cdc0d.
+Task53 staging implementation committed8b95daef; historical128-route batch
+has4failures, not a completed release gate. Tasks47-50 remain incomplete.
+User supplied Downloads/REV-Don-Terry_Veal_Thesis.pdf this session.
+SHA256 matches358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c.
+Restored ignored research/veal-2026/source copy. Sections3.3-3.5 read;
+PDF pages43-47 rendered/inspected locally. No PDF/crop staged or committed.
+Actual MCP research guide/catalog read successfully, catalog1.18.0.
+
+Toolchains verified:
+TDM-GCC10.3.0 C:/Users/Henry/TDM-GCC-64/bin/gcc.exe
+Qt6.8.3 C:/Qt/6.8.3/mingw_64/bin/qmake.exe
+GCC13.1.0 C:/Qt/Tools/mingw1310_64/bin/g++.exe
+Python3.14.4; isolated build-mcp-gui/mcp-sdk-venv, officialmcp1.27.1.
+MATLAB R2025b executable found; MATLAB campaign NOT RUN.
+
+Important inherited finding, verbatim:
+fixed100ms responsiveness gate is not passing, including baseline.
+Current native reproduction: actualDPR1 gap146ms, panels140ms;
+actualDPR2 gap159ms, panels128ms. Initial actualDPR1.5 PASS82ms was insufficient.
+Granular actualDPR1 profile exit1:148ms; inactiveStudy38ms + exposedResults82ms.
+QWidget visibility is also true for a covered dock tab; QDockWidget's existing
+visibilityChanged signal identifies the exposed tab.
+
+Fix round1: retain covered Design forms; rebuild on selection, keeping Stop
+availability updated outside the rebuild loop. Add two native assertions:
+inactive Study render revision unchanged and finished controls refreshed on return.
+Native fluid-vanes child routes, opaque Windows/NVIDIA hardware, off desktop:
+actualDPR1:153/153 PASS, exit0, maximum87ms; panels71/workflow2ms.
+actualDPR1.5:153/153 PASS, exit0, maximum87ms; panels80/workflow2ms.
+actualDPR2:153/153 PASS, exit0, maximum91ms; panels74/workflow2ms.
+Original factor1.5 on native1.5 => actualDPR2.25:153/153 PASS, exit0,82ms.
+Original factor2 => actualDPR3:152/153, exit1; maximum128ms,
+panels78/workflow2ms and composition72ms. This failure remains retained.
+
+Fix round2: finish/tame the replacement form before attaching it to the
+visible scroll area, avoiding incremental visible layout. No work is moved
+outside the responsiveness timer; the limit remains100ms.
+Original factor2/actualDPR3 final run:152/153, exit1.
+Timing PASS97ms; panels80/workflow1ms, composition10ms.
+FAIL ZV3 finalized partial rows retained; no next seed after Stop
+First W4 ring child PID35832: FAILED: Engine closed a truncated control frame.
+Recorded exit62097 follows client failure/termination; not a demonstrated
+natural solver exit. First seed fails before a finalized row triggers Stop,
+so W2 starts and is stopped normally. Both children/temp directories cleaned;
+exact applied PID/session/generation/revision/values/model isolation PASS.
+No threshold or row-count assertion changed to conceal this failure.
+
+Fresh CLI diagnostic of that exact retained W4 model, -p1 -x, fluid_sweep():
+exit0; final energy5.7336536853490347; stdout769341B, stderr182007B.
+GUI seed did not finish; no GUI/CLI final-energy parity or convergence claimed.
+Root cause of control EOF is UNPROVEN. Smallest next step: reproduce this exact
+retained model with independent typed Engine and retain frame type/expected
+length/received bytes and OS exit status before client failure kills the child.
+Do not alter physics, protocol, cancellation or acceptance tolerances speculatively.
+
+Other checks actually run:
+Pinned native build PASS exit0; CLI smoke PASS6 ->4.90465376266204.
+Initial4-job Qt build intentionally interrupted, not a passing build.
+12-job all-target Qt build PASS exit0 on32logical CPUs/64GiB; subsequent
+GUI-only profile/fix1/fix2 builds PASS exit0. Cache outputs task-32-runtime/gui/bin.
+Full unit CTest PASS1/1 in92.45s:201suites7725checks,0failed.
+Unit sources/executable unchanged by subsequent GUI-only fixes.
+Official SDK PASS10/10 exit0; cube/CLI exact17-digit energy4.9046537626620408,
+moment ratio5.55364872814285e-17 < fixed1e-10, cancellation and sandbox PASS.
+Fix1 affected real-window regressions PASS:layout163/workspace127/results207/
+actions70/bridge48;5routes,0failures,107s,Retry0.
+Fix2 affected real-window regressions PASS:layout163/workspace127/results207/
+actions70/bridge48;5routes,0failures,108s,Retry0, exit0.
+
+Local package build PASS, Inno6.7.3, no installer execution:
+build-package-stop-gate-final;195files88512717B,195/195manifest hashes PASS.
+All4packaged executables match corresponding current build output hashes.
+GUI cf43e761297f3b8b3f71b56e80160e033cdf373df294d00fd973ff5e0d8726a8
+engine44a1818e40c2b17c6423b73d1d35545af9d92a18b7716a6320e9757e4f796ab3
+CLI12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+installer8094634b0a672d9d580dac4b95cfe67e522bea95534dbb544e95e130156b25f9
+Package metadata correctly records BASE plus dirty implementation; not release approval.
+Portable --verify-package PASS22/22 exit0, Windows-only PATH, noEVOLVERPATH,
+off-desktop hardware window, reload relative1e-12, engine exit0.
+First staging attempt exited1 because outer PowerShell redirection promoted
+windeployqt's missing dxcompiler/dxil warning into NativeCommandError.
+Rerun via separate powershell -File with cmd-level log redirection completed
+exit0; warning retained, no dependency/script change or installation.
+
+Raw logs/scripts: build-mcp-gui/resume-stop-*, .sdd/mcp-research/stop-gate.ps1,
+replay-stop-gate.py; failed first-child model/stdout/stderr/diagnostics retained
+in resume-stop-fix2-original-factor2/zv3-partial_Stop-W4_ring*.
+Full P9 matrix NOT RUN this resume; earlier failures remain open.
+Scientific equilibrium/mesh/chord convergence, campaigns47-50, MATLAB results,
+independent review, installation, merge/push/publication NOT RUN.

@@ -1,0 +1,100 @@
+D-225 product prerequisite; BASE2241bbf21b6c96f3d9dd94a257c19e15f8556767.
+SELF-REVIEW; independent review PENDING. Acceptance BLOCKED; no gate dropped.
+User stop scope: finish current product prerequisite and stop, no Task47-50.
+
+Implementation:
+fbf65e55 feat(mcp): author polygon sketches and update fluid materials
+dc81868e feat(fluid): support distinct finite polygon vane profiles
+Catalog1.18; no new default JSON keys; no C engine/bridge/protocol change.
+Source thesis PDF and downloads remain ignored/uncommitted.
+
+Actual checks (raw logs untracked):
+PASS pinned TDM10.3 native build and CLI smoke:6 ->4.90465376266204.
+  build-native/vane-profiles-build.txt; vane-profiles-smoke.txt
+PASS Qt6.8.3/GCC13.1 all-target build; final GUI rebuild.
+  build-mcp-gui/vane-profiles-completion-build.txt; vane-profiles-final-gui-build.txt
+PASS full CTest gui-unit:201suites7725checks,0failed,192.59s (CTest193.25s).
+  ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure
+  build-mcp-gui/vane-profiles-fix-unit.txt; Testing/Temporary/LastTest.log
+PASS official SDK1.27.1:10groups,including exact cube CLI energy.
+  python -I gui/mcp/python/test_mcp.py
+  build-mcp-gui/vane-profiles-completion-sdk.txt
+PASS all15legacy template output bytes match immutable BASE-generated inputs.
+  python -I .sdd/mcp-research/vane-profile-driver.py after-resolved
+  build-mcp-gui/vane-profiles-fixed-legacy-bytes.txt
+PASS final --verify-vane-profiles:74checks each at actualDPR1/1.5/2.
+  build-mcp-gui/vane-profiles/feature-resolved-summary.json
+  Exact emitted polygon segment and enclosed-material contour oracles PASS.
+  Closed-model volume relative residual <=1e-8 (maximum1.2028696491242894e-11).
+  Known-solution contact energies .16/.0225/.2025 within absolute1e-10.
+  Closed-Gas gradient integrals .00056/.00112 within absolute1e-10.
+  Both coefficient variants; all typed/GUI and freshCLI energies relative1e-12.
+  Two evolution steps are load/constraint/replay checks, not convergence claims.
+PASS actual MCP authoring spike:3source-shaped families Generate0errors/Apply.
+  python -I .sdd/mcp-research/author-vane-designs.py final
+  build-mcp-gui/vane-profiles-fixed-authoring.txt; vane-profiles/author-final/
+  Scratch inputs only; no committed research result or source-geometry accuracy claim.
+
+Affected regression batch (actual earlier binary, before final centroid/verifier fixes):
+PASS fluid-gg109/results207/actions70/bridge48/agent-attach39,exit0 each.
+  agent-attach is also the --verify-mcp-attach/--verify-mcp-equivalence combined gate.
+  build-mcp-gui/vane-profiles/regress-summary.json
+FAIL full fluid-vanes:255PASS/5FAIL,1426.48s.
+  Wrong harness DPI caused native-scale assertion/layout/child failures.
+  Frozen W2 physical acceptance and independent typed/CLI row numerics PASS.
+FAIL full fluid-templates:292PASS/2FAIL,1840.84s.
+  Template04 engine connection closed mid-frame; Engine::failure killed child62097.
+  This is not a demonstrated solver exit or timeout. Raw events/stdout/stderr retained.
+  All other templates and frozen tankex reference comparisons PASS.
+
+Corrected legacy UI subset, final binary, native display scaling:
+FAIL factor1:150PASS/1FAIL; Stop max137ms vs100ms.
+FAIL factor1.5:150PASS/1FAIL; Stop max157ms vs100ms.
+FAIL factor2:150PASS/1FAIL; Stop max224ms vs100ms.
+  DPI/layout/selection/private-user-engine isolation checks PASS at all3factors.
+  These factors multiply native display1.5; they are not the new route's actualDPR matrix.
+  build-mcp-gui/vane-profiles/legacy-ui-resolved-summary.json
+BASELINE FAIL same Stop gate:150PASS/1FAIL;128ms at finished callback,100mslimit.
+  Pre-feature build-package-mcp-task43-r6/stage/evolver-gui.exe;
+  exact native engine SHA0a6a8a4b4f80aac6901643eb539e2e9eaae08d7194a8d0313e301ed3337adc14.
+  build-mcp-gui/vane-profiles/legacy-baseline-fluid-vanes-dpr1/checks.txt
+Important OPEN: fixed100ms responsiveness gate is not passing, including baseline.
+Smallest next step: profile renderDesignPanels/updateWorkflow in the production
+  seed-sweep completion callback while preserving the fixed real-window timing gate.
+  Baseline failure is evidence of prior behavior, not permission to waive this gate.
+
+PASS final template04 scoped rerun:24checks,exit0,366.97s; solve184.59s.
+  Production Solve energy4.2088879554439442; freshCLI energy matches to relative1e-12.
+  EVOLVER_VERIFY_TEMPLATE=04-sphere-drop --verify-fluid-templates <fresh-directory>
+  build-mcp-gui/vane-profiles/template-resolved-summary.json
+  This covers the failed case only; the earlier full-matrix failure remains retained.
+  Original mid-frame interruption cause remains undetermined; not labelled a fixed bug.
+PASS final local package build-package-vane-profiles-complete;195manifest hashes.
+PASS clean-PATH portable --verify-package:22checks,exit0; GUI exits/engine exits0.
+PASS all4packaged executables SHA256-identical to validated native/Qt build outputs.
+  build-mcp-gui/vane-profiles/portable-complete/summary.json
+  GUI45c378aa0c9be8a822c6aa41f331c1946a7ade7c50834b791338fba08965e3a7
+  installer73e20538fa7274023904098bf9e7bd9586aec8e9b16ab5af0c3fb1b9bba68149
+  Installer never executed; no installation, uninstallation or publication.
+
+Retained diagnostics/fixes:
+- Initial focused tests used advisory expression evaluator on ternaries; numeric
+  polygon seed helper fixed that interface mismatch, without tolerance changes.
+- Initial contact oracle omitted its tank; added actual tank and fixed scale_limit.
+- Initial byte harness created new template IDs; corrected to exact saved inputs.
+- Exact centroid originally shifted legacy read-block annotations; guard now
+  preserves ordinary meshing when cap spacing is resolved,15byte comparisons PASS.
+- Reusing typed engine across large programs exhausted2MB transcript retention;
+  fresh engine/transcript per family,74final checks PASS on all3DPRs.
+- Full-unit obsolete compact-outline assertion updated for additive sketch counts.
+- Earlier package now historical; final portable package must match current GUI.
+- Initial evidence-summary helper read PowerShell UTF16 logs as default text;
+  corrected BOM-aware decoding, regenerated summary successfully; no gate changed.
+
+PASS final evidence assertions: actual counts,9native capture SHA256 hashes,
+  local packet links, source-PDF ignore/untracked status and git diff --check.
+PASS all verifier/SDK/CLI child processes have exited; no owned process left running.
+
+NOT RUN scientific equilibrium/criticalfill/mesh/chord convergence or MATLAB campaign.
+NOT RUN independent review, installer execution, install/uninstall, push/merge/publish.
+Task46 remains PARTIAL; Tasks47-50 not resumed; checkpointD not reached/approved.

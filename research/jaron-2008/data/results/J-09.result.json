@@ -1,0 +1,394 @@
+{
+  "metrics": {
+    "BC_plugmin_th10": {
+      "value": 0.4944850333380435,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "side_plug_th10": {
+      "value": 20.154183751158758,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "BC_plugmin_th20": {
+      "value": 0.37024755284436273,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "side_plug_th20": {
+      "value": 19.944145811787333,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "endcap_side_th20": {
+      "value": -6.9200329834019012,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "BC_plugmin_th40": {
+      "value": 0.38530287984109624,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "side_plug_th40": {
+      "value": 14.156669110839143,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "BC_plugmin_th60": {
+      "value": 0.24350971769044216,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "side_plug_th60": {
+      "value": 10.466939167985352,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "endcap_side_th60": {
+      "value": -12.524507022272662,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "BC_plugmin_th80": {
+      "value": 0.33260036884663779,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "side_plug_th80": {
+      "value": 8.0178788319790453,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "endcap_side_th80": {
+      "value": -14.255710029791457,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "comparisons": [
+    {
+      "metric": "BC_plugmin_th10",
+      "theta": 10,
+      "boundary": "BC-plugmin",
+      "ellipse_volume": 2.0624999999999982,
+      "stadium_volume": 2.0130514966661939,
+      "shift": 0.04944850333380435,
+      "trace": "paper-fig15-BC-plugmin",
+      "definition": ""
+    },
+    {
+      "metric": "side_plug_th10",
+      "theta": 10,
+      "boundary": "side-plug",
+      "ellipse_volume": 4.2804205030772895,
+      "stadium_volume": 2.2650021279614134,
+      "shift": 2.0154183751158761,
+      "trace": "paper-fig15-side-plug",
+      "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)"
+    },
+    {
+      "metric": "BC_plugmin_th20",
+      "theta": 20,
+      "boundary": "BC-plugmin",
+      "ellipse_volume": 1.8874999999999986,
+      "stadium_volume": 1.8504752447155624,
+      "shift": 0.037024755284436273,
+      "trace": "paper-fig15-BC-plugmin",
+      "definition": ""
+    },
+    {
+      "metric": "side_plug_th20",
+      "theta": 20,
+      "boundary": "side-plug",
+      "ellipse_volume": 4.0261921382790318,
+      "stadium_volume": 2.0317775571002983,
+      "shift": 1.9944145811787335,
+      "trace": "paper-fig15-side-plug",
+      "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)"
+    },
+    {
+      "metric": "endcap_side_th20",
+      "theta": 20,
+      "boundary": "endcap-side",
+      "ellipse_volume": 0.11875,
+      "stadium_volume": 0.81075329834019016,
+      "shift": -0.69200329834019014,
+      "trace": "paper-fig15-endcap-side",
+      "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)"
+    },
+    {
+      "metric": "BC_plugmin_th40",
+      "theta": 40,
+      "boundary": "BC-plugmin",
+      "ellipse_volume": 1.3999999999999986,
+      "stadium_volume": 1.361469712015889,
+      "shift": 0.038530287984109624,
+      "trace": "paper-fig15-BC-plugmin",
+      "definition": ""
+    },
+    {
+      "metric": "side_plug_th40",
+      "theta": 40,
+      "boundary": "side-plug",
+      "ellipse_volume": 3.6589638326330705,
+      "stadium_volume": 2.2432969215491561,
+      "shift": 1.4156669110839144,
+      "trace": "paper-fig15-side-plug",
+      "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)"
+    },
+    {
+      "metric": "BC_plugmin_th60",
+      "theta": 60,
+      "boundary": "BC-plugmin",
+      "ellipse_volume": 0.84999999999999876,
+      "stadium_volume": 0.82564902823095454,
+      "shift": 0.024350971769044216,
+      "trace": "paper-fig15-BC-plugmin",
+      "definition": ""
+    },
+    {
+      "metric": "side_plug_th60",
+      "theta": 60,
+      "boundary": "side-plug",
+      "ellipse_volume": 3.4734211121453926,
+      "stadium_volume": 2.4267271953468574,
+      "shift": 1.0466939167985352,
+      "trace": "paper-fig15-side-plug",
+      "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)"
+    },
+    {
+      "metric": "endcap_side_th60",
+      "theta": 60,
+      "boundary": "endcap-side",
+      "ellipse_volume": 0.275,
+      "stadium_volume": 1.5274507022272661,
+      "shift": -1.2524507022272662,
+      "trace": "paper-fig15-endcap-side",
+      "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)"
+    },
+    {
+      "metric": "BC_plugmin_th80",
+      "theta": 80,
+      "boundary": "BC-plugmin",
+      "ellipse_volume": 0.29999999999999871,
+      "stadium_volume": 0.26673996311533493,
+      "shift": 0.033260036884663779,
+      "trace": "paper-fig15-BC-plugmin",
+      "definition": ""
+    },
+    {
+      "metric": "side_plug_th80",
+      "theta": 80,
+      "boundary": "side-plug",
+      "ellipse_volume": 3.3991775838646658,
+      "stadium_volume": 2.5973897006667612,
+      "shift": 0.80178788319790462,
+      "trace": "paper-fig15-side-plug",
+      "definition": "stadium: existence limit of the side-droplet model (paper IV.C.1); ellipse: energy crossing (review RV-03)"
+    },
+    {
+      "metric": "endcap_side_th80",
+      "theta": 80,
+      "boundary": "endcap-side",
+      "ellipse_volume": 0.35000000000000009,
+      "stadium_volume": 1.7755710029791458,
+      "shift": -1.4255710029791457,
+      "trace": "paper-fig15-endcap-side",
+      "definition": "geometric transition: ellipse class_change against the stadium cap edge (review RV-02)"
+    }
+  ],
+  "gaps": [
+    {
+      "boundary": "endcap-side",
+      "theta": 10,
+      "trace": "paper-fig15-endcap-side",
+      "reason": "No class_change on the end-drop branch at this angle."
+    },
+    {
+      "boundary": "DEF-dropmax",
+      "theta": 10,
+      "trace": "",
+      "reason": "This figure has no side-droplet maximum-volume (DEF) curve."
+    },
+    {
+      "boundary": "DEF-dropmax",
+      "theta": 20,
+      "trace": "",
+      "reason": "This figure has no side-droplet maximum-volume (DEF) curve."
+    },
+    {
+      "boundary": "endcap-side",
+      "theta": 40,
+      "trace": "paper-fig15-endcap-side",
+      "reason": "No class_change on the end-drop branch at this angle."
+    },
+    {
+      "boundary": "DEF-dropmax",
+      "theta": 40,
+      "trace": "",
+      "reason": "This figure has no side-droplet maximum-volume (DEF) curve."
+    },
+    {
+      "boundary": "DEF-dropmax",
+      "theta": 60,
+      "trace": "",
+      "reason": "This figure has no side-droplet maximum-volume (DEF) curve."
+    },
+    {
+      "boundary": "DEF-dropmax",
+      "theta": 80,
+      "trace": "",
+      "reason": "This figure has no side-droplet maximum-volume (DEF) curve."
+    }
+  ],
+  "aspect_ratio": 1.1,
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212600-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-222150-1",
+    "20261115-225851-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230935-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+      "source": "runs/t49-ellipse-map-4/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-4/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+      "source": "runs/t49-ellipse-map-4/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+      "source": "runs/t49-ellipse-map-4/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-4/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+      "source": "runs/t49-ellipse-map-4/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "Ellipse (solved) against Jaron's stadium (traced) at equal AR and perimeter (A-08). BC-plugmin: lowest accepted plug volume. side-plug: equal-energy crossing of a drop branch and the plug branch. At AR 1.1 the stadium line is the side droplet's maximum volume in Jaron's model (paper IV.C.1), not an energy crossing, so that shift is not like for like (review RV-03; see definition). endcap-side: a geometric transition, the end-drop family's class_change (contact line leaves the end) against the stadium line where the contact line leaves the cap (paper IV.A.2; review RV-02); its position depends on where the ellipse's \"end\" is taken to stop. DEF-dropmax: the end drop's largest accepted volume against the side droplet's maximum-volume curve DEF (review RV-07), only where the branch ends at a terminal event. Shifts in units of 0.1 V* (A-09).",
+  "status": "partial",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "J-09",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_map_comparisons.m",
+    "script_sha256": "507c5b7ae30d91642bf25fa9f5153b2307c05c0df4ffcb3100fcbc8c777591c6",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-17T19:47:16.760Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/J-09.json",
+    "sha256": "9f5fb02f15e3c380055e74a96008dadedc18a5128decf14c217a1422552af501"
+  }
+}

@@ -26,6 +26,9 @@ Fluid::FluidDesign looseDrop()
 {
     using namespace Fluid;
     auto d = FluidDesign::empty();
+    // This fixture tests refusal under physical gravity, not the zero-g default.
+    d.units.system = "si";
+    d.gravity.bond.clear();
     d.mesh.targetLength = "0.2";
     Feature drop;
     drop.id = Authoring::newAuthorId();

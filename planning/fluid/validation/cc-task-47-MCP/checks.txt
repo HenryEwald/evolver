@@ -1,0 +1,36 @@
+Task47 MCP unblockers F-47B/F-47C, 2026-11-04; SELF-REVIEW.
+Baseline 23210c45; Task47 campaign baseline remains ee845c602fe8fb133634c8db0ea6474f8886bb54.
+User authorized investigation/fixes and explicitly approved stale-parent recovery.
+
+PASS native engine/CLI build: cmake --build build-native --parallel 2.
+PASS pinned Qt GUI/MCP build: cmake --build build-mcp-gui --parallel 4.
+     Actual GUI cache runtime output is build-mcp-gui/cc31-runtime/gui/bin.
+PASS replay regression: gui/mcp/python/test_replay.py, official SDK 1.27.1,
+     real CLI: markerless/marked/stale-marker pass; deliberate mismatch fails
+     at unchanged relative tolerance 1e-12; all four original artifacts intact.
+PASS negative control: old MCP executable reproduces missing-marker error.
+PASS mcpReplay suite: 10 checks.
+PASS existence suite: 20 checks, including pre-point failure finalization and
+     finite durable budget after reopening the store.
+PASS all units after parent fix: 249 suites, 9381 checks, 204.22 s.
+PASS final combined tree all units: 250 suites, 9389 checks, 244.29 s.
+     Combined tree additionally contains separately tracked F-47D geometry fix.
+PASS official-SDK conformance: 11 groups, including exact fresh-CLI energy.
+PASS native off-desktop --verify-mcp-equivalence: 57 checks, zero FAIL;
+     24/24 exact template/design comparisons. This route preceded parent fix;
+     parent lifecycle is checked by the added unit regression and real searches.
+PASS CLI smoke: 6 -> 4.90465376266204; EVOLVER_SMOKE_OK.
+PASS all 26 initially reported campaign runs now replay at relative 1e-12.
+     Scientific geometry validity is separate: original J-01/J-02/C-07 evidence
+     is held for review under F-47D; replay success is not a topology certificate.
+PASS git diff --check.
+
+Recovery: ten queued existence parents recovered with supported --recover-run,
+--ended-before and original byte verification. Only four Jaron hosts stopped.
+Later replay dump activity included in conservative upper bounds. No usage
+reduced, no budget raised (200 h / six engines / 8 GB / 20000 points).
+
+Raw logs: build-mcp-gui/cc47-replay-fix/, cc47-campaign/, cc47-*-build.log,
+cc47-final-unit.log, cc47-F47D-unit.log; build-native/cc47-replay-*.log.
+Source files/published crops/raw runs are not part of this evidence commit.
+Independent review pending; campaign and F-47D validation continue separately.

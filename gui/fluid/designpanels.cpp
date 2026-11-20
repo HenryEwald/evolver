@@ -1,4 +1,9 @@
+#include "checksmodel.h"
 #include "../shell.h"
+#include "accelerationpanel.h"
+#include "criticalfillpanel.h"
+#include "regimepanel.h"
+#include <QStackedWidget>
 #include "../docktitle.h"
 #include "../theme.h"
 #include "../responsive.h"
@@ -16,6 +21,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
+#include <QElapsedTimer>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -64,6 +70,9 @@ QDockWidget *Shell::designPanelDock(const QString &title, const QString &objectN
     tabifyDockWidget(propertiesDock, dock);
     dock->hide();
     connect(dock, &QDockWidget::visibilityChanged, this, [this,dock](bool visible) {
+        // QWidget::isVisible() also holds for a covered dock tab. Qt's dock
+        // visibility signal identifies the tab whose controls are exposed.
+        dock->setProperty("designPanelExposed",visible);
         if (visible) {
             syncDesignTask(dock);
             const auto revision=dock->property("designPanelRenderRevision").toULongLong();
@@ -88,6 +97,8 @@ bool Shell::showDesignPanel(const QString &name)
     dock = designStudyDock;
     else if (name == "Results")
     dock = designResultsDock;
+    else if (name == "Research")
+    dock = designResearchDock;
     if (!dock)
     return false;
     dock->show();
@@ -98,14 +109,23 @@ bool Shell::showDesignPanel(const QString &name)
 
 void Shell::renderDesignPanels()
 {
+    QElapsedTimer renderClock;renderClock.start();QStringList renderTimings;
     if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
     // Hidden docks retain their controls while their form rebuild is deferred.
     // Keep cancellation available across workspace changes as activity changes.
     if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(designFacts().running);
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock}) {
-        if (!dock || !dock->isVisible())
+        if (!dock || !dock->isVisible() || !dock->property("designPanelExposed").toBool())
         continue;
+        const auto start=renderClock.elapsed();
         auto scroll = static_cast<QScrollArea *>(dock->widget());
+        // Replacing a visible form otherwise queues separate repaints for its
+        // removed controls, new controls and layout. Paint the completed form
+        // together; re-enable immediately so normal event-loop timing includes it.
+        const bool updates=scroll->updatesEnabled();
+        scroll->setUpdatesEnabled(false);
+        // A rebuild replaces every control; keep the reader's place and focus.
+        const auto view = Responsive::saveView(scroll);
         auto old = scroll->takeWidget();
         if (old) {
             for (auto child : old->findChildren<QObject *>()) {
@@ -117,7 +137,6 @@ void Shell::renderDesignPanels()
         }
         auto page = new QWidget;
         auto form = new QFormLayout(page);
-        scroll->setWidget(page);
         if (dock == designFluidDock)
         buildFluidSetupForm(form);
         else if (dock == designMeshDock)
@@ -128,8 +147,15 @@ void Shell::renderDesignPanels()
             form->addRow(buildFluidResults());
         }
         Responsive::tame(page,scroll->viewport());
+        // Attach the finished form once, rather than laying out the visible
+        // scroll area again for each control added during a sweep refresh.
+        scroll->setWidget(page);
+        Responsive::restoreView(scroll, view);
+        scroll->setUpdatesEnabled(updates);
+        renderTimings<<QString("%1 %2 ms exposed %3").arg(dock->objectName()).arg(renderClock.elapsed()-start).arg(!dock->visibleRegion().isEmpty());
         dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
+    setProperty("fluidPanelRenderTimings",renderTimings.join("; "));
     if(designMeshPreview && designMode) {
         const auto hash=design.sha256Hex();
         const auto colour=Theme::tokens(Theme::current()).accent.name(QColor::HexArgb);
@@ -424,53 +450,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
         });
         angle->setToolTip("0 = film-separated: no contact line; the wall holds the body by containment");
     }
-    section("Gravity");
-    auto gravity=new QCheckBox("Gravity enabled");
-    gravity->setObjectName("designGravity");
-    gravity->setChecked(design.gravity.enabled);
-    form->addRow(gravity);
-    connect(gravity,&QCheckBox::toggled,this,[this](bool on) {
-        auto d=design;
-        d.gravity.enabled=on;
-        applyDesignEdit(d,"Set gravity");
-    });
-    if(dimensionless) {
-        auto bond=text("Bond number","bondNumber",design.gravity.bond,[](auto &d,QString v) {
-            d.gravity.bond=v;
-        },true);
-        bond->setObjectName("designBondNumber");
-        bond->setPlaceholderText("Optional: use gravity magnitude");
-        bond->setToolTip("Signed Bond input; density contrast determines each body's Bond. Empty uses the saved gravity magnitude.");
-    } else text("Gravity (m/s^2)","gravityMagnitude",design.gravity.magnitude,[](auto &d,QString v) {
-        d.gravity.magnitude=v;
-    });
-    auto direction=new QComboBox;
-    direction->setObjectName("designGravityPreset");
-    direction->addItems({"-Z","+Z","-Y","Custom"});
-    const auto g=design.gravity.direction;
-    direction->setCurrentIndex(g.x=="0"&&g.y=="0"&&g.z=="-1"?0:g.x=="0"&&g.y=="0"&&g.z=="1"?1:g.x=="0"&&g.y=="-1"&&g.z=="0"?2:3);
-    form->addRow(dimensionless?"Settling direction":"Direction",direction);
-    connect(direction,&QComboBox::activated,this,[this](int i) {
-        auto d=design;
-        if(i==3)return;
-        d.gravity.direction=i==0?Fluid::Vec3Expr{"0","0","-1"}:i==1?Fluid::Vec3Expr{"0","0","1"}:Fluid::Vec3Expr{"0","-1","0"};
-        applyDesignEdit(d,"Set gravity direction");
-    });
-    text(Fluid::fieldLabel("gx"),"gx",g.x,[](auto &d,QString v) {
-        d.gravity.direction.x=v;
-    });
-    text(Fluid::fieldLabel("gy"),"gy",g.y,[](auto &d,QString v) {
-        d.gravity.direction.y=v;
-    });
-    text(Fluid::fieldLabel("gz"),"gz",g.z,[](auto &d,QString v) {
-        d.gravity.direction.z=v;
-    });
-    if(dimensionless) {
-        auto hint=new QLabel("Tank accelerating toward +y: choose settling direction -y");
-        hint->setObjectName("designSettlingHint");
-        hint->setWordWrap(true);
-        form->addRow(hint);
-    }
+    Fluid::buildAccelerationPanel(*this,form);
     section("Scales");
     Fluid::Evaluator e(design);
     QString why;
@@ -643,6 +623,11 @@ void Shell::buildStudyForm(QFormLayout *form)
         button->setObjectName("designStudy_"+id);
         if(row)row->addWidget(button);else form->addRow(button);
         if(id=="apply")button->setEnabled(!seedSweepRunning());
+        if(id=="generate") {
+            const auto block=Fluid::generateBlock(Fluid::checkRows(design));
+            button->setEnabled(block.isEmpty());
+            button->setToolTip(block.isEmpty()?QString():"Fix the design checks first: "+block);
+        }
         if(id=="stop") {
             button->setEnabled(facts.running);
             button->setStyleSheet(QString("QPushButton:enabled { color: %1; }").arg(tokens.error.name()));
@@ -657,12 +642,20 @@ void Shell::buildStudyForm(QFormLayout *form)
     header("2 Run");
     auto run=new QWidget;auto runRow=new FlowLayout(run);
     studyButton("apply",runRow);studyButton("solve",runRow);studyButton("stop",runRow);form->addRow(run);
-    header("Advanced");
+    header("Sweep");
+    auto mode=new QComboBox;mode->setObjectName("designSweepMode");mode->addItems({"Fill sweep","Critical fill","Parameter grid","Regime map"});
+    mode->setCurrentIndex(property("designSweepMode").toInt());form->addRow("Mode",mode);
+    auto critical=criticalFillPanel(*this);critical->setVisible(mode->currentIndex()==1);form->addRow(critical);
+    auto map=regimePanel(*this);map->setVisible(mode->currentIndex()==3);form->addRow(map);
+    connect(mode,&QComboBox::activated,this,[this,mode,critical,map]{setProperty("designSweepMode",mode->currentIndex());critical->setVisible(mode->currentIndex()==1);map->setVisible(mode->currentIndex()==3);});
+
     auto sweep=new QPushButton(Actions::find("design.study_sweep")->title);sweep->setObjectName("designStudySweep");form->addRow(sweep);
     connect(sweep,&QPushButton::clicked,this,[this]{showSweepDialog();});
+    sweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,sweep,[mode,sweep]{sweep->setVisible(mode->currentIndex()%2==0);});
     auto runSweep=new QPushButton(Actions::find("design.study_run_sweep")->title);runSweep->setObjectName("designStudyRunSweep");form->addRow(runSweep);
     runSweep->setEnabled(canRunSweep());runSweep->setToolTip("Apply the configured design before running fluid_sweep() through History. Stop requests safe cancellation.");
     connect(runSweep,&QPushButton::clicked,this,[this]{runFluidSweep();});
+    runSweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,runSweep,[mode,runSweep]{runSweep->setVisible(mode->currentIndex()%2==0);});
     studyButton("detach",nullptr);
     const auto sweepCapability=Actions::availability(*Actions::find("fluid.sweep"),publishedValues(),haveEngineState());
     const QString reason=sweepCapability.state==Actions::Availability::Unknown?QString("Engine capability not yet published"):Fluid::sweepPrerequisite(designFacts());
@@ -673,19 +666,24 @@ void Shell::buildStudyForm(QFormLayout *form)
     if(!runSweep->isEnabled()&&!reason.isEmpty())runSweep->setToolTip(reason);
     header("Solver settings");
     // Study settings (design section 5) are part of the document and its Undo.
-    auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter) {
-        auto input=new QLineEdit(value);
-        input->setObjectName("design_"+key);
-        form->addRow(label,input);
-        connect(input,&QLineEdit::editingFinished,this,[this,input,key,setter] {
+    auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter,bool checkbox=false,QString tooltip={}) {
+        auto update=[this,key,setter](QString value) {
             auto after=design;
-            if(!setter(after,input->text().trimmed())) {
+            if(!setter(after,value)) {
                 statusBar()->showMessage("Invalid "+key);
                 renderDesignPanels();
                 return;
             }
             applyDesignEdit(after,"Edit "+key,designFieldId(design.id,key));
-        });
+        };
+        if(checkbox) {
+            auto input=new QCheckBox(label);input->setObjectName(key);input->setChecked(value=="true");
+            input->setToolTip(tooltip);
+            form->addRow(input);connect(input,&QCheckBox::toggled,this,[update](bool checked){update(checked?"true":"false");});
+        } else {
+            auto input=new QLineEdit(value);input->setObjectName("design_"+key);form->addRow(label,input);
+            connect(input,&QLineEdit::editingFinished,this,[input,update]{update(input->text().trimmed());});
+        }
     };
     setting("Refinements (0-8)","studyRefinements",QString::number(design.study.refinements),[](auto &d,QString v) {
         bool ok;
@@ -701,6 +699,16 @@ void Shell::buildStudyForm(QFormLayout *form)
         d.study.iterations=n;
         return true;
     });
+    setting("Maximum convergence iterations","studyConvergenceIterations",QString::number(design.study.convergenceIterations),[](auto &d,QString v) {
+        bool ok=false;const int n=v.toInt(&ok);if(!ok||n<1||n>1000000)return false;
+        d.study.convergenceIterations=n;return true;
+    });
+    setting("Conjugate-gradient approach","studyConjugateGradient",design.study.conjugateGradient?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.hessianInterleave||d.study.fixedScaleWindow))return false;d.study.conjugateGradient=v=="true";return true;},true,
+        "Default off. Approach with conjugate gradients, then use plain gradient for final 40 steps and the unchanged convergence loop. Unavailable for cylinder/box tank contacts, films and Zero (vane) studies; not proof of equilibrium. Cannot be combined with Hessian interleaving or fixed-scale window.");
+    setting("Hessian interleaving (experimental)","studyHessianInterleave",design.study.hessianInterleave?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.conjugateGradient||d.study.fixedScaleWindow))return false;d.study.hessianInterleave=v=="true";return true;},true,
+        "Default off. Experimental, not scientifically qualified. Only one fixed-volume spherical gas feature and one spherical DomedTank wall (zero length, both dome aspects 1), without explicit nonspherical seeds, other active geometry, a variable wall offset or a sweep. Adds ten cycles of four plain-gradient steps and one Hessian seek with maximum scale 1 after the existing approach. Final 40 steps and convergence remain plain with unchanged tolerance and limit. Cannot be combined with conjugate gradients or fixed-scale window; not proof of equilibrium.");
+    setting("Fixed-scale window (experimental)","studyFixedScaleWindow",design.study.fixedScaleWindow?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.conjugateGradient||d.study.hessianInterleave))return false;d.study.fixedScaleWindow=v=="true";return true;},true,
+        "Default off. Experimental, not scientifically qualified. Only one fixed-volume spherical gas feature and one spherical zero-length DomedTank wall with dome aspects 1, without other active geometry, explicit seeds, a variable offset or sweep. Fixes scale 0.001 before final 40 plain-gradient steps, then requires the full rolling 11-energy range to meet the existing tolerance within the existing final step cap. Cannot combine with conjugate gradients or Hessian interleaving. Not proof of equilibrium.");
     setting("Convergence tolerance","studyTolerance",design.study.tolerance,[](auto &d,QString v) {
         bool ok;
         const double t=v.toDouble(&ok);

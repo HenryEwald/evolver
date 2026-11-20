@@ -1,0 +1,44 @@
+Task17 volume ramp/active shapes. BASE3fd1d8d1a4322a34940925f1324f538658803dcd.
+Pinned GUI/MCP/unit build PASS; pinned native CLI/engine build PASS;
+unchanged CLI smoke PASS. Focused fluidShapeVolumes15PASS, fluidGenerator16,
+fluidTemplates158, fluidshape55. Full gui-unit CTest PASS94.79s.
+Generated fixed-volume FluidShape body target equals measured seedVolume in
+model units; requested target is volume_<fluid> (unique body suffix for
+multiple bodies). Difference>1e-9 relative emits local kk For1..10 with
+body.target=seed+(parameter-seed)*kk/10, each followed by g5 and cancellation
+guard. Exact polygon plug has no ramp, but runtime target assignment remains.
+Gap evolution value restored before ramp; ideal-gas pressure semantics kept.
+Fresh native CLI, exact generated drop file, process exit0 and no errors:
+INITIAL volume0.049569692131487771 target0.04956969213148775,
+relative4.1994777083754522e-16;
+FINAL volume0.050000000000212139 target0.050000000000000003,
+relative4.2427172886050357e-12;
+after volume_Water:=0.04 then solve, volume0.040000000000007419,
+target0.040000000000000001, relative1.8544193958192068e-13.
+Validation residual limit1e-8, target literal error<1e-15. This tests target
+semantics, not a converged energy/known-solution certificate; phase route
+will validate energy later. Raw checker cc17-check.py and CLI logs in build.
+Overlap: unsuppressed plug/sleeve intervals; other seeds use shared-cell
+axis-ray winding against free triangles (prism wall parallel to ray), strict
+host interior, boundary tolerance max(h,inradius)*1e-10. Duplicate crossing
+hits grouped; identical closed meshes get inward face-interior samples.
+Tests reject overlapping plugs/identical+partial blobs; suppression allows;
+separated plugs and free blobs remain2bodies with distinct target controls.
+FluidShapes never join other liquids; bodySolids already honors suppression.
+R-39: moved implementation is freebodyintegration.cpp, not freebody.cpp.
+R-40 template evidence: exact preTask17 product objects built fromBASE in
+isolated unit harness, same unchanged template-export suite/current headers.
+Templates01-14 emitted byte equality; template15 has pre-existing random
+init/step author UUID comments (baseline-to-baseline also differs). After
+normalizing only UUID tokens in existing author comments, all15 baseline,
+baseline-repeat and current outputs byte-identical. Compact hashes retained.
+No product serializer or default JSON changed; raw15-byte identity is not
+claimed. All engine-executable template text unchanged.
+First test build failed moved fixture declaration and QByteArray/QString
+contains mismatch; fixed locally. Baseline harness first launch lacked Qt
+compiler runtime PATH; pinned PATH retry PASS. No build-system change.
+Purdue SEND0: TierC decisions/code remain controller-owned; no new unexamined
+reading>3000tokens or draft>60lines without numerical/topology judgment.
+No reading offload/kept lines this task; prefer future genuinely long gate
+log triage (source-inventory category stopped afterTask16).
+Final formatting-only rebuild PASS without warnings; unit generator object SHA256 identical before/after formatting, so prior94.79s all-suite evidence applies to identical compiled code. git diff --check PASS. SELF-REVIEW specPASS qualityAPPROVED (R-39/R-40), independent pending.

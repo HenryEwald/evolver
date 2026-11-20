@@ -1,8 +1,9 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/designscene.h"
 using namespace Fluid;
 UNIT_SUITE(designScene) {
-    auto d=FluidDesign::empty(); Feature f;f.id="box";f.dims={{"width","2"},{"depth","3"},{"height","4"}};d.features={f};
+    auto d=siDesignFixture(); Feature f;f.id="box";f.dims={{"width","2"},{"depth","3"},{"height","4"}};d.features={f};
     auto tokens=Theme::tokens(Theme::Scheme::Dark);
     auto scene=tessellate(evaluate(d,nullptr),tokens,{},{});
     u.check(scene.triangles.size()==12,"box twelve triangles");

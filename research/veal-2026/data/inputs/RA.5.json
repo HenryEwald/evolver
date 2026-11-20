@@ -1,0 +1,20 @@
+{
+  "source": {
+    "path": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c"
+  },
+  "citation": "PDF pp.105-107; Eqs.A.14-A.16",
+  "mass_kg": 100,
+  "total_length_m": 100,
+  "printed_omega_rad_s": 0.00113,
+  "published_tension_N": 0.019,
+  "mu_m3_s2": 398600000000000.0,
+  "body_radius_m": 6371000,
+  "altitude_m": 400000,
+  "interpretation": "Primary calculation repeats A.16 using printed omega, not a fitted rate. Separately compute full circular-orbit linearized tension; do not confuse either with exact finite-barbell dynamics.",
+  "gate": {
+    "kind": "rel",
+    "tolerance": 0.01,
+    "reason": "Existing manifest gate; unchanged."
+  }
+}

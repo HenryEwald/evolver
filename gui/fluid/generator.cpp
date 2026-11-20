@@ -1,11 +1,16 @@
+#include "rigidpins.h"
 #include "generator.h"
 #include "sweep.h"
 #include "geometry.h"
 #include "mesher.h"
 #include "seedmesh.h"
+#include "fluidshape.h"
+#include "designchecks.h"
+#include "prismfield.h"
 #include "evaluator.h"
 #include "vecmath.h"
 #include "report.h"
+#include "reportscales.h"
 #include "paramwall.h"
 #include "wallrepresentation.h"
 #include "filmgen.h"
@@ -13,12 +18,16 @@
 #include "freebody.h"
 #include "bodymoments.h"
 #include "zerovanegen.h"
+#include "orbit.h"
 #include "../authoring/programsource.h"
+#include "../authoring/generatedauthorids.h"
 #include "../actions.h"
 #include <QRegularExpression>
 #include <QSet>
 #include <QCryptographicHash>
+#include <cfenv>
 #include <array>
+#include <iterator>
 namespace Fluid {
 namespace {
 QString num(double v){return QString::number(v,'g',17);}
@@ -28,6 +37,27 @@ QString name(QString s){s.replace(QRegularExpression("[^A-Za-z_0-9]"),"_");if(s.
 QString identifier(const QString &full) {
     if(full.size()<=31)return full;
     return full.left(20)+"_"+QString::fromLatin1(QCryptographicHash::hash(full.toUtf8(),QCryptographicHash::Sha256).toHex().left(10));
+}
+struct ShapeTarget {QString label,parameter;double seed=0,requested=0;};
+void shapeRamps(GeneratedStudy &out,const QVector<ShapeTarget> &targets,const QStringList &fixedPins={}){
+    if(targets.isEmpty())return;
+    using Statement=Authoring::Statement;Authoring::ProgramVariable counter;counter.authorId=Authoring::newAuthorId();counter.name="kk";counter.role="local";
+    bool needsCounter=false;QVector<Statement> prefix;
+    auto assign=[&](QString expression){Statement s;s.authorId=Authoring::newAuthorId();s.kind=Statement::Kind::Assignment;s.variable=counter.authorId;s.expression=expression;return s;};
+    auto target=[&](const ShapeTarget &t,QString expression){Statement s;s.authorId=Authoring::newAuthorId();s.kind=Statement::Kind::ElementAssign;s.selector.element="body";s.selector.source=Authoring::ElementSelector::Source::Index;s.selector.index=t.label;s.attribute="target";s.expression=expression;return s;};
+    for(const auto &t:targets){
+        if(std::abs(t.seed-t.requested)<=1e-9*std::max(std::abs(t.seed),std::abs(t.requested))){prefix<<target(t,t.parameter);continue;}
+        needsCounter=true;Statement loop;loop.authorId=Authoring::newAuthorId();loop.kind=Statement::Kind::For;loop.init={assign("1")};loop.condition="kk <= 10 and breakflag == 0";loop.step={assign("kk + 1")};
+        Statement evolve;evolve.authorId=Authoring::newAuthorId();evolve.kind=Statement::Kind::Action;evolve.actionId="evolve.go";evolve.arguments={{"count","5"}};
+        loop.body={target(t,num(t.seed)+" + ("+t.parameter+" - "+num(t.seed)+")*kk/10"),evolve};prefix<<loop;
+    }
+    for(const auto &pin:fixedPins){Statement reset;reset.authorId=Authoring::newAuthorId();reset.kind=Statement::Kind::Action;reset.actionId="quantity.target";reset.arguments={{"name",pin},{"value",pin+".value"}};prefix<<reset;}
+    if(needsCounter){Statement local;local.authorId=Authoring::newAuthorId();local.kind=Statement::Kind::Local;local.variable=counter.authorId;counter.owner=local.authorId;out.program.variables<<counter;prefix.prepend(local);}
+    for(auto &s:out.program.statements)if(s.kind==Statement::Kind::Command&&out.program.variable(s.variable)&&out.program.variable(s.variable)->name=="fluid_solve"){
+        // Restore gap_evolve before the first target ramp, including repeated solves.
+        const int at=!s.body.isEmpty()&&s.body.first().internal=="gap_constant"?1:0;
+        for(int k=0;k<prefix.size();++k)s.body.insert(at+k,prefix[k]);
+    }
 }
 QString methodName(const QString &base,const QString &suffix={}) {
     const auto full=base+suffix;if(full.size()<40)return full;
@@ -75,6 +105,7 @@ struct Contact {
     PlaneFrame frame;
     RevolutionFrame revolution;
     std::optional<RevolvedProfile> profile;
+    std::shared_ptr<const PrismProfile> prism;
     FieldText wet, content, gravity, runtimeGravity;
     bool curved = false;
     bool user = false;   // Constraint role: user integrands, no wetting or guard
@@ -137,6 +168,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         }
     }
     if(!liquid)out.errors.append("no liquid to generate");
+    if(feature&&feature->kind==FeatureKind::FluidShape&&options.closeWettedFaces)
+        out.errors.append("closed wetted-face reference is not available for FluidShape meshes");
     const auto ambient=d.ambient();const auto fluid=feature?d.fluid(feature->fluid):nullptr;
     if(!ambient||!fluid)out.errors.append("liquid and ambient fluids must be defined");
     if(feature&&feature->role==Role::Gas&&feature->gasModel!="fixed_volume"&&feature->gasModel!="ideal_gas")out.errors.append("unknown gas model on "+feature->name);
@@ -155,7 +188,31 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     const double initialBond=bodyBond(complete?*complete:d,rho,rhoA,gravity,out.scales,value,out.errors);
     if(!out.errors.isEmpty())return out;
     const QString fluidName=name(fluid->name)+suffix,tension=identifier("tension_"+fluidName),bondName=identifier("bond_"+fluidName);
+    const bool gradient=d.acceleration.model=="gradient" || d.acceleration.model=="both";
+    Vec3 ggAxis{},ggNormal{},ggCentre{}; double ggBond=0;
+    if(gradient) {
+        const auto &a=d.acceleration;
+        ggAxis={value(a.axis.x),value(a.axis.y),value(a.axis.z)};
+        ggNormal={value(a.normal.x),value(a.normal.y),value(a.normal.z)};
+        ggCentre={length(a.cm.x)/out.scales.L0,length(a.cm.y)/out.scales.L0,length(a.cm.z)/out.scales.L0};
+        if(!(norm(ggAxis)>0) || !std::isfinite(norm(ggAxis)) || !(norm(ggNormal)>0) || !std::isfinite(norm(ggNormal)) ||
+           !std::isfinite(ggCentre.x) || !std::isfinite(ggCentre.y) || !std::isfinite(ggCentre.z)) out.errors.append("invalid gravity-gradient axis, normal or centre");
+        else { ggAxis=unit(ggAxis); ggNormal=unit(ggNormal); }
+        if(!a.omega.isEmpty()) out.omega=value(a.omega);
+        else {
+            double mu=NAN,radius=NAN;
+            for(const auto &body:orbitBodies()) if(body.name==a.body) { mu=body.mu; radius=body.radius; }
+            if(!a.mu.isEmpty()) mu=value(a.mu);
+            if(!a.bodyRadius.isEmpty()) radius=value(a.bodyRadius);
+            out.omega=orbitOmega(mu,radius,value(a.altitude));
+        }
+        if(!std::isfinite(out.omega) || out.omega<0) out.errors.append("invalid gravity-gradient orbit or omega");
+        ggBond=(rho-rhoA)*out.omega*out.omega*std::pow(out.scales.L0,3)/out.scales.sigma0;
+        if(!std::isfinite(ggBond)) out.errors.append("non-finite gravity-gradient Bond parameter");
+        if(!out.errors.isEmpty()) return out;
+    }
     const auto &loadDesign=complete?*complete:d;
+    const GradientField ggField{ggAxis,ggNormal,ggCentre,d.acceleration.coefficient=="published"?1.0:0.5,d.acceleration.tidal=="full"?1.0:0.0};
     const bool loadProgram=!loadDesign.sweep.body.isEmpty()||std::any_of(loadDesign.features.cbegin(),loadDesign.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Obstacle;});
     if(loadProgram) {
         double reference=0;
@@ -181,7 +238,16 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(const auto &p:d.parameters)if(p.runtime){parameter(p.name,num(value(p.expression)));out.runtimeParameters.insert(p.name);}
     parameter(tension,num(sigma/out.scales.sigma0));parameter(bondName,num(initialBond));
     parameter("gx",num(g.x));parameter("gy",num(g.y));parameter("gz",num(g.z));
+    const QString ggBondName=identifier("ggbond_"+fluidName);
+    if(gradient) {
+        parameter("gg_ax",num(ggAxis.x)); parameter("gg_ay",num(ggAxis.y)); parameter("gg_az",num(ggAxis.z));
+        parameter("gg_nx",num(ggNormal.x)); parameter("gg_ny",num(ggNormal.y)); parameter("gg_nz",num(ggNormal.z));
+        parameter("gg_cx",num(ggCentre.x)); parameter("gg_cy",num(ggCentre.y)); parameter("gg_cz",num(ggCentre.z));
+        parameter("gg_k",d.acceleration.coefficient=="published"?"1":"0.5"); parameter("gg_t",d.acceleration.tidal=="full"?"1":"0");
+        parameter(ggBondName,num(ggBond));
+    }
     double size=std::cbrt(liquid->volume);const double tolerance=1e-9*size;QVector<Contact> contacts;
+    std::optional<double> gapConstant, gapEvolve;
     for(int fi=0;fi<liquid->faces.size();++fi) {
         const auto &face=liquid->faces[fi];
         for(const auto &wall:solids)if(wall.role==Role::Wall||wall.role==Role::Constraint)for(const auto &wf:wall.faces) {
@@ -189,15 +255,21 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             QString thetaExpr="90";
             for(const auto &a:d.angles)if(a.fluid==fluid->id&&a.wall==wall.feature)thetaExpr=a.degrees;
             const bool user=wall.role==Role::Constraint;
-            const double theta=user?90:value(thetaExpr);
+            QString runtimeTheta;
+            if(!user)for(const auto &p:d.parameters)if(p.runtime&&thetaExpr.trimmed().compare(p.name,Qt::CaseInsensitive)==0){runtimeTheta=p.name;break;}
+            const double theta=user?90:value(runtimeTheta.isEmpty()?thetaExpr:runtimeTheta);
             if (!user && theta == 0)
                 continue;
             if(face.surface.type!=wf.surface.type)continue;
             // R4: spline faces are sampled patches; walls of revolution made
             // from splines get an exact representation in R6.
             if(face.surface.type==SurfaceType::Freeform)continue;
+            const bool prism=face.surface.type==SurfaceType::Prism;
             const bool curved=face.surface.type!=SurfaceType::Plane;
-            if(!curved) {
+            if(prism) {
+                if(!face.surface.prism||!wf.surface.prism||face.surface.prism->host!=wall.feature||
+                   wf.surface.prism->host!=wall.feature||face.outwardAway==wf.outwardAway)continue;
+            } else if(!curved) {
                 if(dot(face.outward,wf.outward)>-1+1e-9||std::fabs(dot(face.surface.point-wf.surface.point,wf.outward))>tolerance)continue;
                 bool contained=true;for(const auto &loop:face.loops)for(auto p:loop.points)contained&=insideFace(p,wf,tolerance);
                 if(!contained)continue;
@@ -205,7 +277,14 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 if(face.surface.type==SurfaceType::Torus){out.errors.append("torus walls are not wettable: "+d.feature(wall.feature)->name);continue;}
                 if(face.outwardAway==wf.outwardAway||std::fabs(face.surface.radius-wf.surface.radius)>tolerance)continue;
                 auto delta=face.surface.point-wf.surface.point;
-                if(face.surface.type==SurfaceType::Sphere) {if(norm(delta)>tolerance)continue;}
+                if(face.surface.type==SurfaceType::Sphere) {
+                    if(norm(delta)>tolerance)continue;
+                    if(gradient&&d.feature(wall.feature)->kind==FeatureKind::DomedTank) {
+                        Vec3 mean{};for(const auto &loop:face.loops)for(auto p:loop.points)mean=mean+unit(p-face.surface.point);
+                        const auto pole=norm(mean)>1e-6?unit(mean):face.surface.axis;
+                        if(dot(pole,wf.surface.axis)<-tolerance)continue;
+                    }
+                }
                 else {if(std::fabs(dot(face.surface.axis,wf.surface.axis))<1-1e-9||norm(delta-wf.surface.axis*dot(delta,wf.surface.axis))>tolerance||std::fabs(face.surface.k-wf.surface.k)>1e-9)continue;}
                 // A shifted cylinder initial mesh is a free sheared surface,
                 // not an exact cylinder merely because its radii match.
@@ -220,28 +299,52 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 out.errors.append("contact angle must be 0 (film-separated) or strictly between 0 and 180 degrees");
                 continue;
             }
-            if(!user&&(theta<10||theta>170))out.warnings.append("contact angle near 0 or 180 degrees on "+wallFeature->name);
+            if(!user&&(theta<10||theta>170))out.warnings.append(thetaExtremeMessage(wallFeature->name));
             Contact c;
             c.face=fi;
             c.wall=wallFeature;
             c.wallFace=wf;
+            if(prism)c.prism=wf.surface.prism;
             c.user=user;
             if(!user) {
-                c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
-                if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))
-                    c.theta+="_"+QString::number(wf.index);
-                parameter(c.theta,num(theta));
+                if(!runtimeTheta.isEmpty())c.theta=runtimeTheta;
+                else {
+                    c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
+                    if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))
+                        c.theta+="_"+QString::number(wf.index);
+                    parameter(c.theta,num(theta));
+                }
             }
             c.frame=frame((common&&!curved?wf.surface.point:face.surface.point)*(1/out.scales.L0),face.outward);c.curved=curved;
-            if(curved) {
+            if(gradient&&!curved&&!user&&wallFeature->kind==FeatureKind::BoxTank&&!wall.faces.isEmpty()) {
+                // D-218: put the primitive on the moving top contact line.
+                // A horizontal-u gauge puts it on vertical shared corners,
+                // whose initial constants cannot follow a changing height.
+                const auto axis=unit(wall.faces[0].outward);
+                if(std::abs(dot(axis,c.frame.n))<1e-9) {
+                    c.frame.eu=axis;c.frame.ev=cross(c.frame.n,axis);
+                }
+            }
+            if(curved&&!c.prism) {
                 auto basis=frame(c.frame.origin,face.surface.axis);
                 c.revolution={c.frame.origin,basis.n,basis.eu,basis.ev,face.surface.type,face.surface.radius/out.scales.L0,face.surface.k,face.surface.s0/out.scales.L0,!face.outwardAway};
                 if(face.surface.type==SurfaceType::Sphere) {
                     Vec3 mean{};for(const auto &loop:face.loops)for(auto p:loop.points)mean=mean+unit(p-face.surface.point);
-                    mean=unit(mean);bool wide=norm(mean)<1e-6;
-                    for(const auto &loop:face.loops)for(auto p:loop.points)wide|=dot(unit(p-face.surface.point),mean)<=0;
-                    if(wide||face.loops.isEmpty()){out.errors.append("wetted cap on sphere "+wallFeature->name+" is wider than a hemisphere");continue;}
-                    c.revolution=chooseSphereAxis(c.revolution,mean);
+                    bool hemisphere=gradient&&face.loops.size()==1;
+                    for(const auto &loop:face.loops)for(auto p:loop.points)
+                        hemisphere&=std::abs(dot(p-face.surface.point,face.surface.axis))<=tolerance;
+                    if(hemisphere) {
+                        // The equator's zero mean cannot select a tangent
+                        // chart. Use the cap axis with a regular pole gauge.
+                        const auto capBasis=frame(c.revolution.c0,face.surface.axis);
+                        c.revolution.a=capBasis.n;c.revolution.e1=capBasis.eu;c.revolution.e2=capBasis.ev;
+                        c.revolution.capPoleGauge=true;
+                    } else {
+                        mean=unit(mean);bool wide=norm(mean)<1e-6;
+                        for(const auto &loop:face.loops)for(auto p:loop.points)wide|=dot(unit(p-face.surface.point),mean)<=0;
+                        if(wide||face.loops.isEmpty()){out.errors.append("wetted cap on sphere "+wallFeature->name+" is wider than a hemisphere");continue;}
+                        c.revolution=chooseSphereAxis(c.revolution,mean);
+                    }
                 }
                 if (face.surface.type == SurfaceType::Revolved || wallFeature->wallSurface == "boundary" || wallFeature->wallSurface == "levelset") {
                     c.profile = wallProfile(wf, 1 / out.scales.L0, &out.errors);
@@ -253,11 +356,15 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 }
             }
             QString representation = curved ? wallFeature->wallSurface : QString("exact");
+            if(c.prism)representation="levelset";
             if (representation == "auto")
                 representation = face.surface.type == SurfaceType::Revolved ? "levelset" : "exact";
             if (face.surface.type == SurfaceType::Revolved && representation == "exact") {
                 out.errors.append("Exact wall representation requires an analytic wall: " + wallFeature->name);
                 continue;
+            }
+            if(c.prism&&!wallFeature->variableOffset.isEmpty()) {
+                out.errors.append("variable wall offset is not available for prism contacts: "+wallFeature->name);continue;
             }
             if (!wallFeature->variableOffset.isEmpty() && (face.surface.type == SurfaceType::Revolved || representation == "boundary")) {
                 out.errors.append("Variable wall offset requires an analytic constraint wall: " + wallFeature->name);
@@ -273,9 +380,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             auto wallField = [&](Density density, bool runtime = false) {
                 if (!out.errors.isEmpty())
                     return FieldText{};
+                if(c.prism)return prismField(density,*c.prism,1/out.scales.L0,g,runtime,ggField);
                 if (face.surface.type == SurfaceType::Revolved && c.profile)
-                    return splineRevolutionField(density, *c.profile, c.revolution, g, runtime, &out.errors).value_or(FieldText{});
-                return curved ? revolutionField(density, c.revolution, g, runtime) : planeField(density, c.frame, g);
+                    return splineRevolutionField(density, *c.profile, c.revolution, g, runtime, &out.errors, ggField).value_or(FieldText{});
+                return curved ? revolutionField(density, c.revolution, g, runtime, {}, {}, ggField) : planeField(density, c.frame, g);
             };
             if (user && !wallFeature->variableOffset.isEmpty()) {
                 out.errors.append("Variable wall offset applies to Wall features only: " + wallFeature->name);
@@ -292,13 +400,26 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             Authoring::Constraint contact;contact.authorId=Authoring::newAuthorId();contact.sourceLabel=QString::number(2*contacts.size()+1);
             contact.formula=num(wf.outward.x)+"*x+"+num(wf.outward.y)+"*y+"+num(wf.outward.z)+"*z="+num(dot(wf.outward,c.frame.origin));
             contact.convex=wallFeature->convex;
-            if(curved && face.surface.type != SurfaceType::Revolved) {
+            if(c.prism) {
+                contact.formula=prismFormula(*c.prism,1/out.scales.L0)+"=0";
+                const double report=value(wallFeature->dims.value("gap_constant","1"));
+                const double evolve=value(wallFeature->dims.value("gap_evolve",wallFeature->dims.value("gap_constant","1")));
+                if(!std::isfinite(report)||!std::isfinite(evolve)||report<0||evolve<0) {
+                    out.errors.append("gap constants must be finite and nonnegative on "+wallFeature->name);continue;
+                }
+                // GAP_CONSTANT is global in the engine, including multi-host designs.
+                if(gapConstant&&(*gapConstant!=report||*gapEvolve!=evolve)) {
+                    out.errors.append("prism contacts must share gap_constant and gap_evolve");continue;
+                }
+                gapConstant=report;gapEvolve=evolve;contact.convex=report!=0;
+                if(report!=0)out.model.settings.physicalSettings["gap_constant"]=num(evolve);
+            } else if(curved && face.surface.type != SurfaceType::Revolved) {
                 const auto &r=c.revolution;const Poly x=Poly::var(3,0)-Poly::constant(3,r.c0.x),y=Poly::var(3,1)-Poly::constant(3,r.c0.y),z=Poly::var(3,2)-Poly::constant(3,r.c0.z);
                 auto lhs=x*x+y*y+z*z;
                 if(r.type!=SurfaceType::Sphere){auto axial=x*r.a.x+y*r.a.y+z*r.a.z;lhs=lhs-axial*axial;if(r.type==SurfaceType::Cone){auto q=axial-Poly::constant(3,r.s0);lhs=lhs-q*q*(r.k*r.k);}}
                 contact.formula=lhs.text({"x","y","z"})+"="+num(r.type==SurfaceType::Cone?0:r.R*r.R);
             }
-            if (representation == "levelset" || representation == "boundary") {
+            if (!c.prism && (representation == "levelset" || representation == "boundary")) {
                 if (!c.profile)
                     continue;
                 if (c.profile->monotoneInS()) {
@@ -318,6 +439,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 for (int j = 0; j < 3; ++j)
                     contact.integrands.content.append("-(" + c.content.c[j] + ")");
             }
+            const auto boundaryGradient = gradient && !user && representation == "boundary" && !options.closeWettedFaces
+                ? wallField(Density::GravityGradient, true) : FieldText{};
             if (representation == "boundary") {
                 const auto coordinates = profileParameterText(*c.profile, "p1");
                 const auto &r = c.revolution;
@@ -345,6 +468,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                             boundary.integrands.content.append(c.content.c[j]);
                             boundary.integrands.energy.append("(-" + tension + "*cos(" + c.theta + "*pi/180))*("
                                 + c.wet.c[j] + ")+" + bondName + "*(" + c.runtimeGravity.c[j] + ")");
+                            if (gradient)boundary.integrands.energy.last() += "+" + ggBondName + "*(" + boundaryGradient.c[j] + ")";
                         }
                     }
                     c.boundaries.append(boundary.authorId);
@@ -359,8 +483,17 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 Authoring::Constraint guard = contact;
                 guard.authorId = Authoring::newAuthorId();
                 guard.sourceLabel = QString::number(2 * contacts.size() + 2);
-                guard.nonnegative = !curved || c.revolution.liquidOutside;
-                guard.nonpositive = curved && !c.revolution.liquidOutside;
+                guard.nonnegative = c.prism || !curved || c.revolution.liquidOutside;
+                guard.nonpositive = !c.prism && curved && !c.revolution.liquidOutside;
+                if(gradient&&wallFeature->kind==FeatureKind::DomedTank&&wallFeature->variableOffset.isEmpty()&&wall.faces.size()>=3) {
+                    // A dome's infinite sphere would clip the cylindrical
+                    // interior. Reuse the tank's piecewise containment field.
+                    const auto centre=(wall.faces[0].surface.point+wall.faces[2].surface.point)*(0.5/out.scales.L0);
+                    guard.formula=containmentFormula(domedTank(centre,wall.faces[1].surface.axis,
+                        length(wallFeature->dims.value("radius"))/out.scales.L0,length(wallFeature->dims.value("length"))/out.scales.L0,
+                        value(wallFeature->dims.value("low_aspect")),value(wallFeature->dims.value("high_aspect"))));
+                    guard.nonnegative=true;guard.nonpositive=false;
+                }
                 guard.convex = false;
                 guard.integrands = {};
                 c.guard = guard.authorId;
@@ -380,14 +513,42 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     const auto freeFields = attachFreeBodyConstraints(out, original, allSolids ? *allSolids : solids, *liquid, wettedWalls, value);
     // A contact constraint supplies support through adhesion, including the
     // pendant G<0 mound gate; an isolated liquid has no such support.
-    if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&out.containers.isEmpty()&&std::none_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;}))out.errors.append("liquid "+feature->name+" has no support under gravity");
+    if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&out.containers.isEmpty()&&std::none_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;}))out.errors.append(noSupportMessage(feature->name));
     for(const auto &c:contacts)for(const auto &wall:solids)if(wall.role==Role::Wall||wall.role==Role::Constraint)for(const auto &wf:wall.faces) {
+        if(c.prism&&wall.feature==c.prism->host)continue;
         if(wall.feature==c.wall->id&&wf.index==c.wallFace.index)continue;
+        // geometry.cpp emits five inner faces, five outer faces, then rim
+        // patches. The reversed inner loops make those patches span bottom
+        // and top; use the actual inner-wall top for the rim guard instead.
+        if(gradient && c.wall->kind==FeatureKind::BoxTank && wall.feature==c.wall->id && wf.index>=10) {
+            if(wf.index==10) {
+                const auto axis=wall.faces[0].outward;double top=-INFINITY;
+                for(int i=0;i<5;++i)for(const auto &loop:wall.faces[i].loops)for(auto p:loop.points)top=qMax(top,dot(axis,p));
+                bool rim=false;for(const auto &loop:liquid->faces[c.face].loops)for(auto p:loop.points)rim|=dot(axis,p)>=top-tolerance;
+                if(rim)out.errors.append("contact line on "+c.wall->name+" meets the tank rim");
+            }
+            continue;
+        }
+        // A BoxTank's matched interior planes form a single container.
+        // Their shared contact vertex is constrained to both planes; rims
+        // and unmatched corners still take the refusal below (D-217).
+        if(gradient && c.wall->kind==FeatureKind::BoxTank && c.wallFace.index<5 && wf.index<5 && wall.feature==c.wall->id &&
+           std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return !other.user&&!other.curved&&other.wall->id==wall.feature&&other.wallFace.index==wf.index;}))continue;
         // Fully wetted neighbours have fixed corner curves, not a moving
         // contact line. Only inspect vertices belonging to a free face.
         bool corner=false;
         for(const auto &loop:liquid->faces[c.face].loops)for(auto p:loop.points)
             if(onFaceSurface(p,wf,tolerance)&&(wf.surface.type!=SurfaceType::Plane||insideFace(p,wf,tolerance))) {
+                if(gradient&&c.wall->kind==FeatureKind::DomedTank&&wall.feature==c.wall->id&&c.wallFace.index<3&&wf.index<3) {
+                    auto normalAt=[&](const Face &f) {
+                        auto y=p-f.surface.point;
+                        if(f.surface.type==SurfaceType::Cylinder)y=y-f.surface.axis*dot(y,f.surface.axis);
+                        return unit(y)*(f.outwardAway?1:-1);
+                    };
+                    if((wf.surface.type==SurfaceType::Sphere||wf.surface.type==SurfaceType::Cylinder)&&
+                       (c.wallFace.surface.type==SurfaceType::Sphere||c.wallFace.surface.type==SurfaceType::Cylinder)&&
+                       dot(normalAt(wf),normalAt(c.wallFace))>1-1e-9)continue;
+                }
                 for(int fi=0;fi<liquid->faces.size();++fi)if(std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.face==fi;}))
                     for(const auto &freeLoop:liquid->faces[fi].loops)for(auto q:freeLoop.points)if(norm(p-q)<=tolerance)corner=true;
             }
@@ -417,8 +578,16 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(!out.errors.isEmpty())return out;
     struct Pin {int face;PlaneFrame frame;double radius;Id boundary;QVector<Vec3> points;QVector<Id> segments;};QVector<Pin> pins;
+    auto gradientWall = [&](const Contact &c, bool runtime) {
+        if(c.prism)return prismField(Density::GravityGradient,*c.prism,1/out.scales.L0,g,runtime,ggField);
+        if(!c.curved)return planeField(Density::GravityGradient,c.frame,g,ggField,runtime,c.offset,c.offsetDirection);
+        if(c.revolution.type==SurfaceType::Revolved && c.profile)
+            return splineRevolutionField(Density::GravityGradient,*c.profile,c.revolution,g,runtime,&out.errors,ggField).value_or(FieldText{});
+        return revolutionField(Density::GravityGradient,c.revolution,g,runtime,c.offset,c.offsetDirection,ggField);
+    };
     double volconst=0;
     if(!options.closeWettedFaces)for(const auto &c:contacts) {
+        if(c.prism)continue; // CC-4 fields need no reference-face constants.
         const auto &face=liquid->faces[c.face];
         const auto content = c.content;
         const auto wet = c.wet;
@@ -460,6 +629,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     }return sign*sum;
                 };
                 volconst+=integral(content);out.gravityConstants[bondName]+=integral(grav);
+                if(gradient) {
+                    const double fixed=integral(gradientWall(c,false));
+                    out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
+                }
                 out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
                 out.energyConstant+=integral(grav)*initialBond;
             }
@@ -492,7 +665,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     gravityIntegral-=area*dot(g,pin.frame.n)/12*(ha*ha+hb*hb+hc*hc+ha*hb+hb*hc+hc*ha);
                 }
                 for(int j=0;j<pin.points.size();++j){Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);const auto a=pin.points[j],v=pin.points[(j+1)%pin.points.size()]-a;boundary.components={num(a.x)+"+p1*("+num(v.x)+")",num(a.y)+"+p1*("+num(v.y)+")",num(a.z)+"+p1*("+num(v.z)+")"};pin.segments.append(boundary.authorId);out.model.boundaries.append(boundary);}
-                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}}
+                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}
+                    if(gradient){const auto w=planeField(Density::GravityGradient,pin.frame,g,ggField);double fixed=0;for(int j=0;j<pin.points.size();++j)fixed+=lineIntegral(w,pin.points[j],pin.points[(j+1)%pin.points.size()]);out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;}}
                 continue;
             }
             Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);pin.boundary=boundary.authorId;
@@ -506,16 +680,24 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 const double integral=-area*gn/2*(gc*gc+pin.radius*pin.radius/4*(1-gn*gn));
                 out.gravityConstants[bondName]+=integral;
                 out.energyConstant+=integral*initialBond;
+                if(gradient) {
+                    auto disk=[&](Vec3 a){const double an=dot(a,pin.frame.n),s=dot(a,pin.frame.origin-ggCentre);return area*an*(s*s*s+3*s*pin.radius*pin.radius/4*(dot(a,a)-an*an));};
+                    const double fixed=-ggField.coefficient*disk(ggAxis)+ggField.tidal/6*disk(ggNormal);
+                    out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
+                }
             }
         }
     }
-    if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&pins.isEmpty()&&out.containers.isEmpty())out.errors.append("liquid "+feature->name+" has no support under gravity");
+    if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&pins.isEmpty()&&out.containers.isEmpty())out.errors.append(noSupportMessage(feature->name));
     if(!out.errors.isEmpty())return out;
     QVector<int> faces;for(int i=0;i<liquid->faces.size();++i)if(options.closeWettedFaces||std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.face==i;})){if(options.closeWettedFaces||std::none_of(pins.cbegin(),pins.cend(),[&](const Pin &p){return p.face==i;}))faces.append(i);}
     QString meshText=feature->meshLength.isEmpty()?d.mesh.targetLength:feature->meshLength;MeshDiagnostics md;
     const bool explicitSeed=!feature->dims.value("seed_mesh").isEmpty();
     double h=length(meshText);
-    auto mesh=explicitSeed?cubeSeedMesh(*liquid,*feature,d,&md.errors):
+    const bool shapeSeed=feature->kind==FeatureKind::FluidShape;
+    auto shape=shapeSeed?fluidShapeMesh(d,*feature,evaluator,h):ShapeMesh{};
+    md.errors+=shape.errors;md.warnings+=shape.warnings;
+    auto mesh=shapeSeed?shape.mesh:explicitSeed?cubeSeedMesh(*liquid,*feature,d,&md.errors):
         cache?meshFacesCached(*liquid,faces,h,&md,*cache):meshFaces(*liquid,faces,h,&md);
     // The design-wide default length can be too coarse for a small face (a
     // narrow extrude on a face). A feature's own mesh length stays binding.
@@ -526,6 +708,32 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     out.errors+=md.errors;out.warnings+=md.warnings;
     if(!out.errors.isEmpty())return out;
+    QMap<int,QPair<Vec3,double>> referenceDisks;
+    if(gradient&&options.closeWettedFaces)for(const auto &c:contacts) {
+        const auto &face=liquid->faces[c.face];
+        if(c.curved||c.user||face.loops.size()!=1||!c.offset.isEmpty())continue;
+        const auto &loop=face.loops[0];
+        if(loop.points.size()<3||loop.curveKind.size()!=loop.points.size()||std::any_of(loop.curveKind.cbegin(),loop.curveKind.cend(),[](int k){return k!=1;}))continue;
+        Vec3 centre{};for(auto p:loop.points)centre=centre+p;centre=centre*(1.0/loop.points.size());
+        const double radius=norm(loop.points[0]-centre);
+        QVector<int> rim;
+        for(int i=0;i<mesh.vertices.size();++i)if(mesh.vertices[i].faces.contains(c.face)&&std::abs(norm(mesh.vertices[i].p-centre)-radius)<tolerance)rim.append(i);
+        if(rim.size()<3)continue;
+        std::sort(rim.begin(),rim.end(),[&](int a,int b){
+            const auto x=mesh.vertices[a].p-centre,y=mesh.vertices[b].p-centre;
+            return std::atan2(dot(x,c.frame.ev),dot(x,c.frame.eu))<std::atan2(dot(y,c.frame.ev),dot(y,c.frame.eu));});
+        mesh.triangles.erase(std::remove_if(mesh.triangles.begin(),mesh.triangles.end(),[&](const MeshTriangle &t){return t.face==c.face;}),mesh.triangles.end());
+        const int middle=mesh.vertices.size();mesh.vertices.append({centre,{c.face}});
+        for(int i=0;i<rim.size();++i)mesh.triangles.append({{middle,rim[i],rim[(i+1)%rim.size()]},c.face});
+        referenceDisks[c.face]={centre*(1/out.scales.L0),radius/out.scales.L0};
+    }
+    if(!referenceDisks.isEmpty()) {
+        QMap<int,int> used;QVector<MeshVertex> compact;
+        for(auto &t:mesh.triangles)for(auto &v:t.v) {
+            if(!used.contains(v)){used[v]=compact.size();compact.append(mesh.vertices[v]);}v=used[v];
+        }
+        mesh.vertices=compact;
+    }
     out.errors += validateFreeBodyStart(freeFields, mesh, *liquid, h, 1 / out.scales.L0, *feature, original);
     if (!out.errors.isEmpty())
         return out;
@@ -536,6 +744,11 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     });
     // Exact for cubic edge fields and quadratic facet gravity in FM1.
     out.model.settings.integralOrder1D="3";out.model.settings.integralOrder2D="2";
+    if(gradient) { out.model.settings.integralOrder1D="4"; out.model.settings.integralOrder2D="3"; }
+    if(std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);}))
+        out.model.settings.integralOrder1D="8";
+    if(gradient&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.curved;}))
+        out.model.settings.integralOrder1D="20";
     auto instance=[&](QString n,QString method,QString modulus,QVector<QString> integrand,QString role="energy")->Id {
         Authoring::MethodInstance i;i.authorId=Authoring::newAuthorId();i.name=methodName(n,"_instance");i.method=method;i.modulus="1";
         for(const auto &component:integrand)i.vectorIntegrand.append(modulus=="1"?component:"("+modulus+")*("+component+")");
@@ -544,10 +757,66 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     };
     const QString gx="(gx*x+gy*y+gz*z)^2/2";
     const Id grav=instance("gravity_"+fluidName,"facet_vector_integral",bondName,{"-"+gx+"*gx","-"+gx+"*gy","-"+gx+"*gz"});
+    Id grad;
+    if(gradient) {
+        const QString S="(gg_ax*(x-gg_cx)+gg_ay*(y-gg_cy)+gg_az*(z-gg_cz))";
+        const QString M="(gg_nx*(x-gg_cx)+gg_ny*(y-gg_cy)+gg_nz*(z-gg_cz))";
+        QVector<QString> components;
+        for(const auto &pair:QVector<QPair<QString,QString>>{{"gg_ax","gg_nx"},{"gg_ay","gg_ny"},{"gg_az","gg_nz"}})
+            components.append("-gg_k*"+S+"^3*"+pair.first+"+gg_t*"+M+"^3*"+pair.second+"/6");
+        grad=instance("ggrad_"+fluidName,"facet_vector_integral",ggBondName,components);
+    }
+    QMap<int,Id> referenceGradient;
+    if(gradient&&options.closeWettedFaces)for(const auto &c:contacts) {
+        if(!c.curved||c.user||!c.offset.isEmpty()||
+           (c.revolution.type!=SurfaceType::Cylinder&&c.revolution.type!=SurfaceType::Sphere))continue;
+        // Independent curved reference: pull the physical flux back through
+        // radial projection of each closed wall triangle. The cofactor of
+        // the projection Jacobian is (R/r)*nn^T for a cylinder and
+        // (R/r)^2*nn^T for a sphere. No wall primitive enters this method.
+        const auto &r=c.revolution;const double origin[]{r.c0.x,r.c0.y,r.c0.z},axis[]{r.a.x,r.a.y,r.a.z};
+        const QStringList xyz{"x","y","z"},cm{"gg_cx","gg_cy","gg_cz"},ga{"gg_ax","gg_ay","gg_az"},gn{"gg_nx","gg_ny","gg_nz"};
+        QStringList y,u,p;QString axial="(0";
+        for(int j=0;j<3;++j){y.append("("+xyz[j]+"-("+num(origin[j])+"))");axial+="+("+num(axis[j])+")*"+y[j];}axial+=")";
+        const bool sphere=r.type==SurfaceType::Sphere;
+        QString radius2="(0";
+        for(int j=0;j<3;++j){u.append(sphere?y[j]:"("+y[j]+"-("+num(axis[j])+")*"+axial+")");radius2+="+"+u[j]+"^2";}radius2+=")";
+        QString S="(0",M="(0",An="(0",Nn="(0";
+        for(int j=0;j<3;++j) {
+            p.append("("+num(origin[j])+(sphere?QString():"+("+num(axis[j])+")*"+axial)+"+"+num(r.R)+"*"+u[j]+"/sqrt("+radius2+"))");
+            S+="+"+ga[j]+"*("+p[j]+"-"+cm[j]+")";M+="+"+gn[j]+"*("+p[j]+"-"+cm[j]+")";
+            An+="+"+ga[j]+"*"+u[j];Nn+="+"+gn[j]+"*"+u[j];
+        }
+        S+=")";M+=")";An+=")";Nn+=")";
+        const auto flux="(-gg_k*"+S+"^3*"+An+"+gg_t/6*"+M+"^3*"+Nn+")";
+        QVector<QString> components;
+        for(int j=0;j<3;++j)components.append(num(sphere?r.R*r.R:r.R)+"*"+u[j]+"*"+flux+"/("+radius2+(sphere?"^2)":"^1.5)"));
+        referenceGradient[c.face]=instance("ggrad_reference_"+fluidName+"_"+QString::number(c.face),"facet_vector_integral",ggBondName,components);
+        out.model.settings.integralOrder2D="20";
+    }
     // D-144: implicit facet density is also a load-time scalar. Preserve
     // its nominal value 1 and add the runtime change through a named energy.
     const Id tensionUpdate=instance("tension_update_"+fluidName,"facet_scalar_integral","1",{});
     out.model.methodInstances.last().scalarIntegrand=tension+"-("+num(sigma/out.scales.sigma0)+")";
+    // CC-9: axial translation of an infinite prism is always neutral, so its
+    // moment stays fixed. The flat and turn candidates wait for the probe.
+    QVector<Id> pinFacets,pinEdges;QStringList fixedPins;
+    QString pinWhy;const auto pinHost=shapeSeed&&!nested&&!options.closeWettedFaces?fluidShapeHost(d,*feature,&pinWhy):std::nullopt;
+    if(pinHost&&pinHost->infinite) {
+        const auto integrand=[](const Vec3 &u){const QString s="("+num(u.x)+"*x+"+num(u.y)+"*y+"+num(u.z)+"*z)^2/2";return QVector<QString>{s+"*"+num(u.x),s+"*"+num(u.y),s+"*"+num(u.z)};};
+        const QString axis="pin_"+fluidName+"_axis";fixedPins<<axis;
+        pinFacets<<instance(axis,"facet_vector_integral","1",integrand(pinHost->a),"fixed");
+        out.model.quantities.last().target=num(shapeMoment(shape,*pinHost,pinHost->a)/std::pow(out.scales.L0,4));
+        auto candidate=[&](const QString &suffix,const Vec3 &direction){
+            const QString n="pin_"+fluidName+"_"+suffix;pinFacets<<instance(n,"facet_vector_integral","1",integrand(direction),"info_only");auto &quantity=out.model.quantities.last();
+            const auto field=prismField(Density::Pin,*pinHost,1/out.scales.L0,direction);Authoring::MethodInstance wall;wall.authorId=Authoring::newAuthorId();wall.name=methodName(n+"_wall","_instance");wall.method="edge_vector_integral";wall.modulus="1";wall.vectorIntegrand={field.c[0],field.c[1],field.c[2]};
+            Authoring::QuantityMethod method;method.inlineInstance=false;method.reference=wall.authorId;quantity.methods<<method;out.model.methodInstances.append(wall);pinEdges<<wall.authorId;out.pinQuantities["1"]<<n;};
+        if(hasFlatDirection(*pinHost)) {int anchored=-1;if(!shape.loops.isEmpty()&&!shape.loops[0].isEmpty())anchored=prismPatch(*pinHost,shape.mesh.vertices[shape.loops[0][0]].p);candidate("flat",flatDirection(*pinHost,anchored));}
+        if(pinHost->shape==PrismProfile::Shape::Circle) {
+            Vec3 centroid{};for(const auto &v:shape.mesh.vertices)centroid=centroid+v.p;centroid=centroid*(1.0/std::max<qsizetype>(1,shape.mesh.vertices.size()));
+            Vec3 radial=centroid-pinHost->c;radial=radial-pinHost->a*dot(radial,pinHost->a);candidate("turn",cross(pinHost->a,norm(radial)>1e-9*pinHost->r?radial*(1/norm(radial)):pinHost->eu));}
+    }
+    for(auto &c:contacts)if(bool(c.prism)&&!options.closeWettedFaces)c.instances+=pinEdges;
     for(auto &c:contacts)if(!options.closeWettedFaces&&!c.user) {
         const QString suffix=fluidName+"_"+name(c.wall->name)+"_"+QString::number(c.wallFace.index);
         const auto wet = c.wet;
@@ -558,6 +827,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         if (c.boundaries.isEmpty()) {
             c.instances = {instance("wetting_" + suffix, "edge_vector_integral", "-" + tension + "*cos(" + c.theta + "*pi/180)", wetText),
                 instance("gravity_wall_" + suffix, "edge_vector_integral", bondName, correction)};
+        }
+        if(gradient && c.boundaries.isEmpty()) {
+            const auto field=gradientWall(c,true);
+            c.instances.append(instance("ggrad_wall_"+suffix,"edge_vector_integral",ggBondName,{field.c[0],field.c[1],field.c[2]}));
         }
         c.instances.append(instance("wetted_area_" + suffix, "edge_vector_integral", "1", wetText, "info_only"));
         c.instances.append(instance("contact_length_" + suffix, "edge_length", "1", {}, "info_only"));
@@ -572,7 +845,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         w.bond=bondName;if(!c.curved)w.heightMoment="pressure_height_"+suffix;
         w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
         if(!c.curved)w.normal={num(-c.frame.n.x),num(-c.frame.n.y),num(-c.frame.n.z)};
-        else {
+        else if(c.prism) {
+            // prismNormalText is the liquid outward normal; reports use inward.
+            for(const auto &n:prismNormalText(*c.prism,1/out.scales.L0))w.normal.append("-("+n+")");
+        } else {
             // Normal into liquid: normalized gradient of the exact wall.
             const auto &r=c.revolution;QStringList y{"(x-("+num(r.c0.x)+"))","(y-("+num(r.c0.y)+"))","(z-("+num(r.c0.z)+"))"};
             const double a[]={r.a.x,r.a.y,r.a.z};const auto axial="("+y[0]+"*"+num(a[0])+"+"+y[1]+"*"+num(a[1])+"+"+y[2]+"*"+num(a[2])+")";
@@ -589,6 +865,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         out.reportWalls.append(w);
     }
     auto on=[&](int v,const Contact &c){
+        if(c.prism)return mesh.vertices[v].faces.contains(c.face);
         if(!c.curved)return std::fabs(dot(mesh.vertices[v].p-liquid->faces[c.face].surface.point,c.frame.n))<=tolerance;
         const auto y=mesh.vertices[v].p*(1/out.scales.L0)-c.revolution.c0;const auto &r=c.revolution;double residual=norm(y)-r.R;
         if (r.type == SurfaceType::Revolved && c.profile)
@@ -630,12 +907,37 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     using Key=QPair<int,int>;QMap<Key,int> edges;QMap<Key,QVector<int>> adjacent;
     for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];const auto key=qMakePair(qMin(a,b),qMax(a,b));adjacent[key].append(t.face);}
     for(const auto &t:mesh.triangles) {
-        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.density=tension;
+        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.quantities+=pinFacets;f.properties.density=tension;
+        if(!grad.isEmpty()) f.properties.quantities.append(referenceGradient.value(t.face,grad));
+        if(referenceDisks.contains(t.face)) {
+            // A fan triangle maps to its circular sector by y -> lambda*y,
+            // lambda=R*(sideNormal.y)/(sideDistance*|y|). Its planar
+            // Jacobian is lambda^2. This integrates the disk, not its polygon.
+            const auto disk=referenceDisks[t.face];const auto centre=disk.first;
+            const auto a=mesh.vertices[t.v[1]].p*(1/out.scales.L0)-centre,b=mesh.vertices[t.v[2]].p*(1/out.scales.L0)-centre;
+            const auto side=unit(a+b),normal=unit(cross(a,b));const double distance=dot(side,a);
+            const double o[]{centre.x,centre.y,centre.z},q[]{side.x,side.y,side.z},n[]{normal.x,normal.y,normal.z};
+            const QStringList xyz{"x","y","z"},cm{"gg_cx","gg_cy","gg_cz"},ga{"gg_ax","gg_ay","gg_az"},gn{"gg_nx","gg_ny","gg_nz"};
+            QStringList y;QString r2="(0",along="(0";
+            for(int j=0;j<3;++j){y.append("("+xyz[j]+"-("+num(o[j])+"))");r2+="+"+y[j]+"^2";along+="+("+num(q[j])+")*"+y[j];}r2+=")";along+=")";
+            const auto scale="("+num(disk.second/distance)+"*"+along+"/sqrt("+r2+"))";
+            QString S="(0",M="(0",An="(0",Nn="(0";
+            for(int j=0;j<3;++j){const auto p="("+num(o[j])+"+"+scale+"*"+y[j]+"-"+cm[j]+")";
+                S+="+"+ga[j]+"*"+p;M+="+"+gn[j]+"*"+p;An+="+"+ga[j]+"*("+num(n[j])+")";Nn+="+"+gn[j]+"*("+num(n[j])+")";}
+            S+=")";M+=")";An+=")";Nn+=")";
+            const auto flux=scale+"^2*(-gg_k*"+S+"^3*"+An+"+gg_t/6*"+M+"^3*"+Nn+")";
+            QVector<QString> components;for(int j=0;j<3;++j)components.append("("+num(n[j])+")*"+flux);
+            f.properties.quantities.removeAll(grad);
+            f.properties.quantities.append(instance("ggrad_reference_disk_"+fluidName+"_"+f.sourceLabel,"facet_vector_integral",ggBondName,components));
+            out.model.settings.integralOrder2D="20";
+        }
         for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face&&!c.user){f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";f.properties.quantities.removeAll(tensionUpdate);}else if(!c.guard.isEmpty())f.properties.constraints.append(c.guard);}
         for(int j=0;j<3;++j){int a=t.v[j],b=t.v[(j+1)%3];const Key key=qMakePair(qMin(a,b),qMax(a,b));
             if(!edges.contains(key)){Authoring::Edge edge;edge.authorId=Authoring::newAuthorId();edge.sourceLabel=QString::number(out.model.edges.size()+1);
                 for(const auto &c:contacts) {
-                    const bool contact = on(a, c) && on(b, c);
+                    // A cap triangulation can join two rim vertices across
+                    // its interior. Only its boundary edges lie on the prism.
+                    const bool contact = on(a, c) && on(b, c) && (!c.prism || adjacent[key].size()==1);
                     const Id constraint = contact ? c.constraint : c.guard;
                     if (!constraint.isEmpty())
                         edge.properties.constraints.append(constraint);
@@ -666,7 +968,14 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         for (const auto &constraint : freeFields.constraints)
             if (!constraint.global)
                 edge.properties.constraints.append(constraint.authorId);
-    Authoring::Body body;body.authorId=Authoring::newAuthorId();body.sourceLabel="1";body.volconst=num(volconst);body.targetVolume=num(liquid->volume/std::pow(out.scales.L0,3));for(const auto &f:out.model.facets)body.boundary.append({f.authorId,false});out.model.bodies={body};
+    const double seedVolume=shapeSeed?shape.seedVolume/std::pow(out.scales.L0,3):liquid->volume/std::pow(out.scales.L0,3);
+    double requestedVolume=liquid->volume/std::pow(out.scales.L0,3);QString volumeParameter;
+    if(shapeSeed){
+        if(feature->dims.contains("volume"))requestedVolume=toSI(Quantity::Volume,effectiveUnits(d.units).length,value(feature->dims.value("volume")))/std::pow(out.scales.L0,3);
+        if(!(requestedVolume>0)||!std::isfinite(requestedVolume)){out.errors<<"volume must be positive and finite";return out;}
+        volumeParameter=identifier("volume_"+fluidName);parameter(volumeParameter,num(requestedVolume));
+    }
+    Authoring::Body body;body.authorId=Authoring::newAuthorId();body.sourceLabel="1";body.volconst=num(volconst);body.targetVolume=num(seedVolume);for(const auto &f:out.model.facets)body.boundary.append({f.authorId,false});out.model.bodies={body};
     if(feature->role==Role::Gas&&feature->gasModel=="ideal_gas") {
         const double pressure=(feature->dims.contains("ambient_pressure")?toSI(Quantity::Pressure,d.units.pressure,value(feature->dims["ambient_pressure"])):d.units.system=="dimensionless"?1:101325)*out.scales.L0/out.scales.sigma0;
         if(!(pressure>0)||!std::isfinite(pressure)){out.errors.append("ambient pressure must be positive on "+feature->name);return out;}
@@ -676,9 +985,32 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     auto action=[&](const QString &id,const QMap<QString,QString> &args=QMap<QString,QString>{}){Authoring::Statement s;s.authorId=Authoring::newAuthorId();s.kind=Authoring::Statement::Kind::Action;s.actionId=id;s.arguments=args;return s;};
     Authoring::ProgramVariable solve;solve.authorId=Authoring::newAuthorId();solve.name="fluid_solve";solve.role="command";out.program.variables.append(solve);
     Authoring::Statement command;command.authorId=Authoring::newAuthorId();command.kind=Authoring::Statement::Kind::Command;command.variable=solve.authorId;
+    QMap<QString,Authoring::AuthorId> windowVariables;
+    auto windowAssign=[&](const QString &n,const QString &expression) {
+        Authoring::Statement s;s.authorId=Authoring::newAuthorId();s.kind=Authoring::Statement::Kind::Assignment;
+        s.variable=windowVariables.value(n);s.expression=expression;return s;
+    };
+    if(d.study.fixedScaleWindow) {
+        command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
+        QStringList names{"fluid_relax_converged","fluid_window_count","fluid_window_span","fluid_window_steps","fluid_window_min","fluid_window_max"};
+        for(int i=0;i<11;++i)names.append("fluid_window_e"+QString::number(i));
+        for(const auto &n:names) {
+            Authoring::ProgramVariable v;v.authorId=Authoring::newAuthorId();v.name=n;out.program.variables.append(v);windowVariables[n]=v.authorId;
+            out.program.statements.append(windowAssign(n,"0"));
+            // Reset before any motion, including approach and repeated solves.
+            command.body.append(windowAssign(n,"0"));
+        }
+    }
     // The FM4 tank gate reproduces an incorrect equilibrium with inherited
     // conjugate gradients. Keep the known-solution plain-gradient schedule
     // explicit in the editable Program, through the registered operation.
+    if(d.study.conjugateGradient&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.wall->kind==FeatureKind::CylinderTank||c.wall->kind==FeatureKind::BoxTank;})) {
+        out.errors.append("conjugate_gradient is not available for cylinder or box tank contacts (D-165)");return out;
+    }
+    if(d.study.conjugateGradient&&!nested)
+        command.body.append(action("evolve.conjugate_gradient",{{"state","on"}}));
+    if(d.study.hessianInterleave)
+        command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     if(std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.wall->kind==FeatureKind::CylinderTank||c.wall->kind==FeatureKind::BoxTank;}))
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
     for (const auto &c : contacts) {
@@ -691,9 +1023,80 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             command.body.append(action("mesh.refine_selected", {{"selector", "edge where " + selectors.join(" or ")}}));
         }
     }
-    if(d.study.refinements<0||d.study.refinements>8||d.study.iterations<=0){out.errors.append("invalid study refinements or iterations");return out;}
-    for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate"),action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};}
-    command.body.append(action("evolve.go",{{"count","40"}}));command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit","2000"}}));out.program.statements.append(command);
+    if(d.study.refinements<0||d.study.refinements>8||d.study.iterations<=0||d.study.convergenceIterations<1||d.study.convergenceIterations>1000000){out.errors.append("invalid study refinements or iterations");return out;}
+    // Seed card (2026-11-15): equiangulation, refinement and weeding flip edges into
+    // chords between two contact vertices, leaving free facets that lie on the wall
+    // with full tension (0.018 spurious energy on an AR 3.0 plug). Splitting each
+    // chord puts a free vertex between its ends. Fluid shapes only. Each use
+    // builds new statements: a program block's AuthorId must be unique.
+    auto chordFix=[&]{
+        QVector<Authoring::Statement> out2;
+        if(shapeSeed&&!nested)for(const auto &c:contacts)if(c.boundaries.isEmpty()){
+            const auto k=out.model.constraint(c.constraint)->sourceLabel;
+            out2.append(action("mesh.refine_selected",{{"selector","edge ee where not on_constraint "+k+" and ee.vertex[1].on_constraint "+k+" and ee.vertex[2].on_constraint "+k}}));
+        }
+        return out2;
+    };
+    for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate")};command.body+=chordFix();command.body+=QVector<Authoring::Statement>{action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};command.body+=chordFix();}
+    // A prism's final refined mesh also needs the requested CG approach;
+    // the following plain-gradient certificate must start from that state.
+    if(d.study.conjugateGradient&&!nested&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);}))
+        command.body.append(action("evolve.go",{{"count",QString::number(d.study.iterations)}}));
+    // D-232: bounded experimental approach; plain-gradient certification is
+    // unchanged and never contains a Hessian step.
+    if(d.study.hessianInterleave)for(int cycle=0;cycle<10;++cycle) {
+        command.body.append(action("evolve.go",{{"count","4"}}));
+        command.body.append(action("analysis.hessian_seek",{{"maxscale","1"}}));
+    }
+    // R-52: contact-wedge slivers stall the certificate at scale 1e-10 with
+    // zero-area facets. Clear them first; thresholds scale with target h.
+    if(shapeSeed&&!nested) {
+        const double modelH=h/out.scales.L0;
+        command.body+=QVector<Authoring::Statement>{action("mesh.weed",{{"minlength",num(5e-4*modelH)}}),action("mesh.areaweed",{{"minarea",num(2.5e-7*modelH*modelH)}}),action("mesh.equiangulate")};
+        command.body+=chordFix();
+    }
+    if((d.study.conjugateGradient&&!nested)||d.study.hessianInterleave)
+        command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
+    if(d.study.fixedScaleWindow) {
+        command.body.append(action("evolve.scale",{{"value","0.001"}}));
+        command.body.append(action("evolve.fix_scale"));
+    }
+    command.body.append(action("evolve.go",{{"count","40"}}));
+    if(d.study.fixedScaleWindow) {
+        using Statement=Authoring::Statement;
+        auto block=[](Statement::Kind kind,const QString &condition) {
+            Statement s;s.authorId=Authoring::newAuthorId();s.kind=kind;s.condition=condition;return s;
+        };
+        auto initial=block(Statement::Kind::If,"abs(total_energy) < 1e300");
+        initial.body={windowAssign("fluid_window_e0","total_energy"),windowAssign("fluid_window_count","1")};command.body.append(initial);
+        auto loop=block(Statement::Kind::While,"fluid_window_count > 0 and fluid_window_steps < "+QString::number(d.study.convergenceIterations)+" and fluid_relax_converged == 0 and breakflag == 0 and abs(total_energy) < 1e300");
+        loop.body={action("evolve.go",{{"count","1"}}),windowAssign("fluid_window_steps","fluid_window_steps + 1")};
+        auto valid=block(Statement::Kind::If,"abs(total_energy) < 1e300");
+        for(int i=10;i>0;--i)valid.body.append(windowAssign("fluid_window_e"+QString::number(i),"fluid_window_e"+QString::number(i-1)));
+        valid.body.append(windowAssign("fluid_window_e0","total_energy"));
+        auto count=block(Statement::Kind::If,"fluid_window_count < 11");count.body.append(windowAssign("fluid_window_count","fluid_window_count + 1"));valid.body.append(count);
+        auto full=block(Statement::Kind::If,"fluid_window_count == 11");
+        full.body={windowAssign("fluid_window_min","fluid_window_e0"),windowAssign("fluid_window_max","fluid_window_e0")};
+        for(int i=1;i<11;++i) {
+            const auto n="fluid_window_e"+QString::number(i);
+            auto low=block(Statement::Kind::If,n+" < fluid_window_min");low.body.append(windowAssign("fluid_window_min",n));full.body.append(low);
+            auto high=block(Statement::Kind::If,n+" > fluid_window_max");high.body.append(windowAssign("fluid_window_max",n));full.body.append(high);
+        }
+        full.body.append(windowAssign("fluid_window_span","fluid_window_max - fluid_window_min"));
+        auto pass=block(Statement::Kind::If,"fluid_window_span <= ("+d.study.tolerance+") and breakflag == 0");pass.body.append(windowAssign("fluid_relax_converged","1"));full.body.append(pass);
+        valid.body.append(full);valid.hasElse=true;
+        auto stop=block(Statement::Kind::Break,{});valid.elseBody.append(stop);loop.body.append(valid);command.body.append(loop);
+    } else command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));
+    out.gapConstant=gapConstant?*gapConstant:0;
+    if(gapConstant&&*gapConstant!=0) {
+        Authoring::Statement reset;reset.authorId=Authoring::newAuthorId();reset.kind=Authoring::Statement::Kind::Assignment;
+        reset.internal="gap_constant";reset.expression=num(*gapConstant);command.body.append(reset);
+        command.body.append(action("evolve.go",{{"count","5"}}));
+        // Repeated solves must restore the evolution value after reporting.
+        reset.authorId=Authoring::newAuthorId();reset.expression=num(*gapEvolve);command.body.prepend(reset);
+    }
+    out.program.statements.append(command);
+    if(shapeSeed&&!nested&&out.model.bodies[0].targetVolume)shapeRamps(out,{{"1",volumeParameter,seedVolume,requestedVolume}},fixedPins);
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     out.bodyNames["1"]=feature->name;
@@ -708,12 +1111,14 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     if(fluids.size()<2)return generateOne(d,options);
     GeneratedStudy out;out.errors=errors;if(!errors.isEmpty())return out;
     Evaluator evaluator(d);auto value=[&](QString text){QString why;auto v=evaluator.value(text,&why);if(!v)out.errors.append(why);return v.value_or(NAN);};
+    QMap<Id,ShapeMesh> probes;for(const auto &solid:fluids){const auto f=d.feature(solid.feature);if(f->kind==FeatureKind::FluidShape){QString why;const auto h=evaluator.length(f->meshLength.isEmpty()?d.mesh.targetLength:f->meshLength,&why);if(!h){out.errors<<why;return out;}auto seed=fluidShapeMesh(d,*f,evaluator,*h);out.errors+=seed.errors;probes.insert(f->id,seed);}}if(!out.errors.isEmpty())return out;
     int reference=0;for(int i=0;i<fluids.size();++i)if(fluids[i].role==Role::Liquid){reference=i;break;}
     const auto first=d.fluid(d.feature(fluids[reference].feature)->fluid),ambient=d.ambient();
     if(!first||!ambient){out.errors.append("liquid and ambient fluids must be defined");return out;}
     QVector<int> parent(fluids.size(),-1);
     auto sphere=[](const Solid &s){return s.faces.size()==1&&s.faces[0].surface.type==SurfaceType::Sphere&&s.faces[0].loops.isEmpty();};
     auto extent=[&](const Solid &s,Vec3 axis){double lo=INFINITY,hi=-INFINITY;
+        if(probes.contains(s.feature)){for(const auto &v:probes[s.feature].mesh.vertices){const double t=dot(v.p,axis);lo=std::min(lo,t);hi=std::max(hi,t);}return qMakePair(lo,hi);}
         if(sphere(s)){const auto &f=s.faces[0];return qMakePair(dot(f.surface.point,axis)-f.surface.radius,dot(f.surface.point,axis)+f.surface.radius);}
         for(const auto &f:s.faces){if(f.surface.type==SurfaceType::Sphere){const auto &surface=f.surface;double cosine=dot(surface.axis,axis),cut=-surface.radius;
                 if(!f.loops.isEmpty()){Vec3 centre{};for(auto p:f.loops[0].points)centre=centre+p;centre=centre*(1.0/f.loops[0].points.size());cut=dot(centre-surface.point,surface.axis);}
@@ -753,6 +1158,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             }else return false;
         }return true;};
     for(int a=0;a<fluids.size();++a)for(int b=a+1;b<fluids.size();++b){const auto &x=fluids[a],&y=fluids[b];const double tolerance=1e-9*std::cbrt(qMax(x.volume,y.volume));
+        if(probes.contains(x.feature)&&probes.contains(y.feature))continue;
         bool separated=false;if(sphere(x)&&sphere(y))separated=norm(x.faces[0].surface.point-y.faces[0].surface.point)>=x.faces[0].surface.radius+y.faces[0].surface.radius-tolerance;
         for(auto axis:QVector<Vec3>{{1,0,0},{0,1,0},{0,0,1}}){auto u=extent(x,axis),v=extent(y,axis);separated|=u.second<=v.first+tolerance||v.second<=u.first+tolerance;}
         for(const auto &s:{x,y})for(const auto &f:s.faces)if(f.surface.type==SurfaceType::Plane){auto u=extent(x,f.outward),v=extent(y,f.outward);separated|=u.second<=v.first+tolerance||v.second<=u.first+tolerance;}
@@ -778,8 +1184,10 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     out.scales=designScales(d,sigma,rho,rhoA,gravity,total,value);
     if(!(sigma>0&&out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid multiphase scales");return out;}
     out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();out.provenance="// evolver-fluid-design "+d.id+" sha256 "+d.sha256Hex();
-    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity;QVector<Authoring::ProgramDocument> programs;
+    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity,bodyGradient;QVector<Authoring::ProgramDocument> programs;QVector<ShapeTarget> shapeTargets;
     QVector<bool> supported(fluids.size(),false);QVector<QSet<int>> neighbours(fluids.size());
+    QVector<Authoring::Statement> prismGapTail;
+    bool prismOrders=false;int integralOrder1D=0;
     auto twin=[&](const Id &id)->Id{if(negated.contains(id))return negated[id];int index=-1;for(int i=0;i<out.model.methodInstances.size();++i)if(out.model.methodInstances[i].authorId==id)index=i;if(index<0)return id;
         const auto original=out.model.methodInstances[index];if(original.method!="edge_vector_integral"&&original.method!="facet_vector_integral")return id;
         auto copy=original;copy.authorId=Authoring::newAuthorId();copy.name=methodName(original.name,"_negated");for(auto &component:copy.vectorIntegrand)component="-("+component+")";out.model.methodInstances.append(copy);
@@ -808,11 +1216,27 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         out.runtimeParameters.unite(s.runtimeParameters);
         supported[bi]=!s.wallConstraintName.isEmpty()||!s.model.boundaries.isEmpty()||!s.containers.isEmpty();
         if(bi==0)out.model.settings=s.model.settings;
+        if(s.model.settings.physicalSettings.contains("gap_constant")) {
+            const auto evolve=s.model.settings.physicalSettings.value("gap_constant");
+            if(!prismGapTail.isEmpty()&&out.model.settings.physicalSettings.value("gap_constant")!=evolve)
+                out.errors.append("prism contacts must share gap_evolve");
+            out.model.settings.physicalSettings["gap_constant"]=evolve;
+            for(const auto &statement:s.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {
+                const auto tail=statement.body.mid(statement.body.size()-2);
+                if(!prismGapTail.isEmpty()&&prismGapTail.first().expression!=tail.first().expression)
+                    out.errors.append("prism contacts must share gap_constant");
+                prismGapTail=tail;
+            }
+        }
+        prismOrders|=std::any_of(fluids[bi].faces.cbegin(),fluids[bi].faces.cend(),[](const Face &f){return f.surface.type==SurfaceType::Prism;});
+        integralOrder1D=qMax(integralOrder1D,s.model.settings.integralOrder1D.toInt());
         out.model.settings.metricView.interpBdryParam |= s.model.settings.metricView.interpBdryParam;
         if(s.model.settings.physicalSettings.contains("pressure"))out.model.settings.physicalSettings["pressure"]=s.model.settings.physicalSettings["pressure"];
         for(const auto &p:s.model.parameters){bool exists=false;for(const auto &q:out.model.parameters)if(p.name==q.name){exists=true;if(p.name=="fluid_ambient_pressure"&&p.value!=q.value)out.errors.append("ideal-gas bodies must share the same ambient pressure");}if(!exists)out.model.parameters.append(p);}
         out.model.methodInstances+=s.model.methodInstances;out.model.quantities+=s.model.quantities;
         Id gravityId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("gravity_")&&i.method=="facet_vector_integral")gravityId=i.authorId;bodyGravity.append(gravityId);
+        Id gradientId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("ggrad_")&&!i.name.startsWith("ggrad_reference_")&&i.method=="facet_vector_integral")gradientId=i.authorId;bodyGradient.append(gradientId);
+        if(bi==0) out.omega=s.omega;
         QMap<Id,Id> declarations;
         QMap<QString, QString> boundaryLabels;
         for(auto c:s.model.constraints){Id id;for(const auto &old:out.model.constraints)if(old.formula==c.formula&&old.global==c.global&&old.nonnegative==c.nonnegative&&old.nonpositive==c.nonpositive&&old.integrands.content==c.integrands.content&&old.integrands.energy==c.integrands.energy)id=old.authorId;
@@ -885,7 +1309,9 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             if(facetIds.contains(k)&&facetOwner[facetIds[k]]!=bi){const int owner=facetOwner[facetIds[k]];neighbours[bi].insert(owner);neighbours[owner].insert(bi);}
             facets[original]=facetIds[k];}
         auto body=s.model.bodies[0];body.sourceLabel=QString::number(bi+1);for(auto &r:body.boundary){r.reversed^=facetReverse[r.target];r.target=facets[r.target];}out.model.bodies.append(body);
+        if(probes.contains(fluids[bi].feature)&&body.targetVolume){const auto fluid=d.fluid(d.feature(fluids[bi].feature)->fluid);const auto parameter=identifier("volume_"+name(fluid->name)+"_"+QString::number(bi+1));for(const auto &p:s.model.parameters)if(p.name==parameter)shapeTargets<<ShapeTarget{body.sourceLabel,parameter,body.targetVolume->toDouble(),p.value.toDouble()};}
         out.energyConstant+=s.energyConstant;for(auto i=s.gravityConstants.cbegin();i!=s.gravityConstants.cend();++i)out.gravityConstants[i.key()]+=i.value();
+        for(auto i=s.gradientConstants.cbegin();i!=s.gradientConstants.cend();++i)out.gradientConstants[i.key()]+=i.value();
         for(auto &statement:s.program.statements)for(auto &operation:statement.body)if(operation.actionId=="mesh.refine_selected"){
             const auto selector=operation.arguments.value("selector");for(const auto &c:s.model.constraints)if(selector=="edge where on_constraint "+c.sourceLabel)operation.arguments["selector"]="edge where on_constraint "+out.model.constraint(declarations[c.authorId])->sourceLabel;
             const QRegularExpression boundaryPattern("\\bon_boundary ([0-9]+)\\b");
@@ -907,22 +1333,72 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int inner=0;inner<fluids.size();++inner)if(parent[inner]>=0){const int outer=parent[inner];auto &body=out.model.bodies[outer];if(body.targetVolume)body.targetVolume=num(body.targetVolume->toDouble()-fluids[inner].volume/std::pow(out.scales.L0,3));
         neighbours[inner].insert(outer);neighbours[outer].insert(inner);
         body.volconst=num(body.volconst.toDouble()-out.model.bodies[inner].volconst.toDouble());
-        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);setInterface(f,outer,inner);}}
+        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);if(!bodyGradient[outer].isEmpty())f.properties.quantities.append(r.reversed?twin(bodyGradient[outer]):bodyGradient[outer]);setInterface(f,outer,inner);}}
     }
     out.program=programs[0];
+    if(prismOrders)out.model.settings.integralOrder1D=QString::number(integralOrder1D);
     if(d.gravity.enabled&&gravity>0){for(int pass=0;pass<fluids.size();++pass)for(int i=0;i<fluids.size();++i)for(int neighbour:neighbours[i])if(supported[neighbour])supported[i]=true;
-        for(int i=0;i<fluids.size();++i)if(!supported[i])out.errors.append("liquid "+d.feature(fluids[i].feature)->name+" has no support under gravity");}
+        for(int i=0;i<fluids.size();++i)if(!supported[i])out.errors.append(noSupportMessage(d.feature(fluids[i].feature)->name));}
     QVector<Authoring::Statement> contactRefinements;QSet<QString> selectors;std::optional<Authoring::Statement> containerSolver;
     for(const auto &program:programs)for(const auto &statement:program.statements)for(const auto &operation:statement.body)if(operation.actionId=="evolve.conjugate_gradient"&&operation.arguments.value("state")=="off")containerSolver=operation;
     for(const auto &program:programs)for(const auto &statement:program.statements)for(const auto &operation:statement.body)if(operation.actionId=="mesh.refine_selected"&&!selectors.contains(operation.arguments.value("selector"))){selectors.insert(operation.arguments.value("selector"));contactRefinements.append(operation);}
     for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="mesh.refine_selected";});statement.body=contactRefinements+statement.body;}
     if(containerSolver)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="evolve.conjugate_gradient";});statement.body.prepend(*containerSolver);}
+    // Nested generators leave approach toggles to this merged schedule, so
+    // the certification toggle cannot be mistaken for the D-165 container reset.
+    if(d.study.conjugateGradient)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {
+        auto toggle=[](const QString &state){Authoring::Statement op;op.authorId=Authoring::newAuthorId();op.kind=Authoring::Statement::Kind::Action;op.actionId="evolve.conjugate_gradient";op.arguments={{"state",state}};return op;};
+        statement.body.prepend(toggle("on"));int plain=statement.body.size()-2;
+        if(prismOrders)for(int i=1;i<statement.body.size();++i)if(statement.body[i].actionId=="evolve.converge") {
+            plain=i-1;Authoring::Statement approach;approach.authorId=Authoring::newAuthorId();approach.kind=Authoring::Statement::Kind::Action;
+            approach.actionId="evolve.go";approach.arguments={{"count",QString::number(d.study.iterations)}};statement.body.insert(plain++,approach);break;
+        }
+        statement.body.insert(plain,toggle("off"));
+    }
+    if(!prismGapTail.isEmpty())for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {
+        if(statement.body.size()>=2&&statement.body[statement.body.size()-2].internal=="gap_constant")statement.body.resize(statement.body.size()-2);
+        statement.body.removeIf([](const Authoring::Statement &operation){return operation.internal=="gap_constant";});
+        statement.body+=prismGapTail;
+        auto evolve=prismGapTail.first();evolve.authorId=Authoring::newAuthorId();evolve.expression=out.model.settings.physicalSettings.value("gap_constant");statement.body.prepend(evolve);
+    }
+    shapeRamps(out,shapeTargets);
     freeBodyBudget(out);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     return out;
 }
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
+    if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave)) {
+        GeneratedStudy refused;refused.errors.append("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");return refused;
+    }
+    if(d.study.hessianInterleave||d.study.fixedScaleWindow) {
+        GeneratedStudy refused;
+        if(d.study.fixedScaleWindow)for(const auto &p:d.parameters)if(p.name.startsWith("fluid_window_",Qt::CaseInsensitive)||p.name.compare("fluid_relax_converged",Qt::CaseInsensitive)==0) {
+            refused.errors.append("fixed_scale_window reserves fluid_window_* and fluid_relax_converged parameters");return refused;
+        }
+        if(d.study.conjugateGradient) {
+            refused.errors.append("study hessian_interleave cannot be combined with conjugate_gradient");return refused;
+        }
+        // Check the feature graph before joins or specialized generators can
+        // silently ignore the option. Expressions use the same evaluator as
+        // geometry; spherical support is exact, not a proximity tolerance.
+        const Feature *gas=nullptr,*wall=nullptr;int active=0;
+        for(const auto &f:d.features)if(!f.suppressed) {
+            ++active;
+            if(f.role==Role::Gas&&f.kind==FeatureKind::Sphere&&f.gasModel=="fixed_volume"&&f.dims.value("seed_mesh").isEmpty())gas=&f;
+            if(f.role==Role::Wall&&f.kind==FeatureKind::DomedTank&&f.variableOffset.isEmpty())wall=&f;
+        }
+        Evaluator evaluator(d);
+        const bool spherical=wall&&evaluator.length(wall->dims.value("length"),nullptr)==std::optional<double>(0)
+            &&evaluator.value(wall->dims.value("low_aspect"),nullptr)==std::optional<double>(1)
+            &&evaluator.value(wall->dims.value("high_aspect"),nullptr)==std::optional<double>(1);
+        if(active!=2||!gas||!spherical||!d.sweep.body.isEmpty()) {
+            refused.errors.append(QString(d.study.fixedScaleWindow?"fixed_scale_window":"hessian_interleave")+" requires one fixed-volume spherical gas body and one spherical zero-length DomedTank wall without a sweep or variable offset");return refused;
+        }
+    }
     if (zeroVaneDesign(d)) {
+        if(d.study.conjugateGradient) {
+            GeneratedStudy refused;refused.errors.append("conjugate_gradient is not available for Zero (vane) studies");return refused;
+        }
         auto study = generateZeroVanes(d, options);
         study.warnings += experimentalWallWarnings(d);
         return study;
@@ -973,6 +1449,12 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
             if (!wall.boundaries.isEmpty())
                 wall.label = QString::number(nextLabel++);
         }
+        // R-53: existing designs keep their report bytes.
+        s.reportFreeArea=!d.reportScales.isDefault()||std::any_of(d.features.cbegin(),d.features.cend(),[](const Feature &f){return !f.suppressed&&f.kind==FeatureKind::FluidShape;});
+        if(!d.reportScales.isDefault()) {
+            QString why;const auto length=reportScaleLength(d,&why);
+            if(length){s.reportLength=*length;s.reportLabel=d.reportScales.label;}else s.errors.append("report scale: "+why);
+        }
         auto imported=Authoring::importProgramText(reportProcedureText(s).toUtf8());
         if(imported.valid) {
             // The report is imported separately from the generated obstacle
@@ -999,9 +1481,39 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
     return s;
 }
 GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options) {
+    // D-224: GUI graphics and headless callers can have different x87 modes.
+    // Generate in one arithmetic environment and leave the caller untouched.
+    struct ArithmeticScope {
+        std::fenv_t previous;bool saved;
+        ArithmeticScope():saved(std::fegetenv(&previous)==0) {
+            if(!saved)return;
+            std::fesetround(FE_TONEAREST);
+#if defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
+            unsigned short word;asm volatile("fnstcw %0":"=m"(word));
+            word=(word&~0x0300u)|0x0300u; // full long-double significand
+            asm volatile("fldcw %0"::"m"(word));
+#endif
+        }
+        ~ArithmeticScope(){if(saved)std::fesetenv(&previous);}
+    } arithmetic;
+    const auto health=designChecks(stored);GeneratedStudy blocked;QStringList healthWarnings;
+    for(const auto &check:health){if(check.severity==DesignCheck::Error)blocked.errors<<check.message;else if(check.severity==DesignCheck::Warning&&!healthWarnings.contains(check.message))healthWarnings<<check.message;}
+    if(!blocked.errors.isEmpty()){blocked.warnings=healthWarnings;return blocked;}
+    Authoring::ScopedGeneratedAuthorIds authorIds("fluid-generator-v1:"+stored.sha256Hex().toLatin1()+(options.closeWettedFaces?":closed":":open"));
     auto design = stored;
     design.units = effectiveUnits(stored.units);
+    const auto model=stored.acceleration.model.isEmpty()?(stored.gravity.enabled?QString("uniform"):QString("off")):stored.acceleration.model;
+    if(!stored.acceleration.model.isEmpty()) {
+        design.gravity.enabled=model=="uniform" || model=="both";
+        if(!design.gravity.enabled) { design.gravity.magnitude="0"; design.gravity.direction={"0","0","-1"}; design.gravity.bond.clear(); }
+    }
+    const bool gradient=model=="gradient" || model=="both";
+    if(gradient && std::any_of(design.features.cbegin(),design.features.cend(),[](const Feature &f) { return !f.suppressed && f.role==Role::Film; })) {
+        GeneratedStudy refused; refused.errors.append("gravity gradient requires a volumetric fluid body"); return refused;
+    }
     auto study = generateEffective(design, options);
+    for(const auto &warning:healthWarnings)if(!study.warnings.contains(warning))study.warnings<<warning;
+    study.accelerationModel=model; study.coefficient=stored.acceleration.coefficient; study.tidal=stored.acceleration.tidal;
     study.provenance = "// evolver-fluid-design " + stored.id + " sha256 " + stored.sha256Hex();
     if (std::any_of(stored.features.cbegin(), stored.features.cend(), [](const Feature &feature) {
         return !feature.suppressed && !feature.dims.value("seed_mesh").isEmpty();

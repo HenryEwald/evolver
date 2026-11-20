@@ -1,0 +1,43 @@
+P9 / Task83 MCP product release refresh: BLOCKED, 2026-10-29.
+BASE bba177d600a81019d233fe37e663f884f79e30bc; branch mcp-research; catalog1.28.0.
+D-228 recovery, D-229 engine-hours, D-230 conjugate gradients, D-232 Hessian,
+D-233 fixed-scale window and D-234 numerical detail are included.
+
+Resumed the existing detached ordered run under build-mcp-gui/p9-final/mc2;
+no executable check was rerun in this reporting session. Both pinned builds,
+209 unit suites/8270 checks/0 failures, protocol CTest2/Python22/real-engine,
+official SDK11 plus numerical compatibility, nine exact17digit numerical
+fixtures at tolerance0, CLI smoke identical to pre-bridge baseline, and
+strict22 default generated-byte comparisons PASS. All16 prematrix gates exit0.
+
+Full131 native real-window routes completed in6210s, Parallel1/Retry0:
+130 PASS; fluid-vanes FAIL258/260, exit1. Verbatim failures:
+FAIL ZV3 active-run event-loop maximum100ms
+FAIL ZV3 lifecycle event-loop maximum100ms stdout drain
+Recorded gaps: active run530ms; stdout drain112ms; fixed gate100ms unchanged.
+Critical-fill37/37, agent41/41 and agent-attach55/55 PASS.
+Root cause UNDETERMINED; timing alone does not identify product or harness cause.
+The ordered wrapper stopped at regressions exit1. V14 coverage, staging,
+manifest verification and portable MCP/GUI checks NOT RUN for this attempt.
+No current-source package or release-readiness claim is made.
+
+All2073 tracked files, baseline index, all465 scientific files,
+client configuration and five validated binary hashes were exact at resume.
+Five configured-path executables match the validated build outputs; existing
+configuration bytes unchanged. Original bin executables restored exactly.
+No Evolver process observed at audit. Original raw evidence/workflows retained
+and hash-bound; first interrupted release p9-final/mcp also remains preserved.
+No scientific job/replay, budget/tolerance/configuration/product change,
+subagent, installation, publication, push or merge in this session.
+Recorded scientific usage remains17677.3059521/43200s; no new usage charged.
+
+SELF-REVIEW spec FAIL for release acceptance; required stop/preservation PASS.
+Quality CHANGES: release blocked by the two event-loop failures. Independent
+review pending. Task84 is not started. Task83 remains open. The execution
+contract allows one card per session and requires a separate product fix card.
+Next: bounded diagnosis/correction with the100ms gates unchanged, followed
+by a fresh full ordered Task83. No retry or correction launched here.
+
+Evidence: planning/agent/validation/mcp-product-release-blocked/proof.json.
+Exact commands: .sdd/mcp-research/product-finalization/release2-ordered.ps1.
+Raw exits/logs/per-route checks: build-mcp-gui/p9-final/mc2/.

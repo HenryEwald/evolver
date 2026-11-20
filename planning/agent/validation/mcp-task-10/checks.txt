@@ -1,0 +1,5 @@
+Task 10
+BASE: a3f3fce6
+PASS: final GUI/unit/MCP build; mcpServer 17/17; full gui-unit CTest 1/1 (60.33 s), unit target unchanged in final host-only rebuild; file-fed initialize+tools/list exactly two replies; real sandboxed cube session, one-engine budget, list/close, outside-root refusal and embedded .fe design loading; diff check. Initial builds failed Qt constructor ambiguity, missing subelementProblem, QDialog and evolverColorNames; exact diagnostics retained in mcp-task-10-build-*.log and fixed via existing source dependencies.
+R-7/R-8 reuse existing design/parser/action dependencies; Task 12 allowed QtGui/QtWidgets exception applied early, QCoreApplication only, no widget constructed. R-9 initializes required curated tools.csv and resolves advertised research guide resource; upkeep file pointer corrected. Three guides and catalog registered. Additional files beyond card: CMake wiring, tools.csv, upkeep pointer. No attached window is controlled.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

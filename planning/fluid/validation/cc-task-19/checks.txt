@@ -1,0 +1,31 @@
+Task19 first-run criteria fixed BEFORE new shape engine evaluation,2026-10-31.
+BASE7102ffac9d527bf31e860e8f349bca9e71d70f31. No gate result yet.
+G-CC3 V0.05 theta30/60 on AR5 slot perimeter2pi: sphericalCap energy1e-3
+and mean contact radius1e-2 relative (plan section6 proposals, adopted).
+Every new shape: convergence certificate1e-10 before4000cap; volume1e-8
+relative; contact level-set residual<1e-8 absolute (dimensionless L0=1);
+positive minimum edge/facet area; exact fresh CLI energy within1e-12relative.
+New fixtures:100CG iterations,1refinement, then existing plain40/certificate;
+flat oracle drops100CG,3refinements. Mesh h: flatdrop0.05, ellipseDrop0.03,
+ellipsePlug0.2, circleSleeve0.2, AR5flatBridge0.06, freeBlob0.05.
+Every-shape theta60, gap_constant explicitly1. DropV0.05/end AR2ellipse;
+plugV4/AR2ellipse; sleeveV3/circleR1; bridgeV0.03/AR5slot; blobr0.2/axis.
+R-44: AR5 normalized slot has R=pi/(8+pi), so cold dropV0.05 violates
+accepted CC-6 initial inradius cap. Generate valid seedV0.04, then dispatch
+volume_Water:=0.05 before production Solve; CLI replay includes same runtime
+assignment. This validates exact required finalV0.05 without relaxingCC-6,
+changing the oracle case or widening a tolerance. Store seed and finaltarget
+separately in raw evidence; model/engine state and element pages are authority.
+Only bounded authoritative vertex pages (stable generation/revision, exact
+coverage) supply contact coordinates; no render float or GUI extrapolation.
+All previous32cases/11scopes retained;7newscopes selected by exact validated
+EVOLVER_CC_GROUP names, default full route runs both parts.
+New fixture startup explicitly dispatches conj_grad off, then gap_constant1; requested CG approach turns on in production program after the plain seed ramp. CLI sameprefix. Certificate requires0<steps<4000 (no unexecuted certificate accepted).
+Before first bridge evaluation, choose unspecified bridge targetV0.1 instead of initial draft0.03, giving a less slender initial cylinder at same AR5 geometry/h0.06/theta60. This is an initial test-case choice, not a tolerance change or an already-failed case replacement. No bridge evaluation occurred at0.03. Blob probe PASS: all2562authoritative vertices,0contacts, certificate678steps/4000, E0.49988616959944204 and freshCLI relative0. Other6new+11oldgroups pending.
+Final matrix 2026-10-31, all 18 scopes real window off desktop, coverage aggregator PASS, 39 cases, 39 fresh CLI replays max relative 0.
+G-CC3 V0.05 AR5 slot: theta30 E0.15377724387820196 oracle0.15377501568425878 relative1.45e-5; radius0.4877266145188997 oracle0.48772552333205338 relative2.24e-6. theta60 E0.35351608615694563 oracle0.35351198005504314 relative1.16e-5; radius0.36748337967301664 oracle0.36746650155233573 relative4.59e-5. Max level-set residual9.996e-13.
+Shapes theta60 gap1: drop E0.24964710077316343; plug E0.15969325986445337; sleeve E2.9164152575715696; bridge E0.62005354717540029; blob E0.49988616959944204. All volume1e-8, certificate before4000, positive mesh, all vertices paged, replay relative0.
+Task13 retained: circle8 max relative6.59e-4; ellipse slopes max1.13e-4.
+Failures retained: sleeve V3 stalled E7.395 at the4000 cap; no connected axisymmetric collar exists there, peak V2.9144 at theta60 (R-47). Ellipse theta30 h0.3 final area0 from contact-edge bunching; h0.2 for theta30 only (R-48). Sleeve V1 iterations100 stopped early at E3.0569 with scale6e-8 and final area0 (R-49); iterations1000 passes.
+Added after those results: sleeve collar energy gate relative1e-2 against independent quadrature2.9026609881121965; result relative0.00472. This tolerance was fixed after seeing the3.0569 failure and before the passing run. Reference is advisory until the Task25 oracle.
+Not proved: certificate step-size stop is not an equilibrium proof. Sleeve stays0.47% above collar reference with last-step change3.0e-9. Sleeve ran on a later GUI binary (only the sleeve fixture and gate differ); other17 scopes on the prior binary.

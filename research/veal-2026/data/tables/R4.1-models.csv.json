@@ -1,0 +1,16 @@
+{
+  "columns": [
+    "variant",
+    "down_radius_in",
+    "up_radius_in",
+    "residual_Pa"
+  ],
+  "units": {
+    "variant": "1",
+    "down_radius_in": "in",
+    "up_radius_in": "in",
+    "residual_Pa": "Pa"
+  },
+  "rows": 241,
+  "csv_sha256": "0daf25fa419d6a163b08a41f47f790491d82623c2cceff769f085cc7b3a2ecbd"
+}

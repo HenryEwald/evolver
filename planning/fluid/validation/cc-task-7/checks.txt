@@ -1,0 +1,52 @@
+Task 7 - Tube wall extrusion (2026-10-30)
+BASE aab7a23dd9f83086f5b212fcd6ec442ae367d18d, capillary-channels.
+SELF-REVIEW; independent review pending; no subagents.
+
+Pinned Qt 6.8.3/GCC 13.1 GUI/MCP/unit build: PASS, exit 0.
+Final incremental build compiles all edits: PASS, exit 0.
+Pinned TDM-GCC 10.3 CLI/engine build: PASS, exit 0.
+Active runtime per R-10: build-mcp-gui/task-32-runtime/gui/bin.
+tubewall: 40 PASS, 0 failed.
+fluidGenerator16, fluidCurvedGenerator63, fluidTemplates158,
+fluidGeometry24, sketchProfiles14, prismwall118: PASS, 0 failed.
+All 213 suites / 8500 checks PASS, 0 failed; CTest exit 0, 96.16 seconds.
+CLI smoke: PASS, unchanged cube energy 6 -> 4.90465376266204.
+git diff --check: PASS.
+
+Slot sketch design units mm; infinite Tube one Prism face, no end loops,
+zero volume, positive interior/negative exterior convention retained.
+Default drawn interval [0,0.008] metres = 4 times largest sketch dimension;
+explicit symmetric display length12 gives [-0.006,0.006] metres.
+Finite symmetric distance3 gives [-0.0015,0.0015] metres and two end loops.
+SI patch residuals/placement agreement and end positions pass 1e-15;
+normal agreement passes 1e-12. Rotated/translated placement exercises the
+immutable profile and patch together. Finite loops are bottom CW/top CCW.
+Mesh triangles/display normals point into the tube, including cap patches.
+Generic measurement and local section paths handle the patch. Sampled
+24x24 presentation area 4.0946738906299147e-5 vs exact4.1132741228718349e-5
+passes fixed1% approximation tolerance; no physics accuracy inferred.
+
+R-18: SurfaceType actually lives in wallfields.h, imported by geometry.h.
+Append Prism there; Surface gets a shared immutable PrismProfile. Existing
+feature placement must copy/transform profile frame with its patch.
+No saved model or protocol key added; no serialization code changed.
+Template design serialization is byte-identical before/after evaluation;
+existing fluidTemplates generation and legacy byte comparisons pass.
+Template resources01-15 are untouched. Generator change only skips Prism
+in contact search, pending Task9; old surface behavior is unchanged.
+
+Intermediate linked unit run36PASS/2FAIL retained: analytic-cache collision
+between infinite tubes and generic target_volume overwriting wall volume.
+Objects predated the fixes; final build refreshes them and all40 checks pass.
+Prism bypasses the analytic mesh cache (its key lacks profile/drawn range).
+Tube ignores a material target_volume override, retaining required zero.
+Other surface cache/volume behavior remains unchanged. No tolerance widened.
+Exact outside/exact/boundary messages pass; explicit levelset accepted;
+open, missing closed, disjoint, holed profiles and invalid display refuse.
+
+Raw logs: build-mcp-gui/cc-task-7-{build,build-final,tubewall-first,
+tubewall,all,fluidGenerator,fluidCurvedGenerator,fluidTemplates,
+fluidGeometry,sketchProfiles,prismwall}.log;
+build-native/cc-task-7-{build,smoke}.log. Compiler warnings retained.
+NOT RUN: generated Tube wetting/physics gates and real-window UI phases,
+campaign/MATLAB/full regression/package and independent review.

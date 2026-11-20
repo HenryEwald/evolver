@@ -1,9 +1,10 @@
 #include "unit.h"
+#include "sidesignfixture.h"
 #include "fluid/gizmo.h"
 #include "fluid/vecmath.h"
 using namespace Fluid;
 UNIT_SUITE(designGizmo) {
-    auto d=FluidDesign::empty();Feature b;b.id="box";b.dims={{"width","1"},{"depth","1"},{"height","1"}};
+    auto d=siDesignFixture();Feature b;b.id="box";b.dims={{"width","1"},{"depth","1"},{"height","1"}};
     Feature p;p.id="plate";p.kind=FeatureKind::Plate;p.role=Role::Wall;p.dims={{"width","4"},{"depth","4"},{"thickness","0.2"}};p.origin.z="2";
     d.features={b,p};auto solids=evaluate(d,nullptr);
     auto r=placeOnFace(b,solids[0].faces[0],solids[1].faces[1],{0,0,0.002});

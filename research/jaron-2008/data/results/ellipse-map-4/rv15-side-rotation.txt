@@ -1,0 +1,32 @@
+# RV-15: AR 1.1, 10 deg side-centred drop, V* 1.92 (run 20261114-181206-1, dump runs/20261114-174701-1/v13.dmp)
+# CLI build-native/bin/evolver.exe -x; probe = mean (x,y) of contact vertices as an angle (90 = side, 0/180 = ends) and total_energy.
+# rot: all vertices rotated 8 deg about the tube axis, then conj_grad on, 12 x g 500. ctl: the same without rotation.
+== rot
+probe angle_deg 90.132498 energy -1.634603679972
+probe angle_deg 98.714066 energy -1.635354350454
+probe angle_deg 98.724241 energy -1.635466825367
+probe angle_deg 98.841795 energy -1.637886466959
+probe angle_deg 98.841746 energy -1.638163884625
+probe angle_deg 98.841448 energy -1.638212487007
+probe angle_deg 98.829135 energy -1.638839530575
+probe angle_deg 98.822866 energy -1.639024853451
+probe angle_deg 98.822397 energy -1.639037003594
+probe angle_deg 98.822239 energy -1.639040875721
+probe angle_deg 98.822187 energy -1.639042129173
+probe angle_deg 98.822176 energy -1.639042382147
+probe angle_deg 98.822166 energy -1.639042592583
+== ctl
+probe angle_deg 90.132498 energy -1.634603679972
+probe angle_deg 90.125570 energy -1.639044086731
+probe angle_deg 90.125876 energy -1.639345334420
+probe angle_deg 90.125732 energy -1.639367906720
+probe angle_deg 90.125731 energy -1.639368393663
+probe angle_deg 90.125726 energy -1.639369597188
+probe angle_deg 90.125726 energy -1.639369664467
+probe angle_deg 90.125726 energy -1.639369664467
+probe angle_deg 90.125726 energy -1.639369664467
+probe angle_deg 90.125726 energy -1.639369664467
+probe angle_deg 90.125726 energy -1.639369664467
+probe angle_deg 90.125726 energy -1.639369664467
+probe angle_deg 90.125726 energy -1.639369664467
+

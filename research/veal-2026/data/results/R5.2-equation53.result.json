@@ -1,0 +1,81 @@
+{
+  "status": "partial",
+  "metrics": {},
+  "figures": [
+    "figures/R5.2-equation53/replication.png"
+  ],
+  "cases": [
+    {
+      "geometry": "figure55",
+      "initial_radius_in": 1.4,
+      "end_x_in": 48.029919690435463,
+      "end_radius_in": 0.98801373349936494,
+      "outlet_x_in": 107.12388980384691,
+      "termination": "denominator_zero",
+      "event_index": 2,
+      "warning_id": "",
+      "minimum_radius_m": 0.025095548830883867,
+      "minimum_dRdx": -57476.7689519962,
+      "maximum_dRdx": 26107.975235883558,
+      "points": 1977
+    },
+    {
+      "geometry": "literal55_56",
+      "initial_radius_in": 1.4,
+      "end_x_in": 48.029803629760742,
+      "end_radius_in": 0.988013759829043,
+      "outlet_x_in": 107.12388980384691,
+      "termination": "denominator_zero",
+      "event_index": 2,
+      "warning_id": "",
+      "minimum_radius_m": 0.025095549499657692,
+      "minimum_dRdx": -5601.2387446942412,
+      "maximum_dRdx": -8.3428134661972777E-5,
+      "points": 1961
+    }
+  ],
+  "interpretation": [
+    "Fluid and flow inputs are the printed Table4.1 values, carried into Chapter5 explicitly, not fitted.",
+    "Figure5.5 uses -cos(theta) on first bend and +sin(theta) on second. Printed Eqs5.5/5.6 instead both give -sin(theta). Run both, never silently repair.",
+    "Use exact quarter-circle arc length and 3:1:1 centerpost:bend-radius:midsection dimensions; printed 68.5/83.5/107 are rounded.",
+    "Diagnostic: keep k=8*(1-pi/4) before post per Eq5.9, but use s=min(2R,R+h) on all segments literally per Eq5.3, with no additional count multiplier.",
+    "z starts at center of mass zero; integrate dz/dx consistently with each geometry. Gravity projection is -3*omega^2*z*dzdx per Eq5.19.",
+    "omega=0.00115rad/s is printed Chapter3 LEO value; Chapter5 steady orbital parameters are not independently specified.",
+    "Solver tolerances are first-run numerical choices, distinct from unchanged scientific gates. Radius stop is exactly1e-6m. Denominator singularity is not reported as radius-stop success.",
+    "R5.3 prose is not three exact threshold references; retain case diagnostics and request human interpretation before defining machine metrics.",
+    "This diagnostic tests a second source interpretation. All other physical inputs, geometry variants and tolerances are unchanged. It is not a parameter fit, approved physical model or replacement target result."
+  ],
+  "review": "pending",
+  "solver": {
+    "name": "ode45",
+    "RelTol": 1E-7,
+    "AbsTol_m": 1E-10,
+    "radius_stop_m": 1E-6,
+    "geometry_breakpoints_m": [
+      0,
+      1.143,
+      1.7414734005088555,
+      2.1224734005088557,
+      2.7209468010177114
+    ]
+  },
+  "source_target": "R5.2",
+  "execution_helpers": {
+    "path": "matlab/chapter5_steady.m",
+    "sha256": "ff2c9e46fed4bca592f0bedc9542415cb04d5e6670582bf5804abdab3f0db8a7"
+  },
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "R5.2-equation53",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/R5_source_diagnostic.m",
+    "script_sha256": "29aef44757f3e70a025e61c00726172fc6dc35e5bf1a819cba4065bf498744f5",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-10-25T22:01:37.305Z",
+  "inputs": {
+    "path": "data/inputs/R5.2-equation53.json",
+    "sha256": "9ac71506329ee0656ca8e7afba14e9e2024c088f690503393e1cae5f2eca3e4f"
+  }
+}

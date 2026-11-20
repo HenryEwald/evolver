@@ -1,0 +1,44 @@
+MCP product completion A: bounded numerical query profile, D-234
+BASE 9a1e65c89d3eac1229051ac16b151732d903b7af
+User authorization: just finish the mcp product.
+All13 ordered gates exit0; complete commands/exits/raw hashes local:
+.sdd/mcp-research/product-finalization/report-a.json
+
+cli-smoke-before PASS exit0
+native-configure PASS exit0
+native-build PASS exit0
+protocol-configure PASS exit0
+protocol-build PASS exit0
+protocol-ctest PASS exit0
+protocol-python PASS exit0
+protocol-real-engine PASS exit0
+qt-configure PASS exit0
+qt-build PASS exit0
+all-unit PASS exit0
+sdk PASS exit0
+cli-smoke-after PASS exit0
+
+Unit208suites/8252checks/0fail; protocolCTest2/Python22/realengine PASS.
+Exact F1 generated source copied verbatim: load/query only,34parameters/6quantities/1constraint complete.
+Default query returns same values before/after numerical query; REAL strings and state revision unchanged.
+Malformed/unknown/stale/combined-profile requests refuse; oversized numerical detail explicitly truncated.
+CLI smoke before/after output bytes identical. SDK11 groups PASS.
+All465 scientific file hashes and MCP config unchanged; no generator/physics/budget/tolerance edits.
+Native routes run on final A+B candidate; full release validation deferred until final executable change.
+SELF-REVIEW specPASS qualityAPPROVED; independent review pending.
+No scientific solves/replays, subagents, install, publication, push or merge.
+Raw proof hashes:
+build-mcp-gui/mcpf/a/all-unit.log SHA256 d4f1758ca8d6248c53fa6332f68327bab12351e10222bd59a9a3686c976575dc
+build-mcp-gui/mcpf/a/cli-smoke-after.log SHA256 59d768b6c5213b1a00f88ed7927565a408c3e385b8254b5efd8c74197d53b020
+build-mcp-gui/mcpf/a/cli-smoke-before.log SHA256 59d768b6c5213b1a00f88ed7927565a408c3e385b8254b5efd8c74197d53b020
+build-mcp-gui/mcpf/a/native-build.log SHA256 194c70e27ae163bb4ca9bed6475d05c1ec4d06087639707c34a61d3ccd6b9ace
+build-mcp-gui/mcpf/a/native-configure.log SHA256 aca41378217d9007fee15e17ea72ad3653bd966759969d1b247ed8e619bbed2a
+build-mcp-gui/mcpf/a/protocol-build.log SHA256 2202d64cb3c7efbf9ac5bd8609c6cc580aaa72e3a2b9b82f66eb98021265b5ca
+build-mcp-gui/mcpf/a/protocol-configure.log SHA256 e7cb06b23195c23cf3d5b4b4ec9b08258911d868fdffcab4604b7472cdf1340d
+build-mcp-gui/mcpf/a/protocol-ctest.log SHA256 0a367be8ac194586b5fd20df120510df24777f92a9ad1fa48ac5ab9512b11513
+build-mcp-gui/mcpf/a/protocol-python.log SHA256 2876882cf145be4a1a78f6d10fbe6833c982d37eadbe93feb65722c070cdac76
+build-mcp-gui/mcpf/a/protocol-real-engine.log SHA256 28c4091d0255be624ab4870cfb9c07983ce0a44a115f95e2078c3bec0eea5be8
+build-mcp-gui/mcpf/a/qt-build.log SHA256 836d9d49b701078c49c17a1bf0a6fd86ebdbcd86c809efbf5da5036294eae0bc
+build-mcp-gui/mcpf/a/qt-configure.log SHA256 61d6dc6577a2c5d5e15ee417828fccaa1448ae3a821c6565cd1246513ce0bf5d
+build-mcp-gui/mcpf/a/sdk.log SHA256 9f571992d27a6b2cebe96a74d9cfcc062b8ec1620e455406b5446950eeb30bbb
+build-mcp-gui/mcpf/a/unit-full.log SHA256 8ada6885e281865ab1008a6614a70eea9812209e22c3a21d4d0cd682fecb7bfb

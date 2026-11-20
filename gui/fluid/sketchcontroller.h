@@ -14,7 +14,9 @@ namespace Fluid {
 enum class SketchTool { Select, Line, Rectangle, Circle, Arc, Dimension,
     // R4 (RD-9), appended so earlier indices keep their meaning.
     CentreRectangle, Circle2, Circle3, Arc3, TangentArc, Point, Polygon, Slot, Spline,
-    Trim, Extend, Break, Offset, Fillet, Mirror, Pattern, CircularPattern, Project };
+    Trim, Extend, Break, Offset, Fillet, Mirror, Pattern, CircularPattern, Project,
+    // CC-19 (Task 35), appended for the same reason.
+    Ellipse };
 // The ribbon id suffix of each tool, in enum order (design.sketch_tool_<name>).
 QStringList sketchToolNames();
 enum class SketchInputKind { Length, Angle, Width, Height, Diameter, Value, Sides, Distance, Radius, Count, Spacing, Count2, Spacing2 };
@@ -187,6 +189,8 @@ private:
     // sketchshapes3.cpp
     bool commitPolygon(const Snap &vertex);
     bool commitSlot(const Snap &side);
+    bool commitEllipse(const Snap &minor);
+    QPointF ellipseAxisEnd(QPointF centre, QPointF cursor) const;
     bool commitSpline(bool closed);
     void previewTools3(SketchView &) const;
     // sketchedittools.cpp (R4 edit controller glue)

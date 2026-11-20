@@ -1,0 +1,412 @@
+{
+  "kind": "evolver-research-workload-amendment",
+  "format_version": 1,
+  "task": 66,
+  "target": "R3.1",
+  "assumption": "A-26",
+  "base": "353d00217776f4b2bf1d9ce2736b2f5476286171",
+  "proposal_sha256": "5522fbc3f0678c8b67303d58bafe149158b5a9b5ba64ac99f080e97ae23b9291",
+  "status": "PREPARED_NOT_APPROVED_NOT_APPLIED",
+  "references": [
+    {
+      "run": "20261024-152737-2",
+      "energy": "5.1576601602196286",
+      "target_volume": "1.0999999999999999",
+      "event": false,
+      "region_count": 1,
+      "hashes": {
+        "model.fe": "60c31e32e9682a3df08b45976369bb1bf2811da50d975133be2b5f2ef38281fe",
+        "results.json": "0e568a45cdf75ae992c24e2a5900635034442686a94cb2923e096344271ef58f",
+        "run.cmd": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+        "status.json": "347f33a9188b209e7ead35f09ff36f71efebbc59a34aa8eddb378e6be389f31a",
+        "transcript.txt": "9ae9afdff3d1d9bf254ab7b22bf370bfd02e34933338688b3f4058bd3e42a886"
+      }
+    },
+    {
+      "run": "20261024-152737-3",
+      "energy": "5.1514064367529588",
+      "target_volume": "1.0979999999999996",
+      "event": false,
+      "region_count": 1,
+      "hashes": {
+        "model.fe": "60c31e32e9682a3df08b45976369bb1bf2811da50d975133be2b5f2ef38281fe",
+        "results.json": "501f617efe74e16efbd0dc9cccf9e38be09c2629db4e8a6eb19cb4d0ce1fcb10",
+        "run.cmd": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+        "status.json": "59cbf4d296b006cd76dccb18e9a8821ceea3642925e4e6597ffc2f4057858366",
+        "transcript.txt": "7137a081e8d520a2fccb071325b2dce5886ec42451fa5e53d0869cff0d181e28"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "name": "known-R0.1-published",
+      "request": {
+        "design": {
+          "acceleration": {
+            "coefficient": "published",
+            "model": "gradient"
+          },
+          "angles": [
+            {
+              "degrees": "0",
+              "fluid": "93c41981-6c91-4c8e-bfef-eca4462ee09c",
+              "wall": "a04f2212-a8eb-4fc2-8642-cccc2d4ad3d8"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "high_aspect": "1",
+                "length": "0",
+                "low_aspect": "1",
+                "radius": "R",
+                "wall": "0"
+              },
+              "distance": "",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "a04f2212-a8eb-4fc2-8642-cccc2d4ad3d8",
+              "kind": "domed_tank",
+              "mesh_length": "",
+              "name": "Tank",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "radius": "R*(1-0.5)^(1/3)"
+              },
+              "distance": "",
+              "fluid": "394fdae5-bc72-4b57-9a3a-5cb2734d9d79",
+              "gas_model": "fixed_volume",
+              "id": "7880fe5d-5452-4b7f-8dab-953851bbd37e",
+              "kind": "sphere",
+              "mesh_length": "",
+              "name": "Gas bubble",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "gas",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1141",
+              "id": "93c41981-6c91-4c8e-bfef-eca4462ee09c",
+              "name": "LOX",
+              "source": "Veal2026 A-01",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "0",
+              "id": "394fdae5-bc72-4b57-9a3a-5cb2734d9d79",
+              "name": "Gas",
+              "source": "Veal2026 A-01",
+              "tension": "0.0132"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "1c8124b1-c03e-436e-8b73-a9983021bba9",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.4*R"
+          },
+          "name": "sphere-R0.1",
+          "parameters": [
+            {
+              "expression": "0.1",
+              "id": "48660110-a61b-4dea-bbf4-48fc804e2024",
+              "name": "R",
+              "runtime": false
+            }
+          ],
+          "sketches": [],
+          "study": {
+            "convergence_iterations": 10000,
+            "iterations": 2000,
+            "refinements": 1,
+            "tolerance": "1e-10",
+            "conjugate_gradient": false,
+            "hessian_interleave": false,
+            "fixed_scale_window": true
+          },
+          "tensions": [
+            {
+              "a": "93c41981-6c91-4c8e-bfef-eca4462ee09c",
+              "b": "394fdae5-bc72-4b57-9a3a-5cb2734d9d79",
+              "tension": "0.0132"
+            }
+          ],
+          "units": {
+            "density": "kg/m^3",
+            "force": "N",
+            "length": "m",
+            "pressure": "Pa",
+            "tension": "N/m"
+          }
+        },
+        "gas": "Gas bubble",
+        "event": "severed",
+        "bracket": [
+          0.45,
+          0.451
+        ],
+        "tolerance": 0.0025,
+        "per_round": 2,
+        "start": "cold",
+        "schedule": "fluid_solve",
+        "require_convergence": true,
+        "contact_tolerance": 1e-06
+      },
+      "generated_source": "build-mcp-gui/task66-f1-science/generation-project/known-R0.1-published.fe",
+      "generated_sha256": "e9a2cc030622c94f58771c7a651fd9f222ceaf45f3deea554f46ce2eab89a11f"
+    },
+    {
+      "name": "large-R4.5-published",
+      "request": {
+        "design": {
+          "acceleration": {
+            "model": "gradient",
+            "coefficient": "published"
+          },
+          "angles": [
+            {
+              "degrees": "0",
+              "fluid": "8698daf5-3fa1-49c9-a571-113e5f36163a",
+              "wall": "58841c92-ff51-4561-9fbb-cc83ec56120d"
+            }
+          ],
+          "features": [
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "high_aspect": "1",
+                "length": "0",
+                "low_aspect": "1",
+                "radius": "R",
+                "wall": "0"
+              },
+              "distance": "",
+              "fluid": "",
+              "gas_model": "fixed_volume",
+              "id": "58841c92-ff51-4561-9fbb-cc83ec56120d",
+              "kind": "domed_tank",
+              "mesh_length": "",
+              "name": "Tank",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "wall",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            },
+            {
+              "axis_entity": -1,
+              "convex": false,
+              "dims": {
+                "radius": "R*(1-0.5)^(1/3)"
+              },
+              "distance": "",
+              "fluid": "315aab20-5b60-4199-8cf2-14022b48f933",
+              "gas_model": "fixed_volume",
+              "id": "57a90b40-fe9c-4e5b-8f2f-d2f5a7810b67",
+              "kind": "sphere",
+              "mesh_length": "",
+              "name": "Gas bubble",
+              "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "revolve_degrees": "360",
+              "role": "gas",
+              "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+              },
+              "rotation_degrees": "0",
+              "sketch": "",
+              "suppressed": false,
+              "symmetric": false,
+              "variable_offset": ""
+            }
+          ],
+          "fluids": [
+            {
+              "ambient": true,
+              "density": "1141",
+              "id": "8698daf5-3fa1-49c9-a571-113e5f36163a",
+              "name": "LOX",
+              "source": "Veal2026 A-01",
+              "tension": "0"
+            },
+            {
+              "ambient": false,
+              "density": "0",
+              "id": "315aab20-5b60-4199-8cf2-14022b48f933",
+              "name": "Gas",
+              "source": "Veal2026 A-01",
+              "tension": "0.0132"
+            }
+          ],
+          "format_version": 1,
+          "gravity": {
+            "direction": {
+              "x": "0",
+              "y": "0",
+              "z": "-1"
+            },
+            "enabled": false,
+            "magnitude": "9.80665"
+          },
+          "id": "3b4eb733-50ee-4178-9394-a5b1f630a93b",
+          "kind": "evolver-fluid-design",
+          "mesh": {
+            "order": "linear",
+            "target_length": "0.4*R"
+          },
+          "name": "sphere-R4.5",
+          "parameters": [
+            {
+              "expression": "4.5",
+              "id": "3ae41176-021f-4f71-9c5b-a8447a6e3057",
+              "name": "R",
+              "runtime": false
+            }
+          ],
+          "sketches": [],
+          "study": {
+            "iterations": 2000,
+            "refinements": 1,
+            "tolerance": "1e-10",
+            "convergence_iterations": 10000,
+            "conjugate_gradient": false,
+            "hessian_interleave": false,
+            "fixed_scale_window": true
+          },
+          "tensions": [
+            {
+              "a": "8698daf5-3fa1-49c9-a571-113e5f36163a",
+              "b": "315aab20-5b60-4199-8cf2-14022b48f933",
+              "tension": "0.0132"
+            }
+          ],
+          "units": {
+            "density": "kg/m^3",
+            "force": "N",
+            "length": "m",
+            "pressure": "Pa",
+            "tension": "N/m"
+          }
+        },
+        "gas": "Gas bubble",
+        "event": "severed",
+        "bracket": [
+          0.45,
+          0.451
+        ],
+        "tolerance": 0.0025,
+        "per_round": 2,
+        "start": "cold",
+        "schedule": "fluid_solve",
+        "require_convergence": true,
+        "contact_tolerance": 1e-06
+      },
+      "generated_source": "build-mcp-gui/task66-f1-science/generation-project/large-R4.5-published.fe",
+      "generated_sha256": "5935a6ecf597333839a72a4dc8f639e5808f5c513840879f36cfb32282afa106"
+    }
+  ],
+  "budget": {
+    "approved_total_seconds": 43200,
+    "used_before_seconds": 17104.8369521,
+    "reserve_seconds": 9200,
+    "per_stage_reserve_seconds": 4600,
+    "remaining_after_reserve_seconds": 16895.1630479,
+    "job_wall_deadline_seconds": 900,
+    "cancellation_grace_seconds": 20,
+    "maximum_solve_jobs": 2,
+    "maximum_serial_replays": 4,
+    "reason": "Per stage: 3*(900+20) for preparation/two probes plus 2*(900+20) for two serial CLI replays. Planning bound, not a measurement. Recheck usage before every stage."
+  },
+  "gates": {
+    "window_samples": 11,
+    "window_span_absolute": "1e-10",
+    "fixed_scale": "0.001",
+    "final_steps_cap": 10000,
+    "volume_relative": "1e-8",
+    "known_case_energy_relative": "1e-9",
+    "known_case_topology": "same event and region count",
+    "cli_energy_relative": "1e-12",
+    "final_conjugate_gradient": false,
+    "final_optimizing": false
+  },
+  "stop_rules": "A-26: bounded experimental F1 schedule hypothesis, Task66. Known R0.1 published cold refinement1 pair uses the frozen original design/workload/bracket of20261024-152737-2/-3 with fixed_scale_window:true, CG/H1 off, original approach2000/refinement1, fixed scale0.001 before finalg40, full11energy window max-min<=1e-10, finalcap10000, volume relative<=1e-8; energy relative<=1e-9 and same event/region count as original references. Only after both qualify and freshCLI replays pass at1e-12, run one R4.5 published cold refinement1 pair with the identical F1 rule and bracket[0.45,0.451]; replay both only after both qualify. Per job900s+20s cancellation grace; reserve9200engine-seconds within existing43200s. Any failed gate/replay/deadline/cancellation/cleanup or inadequate reserve stops; no retry, scale tuning, hydrostatic pair, additional refinement or budget/tolerance increase. Passing this rule does not prove equilibrium, stability, mesh convergence or target match.",
+  "source_sha256": {
+    "research/veal-2026/designs/sphere-R4.5.fe": "e1b2d73ad1c8f26367407e1271ae0296ff64a26fab204f586273cdd2c490b8e5",
+    "research/veal-2026/data/inputs/R3.1-campaign-plan.json": "eaad5bdd275ab387c947ff0c0f4d044f4ec2327ed414a9b37645aea0aa39fc9b"
+  },
+  "validated_binary_sha256": {
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe": "d0c7874cf941711bf1e9b9d51fae2528e41249976a82f39ea1d55f5e37766c6b",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe": "6c5fa390a0644f23c015502f22e7ce01a9b9b67ec4b9f2e8113e6485fd8267bc",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe": "a5f66e1d4c9d2cb46535b25e9ec2da4f414c73bb38d9d468e34ebee2472a40ef",
+    "build-native/bin/evolver.exe": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+    "build-native/bin/evolver-engine.exe": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97"
+  }
+}

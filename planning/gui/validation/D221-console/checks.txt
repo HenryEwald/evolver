@@ -1,0 +1,54 @@
+# D-221 console aids - real window, real engine (build-21-gui, build-native engine), 2026-10-22
+# --verify-console (stand-in endpoint):
+PASS the real engine reaches a ready boundary
+PASS fe/cube.fe is loaded and idle
+PASS the console line is the ConsoleInput with its hint label
+PASS typing equi shows the gray ghost 'angulate'
+PASS the hint says Tab accepts (Tab or Right accepts: equiangulate)
+PASS Tab accepts the ghost and keeps focus
+PASS the hint describes the command (equiangulate - Main prompt command.)
+PASS Tab on an empty line still moves focus
+PASS g 2 is sent and finishes
+PASS g 2 is in the console history
+PASS the history ghost completes g to g 2
+PASS Up recalls the last command
+PASS Down returns to the empty draft
+PASS an unknown command word is flagged as an error
+PASS the hint is red and suggests refine (Unknown command or name 'refien'; did you mean refine?)
+PASS a mismatched bracket is flagged
+PASS a flagged line is still sent and the engine reports its error
+PASS the engine's ERROR line is highlighted in the error colour
+PASS help refine adds the local manual anchor after the engine's text
+PASS the engine printed its own refine entry
+PASS a misspelt topic lists suggestions locally
+PASS the best suggestion is offered on the empty line
+PASS Tab inserts the offered line
+PASS help console prints the console tips
+PASS Help > Console tips and Help > AI help key exist
+PASS a local stand-in endpoint listens
+PASS the AI answer is printed and closed
+PASS the key travels in a header, not the URL
+PASS the request carries help entries, published state, the transcript tail and the question
+PASS the answer's first command is offered
+PASS Tab then Enter runs the suggested refine in the engine (edges 36 -> 144)
+PASS a service error is reported in the console
+SKIP live AI help: set EVOLVER_VERIFY_LIVE_AI=1 to ask the real service
+RESULT PASS 32 checks
+
+# --verify-console with EVOLVER_VERIFY_LIVE_AI=1 (real gemini-3.1-flash-lite over Schannel TLS, user key):
+PASS live: gemini-3.1-flash-lite answers through TLS with the stored key
+PASS live: the answer offers a command (g 10; refine edges where length > 0.1; equiangulate edges where length > 0.1)
+RESULT PASS 34 checks
+
+# gui-unit: 190 suites, 7526 passed, 0 failed (includes 10 console suites)
+# full regression matrix (regressions.ps1 -Parallel 4):
+sketch FAIL 460/461 108s exit=1 exit 1
+    FAIL real drag moves free point 20 pixels
+fluid-vanes FAIL 259/260 1553s exit=1 exit 1
+    FAIL ZV3 W2 full frozen physical acceptance (.5% E/.01RD z plus frozen audit thresholds)
+TOTAL 123 routes, 2 FAIL, 5653s, parallel 4, evidence build-21-gui/regressions-d221 (not committed)
+# both failures are recorded before this change (planning/gui/validation/VF6.txt, engine-threads/summary.txt)
+# rerun after history isolation: console 32/32, shell 25/25, bridge 48/48, session 77/77, usability 68/68, actions 70/70
+# package: packaging/windows/stage.ps1 -Out build-package-console (local, unpublished); tls/qschannelbackend.dll staged, qcertonlybackend removed
+# installer sha256 9ed1377df11039535c48a8467079fa98f0519a547f7b67d02eacef0290b62f8a, gui sha256 3b43dfe8adf4a39f440010db296b4d1e4d92ae549e195e2312b945bd84225f43
+# selftest.ps1 (install/uninstall) not run

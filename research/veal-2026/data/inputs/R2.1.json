@@ -1,0 +1,21 @@
+{
+  "source": {
+    "path": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c"
+  },
+  "citation": "PDF pp.20,25-28; Eq.2.20",
+  "mu_m3_s2": 398600000000000.0,
+  "body_radius_m": 6371000,
+  "altitude_m": 320000,
+  "rho_kg_m3": 1141,
+  "sigma_N_m": 0.010775,
+  "log10_length_min": -2,
+  "log10_length_max": 2,
+  "samples": 121,
+  "interpretation": "Section2.3.2 LOX tension at101K, not later Table5.3 tension. The figure material inputs are inferred from adjacent text; no pixel/overlay match claimed. Log grid is an analysis sampling choice, not a published data trace.",
+  "gate": {
+    "kind": "rel",
+    "tolerance": 1e-09,
+    "reason": "Existing manifest gate against closed form; unchanged."
+  }
+}

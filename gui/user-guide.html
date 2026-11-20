@@ -27,7 +27,12 @@ and its numerical results.</p>
 <a href="#fluid-roles">Roles and walls</a> &middot;
 <a href="#fluid-templates">Fluid templates</a> &middot;
 <a href="#fluid-zero-vanes">Zero-thickness vanes</a> &middot;
+<a href="#channels">Channels and tubes</a> &middot;
+<a href="#place-fluid">Place fluid</a> &middot;
+<a href="#design-checks">Checks</a> &middot;
+<a href="#regime-map">Regime maps</a> &middot;
 <a href="#fluid-reference">Fluid reference and limits</a> &middot;
+<a href="#automation-ai">Automation and AI agents</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
 <a href="#limits">Limits</a></nav>
 
@@ -209,10 +214,44 @@ editor documents. Uninstall keeps your working files.</p>
 <tr><td>Selected-element edits</td><td>Confirmed Selection plus scoped forms</td></tr>
 <tr><td>Write a new <code>.fe</code></td><td>Author tables and declaration docks; Save model .fe</td></tr>
 <tr><td>Write a new <code>.cmd</code></td><td>Program blocks, Expression builder and editable text</td></tr>
-<tr><td>Type a command directly</td><td>Focus console, Ctrl+L; Enter submits at the current input context</td></tr>
+<tr><td>Type a command directly</td><td>Focus console, Ctrl+L; Enter submits at the current input context; Tab accepts the gray suggestion (see <a href="#console">Console aids</a>)</td></tr>
 <tr><td>Choose launch flags</td><td>Startup options, Ctrl+Shift+O; apply through an engine restart</td></tr>
 <tr><td>Query current published state</td><td>Refresh state, Ctrl+Shift+R; this does not run recalc</td></tr>
 </tbody></table>
+
+<h2 id="console">Console aids</h2>
+<p>The console line helps while you type. None of these aids sends anything
+to the engine; Enter still sends exactly the line you see.</p>
+<ul>
+<li><b>Suggestions.</b> Gray text after the caret completes the line: first
+the newest earlier command that starts with what you typed, then a command,
+keyword, toggle, function or name defined by the loaded model. Press Tab or
+Right to accept it, or Esc to dismiss it.</li>
+<li><b>History.</b> Up and Down browse earlier commands. Text you have
+already typed filters them. History is kept between sessions.</li>
+<li><b>Checks.</b> A red wavy underline marks a word at the start of a
+statement that is not a known command or name, an unmatched bracket or an
+unterminated string. An orange underline marks an unclosed bracket, which
+makes the engine wait for more input. The line under the input explains the
+problem, or describes the word at the caret. A flagged line is still sent if
+you press Enter, because the engine decides what it accepts.</li>
+<li><b>Colours.</b> Engine <code>ERROR</code> lines are red, <code>WARNING</code>
+lines are orange, and your sent commands are shown in bold.</li>
+<li><b>help</b> prints the engine's overview. <b>help</b> <i>topic</i>
+prints the engine's entry for that topic, then the local manual page,
+the entries that mention it and similar topics. A misspelt topic lists the
+closest topics and offers the best one on the line.</li>
+<li><b>help</b> <i>question in words</i>, for example
+<code>help how do I refine only the long edges?</code>, asks an AI
+assistant (Google Gemini, model <code>gemini-3.1-flash-lite</code>). The
+question, the matching help entries, the published model state and the last
+console lines are sent to Google. The answer is labelled as advice, not
+engine output. Its first command is offered on the line; check it before
+you press Enter. Set the key in Help &gt; AI help key, or in the
+<code>GEMINI_API_KEY</code> environment variable.</li>
+<li><b>help console</b> or Help &gt; Console tips prints this summary in the
+console.</li>
+</ul>
 
 <h2 id="limits">Release scope and limits</h2>
 <p>The audited configuration is native Windows 11 x64 with Qt 6.8.3,
@@ -304,7 +343,7 @@ metadata. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
 Design actions send no engine commands. Study, Results and Sketch are
 described below. File &gt; New design from template... starts from one of the
-fifteen templates (see <a href="#fluid-templates">Fluid templates</a>).
+seventeen templates (see <a href="#fluid-templates">Fluid templates</a>).
 Modify &gt; Add parameter adds a named design parameter; edit its name and
 expression in Properties and use it in any dimension, angle or sketch value.</p>
 <h3 id="design-datafiles">Datafiles in Design</h3>
@@ -414,6 +453,49 @@ geometry and mesh errors. Preview uses a disposable engine. Apply validates and
 explicitly loads the saved design document (see <a href="#design-datafiles">Datafiles
 in Design</a>). Solve runs through the Program dock. Stop requests safe cancellation.
 Detach copies the generated source into Author for element editing.</p>
+<p>Maximum convergence iterations sets the final loop's workload separately
+from iterations per refinement stage. Its default is 2,000, and its supported
+range is 1 through 1,000,000. Increasing it keeps the convergence tolerance
+unchanged; reaching the limit does not establish convergence. MCP
+<code>set_study</code> exposes the same <code>convergence_iterations</code> field.</p>
+<p>Study's <strong>Conjugate-gradient approach</strong> checkbox and MCP <code>set_study</code>'s boolean <code>conjugate_gradient</code> field control the same optional setting.</p>
+<p>A design file can request <code>study.conjugate_gradient: true</code> for a
+conjugate-gradient approach. The default is false. Supported volume schedules
+return to plain gradient before the final 40 steps and convergence loop,
+keeping the tolerance and iteration limit unchanged. This option does not
+certify equilibrium. Cylinder and box tank contacts, film studies and the
+specialized Zero (vane) schedule refuse it.</p>
+<p>A design file may request the experimental
+<code>study.hessian_interleave: true</code> approach (D-232). The default is
+false and adds no JSON key. It cannot be combined with
+<code>conjugate_gradient</code>. Support is limited to one fixed-volume
+spherical gas feature and one spherical DomedTank wall with zero length and
+both dome aspects 1, without an explicit nonspherical seed, other active
+geometry, a variable wall offset or a sweep. After the existing approach it adds ten cycles of four plain-gradient
+steps and one Hessian seek with maximum scale 1. The final 40 plain-gradient
+steps, convergence tolerance and iteration limit stay unchanged. H1 has not
+been scientifically qualified and does not establish equilibrium. Study's
+<strong>Hessian interleaving (experimental)</strong> checkbox and MCP
+<code>set_study</code>'s boolean <code>hessian_interleave</code> field edit the
+same setting. Enabling either approach while the other is enabled is refused;
+disable it first, or explicitly switch both fields in one MCP operation.
+Undo restores the exact previous document.</p>
+<p>Design files and MCP <code>set_study</code> may request experimental
+<code>study.fixed_scale_window: true</code> (F1, D-233). The default is false
+and adds no JSON key. It supports the same exact spherical gas/DomedTank
+geometry as H1 and refuses H1 or conjugate gradients. After unchanged approach,
+it fixes scale at 0.001 before the final 40 plain-gradient steps. Certification
+requires a full rolling window of 11 engine energies with max minus min at
+or below the existing tolerance, within the existing final step cap. Every
+solve resets history and certificates. Missing or contradictory engine
+history, count, span, flag or final fixed scale/plain solver cannot use the
+old single-step fallback. F1 reserves the <code>fluid_window_*</code> and
+<code>fluid_relax_converged</code> parameter names. It is not scientifically
+qualified and does not establish equilibrium. Study's <strong>Fixed-scale window
+(experimental)</strong> checkbox edits the same setting through the shared
+document dispatcher. Conflicting enables in either direction are refused
+without an Undo entry; Undo restores the exact previous document. Default
+schedules stay unchanged.</p>
 <p>Study's status card offers one next action: Save, Apply, Solve, Stop or
 Update report. It hides the action while the design is empty. Below it,
 <strong>1 Prepare</strong> holds Generate and Preview, <strong>2 Run</strong>
@@ -436,10 +518,15 @@ at the displayed model centre using the first unused engine clip plane. Drag the
 arrow to preview; release applies the section through History. The visible side
 is normal . x &lt;= offset. The engine replaces the preview with its own clipped
 snapshot. No closing cap is added.</p>
-<p>The Section menu offers X, Y, Z, Align to view and Flip side. Off sends
-clip_view off, retaining coefficients. Display remains the full control for all
-ten planes. All nonzero planes apply together, including the default X plane in
-a fresh model. Clear unwanted coefficients in Display to apply a lone section.
+<p>The Section menu offers X, Y, Z, Align to view and Flip side. A Section panel
+also opens over the viewport. It has an exact normal, azimuth and elevation
+sliders, Rotate buttons about X, Y and Z with a step angle, and the position as a
+slider, an exact value in model units, nudge buttons and Centre. Sliders preview
+while you drag and apply on release; a typed value or button applies at once.
+Off sends clip_view off, retaining coefficients. The engine clips against every
+nonzero plane, so the default X plane of a fresh model is zeroed with the first
+section; any other plane that is still active is listed in the panel with a
+Clear others button. Display remains the full control for all ten planes.
 Section requires a three-dimensional engine model at Ready; it is
 unavailable in Design, while running, at a prompt, or while slice_view is on.
 A refused release retains the preview and sends nothing. Drag again when Ready
@@ -622,7 +709,8 @@ when its references are complete. Escape cancels pending picks. Selecting
 geometry first and then choosing a constraint also works. The completed constraint is
 one Design Undo; Undo restores the geometry and constraint together. Drag a free
 point to
-move it; the sketch re-solves live, and a slow solve is deferred to release. White is
+move it; the sketch re-solves live, and a slow solve is deferred to release.
+On release, the solver holds the point at the cursor where its constraints allow it. White is
 fully constrained, blue shows free degrees of freedom, red is conflicting.</p>
 <p><b>Keys.</b> L, R, C, A, D choose a tool; X toggles Construction; Delete or Backspace
 removes the selection and constraints that refer to it; Escape cancels a gesture, then
@@ -723,7 +811,7 @@ Exact or Level-set on analytic walls for validated results; Level-set on an
 analytic cylinder agreed with Exact to 2.2e-10.
 The Film (catenoid) and Constraint (sessile drop) gates passed.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
-<p>File &gt; New design from template... lists fifteen ready designs with a
+<p>File &gt; New design from template... lists seventeen ready designs with a
 picture and a description. The chosen template opens as a new, unsaved design
 with its own ID: edit its parameters in Browser &gt; Parameters, then Save
 design As before Apply. Each template's dimensions are design parameters, so
@@ -746,6 +834,8 @@ Convergence tolerance set the generated solve schedule.</p>
 <tr><td>13 Spline tank</td><td>base_radius, fill_height</td><td>A revolved spline wall (Level-set representation) on a floor, filled with water that meets the wall at 60 degrees. Experimental: spline walls have not passed a reference gate, so its results are not validated.</td></tr>
 <tr><td>14 Catenoid film</td><td>ring_radius, half_gap</td><td>No gravity. A Film between two fixed Boundary-curve rings. The generated Solve ends on its energy-change test, which is not a proof of a minimum. Its energy is not checked against the analytic catenoid area.</td></tr>
 <tr><td>15 Zero-thickness vane tank</td><td>RD, L, dome_aspect, tip_radius, window_top, fill_fraction, Bo_input</td><td>Four radial zero-thickness vanes and a Gas annulus. W4 ring class start; W2 is a useful high-fill start. Unresolved fills remain unresolved.</td></tr>
+<tr><td>16 Flattened tube</td><td>AR, RE, LF, th</td><td>No gravity. A stadium-section tube at perimeter 2&pi; (an infinite Tube wall) with six starting shapes; the End-cap drop is active. Report scale &radic;(A/&pi;). A product example: the Problem 5 campaign uses template 17.</td></tr>
+<tr><td>17 Elliptic tube</td><td>AR, a, b, th</td><td>No gravity. The Problem 5 template: an elliptic tube at perimeter 2&pi; with gap energy on, End drop (active), Side drop, Plug and Sleeve, and an existence regime map over 10&ndash;80&deg; with the split sleeve derived from the End drop.</td></tr>
 </table>
 <p>Container studies (templates 9 and 10) turn conjugate gradients off before
 they refine. For template 9 this plain-gradient schedule can stop at a
@@ -755,6 +845,14 @@ energy of fe/tankex.fe. Template 10 keeps its layers off the walls because a
 free surface spanning a box tank would meet the wall corners (see the limits
 below).</p>
 <h2 id="fluid-zero-vanes">Zero-thickness vanes</h2>
+<p>Vane outlines may also be finite axial polygons or curved openings drawn
+with explicit chords. Use separate coaxial Plate groups for different profiles;
+their copies must form distinct uniformly spaced radial directions. Generate
+refuses overlapping directions or a starting seam that intersects a blade.
+There are at most 16 rays and 48 exposed outline segments per profile. The
+preview shows the actual polygons; engine display patches are sampled and must
+not be used as measurements. Check geometry sensitivity separately from fluid
+mesh convergence. Closed gas surfaces support both gravity-gradient coefficients.</p>
 <p>Start with File &gt; New design from template... &gt; Zero-thickness vane
 tank, or build the following dimensionless study. Template 15 uses RD=1,
 L=1.2, dome aspect 0.5, four vanes, tip radius 0.15 and an opening from
@@ -779,7 +877,8 @@ that the solver or every other starting shape failed.</li>
 step 0.05, select Starting shapes and pushes (template: +X, 30 push steps).
 If configuring changes the design after Apply, Apply that configuration
 before Run. Each starting shape runs in its own disposable engine; the
-applied model stays available. Stop cancels the owned run and starts no
+applied model stays available. The Report tab and its selection stay in place
+through progress updates and completion. Stop cancels the owned run and starts no
 further shapes. Editing the design cancels the run and marks its rows historical.</li>
 <li>Read Results &gt; State, liquid centroid z, and the range for the same
 fill and Bond number. Validity requires the audit, topology, volume, mesh,
@@ -791,6 +890,132 @@ and expected minimum-energy member, then export CSV, including partial rows.</li
 <p>The accepted reference covers specific states. It does not establish all
 fills, vertical pushes or mesh independence; retain those limits when reporting
 a sweep. Engine numbers are authoritative; the local preview is geometry.</p>
+<h2 id="channels">Channels and tubes</h2>
+<p>A capillary channel is a closed sketch profile extruded as a <b>Tube wall</b>:
+Extrude with Result <i>Tube wall (fluid inside)</i>. The wall is one prism face
+whose level set holds the liquid inside the profile, so contact lines move
+freely around it. Extent <i>Through all</i> makes the tube infinite; Display
+length only sets how much is drawn, and the axial mode is pinned for stability.
+Profiles may be circles, slots, ellipses (Sketch &gt; Ellipse: centre, end of the
+major semi-axis, then the minor semi-axis), rounded rectangles, or any profile
+of lines, arcs and ellipses that is star-shaped about its centroid. A sharp
+corner is a warning, never a refusal; a profile that is not star-shaped is
+refused with the reason.</p>
+<p>The Tube wall's Properties show the profile, its patch names (<code>flat
+&plusmn;v</code>, <code>cap &plusmn;u</code>, <code>end &plusmn;u</code>,
+<code>side &plusmn;v</code>), the contact angle and the gap energy. Gap energy
+is on by default (constant 1): a straight contact edge on the curved inside of a
+tube leaves a gap to the wall, and Brakke's gap energy accounts for it. Turning
+it off raises the <code>gap_off</code> warning. Stability checks switch the gap
+off for the eigenvalue probe and restore it afterwards.</p>
+<p>A contact angle written as the name of a runtime parameter (for example
+<code>th</code>) is set at run time, so sweeps and regime maps change the angle
+without regenerating. Report scales (stored in the design; set by a template or by the MCP <code>design_edit</code> operation <code>report_scales</code>) define a length such as
+<code>sqrt(area_tube_profile/pi)</code>; results and inputs then show V*, E* and
+A* beside the design values.</p>
+<p>Templates 16 (flattened tube) and 17 (elliptic tube, the Problem 5 template)
+are complete examples.</p>
+
+<a name="place-fluid"></a><h2 id="place-fluid">Place fluid</h2>
+<p>FLUID &gt; PLACE &gt; Place fluid (or <kbd>P</kbd> with a Tube wall selected)
+docks the Place fluid panel for the selected Tube wall. Choose a starting shape:
+<b>Drop</b> (on one patch), <b>Plug</b> (fills the cross-section between two
+menisci), <b>Sleeve</b> (an annulus on the wall), <b>Bridge</b> (between two
+opposite flat patches) or <b>Blob</b> (a sphere clipped by the wall). Hover the
+wall to see the anchor, click to set it, then enter the volume (V* when report
+scales exist, else design units) and, for a sleeve, its thickness. The Checks
+strip shows the results for the shape being placed; OK is disabled while an
+error shows. OK adds the shape as one Undo entry and suppresses the other shapes
+on the same host, because only one starting shape per host is generated. The
+starting mesh is the seed; Solve ramps the volume to the requested value.</p>
+<p>The Design view draws the seed mesh of the shape being placed, and of the
+active shape afterwards. A Tube wall that holds an active shape is drawn
+see-through so the liquid inside stays visible; clicks still land on the wall.
+A plug's free surface is just its two menisci, so seen from the side they are
+thin lines. To look inside, rotate the view or use DESIGN &gt; INSPECT &gt;
+Section, for example a side view with a cut through the tube axis.</p>
+<p>A wetting liquid gathers where the wall curvature is largest: a drop placed
+on the side of an ellipse drifts toward an end (<code>seed_drifts</code>). This
+is physics, not an error.</p>
+
+<a name="design-checks"></a><h2 id="design-checks">Checks</h2>
+<p>DESIGN &gt; INSPECT &gt; Checks lists design health checks, recomputed after
+every edit; the status chip shows error and warning counts. Click a row to
+select its feature. A row may carry one Fix (for example <i>Change shape to
+Plug</i> for <code>seed_too_big</code>, <i>Move anchor onto the wall</i> for
+<code>seed_outside</code>, <i>Use a finer mesh</i> for
+<code>mesh_coarse</code>); a Fix is one Undo entry. Errors block Generate, and
+its tooltip names the first one. Warnings join the study warnings. Checks are
+advisory geometry: the engine decides energies and stability. Contact angles of
+90&deg; or more on a Tube wall are reported as unvalidated
+(<code>theta_unvalidated</code>).</p>
+
+<a name="regime-map"></a><h2 id="regime-map">Regime maps</h2>
+<p>For MCP clients, <code>regime_map_run</code> returns a job record for the
+existence stage. The energy stage returns its table summary immediately;
+there is no energy-stage job to poll.</p>
+<p>A regime map answers two questions for a set of starting shapes: where each
+shape exists, and which one has the least energy where several exist. It runs
+in two stages, existence first.</p>
+<p><code>self_proximity</code> measures the gap between separate parts of the
+free surface, including facet interiors and edges. Intersecting facets have
+zero gap. Nearby facets along the same local sheet are excluded; the event
+remains an advisory mesh check.</p>
+<ol>
+<li><b>Set up</b> (STUDY &gt; MAP &gt; Regime map). Check the families (fluid
+shapes) and give each a seed-volume list, tried in order. Set the contact angles
+(<code>10:10:80</code> or a list; wetting only, strictly between 0 and
+90&deg;), the V range, step and minimum step, an optional geometry parameter
+with its values (each value regenerates the design), and the events that end a
+branch: <code>unstable</code>, <code>wall_touch</code>,
+<code>self_proximity</code>, <code>loop_proximity</code>,
+<code>mirror_touch</code>, <code>contact_fold</code> (more than 0.5% of the
+contact line lies over 30&deg; from its mean angle, or a free facet lies on
+the wall: the contact-line mesh has folded, so the limit is a mesh limit), <code>class_change</code> (recorded, not terminal) and
+<code>solve_failed</code>. For a Drop family, <i>Split sleeve
+from &lt;drop&gt;</i> derives the two-piece sleeve at twice the volume. Each
+field edit is one Undo entry.</li>
+<li><b>Existence</b>. Run map shows the estimate (jobs &times; points) and asks
+before exceeding the project's sweep-point budget. Each job (geometry value
+&times; family &times; angle) continues a branch both ways from its seed: from an
+accepted state it steps V, solves, classifies and checks the events; a terminal
+event halves the step until the minimum step brackets the limit. Each job uses
+two private <code>-p1</code> engines, so a budget of <i>n</i> engines runs
+<i>n</i>/2 jobs at once. The Progress table shows family, angle, current V,
+accepted points and whether a boundary was found. Stop keeps the partial tables
+(their sidecars say <code>"complete": false</code>).</li>
+<li><b>Energy</b>. Set Stage to Energy and Run again. No engine runs: the stage
+reads the complete existence output of this design, adds the derived families
+and writes <code>winners.csv</code>. It refuses partial output or output of a
+different geometry.</li>
+<li><b>Results</b> (RESULTS &gt; REPORT &gt; Map). The map plots V* against the
+contact angle: existence bands per family after the first stage, regions by
+least-energy class after the second (ties hatched, class letters in each cell),
+with dashed existence boundaries labelled by cause. Hover for the classes and
+engine energies at a cell; click to inspect a point (class, signature, energy,
+areas, pressure, &lambda;<sub>min</sub>, events, run id). <i>Load state into the
+engine</i> asks before replacing the current model. The E-V plot shows the
+branches at the selected angle, dotted where they have negative eigenvalues. The
+existence table lists V*<sub>low</sub>, V*<sub>high</sub> and the cause at each
+end (<code>range_end</code> when the range ended first, <code>no_seed</code>
+when no seed converged). Export copies the tables, sidecars and a PNG of the
+map; Compare overlays an approved research trace (RESEARCH &gt; Figures).</li>
+</ol>
+<p>Classes and events are advisory; energies, volumes and eigenvalues come from
+engine records, and every point keeps its run id and dump.</p>
+<h3>Worked example: Problem 5</h3>
+<p>Problem 5 asks, for an elliptic tube, where a drop, a plug and a sleeve exist
+and which has the least energy where several do. Open template 17 (File &gt; New
+design from template &gt; Elliptic tube): an AR 2 ellipse at perimeter 2&pi;, gap
+energy on, contact angle <code>th</code>, the End drop, Side drop, Plug and
+Sleeve, and a regime block over 10&ndash;80&deg; and V* 0.1&ndash;7 with the
+split sleeve from the End drop. Check the seed volumes, then Run map. Review the
+existence table and the map bands before comparing energies: a branch that ends
+on <code>solve_failed</code> or <code>self_proximity</code> may need a finer
+mesh, not a conclusion. Then set Stage to Energy, Run, and read the winners. To
+cover several aspect ratios, set Geometry parameter to <code>AR</code> with
+values such as <code>1.1, 1.5, 2, 3</code> and switch maps with Geometry.</p>
+
 <h2 id="fluid-reference">Fluid reference and limits</h2>
 <p><strong>Workflow.</strong> Build or open a design, Save it, then Study &gt;
 Generate, Preview, Apply and Solve; read Results &gt; Update report. The engine
@@ -870,7 +1095,9 @@ to CSV. Values use engine model length, volume and energy units, without SI
 display conversion. Each start has a marker series; the shaded min-max band is
 the observed range across starts. Crossing rows are red and show
 &ldquo;obstacle crossings: refine or reduce step&rdquo;. A stopped run keeps partial
-rows; a new run clears the old run. Iteration counts and completion do not
+rows; a new run clears the old run. Inactive Design tabs refresh when selected
+again, keeping progress and Stop completion responsive. Sweep progress updates
+retain the Report tab and its selection. Iteration counts and completion do not
 certify convergence. P11 tank physics acceptance remains incomplete.</p>
 <h2 id="constraint-surfaces">Constraint surfaces</h2>
 <p>Open <strong>View &gt; Constraint surfaces...</strong> or click the
@@ -904,4 +1131,226 @@ equation. Show resets to the new model's preview state on reload.</p>
 and do not change numerical evolution. Preview supports 3D without periodic
 or symmetry copies, nonidentity view transforms or slice view, with at most
 sixteen selected constraints.</p>
+<h2 id="mcp-design">MCP design documents</h2>
+<p>The headless MCP design tools create documents from template file stems
+(for example <code>15-zero-vane-tank</code>), open and save embedded designs
+in <code>.fe</code> files, return an outline with generator diagnostics, and
+apply atomic authoring operations. These document edits do not load a model
+into the engine. Files stay inside the configured roots; save requires
+<code>overwrite: true</code> to replace an existing file. Read the
+<code>evolver://guide/design</code> resource for the tool workflow.</p>
+<p><code>design_generate</code> writes a generated datafile with input scales
+and Bond numbers. <code>design_apply</code> validates it in a separate sandboxed
+engine within the engine budget, then loads it into the named session.
+<code>results_get</code> explicitly runs the generated fluid report and returns
+units, source/build hashes and links to full-precision CSV and its state
+sidecar. It refuses a changed design or model generation. Use
+<code>precision: full</code> for decimal strings; solving is a separate action.</p>
+<p><code>design_solve</code> in the jobs toolset runs an applied solve schedule
+and returns a job ID after a wait of at most twenty seconds. Use
+<code>job_wait</code>, <code>job_status</code> and <code>job_result</code> to follow
+it, and <code>job_cancel</code> to stop. Progress reports published engine
+boundaries. If an owned engine misses its cancellation deadline, its session
+closes and a new session is needed. Exhausting the cumulative job-hour budget
+requires confirmation.</p>
+<p>Solves use an owned worker loaded from the applied source and current
+parameters; the parent session stays available. Each run retains its source,
+exact commands, transcript and full results under <code>runs/&lt;id&gt;/</code>.
+An intact matching successful run may return <code>cached: true</code>.
+Custom user text disables reuse. Completion alone does not establish convergence
+or a passing CLI replay.</p>
+<p><code>export_data</code> exports bodies, walls, moments, vertices or facets
+from a session or stored run to <code>data/tables/</code>. CSV headers include
+units and JSON sidecars identify the source and engine build. Values retain
+full precision. Element scans use pages of 200 and warn at 200,000 rows;
+<code>where</code> filters by field equality. Existing outputs require
+<code>overwrite: true</code>. Long exports return a job for <code>job_wait</code>.
+Stored-run element exports replay the recorded source and commands in an owned
+worker and check energy at a relative tolerance of 1e-12 before exporting.</p>
+<p><code>replay_cli {run}</code> checks an owned stored run in a fresh CLI
+using the recorded source and command file. It records <code>pass</code>,
+<code>fail &lt;relative&gt;</code> or <code>error &lt;text&gt;</code> in status and
+the ledger. The server's <code>--cli</code> option selects the executable.</p>
+<p>Warm-fallback existence runs freeze their accepted starting mesh and retain
+the cold attempt as hashed artifacts. Replay checks these inputs and sends
+literal dump and redirection outputs to its own working folder, preserving
+the original run files. Verbose transcripts stream within the project disk
+budget; the final energy comparison remains at <code>1e-12</code>.</p>
+<p>An optional design <code>acceleration</code> block supplies a radial
+gravity gradient, with an optional orbit-normal tidal term. Free volumetric
+interfaces support <code>gradient</code> or <code>both</code>, the
+<code>hydrostatic</code> or <code>published</code> coefficient, and
+<code>radial</code> or <code>full</code> tidal terms. Orbit inputs use SI units.
+Plane wetted walls include gradient contact-line energy. Plane pinned closures
+and fixed corners include energy constants for the design field. Cylinder, sphere, cone and profile walls include gradient contact-line fields.
+BoxTank side integrals follow moving contact heights. Exact hemispherical contacts use a regular pole gauge; smooth dome/cylinder joins use the whole tank guard. Fixed closure constants still use the design field.
+Refine curved contact lines to resolve their integrals.
+Results record the design orbit inputs and the current coefficient/tidal
+setting from published engine parameters.</p>
+<p>MCP physics helpers <code>acceleration_compute</code>,
+<code>scales_compute</code> and <code>oracle_solve</code> return analytic
+references with units and assumptions. Orbit and scale inputs use SI; cap and
+tube references use model units with unit tension. The gradient Bond reference
+is <code>3*rho*omega^2*length^3/(4*sigma)</code>; the uniform-equivalent Bond
+at that distance is four times this value. Use <code>set_acceleration</code>
+in <code>design_edit</code> to update the acceleration document fields using
+snake_case names and expression strings.</p>
+<p>MCP <code>topology_get</code> classifies wall contact and liquid connectivity
+from the applied gas body's engine element pages. Results include
+<code>advisory: true</code>, voxel size, contact tolerance and model units;
+estimated region volumes do not replace engine volumes. Convergence remains
+unknown. Drain reachability assumes a point on the tank axis one voxel inside
+the low end, since the document has no drain field. See
+<code>evolver://guide/topology</code> for supported geometry and refusals.</p>
+<p>MCP <code>critical_fill_find</code> runs a budgeted critical-fill search
+with cold probes or warm lanes and a gas target of
+<code>(1-fill)*tank volume</code>. It returns an advisory bracket and linked
+probe evidence, including engine energy, gas volume and target residuals.
+Distance events use model units; centroid shift is measured from the tank
+centroid. Equal endpoint events return <code>not_bracketed</code>;
+nonmonotone rounds stop without discarding probes. Convergence requires an
+explicit engine flag and otherwise remains unknown. Wait or cancel with
+<code>job_wait</code>/<code>job_cancel</code>, then check recorded runs with
+<code>replay_cli</code>. See <code>evolver://guide/critical-fill</code>.</p>
+<p>MCP <code>moments_get</code> and <code>results_get</code> report each body's
+volume, first volume moments and centroid from engine quantities. Physical
+units are m³, m⁴ and m; dimensionless values use 1. Missing or stale values
+are null. Use <code>precision: "full"</code> for decimal strings; linked CSV
+and JSON files retain full precision and complete tables.</p>
+<p>MCP catalog 1.28 reads numerical tables separately from source-assistance
+metadata when the engine supports it. <code>state_get</code> then includes
+<code>detail_profile: "numerical"</code>. Incomplete numerical replies are
+refused; no-model sessions, summary-only reads and older engines keep their
+existing behavior. These reads do not evolve
+the model or add History entries, and the GUI keeps its display and source
+metadata. Experimental solver qualification and earlier failed research runs
+remain unchanged.</p>
+<p>MCP research tools open or create projects, list and evaluate targets,
+append assumptions and discrepancies, query the run ledger, register figure
+files and build Markdown/HTML reports. Supply an explicit <code>project</code>
+to address another authorized folder; opening one does not redirect later
+calls. Existing manifest and report changes require <code>overwrite: true</code>.
+Reports evaluate current result files and label missing results NOT RUN.
+Trace approvals and review gates remain yours. See <code>evolver://guide/research</code>.</p>
+
+<p>The MCP stdio host supports <code>--mode headless</code>,
+<code>--mode attach</code> and <code>--mode auto</code>. Attachment requires
+an explicitly enabled GUI host and named-client consent. Use
+<code>--attach PID</code> to select a window and <code>--client NAME</code>
+for its consent label. Auto mode reports its startup choice to stderr;
+an attached session ends if that window disconnects.</p>
+
+<a name="automation-ai"></a><h2 id="automation-ai">Automation and AI agents</h2>
+<p>Open <b>RESEARCH &gt; Connect an agent</b> to copy a configuration with the
+current server, engine and project paths. Add it to your MCP client and connect
+there. Test connection checks the local server version; it does not start a
+scientific run. The server can use private engines or, with your consent, attach
+to an enabled desktop window. Auto mode chooses between them at startup.</p>
+<p>Enable attachment in <a href="#automation">Preferences &gt; Automation</a>,
+choose project folders and limits, then review the named-client consent dialog.
+Use the <a href="#agent-dock">Agent dock</a> to answer questions, pause new calls,
+stop a job or revoke access. Attached model commands appear in History and Design
+edits use the normal Undo stack.</p>
+<p>The <a href="#research-workspace">RESEARCH scoreboard</a> compares recorded
+evidence with published targets. It does not certify a result merely because a
+solve finished. Read <code>evolver://guide/research</code> and
+<code>evolver://guide/fluid-statics</code> in your client for run provenance,
+fixed tolerances, coefficient variants and the MATLAB handoff. Review gates and
+<a href="#research-figures">trace overlays</a> require your approval.</p>
+
+<a name="acceleration"></a><h2 id="acceleration">Acceleration field</h2>
+<p>FLUID &gt; Acceleration controls Off, Uniform, Orbital gravity gradient and
+Uniform + gradient. Uniform settings retain magnitude or Bond and settling
+direction. Orbit inputs are SI; vehicle CM uses design lengths. Hydrostatic
+is the default coefficient; the published coefficient is retained for D-01
+comparisons. Radial and full tidal models are available.</p>
+<p>Readouts are advisory hydrostatic radial references from the first tank's
+sampled radial extent and first nonambient fluid; they are not engine results.
+The read-only energy preview uses the current generated datafile. Show field
+arrows adds a display-only direction schematic through the shared overlay
+layout, with uniform and gradient layers drawn separately. It changes no
+Design data. Each field edit is one Design Undo entry.</p>
+<a name="agent-dock"></a><h2 id="agent-dock">Agent dock</h2>
+<p>The Agent chip opens the dock with the consented client, project, engine,
+job-hour and disk budgets, pending questions and the latest 500 completed calls.
+Accept, Decline or Cancel each question. Pause queues new calls until Resume;
+cancellation calls remain available. Stop job cancels the most recently submitted
+unfinished agent job. Revoke disconnects the client, removes discovery and cancels
+agent work while preserving the user engine.</p>
+<a name="automation"></a><h2 id="automation">Agent consent and Automation preferences</h2>
+<p>In a consented attached session, <code>viewport_capture</code> saves the
+current settled viewport as a PNG and a named camera view in a JSON sidecar.
+Choose the orientation with the existing camera controls before capturing.
+The longest image edge is at most 1024 pixels; an image block is returned only
+on request. Existing files and saved view names require overwrite approval.
+These pictures are display-only evidence. Headless sessions cannot capture a
+viewport.</p>
+<p>Open <b>Preferences &gt; Automation</b> to enable attachment. It is off by
+default. List existing absolute project folders, one per line: the first is
+writable and the others are read-only. Set private-engine, job-hour, disk and
+sweep-point limits here; an agent cannot change these preferences through MCP.
+Limits remain enforced until you change them.</p>
+<p>A new connection shows its client name, actual relay process ID, project
+and scope. <b>Deny</b> is the default. <b>Allow once</b> admits one connection;
+<b>Allow for this session</b> remembers that name until preferences change,
+the engine changes or access is revoked. This grants full console access in
+the current engine with its existing permissions. Private worker engines
+refuse external programs. Attached commands appear in History under the
+consented client name, and Design edits use the normal Undo stack.</p>
+<p>Optional approval before each solve also covers sweeps, raw console commands
+and actions. Existing-file writes require explicit overwrite permission;
+the overwrite checkbox additionally asks before explicit overwrite requests.
+Clients supporting form elicitation receive MCP questions. Other clients get
+<code>needs_confirmation</code> with a question ticket for the Agent dock
+(Task 41). Budget approval never silently raises a configured limit.
+Disable attachment in Preferences to revoke access and remove discovery;
+the user's engine remains open.</p>
+
+
+<section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
+<p>In Study, choose Sweep mode: Fill sweep, Critical fill or Parameter grid.
+The existing sweep configuration selects fill or a runtime parameter; Critical fill
+opens a separate job panel. Select the gas, event and fill bracket, a positive
+fill tolerance, parallel engine ceiling, cold or warm starting lane, generated
+convergence schedule, schedule convergence requirement and optional contact tolerance in
+model lengths. Feature contact and centroid shift also need their feature or distance.</p>
+<p>Run freezes the design and uses private engines through the same critical-fill
+job as MCP. Stop cancels preparation or the active job. Copy as JSON includes the
+complete design and the exact shared spec. Open folder exposes the retained runs.
+For ordinary fluid_solve, schedule convergence means its configured absolute energy-change threshold; it does not certify mesh convergence. Equal endpoints, nonmonotone evidence, unproved convergence and budget refusals
+remain visible; a smaller interval never certifies a physical bifurcation.</p>
+<p>The bracket strip and probe table retain run IDs, engine energy and convergence.
+Topology is an advisory voxel estimate; Volume moments shows recorded engine
+body volumes and named integral quantities, in their declared model units. These
+cards refer to the selected completed probe, not the live viewport. Design changes
+label the results historical. When a research project is open, Attach to target
+evidence copies a unique evidence file and appends its reference after target
+selection. It leaves target evaluation and human approval to the research workflow.</p></section>
+<section id="research-workspace"><a name="research-workspace"></a><h2>Research projects</h2>
+<p>Choose RESEARCH in Design, then Open to select a folder containing
+research.json. The scoreboard shows published references, recorded results,
+gates and status. Filter by Evolver or MATLAB. The dock reloads changes made by
+agents or other tools. Manifest opens the project file in its system editor.</p>
+<p>Run selected with agent copies a prompt for the selected target and shows it
+in the Agent dock. Send the prompt to your agent to begin. Review approval records
+your identity and time for a review gate; numerical status still comes from
+recorded evidence. Edit a discrepancy status and choose Save discrepancy status.
+Open ledger shows the run index. Build report creates the shared research report
+and asks before replacing an existing report.</p></section>
+<section><a name="research-figures"></a><h2>Review figures</h2>
+<p>Select a scoreboard target and choose Figures. The three panes show its
+published crop, trace overlay and replication image from figures/&lt;target&gt;.
+Calibration includes the recorded check against text; the metrics table reads
+the result file. Approve trace records your user name, UTC time and file hashes.
+Approval refuses files changed while displayed. Reject clears the approval;
+Edit calibration clears approval before opening calibration.json in its editor.</p>
+<p>Save a named viewport view before choosing Capture replication with saved
+view. The image and its JSON sidecar record that view and are display evidence.
+Replacing existing capture files asks first.</p></section>
+<section><a name="connect-agent"></a><h2>Connect an agent</h2>
+<p>RESEARCH &gt; Connect an agent shows this installation's server, engine and
+project paths. Copy the Claude Desktop configuration into your client, then
+connect there. Test connection starts the selected server with --version and
+shows its server/catalog versions. Auto mode asks for consent before attaching
+to an enabled GUI and otherwise runs private engines.</p></section>
 </html>

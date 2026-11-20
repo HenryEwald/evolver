@@ -153,11 +153,42 @@ Vec3 bodyCentroid(const FluidDesign &d, const Solid &solid, const std::function<
 {
     if (solid.faces.size() == 1 && solid.faces[0].surface.type == SurfaceType::Sphere && solid.faces[0].loops.isEmpty())
         return solid.faces[0].surface.point;
+    const auto feature = d.feature(solid.feature);
+    const double h = toSI(Quantity::Length, effectiveUnits(d.units).length, value(feature->meshLength.isEmpty() ? d.mesh.targetLength : feature->meshLength));
+    // D-225: a thin polygonal annulus can exhaust the mesher merely while
+    // choosing its containing wall. Its closed normal extrusion has an exact
+    // cap centroid. This is advisory input geometry, never a solver result.
+    if(feature && feature->kind==FeatureKind::Extrude && !feature->profileOpen && solid.faces.size()>=2
+        && std::all_of(solid.faces.cbegin(),solid.faces.cend(),[](const Face &f){return f.surface.type==SurfaceType::Plane&&!f.patch;})
+        && !solid.faces[0].loops.isEmpty() && !solid.faces[1].loops.isEmpty()) {
+        const auto &top=solid.faces[1];
+        if(!top.loops[0].points.isEmpty() && !solid.faces[0].loops[0].points.isEmpty()
+            && std::fabs(dot(top.loops[0].points[0]-solid.faces[0].loops[0].points[0],unit(top.outward)))<h) {
+            // Keep the ordinary meshed path (and its generated-ID allocation)
+            // when the requested mesh already resolves the cap separation.
+            const Vec3 anchor=top.loops[0].points[0],normal=unit(top.outward);
+            double total=0;Vec3 weighted{};bool valid=true;
+            for(int k=0;k<top.loops.size();++k) {
+                const auto &loop=top.loops[k];double twiceArea=0;Vec3 moment{};
+                valid=valid&&loop.points.size()>=3&&std::all_of(loop.curveKind.cbegin(),loop.curveKind.cend(),[](int kind){return kind==0;});
+                for(int i=0;i<loop.points.size();++i) {
+                    const auto a=loop.points[i]-anchor,b=loop.points[(i+1)%loop.points.size()]-anchor;
+                    const double area=dot(cross(a,b),normal);twiceArea+=area;moment=moment+(a+b)*area;
+                }
+                if(twiceArea==0 || !std::isfinite(twiceArea)){valid=false;break;}
+                const double weight=(k==0?1:-1)*std::fabs(twiceArea);
+                total+=weight;weighted=weighted+moment*(weight/(3*twiceArea));
+            }
+            if(valid && total>0 && !solid.faces[0].loops[0].points.isEmpty()) {
+                const double height=dot(anchor-solid.faces[0].loops[0].points[0],normal);
+                const auto centroid=anchor+weighted*(1/total)-normal*(height/2);
+                if(std::isfinite(norm(centroid)))return centroid;
+            }
+        }
+    }
     QVector<int> faces;
     for (int i = 0; i < solid.faces.size(); ++i)
         faces.append(i);
-    const auto feature = d.feature(solid.feature);
-    const double h = toSI(Quantity::Length, effectiveUnits(d.units).length, value(feature->meshLength.isEmpty() ? d.mesh.targetLength : feature->meshLength));
     MeshDiagnostics diagnostics;
     auto mesh = meshFaces(solid, faces, h, &diagnostics);
     if (feature->meshLength.isEmpty() && !diagnostics.errors.isEmpty() && diagnostics.largestLength > 0

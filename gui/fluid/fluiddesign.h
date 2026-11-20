@@ -1,6 +1,7 @@
 #pragma once
 #include "../authoring/modeldocument.h"
 #include "sketch.h"
+#include "regimesettings.h"
 namespace Fluid {
 using Id = Authoring::AuthorId;
 struct Vec3Expr { QString x = "0", y = "0", z = "0"; };
@@ -13,7 +14,7 @@ struct DesignParameter { Id id; QString name, expression; bool runtime = false; 
 struct FluidSpec { Id id; QString name, tension, density, source; bool ambient = false; };   // expressions in design units
 struct InterfaceTension { Id a, b; QString tension; };
 enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve, Constraint, Obstacle };
-enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve, DomedTank };
+enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve, DomedTank, FluidShape };
 struct Feature {
     Id id; QString name; FeatureKind kind = FeatureKind::Box; Role role = Role::Liquid;
     Id fluid;                                  // Liquid and Gas
@@ -40,8 +41,16 @@ struct Gravity {
     Vec3Expr direction{"0", "0", "-1"};
     QString bond;                             // dimensionless Bond expression (D-186)
 };
+struct Acceleration {
+    QString model;
+    QString body="Earth";
+    QString mu,bodyRadius,altitude="320e3",omega;
+    Vec3Expr axis{"0","0","1"},normal{"0","1","0"},cm{"0","0","0"};
+    QString coefficient="hydrostatic",tidal="radial";
+    bool isDefault() const;
+};
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
-struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; };
+struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; int convergenceIterations = 2000; bool conjugateGradient = false; bool hessianInterleave = false; bool fixedScaleWindow = false; };
 struct SweepSettings {
     Id body;
     QString variable = "fill";
@@ -52,6 +61,7 @@ struct SweepSettings {
     QString tolerance = "1e-7";
     int pushSteps = 30;
 };
+struct ReportScales { QString length, label; bool isDefault() const { return length.isEmpty(); } };   // CC-13
 class FluidDesign {
 public:
     static constexpr int FormatVersion = 1;
@@ -66,6 +76,9 @@ public:
     QVector<ConstructionAxis> axes;            // R5; JSON "axes" only when non-empty
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
+    Acceleration acceleration;
+    RegimeSettings regime;                     // JSON "regime" only when not default
+    ReportScales reportScales;                 // JSON "report_scales" only when set
     SweepSettings sweep;
     QByteArray userText;                       // the datafile text the user owns; never part of toJson()
     static FluidDesign empty();                // air ambient + water liquid, units mm

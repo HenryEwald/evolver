@@ -1,0 +1,213 @@
+{
+  "task": 66,
+  "baseline": "00ceeabb1ace4d72db4dfec401fb9eca2c33d876",
+  "status": "stopped_failed_gate",
+  "amendment": "research/veal-2026/data/inputs/R3.1-conjugate-certification-20261025.json",
+  "amendment_sha256": "1376929098ddef2da66f4d905763c59f8dc2b1fe9e77fdd70a127f752b60f5fe",
+  "budget_before_seconds": 15866.4699521,
+  "budget_policy_hours": 12,
+  "pre_solve_failure_evidence": "build-mcp-gui/task66/utf8-resume/pre-solve-error-report.json",
+  "scientific_scope": "Bounded diagnostic, no matrix completion, mesh certification or equilibrium claim.",
+  "stop_stage": "known-R0.1-published",
+  "budget_after_seconds": 16254.535952100001,
+  "original_reference_hashes_unchanged": true,
+  "kind": "evolver-research-bounded-attempt",
+  "format_version": 1,
+  "scientific_qualification": "FAILED known-case equivalence; diagnostic only. No qualified result, replay, large-tank schedule or equilibrium claim.",
+  "stages": [
+    {
+      "name": "known-R0.1-published",
+      "request_source": "research/veal-2026/data/inputs/R3.1-conjugate-certification-20261025.json#/stages/0/request",
+      "qualified": false,
+      "job_state": "done",
+      "gates": [
+        {
+          "run": "20261026-140842-2",
+          "fill": 0.45,
+          "status": "ok",
+          "converged": true,
+          "convergence_known": true,
+          "energy": "5.157660168950116",
+          "volume_relative_difference": "2.0185873175002848e-16",
+          "event": false,
+          "region_count": 1,
+          "reference_run": "20261024-152737-2",
+          "energy_relative_to_reference": "1.6927224998919335017141250527303894939917674564235E-9",
+          "pass": false
+        },
+        {
+          "run": "20261026-140842-3",
+          "fill": 0.451,
+          "status": "ok",
+          "converged": true,
+          "convergence_known": true,
+          "energy": "5.1514064454644553",
+          "volume_relative_difference": "0",
+          "event": false,
+          "region_count": 1,
+          "reference_run": "20261024-152737-3",
+          "energy_relative_to_reference": "1.6910908907997253261521739066466567030278139258970E-9",
+          "pass": false
+        }
+      ],
+      "replays": []
+    }
+  ],
+  "target_evaluations": [
+    {
+      "id": "R3.1",
+      "tool_error": false,
+      "tool_result": {
+        "detail": "result did not complete successfully",
+        "id": "R3.1",
+        "project": "C:/Users/Henry/Documents/evolver/research/veal-2026",
+        "status": "needs_review"
+      },
+      "manifest_status": "needs_review"
+    },
+    {
+      "id": "R3.2",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    },
+    {
+      "id": "R3.3",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    },
+    {
+      "id": "R3.4",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    },
+    {
+      "id": "R3.5",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    },
+    {
+      "id": "R3.6",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    },
+    {
+      "id": "R3.7",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    },
+    {
+      "id": "R3.8",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    },
+    {
+      "id": "R3.9",
+      "tool_error": true,
+      "tool_result": {
+        "error": "Cannot read bounded JSON file"
+      },
+      "manifest_status": "not_started"
+    }
+  ],
+  "run_evidence_sha256": {
+    "20261026-140842-2": {
+      "model.fe": "13e1eb1d1f99bad6997c235dffc26e4b3a15d2d8b2552c7e45f310c3835d9bf1",
+      "run.cmd": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+      "transcript.txt": "2f11f99dca62a472eedb2eb30d224efdc159629d5abac635c00d0cd3b400544e",
+      "results.json": "765604b86bb6e97ccdd2a4439b2645a6312f7a0f69978774b5106a0680195933",
+      "status.json": "460bfa6964d20407c2769968dd411cd221623939e2d558a05b7fde1732532180"
+    },
+    "20261026-140842-3": {
+      "model.fe": "13e1eb1d1f99bad6997c235dffc26e4b3a15d2d8b2552c7e45f310c3835d9bf1",
+      "run.cmd": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+      "transcript.txt": "f3d14c72abbef8f3fd61cd1e339594461695819f2c3f0dd4d706779c43695175",
+      "results.json": "4eb1318ce0feb6dc871625633d9905ce488eed22533bd23d7929a6eacb69168c",
+      "status.json": "3783bca9cb813f0c6220bfe5dbfec9fcdaf621e69c13e48fea08188db52745ba"
+    }
+  },
+  "user_approval": {
+    "answer": "Approve this exact Task 66 packet",
+    "questionItemId": "[\"request_user_input_async\",\"call_14c8f376718248f2946a1cfa52fa50d6\",0]",
+    "packet_sha256": "ffee81d30dabafc08d2e5c130424b7ce9fb3c10a41139408f2f810376ca5def4",
+    "amendment_sha256": "1376929098ddef2da66f4d905763c59f8dc2b1fe9e77fdd70a127f752b60f5fe"
+  },
+  "accounting": {
+    "actual_added_seconds": 388.06600000000435,
+    "remaining_seconds": 26945.464047899994,
+    "reserve_seconds": 13800,
+    "total_policy_seconds": 43200
+  },
+  "limitations": [
+    "Known-case energy equivalence failed both fixed1e-9 gates despite convergence/volume/topology/plain-final-solver checks.",
+    "No replay or large published/hydrostatic pair was run after that failure.",
+    "R3.1 remains needs_review; eight absent result files returned Cannot read bounded JSON file and remain not_started.",
+    "Task63 rank1 proposal is the same conjugate-gradient/plain-final schedule just rejected here. Its rank2 Hessian proposal is not authorized as a replacement.",
+    "Tasks67-74 require a qualified large-tank schedule and remain blocked. No new schedule or tolerance is inferred.",
+    "Initial driver appended approvedA24 then failed default Windows decoding before any engine job; archived and resumed with explicitUTF8, without repeating append."
+  ],
+  "review": {
+    "label": "SELF-REVIEW",
+    "specification": "PASS for bounded attempt and required stop",
+    "quality": "APPROVED",
+    "independent": "pending"
+  },
+  "product_checks": "NOT RUN: no executable change; Task83 validated product remains unchanged",
+  "raw_evidence_sha256": {
+    "build-mcp-gui/task66/after-task76-manifest-compatibility.json": "c3a2fb6833045545978ad43dc03d2b28818ea2a7f12760829be7e83a4a89863c",
+    "build-mcp-gui/task66/approved-driver-provenance.json": "d6452ed7ce07a586e93bba2def01f22ac746e2308d98324ffb766b3023d845f2",
+    "build-mcp-gui/task66/approved-resume-baseline.json": "b2b730044f3a6059a00eb6f667e66136f652e98c6baac777c66d76f07f4bce1b",
+    "build-mcp-gui/task66/approved-run.stderr.txt": "fa0f8a8c8a30c0762651e12634861051550ee3813047e49c1e8e143caa7971fd",
+    "build-mcp-gui/task66/approved-run.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66/calls.json": "f68b6e2ab75eb4450cd9fb667b854eb954a387f747065ea2df64c8041e9d7016",
+    "build-mcp-gui/task66/confirmation.json": "bbef1d52517b27f431c0d140167915df04f2a5583df466da9d8b47cc5bf022a6",
+    "build-mcp-gui/task66/confirmation.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66/critical-fill-guide.json": "a30305046d8fabe9185b3c5c22dd9f4970c8b2014a9ebc07253a1a67cb599b41",
+    "build-mcp-gui/task66/pending-actions.json": "ffee81d30dabafc08d2e5c130424b7ce9fb3c10a41139408f2f810376ca5def4",
+    "build-mcp-gui/task66/preflight-tools.json": "cbb47b8e58af7b5b29f0be5b61b34c4df5a62310853f500d760c2adadc64048d",
+    "build-mcp-gui/task66/preflight.json": "ef2eb77ed6b4e13e477146133dfe5efc064e79e787741c851f6b94e65edc2736",
+    "build-mcp-gui/task66/processes-before-run.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66/research-guide.json": "8eede7c44862225d2c1dbea980f70ef778dff94d8ef0d37197902f2e84a8f26e",
+    "build-mcp-gui/task66/server.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66/state.json": "46ed8f9993aba3a42442ab307562182b41f724da1818f547efb1f9ea4772f777",
+    "build-mcp-gui/task66/study-guide.json": "e4efa8e38790ab27220c6d67431a4e177231ff2848706170456671774a7a5fdd",
+    "build-mcp-gui/task66/tools.json": "c48accc3b475babe0bda29a0b2e6f4537dc634bdf46ecb4ed066d1c154762363",
+    "build-mcp-gui/task66/utf8-resume/calls.json": "fe557b1ef265d2008f41720beb849f2ce66de6276f79ef917123b1a3b0586083",
+    "build-mcp-gui/task66/utf8-resume/pre-solve-error-report.json": "dd0a7b2582c5af4667a6cde7602d87be375f2ac5841dd31f10b7dd467193633b",
+    "build-mcp-gui/task66/utf8-resume/processes-before-run.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66/utf8-resume/research-guide.json": "8eede7c44862225d2c1dbea980f70ef778dff94d8ef0d37197902f2e84a8f26e",
+    "build-mcp-gui/task66/utf8-resume/resume-receipt.json": "8168fc79074598d26b42788a5fd6d8afe6c486cc9a3b3a42efffd183d3750eb9",
+    "build-mcp-gui/task66/utf8-resume/run.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66/utf8-resume/run.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66/utf8-resume/server.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66/utf8-resume/state.json": "0b0b17eca12710c40c3d05309225ce7233559a71e3e424dab23a275c6b29c589",
+    "build-mcp-gui/task66/utf8-resume/terminal-full-report.json": "fe258a30c013908f9ad5347a91f88afd92b20da6924da097d85e5c54b70e99d2",
+    "build-mcp-gui/task66/utf8-resume/tools.json": "c48accc3b475babe0bda29a0b2e6f4537dc634bdf46ecb4ed066d1c154762363"
+  },
+  "driver_sha256": {
+    ".sdd/mcp-research/task66-run.py": "e6f35749681b445e09bb0bfe09dca29f84f9a72213bd163e022e8a42b7cd4e0e",
+    ".sdd/mcp-research/task66-approved-run.py": "50e45aec8e6a4b2fd93d3ce2d0998d845014030e796d5ffe939232fc39a2b6f5",
+    ".sdd/mcp-research/task66-utf8-approved-run.py": "8cc398f35a1b83c7a011b41eaffa41676f7927cf04b66a2e800a580492734140",
+    ".sdd/mcp-research/task66-close-attempt.py": "235baaec6df520a3f280dcb2f7df81a3b3a7a9ac2c2124967379a29ba2bca08b"
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "task": "MCP product correction D",
+  "base": "2548abc30383c5517ceb91530da328b08316b9c9",
+  "date": "2026-10-29",
+  "status": "PASS",
+  "fix_rounds": 1,
+  "scope": "presentation only; no engine, protocol, generator or numerical change",
+  "source_sha256": {
+    "gui/workflow.cpp": "6b319a240b658b7a7aea3182bc203f941498b10a704a7ccebee2750af7da7491",
+    "gui/fluid/sweeppanel.cpp": "2efc2463b1ffa818ef33f60e8ef5ed422b9abb73867e65dbb4f65c8ecfa17e69",
+    "gui/verify_fluidvanes.cpp": "71fc3f7ad91f1f86f32951f420de310369d113521ade9ee3cb2750dc553d1601"
+  },
+  "exits": [
+    {
+      "gate": "native-configure",
+      "exit": 0,
+      "seconds": 0.4716294000390917,
+      "args": [
+        "cmake",
+        "-S",
+        ".",
+        "-B",
+        "build-native",
+        "-G",
+        "MinGW Makefiles",
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DEVOLVER_HEADLESS=ON",
+        "-DEVOLVER_BUILD_ENGINE=ON",
+        "-DEVOLVER_BUILD_GUI=OFF"
+      ]
+    },
+    {
+      "gate": "native-build",
+      "exit": 0,
+      "seconds": 1.0294847000623122,
+      "args": [
+        "cmake",
+        "--build",
+        "build-native",
+        "--parallel",
+        "2"
+      ]
+    },
+    {
+      "gate": "qt-configure",
+      "exit": 0,
+      "seconds": 1.8906033999519423,
+      "args": [
+        "cmake",
+        "-S",
+        ".",
+        "-B",
+        "build-mcp-gui",
+        "-G",
+        "MinGW Makefiles",
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+        "-DEVOLVER_BUILD_CLI=OFF",
+        "-DEVOLVER_BUILD_GUI=ON",
+        "-DEVOLVER_BUILD_MCP=ON",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64",
+        "-DCMAKE_C_COMPILER=C:/Qt/Tools/mingw1310_64/bin/gcc.exe",
+        "-DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1310_64/bin/g++.exe",
+        "-DCMAKE_MAKE_PROGRAM=C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe"
+      ]
+    },
+    {
+      "gate": "qt-build",
+      "exit": 0,
+      "seconds": 18.951523400028236,
+      "args": [
+        "cmake",
+        "--build",
+        "build-mcp-gui",
+        "--parallel",
+        "4"
+      ]
+    },
+    {
+      "gate": "focused-unit",
+      "exit": 0,
+      "seconds": 0.04918610001914203,
+      "args": [
+        "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe",
+        "fluidSeedSweepState"
+      ]
+    },
+    {
+      "gate": "all-unit",
+      "exit": 0,
+      "seconds": 117.0480816999916,
+      "args": [
+        "ctest",
+        "--test-dir",
+        "build-mcp-gui",
+        "-R",
+        "gui-unit",
+        "--output-on-failure"
+      ]
+    },
+    {
+      "gate": "probe-build",
+      "exit": 0,
+      "seconds": 5.0811170999659225,
+      "args": [
+        "C:/Qt/Tools/mingw1310_64/bin/g++.exe",
+        "-std=c++17",
+        "-O3",
+        "-DQT_NO_DEBUG",
+        "-DQT_CORE_LIB",
+        "-DQT_GUI_LIB",
+        "-DQT_NETWORK_LIB",
+        "-DQT_WIDGETS_LIB",
+        "-IC:\\Users\\Henry\\Documents\\evolver\\gui",
+        "@C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\gui\\CMakeFiles\\evolver-gui.dir\\includes_CXX.rsp",
+        "-c",
+        "C:\\Users\\Henry\\Documents\\evolver\\.sdd\\mcp-research\\product-finalization\\seed-window-diagnostic.cpp",
+        "-o",
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\mcpf\\dfix\\probe.obj"
+      ]
+    },
+    {
+      "gate": "probe-link",
+      "exit": 0,
+      "seconds": 0.8953550000442192,
+      "args": [
+        "C:/Qt/Tools/mingw1310_64/bin/g++.exe",
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\mcpf\\dfix\\probe.obj",
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\gui\\CMakeFiles\\evolver-gui.dir\\objects.a",
+        "@C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\gui\\CMakeFiles\\evolver-gui.dir\\linkLibs.rsp",
+        "-o",
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\mcpf\\dfix\\probe.exe"
+      ]
+    },
+    {
+      "gate": "native-probe",
+      "exit": 0,
+      "seconds": 13.287125600036234,
+      "args": [
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\mcpf\\dfix\\probe.exe",
+        "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\mcpf\\dfix\\probe"
+      ]
+    },
+    {
+      "gate": "native-routes",
+      "exit": 0,
+      "seconds": 1477.5300380999688,
+      "args": [
+        "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "& planning/gui/validation/regressions.ps1 -Build build-mcp-gui/task-32-runtime -Engine build-native/bin/evolver-engine.exe -Routes @('workflow','fluid-sweep','fluid-vanes') -Out build-mcp-gui/mcpf/dfix/routes -Summary build-mcp-gui/mcpf/dfix/routes-summary.txt -Parallel 1 -Retry 0; exit $LASTEXITCODE"
+      ]
+    },
+    {
+      "gate": "cli-smoke",
+      "exit": 0,
+      "seconds": 0.04081699997186661,
+      "args": [
+        "cmake",
+        "-DEVOLVER_EXECUTABLE=C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver.exe",
+        "-P",
+        "scripts/smoke.cmake"
+      ]
+    }
+  ],
+  "units": "209 suites / 8270 passed / 0 failed",
+  "routes": [
+    [
+      "workflow",
+      "PASS",
+      "63",
+      "63",
+      "4",
+      "0"
+    ],
+    [
+      "fluid-sweep",
+      "PASS",
+      "49",
+      "49",
+      "26",
+      "0"
+    ],
+    [
+      "fluid-vanes",
+      "PASS",
+      "264",
+      "264",
+      "1447",
+      "0"
+    ]
+  ],
+  "route_checks_sha256": {
+    "build-mcp-gui/mcpf/dfix/routes/fluid-sweep/checks.txt": "e5976520003b17eb0e2e0a6dd682301b62d1faebd2dcaab4b62ac038707b5d42",
+    "build-mcp-gui/mcpf/dfix/routes/fluid-vanes/checks.txt": "c1712f93f34537451f9db2d79c7aa358fcd23c1fc1a963b2942b6beecc54d778",
+    "build-mcp-gui/mcpf/dfix/routes/workflow/checks.txt": "955aa43610f4e6ecfd72ee4a2622d6b3e2e4b65badad3b1a3a2363dfcd6f0c65",
+    "build-mcp-gui/mcpf/dfix/routes/fluid-vanes/zv3-scale1/checks.txt": "12dbc3fc401e19dd8784063b59128b1c0e7ba0f1a1d5e42b657088f61b5e6604",
+    "build-mcp-gui/mcpf/dfix/routes/fluid-vanes/zv3-scale1p5/checks.txt": "2e756025264c99770d6ec1610510c3969e67baf78411bc0dd656ee9bb05ee0f9",
+    "build-mcp-gui/mcpf/dfix/routes/fluid-vanes/zv3-scale2/checks.txt": "c38f2f310cfebca01a1f747a3952fb04a08a5e711de50fb7c41adede9ef2c873"
+  },
+  "native_new_checks": [
+    "ZV3 unchanged workflow status does not repolish labels",
+    "ZV3 unchanged rows retain private Sweep widgets",
+    "ZV3 retained Sweep widgets show final private status",
+    "ZV3 selecting a retained row keeps final private status"
+  ],
+  "full_gap_ms": 48,
+  "stdout_drain_gap_ms": 24,
+  "fixed_gate_ms": 100,
+  "probe": {
+    "before": {
+      "DPR": 1.5,
+      "completion_timings": "history 0 panels 42 workflow 2 ms",
+      "elapsed_ms": 11435,
+      "gap_ms": 101,
+      "identical_status_style_changes": 20,
+      "panel_timings": "designResultsDock Sweep 39 ms; Report retained",
+      "renderer": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2",
+      "rows": 1,
+      "summary": "Seed sweep stopped; 1/2 seeds attempted; W4 ring: stopped; force terminated after 5s",
+      "unchanged_rows_widget_replacements": 3
+    },
+    "after": {
+      "DPR": 1.5,
+      "completion_timings": "history 0 panels 1 workflow 2 ms",
+      "elapsed_ms": 10449,
+      "gap_ms": 59,
+      "identical_status_style_changes": 0,
+      "panel_timings": "designResultsDock Sweep 53 ms; Report retained",
+      "renderer": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2",
+      "rows": 1,
+      "summary": "Seed sweep stopped; 1/2 seeds attempted; W4 ring: stopped; force terminated after 5s",
+      "unchanged_rows_widget_replacements": 0
+    },
+    "source_sha256": "4de15fce67d67d5b02e402f1188d881efff70371bd9d4efb461e0be0f4d6cf63",
+    "baseline_executable_sha256": "a5c31d6df37443c73d0ad142e2d3e38ce8cb26084b2163131b59d9ce4a5f5c15",
+    "final_executable_sha256": "59fec06b99c070a96511172345428ca928b757e2a09d991f5905cf49c8f81cc0",
+    "collection": "JSON IO after heartbeat sampling; same probe source"
+  },
+  "preservation": {
+    "scientific_files": 465,
+    "configuration_sha256": "cfe6f79721753e00a4b50d20403af86f900f93458169580918c4a5f543c386a5",
+    "prior_mc2_files": 7138,
+    "all_unrelated_tracked_exact": true,
+    "engine_seed_runner_exact": true
+  },
+  "binaries_sha256": {
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe": "cc87f5035a7bf26d385e2fb05e2acb68897775f338e7781446a192bbaf6fe783",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe": "f8084cae53241065810c71d6fff660dc5242e495b27f98dc5584c20209f10507",
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe": "761c27e043b245ceaa4c21cf8abf7d6784e55b51723de5e7d794a1f84fcb7414",
+    "build-native/bin/evolver.exe": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+    "build-native/bin/evolver-engine.exe": "74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03"
+  },
+  "raw_inventory": {
+    "path": ".sdd/mcp-research/product-finalization/product-d-raw-inventory.json",
+    "sha256": "8d07d3eb19bd30d3ff1d82aa800626a59275ce23569a86caf4521b2adbbc2fdc",
+    "files": 531
+  },
+  "workflow_sha256": {
+    ".sdd/mcp-research/product-finalization/validate-d.py": "b4e0c1d99409387ec7689d4ce62b5fb1b95579cb73bf3ca9f120a7d54a40040e",
+    ".sdd/mcp-research/product-finalization/finish-d.py": "120e8d69805f9d64ff8a1dcb73d84e2908d548148e912ea7ee508e87e51f9213",
+    ".sdd/mcp-research/product-finalization/seed-window-diagnostic.cpp": "4de15fce67d67d5b02e402f1188d881efff70371bd9d4efb461e0be0f4d6cf63",
+    ".sdd/mcp-research/product-finalization/restore-d-instrumentation.py": "157c66e4e69f604128c0a9a0f3c8f8a5c74a818bd43fce192a2dccdf9fcc782e"
+  },
+  "review": {
+    "label": "SELF-REVIEW",
+    "spec": "PASS",
+    "quality": "APPROVED",
+    "independent": "pending"
+  },
+  "release": "Task83 full ordered refresh required after this commit; no current package qualification",
+  "science": "NOT RUN; prior failed F1 probes remain unqualified",
+  "preserved_failures": "mc2 raw and blocked proof; diagnostic logger/setup/collector errors and all interrupted runs preserved; no partial run called passing",
+  "artifact_recovery": {
+    "status": "RESTORED_EXACT_BYTES",
+    "cause": "Window diagnostic opened original raw .evfd; production Generate wrote its sibling .generated.fe. Preservation audit caught mismatch before commit.",
+    "target": "build-mcp-gui/p9-final/mc2/routes/fluid-vanes/zv3.generated.fe",
+    "restored_from": "build-mcp-gui/p9-final/mc2/routes/fluid-vanes/zv3-applied-model.fe",
+    "expected_sha256": "17036b35c114df26fc6abdb277fc8847b16a8e3bfe6d40349e36ae5051be58eb",
+    "restored_sha256": "17036b35c114df26fc6abdb277fc8847b16a8e3bfe6d40349e36ae5051be58eb",
+    "probe_output_archived": "probe-generated.fe",
+    "probe_output_sha256": "915ccfebdfc551db2bbb111292968989fdacc35b580a7e2459191591ce6fae78",
+    "prior_inventory_files_verified": 7138,
+    "raw_metadata": "Content bytes restored; write timestamp changed by probe/recovery, no original timestamp claim",
+    "passing_code_checks_rerun": false,
+    "future_rule": "Copy frozen fixture into a fresh diagnostic output directory before opening/generating; original helper source retained as execution evidence"
+  },
+  "artifact_recovery_receipt_sha256": "5fc88bc2f6448c43c6ddf0de24cd6469e2032b5b99bf228a8257cc79c16abad6"
+}

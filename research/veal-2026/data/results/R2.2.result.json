@@ -1,0 +1,87 @@
+{
+  "metrics": {
+    "earth_320": {
+      "value": 0.0011535385224178379,
+      "reference": 0.00115,
+      "unit": "rad/s",
+      "reference_unit": "rad/s"
+    },
+    "earth_80": {
+      "value": 0.0012052905199002263,
+      "reference": 0.0012,
+      "unit": "rad/s",
+      "reference_unit": "rad/s"
+    },
+    "moon_50": {
+      "value": 0.000926612844976274,
+      "reference": 0.000926,
+      "unit": "rad/s",
+      "reference_unit": "rad/s"
+    },
+    "mars_125": {
+      "value": 0.00099308413336062439,
+      "reference": 0.000993,
+      "unit": "rad/s",
+      "reference_unit": "rad/s"
+    }
+  },
+  "cases": [
+    {
+      "id": "earth_320",
+      "omega_rad_s": 0.0011535385224178379,
+      "published_omega_rad_s": 0.00115,
+      "relative_published_error": 0.0030769760155112329,
+      "canonical_omega_rad_s": 0.0011535391616967867,
+      "literal_mcp_relative_error": 3.6222271589516981E-10,
+      "canonical_mcp_relative_error": 2.6285488222389328E-10
+    },
+    {
+      "id": "earth_80",
+      "omega_rad_s": 0.0012052905199002263,
+      "published_omega_rad_s": 0.0012,
+      "relative_published_error": 0.00440876658352201,
+      "canonical_omega_rad_s": 0.0012185078321415817,
+      "literal_mcp_relative_error": 8.2779797291509889E-11,
+      "canonical_mcp_relative_error": 1.1619280403330767E-10
+    },
+    {
+      "id": "moon_50",
+      "omega_rad_s": 0.000926612844976274,
+      "published_omega_rad_s": 0.000926,
+      "relative_published_error": 0.00066181962880566944,
+      "canonical_omega_rad_s": 0.00092678948556516134,
+      "literal_mcp_relative_error": 2.560511647274789E-11,
+      "canonical_mcp_relative_error": 3.7590703120593015E-11
+    },
+    {
+      "id": "mars_125",
+      "omega_rad_s": 0.00099308413336062439,
+      "published_omega_rad_s": 0.000993,
+      "relative_published_error": 8.4726445744644E-5,
+      "canonical_omega_rad_s": 0.000993065236062716,
+      "literal_mcp_relative_error": 3.9649833780598344E-11,
+      "canonical_mcp_relative_error": 3.7544339115850475E-11
+    }
+  ],
+  "citation": "Eqs. 3.11 and 5.22-5.24",
+  "method": "Circular orbit using literal thesis constants. Canonical product constants reported separately; Mars radius explicitly 3390 km. MCP cross-check is exact equality after 10 significant digit serialization; raw differences are diagnostics, not full-precision passes.",
+  "tables": [
+    "data/tables/R2.2.csv"
+  ],
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "R2.2",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/R2_2.m",
+    "script_sha256": "7cf5488eee99d6ce04dd064fe0ffd0e8f103c758f91cbccf665f457091d9e2fb",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-10-25T20:41:34.940Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/R2.2.json",
+    "sha256": "38abcca52f7475f5a8d02f24636a9deb91ec1dd45748649b8551778aad96d8f5"
+  }
+}

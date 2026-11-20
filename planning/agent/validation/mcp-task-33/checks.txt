@@ -1,0 +1,23 @@
+Task33 volume moments. BASE bb48e8f823e77355042553404ecac0e6aece9070.
+PASS native build/smoke unchanged6->4.90465376266204.
+PASS pinned Qt6.8.3/GCC13.1 all targets,task-33-build2.log.
+First build error incomplete GeneratedStudy in test; added generator.h include.
+PASS focused mcpStudyTools46/46 including physical scaling,negative moments,
+stale axes/volume,truncation and registration. Task-33-unit.log.
+PASS officialSDK1.27.1 all9groups,task-33-sdk2.log. Fixed1e-10 centred sphere
+|M|/(V R)=5.55364872814285e-17; results_get table exactly matches moments_get.
+FreshCLI centred fixture1e-12 PASS; cube energy exact17digits PASS.
+FirstSDK9 FAILED7.718644463380673e-6: unconstrained zero-g mesh translation
+afterg10. Explicit engine centering uses published centroid decimals through
+shared engine_command; no product normalization/tolerance change. Full command
+also replays in freshCLI. R33-2 records this fixture correction.
+Moment quantities from exact applied study; L0^3 volume,L0^4 first moments,
+L0 moment/volume centroid; SI m^3,m^4,m or dimensionless1. Per-quantity stale
+checks after explicit report; missing cells null; truncated detail refused.
+Moment rows included in results_get and existing fullprecision CSV+JSONsidecar;
+inline limit200 rows,compact10digits/fulldecimalstrings. Thin moments_get wrapper
+reuses results_get engine dispatcher,provenance,budget/file policy.
+No engine,protocol,generator/defaultJSON or snapshot-number change.
+User section/viewport/CMake/README/user-guide edits preserved outside index.
+SELF-REVIEW; independent review pending. MATLAB,campaign,packaging NOT RUN.
+PASS full175suites7346checks/CTest1of1,75.58s. PASS real-window fluid-results207/207,64s,exit0,no retry. Final SELF-REVIEW specPASS/qualityAPPROVED,fixrounds0,no open findings;independent reviewpending. git diff --checkPASS.

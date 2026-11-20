@@ -1,4 +1,5 @@
 #include "vaneset.h"
+#include "vaneprofiles.h"
 #include "vecmath.h"
 #include <QMap>
 #include <algorithm>
@@ -254,6 +255,7 @@ std::optional<VaneWindow> vaneWindow(const VaneSet &set, const Containment &cont
     if (!(ds > 0) || !(dt > 0))
         return fail("the tank has no section");
     double s0 = INFINITY;
+    double s1 = -INFINITY;
     double t0 = INFINITY;
     double t1 = -INFINITY;
     for (int i = 0; i < cells; ++i) {
@@ -262,13 +264,14 @@ std::optional<VaneWindow> vaneWindow(const VaneSet &set, const Containment &cont
             if (!insideConvex(*section, p) || inVane(set, p))
                 continue;
             s0 = std::min(s0, p.x());
+            s1 = std::max(s1, p.x());
             t0 = std::min(t0, p.y());
             t1 = std::max(t1, p.y());
         }
     }
     if (!std::isfinite(s0))
         return fail("the vanes leave no opening");
-    QVector<double> sCandidates{0};
+    QVector<double> sCandidates{0, sMax};
     QVector<double> tCandidates{tMin, tMax};
     for (const auto &piece : set.pieces) {
         for (const auto &p : piece) {
@@ -277,19 +280,23 @@ std::optional<VaneWindow> vaneWindow(const VaneSet &set, const Containment &cont
         }
     }
     const auto snappedS0 = snap(s0 - ds / 2, sCandidates, 1.5 * ds);
+    const auto snappedS1 = snap(s1 + ds / 2, sCandidates, 1.5 * ds);
     const auto snappedT0 = snap(t0 - dt / 2, tCandidates, 1.5 * dt);
     const auto snappedT1 = snap(t1 + dt / 2, tCandidates, 1.5 * dt);
-    if (!snappedS0 || !snappedT0 || !snappedT1)
+    if (!snappedS0 || !snappedS1 || !snappedT0 || !snappedT1)
         return fail("the opening's edges must follow vane edges");
-    VaneWindow window{*snappedS0, sMax, *snappedT0, *snappedT1};
+    // The opening reaches the tank wall (s1 = sMax) or, for a vane drawn as a
+    // frame around it, stops at the frame's outer strip.
+    VaneWindow window{*snappedS0, *snappedS1, *snappedT0, *snappedT1, sMax};
     for (int i = 0; i < cells; ++i) {
         for (int j = 0; j < cells; ++j) {
             const QPointF p((i + 0.5) * ds, tMin + (j + 0.5) * dt);
             if (!insideConvex(*section, p))
                 continue;
-            if (std::fabs(p.x() - window.s0) < ds || std::fabs(p.y() - window.t0) < dt || std::fabs(p.y() - window.t1) < dt)
+            if (std::fabs(p.x() - window.s0) < ds || std::fabs(p.x() - window.s1) < ds
+                || std::fabs(p.y() - window.t0) < dt || std::fabs(p.y() - window.t1) < dt)
                 continue;
-            const bool expected = p.x() >= window.s0 && p.y() >= window.t0 && p.y() <= window.t1;
+            const bool expected = p.x() >= window.s0 && p.x() <= window.s1 && p.y() >= window.t0 && p.y() <= window.t1;
             if (expected == inVane(set, p))
                 return fail("the opening between vanes must be one rectangle of the vane plane, clipped by the tank");
         }
@@ -337,7 +344,9 @@ VaneConstraints vaneConstraints(const VaneSet &set)
     }
     for (int k = 0; k < set.count; ++k) {
         const QString s = side(vaneDirection(set, k));
-        const QString expression = "(" + minusConstant(s, set.window.s0) + ")*(" + constantMinus(set.window.s1, s) + ")";
+        const QString expression = set.profiles.isEmpty()
+            ? "(" + minusConstant(s, set.window.s0) + ")*(" + constantMinus(set.window.s1, s) + ")"
+            : vaneOpeningText(set,k);
         out.radial.append(add("zv_win_", &radial, expression, true));
     }
     const QString t = side(set.axis);
@@ -369,8 +378,16 @@ QVector<QPointF> clipConvex(const QVector<QPointF> &subject, const QVector<QPoin
     }
     return output;
 }
-QVector<QVector<QPointF>> vaneRegion(const VaneSet &set, const QVector<QPointF> &section)
+QVector<QVector<QPointF>> vaneRegion(const VaneSet &set, const QVector<QPointF> &section, int copy)
 {
+    if(!set.profiles.isEmpty()) {
+        QVector<QVector<QPointF>> out;
+        for(const auto &piece:set.profiles[copy]) {
+            const auto clipped=clipConvex(piece,section);
+            if(clipped.size()>=3)out.append(clipped);
+        }
+        return out;
+    }
     double tMin = section.isEmpty() ? 0 : section.first().y();
     double tMax = tMin;
     for (const auto &p : section) {
@@ -382,9 +399,11 @@ QVector<QVector<QPointF>> vaneRegion(const VaneSet &set, const QVector<QPointF> 
     if (w.s0 > 0)
         boxes.append(rectangle(0, w.s0, w.t0, w.t1));
     if (w.t0 > tMin)
-        boxes.append(rectangle(0, w.s1, tMin, w.t0));
+        boxes.append(rectangle(0, w.wall, tMin, w.t0));
     if (w.t1 < tMax)
-        boxes.append(rectangle(0, w.s1, w.t1, tMax));
+        boxes.append(rectangle(0, w.wall, w.t1, tMax));
+    if (w.s1 < w.wall)
+        boxes.append(rectangle(w.s1, w.wall, w.t0, w.t1));
     QVector<QVector<QPointF>> out;
     for (const auto &box : boxes) {
         const auto clipped = clipConvex(box, section);
@@ -395,6 +414,7 @@ QVector<QVector<QPointF>> vaneRegion(const VaneSet &set, const QVector<QPointF> 
 }
 QVector<QPointF> windowRegion(const VaneSet &set, const QVector<QPointF> &section)
 {
+    if(!set.profiles.isEmpty())return {}; // general boundaries are the exposed vane edges
     const auto &w = set.window;
     return clipConvex(rectangle(w.s0, w.s1, w.t0, w.t1), section);
 }

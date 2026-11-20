@@ -1,0 +1,56 @@
+{
+  "angles": [],
+  "features": [],
+  "fluids": [
+    {
+      "ambient": true,
+      "density": "1141",
+      "id": "93c41981-6c91-4c8e-bfef-eca4462ee09c",
+      "name": "LOX",
+      "source": "Veal2026 A-01",
+      "tension": "0"
+    },
+    {
+      "ambient": false,
+      "density": "0",
+      "id": "394fdae5-bc72-4b57-9a3a-5cb2734d9d79",
+      "name": "Gas",
+      "source": "Veal2026 A-01",
+      "tension": "0.0132"
+    }
+  ],
+  "gravity": {
+    "bond": "0",
+    "direction": {
+      "x": "0",
+      "y": "0",
+      "z": "-1"
+    },
+    "enabled": true,
+    "magnitude": "9.80665"
+  },
+  "id": "1c8124b1-c03e-436e-8b73-a9983021bba9",
+  "mesh": {
+    "order": "linear",
+    "target_length": "0.25"
+  },
+  "name": "sphere-R0.1",
+  "parameters": [],
+  "study": {
+    "iterations": 20,
+    "refinements": 3,
+    "tolerance": "1e-7"
+  },
+  "tensions": [],
+  "units": {
+    "density": "kg/m^3",
+    "force": "uN",
+    "length": "mm",
+    "pressure": "Pa",
+    "system": "dimensionless",
+    "tension": "mN/m"
+  },
+  "kind": "evolver-fluid-design",
+  "format_version": 1,
+  "sketches": []
+}

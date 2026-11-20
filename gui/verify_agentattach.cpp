@@ -1,0 +1,141 @@
+#include "shell.h"
+#include "engine.h"
+#include "automation.h"
+#include "automationpreferences.h"
+#include "connectdialog.h"
+#include "fluid/commanddialog.h"
+#include "fluid/templates.h"
+#include "mcp/discovery.h"
+#include "mcp/jobs.h"
+#include "mcp/sessions.h"
+#include "mcp/headlessworkspace.h"
+#include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QCryptographicHash>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QDockWidget>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QImage>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QPushButton>
+#include <QSettings>
+#include <QTextStream>
+#include <QTimer>
+#include <QtTest/QTest>
+namespace {
+class ScriptClient {
+public:
+    QProcess process;QFile script;QMap<int,QJsonObject> replies;int next=1;
+    ScriptClient(const QString &file):script(file){script.open(QIODevice::WriteOnly);}
+    ~ScriptClient(){process.closeWriteChannel();QElapsedTimer clock;clock.start();while(process.state()!=QProcess::NotRunning&&clock.elapsed()<3000)QTest::qWait(20);if(process.state()!=QProcess::NotRunning){process.kill();process.waitForFinished(1000);}}
+    void start(const QStringList &args,const QProcessEnvironment &env){process.setProcessEnvironment(env);process.start(evolverMcpExecutable(),args);}
+    int send(const QString &method,const QJsonObject &params){const int id=next++;const auto line=QJsonDocument(QJsonObject{{"jsonrpc","2.0"},{"id",id},{"method",method},{"params",params}}).toJson(QJsonDocument::Compact)+'\n';script.write(line);script.flush();process.write(line);return id;}
+    void drain(){while(process.canReadLine()){const auto message=QJsonDocument::fromJson(process.readLine()).object();if(message["id"].isDouble())replies[message["id"].toInt()]=message;}}
+    bool has(int id){drain();return replies.contains(id);}
+    QJsonObject receive(int id,int timeout=90000){QElapsedTimer clock;clock.start();while(!has(id)&&clock.elapsed()<timeout&&process.state()!=QProcess::NotRunning)QTest::qWait(20);drain();return replies.take(id);}
+    QJsonObject rpc(const QString &method,const QJsonObject &params){return receive(send(method,params)).value("result").toObject();}
+    QJsonObject tool(const QString &name,const QJsonObject &args){return rpc("tools/call",{{"name",name},{"arguments",args}});}
+    bool initialize(){return rpc("initialize",{{"protocolVersion","2025-11-25"},{"capabilities",QJsonObject{}},{"clientInfo",QJsonObject{{"name","scripted-initialize"},{"version","1"}}}}).contains("serverInfo");}
+};
+QByteArray bytes(const QString &file){QFile f(file);return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray();}
+QString hash(const QByteArray &data){return QString::fromLatin1(QCryptographicHash::hash(data,QCryptographicHash::Sha256).toHex());}
+}
+int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
+{
+    QDir().mkpath(directory);QFile file(directory+"/checks.txt");if(!file.open(QIODevice::WriteOnly|QIODevice::Text))return 2;QTextStream log(&file);bool pass=true;
+    auto check=[&](bool ok,const QString &text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();pass&=ok;};
+    auto wait=[&](auto predicate,int timeout=15000){QElapsedTimer clock;clock.start();while(!predicate()&&clock.elapsed()<timeout)QTest::qWait(20);return predicate();};
+    check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software"),"native hardware OpenGL");log<<"renderer "<<shell.viewport->renderer<<" DPR "<<shell.devicePixelRatioF()<<'\n';
+    check(wait([&]{return engine.ready&&!engine.busy();}),"real user engine ready");
+    const auto project=QDir(directory).absoluteFilePath("project"),local=QDir(directory).absoluteFilePath("local");QDir().mkpath(project);QDir().mkpath(local);
+    const auto source=QDir(QFileInfo(engine.executablePath()).absolutePath()).absoluteFilePath("../..");const auto research=QDir(source).filePath("research/veal-2026");
+    shell.setProperty("automationDiscoveryDirectory",local+"/SurfaceEvolver/agents");
+    QTimer preferences;preferences.setInterval(20);QObject::connect(&preferences,&QTimer::timeout,&shell,[&]{if(auto dialog=shell.findChild<QDialog *>("automationPreferences")){dialog->findChild<QCheckBox *>("automationAllowAttach")->setChecked(true);dialog->findChild<QPlainTextEdit *>("automationProjectFolders")->setPlainText(project+"\n"+research);dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();preferences.stop();}});preferences.start();shell.showAutomationPreferences();preferences.stop();
+    check(shell.automation&&shell.automation->listening(),"production Preferences enable isolated private listener");if(!shell.automation)return 1;
+    auto env=QProcessEnvironment::systemEnvironment();env.insert("LOCALAPPDATA",local);
+    QString choice="agentConsentDeny";QProcess *consenting=nullptr;bool labelled=true;int dialogs=0;QTimer consent;consent.setInterval(20);
+    QObject::connect(&consent,&QTimer::timeout,&shell,[&]{auto dialog=shell.findChild<QDialog *>("agentConsent");if(!dialog||!dialog->isVisible())return;++dialogs;labelled&=consenting&&dialog->findChild<QLabel *>("agentConsentPid")->text()==QString::number(consenting->processId())&&dialog->findChild<QLabel *>("agentConsentClient")->text().startsWith("attach-route")&&dialog->x()<0;dialog->findChild<QPushButton *>(choice)->click();});consent.start();
+    ScriptClient denied(directory+"/denied.jsonl");consenting=&denied.process;const auto history=shell.historyRecords.size();const auto document=shell.design.serialize();
+    denied.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route-denied"},env);denied.send("tools/call",{{"name","engine_command"},{"arguments",QJsonObject{{"session","gui"},{"command","print 999"}}}});
+    check(wait([&]{return denied.process.state()==QProcess::NotRunning;})&&denied.process.exitCode()!=0&&shell.historyRecords.size()==history&&shell.design.serialize()==document,"Deny refuses scripted relay before any model command");
+    choice="agentConsentSession";ScriptClient attached(directory+"/attached.jsonl");consenting=&attached.process;attached.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route"},env);
+    check(attached.initialize()&&labelled&&dialogs==2,"actual stdio relay accepts named OS-PID consent and initializes");consent.stop();consenting=nullptr;
+    if(!shell.automation->server())return 1;
+    auto result=attached.tool("engine_command",{{"session","gui"},{"command","print 41"}});check(!result["isError"].toBool()&&wait([&]{return !shell.historyRecords.isEmpty()&&shell.historyRecords.last().origin.contains("Agent (attach-route)");}),"stdio command uses shared History Agent origin");
+    shell.viewport->navigationActions[0]->trigger();QTest::qWait(600);
+    check(wait([&]{return engine.ready&&!engine.busy()&&!shell.viewport->navigation.animating();}),"production Front view settles before capture");
+    const auto numericalCache=engine.stateValues;const auto numericalRevision=engine.stateRevision;
+    const auto numericalHistory=shell.historyRecords.size();
+    const auto numerical=attached.tool("state_get",{{"session","gui"},{"precision","full"}});
+    check(!numerical["isError"].toBool()&&numerical["structuredContent"].toObject()["detail_profile"]==QJsonValue("numerical"),"attached stdio state_get uses the explicit numerical query profile");
+    check(engine.stateValues==numericalCache&&engine.stateRevision==numericalRevision&&shell.historyRecords.size()==numericalHistory,"numerical reply preserves ordinary GUI state cache, revision and History");
+    check(!engine.stateValues.contains("detail_profile")&&engine.stateValues.contains("display")&&engine.stateValues.contains("symbols"),"ordinary GUI display and source metadata remain available after numerical read");
+    const auto numericalEvents=engine.records.size();bool repeatedReads=true;
+    for(int i=0;i<25;++i){const auto reply=attached.tool("state_get",{{"session","gui"},{"precision","full"}});repeatedReads&=!reply["isError"].toBool()&&reply["structuredContent"].toObject()["detail_profile"]==QJsonValue("numerical");}
+    check(repeatedReads&&engine.records.size()==numericalEvents,"repeated numerical reads do not accumulate in ordinary GUI event retention");
+    const auto captureHistory=shell.historyRecords.size();const auto captureDesign=shell.design.serialize();
+    const auto captureRevision=engine.stateRevision;const auto captureGeneration=engine.stateGeneration;
+    QJsonObject captureArgs{{"session","gui"},{"path",project+"/front.png"},{"saved_view","MCP front"},{"return_image",true}};
+    result=attached.tool("viewport_capture",captureArgs);const auto captureMeta=result["structuredContent"].toObject()["view"].toObject();
+    QImage captured(project+"/front.png");const auto captureSidecar=QJsonDocument::fromJson(bytes(project+"/front.png.json")).object();
+    bool imageBlock=false;for(auto v:result["content"].toArray())if(v.toObject()["type"]==QJsonValue("image"))imageBlock=true;
+    check(!result["isError"].toBool()&&!captured.isNull()&&captured.width()<=1024&&captured.height()<=1024&&imageBlock,"actual attached MCP returns bounded native PNG and requested image block");
+    check(captureSidecar["display_only"].toBool()&&captureMeta==captureSidecar&&captureSidecar["png_sha256"]==QJsonValue(hash(bytes(project+"/front.png"))),"capture sidecar matches response and PNG hash with display-only provenance");
+    bool named=false;for(const auto &v:shell.viewport->presentation.views)if(v.name=="MCP front")named=true;
+    check(named&&captureSidecar["matrix"].toArray().size()==shell.viewport->camera.view.size(),"capture saves actual named viewport matrix");
+    const auto preserved=bytes(project+"/front.png");result=attached.tool("viewport_capture",captureArgs);
+    check(result["isError"].toBool()&&result["structuredContent"].toObject()["needs_confirmation"].toBool()&&bytes(project+"/front.png")==preserved,"capture refuses unapproved overwrite and preserves PNG");
+    auto refused=captureArgs;refused["path"]=QDir(project).filePath("../outside.png");result=attached.tool("viewport_capture",refused);
+    check(result["isError"].toBool()&&!QFile::exists(QDir(project).filePath("../outside.png")),"attached capture enforces output roots");
+    check(engine.stateRevision==captureRevision&&engine.stateGeneration==captureGeneration&&shell.design.serialize()==captureDesign&&shell.historyRecords.size()==captureHistory,"display capture does not issue model commands or change engine/design state");
+    shell.viewport->navigationActions[6]->trigger();QTest::qWait(600);
+    check(wait([&]{return engine.ready&&!engine.busy()&&!shell.viewport->navigation.animating();}),"production Isometric view settles before capture");
+    captureArgs["path"]=project+"/isometric.png";captureArgs["saved_view"]="MCP isometric";captureArgs["return_image"]=false;
+    result=attached.tool("viewport_capture",captureArgs);
+    check(!result["isError"].toBool()&&!QImage(project+"/isometric.png").isNull()&&result["content"].toArray().size()==3,"Isometric capture links files without an unsolicited image block");
+    shell.startUntitledDesign();const auto before=shell.design.serialize();const int undo=shell.designUndo.index();
+    result=attached.tool("design_edit",{{"session","gui"},{"what","Attach verification parameter"},{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","attach_probe"},{"value","7"},{"runtime",false}}}}});
+    check(!result["isError"].toBool()&&shell.designUndo.index()==undo+1,"stdio design edit creates one Undo entry");shell.designUndo.undo();check(shell.design.serialize()==before,"Undo restores exact Design bytes");
+    auto dock=shell.findChild<QDockWidget *>("agentDock");if(dock){dock->show();dock->raise();}auto pause=dock?dock->findChild<QPushButton *>("agentPause"):nullptr;if(pause)pause->click();const int queued=attached.send("tools/call",{{"name","session_list"},{"arguments",QJsonObject{}}});QTest::qWait(300);check(pause&&!attached.has(queued),"production Pause queues an actual stdio tool call");if(pause)pause->click();check(attached.receive(queued)["result"].toObject().contains("structuredContent"),"Resume releases the queued stdio call");
+    shell.runDesignAction("design.create_0");check(shell.commandDialog!=nullptr,"production command dialog opens");
+    if(shell.commandDialog){QElapsedTimer busy;busy.start();const auto refusal=attached.tool("engine_command",{{"session","gui"},{"command","print 42"}});check(busy.elapsed()>=29000&&refusal["isError"].toBool()&&refusal["structuredContent"].toObject()["error"].toString().contains("busy"),"stdio call waits for command dialog then returns busy");shell.commandDialog->reject();QTest::qWait(100);}
+    ScriptClient headless(directory+"/headless.jsonl");headless.start({"--mode","headless","--engine",engine.executablePath(),"--project",project,"--root",research},env);check(headless.initialize(),"independent headless MCP process initializes");const auto opened=headless.tool("session_open",{});const auto headlessId=opened["structuredContent"].toObject()["session"].toString();check(!headlessId.isEmpty(),"budget-counted headless session opens");
+    QStringList cases;for(const auto &t:Fluid::templateLibrary())cases<<"template:"+QFileInfo(t.resource).completeBaseName();for(const auto &name:QDir(research+"/designs").entryList({"*.fe"},QDir::Files))cases<<"design:"+name;
+    check(Fluid::templateLibrary().size()==17,"equivalence covers all 17 templates");QJsonArray comparisons;int matched=0;
+    for(const auto &name:cases){const bool isTemplate=name.startsWith("template:");const auto stem=name.section(':',1);const auto folder=project+"/paired/"+QFileInfo(stem).completeBaseName();QDir().mkpath(folder);
+        result=attached.tool(isTemplate?"design_new":"design_open",isTemplate?QJsonObject{{"session","gui"},{"template",stem}}:QJsonObject{{"session","gui"},{"path",research+"/designs/"+stem}});
+        const auto input=folder+"/input.fe";bool ok=!result["isError"].toBool();result=attached.tool("design_save",{{"session","gui"},{"path",input}});ok&=!result["isError"].toBool();
+        result=headless.tool("design_open",{{"session",headlessId},{"path",input}});ok&=!result["isError"].toBool();
+        result=attached.tool("design_generate",{{"session","gui"},{"path",folder+"/attached.fe"}});ok&=!result["isError"].toBool();result=headless.tool("design_generate",{{"session",headlessId},{"path",folder+"/headless.fe"}});ok&=!result["isError"].toBool();
+        const auto a=bytes(folder+"/attached.fe"),b=bytes(folder+"/headless.fe");const bool equal=ok&&!a.isEmpty()&&a==b;matched+=equal;check(equal,"exact generated bytes "+name);int offset=0;while(offset<a.size()&&offset<b.size()&&a[offset]==b[offset])++offset;
+        comparisons.append(QJsonObject{{"case",name},{"equal",equal},{"same_input_header",a.split('\n').value(0)==b.split('\n').value(0)},{"attached_sha256",hash(a)},{"headless_sha256",hash(b)},{"first_difference",offset},{"tool_ok",ok}});
+    }
+    QFile evidence(directory+"/equivalence.json");if(evidence.open(QIODevice::WriteOnly))evidence.write(QJsonDocument(comparisons).toJson());log<<"exact matched "<<matched<<'/'<<cases.size()<<'\n';log.flush();
+    headless.tool("session_close",{{"session",headlessId}});
+    // Use a real private solve, with a deliberately long schedule so Stop is exercised.
+    result=attached.tool("design_edit",{{"session","gui"},{"what","Long cancellation verification schedule"},{"ops",QJsonArray{QJsonObject{{"op","set_study"},{"refinements",1},{"iterations",1000000},{"tolerance","1e-30"}}}}});
+    result=attached.tool("design_apply",{{"session","gui"}});check(!result["isError"].toBool(),"attached design Apply validates and loads through shared dispatcher");
+    result=attached.tool("design_solve",{{"session","gui"},{"schedule","fluid_solve"}});const auto job=result["structuredContent"].toObject()["id"].toString();
+    auto stop=dock?dock->findChild<QPushButton *>("agentStop"):nullptr;qint64 workerPid=0;
+    const bool running=wait([&]{
+        for(const auto &entry:shell.automation->sessions().listJson()) {
+            auto worker=dynamic_cast<Mcp::HeadlessWorkspace *>(shell.automation->sessions().find(entry.toObject()["session"].toString()));
+            if(worker&&worker->appliedStudy&&worker->busy()&&Mcp::agentProcessAlive(worker->processId()))workerPid=worker->processId();
+        }
+        const auto status=shell.automation->jobs().status(job);return workerPid>0&&status&&!Mcp::jobTerminal(status->state)&&stop&&stop->isEnabled();
+    });check(!job.isEmpty()&&running,"stdio design_solve executes in a live private worker before Agent Stop");log<<"solve worker PID "<<workerPid<<'\n';
+    if(stop&&running)stop->click();
+    check(wait([&]{const auto status=shell.automation->jobs().status(job);return status&&Mcp::jobTerminal(status->state);})&&shell.automation->jobs().status(job)->state=="cancelled","Agent Stop cancels the actual stdio solve");
+    check(workerPid>0&&wait([&]{return !Mcp::agentProcessAlive(workerPid);}),"Stop removes the owned solve worker process");
+    shell.grab().save(directory+"/window.png");if(dock)dock->grab().save(directory+"/agent.png");shell.automation->revoke();check(wait([&]{return attached.process.state()==QProcess::NotRunning;})&&!engine.hasExited()&&Mcp::discoverAgents(local+"/SurfaceEvolver/agents").isEmpty(),"Revoke disconnects actual relay and preserves user engine");
+    log<<"RESULT "<<(pass?"PASS":"FAIL")<<'\n';return pass?0:1;
+}

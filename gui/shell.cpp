@@ -1,4 +1,6 @@
 #include "shell.h"
+#include "automation.h"
+#include "agentdock.h"
 #include "constraintview.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/seedsweeprunner.h"
@@ -11,6 +13,7 @@
 #include "programs.h"
 #include "consoletext.h"
 #include "responsive.h"
+#include "console/consoleinput.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -108,7 +111,8 @@ Shell::Shell()
     transcript->setAccessibleName("Fixture console transcript");
     transcript->setPlainText("Desktop feasibility shell. Input is echoed locally.\n"
         "Commands are NOT executed; engine integration starts in later phases.");
-    input = new QLineEdit;
+    consoleInput = new ConsoleInput;
+    input = consoleInput;
     input->setAccessibleName("Fixture console command input");
     input->setPlaceholderText("Type a command to test input — local echo only");
     auto label = new QLabel("&Enter command (fixture):");
@@ -117,6 +121,13 @@ Shell::Shell()
     layout->addWidget(transcript);
     layout->addWidget(label);
     layout->addWidget(input);
+    // D-221: what the word at the cursor means, or what the check found.
+    consoleHint = new QLabel;
+    consoleHint->setObjectName("consoleHint");
+    consoleHint->setAccessibleName("Console hint");
+    consoleHint->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    consoleHint->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    layout->addWidget(consoleHint);
     consoleDock = dock("Console — local echo only","console",console,Qt::BottomDockWidgetArea);
     connect(input,&QLineEdit::returnPressed,this,[this] {
         if (input->text().isEmpty()) return;
@@ -158,6 +169,8 @@ Shell::Shell()
     chipLayout->addWidget(engineDot, 0, Qt::AlignVCenter);
     chipLayout->addStretch();
     cornerLayout->addWidget(engineChip);
+    auto agentChip=new QToolButton; agentChip->setObjectName("agentChip"); agentChip->setAutoRaise(true);
+    cornerLayout->addWidget(agentChip);
     auto ribbonSearch = new QToolButton;
     ribbonSearch->setObjectName("ribbonSearch");
     ribbonSearch->setAutoRaise(true);
@@ -231,6 +244,7 @@ Shell::Shell()
     statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
     resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
     resizeDocks({consoleDock},{180},Qt::Vertical);
+    setupConsoleAssist();
     initialLayout = saveState();
     input->setFocus();
 }
@@ -255,6 +269,7 @@ void Shell::refreshEngineChip()
 
 Shell::~Shell()
 {
+    automation.reset();
     if(seedSweepRunner) {
         seedSweepRunner->rowAdded=nullptr;seedSweepRunner->historyCommand=nullptr;seedSweepRunner->finished=nullptr;
         delete seedSweepRunner.data();
@@ -517,7 +532,7 @@ void Shell::renderGeometry()
 // a poll, and it is echoed so the user sees exactly what was sent.
 void Shell::requestDisplay()
 {
-    if(!engine || !autoDisplay || displayRequested || !engine->ready) return;
+    if(!engine || !autoDisplay || displayRequested || !engine->ready || agentDraining) return;
     if(!engine->stateValues.value("model_present").toBool()) return;
     displayRequested=true;
     if(engine->submit("autodisplay on"))
@@ -553,6 +568,8 @@ void Shell::resetLayout()
 
 void Shell::attachEngine(Engine *controller)
 {
+    automation.reset();
+    QTimer::singleShot(0,this,[this] { configureAutomation(); });
     finishFluidSweep("engine replaced");
     // Generation numbers are local to a process. An equal number in the new
     // session cannot establish that the configured sweep's model is loaded.
@@ -620,13 +637,10 @@ void Shell::attachEngine(Engine *controller)
     input->setMaxLength(EVG_INPUT_MAX);
     input->setPlaceholderText("Enter an Evolver command or the requested input");
     disconnect(input,&QLineEdit::returnPressed,this,nullptr);
-    connect(input,&QLineEdit::returnPressed,this,[this] {
-        const auto text=input->text();
-        // Typed input takes the same dispatcher as every button, so History
-        // and the engine see one stream of commands, not two.
-        if(dispatch(text,engine->inputContext().isEmpty()?QString("Console"):
-                         "Reply ("+engine->inputContext()+")")) input->clear();
-    });
+    // Typed input takes the same dispatcher as every button, so History and
+    // the engine see one stream of commands, not two.  D-221 adds only local
+    // help in front of it (console/shellconsole.cpp).
+    connect(input,&QLineEdit::returnPressed,this,[this] { submitConsoleLine(); });
     engine->output=[this](const QString &incoming) {
         // Phase 22: the console keeps its last 2000 blocks, so lines of one
         // chunk beyond that would be laid out only to be discarded at once;
@@ -662,9 +676,10 @@ void Shell::attachEngine(Engine *controller)
         transcript->setUpdatesEnabled(true);
     };
     // 21ae: Command help shows the text its own request printed.
-    engine->printed=[this](const QString &text) { receiveSweepOutput(text);if(outputTap) outputTap(text); };
+    engine->printed=[this](const QString &text) { receiveSweepOutput(text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
     engine->status=[this](const QString &text) {
         refreshEngineChip();
+        refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();
         if(engine->failed || engine->finished || !note.isEmpty())statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
         else statusBar()->clearMessage();
@@ -677,7 +692,10 @@ void Shell::attachEngine(Engine *controller)
         if(ribbon||findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
+        if(agentCommandActive) *agentCommandActive=false;
+        if(agentCommandFinished) agentCommandFinished(outcome);
         finishHistory(outcome,at);
+        consoleCommandFinished();
         finishVertexInspection(outcome);
         finishFluidResults(outcome);
         finishFluidSweep(outcome);
@@ -695,6 +713,7 @@ void Shell::attachEngine(Engine *controller)
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {
         refreshEngineChip();
+        refreshConsoleVocabulary();
         retireFluidResults();
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");
@@ -726,6 +745,7 @@ void Shell::attachEngine(Engine *controller)
         renderSession();
         refreshDesignGhosts();
         updateWorkflow();
+        if(agentStateChanged) agentStateChanged();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };
     engine->geometryChanged=[this] { renderGeometry();refreshConstraintView(*this); };
@@ -854,7 +874,14 @@ void Shell::attachEngine(Engine *controller)
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
         for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
+        buildAgentDock(*this);
+        for(const auto &id:{"agent.dock","agent.stop","agent.pause","agent.revoke"})
+            registryActions.insert(id,findChild<QAction *>(id));
         auto preferences=menuBar()->addMenu("&Preferences");
+        auto automationAction=preferences->addAction("Automation…");
+        automationAction->setObjectName("automation.preferences");
+        registryActions.insert("automation.preferences",automationAction);
+        connect(automationAction,&QAction::triggered,this,[this] { showAutomationPreferences(); });
         auto startIn = preferences->addMenu("Start in");
         auto startGroup = new QActionGroup(startIn);
         startGroup->setExclusive(true);

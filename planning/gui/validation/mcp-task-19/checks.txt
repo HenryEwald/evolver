@@ -1,0 +1,11 @@
+Task 19: Run store and result cache. BASE fd9bc635e98926c8101874689ecff15405bc88cf.
+PASS pinned Qt GUI/unit/MCP build exit 0 (task-19-build-complete.log and task-19-build-doc.log).
+PASS TDM native CLI/engine build and smoke exit 0; energy 6 -> 4.90465376266204.
+PASS mcpRunStore 30/30; all 161 suites / 6699 checks, zero failures, 58.27 s.
+PASS real JSON-lines engine exercise, task-19-stdio-final.log: immutable five-artifact runs/full precision, source session unchanged, cache hit without allocation, runtime-parameter miss, corrupt-artifact invalidation and owned-child cleanup.
+Fresh CLI exact stored run.cmd: engine = CLI 0.90513170050124958 and 0.88905997716794816; relative error 0 at fixed tolerance 1e-12. Raw build-mcp-gui/task-19-stdio-36xk7mjb/.
+PASS serial off-desktop --verify-bridge exit 0, 48 checks, real native engine, default desktop platform; cleanup and child exit pass.
+D-215: canonical owned worker from recorded source and exact published runtime inputs; parent preserved. Completion waits for worker destruction. Convergence unknown and replay not_run are explicit. Cache includes full source/params/build/schedule/catalog and artifact hashes; userText disables reuse. Durable elapsed time counts failures; unknown interrupted elapsed requires context.
+Extra files: study wiring, jobs elapsed interface, catalog 1.6.0, CMake, guide/user docs, DECISIONS/STATUS and evidence required to expose and validate the store. Default design JSON and generator unchanged.
+SELF-REVIEW; independent review pending. No open Critical/Important finding; zero fix rounds.
+NOT RUN official SDK conformance: Python mcp package absent, installation prohibited. Task 51 cross-host byte equality remains required, legacy author UUID issue retained. Packaging/installation and independent review NOT RUN.

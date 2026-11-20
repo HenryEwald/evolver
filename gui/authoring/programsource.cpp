@@ -688,6 +688,27 @@ struct Parser {
             elements.removeLast();
             return finish();
         }
+        // Task 52a: a named quantity's role (src/command.yac SET_
+        // QUANTITY_NAME_ ENERGY_ | FIXED_ | CONSERVED_ | INFO_ONLY_).  Not an
+        // element type, generator or bound element name, and nothing follows.
+        if(w=="set" && ident(p+1) && !boundary(p+1,top) && !elementWords.contains(word(p+1)) &&
+           !element(tok(p+1).text) &&
+           std::none_of(elements.cbegin(),elements.cend(),[&](const ElementName &e) {
+               return !e.name.isEmpty() && e.name.compare(tok(p+1).text,Qt::CaseInsensitive)==0; }) &&
+           QStringList{"energy","fixed","conserved","info_only"}.contains(word(p+2)) && !boundary(p+2,top) &&
+           (end(p+3) || boundary(p+3,top) || is(p+3,";") || is(p+3,"}") || is(p+3,"else"))) {
+            s.kind=Statement::Kind::FixNamed;
+            s.verb=w;
+            field("verb",p);
+            ++p;
+            s.callee=tok(p).text;
+            field("name",p);
+            ++p;
+            s.spelling=word(p);
+            field("role",p);
+            ++p;
+            return finish();
+        }
         if(w=="set" || w=="unset") {
             s.kind=Statement::Kind::SetAttribute;
             s.verb=w;
@@ -1901,7 +1922,7 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
         break;
     }
     case Statement::Kind::Break: case Statement::Kind::Continue: parts<<QString::number(s.levels); break;
-    case Statement::Kind::FixNamed: parts<<s.verb<<s.callee.toLower(); break;   // 21w
+    case Statement::Kind::FixNamed: parts<<s.verb<<s.callee.toLower()<<s.spelling; break;   // 21w, 52a
     case Statement::Kind::Procedure: case Statement::Kind::Function:
         parts<<s.dataType;
         for(const auto &id: s.parameters)
@@ -2555,7 +2576,7 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
         if(!s.condition.trimmed().isEmpty()) f["condition"]=s.condition;
         break;
     case Statement::Kind::Command: f["name"]=name(s.variable); break;
-    case Statement::Kind::FixNamed: f["verb"]=s.verb; f["name"]=s.callee; break;
+    case Statement::Kind::FixNamed: f["verb"]=s.verb; f["name"]=s.callee; if(!s.spelling.isEmpty()) f["role"]=s.spelling; break;
 
     case Statement::Kind::Action: {
         QString error;

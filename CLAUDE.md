@@ -2,6 +2,17 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Automation and MCP
+
+Use the local `evolver-mcp` stdio server for agent work; see `gui/mcp/AGENTS.md`
+for interface upkeep and `gui/README.md` for build and connection details.
+Research workflow and fluid intake are in `doc/agent/research.md` and
+`doc/agent/fluid-statics.md`, also served as MCP guide resources. Follow
+`research/README.md` and the selected project's README for evidence and gates.
+The repository skill is `.claude/skills/evolver-research/SKILL.md`; `.mcp.json`
+registers the local development build. GUI attachment requires enabled Automation
+preferences and user consent; the engine remains the numerical authority.
+
 ## What this is
 
 Ken Brakke's **Surface Evolver** 2.30c: an interactive program that minimizes the energy of surfaces (soap films, strings, higher-dimensional simplices) under constraints. It is roughly 180k lines of pre-ANSI-era C in `src/`. Users load a datafile (`fe/*.fe`) that describes the geometry, then drive it with a small command language at the `Enter command:` prompt.

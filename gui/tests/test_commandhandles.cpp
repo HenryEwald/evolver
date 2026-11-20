@@ -12,7 +12,7 @@ using namespace Fluid;
 namespace {
 FluidDesign sweepFixture()
 {
-    auto design = FluidDesign::empty();
+    auto design = siDesignFixture();
     design.gravity.enabled = false;
     Sketch sketch;
     sketch.id = Authoring::newAuthorId();

@@ -1,0 +1,4575 @@
+{
+  "metrics": {
+    "th10_sample0001_energy": {
+      "value": -1.4826189950558801,
+      "reference": -1.5356687898089205,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0002_energy": {
+      "value": -1.4906230732515846,
+      "reference": -1.5501592356687932,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0003_energy": {
+      "value": -1.50135387898621,
+      "reference": -1.5668789808917198,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0004_energy": {
+      "value": -1.5505020901788689,
+      "reference": -1.6050955414012735,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0005_energy": {
+      "value": -1.6499159841614108,
+      "reference": -1.7177282377919343,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0006_energy": {
+      "value": -1.7466827477951221,
+      "reference": -1.7961783439490446,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0007_energy": {
+      "value": -1.845800015029516,
+      "reference": -1.9108280254777066,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0008_energy": {
+      "value": -1.9497885125824836,
+      "reference": -2.0158174097664574,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0009_energy": {
+      "value": -2.0505248261223539,
+      "reference": -2.109076433121023,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0010_energy": {
+      "value": -2.1532345020730688,
+      "reference": -2.21656050955414,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0011_energy": {
+      "value": -2.2615717764247636,
+      "reference": -2.3175159235668907,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0012_energy": {
+      "value": -2.3429968887087962,
+      "reference": -2.4076433121019107,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0013_energy": {
+      "value": -2.4314831070276108,
+      "reference": -2.5222929936305731,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0014_energy": {
+      "value": -2.5341655313751876,
+      "reference": -2.636942675159236,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0015_energy": {
+      "value": -2.6337308142126981,
+      "reference": -2.7515923566878984,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0016_energy": {
+      "value": -2.739373403835613,
+      "reference": -2.8398089171974683,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0017_energy": {
+      "value": -2.8458514981058931,
+      "reference": -2.942675159235669,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0018_energy": {
+      "value": -2.9547690670994857,
+      "reference": -3.0573248407643314,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0019_energy": {
+      "value": -3.0607209735501271,
+      "reference": -3.1719745222929938,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0020_energy": {
+      "value": -3.1712180008369772,
+      "reference": -3.2866242038216562,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0021_energy": {
+      "value": -3.279427609093903,
+      "reference": -3.4012738853503186,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th10_sample0022_energy": {
+      "value": -3.3883844877441645,
+      "reference": -3.515923566878981,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0023_energy": {
+      "value": 0.43928338444196274,
+      "reference": 0.045302547770700023,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0024_energy": {
+      "value": 0.43769208862122694,
+      "reference": 0.038216560509553688,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0025_energy": {
+      "value": 0.34328512334435685,
+      "reference": 0,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0026_energy": {
+      "value": 0.25124967956367467,
+      "reference": -0.038216560509554576,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0027_energy": {
+      "value": 0.15888753878611564,
+      "reference": -0.11464968152866284,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0028_energy": {
+      "value": 0.065733955433047067,
+      "reference": -0.15286624203821653,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0029_energy": {
+      "value": -0.02404142828682912,
+      "reference": -0.22324840764331289,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0030_energy": {
+      "value": -0.11246901135268736,
+      "reference": -0.26751592356687937,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0031_energy": {
+      "value": -0.20115808728645532,
+      "reference": -0.34394904458598763,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0032_energy": {
+      "value": -0.2871637725663872,
+      "reference": -0.42038216560509589,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0033_energy": {
+      "value": -0.37399744444356914,
+      "reference": -0.49681528662420416,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0034_energy": {
+      "value": -0.46101846631892429,
+      "reference": -0.56496815286624336,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0035_energy": {
+      "value": -0.54528452260258342,
+      "reference": -0.63036093418259154,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0036_energy": {
+      "value": -0.63235631331816577,
+      "reference": -0.71878980891719968,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0037_energy": {
+      "value": -0.71980729878942762,
+      "reference": -0.80254777070063721,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0038_energy": {
+      "value": -0.80738071920929888,
+      "reference": -0.87898089171974547,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0039_energy": {
+      "value": -0.89412309765503584,
+      "reference": -0.95541401273885374,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0040_energy": {
+      "value": -0.98030743484512017,
+      "reference": -1.0337579617834418,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0041_energy": {
+      "value": -1.0700833363715023,
+      "reference": -1.1246284501061596,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0042_energy": {
+      "value": -1.1584284358323735,
+      "reference": -1.2229299363057322,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0043_energy": {
+      "value": -1.2476802740005903,
+      "reference": -1.2993630573248405,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0044_energy": {
+      "value": -1.3381746291363512,
+      "reference": -1.3888535031847171,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0045_energy": {
+      "value": -1.4296687582784242,
+      "reference": -1.4904458598726116,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0046_energy": {
+      "value": -1.52239090813022,
+      "reference": -1.5668789808917198,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0047_energy": {
+      "value": -1.6152786165157267,
+      "reference": -1.6815286624203818,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0048_energy": {
+      "value": -1.7102360480559535,
+      "reference": -1.760721868365184,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0049_energy": {
+      "value": -1.8066313639452178,
+      "reference": -1.8726114649681529,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0050_energy": {
+      "value": -1.9034131149509579,
+      "reference": -1.9490445859872612,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0051_energy": {
+      "value": -2.0014029841498422,
+      "reference": -2.058811040339708,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0052_energy": {
+      "value": -2.0988491605437436,
+      "reference": -2.1401273885350318,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0053_energy": {
+      "value": -2.2001394003291526,
+      "reference": -2.2547770700636942,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0054_energy": {
+      "value": -2.3014249430396667,
+      "reference": -2.3694267515923566,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0055_energy": {
+      "value": -2.4005467381517711,
+      "reference": -2.4515923566879114,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0056_energy": {
+      "value": -2.5031597269308556,
+      "reference": -2.5605095541401273,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th20_sample0057_energy": {
+      "value": -2.6051059100905447,
+      "reference": -2.67515923566879,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0058_energy": {
+      "value": 1.3671329449587901,
+      "reference": 0.45859872611464958,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0059_energy": {
+      "value": 1.3682879537467316,
+      "reference": 0.45859872611464958,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0060_energy": {
+      "value": 1.3520783119608297,
+      "reference": 0.45859872611464958,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0061_energy": {
+      "value": 1.3358269025928668,
+      "reference": 0.45859872611464958,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0062_energy": {
+      "value": 1.2424390746905971,
+      "reference": 0.45859872611464958,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0063_energy": {
+      "value": 1.1466688268585825,
+      "reference": 0.45859872611464958,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0064_energy": {
+      "value": 1.0619312113067152,
+      "reference": 0.420382165605095,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0065_energy": {
+      "value": 0.97174850278135794,
+      "reference": 0.420382165605095,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0066_energy": {
+      "value": 0.88128108725114118,
+      "reference": 0.38216560509554132,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0067_energy": {
+      "value": 0.79561117826241912,
+      "reference": 0.37220676994965984,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0068_energy": {
+      "value": 0.71240437738506612,
+      "reference": 0.32316218396239865,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0069_energy": {
+      "value": 0.62879969359928733,
+      "reference": 0.27411759797513696,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0070_energy": {
+      "value": 0.54822236979750827,
+      "reference": 0.22929936305732479,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0071_energy": {
+      "value": 0.46130551354139493,
+      "reference": 0.19108280254777021,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0072_energy": {
+      "value": 0.3814367564043401,
+      "reference": 0.15286624203821653,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0073_energy": {
+      "value": 0.30802914862167236,
+      "reference": 0.076433121019108263,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0074_energy": {
+      "value": 0.24996590541026792,
+      "reference": 0.038216560509553688,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0075_energy": {
+      "value": 0.13930276395232333,
+      "reference": -0.038216560509554576,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0076_energy": {
+      "value": 0.0809775846033702,
+      "reference": -0.092259338580921724,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0077_energy": {
+      "value": 0.002287938264244518,
+      "reference": -0.15286624203821653,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0078_energy": {
+      "value": -0.084030502923330488,
+      "reference": -0.22929936305732479,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0079_energy": {
+      "value": -0.15751805629135682,
+      "reference": -0.30573248407643305,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0080_energy": {
+      "value": -0.24671987780228929,
+      "reference": -0.36656931734950049,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0081_energy": {
+      "value": -0.326469643048419,
+      "reference": -0.42038216560509589,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0082_energy": {
+      "value": -0.41007652659498994,
+      "reference": -0.49681528662420416,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0083_energy": {
+      "value": -0.48883902270042767,
+      "reference": -0.57324840764331242,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0084_energy": {
+      "value": -0.57643742115130092,
+      "reference": -0.66635700312444812,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0085_energy": {
+      "value": -0.65631784054716225,
+      "reference": -0.75722749144716617,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0086_energy": {
+      "value": -0.74074172810276873,
+      "reference": -0.83535912626669917,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0087_energy": {
+      "value": -0.83287238393236418,
+      "reference": -0.913490761086232,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0088_energy": {
+      "value": -0.91827508963944671,
+      "reference": -0.99363057324840742,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0089_energy": {
+      "value": -1.0009617351379081,
+      "reference": -1.0824928842284824,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0090_energy": {
+      "value": -1.0936646964749182,
+      "reference": -1.1847133757961785,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0091_energy": {
+      "value": -1.1547703389459949,
+      "reference": -1.2611464968152868,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0092_energy": {
+      "value": -1.2576033972684242,
+      "reference": -1.3551043491966359,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0093_energy": {
+      "value": -1.3286490773321884,
+      "reference": -1.452229299363057,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0094_energy": {
+      "value": -1.433802133215152,
+      "reference": -1.562323032848441,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th30_sample0095_energy": {
+      "value": -1.5437854911236506,
+      "reference": -1.6433121019108281,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0102_energy": {
+      "value": 4.2755803796346878,
+      "reference": 1.2611464968152868,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0103_energy": {
+      "value": 4.2242656594037413,
+      "reference": 1.4140127388535033,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0104_energy": {
+      "value": 4.1493616997178311,
+      "reference": 1.5668789808917198,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0105_energy": {
+      "value": 4.0130174730220007,
+      "reference": 1.68013208602589,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0106_energy": {
+      "value": 3.9389098518307795,
+      "reference": 1.7327860138390532,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0107_energy": {
+      "value": 3.837134153739973,
+      "reference": 1.7981787951554014,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0108_energy": {
+      "value": 3.7753348554238206,
+      "reference": 1.8837083599884972,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0109_energy": {
+      "value": 3.691116853387439,
+      "reference": 1.9490445859872612,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0110_energy": {
+      "value": 3.6147376778744515,
+      "reference": 1.9872611464968157,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0111_energy": {
+      "value": 3.5199124488130535,
+      "reference": 2.0254777070063703,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0112_energy": {
+      "value": 3.4439794834499544,
+      "reference": 2.0434630706137948,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0113_energy": {
+      "value": 3.3691796615442757,
+      "reference": 2.063694267515924,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0114_energy": {
+      "value": 3.2824347025959759,
+      "reference": 2.1019108280254777,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0115_energy": {
+      "value": 3.1918909469919337,
+      "reference": 2.1019108280254777,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0116_energy": {
+      "value": 3.1300816342463404,
+      "reference": 2.1019108280254777,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0117_energy": {
+      "value": 3.02815518017756,
+      "reference": 2.1019108280254777,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0118_energy": {
+      "value": 2.9578447885004997,
+      "reference": 2.1019108280254777,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0119_energy": {
+      "value": 2.8894907705873618,
+      "reference": 2.1019108280254777,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0120_energy": {
+      "value": 2.8697055853002058,
+      "reference": 2.063694267515924,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0121_energy": {
+      "value": 2.8038569757991452,
+      "reference": 2.0635648657705232,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0122_energy": {
+      "value": 2.744271296093578,
+      "reference": 2.0254777070063703,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0123_energy": {
+      "value": 2.6667413383798841,
+      "reference": 2.002054401712289,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0124_energy": {
+      "value": 2.6194903549760342,
+      "reference": 1.9872611464968157,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0125_energy": {
+      "value": 2.5154043998990736,
+      "reference": 1.9490445859872612,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0126_energy": {
+      "value": 2.4591465681007922,
+      "reference": 1.9108280254777075,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0127_energy": {
+      "value": 2.4350708621853121,
+      "reference": 1.8726114649681529,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0128_energy": {
+      "value": 2.3189586817746077,
+      "reference": 1.8156971138245295,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0129_energy": {
+      "value": 2.261594143874603,
+      "reference": 1.7666525278372682,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0130_energy": {
+      "value": 2.1861130878297286,
+      "reference": 1.7197452229299364,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th50_sample0131_energy": {
+      "value": 2.1469435680073752,
+      "reference": 1.6769804405133857,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0142_energy": {
+      "value": 6.2803648602550064,
+      "reference": 3.936305732484076,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0142_pressure": {
+      "value": -0.48083402219994964,
+      "reference": 0.18627450980392224,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0143_energy": {
+      "value": 6.2979407414936146,
+      "reference": 3.936305732484076,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0143_pressure": {
+      "value": -0.45255699566767715,
+      "reference": 0.18530351247728741,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0144_energy": {
+      "value": 6.7376584362586547,
+      "reference": 3.9469353507820379,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0144_pressure": {
+      "value": -0.50058029021488593,
+      "reference": 0.1617647058823537,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0145_energy": {
+      "value": 6.8479002807770168,
+      "reference": 4.0127388535031852,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0145_pressure": {
+      "value": -0.55827865309643432,
+      "reference": 0.13725490196078516,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0146_energy": {
+      "value": 6.6917380623743226,
+      "reference": 4.1036232488712105,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0146_pressure": {
+      "value": -0.5322226625501888,
+      "reference": 0.0637254901960791,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0147_energy": {
+      "value": 6.5262691728862645,
+      "reference": 4.2038216560509554,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0147_pressure": {
+      "value": -0.64909704960574355,
+      "reference": 0.014705882352942012,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0148_energy": {
+      "value": 6.477441224510331,
+      "reference": 4.2802547770700627,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0148_pressure": {
+      "value": -0.50167665920565463,
+      "reference": -0.03431372549019529,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0149_energy": {
+      "value": 6.4663814712810828,
+      "reference": 4.3184713375796182,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0149_pressure": {
+      "value": -0.47678061990981568,
+      "reference": -0.083333333333332371,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0150_energy": {
+      "value": 6.3720150604762082,
+      "reference": 4.3858549896933345,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0150_pressure": {
+      "value": -0.4613153367364074,
+      "reference": -0.13235294117646945,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0151_energy": {
+      "value": 6.3272867323533184,
+      "reference": 4.4331210191082793,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0151_pressure": {
+      "value": -0.42799894337393357,
+      "reference": -0.18137254901960698,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0152_energy": {
+      "value": 6.353572555008121,
+      "reference": 4.4819671979157993,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0152_pressure": {
+      "value": -0.432521036398627,
+      "reference": -0.23039215686274406,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0153_energy": {
+      "value": 6.2550309853855328,
+      "reference": 4.5095541401273884,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0153_pressure": {
+      "value": -0.42298632870430919,
+      "reference": -0.25490196078431282,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th70_sample0154_energy": {
+      "value": 6.2214717021869,
+      "reference": 4.5477707006369421,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th70_sample0154_pressure": {
+      "value": -0.40249072932760122,
+      "reference": -0.3039215686274499,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th80_sample0155_energy": {
+      "value": 8.0542417134245117,
+      "reference": 5.4649681528662413,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th80_sample0155_pressure": {
+      "value": -0.32101809719868657,
+      "reference": 0.13725490196078516,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th80_sample0156_energy": {
+      "value": 8.0301068130813125,
+      "reference": 5.4649681528662413,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th80_sample0156_pressure": {
+      "value": -0.35166725398166038,
+      "reference": 0.13725490196078516,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th80_sample0157_energy": {
+      "value": 8.0704860010604236,
+      "reference": 5.4649681528662413,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th80_sample0157_pressure": {
+      "value": -0.32814649317097694,
+      "reference": 0.13725490196078516,
+      "unit": "P*",
+      "reference_unit": "P*"
+    },
+    "th80_sample0158_energy": {
+      "value": 8.0189920353253523,
+      "reference": 5.503184713375795,
+      "unit": "E*",
+      "reference_unit": "E*"
+    },
+    "th80_sample0158_pressure": {
+      "value": -0.32053193243005029,
+      "reference": 0.11274509803921662,
+      "unit": "P*",
+      "reference_unit": "P*"
+    }
+  },
+  "comparisons": [
+    {
+      "metric": "th10_sample0001_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 1.7750000000000015,
+      "point": {
+        "run_id": "20261105-163221-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.7750000000000015",
+        "model_volume": "1.7749999999998538",
+        "requested_volume": "1.7750000000000008",
+        "energy": "-1.4826189950558801",
+        "pressure": "-0.96707139624999516",
+        "converged": true,
+        "negative": 2,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-163221-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0002_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 1.7812500000000013,
+      "point": {
+        "run_id": "20261105-161708-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.7812500000000013",
+        "model_volume": "1.7812499999998561",
+        "requested_volume": "1.7812500000000009",
+        "energy": "-1.4906230732515846",
+        "pressure": "-0.97348371055255278",
+        "converged": true,
+        "negative": 1,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-161708-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0003_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 1.7937500000000015,
+      "point": {
+        "run_id": "20261105-150348-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.7937500000000015",
+        "model_volume": "1.7937499999998536",
+        "requested_volume": "1.7937500000000008",
+        "energy": "-1.50135387898621",
+        "pressure": "-0.96919519993631076",
+        "converged": true,
+        "negative": 11,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-150348-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0004_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 1.8437500000000013,
+      "point": {
+        "run_id": "20261105-142723-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.8437500000000013",
+        "model_volume": "1.8437499999998508",
+        "requested_volume": "1.8437500000000009",
+        "energy": "-1.5505020901788689",
+        "pressure": "-0.97155841513057206",
+        "converged": true,
+        "negative": 21,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-142723-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0005_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 1.9437500000000016,
+      "point": {
+        "run_id": "20261105-140040-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "1.9437500000000016",
+        "model_volume": "1.9437499999998424",
+        "requested_volume": "1.943750000000001",
+        "energy": "-1.6499159841614108",
+        "pressure": "-0.97935145659069289",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-140040-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0006_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.0437500000000015,
+      "point": {
+        "run_id": "20261105-134937-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.0437500000000015",
+        "model_volume": "2.0437499999998345",
+        "requested_volume": "2.0437500000000011",
+        "energy": "-1.7466827477951221",
+        "pressure": "-0.98004383382920801",
+        "converged": true,
+        "negative": 3,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-134937-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0007_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.143750000000002,
+      "point": {
+        "run_id": "20261105-134025-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.143750000000002",
+        "model_volume": "2.1437499999998284",
+        "requested_volume": "2.1437500000000012",
+        "energy": "-1.845800015029516",
+        "pressure": "-0.98507603982639569",
+        "converged": true,
+        "negative": 5,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-134025-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0008_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.2437500000000021,
+      "point": {
+        "run_id": "20261105-132934-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.2437500000000021",
+        "model_volume": "2.2437499999998183",
+        "requested_volume": "2.2437500000000012",
+        "energy": "-1.9497885125824836",
+        "pressure": "-0.99738234545751914",
+        "converged": true,
+        "negative": 15,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-132934-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0009_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.3437500000000018,
+      "point": {
+        "run_id": "20261105-131145-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.3437500000000018",
+        "model_volume": "2.3437499999998099",
+        "requested_volume": "2.3437500000000013",
+        "energy": "-2.0505248261223539",
+        "pressure": "-1.0034486555137745",
+        "converged": true,
+        "negative": 16,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-131145-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0010_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.4437500000000023,
+      "point": {
+        "run_id": "20261105-125807-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.4437500000000023",
+        "model_volume": "2.4437499999998025",
+        "requested_volume": "2.4437500000000014",
+        "energy": "-2.1532345020730688",
+        "pressure": "-1.0109387094491644",
+        "converged": true,
+        "negative": 12,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-125807-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0011_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.5437500000000024,
+      "point": {
+        "run_id": "20261105-121019-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.5437500000000024",
+        "model_volume": "2.5437499999997923",
+        "requested_volume": "2.5437500000000015",
+        "energy": "-2.2615717764247636",
+        "pressure": "-1.025833208778262",
+        "converged": true,
+        "negative": 2,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-121019-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0012_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.6437500000000025,
+      "point": {
+        "run_id": "20261105-120243-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.6437500000000025",
+        "model_volume": "2.6437499999997858",
+        "requested_volume": "2.6437500000000016",
+        "energy": "-2.3429968887087962",
+        "pressure": "-1.0089807558118817",
+        "converged": true,
+        "negative": 30,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-120243-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0013_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.7437500000000026,
+      "point": {
+        "run_id": "20261105-115423-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.7437500000000026",
+        "model_volume": "2.7437499999997756",
+        "requested_volume": "2.7437500000000017",
+        "energy": "-2.4314831070276108",
+        "pressure": "-1.0047551816664633",
+        "converged": true,
+        "negative": 52,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-115423-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0014_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.8437500000000027,
+      "point": {
+        "run_id": "20261105-114317-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.8437500000000027",
+        "model_volume": "2.8437499999997695",
+        "requested_volume": "2.8437500000000018",
+        "energy": "-2.5341655313751876",
+        "pressure": "-1.0143811243988741",
+        "converged": true,
+        "negative": 49,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-114317-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0015_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 2.9437500000000028,
+      "point": {
+        "run_id": "20261105-113440-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "2.9437500000000028",
+        "model_volume": "2.9437499999997598",
+        "requested_volume": "2.9437500000000019",
+        "energy": "-2.6337308142126981",
+        "pressure": "-1.0189299656498283",
+        "converged": true,
+        "negative": 58,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-113440-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0016_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 3.0437500000000033,
+      "point": {
+        "run_id": "20261105-112644-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.0437500000000033",
+        "model_volume": "3.0437499999997542",
+        "requested_volume": "3.043750000000002",
+        "energy": "-2.739373403835613",
+        "pressure": "-1.0298785307260381",
+        "converged": true,
+        "negative": 83,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-112644-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0017_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 3.1437500000000029,
+      "point": {
+        "run_id": "20261105-111847-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.1437500000000029",
+        "model_volume": "3.1437499999997467",
+        "requested_volume": "3.143750000000002",
+        "energy": "-2.8458514981058931",
+        "pressure": "-1.0518318456632072",
+        "converged": true,
+        "negative": 99,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-111847-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0018_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 3.243750000000003,
+      "point": {
+        "run_id": "20261105-111106-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.243750000000003",
+        "model_volume": "3.2437499999997366",
+        "requested_volume": "3.2437500000000021",
+        "energy": "-2.9547690670994857",
+        "pressure": "-1.057256637817541",
+        "converged": true,
+        "negative": 104,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-111106-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0019_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 3.3437500000000036,
+      "point": {
+        "run_id": "20261105-110253-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.3437500000000036",
+        "model_volume": "3.3437499999997282",
+        "requested_volume": "3.3437500000000022",
+        "energy": "-3.0607209735501271",
+        "pressure": "-1.0734369429305508",
+        "converged": true,
+        "negative": 163,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-110253-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0020_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 3.4437500000000032,
+      "point": {
+        "run_id": "20261105-105353-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.4437500000000032",
+        "model_volume": "3.4437499999997216",
+        "requested_volume": "3.4437500000000023",
+        "energy": "-3.1712180008369772",
+        "pressure": "-1.0899197348665073",
+        "converged": true,
+        "negative": 156,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-105353-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0021_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 3.5437500000000037,
+      "point": {
+        "run_id": "20261105-104524-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.5437500000000037",
+        "model_volume": "3.5437499999997115",
+        "requested_volume": "3.5437500000000024",
+        "energy": "-3.279427609093903",
+        "pressure": "-1.0924844758594261",
+        "converged": true,
+        "negative": 185,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-104524-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th10_sample0022_energy",
+      "trace": "pof-fig8-theta10",
+      "x": 3.6437500000000034,
+      "point": {
+        "run_id": "20261105-103632-1",
+        "replay": "pass",
+        "theta": 10,
+        "volume": "3.6437500000000034",
+        "model_volume": "3.6437499999997054",
+        "requested_volume": "3.6437500000000025",
+        "energy": "-3.3883844877441645",
+        "pressure": "-1.1050288639592338",
+        "converged": true,
+        "negative": 204,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-103632-1/results.json",
+        "search_source": "runs/20261105-103630-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0023_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.38125000000000026,
+      "point": {
+        "run_id": "20261105-163620-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.38125000000000026",
+        "model_volume": "0.38125000000007647",
+        "requested_volume": "0.38125000000000009",
+        "energy": "0.43928338444196274",
+        "pressure": "-0.9501232370759628",
+        "converged": true,
+        "negative": 163,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-163620-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0024_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.38750000000000018,
+      "point": {
+        "run_id": "20261105-154630-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.38750000000000018",
+        "model_volume": "0.38750000000015516",
+        "requested_volume": "0.38750000000000007",
+        "energy": "0.43769208862122694",
+        "pressure": "-0.9489621180391713",
+        "converged": true,
+        "negative": 193,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-154630-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0025_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.48750000000000021,
+      "point": {
+        "run_id": "20261105-153558-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.48750000000000021",
+        "model_volume": "0.48750000000029248",
+        "requested_volume": "0.48750000000000004",
+        "energy": "0.34328512334435685",
+        "pressure": "-0.93791371148981728",
+        "converged": true,
+        "negative": 170,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-153558-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0026_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.58750000000000024,
+      "point": {
+        "run_id": "20261105-152208-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.58750000000000024",
+        "model_volume": "0.58750000000050617",
+        "requested_volume": "0.58750000000000002",
+        "energy": "0.25124967956367467",
+        "pressure": "-0.92701352019993444",
+        "converged": true,
+        "negative": 193,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-152208-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0027_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.68750000000000022,
+      "point": {
+        "run_id": "20261105-150619-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.68750000000000022",
+        "model_volume": "0.68750000000000755",
+        "requested_volume": "0.6875",
+        "energy": "0.15888753878611564",
+        "pressure": "-0.9184362525387435",
+        "converged": true,
+        "negative": 156,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-150619-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0028_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.7875000000000002,
+      "point": {
+        "run_id": "20261105-145006-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.7875000000000002",
+        "model_volume": "0.78749999999994902",
+        "requested_volume": "0.78749999999999998",
+        "energy": "0.065733955433047067",
+        "pressure": "-0.9095374454009062",
+        "converged": true,
+        "negative": 134,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-145006-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0029_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.88750000000000029,
+      "point": {
+        "run_id": "20261105-144151-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.88750000000000029",
+        "model_volume": "0.88749999999995532",
+        "requested_volume": "0.88749999999999996",
+        "energy": "-0.02404142828682912",
+        "pressure": "-0.90098379771852388",
+        "converged": true,
+        "negative": 143,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-144151-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0030_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 0.98750000000000027,
+      "point": {
+        "run_id": "20261105-143141-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "0.98750000000000027",
+        "model_volume": "0.98749999999992433",
+        "requested_volume": "0.98749999999999993",
+        "energy": "-0.11246901135268736",
+        "pressure": "-0.89528633611896835",
+        "converged": true,
+        "negative": 107,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-143141-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0031_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.0875000000000001,
+      "point": {
+        "run_id": "20261105-142403-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.0875000000000001",
+        "model_volume": "1.0874999999999111",
+        "requested_volume": "1.0874999999999999",
+        "energy": "-0.20115808728645532",
+        "pressure": "-0.8902576695949892",
+        "converged": true,
+        "negative": 68,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-142403-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0032_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.1875000000000004,
+      "point": {
+        "run_id": "20261105-141433-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.1875000000000004",
+        "model_volume": "1.1874999999999032",
+        "requested_volume": "1.1875",
+        "energy": "-0.2871637725663872",
+        "pressure": "-0.88732387551209468",
+        "converged": true,
+        "negative": 15,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-141433-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0033_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.2875000000000005,
+      "point": {
+        "run_id": "20261105-140528-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.2875000000000005",
+        "model_volume": "1.2874999999998948",
+        "requested_volume": "1.2875000000000001",
+        "energy": "-0.37399744444356914",
+        "pressure": "-0.88432057239537998",
+        "converged": true,
+        "negative": 1,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-140528-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0034_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.3875000000000006,
+      "point": {
+        "run_id": "20261105-135545-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.3875000000000006",
+        "model_volume": "1.3874999999998869",
+        "requested_volume": "1.3875000000000002",
+        "energy": "-0.46101846631892429",
+        "pressure": "-0.88068799310097601",
+        "converged": true,
+        "negative": 2,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-135545-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0035_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.4875000000000007,
+      "point": {
+        "run_id": "20261105-134918-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.4875000000000007",
+        "model_volume": "1.487499999999879",
+        "requested_volume": "1.4875000000000003",
+        "energy": "-0.54528452260258342",
+        "pressure": "-0.88209553458689494",
+        "converged": true,
+        "negative": 21,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-134918-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0036_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.587500000000001,
+      "point": {
+        "run_id": "20261105-133931-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.587500000000001",
+        "model_volume": "1.5874999999998725",
+        "requested_volume": "1.5875000000000004",
+        "energy": "-0.63235631331816577",
+        "pressure": "-0.88089843125733491",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-133931-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0037_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.6875000000000011,
+      "point": {
+        "run_id": "20261105-133100-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.6875000000000011",
+        "model_volume": "1.6874999999998634",
+        "requested_volume": "1.6875000000000004",
+        "energy": "-0.71980729878942762",
+        "pressure": "-0.87918760381585459",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-133100-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0038_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.7875000000000012,
+      "point": {
+        "run_id": "20261105-132225-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.7875000000000012",
+        "model_volume": "1.7874999999998546",
+        "requested_volume": "1.7875000000000005",
+        "energy": "-0.80738071920929888",
+        "pressure": "-0.87829515518872114",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-132225-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0039_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.8875000000000011,
+      "point": {
+        "run_id": "20261105-131247-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.8875000000000011",
+        "model_volume": "1.887499999999847",
+        "requested_volume": "1.8875000000000006",
+        "energy": "-0.89412309765503584",
+        "pressure": "-0.88105029807335156",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-131247-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0040_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 1.9875000000000014,
+      "point": {
+        "run_id": "20261105-130503-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "1.9875000000000014",
+        "model_volume": "1.987499999999838",
+        "requested_volume": "1.9875000000000007",
+        "energy": "-0.98030743484512017",
+        "pressure": "-0.8889393925147685",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-130503-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0041_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.0875000000000012,
+      "point": {
+        "run_id": "20261105-125728-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.0875000000000012",
+        "model_volume": "2.0874999999998307",
+        "requested_volume": "2.0875000000000008",
+        "energy": "-1.0700833363715023",
+        "pressure": "-0.88540868879819534",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-125728-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0042_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.1875000000000018,
+      "point": {
+        "run_id": "20261105-124748-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.1875000000000018",
+        "model_volume": "2.1874999999998224",
+        "requested_volume": "2.1875000000000009",
+        "energy": "-1.1584284358323735",
+        "pressure": "-0.89279740721089285",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-124748-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0043_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.2875000000000019,
+      "point": {
+        "run_id": "20261105-123319-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.2875000000000019",
+        "model_volume": "2.2874999999998153",
+        "requested_volume": "2.287500000000001",
+        "energy": "-1.2476802740005903",
+        "pressure": "-0.90136516249954757",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-123319-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0044_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.3875000000000015,
+      "point": {
+        "run_id": "20261105-122145-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.3875000000000015",
+        "model_volume": "2.3874999999998057",
+        "requested_volume": "2.3875000000000011",
+        "energy": "-1.3381746291363512",
+        "pressure": "-0.90870455153922236",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-122145-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0045_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.487500000000002,
+      "point": {
+        "run_id": "20261105-120949-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.487500000000002",
+        "model_volume": "2.4874999999997982",
+        "requested_volume": "2.4875000000000012",
+        "energy": "-1.4296687582784242",
+        "pressure": "-0.92118764666817787",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-120949-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0046_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.5875000000000021,
+      "point": {
+        "run_id": "20261105-115816-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.5875000000000021",
+        "model_volume": "2.5874999999997899",
+        "requested_volume": "2.5875000000000012",
+        "energy": "-1.52239090813022",
+        "pressure": "-0.93373878131360022",
+        "converged": true,
+        "negative": 0,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-115816-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0047_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.6875000000000022,
+      "point": {
+        "run_id": "20261105-115127-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.6875000000000022",
+        "model_volume": "2.6874999999997811",
+        "requested_volume": "2.6875000000000013",
+        "energy": "-1.6152786165157267",
+        "pressure": "-0.94314457629106385",
+        "converged": true,
+        "negative": 18,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-115127-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0048_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.7875000000000023,
+      "point": {
+        "run_id": "20261105-114540-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.7875000000000023",
+        "model_volume": "2.787499999999774",
+        "requested_volume": "2.7875000000000014",
+        "energy": "-1.7102360480559535",
+        "pressure": "-0.95117023182984184",
+        "converged": true,
+        "negative": 27,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-114540-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0049_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.8875000000000024,
+      "point": {
+        "run_id": "20261105-113916-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.8875000000000024",
+        "model_volume": "2.8874999999997666",
+        "requested_volume": "2.8875000000000015",
+        "energy": "-1.8066313639452178",
+        "pressure": "-0.95779392028738664",
+        "converged": true,
+        "negative": 15,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-113916-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0050_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 2.9875000000000025,
+      "point": {
+        "run_id": "20261105-113236-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "2.9875000000000025",
+        "model_volume": "2.9874999999997431",
+        "requested_volume": "2.9875000000000016",
+        "energy": "-1.9034131149509579",
+        "pressure": "-0.96475885591872168",
+        "converged": true,
+        "negative": 18,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-113236-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0051_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 3.087500000000003,
+      "point": {
+        "run_id": "20261105-112524-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.087500000000003",
+        "model_volume": "3.0874999999997499",
+        "requested_volume": "3.0875000000000017",
+        "energy": "-2.0014029841498422",
+        "pressure": "-0.97341094623270907",
+        "converged": true,
+        "negative": 40,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-112524-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0052_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 3.1875000000000027,
+      "point": {
+        "run_id": "20261105-111825-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.1875000000000027",
+        "model_volume": "3.187499999999742",
+        "requested_volume": "3.1875000000000018",
+        "energy": "-2.0988491605437436",
+        "pressure": "-0.97805081163784613",
+        "converged": true,
+        "negative": 27,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-111825-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0053_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 3.2875000000000032,
+      "point": {
+        "run_id": "20261105-111048-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.2875000000000032",
+        "model_volume": "3.2874999999997341",
+        "requested_volume": "3.2875000000000019",
+        "energy": "-2.2001394003291526",
+        "pressure": "-0.99396327609926405",
+        "converged": true,
+        "negative": 57,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-111048-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0054_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 3.3875000000000033,
+      "point": {
+        "run_id": "20261105-110356-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.3875000000000033",
+        "model_volume": "3.3874999999997262",
+        "requested_volume": "3.387500000000002",
+        "energy": "-2.3014249430396667",
+        "pressure": "-1.0043753134436075",
+        "converged": true,
+        "negative": 59,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-110356-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0055_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 3.4875000000000029,
+      "point": {
+        "run_id": "20261105-105553-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.4875000000000029",
+        "model_volume": "3.4874999999997178",
+        "requested_volume": "3.487500000000002",
+        "energy": "-2.4005467381517711",
+        "pressure": "-1.0055925899536569",
+        "converged": true,
+        "negative": 72,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-105553-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0056_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 3.5875000000000035,
+      "point": {
+        "run_id": "20261105-104738-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.5875000000000035",
+        "model_volume": "3.5874999999997428",
+        "requested_volume": "3.5875000000000021",
+        "energy": "-2.5031597269308556",
+        "pressure": "-1.0209471560317998",
+        "converged": true,
+        "negative": 45,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-104738-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th20_sample0057_energy",
+      "trace": "pof-fig8-theta20",
+      "x": 3.6875000000000031,
+      "point": {
+        "run_id": "20261105-103908-1",
+        "replay": "pass",
+        "theta": 20,
+        "volume": "3.6875000000000031",
+        "model_volume": "3.6874999999997016",
+        "requested_volume": "3.6875000000000022",
+        "energy": "-2.6051059100905447",
+        "pressure": "-1.0283692516053617",
+        "converged": true,
+        "negative": 74,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-103908-1/results.json",
+        "search_source": "runs/20261105-103906-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0058_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.40330240174672183,
+      "point": {
+        "run_id": "20261105-170937-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.40330240174672183",
+        "model_volume": "0.40330240174668885",
+        "requested_volume": "0.40330240174672172",
+        "energy": "1.3671329449587901",
+        "pressure": "-0.92581336238160072",
+        "converged": true,
+        "negative": 123,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-170937-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0059_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.40955240174672181,
+      "point": {
+        "run_id": "20261105-170048-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.40955240174672181",
+        "model_volume": "0.40955240174668894",
+        "requested_volume": "0.40955240174672169",
+        "energy": "1.3682879537467316",
+        "pressure": "-0.92706789257236333",
+        "converged": true,
+        "negative": 169,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-170048-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0060_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.42205240174672182,
+      "point": {
+        "run_id": "20261105-165122-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.42205240174672182",
+        "model_volume": "0.42205240174668956",
+        "requested_volume": "0.42205240174672165",
+        "energy": "1.3520783119608297",
+        "pressure": "-0.9261379517767736",
+        "converged": true,
+        "negative": 169,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-165122-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0061_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.44705240174672184,
+      "point": {
+        "run_id": "20261105-162231-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.44705240174672184",
+        "model_volume": "0.44705240174668681",
+        "requested_volume": "0.44705240174672167",
+        "energy": "1.3358269025928668",
+        "pressure": "-0.92245010151680118",
+        "converged": true,
+        "negative": 146,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-162231-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0062_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.54705240174672187,
+      "point": {
+        "run_id": "20261105-161520-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.54705240174672187",
+        "model_volume": "0.54705240174667713",
+        "requested_volume": "0.54705240174672165",
+        "energy": "1.2424390746905971",
+        "pressure": "-0.90920781840176068",
+        "converged": true,
+        "negative": 138,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-161520-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0063_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.64705240174672185,
+      "point": {
+        "run_id": "20261105-160812-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.64705240174672185",
+        "model_volume": "0.64705240174667011",
+        "requested_volume": "0.64705240174672163",
+        "energy": "1.1466688268585825",
+        "pressure": "-0.89756787616223555",
+        "converged": true,
+        "negative": 155,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-160812-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0064_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.74705240174672183,
+      "point": {
+        "run_id": "20261105-160035-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.74705240174672183",
+        "model_volume": "0.74705240174666443",
+        "requested_volume": "0.74705240174672161",
+        "energy": "1.0619312113067152",
+        "pressure": "-0.88612453747545861",
+        "converged": true,
+        "negative": 126,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-160035-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0065_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.84705240174672181,
+      "point": {
+        "run_id": "20261105-155318-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.84705240174672181",
+        "model_volume": "0.84705240174665342",
+        "requested_volume": "0.84705240174672158",
+        "energy": "0.97174850278135794",
+        "pressure": "-0.87409951852098289",
+        "converged": true,
+        "negative": 97,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-155318-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0066_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 0.94705240174672189,
+      "point": {
+        "run_id": "20261105-154350-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "0.94705240174672189",
+        "model_volume": "0.94705240174664507",
+        "requested_volume": "0.94705240174672156",
+        "energy": "0.88128108725114118",
+        "pressure": "-0.86383293446341114",
+        "converged": true,
+        "negative": 99,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-154350-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0067_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.0470524017467218,
+      "point": {
+        "run_id": "20261105-153506-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.0470524017467218",
+        "model_volume": "1.0470524017466376",
+        "requested_volume": "1.0470524017467215",
+        "energy": "0.79561117826241912",
+        "pressure": "-0.85392475499394582",
+        "converged": true,
+        "negative": 63,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-153506-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0068_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.1470524017467219,
+      "point": {
+        "run_id": "20261105-152601-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.1470524017467219",
+        "model_volume": "1.1470524017466266",
+        "requested_volume": "1.1470524017467216",
+        "energy": "0.71240437738506612",
+        "pressure": "-0.84805991605101949",
+        "converged": true,
+        "negative": 33,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-152601-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0069_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.2470524017467222,
+      "point": {
+        "run_id": "20261105-151819-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.2470524017467222",
+        "model_volume": "1.24705240174662",
+        "requested_volume": "1.2470524017467217",
+        "energy": "0.62879969359928733",
+        "pressure": "-0.84078286168844296",
+        "converged": true,
+        "negative": 61,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-151819-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0070_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.3470524017467222,
+      "point": {
+        "run_id": "20261105-151041-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.3470524017467222",
+        "model_volume": "1.3470524017466123",
+        "requested_volume": "1.3470524017467218",
+        "energy": "0.54822236979750827",
+        "pressure": "-0.83480245393006725",
+        "converged": true,
+        "negative": 37,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-151041-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0071_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.4470524017467223,
+      "point": {
+        "run_id": "20261105-150136-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.4470524017467223",
+        "model_volume": "1.4470524017466047",
+        "requested_volume": "1.4470524017467219",
+        "energy": "0.46130551354139493",
+        "pressure": "-0.82710342015514371",
+        "converged": true,
+        "negative": 35,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-150136-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0072_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.5470524017467224,
+      "point": {
+        "run_id": "20261105-145242-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.5470524017467224",
+        "model_volume": "1.5470524017465954",
+        "requested_volume": "1.547052401746722",
+        "energy": "0.3814367564043401",
+        "pressure": "-0.82121779210660772",
+        "converged": true,
+        "negative": 21,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-145242-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0073_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.6470524017467227,
+      "point": {
+        "run_id": "20261105-144548-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.6470524017467227",
+        "model_volume": "1.6470524017465882",
+        "requested_volume": "1.6470524017467221",
+        "energy": "0.30802914862167236",
+        "pressure": "-0.82151757583064056",
+        "converged": true,
+        "negative": 8,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-144548-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0074_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.7470524017467228,
+      "point": {
+        "run_id": "20261105-144048-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.7470524017467228",
+        "model_volume": "1.7470524017465805",
+        "requested_volume": "1.7470524017467222",
+        "energy": "0.24996590541026792",
+        "pressure": "-0.83320156498660636",
+        "converged": true,
+        "negative": 10,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-144048-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0075_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.8470524017467229,
+      "point": {
+        "run_id": "20261105-143347-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.8470524017467229",
+        "model_volume": "1.8470524017465726",
+        "requested_volume": "1.8470524017467222",
+        "energy": "0.13930276395232333",
+        "pressure": "-0.81220326114737973",
+        "converged": true,
+        "negative": 7,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-143347-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0076_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 1.9470524017467228,
+      "point": {
+        "run_id": "20261105-142819-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "1.9470524017467228",
+        "model_volume": "1.9470524017465631",
+        "requested_volume": "1.9470524017467223",
+        "energy": "0.080977584603370206",
+        "pressure": "-0.82363269232196656",
+        "converged": true,
+        "negative": 25,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-142819-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0077_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.0470524017467233,
+      "point": {
+        "run_id": "20261105-142303-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.0470524017467233",
+        "model_volume": "2.0470524017465559",
+        "requested_volume": "2.0470524017467224",
+        "energy": "0.002287938264244518",
+        "pressure": "-0.82547480081131575",
+        "converged": true,
+        "negative": 23,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-142303-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0078_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.147052401746723,
+      "point": {
+        "run_id": "20261105-141416-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.147052401746723",
+        "model_volume": "2.1470524017465484",
+        "requested_volume": "2.1470524017467225",
+        "energy": "-0.084030502923330488",
+        "pressure": "-0.82201160127284201",
+        "converged": true,
+        "negative": 49,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-141416-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0079_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.2470524017467235,
+      "point": {
+        "run_id": "20261105-140756-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.2470524017467235",
+        "model_volume": "2.2470524017465392",
+        "requested_volume": "2.2470524017467226",
+        "energy": "-0.15751805629135682",
+        "pressure": "-0.82597830034487041",
+        "converged": true,
+        "negative": 45,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-140756-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0080_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.3470524017467236,
+      "point": {
+        "run_id": "20261105-134140-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.3470524017467236",
+        "model_volume": "2.3470524017465308",
+        "requested_volume": "2.3470524017467227",
+        "energy": "-0.24671987780228929",
+        "pressure": "-0.82725938236191343",
+        "converged": true,
+        "negative": 37,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-134140-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0081_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.4470524017467232,
+      "point": {
+        "run_id": "20261105-132458-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.4470524017467232",
+        "model_volume": "2.4470524017465216",
+        "requested_volume": "2.4470524017467228",
+        "energy": "-0.32646964304841902",
+        "pressure": "-0.8320520041704248",
+        "converged": true,
+        "negative": 30,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-132458-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0082_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.5470524017467238,
+      "point": {
+        "run_id": "20261105-131841-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.5470524017467238",
+        "model_volume": "2.5470524017465155",
+        "requested_volume": "2.5470524017467229",
+        "energy": "-0.41007652659498994",
+        "pressure": "-0.83820945345135489",
+        "converged": true,
+        "negative": 25,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-131841-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0083_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.6470524017467238,
+      "point": {
+        "run_id": "20261105-131209-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.6470524017467238",
+        "model_volume": "2.6470524017465071",
+        "requested_volume": "2.647052401746723",
+        "energy": "-0.48883902270042767",
+        "pressure": "-0.84797622512900261",
+        "converged": true,
+        "negative": 36,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-131209-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0084_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.7470524017467239,
+      "point": {
+        "run_id": "20261105-130116-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.7470524017467239",
+        "model_volume": "2.7470524017464983",
+        "requested_volume": "2.747052401746723",
+        "energy": "-0.57643742115130092",
+        "pressure": "-0.85024443225816759",
+        "converged": true,
+        "negative": 34,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-130116-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0085_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.847052401746724,
+      "point": {
+        "run_id": "20261105-123310-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.847052401746724",
+        "model_volume": "2.84705240174649",
+        "requested_volume": "2.8470524017467231",
+        "energy": "-0.65631784054716225",
+        "pressure": "-0.86053772938380602",
+        "converged": true,
+        "negative": 46,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-123310-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0086_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 2.9470524017467241,
+      "point": {
+        "run_id": "20261105-121918-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "2.9470524017467241",
+        "model_volume": "2.9470524017464825",
+        "requested_volume": "2.9470524017467232",
+        "energy": "-0.74074172810276873",
+        "pressure": "-0.87398011978267665",
+        "converged": true,
+        "negative": 41,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-121918-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0087_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.0470524017467242,
+      "point": {
+        "run_id": "20261105-120941-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.0470524017467242",
+        "model_volume": "3.0470524017464755",
+        "requested_volume": "3.0470524017467233",
+        "energy": "-0.83287238393236418",
+        "pressure": "-0.88425835175042633",
+        "converged": true,
+        "negative": 29,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-120941-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0088_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.1470524017467247,
+      "point": {
+        "run_id": "20261105-120318-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.1470524017467247",
+        "model_volume": "3.1470524017464654",
+        "requested_volume": "3.1470524017467234",
+        "energy": "-0.91827508963944671",
+        "pressure": "-0.89824410949681344",
+        "converged": true,
+        "negative": 22,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-120318-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0089_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.2470524017467244,
+      "point": {
+        "run_id": "20261105-115600-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.2470524017467244",
+        "model_volume": "3.2470524017464588",
+        "requested_volume": "3.2470524017467235",
+        "energy": "-1.0009617351379081",
+        "pressure": "-0.91248955234129991",
+        "converged": true,
+        "negative": 37,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-115600-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0090_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.3470524017467249,
+      "point": {
+        "run_id": "20261105-114522-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.3470524017467249",
+        "model_volume": "3.3470524017464514",
+        "requested_volume": "3.3470524017467236",
+        "energy": "-1.0936646964749182",
+        "pressure": "-0.91716832161291584",
+        "converged": true,
+        "negative": 32,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-114522-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0091_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.447052401746725,
+      "point": {
+        "run_id": "20261105-113850-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.447052401746725",
+        "model_volume": "3.4470524017464435",
+        "requested_volume": "3.4470524017467237",
+        "energy": "-1.1547703389459949",
+        "pressure": "-0.91332841111037089",
+        "converged": true,
+        "negative": 93,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-113850-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0092_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.5470524017467246,
+      "point": {
+        "run_id": "20261105-113220-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.5470524017467246",
+        "model_volume": "3.5470524017464351",
+        "requested_volume": "3.5470524017467238",
+        "energy": "-1.2576033972684242",
+        "pressure": "-0.93821374263523716",
+        "converged": true,
+        "negative": 73,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-113220-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0093_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.6470524017467252,
+      "point": {
+        "run_id": "20261105-112619-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.6470524017467252",
+        "model_volume": "3.6470524017464259",
+        "requested_volume": "3.6470524017467238",
+        "energy": "-1.3286490773321884",
+        "pressure": "-0.91400915672482452",
+        "converged": true,
+        "negative": 48,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-112619-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0094_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.7470524017467248,
+      "point": {
+        "run_id": "20261105-111918-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.7470524017467248",
+        "model_volume": "3.7470524017464193",
+        "requested_volume": "3.7470524017467239",
+        "energy": "-1.433802133215152",
+        "pressure": "-0.93258491706687752",
+        "converged": true,
+        "negative": 103,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-111918-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th30_sample0095_energy",
+      "trace": "pof-fig8-theta30",
+      "x": 3.8470524017467254,
+      "point": {
+        "run_id": "20261105-104843-1",
+        "replay": "pass",
+        "theta": 30,
+        "volume": "3.8470524017467254",
+        "model_volume": "3.8470524017464109",
+        "requested_volume": "3.847052401746724",
+        "energy": "-1.5437854911236506",
+        "pressure": "-1.0042381266718201",
+        "converged": true,
+        "negative": 116,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-104843-1/results.json",
+        "search_source": "runs/20261105-104840-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0102_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.28426128093158509,
+      "point": {
+        "run_id": "20261106-001912-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.28426128093158509",
+        "model_volume": "0.28426128093156144",
+        "requested_volume": "0.28426128093158498",
+        "energy": "4.2755803796346878",
+        "pressure": "-0.89152304579686337",
+        "converged": true,
+        "negative": 114,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-001912-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0103_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.38426128093158507,
+      "point": {
+        "run_id": "20261106-001157-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.38426128093158507",
+        "model_volume": "0.38426128093155532",
+        "requested_volume": "0.38426128093158496",
+        "energy": "4.2242656594037413",
+        "pressure": "-0.87500496252242987",
+        "converged": true,
+        "negative": 146,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-001157-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0104_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.4842612809315851,
+      "point": {
+        "run_id": "20261106-000025-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.4842612809315851",
+        "model_volume": "0.48426128093154519",
+        "requested_volume": "0.48426128093158494",
+        "energy": "4.1493616997178311",
+        "pressure": "-0.85095526296341761",
+        "converged": true,
+        "negative": 207,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-000025-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0105_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.58426128093158514,
+      "point": {
+        "run_id": "20261105-235326-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.58426128093158514",
+        "model_volume": "0.58426128093153773",
+        "requested_volume": "0.58426128093158491",
+        "energy": "4.0130174730220007",
+        "pressure": "-0.83572158184666334",
+        "converged": true,
+        "negative": 152,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-235326-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0106_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.68426128093158511,
+      "point": {
+        "run_id": "20261105-234423-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.68426128093158511",
+        "model_volume": "0.68426128093153027",
+        "requested_volume": "0.68426128093158489",
+        "energy": "3.9389098518307795",
+        "pressure": "-0.82354615244390528",
+        "converged": true,
+        "negative": 167,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-234423-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0107_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.7842612809315852,
+      "point": {
+        "run_id": "20261105-233739-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.7842612809315852",
+        "model_volume": "0.78426128093152281",
+        "requested_volume": "0.78426128093158487",
+        "energy": "3.837134153739973",
+        "pressure": "-0.8044808665098746",
+        "converged": true,
+        "negative": 173,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-233739-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0108_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.88426128093158518,
+      "point": {
+        "run_id": "20261105-232841-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.88426128093158518",
+        "model_volume": "0.88426128093151224",
+        "requested_volume": "0.88426128093158485",
+        "energy": "3.7753348554238206",
+        "pressure": "-0.78901878668239267",
+        "converged": true,
+        "negative": 178,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-232841-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0109_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 0.98426128093158516,
+      "point": {
+        "run_id": "20261105-232104-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "0.98426128093158516",
+        "model_volume": "0.98426128093150389",
+        "requested_volume": "0.98426128093158483",
+        "energy": "3.691116853387439",
+        "pressure": "-0.77528041204049458",
+        "converged": true,
+        "negative": 156,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-232104-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0110_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.0842612809315852,
+      "point": {
+        "run_id": "20261105-231324-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.0842612809315852",
+        "model_volume": "1.0842612809314973",
+        "requested_volume": "1.0842612809315848",
+        "energy": "3.6147376778744515",
+        "pressure": "-0.76021563045730201",
+        "converged": true,
+        "negative": 171,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-231324-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0111_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.1842612809315853,
+      "point": {
+        "run_id": "20261105-230600-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.1842612809315853",
+        "model_volume": "1.1842612809314894",
+        "requested_volume": "1.1842612809315849",
+        "energy": "3.5199124488130535",
+        "pressure": "-0.74580879432564884",
+        "converged": true,
+        "negative": 146,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-230600-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0112_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.2842612809315854,
+      "point": {
+        "run_id": "20261105-225748-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.2842612809315854",
+        "model_volume": "1.2842612809314793",
+        "requested_volume": "1.284261280931585",
+        "energy": "3.4439794834499544",
+        "pressure": "-0.73420980076086051",
+        "converged": true,
+        "negative": 102,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-225748-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0113_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.3842612809315855,
+      "point": {
+        "run_id": "20261105-224949-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.3842612809315855",
+        "model_volume": "1.3842612809314716",
+        "requested_volume": "1.3842612809315851",
+        "energy": "3.3691796615442757",
+        "pressure": "-0.71270375606591252",
+        "converged": true,
+        "negative": 141,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-224949-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0114_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.4842612809315858,
+      "point": {
+        "run_id": "20261105-224212-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.4842612809315858",
+        "model_volume": "1.4842612809314637",
+        "requested_volume": "1.4842612809315852",
+        "energy": "3.2824347025959759",
+        "pressure": "-0.71183212423704278",
+        "converged": true,
+        "negative": 104,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-224212-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0115_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.5842612809315859,
+      "point": {
+        "run_id": "20261105-223507-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.5842612809315859",
+        "model_volume": "1.5842612809314573",
+        "requested_volume": "1.5842612809315852",
+        "energy": "3.1918909469919337",
+        "pressure": "-0.69978798756296645",
+        "converged": true,
+        "negative": 93,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-223507-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0116_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.6842612809315858,
+      "point": {
+        "run_id": "20261105-222639-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.6842612809315858",
+        "model_volume": "1.6842612809314477",
+        "requested_volume": "1.6842612809315853",
+        "energy": "3.1300816342463404",
+        "pressure": "-0.6875942573256858",
+        "converged": true,
+        "negative": 90,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-222639-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0117_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.7842612809315859,
+      "point": {
+        "run_id": "20261105-221925-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.7842612809315859",
+        "model_volume": "1.7842612809314407",
+        "requested_volume": "1.7842612809315854",
+        "energy": "3.0281551801775599",
+        "pressure": "-0.67005909028530686",
+        "converged": true,
+        "negative": 80,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-221925-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0118_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.8842612809315862,
+      "point": {
+        "run_id": "20261105-220855-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.8842612809315862",
+        "model_volume": "1.8842612809314321",
+        "requested_volume": "1.8842612809315855",
+        "energy": "2.9578447885004997",
+        "pressure": "-0.66818987083448178",
+        "converged": true,
+        "negative": 61,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-220855-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0119_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 1.9842612809315863,
+      "point": {
+        "run_id": "20261105-215856-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "1.9842612809315863",
+        "model_volume": "1.9842612809314242",
+        "requested_volume": "1.9842612809315856",
+        "energy": "2.8894907705873618",
+        "pressure": "-0.65952144108593536",
+        "converged": true,
+        "negative": 53,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-215856-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0120_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.0842612809315866,
+      "point": {
+        "run_id": "20261105-215347-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.0842612809315866",
+        "model_volume": "2.084261280931416",
+        "requested_volume": "2.0842612809315857",
+        "energy": "2.8697055853002058",
+        "pressure": "-0.64568137219601351",
+        "converged": true,
+        "negative": 49,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-215347-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0121_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.1842612809315867,
+      "point": {
+        "run_id": "20261105-214748-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.1842612809315867",
+        "model_volume": "2.1842612809314073",
+        "requested_volume": "2.1842612809315858",
+        "energy": "2.8038569757991452",
+        "pressure": "-0.65647374200830499",
+        "converged": true,
+        "negative": 71,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-214748-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0122_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.2842612809315863,
+      "point": {
+        "run_id": "20261105-213031-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.2842612809315863",
+        "model_volume": "2.2842612809314011",
+        "requested_volume": "2.2842612809315859",
+        "energy": "2.744271296093578",
+        "pressure": "-0.62789293840174509",
+        "converged": true,
+        "negative": 62,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-213031-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0123_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.3842612809315868,
+      "point": {
+        "run_id": "20261105-212440-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.3842612809315868",
+        "model_volume": "2.3842612809313923",
+        "requested_volume": "2.384261280931586",
+        "energy": "2.6667413383798841",
+        "pressure": "-0.63287284803845578",
+        "converged": true,
+        "negative": 57,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-212440-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0124_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.4842612809315869,
+      "point": {
+        "run_id": "20261105-211457-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.4842612809315869",
+        "model_volume": "2.4842612809313831",
+        "requested_volume": "2.484261280931586",
+        "energy": "2.6194903549760342",
+        "pressure": "-0.65315441025218135",
+        "converged": true,
+        "negative": 61,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-211457-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0125_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.584261280931587,
+      "point": {
+        "run_id": "20261105-205139-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.584261280931587",
+        "model_volume": "2.5842612809313734",
+        "requested_volume": "2.5842612809315861",
+        "energy": "2.5154043998990736",
+        "pressure": "-0.62986821360928968",
+        "converged": true,
+        "negative": 52,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-205139-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0126_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.6842612809315871,
+      "point": {
+        "run_id": "20261105-202557-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.6842612809315871",
+        "model_volume": "2.6842612809313673",
+        "requested_volume": "2.6842612809315862",
+        "energy": "2.4591465681007922",
+        "pressure": "-0.62548004730746121",
+        "converged": true,
+        "negative": 48,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-202557-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0127_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.7842612809315872,
+      "point": {
+        "run_id": "20261105-195557-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.7842612809315872",
+        "model_volume": "2.7842612809313598",
+        "requested_volume": "2.7842612809315863",
+        "energy": "2.4350708621853121",
+        "pressure": "-0.64236929185805169",
+        "converged": true,
+        "negative": 34,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-195557-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0128_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.8842612809315873,
+      "point": {
+        "run_id": "20261105-195021-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.8842612809315873",
+        "model_volume": "2.8842612809313506",
+        "requested_volume": "2.8842612809315864",
+        "energy": "2.3189586817746077",
+        "pressure": "-0.61839195857260643",
+        "converged": true,
+        "negative": 36,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-195021-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0129_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 2.9842612809315878,
+      "point": {
+        "run_id": "20261105-193732-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "2.9842612809315878",
+        "model_volume": "2.9842612809313431",
+        "requested_volume": "2.9842612809315865",
+        "energy": "2.261594143874603",
+        "pressure": "-0.62139783173454299",
+        "converged": true,
+        "negative": 70,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-193732-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0130_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 3.0842612809315875,
+      "point": {
+        "run_id": "20261105-193127-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "3.0842612809315875",
+        "model_volume": "3.0842612809313357",
+        "requested_volume": "3.0842612809315866",
+        "energy": "2.1861130878297286",
+        "pressure": "-0.63936923194905881",
+        "converged": true,
+        "negative": 76,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-193127-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th50_sample0131_energy",
+      "trace": "pof-fig8-theta50",
+      "x": 3.1842612809315876,
+      "point": {
+        "run_id": "20261105-192511-1",
+        "replay": "pass",
+        "theta": 50,
+        "volume": "3.1842612809315876",
+        "model_volume": "3.1842612809313273",
+        "requested_volume": "3.1842612809315867",
+        "energy": "2.1469435680073752",
+        "pressure": "-0.62704406670212365",
+        "converged": true,
+        "negative": 54,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261105-192511-1/results.json",
+        "search_source": "runs/20261105-171904-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0142_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.2303402474526925,
+      "point": {
+        "run_id": "20261109-065338-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2303402474526925",
+        "model_volume": "1.2303402474525913",
+        "requested_volume": "1.2303402474526921",
+        "energy": "6.2803648602550064",
+        "pressure": "-0.48083402219994964",
+        "converged": true,
+        "negative": 124,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-065338-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0142_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.2303402474526925,
+      "point": {
+        "run_id": "20261109-065338-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2303402474526925",
+        "model_volume": "1.2303402474525913",
+        "requested_volume": "1.2303402474526921",
+        "energy": "6.2803648602550064",
+        "pressure": "-0.48083402219994964",
+        "converged": true,
+        "negative": 124,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-065338-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0143_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.2365902474526926,
+      "point": {
+        "run_id": "20261109-062655-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2365902474526926",
+        "model_volume": "1.2365902474525927",
+        "requested_volume": "1.2365902474526922",
+        "energy": "6.2979407414936146",
+        "pressure": "-0.45255699566767715",
+        "converged": true,
+        "negative": 116,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-062655-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0143_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.2365902474526926,
+      "point": {
+        "run_id": "20261109-062655-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2365902474526926",
+        "model_volume": "1.2365902474525927",
+        "requested_volume": "1.2365902474526922",
+        "energy": "6.2979407414936146",
+        "pressure": "-0.45255699566767715",
+        "converged": true,
+        "negative": 116,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-062655-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0144_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.2490902474526926,
+      "point": {
+        "run_id": "20261109-054708-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2490902474526926",
+        "model_volume": "1.2490902474525911",
+        "requested_volume": "1.2490902474526921",
+        "energy": "6.7376584362586547",
+        "pressure": "-0.50058029021488593",
+        "converged": true,
+        "negative": 117,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-054708-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0144_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.2490902474526926,
+      "point": {
+        "run_id": "20261109-054708-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2490902474526926",
+        "model_volume": "1.2490902474525911",
+        "requested_volume": "1.2490902474526921",
+        "energy": "6.7376584362586547",
+        "pressure": "-0.50058029021488593",
+        "converged": true,
+        "negative": 117,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-054708-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0145_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.2990902474526926,
+      "point": {
+        "run_id": "20261109-050903-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2990902474526926",
+        "model_volume": "1.2990902474525867",
+        "requested_volume": "1.2990902474526922",
+        "energy": "6.8479002807770168",
+        "pressure": "-0.55827865309643432",
+        "converged": true,
+        "negative": 147,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-050903-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0145_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.2990902474526926,
+      "point": {
+        "run_id": "20261109-050903-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.2990902474526926",
+        "model_volume": "1.2990902474525867",
+        "requested_volume": "1.2990902474526922",
+        "energy": "6.8479002807770168",
+        "pressure": "-0.55827865309643432",
+        "converged": true,
+        "negative": 147,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-050903-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0146_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.3990902474526927,
+      "point": {
+        "run_id": "20261109-050128-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.3990902474526927",
+        "model_volume": "1.3990902474525788",
+        "requested_volume": "1.3990902474526923",
+        "energy": "6.6917380623743226",
+        "pressure": "-0.5322226625501888",
+        "converged": true,
+        "negative": 129,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-050128-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0146_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.3990902474526927,
+      "point": {
+        "run_id": "20261109-050128-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.3990902474526927",
+        "model_volume": "1.3990902474525788",
+        "requested_volume": "1.3990902474526923",
+        "energy": "6.6917380623743226",
+        "pressure": "-0.5322226625501888",
+        "converged": true,
+        "negative": 129,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-050128-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0147_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.4990902474526928,
+      "point": {
+        "run_id": "20261109-045013-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.4990902474526928",
+        "model_volume": "1.4990902474525694",
+        "requested_volume": "1.4990902474526924",
+        "energy": "6.5262691728862645",
+        "pressure": "-0.64909704960574355",
+        "converged": true,
+        "negative": 149,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-045013-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0147_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.4990902474526928,
+      "point": {
+        "run_id": "20261109-045013-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.4990902474526928",
+        "model_volume": "1.4990902474525694",
+        "requested_volume": "1.4990902474526924",
+        "energy": "6.5262691728862645",
+        "pressure": "-0.64909704960574355",
+        "converged": true,
+        "negative": 149,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-045013-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0148_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.5990902474526929,
+      "point": {
+        "run_id": "20261109-044259-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.5990902474526929",
+        "model_volume": "1.599090247452561",
+        "requested_volume": "1.5990902474526925",
+        "energy": "6.477441224510331",
+        "pressure": "-0.50167665920565463",
+        "converged": true,
+        "negative": 112,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-044259-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0148_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.5990902474526929,
+      "point": {
+        "run_id": "20261109-044259-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.5990902474526929",
+        "model_volume": "1.599090247452561",
+        "requested_volume": "1.5990902474526925",
+        "energy": "6.477441224510331",
+        "pressure": "-0.50167665920565463",
+        "converged": true,
+        "negative": 112,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-044259-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0149_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.6990902474526932,
+      "point": {
+        "run_id": "20261109-041807-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.6990902474526932",
+        "model_volume": "1.6990902474525549",
+        "requested_volume": "1.6990902474526925",
+        "energy": "6.4663814712810828",
+        "pressure": "-0.47678061990981568",
+        "converged": true,
+        "negative": 97,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-041807-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0149_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.6990902474526932,
+      "point": {
+        "run_id": "20261109-041807-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.6990902474526932",
+        "model_volume": "1.6990902474525549",
+        "requested_volume": "1.6990902474526925",
+        "energy": "6.4663814712810828",
+        "pressure": "-0.47678061990981568",
+        "converged": true,
+        "negative": 97,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-041807-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0150_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.7990902474526933,
+      "point": {
+        "run_id": "20261109-035018-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.7990902474526933",
+        "model_volume": "1.7990902474525456",
+        "requested_volume": "1.7990902474526926",
+        "energy": "6.3720150604762082",
+        "pressure": "-0.4613153367364074",
+        "converged": true,
+        "negative": 91,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-035018-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0150_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.7990902474526933,
+      "point": {
+        "run_id": "20261109-035018-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.7990902474526933",
+        "model_volume": "1.7990902474525456",
+        "requested_volume": "1.7990902474526926",
+        "energy": "6.3720150604762082",
+        "pressure": "-0.4613153367364074",
+        "converged": true,
+        "negative": 91,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-035018-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0151_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.8990902474526934,
+      "point": {
+        "run_id": "20261109-033845-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.8990902474526934",
+        "model_volume": "1.8990902474525373",
+        "requested_volume": "1.8990902474526927",
+        "energy": "6.3272867323533184",
+        "pressure": "-0.42799894337393357",
+        "converged": true,
+        "negative": 60,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-033845-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0151_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.8990902474526934,
+      "point": {
+        "run_id": "20261109-033845-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.8990902474526934",
+        "model_volume": "1.8990902474525373",
+        "requested_volume": "1.8990902474526927",
+        "energy": "6.3272867323533184",
+        "pressure": "-0.42799894337393357",
+        "converged": true,
+        "negative": 60,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-033845-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0152_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 1.9990902474526935,
+      "point": {
+        "run_id": "20261109-031840-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.9990902474526935",
+        "model_volume": "1.9990902474525294",
+        "requested_volume": "1.9990902474526928",
+        "energy": "6.353572555008121",
+        "pressure": "-0.43252103639862699",
+        "converged": true,
+        "negative": 53,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-031840-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0152_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 1.9990902474526935,
+      "point": {
+        "run_id": "20261109-031840-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "1.9990902474526935",
+        "model_volume": "1.9990902474525294",
+        "requested_volume": "1.9990902474526928",
+        "energy": "6.353572555008121",
+        "pressure": "-0.43252103639862699",
+        "converged": true,
+        "negative": 53,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-031840-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0153_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 2.0990902474526933,
+      "point": {
+        "run_id": "20261109-025014-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "2.0990902474526933",
+        "model_volume": "2.0990902474525219",
+        "requested_volume": "2.0990902474526929",
+        "energy": "6.2550309853855328",
+        "pressure": "-0.42298632870430919",
+        "converged": true,
+        "negative": 64,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-025014-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0153_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 2.0990902474526933,
+      "point": {
+        "run_id": "20261109-025014-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "2.0990902474526933",
+        "model_volume": "2.0990902474525219",
+        "requested_volume": "2.0990902474526929",
+        "energy": "6.2550309853855328",
+        "pressure": "-0.42298632870430919",
+        "converged": true,
+        "negative": 64,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-025014-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0154_energy",
+      "trace": "pof-fig8-theta70",
+      "x": 2.1990902474526939,
+      "point": {
+        "run_id": "20261109-023518-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "2.1990902474526939",
+        "model_volume": "2.1990902474525136",
+        "requested_volume": "2.199090247452693",
+        "energy": "6.2214717021868999",
+        "pressure": "-0.40249072932760122",
+        "converged": true,
+        "negative": 65,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-023518-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th70_sample0154_pressure",
+      "trace": "pof-fig10-theta70",
+      "x": 2.1990902474526939,
+      "point": {
+        "run_id": "20261109-023518-1",
+        "replay": "pass",
+        "theta": 70,
+        "volume": "2.1990902474526939",
+        "model_volume": "2.1990902474525136",
+        "requested_volume": "2.199090247452693",
+        "energy": "6.2214717021868999",
+        "pressure": "-0.40249072932760122",
+        "converged": true,
+        "negative": 65,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261109-023518-1/results.json",
+        "search_source": "runs/20261109-023515-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0155_energy",
+      "trace": "pof-fig8-theta80",
+      "x": 1.8332150655021842,
+      "point": {
+        "run_id": "20261106-224545-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.8332150655021842",
+        "model_volume": "1.8332150655020343",
+        "requested_volume": "1.8332150655021837",
+        "energy": "8.0542417134245117",
+        "pressure": "-0.32101809719868657",
+        "converged": true,
+        "negative": 82,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-224545-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0155_pressure",
+      "trace": "pof-fig10-theta80",
+      "x": 1.8332150655021842,
+      "point": {
+        "run_id": "20261106-224545-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.8332150655021842",
+        "model_volume": "1.8332150655020343",
+        "requested_volume": "1.8332150655021837",
+        "energy": "8.0542417134245117",
+        "pressure": "-0.32101809719868657",
+        "converged": true,
+        "negative": 82,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-224545-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0156_energy",
+      "trace": "pof-fig8-theta80",
+      "x": 1.8394650655021842,
+      "point": {
+        "run_id": "20261106-221512-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.8394650655021842",
+        "model_volume": "1.839465065502035",
+        "requested_volume": "1.8394650655021836",
+        "energy": "8.0301068130813125",
+        "pressure": "-0.35166725398166038",
+        "converged": true,
+        "negative": 268,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-221512-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0156_pressure",
+      "trace": "pof-fig10-theta80",
+      "x": 1.8394650655021842,
+      "point": {
+        "run_id": "20261106-221512-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.8394650655021842",
+        "model_volume": "1.839465065502035",
+        "requested_volume": "1.8394650655021836",
+        "energy": "8.0301068130813125",
+        "pressure": "-0.35166725398166038",
+        "converged": true,
+        "negative": 268,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-221512-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0157_energy",
+      "trace": "pof-fig8-theta80",
+      "x": 1.851965065502184,
+      "point": {
+        "run_id": "20261106-215017-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.851965065502184",
+        "model_volume": "1.8519650655020317",
+        "requested_volume": "1.8519650655021835",
+        "energy": "8.0704860010604236",
+        "pressure": "-0.32814649317097694",
+        "converged": true,
+        "negative": 145,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-215017-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0157_pressure",
+      "trace": "pof-fig10-theta80",
+      "x": 1.851965065502184,
+      "point": {
+        "run_id": "20261106-215017-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.851965065502184",
+        "model_volume": "1.8519650655020317",
+        "requested_volume": "1.8519650655021835",
+        "energy": "8.0704860010604236",
+        "pressure": "-0.32814649317097694",
+        "converged": true,
+        "negative": 145,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-215017-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0158_energy",
+      "trace": "pof-fig8-theta80",
+      "x": 1.9019650655021842,
+      "point": {
+        "run_id": "20261106-211942-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.9019650655021842",
+        "model_volume": "1.9019650655020282",
+        "requested_volume": "1.9019650655021836",
+        "energy": "8.0189920353253523",
+        "pressure": "-0.32053193243005029",
+        "converged": true,
+        "negative": 94,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-211942-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    },
+    {
+      "metric": "th80_sample0158_pressure",
+      "trace": "pof-fig10-theta80",
+      "x": 1.9019650655021842,
+      "point": {
+        "run_id": "20261106-211942-1",
+        "replay": "pass",
+        "theta": 80,
+        "volume": "1.9019650655021842",
+        "model_volume": "1.9019650655020282",
+        "requested_volume": "1.9019650655021836",
+        "energy": "8.0189920353253523",
+        "pressure": "-0.32053193243005029",
+        "converged": true,
+        "negative": 94,
+        "events": [],
+        "interface_class": "Sleeve",
+        "source": "runs/20261106-211942-1/results.json",
+        "search_source": "runs/20261106-211940-1/existence.json"
+      }
+    }
+  ],
+  "gaps": [
+    {
+      "trace": "pof-fig8-theta40",
+      "x": 3.792421761280933,
+      "run_id": "20261105-183640-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta40",
+      "x": 3.7986717612809326,
+      "run_id": "20261105-183001-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta40",
+      "x": 3.8111717612809328,
+      "run_id": "20261105-181907-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta40",
+      "x": 3.8361717612809332,
+      "run_id": "20261105-180817-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta40",
+      "x": 3.886171761280933,
+      "run_id": "20261105-171126-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta40",
+      "x": 3.9861717612809331,
+      "run_id": "20261105-164528-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta50",
+      "x": 3.2842612809315881,
+      "run_id": "20261105-185504-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta50",
+      "x": 3.3842612809315877,
+      "run_id": "20261105-184905-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta50",
+      "x": 3.4842612809315883,
+      "run_id": "20261105-181928-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta50",
+      "x": 3.5842612809315879,
+      "run_id": "20261105-174850-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta50",
+      "x": 3.6842612809315884,
+      "run_id": "20261105-171906-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta60",
+      "x": 3.4576965065502203,
+      "run_id": "20261105-204729-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta60",
+      "x": 3.46394650655022,
+      "run_id": "20261105-195503-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta60",
+      "x": 3.4889465065502203,
+      "run_id": "20261105-192518-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta60",
+      "x": 3.5389465065502206,
+      "run_id": "20261105-184806-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    {
+      "trace": "pof-fig8-theta60",
+      "x": 3.6389465065502202,
+      "run_id": "20261105-181850-1",
+      "reason": "Outside traced domain; not extrapolated."
+    },
+    "PoF Fig10 pressure curve identities at theta10..60 remain unresolved; no invented comparisons."
+  ],
+  "run_ids": [
+    "20261105-103632-1",
+    "20261105-103908-1",
+    "20261105-104524-1",
+    "20261105-104738-1",
+    "20261105-104843-1",
+    "20261105-105353-1",
+    "20261105-105553-1",
+    "20261105-110253-1",
+    "20261105-110356-1",
+    "20261105-111048-1",
+    "20261105-111106-1",
+    "20261105-111825-1",
+    "20261105-111847-1",
+    "20261105-111918-1",
+    "20261105-112524-1",
+    "20261105-112619-1",
+    "20261105-112644-1",
+    "20261105-113220-1",
+    "20261105-113236-1",
+    "20261105-113440-1",
+    "20261105-113850-1",
+    "20261105-113916-1",
+    "20261105-114317-1",
+    "20261105-114522-1",
+    "20261105-114540-1",
+    "20261105-115127-1",
+    "20261105-115423-1",
+    "20261105-115600-1",
+    "20261105-115816-1",
+    "20261105-120243-1",
+    "20261105-120318-1",
+    "20261105-120941-1",
+    "20261105-120949-1",
+    "20261105-121019-1",
+    "20261105-121918-1",
+    "20261105-122145-1",
+    "20261105-123310-1",
+    "20261105-123319-1",
+    "20261105-124748-1",
+    "20261105-125728-1",
+    "20261105-125807-1",
+    "20261105-130116-1",
+    "20261105-130503-1",
+    "20261105-131145-1",
+    "20261105-131209-1",
+    "20261105-131247-1",
+    "20261105-131841-1",
+    "20261105-132225-1",
+    "20261105-132458-1",
+    "20261105-132934-1",
+    "20261105-133100-1",
+    "20261105-133931-1",
+    "20261105-134025-1",
+    "20261105-134140-1",
+    "20261105-134918-1",
+    "20261105-134937-1",
+    "20261105-135545-1",
+    "20261105-140040-1",
+    "20261105-140528-1",
+    "20261105-140756-1",
+    "20261105-141416-1",
+    "20261105-141433-1",
+    "20261105-142303-1",
+    "20261105-142403-1",
+    "20261105-142723-1",
+    "20261105-142819-1",
+    "20261105-143141-1",
+    "20261105-143347-1",
+    "20261105-144048-1",
+    "20261105-144151-1",
+    "20261105-144548-1",
+    "20261105-145006-1",
+    "20261105-145242-1",
+    "20261105-150136-1",
+    "20261105-150348-1",
+    "20261105-150619-1",
+    "20261105-151041-1",
+    "20261105-151819-1",
+    "20261105-152208-1",
+    "20261105-152601-1",
+    "20261105-153506-1",
+    "20261105-153558-1",
+    "20261105-154350-1",
+    "20261105-154630-1",
+    "20261105-155318-1",
+    "20261105-160035-1",
+    "20261105-160812-1",
+    "20261105-161520-1",
+    "20261105-161708-1",
+    "20261105-162231-1",
+    "20261105-163221-1",
+    "20261105-163620-1",
+    "20261105-164528-1",
+    "20261105-165122-1",
+    "20261105-170048-1",
+    "20261105-170937-1",
+    "20261105-171126-1",
+    "20261105-171906-1",
+    "20261105-174850-1",
+    "20261105-180817-1",
+    "20261105-181850-1",
+    "20261105-181907-1",
+    "20261105-181928-1",
+    "20261105-183001-1",
+    "20261105-183640-1",
+    "20261105-184806-1",
+    "20261105-184905-1",
+    "20261105-185504-1",
+    "20261105-192511-1",
+    "20261105-192518-1",
+    "20261105-193127-1",
+    "20261105-193732-1",
+    "20261105-195021-1",
+    "20261105-195503-1",
+    "20261105-195557-1",
+    "20261105-202557-1",
+    "20261105-204729-1",
+    "20261105-205139-1",
+    "20261105-211457-1",
+    "20261105-212440-1",
+    "20261105-213031-1",
+    "20261105-214748-1",
+    "20261105-215347-1",
+    "20261105-215856-1",
+    "20261105-220855-1",
+    "20261105-221925-1",
+    "20261105-222639-1",
+    "20261105-223507-1",
+    "20261105-224212-1",
+    "20261105-224949-1",
+    "20261105-225748-1",
+    "20261105-230600-1",
+    "20261105-231324-1",
+    "20261105-232104-1",
+    "20261105-232841-1",
+    "20261105-233739-1",
+    "20261105-234423-1",
+    "20261105-235326-1",
+    "20261106-000025-1",
+    "20261106-001157-1",
+    "20261106-001912-1",
+    "20261106-211942-1",
+    "20261106-215017-1",
+    "20261106-221512-1",
+    "20261106-224545-1",
+    "20261109-023518-1",
+    "20261109-025014-1",
+    "20261109-031840-1",
+    "20261109-033845-1",
+    "20261109-035018-1",
+    "20261109-041807-1",
+    "20261109-044259-1",
+    "20261109-045013-1",
+    "20261109-050128-1",
+    "20261109-050903-1",
+    "20261109-054708-1",
+    "20261109-062655-1",
+    "20261109-065338-1"
+  ],
+  "method": "Linear interpolation inside each approved trace domain only; no extrapolation. Engine decimal strings converted in MATLAB. Circle R=1, sigma=1, gap constant1. Pressure uses the engine body-pressure sign shown in PoF Figs10/14. Instability is nonterminal only for the annular family (A-13).",
+  "status": "partial",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "C-03",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/circular_family_comparisons.m",
+    "script_sha256": "f92b41c7f8f23965dc40ccbdc5fd7a601b9e6811ad96c321093518fac875f423",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-14T07:46:57.358Z",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/C-03.json",
+    "sha256": "fbadb2b5d7da3d89523b56affa699db66d24713f86e6f34affe7e307dff1fa4d"
+  }
+}

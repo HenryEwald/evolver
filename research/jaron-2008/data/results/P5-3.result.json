@@ -1,0 +1,478 @@
+{
+  "metrics": {
+    "AR1_1_th10_switches": {
+      "value": 4,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th20_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th40_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th60_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_1_th80_switches": {
+      "value": 3,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th10_switches": {
+      "value": 3,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th20_switches": {
+      "value": 2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th40_switches": {
+      "value": 2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th60_switches": {
+      "value": 2,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "AR1_5_th80_switches": {
+      "value": 1,
+      "reference": 0,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "intervals": [
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.1,
+      "v_to": 2.6,
+      "points": 26
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "connected sleeve or end drop",
+      "tie": true,
+      "v_from": 2.7,
+      "v_to": 3.5000000000000004,
+      "points": 9
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "connected sleeve",
+      "tie": false,
+      "v_from": 3.6,
+      "v_to": 4.3,
+      "points": 8
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "connected sleeve or plug",
+      "tie": true,
+      "v_from": 4.3999999999999995,
+      "v_to": 4.3999999999999995,
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 10,
+      "family": "plug",
+      "tie": false,
+      "v_from": 4.5,
+      "v_to": 6,
+      "points": 16
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.1,
+      "v_to": 4,
+      "points": 40
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 20,
+      "family": "plug",
+      "tie": false,
+      "v_from": 4.1,
+      "v_to": 6,
+      "points": 20
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.30000000000000004,
+      "v_to": 3.6,
+      "points": 34
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 40,
+      "family": "plug",
+      "tie": false,
+      "v_from": 3.7,
+      "v_to": 6,
+      "points": 24
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.30000000000000004,
+      "v_to": 3.4000000000000004,
+      "points": 32
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 60,
+      "family": "plug",
+      "tie": false,
+      "v_from": 3.5000000000000004,
+      "v_to": 6,
+      "points": 26
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "side drop",
+      "tie": false,
+      "v_from": 0.2,
+      "v_to": 0.2,
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.30000000000000004,
+      "v_to": 3.3000000000000003,
+      "points": 31
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "end drop or plug",
+      "tie": true,
+      "v_from": 3.4000000000000004,
+      "v_to": 3.4000000000000004,
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.1,
+      "theta": 80,
+      "family": "plug",
+      "tie": false,
+      "v_from": 3.5000000000000004,
+      "v_to": 6,
+      "points": 26
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.9,
+      "v_to": 1.6,
+      "points": 8
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "end drop or split sleeve",
+      "tie": true,
+      "v_from": 1.7000000000000002,
+      "v_to": 4,
+      "points": 24
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "split sleeve",
+      "tie": false,
+      "v_from": 4.1,
+      "v_to": 5,
+      "points": 10
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 10,
+      "family": "plug",
+      "tie": false,
+      "v_from": 5.1,
+      "v_to": 6,
+      "points": 10
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.2,
+      "v_to": 4.5,
+      "points": 44
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "end drop or plug",
+      "tie": true,
+      "v_from": 4.6,
+      "v_to": 4.6,
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 20,
+      "family": "plug",
+      "tie": false,
+      "v_from": 4.7,
+      "v_to": 6,
+      "points": 14
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.5,
+      "v_to": 4.1,
+      "points": 37
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "end drop or plug",
+      "tie": true,
+      "v_from": 4.2,
+      "v_to": 4.2,
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 40,
+      "family": "plug",
+      "tie": false,
+      "v_from": 4.3,
+      "v_to": 6,
+      "points": 18
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.30000000000000004,
+      "v_to": 3.9000000000000004,
+      "points": 37
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "end drop or plug",
+      "tie": true,
+      "v_from": 4,
+      "v_to": 4,
+      "points": 1
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 60,
+      "family": "plug",
+      "tie": false,
+      "v_from": 4.1,
+      "v_to": 6,
+      "points": 20
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "family": "end drop",
+      "tie": false,
+      "v_from": 0.30000000000000004,
+      "v_to": 3.9000000000000004,
+      "points": 37
+    },
+    {
+      "aspect_ratio": 1.5,
+      "theta": 80,
+      "family": "plug",
+      "tie": false,
+      "v_from": 4,
+      "v_to": 6,
+      "points": 21
+    }
+  ],
+  "gaps": [
+    {
+      "aspect_ratio": 3,
+      "reason": "Not a winner map (review RV-12): the end-drop branches stop where the computation stopped, not at existence limits (RV-07), the plug exists only at 40 deg with the fold caveat, and the split-sleeve cells are artifacts of the early stops."
+    }
+  ],
+  "tie_threshold": 0.02,
+  "run_ids": [
+    "20261114-200625-1",
+    "20261114-201252-1",
+    "20261114-204238-1",
+    "20261114-213622-1",
+    "20261114-214405-1",
+    "20261114-215128-1",
+    "20261115-102241-1",
+    "20261115-120353-1",
+    "20261115-174012-1",
+    "20261115-174545-1",
+    "20261115-180946-1",
+    "20261115-181050-1",
+    "20261115-193914-1",
+    "20261115-194009-1",
+    "20261115-194046-1",
+    "20261115-194358-1",
+    "20261115-194427-1",
+    "20261115-194743-1",
+    "20261115-194835-1",
+    "20261115-195000-1",
+    "20261115-195448-1",
+    "20261115-200758-1",
+    "20261115-201041-1",
+    "20261115-201250-1",
+    "20261115-201303-1",
+    "20261115-201415-1",
+    "20261115-201552-1",
+    "20261115-201939-1",
+    "20261115-202947-1",
+    "20261115-204109-1",
+    "20261115-204335-1",
+    "20261115-204348-1",
+    "20261115-204706-1",
+    "20261115-205017-1",
+    "20261115-212600-1",
+    "20261115-213735-1",
+    "20261115-220048-1",
+    "20261115-220359-1",
+    "20261115-220530-1",
+    "20261115-220545-1",
+    "20261115-220610-1",
+    "20261115-220816-1",
+    "20261115-221143-1",
+    "20261115-222150-1",
+    "20261115-225851-1",
+    "20261115-230001-1",
+    "20261115-230116-1",
+    "20261115-230935-1",
+    "20261115-231836-1",
+    "20261115-231928-1",
+    "20261116-000240-1",
+    "20261116-000944-1",
+    "20261116-002906-1",
+    "20261116-005620-1",
+    "20261116-005831-1",
+    "20261116-005918-1",
+    "20261116-010003-1",
+    "20261116-010111-1",
+    "20261116-010155-1",
+    "20261116-010209-1",
+    "20261116-010232-1",
+    "20261116-010248-1",
+    "20261116-010352-1",
+    "20261116-010404-1"
+  ],
+  "map_artifacts": [
+    {
+      "path": "data/tables/ellipse-regime/points.csv",
+      "sha256": "40a43d250d8aae196697be4f932922a3b497125debf2463e881cee3051b69d68",
+      "source": "runs/t49-ellipse-map-4/points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/points.csv.json",
+      "sha256": "239d5f447dcf524c9de6295e3bbaac5a281b69cf5193bb5074c70678c23515e5",
+      "source": "runs/t49-ellipse-map-4/points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv",
+      "sha256": "3dca17bcafbd4418eb6f543e25f5cc5d6971870d93a6da264705d313899d8c59",
+      "source": "runs/t49-ellipse-map-4/boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/boundaries.csv.json",
+      "sha256": "3b366caf84507a6a5d1566e85c33e071cd52654b5190af8e3aa6bb92f9a4aa48",
+      "source": "runs/t49-ellipse-map-4/boundaries.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv",
+      "sha256": "24932113f851916b306e227efae12b6fcc6652ded968a920ed135fcf2ba438ba",
+      "source": "runs/t49-ellipse-map-4/winners.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/winners.csv.json",
+      "sha256": "0c59446506886380c8e58a2bfa53e620f7cd1a55600a81c6d3b678303728eb50",
+      "source": "runs/t49-ellipse-map-4/winners.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv",
+      "sha256": "15ee32b39856b2f1c900237fa262917b8de038415756a3515efb26051be9025b",
+      "source": "runs/t49-ellipse-map-4/derived-points.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-points.csv.json",
+      "sha256": "5dd3a3937fb03e6c928dbd2e913e28ca97722ecb9e66b46b1040d77b788011ec",
+      "source": "runs/t49-ellipse-map-4/derived-points.csv.json"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv",
+      "sha256": "d3bac25ccd7470744ff05c61d84774992ce9272d1e08557a31793974131de113",
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv"
+    },
+    {
+      "path": "data/tables/ellipse-regime/derived-boundaries.csv.json",
+      "sha256": "dbf83b60cec1873269ddeee84c3b5369069f71ef00a1d7dcc9e5debed5ff288d",
+      "source": "runs/t49-ellipse-map-4/derived-boundaries.csv.json"
+    }
+  ],
+  "method": "Runs of equal winning family in winners.csv (energy stage, CC-12) per AR and theta on the 0.1 V* grid; a cell whose runner-up is within tie_threshold E* (the J-02 gate) is a tie and is labelled \"A or B\" (review RV-14); *_switches counts the label changes along V*. Only families with an accepted branch at a volume compete there, so a gap in existence (task49-review.md) is a gap in the map. AR 3.0 is listed as a gap, not a map (review RV-12).",
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "P5-3",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/ellipse_maps.m",
+    "script_sha256": "716caff05959412fa097006db3fb8a5a08dd88e7ce90839de313a6a865560a07",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-11-17T19:47:19.352Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/P5-3.json",
+    "sha256": "8680c612de40ae53a580802bc39f54f0e81c9cdf3d52c83aa0b60f042a868464"
+  }
+}

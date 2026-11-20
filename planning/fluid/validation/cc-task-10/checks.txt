@@ -1,0 +1,75 @@
+Task10 generator: prism contacts and explicit FluidShape meshes, 2026-10-30.
+BASE161eb7b97c20e8f6ac7c0c496150d46b8f69a19d; clean capillary-channels at entry.
+TDM-GCC10.3.0; Qt6.8.3/GCC13.1.0. No engine/protocol/parser changes.
+
+Tolerances fixed in channel-generator-check.py before its first invocation:
+circle initial smooth energy1e-3 relative (finite contact-edge discretization,
+including mandatory Brakke gap); target volume1e-3; slot closed-form chord
+content1e-9 (Task9/R-24); two fresh CLI energies1e-12. No tolerance widened.
+This evidence records load-time integrals, NOT converged equilibrium or G-CC1.
+Required generated-equilibrium/window phase gates remain on Task13.
+
+R-25: cap diagonals with two rim endpoints are not contact edges. Original
+generatorPrism run:355 constrained edges vs256 actual rim edges; interior
+diagonals had zero wall methods. Restrict prism contact edges to mesh boundary
+adjacency1; vertex membership uses explicit face ownership. Final rims carry
+four wall methods, free vertices and interior edges carry nonconvex guards.
+
+R-26: engine gap setting is global. Merge active gap header and reporting
+reset from later bodies, reject unequal nonzero gap values. Reset evolution
+value on every solve invocation. Maximize prism quadrature across merged bodies;
+legacy nonprism assembly unchanged. Gradient prism retains order20, otherwise8.
+
+R-27: reject closed-wetted-face reference on free-only ShapeMesh, and reject
+variable prism wall offset (legacy branch uses revolution fields). Neither
+combination is requested by the card; fail explicitly rather than generate
+incorrect volume/energy. Two negative checks pass; existing primitive paths
+unchanged. Default prism generation is supported.
+
+Initial failures retained in raw build tree:
+- generatorPrism first22pass/4fail: cap diagonals (product defect corrected),
+  uppercase emitter assertion (emits lower-case, case-insensitive engine), and
+  invalid finite extent fixture (correct key distance with anchor inside wall).
+- second25pass/1fail: diagonal defect diagnosed with355edges/3862free vertices.
+- first native oracle FAIL: compared model energy311.445 against unit-tension
+  reference4.283. Default Water tension is72.75. Correct reference to generated
+  tension*(2*pi-2)=311.6017310973149 at the SAME1e-3 tolerance.
+- misspelled suite fluidGeneratorGradient matched0 suites, exit1: NOT PASS.
+  Actual registered generatorGradient then passed98checks.
+- original template comparison differed only in randomized author init/step
+  UUID comments in template15. Initial PowerShell nonterminating throw printed
+  an incorrect trailing success line. Final stop-on-error comparison PASS15/15,
+  excluding full randomized author comments/provenance; original captures retained.
+
+Checks actually run (logs under build-native or build-mcp-gui/cc-task-10-*):
+cmake configure/build build-native --parallel2: PASS exit0 (engine and CLI).
+cmake configure/build build-mcp-gui --parallel4: PASS exit0 (GUI/MCP/unit).
+No required dependency missing; optional Vulkan headers absent, configure passes.
+generatorPrism: PASS31checks with fixture export (27 when export unset).
+fluidGenerator16/generatorGradient98/fluidTemplates158: PASS each exit0.
+generatorTemplateBytes: PASS45checks;15 before/after template datafiles match
+byte for byte after randomized provenance/author comments only are removed.
+ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure: see final record below.
+CLI cube smoke: PASS exit0, energy6 ->4.90465376266204, unchanged.
+git diff --check: PASS before commit.
+
+Native helper, eight fresh CLI processes, each timeout90s, all exit0/no ERROR:
+slot gap1: E275.8018519399796, V1.9990351433644533.
+slot gap0: E275.79927218585783, V1.9990351433644533.
+slot gap_evolve3: load E275.807011448223, V1.9990351433644533.
+All slot references1.9990351433644524;128 samples per loop; reference relative
+error4.443035544664248e-16; requested-volume error4.824283177733423e-4.
+circle: E311.4450650451357, V1.999171212114732; smooth E311.6017310973149,
+relative energy error5.02776578382468e-4; target-volume error4.14393942634e-4.
+All fresh CLI energy replay errors exactly0 <=1e-12.
+Production datafiles, complete transcripts, hashes/JSON: build-native/cc-task-10-generator/.
+
+Reproduction (Qt runtime PATH for unit export, native CLI PATH for helper):
+$env:CC_PRISM_EMIT_DIR="$PWD/build-mcp-gui/cc-task-10-physics"
+build-mcp-gui/gui/bin/evolver-gui-unit.exe generatorPrism
+C:/Python314/python.exe scripts/channel-generator-check.py --fixtures build-mcp-gui/cc-task-10-physics --output build-native/cc-task-10-generator
+cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe -P scripts/smoke.cmake
+
+SELF-REVIEW only; independent review pending. NOT RUN: Task13 phase route,
+equilibrium/stability/existence/campaign/full regression/package. No gate dropped.
+Final accepted-source all-unit result: PASS217suites/8621checks/0failed, CTest119.74s, exit0. Final focused generatorPrism31/0, native eight-process replay, named suites, template comparison and CLI smoke PASS. SELF-REVIEW spec PASS/quality APPROVED;0fix rounds; independent pending.

@@ -1,0 +1,36 @@
+Task35 research tools/reports;BASE20ed98b320cb20307ad035c2e8c0b8d4dd93e0e4.
+Catalog1.15 adds11 research tools. Explicit project selectors default to fixed
+startup project;no hidden selection. New writable roots require host-owned
+consent callback;headless returns needs_confirmation. No agent approval field.
+Existing manifest/report replacements require overwrite:true. Every accessed
+path is inside selected project and global roots,including result files,
+figures,ledger,resource paths and reports. Per-project disk budget enforced.
+PASS native TDM10.3 build/smoke6->4.90465376266204.
+PASS pinned Qt6.8.3/GCC13.1 alltargets final-build exit0.
+PASS mcpResearch51/51: temporary27-target Veal project,filters/reference,
+manifest/report overwrite preservation,assumptions/discrepancies/evaluation,
+figure registration without approval,path/root/resource traversal refusals,
+new project/ledger guards,stateless project addressing,current-evidence report
+statuses,host-only root consent,and secondary-project disk quota preservation.
+PASS officialSDK1.27.1 all9groups;final log task-35-final-sdk.log.
+PASS realnative stdio research script: all27targets,explicit child/default
+projects,confirmations,HTMLescaping,NOT RUN for missing results,resource/ledger;
+raw logs/exchanges under build-mcp-gui,task-35-final-real.log.
+Reports contain published/current result evidence,gates,assumptions,
+discrepancies and latest200 fullprecision ledger rows plus fullledgerlink.
+Target summaries cap200rows/256description chars;large ledger/get payloads
+link files instead of embedding. No caller-supplied numeric result or passflag.
+SELF-REVIEW fixround1 Important: second approved project was budget-counted
+against startup directory. Shared file writer now accepts explicit project
+budget root;all research writes pass it;existing caller default unchanged.
+Regression test rejects a full secondary project without replacing manifest.
+SpecPASS/qualityAPPROVED;no openCritical/Important findings;independentpending.
+R35-2: first developmentscript hard <=40 assertionFAILED41;MR4 says about40,
+existing30+all11 required tools=41. Recordedexact41 instead of hiding required
+tools/changing catalogcompatibility. No physics tolerance changed.
+Initial build missing empty required-arg lists in2schemas corrected;warning
+indentation corrected. Stageddiffcheck caught own EOFblank;corrected.
+No engine/protocol/generator/defaultJSON change. User section/viewport,
+responsive/CMake/docs changes preserved outside index. No new GUI feature in
+this card;research controls/gates remain Task43. MATLAB/campaign/packageNOT RUN.
+PASS final fullsuite 177 suites, 7425 passed, 0 failed;CTest1of1,67.93s. Final git diffchecksPASS.

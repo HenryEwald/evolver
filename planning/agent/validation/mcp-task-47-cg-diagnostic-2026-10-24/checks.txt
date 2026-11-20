@@ -1,0 +1,78 @@
+Task47 diagnostic/handoff,2026-10-24
+BASE425f9d6b842b6a85de77e82e1ba155556da18c6b; branchmcp-research, clean at start.
+User requested finishing the next diagnostic set, then a blocker handoff.
+STATUS NEEDS_CONTEXT. No Task47 completion or numerical-gate waiver.
+No subagents, product patch, installs, push, merge or GUI attachment.
+
+Fresh brief task-47-brief.md extracted successfully,117lines.
+Toolchains unchanged from preceding verified-presence audit: TDM10.3,
+Qt6.8.3/GCC13.1, isolated SDK Python, local MATLABR2025b not connected.
+
+Read retained ordinary-gradient solver state/transcripts and local manual:
+doc/iterate.htm144-179, doc/toggle.htm conj_grad/check_increase, Collicott mesh notes.
+Ordinary-gradient optimizing-scale cycles motivate CG as hypothesis only.
+Created separate original-source-plus-user-initialization research input and
+amendment; A20 recorded through actual Evolver MCP before the diagnostic.
+Planned warmup2000/ref1/finalcap10000/published/R4.5/fill0.45;
+energy1e-10/volume1e-8 unchanged, per-job diagnostic timeout900s.
+
+SDK Python .sdd/mcp-research/task47-cg-diagnostic.py:
+  first preflight exit1: unsupported state_get field solver; caller corrected
+  to the supported default projection before starting the numerical solve.
+  resumed invocation started jobj1/run20261024-195911-1 at19:59:11.332Z.
+  client execution session65625; job_wait calls returned running.
+  Tool wait aborted during steering; later write_stdin says Unknown process id.
+  Owned Python/MCP/engine processes absent; no final client result or results.json.
+  Exit code and elapsed time UNKNOWN; no CG convergence/failure or replay claim.
+  Raw status remains running with elapsed_s absent; preserved, not rewritten.
+  Raw transcript retained separately; SHA of source/commands/status/trace/calls
+  recorded in research/veal-2026/reports/R3.1-cg-interruption.json.
+  Process termination cause NOT ESTABLISHED.
+
+SDK Python .sdd/mcp-research/task47-budget-diagnostic.py -> exit0.
+Actual MCP session_open/design_apply successful; design_solve refused with:
+  needs_confirmation:true,kind:over_budget,
+  error:Interrupted run has unknown elapsed time:20261024-195911-1
+No new numerical job launched. This confirms RunStore::recordedSeconds safeguard.
+All9 actual target_evaluate calls: R3.1needs_review; R3.2-R3.9 missing-resultERROR.
+Raw calls/refusal/evaluations: build-mcp-gui/task47-budget-diagnostic-20261024/.
+
+SDK Python .sdd/mcp-research/task47-record-interruption.py -> exit0 PASS:
+  amendment/inputSHA, preserved rawstatus/artifactSHA, exact refusal,
+  no manufactured terminal result/elapsed time, all27targets/approvalnulls,
+  unchanged original designs/partialresult/qualifiedprobejournal/ledger,
+  all9 actual evaluation outcomes.
+JSON/link/path/git diff checks PASS. Separate auto-mode host8412 preserved.
+New builds, unit suites, smoke, native routes, CLI replay, MATLAB: NOT RUN.
+Only research input/records and planning handoff changed; no executable edits.
+
+Handoff planning/agent/2026-10-24-mcp-research-blocker-handoff.md distinguishes:
+1 interrupted accounting/recovery;2 proven large-case numerical gate failure;
+3 absent solver-setting transport in critical-fill JSON if CG proves useful;
+4 capture consent/MATLAB service/scientific evidence;5 stale resolved blockers.
+Current Task43 isolation/Stop/Task51 parity fixes are acknowledged, not reopened.
+SELF-REVIEW fullcard specFAIL/qualityCHANGES; partial handoff acceptable,
+independent review pending. Existing numerical finding remains open; no new
+product fix round. Stop after handoff per user's explicit instruction.
+
+SELF-REVIEW correction round1, post-source audit:
+Independent input-prefix/suffix SHA check PASS, but frozen-run initialization
+assertion FAILED: actual model has neither conj_grad on nor body target command.
+Initial published target1.0000000000000002, not intended1.0999999999999999.
+Actual model SHA equals original source before research initialization.
+Root cause sessions.cpp45 takes parsed.design without parsed.userText;
+tools_design.cpp78 correctly preserves both in design_open.
+Therefore run195911-1 is INVALID as a CG/fill0.45 experiment, as well as interrupted.
+No conclusion about CG or its live energy path is supported. Initial narrative
+claiming frozen source retained the initialization corrected in handoff/report.
+
+SDK task47-usertext-preflight.py exit0: blank session then design_open,
+Generate/Apply preserve both commands; state target1.0999999999999999 and
+engine_command print conj_grad returns1. No solve started. Raw evidence in
+build-mcp-gui/task47-usertext-preflight-20261024/ and compact machine record
+research/veal-2026/reports/R3.1-usertext-preflight.json.
+Diagnostic driver corrected locally to that open sequence and pre-solve source,
+target and solver assertions; NO rerun after budget refusal.
+New product finding I47-3 OPEN for next session: preserve parsed.userText in
+session_open and add behavioral parity tests; no product source edited here.
+Only the correction diff is reviewed in round1; fullcard still incomplete.

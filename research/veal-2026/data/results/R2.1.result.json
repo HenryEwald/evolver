@@ -1,0 +1,45 @@
+{
+  "metrics": {
+    "critical_length": {
+      "value": 2.1151218357507173,
+      "reference": 2.1151218357507173,
+      "unit": "m",
+      "reference_unit": "m"
+    },
+    "minimum_curve_ratio": {
+      "value": 0.99999999999999956,
+      "reference": 1,
+      "unit": "1",
+      "reference_unit": "1"
+    },
+    "maximum_curve_ratio": {
+      "value": 1.0000000000000004,
+      "reference": 1,
+      "unit": "1",
+      "reference_unit": "1"
+    }
+  },
+  "omega_rad_s": 0.0011535385224178379,
+  "maximum_relative_curve_error": 4.2928562738462379E-16,
+  "citation": "Eqs. 2.12, 2.18, 2.20; Fig. 2.2; section 2.3.2",
+  "method": "Independent pressure quadrature and bracketed root; closed-form references. No digitized comparison.",
+  "tables": [
+    "data/tables/R2.1.csv"
+  ],
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "R2.1",
+  "producer": {
+    "tool": "matlab",
+    "script": "matlab/R2_1.m",
+    "script_sha256": "74086717d0b8535b4d84e51522a668a26bae5c922527d636349dfe331dfc0791",
+    "matlab_release": "2025b"
+  },
+  "created": "2026-10-25T20:43:16.201Z",
+  "status": "ok",
+  "figures": [],
+  "inputs": {
+    "path": "data/inputs/R2.1.json",
+    "sha256": "5e224650d4ca5240b01c869c626718bda1917fa1a0978f98b8e882aa52efc1ed"
+  }
+}

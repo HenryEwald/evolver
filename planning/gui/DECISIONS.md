@@ -1,5 +1,216 @@
 # GUI architecture decisions
 
+## D-222 - Zero-thickness frame vanes with an interior opening (2026-10-22)
+
+D-207 derived one rectangular opening that always reached the tank wall
+(`s1` = the section's largest radius), and sketch obstacles refused profiles
+with holes. The user asked for a vane drawn as a frame around its opening, as
+in their test design.
+
+For `thickness=zero` only, a sketch profile may have holes: `convexPieces`
+gains an outline-plus-holes form (earcut with holes, each hole simple, strictly
+inside and disjoint). `vaneWindow` snaps `s1` to a vane edge or the wall like
+the other three edges, and `VaneWindow::wall` keeps the tank radius. The
+window constraint text already carried `s1`. The vane region adds the outer
+strip `[s1, wall] x [t0, t1]` and the caps now run to the wall. The seam audit
+bounds the wall-contact test by `s1` when it is short of the wall, and the
+collapsed-crossing scale stays the wall radius. Finite plates still refuse
+holes.
+
+The user then asked for more than 16 display patches so designs scale. D-203's
+`gui_constraint_patches real[16][7]` becomes `real[N][7]` for N from 1 to
+`CONVIS_MAX_PATCHES` (1024) in `src/constraintvis.c`; other shapes are a
+recoverable error 3505, and the row count joins the cache hash. Patches only
+clip sampled triangles, so the 32768-triangle budget and its resolution
+fallback are unchanged. The 16 sampled constraints (`CONVIS_MAX_SURFACES`,
+`gui_constraint_numbers integer[16]`) stay as they were, so a zero-vane design
+may show at most 15 distinct vane planes. The generator emits
+`real[max(16, patches)][7]`, keeping the original text for every display that
+already fit. This is an optional, additive engine change with no protocol
+message or field change; the `vanetank-zero-thickness` real-engine group now
+also resizes the array to 17 rows and refuses 1025.
+
+A starting-gas sector that is not star-shaped from its vertex average now fans
+its caps from the best sampled interior point instead of being refused. Each
+change applies only where the old code refused, so previously generated
+designs keep their text (the zero-vane equivalence and generator tests pass
+unchanged).
+
+The physics gate is not run: no hand reference or known solution exists yet
+for a frame vane, so this claims generation and engine loading only.
+
+## D-221 - Console aids and optional AI help (2026-10-22)
+
+The user asked for console autocompletion shown as gray text and accepted with
+Tab, more detailed `help` and `help <command>`, `help <plain-language
+question>` answered by Gemini 3.1 Flash-Lite with adequate context, and red
+error highlighting.
+
+All aids are local to the console line and sit in front of the one
+dispatcher (D-031): Enter sends the visible line through `Shell::dispatch`,
+History records it, and nothing is sent that the user did not see and accept.
+Suggestions come from history, the engine's own keyword tables (generated from
+`src/datafile.lex`/`src/lexyy.c`, not hand-copied), `doc/evhelp.txt` topics and
+published names only. The check is lexical (words, brackets, strings) and never
+evaluates an expression; a flagged line is still sent because the engine is the
+authority, and its own `ERROR`/`WARNING` lines are coloured in the transcript.
+Help prints the engine's text first and adds local notes after the command
+finishes, so `help <topic>` output on stdout is unchanged (21ae gates).
+
+AI help is optional and opt-in by key. It is the first GUI feature that talks
+to the internet: the request carries the question, matching help entries,
+selected published state keys and the transcript tail, and the console says so
+before sending. The key is read from `GEMINI_API_KEY` or the user's settings,
+sent in a header, and never stored in the repository, a model, a transcript or
+History. The answer is labelled as advice; a suggested command is only offered
+on the line. The package keeps Qt's Schannel TLS plugin (removing only the
+certificate-only backend and network information). `--verify-console` uses a
+local stand-in endpoint so the regression matrix does not depend on the
+network; `EVOLVER_VERIFY_LIVE_AI=1` adds a real-service check. No engine,
+bridge or protocol change.
+
+## D-220 - Private agent discovery needs an NTFS ACL (2026-10-22)
+
+MCP discovery follows MR-1/MR-8: user-only local pipes and a per-process
+discovery file with a random 32-byte token. Qt 6.8's
+[QFile permission documentation](https://doc.qt.io/qt-6.8/qfile.html) states
+that Windows permission calls change only the legacy read-only flag and do
+not change ACLs. That call alone cannot meet the user-only token requirement.
+
+Create Windows discovery files with a protected DACL granting access only
+to the current user SID, with that user as owner, using existing Windows
+APIs. Retain the required owner-read/write QFile call and verify the native
+DACL before publishing or reading a token. Unix creation uses owner-only
+permissions. Refuse malformed/insecure discovery entries; delete only valid
+entries with a dead PID, and remove owned publications on shutdown. No token
+is written to stdout or logs. This is private MCP discovery, not a change
+to the frozen engine protocol. GUI hosting stays off until explicitly enabled.
+
+## D-219 - Analytic curved references and hemisphere gauges (2026-10-21)
+
+Task 29 exposes two limits of the Task 28 interface: the closed self-check
+uses planar triangles for analytic walls (cylinder mismatch 0.00440516 at
+the required 1e-10), and a tangent-pole sphere chart cannot cover an exact
+hemisphere. Keep the gate and its tolerance.
+
+For gradient closed self-checks, pull the cubic flux back through radial
+projection of cylinder and sphere triangles. The projection's Jacobian
+cofactor is (R/r) nn^T for a cylinder and (R/r)^2 nn^T for a sphere. Circular
+planar wetted faces use triangle fans mapped to circular sectors, with
+planar Jacobian lambda^2. These reference methods evaluate the physical
+flux directly, independently of the contact-line Fourier primitive. They
+are restricted to the existing closed self-check option, not solver models.
+Reference facet quadrature and curved gradient edge quadrature use order
+20: the cylinder reference stabilizes from order 20 to 30 at 3e-17 absolute;
+order 12 leaves a 5.2e-7 error. The required 1e-10 bound is unchanged.
+
+For gradient exact hemispheres, align the chart with the directed cap axis
+and use A(s)-A(R). Symbolic cancellation of (s-R) and the angular rho powers
+makes the primitive finite at the cap pole. Pull the resulting form back
+through radial projection, so linear edges integrate spherical arcs rather
+than a different off-surface extension. Retain the wider-cap refusal.
+For DomedTank spheres choose the directed hemisphere patch when matching
+coincident spheres; same-tank inner sphere/cylinder joins are smooth only
+where their oriented normals agree. True corners retain their refusal.
+Reuse the existing whole-tank containment formula for gradient DomedTank
+guards: an infinite dome sphere must not clip the cylindrical interior.
+Equal circular end disks of a cap and cylinder of the same liquid can join
+by removing both disks; no face split or inter-fluid interface is needed.
+An explicit same-fluid interface keeps the bodies separate. Other whole-face
+joins retain their prior behavior. Unequal nested
+disks retain the annular-join path, and different fluids never join. This
+supplies the capsule half-fill fixture without adding a new shape kind.
+Default and uniform generation use their prior paths. Acceptance requires
+independent full-cap flux/pole tests and the real G-GG1/CLI gates.
+
+## D-218 - Moving contact heights at gradient BoxTank corners (2026-10-21)
+
+Task 29's slot gate exposes a concrete limit of D-217: the horizontal
+integration coordinate on a planar side wall puts its line primitive on
+vertical edges shared with the neighboring wall. Those edges are replaced
+by initial-design constants, losing energy and volume derivatives when the
+contact height moves. The pre-fix G-GG2 run reaches its 2000-step cap and
+misses the hydrostatic rise; frozen-shape parity alone did not detect this.
+
+For gradient BoxTank side contacts, use the directed inner-floor normal as
+the integration coordinate. The primitive then lies along the live top
+contact line, with zero circulation on vertical corner edges. Keep the
+floor, other walls, uniform/default designs, corner/rim refusals and runtime
+parameter semantics unchanged. This is a gauge choice for existing wall
+integrals, with no new engine or protocol input. Acceptance requires static
+rotated parity and the converged real-engine slot law with fixed tolerances.
+
+## D-217 - Plane gradient wall flux and matched BoxTank corners (2026-10-21)
+
+MCP research Task 27 requires a half-full box-tank wall-energy gate, but
+D-143's generic corner refusal rejects every flat BoxTank fill (eight
+same-wall corner diagnostics in task-27-unit.log). For gradient models permit only corners
+between matched planar contacts of the same BoxTank: the existing vertex
+path attaches both plane constraints. Unmatched corners, tank rims and
+different wall features retain the refusal. Default uniform models retain
+their previous corner policy. Existing valid default designs
+retain their generated bytes. This is a bounded extension of D-143, not a
+general corner-crossing implementation or an equilibrium-stability claim.
+BoxTank's existing display rim patches join reversed inner-bottom vertices
+to outer-top vertices; their planes are unsuitable for this corner test.
+Use the directed inner-wall axis and top extent to guard the actual rim;
+the geometry producer and its display rim defect are outside this card.
+
+The card's quadratic-density parenthesis conflicts with its cubic-field
+instruction and Task 26's emitted facet primitive. Use the exact normal
+flux of that primitive, -k*s^3*(axis.wallNormal) plus
+tidal*m^3*(orbitNormal.wallNormal)/6. Its plane antiderivative is quartic.
+Keep all field parameters in runtime edge expressions (D-144); fixed disk
+and corner contributions use the design field, like existing uniform
+gravity constants. Results label them as fixed-face constants.
+
+Evidence: [Task 27](validation/mcp-task-27/checks.txt), including aligned
+and tilted unit-box analytic field energies at fixed relative 1e-10,
+open/closed parity and independent fresh CLI replay at 1e-12. Curved walls,
+the full G-GG0/1/2 gates and the D-01 choice remain Tasks 28-29.
+
+## D-216 - Release consumed headless query records (2026-10-21)
+
+Task 21's real repeated export of a 770-vertex/1536-facet cube reached the
+Engine's 4 MiB session-event evidence limit and interrupted the session.
+HeadlessWorkspace consumes each published page immediately and does not read
+the historical Engine records. It now explicitly releases consumed records
+before state and element queries, including their byte accounting. Published
+state, command transcripts, protocol sequence validation and per-query limits
+are preserved. Desktop hosts retain the existing bounded evidence history.
+The repeated scan passes after this change; raw diagnostics and replay evidence
+are under build-mcp-gui/task-21-stdio-*/.
+
+## D-215 - Reproducible research solve runs (2026-10-20)
+
+Task 19 realizes U-1/MR-1 with an owned headless worker for each uncached
+research solve. It loads the frozen applied datafile and copies the source
+session's published parameter values into the recorded command file. The source
+simulation stays available. A continued live solve starts from an already
+refined mesh, which cannot be reproduced by loading the original datafile and
+running one schedule; Task 18's repeated-solve stress transcript demonstrates
+this incompatibility with CLI replay and result caching.
+
+Each run records its exact source, commands, transcript, full-precision results
+and status before entering the ledger. Job completion waits for owned worker
+exit. Cache validity includes full source bytes, published parameters, engine
+build, schedule and catalog version; artifact hashes reject edited evidence.
+Custom user text disables cache reuse because its external dependencies are
+not captured. A successful command does not establish convergence or CLI replay.
+These remain explicit evidence fields and gates. MR-2's independent-host byte
+gate remains required at Task 51; legacy random author UUIDs are not normalized.
+
+## D-214 - MCP research implementation and external process restriction (2026-10-20)
+
+The user authorized the MCP/research task cards through checkpoint A (Task 13).
+Agent engines use the bridge-only --sandbox option: system, shell and piped
+output fail recoverably before launching a process. The new optional capability
+uses the existing boolean plus reason convention, rather than the string/object
+shape suggested in Task 8; protocol.md specifies a flat boolean map and bridge.c
+already uses external_shell plus external_shell_reason. This preserves that
+interface. File roots and budgets remain separate MCP policy checks. No required
+protocol field changes and no CLI behavior changes are authorized by this option.
+
 This log records product decisions separately from implementation assumptions. A
 later phase may supersede an entry only with concrete incompatibility evidence or
 a new user decision.
@@ -4535,3 +4746,399 @@ behavior change. Evidence: `planning/gui/validation/engine-threads/`. The
 fluid-vanes ZV3 W2 acceptance fails on the serial path as it already did for
 the CLI without `-p`; that route's result depends on roundoff because
 `fluid_relax` does not test the volume residual, and stays open.
+## D-223 - Generated author identities follow immutable design input (2026-10-23)
+
+Task51's actual stdio attached/headless route compared the same embedded Design
+input across all15templates and three Veal spherical inputs:0/18 byte matches,
+with18/18 identical source headers and successful tool calls. Random newAuthorId
+allocations in the pure generator concretely contradict MR-2 (also R17-4).
+
+Within Fluid::generate only, allocate UUIDv5 identities from a versioned namespace
+of the exact serialized Design hash and closeWettedFaces option, followed by a
+local deterministic sequence. The scope is thread local and restores nested
+callers. Normal manual-author allocation and explicit test fixtures retain their
+existing behavior. Input documents/default JSON do not change. Generated author
+metadata necessarily changes; raw output equality, not UUID stripping, is the
+acceptance gate. This resolves a concrete compatibility defect rather than
+changing MR-2's required behavior. No numerical coefficient or tolerance changes.
+
+A separate one-ulp tank-volume difference in template15 remains under investigation;
+identity changes do not waive it. Evidence build-mcp-gui/task-51-agent-attach-dpr1/.
+## D-224 - Pure generation scopes floating-point environment (2026-10-23)
+
+Task51 found an additional concrete incompatibility after UUID diagnosis:
+zero-vane fluid_tank_volume was 5.864306286700947 in the GUI versus
+5.8643062867009474 headless. A focused test on the same immutable template
+reproduced those exact strings by changing only x87 precision53 versus64.
+The long-double containment-moment integration inherited the caller's mode.
+
+Fluid::generate now saves the floating-point environment, selects nearest
+rounding and full x87 long-double precision on GNU x86, then restores the caller
+on every return. Other architectures use nearest rounding and restore the saved
+environment. The algorithm, coefficients, mesh, serialized Design and output
+precision remain unchanged. This makes the shared pure function independent of
+GUI graphics or worker-thread arithmetic settings. The raw-byte equivalence gate
+and all existing physics tolerances remain fixed. Focused checks cover both
+precision modes, opposite rounding modes and caller restoration. The observed
+GUI value can change by oneulp; validate actual engine/CLI behavior and retain
+the initial failure rather than calling this metadata-only. Evidence:
+build-mcp-gui/task-51-env-before.log and task-51-agent-attach-dpr1/.
+
+## D-225 - Distinct polygon vane profiles extend the first seam implementation (2026-10-23)
+
+Task46 inspected Veal sections3.3–3.5 and Figs3.9–3.14 from the supplied PDF.
+Finite axial blades, curved openings and unequal X-Z/Y-Z profiles concretely
+exceed D-207's first rectangular/repeated-profile implementation. A live second
+zero-Plate probe was rejected. The user explicitly authorized implementing the
+missing product features before continuing the campaign.
+
+Keep the existing single rectangular route, document format and output bytes.
+Otherwise combine coaxial groups into distinct uniformly spaced rays and derive
+one nonnegative polygon-exterior field per seam. Sign comes from the union of
+convex pieces and distance from exposed boundary segments: partition diagonals
+are not passages. Exact boundary branches use an oriented linear edge rather
+than differentiating sqrt(0). Keep half-plane, sector, containment, manifold and
+runtime audits. Validate the complete starting seam rectangle against vane
+material, not just its corners. Refuse duplicate rays, noncoaxial arrays and
+profile/display budgets. No engine or bridge changes.
+
+Curves use explicit chords with geometry sensitivity required for campaign
+claims. Different profiles use existing Plate/sketch/rotation records. The
+authoring preview draws actual polygons and preserves per-feature selection;
+engine display uses sampled box approximations only. Physics never uses those
+display approximations. MCP adds atomic add_sketch/update_sketch polygon loops
+and feature attachment by sketch name, with additive compact sketch summaries.
+There are no new default JSON keys or duplicate numerical authorities.
+
+Acceptance and frozen gates: [bounded extension plan](../agent/2026-10-23-vane-extensions.md).
+This entry records the design; passing implementation evidence is required
+before Task46 can be called complete.
+
+The extended runtime audit checks entire crossing segments, closed-contour
+valence and a witness inside each convex material piece. Closed zero-vane Gas
+boundaries carry the existing cubic gravity-gradient integral (both coefficient
+variants), with no omitted wetted-wall term. Exact planar polygon Extrude cap
+centroids serve advisory containment selection; the solver mesh guard remains.
+
+### D-226: MCP viewport capture at the attached boundary (2026-10-24)
+
+Task47 found the MR-2 capture operation missing: the full MCP catalog had no
+image tool, and the screenshot ActionSpec correctly refused console preview.
+Add `Workspace::captureView`, implemented by ShellWorkspace against the actual
+viewport. Headless refuses; no renderer is added to the QtCore server. The
+`viewport_capture` research tool captures the current camera, saves a named
+view and a PNG/JSON pair, checks both output paths, overwrite and disk policy,
+and returns an image only on request, with maximum edge1024. Its sidecar labels
+all camera/render values display-only. Existing camera commands and controls
+remain the route for changing orientation; no new numerical input path exists.
+The research toolset is deliberate: attached hosts do not expose advanced
+tools by default, so putting capture there would leave the campaign blocked.
+No default design JSON, generated datafile, engine or protocol change.
+
+### D-227: Separate final convergence workload from warmup (2026-10-24)
+
+R3.1's fixed1e-10 gate failed after2000final steps with both2000and10000warmup
+iterations. Warmup precedes refinement and does not configure the final loop.
+Add optional study.convergence_iterations (default2000,integer1..1000000) through
+the document, Study controls and MCP set_study. Both volume and film generators
+use the existing evolve.converge ActionSpec with this count. Default JSON omits
+the key and existing generated bytes stay unchanged. Convergence certification
+checks the engine's final energy change and a positive integer step count within
+the recorded design limit; exhausting the limit never implies convergence.
+Budgets, cancellation, physics tolerances, engine and protocol are unchanged.
+This is a separate product prerequisite, not a patch inside the research campaign.
+
+### D-228: Run ownership, shutdown marking and explicit interrupted-run recovery (2026-10-24)
+
+Runs record their owning host PID and executable. At normal shutdown the host
+marks its own unfinished runs interrupted with measured elapsed time, retaining
+any larger recorded time. Interrupted source replays keep their original solve
+time; the replay work run carries the interrupted replay time. Completed records
+are unchanged.
+
+A hard kill still leaves running records, and the project stays blocked until
+the user runs the explicit recovery command (Task 57). Recovery preserves the
+original status bytes and charges an upper bound: the end is the recovery time,
+or a user-attested end time no earlier than the last recorded activity. Unknown
+time never becomes zero. Recovery never creates numerical results. Hosts must
+restart after recovery because the durable total is read at startup.
+
+### D-229: Job hours are engine-hours (2026-10-24)
+
+The budget counts each run's own elapsed time, parallel probes separately,
+plus interactive command time, including failures. Run status files and
+`runs/usage.csv` retain these charges across host restarts. The in-memory
+critical-fill total includes preparation, saved probes and every live probe.
+Interactive commands use the remaining cumulative budget and retain their
+in-memory charge when durable usage recording fails, reporting
+`usage_recorded: false`. Job commands do not also charge interactive usage.
+Headless budgets are host options owned by the user (Task 58); research.json
+does not authorize increases. The single-host-per-project campaign rule remains.
+
+### D-231: Stabilize the cursor-held sketch drag solve (2026-10-25)
+
+The 150-point constrained-chain gate reproduced a deferred drag stopping at
+its first move. A direct solver test reproduced the failure without a viewport:
+the release hit the existing 100-iteration cap, and the endpoint stayed two
+sketch units short of the cursor. Weak coordinate derivatives made per-column
+damping ineffective during the temporary cursor hold.
+
+Use a common normal-matrix diagonal scale only for that temporary Fixed-point
+solve in `solveDrag`. Ordinary `solve` calls, final classification and the
+fallback retain their existing damping. An initially broader candidate was
+rejected after spline-tangency and perpendicular-line unit failures. The
+iteration cap, stopping tolerances, constraint rows, pivoted QR, public API
+and Surface Evolver engine remain unchanged. The regression checks both
+constraint satisfaction and the endpoint reaching the release position.
+
+D-230 records the separate study conjugate-gradient setting in finalization
+Tasks 64-65. [Evidence](../agent/validation/finalize-83-fix4/checks.txt).
+
+### D-230: Optional conjugate-gradient approach with plain-gradient certification (2026-10-25)
+
+Task 62's bounded R4.5 diagnostic passed the fixed energy-change and volume
+gates and fresh CLI replay. This establishes the energy-change criterion only;
+D-165 and the manual's stall warning still preclude an equilibrium claim.
+[Diagnostic evidence](../../research/veal-2026/reports/R3.1-cg-diagnostic-result.json).
+
+Add `study.conjugate_gradient`, a boolean defaulting to false and omitted from
+default JSON. Supported single-body and merged volume schedules enable the
+registered conjugate-gradient operation first and disable it immediately before
+the final 40 gradient steps. The final convergence loop, tolerance, iteration
+limit and critical-fill certification remain unchanged. Nested components leave
+the option's toggles to the merged schedule so their final off operation cannot
+be confused with the existing D-165 container reset.
+
+Cylinder and box tank contacts refuse the option under D-165. Film studies also
+refuse it. The specialized Zero (vane) generator uses its own seam procedures
+instead of the shared solve command, so it explicitly refuses the option rather
+than silently ignoring it. Its existing default schedule remains unchanged.
+The option itself never certifies a result. Task 65 adds MCP and GUI controls;
+Task 66 must establish a qualifying schedule before a campaign uses it.
+
+### D-232: Experimental bounded Hessian interleaving for the spherical gas case (2026-10-26)
+
+Task66's approved conjugate-gradient attempt failed both fixed known-case
+relative energy-equivalence gates at 1e-9. Preserve that failure and D-230;
+neither its results nor the replacement establish equilibrium.
+[Failed attempt](../../research/veal-2026/reports/R3.1-large-convergence-attempt.json).
+The user approved the schedule branch and separate product prerequisites for
+[the H1 proposal](../agent/2026-10-26-task66-hessian-proposal.md). Scientific
+execution still requires the later exact packet approval.
+
+Add the strict boolean `study.hessian_interleave`, default false and omitted
+from default JSON. Refuse its combination with `conjugate_gradient` both on
+load and direct generation. Support only one active fixed-volume Sphere Gas
+feature and one DomedTank Wall with evaluated length exactly zero and both
+dome aspects exactly one, no variable offset, no other active features and no
+sweep. A Sphere proxy with an explicit cube, box or ring seed is also refused.
+These are geometry checks, with no proximity tolerance. Reject films,
+Zero vanes, merged bodies and other geometry before emitting a schedule.
+
+The shared generated `fluid_solve` explicitly resets conjugate gradients off
+before the unchanged contact/approach/refinement actions. Then append exactly
+ten pairs of registered `evolve.go(count=4)` and
+`analysis.hessian_seek(maxscale=1)` operations. Reset conjugate gradients off
+again immediately before the existing final 40 plain-gradient steps and
+unchanged plain-gradient convergence operation. No Hessian step belongs to
+certification; its tolerance, limit and evaluator are unchanged. No new engine
+command, raw command route, C change or protocol field is needed.
+
+H1's cycle count is a bounded untested hypothesis, not a measured cure for
+contact chattering or poor mesh quality. Prerequisite A covers the document,
+generator and structural/default-byte checks only. Prerequisite B must add
+shared MCP/GUI editing, native integration checks and the release refresh.
+Physics qualification, replay and scientific review remain pending. Existing
+default generated bytes and all multi-body/default paths must remain exact.
+
+### D-233: Experimental fixed-scale rolling-window certification (2026-10-27)
+
+The H1 transcript audit demonstrates a single-step convergence flag while
+large periodic energy dips persist (research discrepancy D-09). The user
+selected the window/fixed-scale proposal and instructed continuation after
+the concrete product-prerequisite approval question. This authorizes the
+product work; a later scientific attempt still needs its exact packet.
+[Proposal](../agent/2026-10-27-task66-window-fixed-scale-proposal.md).
+
+Add strict boolean `study.fixed_scale_window`, default false and omitted
+when disabled. Support exactly D-232's spherical gas/DomedTank predicate;
+refuse H1/CG combinations, films, other geometry and sweeps. Reserve the
+`fluid_window_*` and `fluid_relax_converged` parameter names in this mode to
+prevent collisions with engine-produced history. Preserve D-230/D-232 and
+all existing default JSON and generated bytes.
+
+The generated editable Program uses structured assignments/loops/conditions
+and registered actions. It turns conjugate gradients off and resets all
+certificate/history state before approach. Approach/refinement is unchanged.
+Before final `go 40`, set scale 0.001 and turn optimizing off. Initialize
+history with the resulting energy, then keep the latest eleven energies
+over plain steps. Only a complete window whose max minus min is at or below
+the existing design tolerance can certify. Keep the recorded final step cap;
+partial, broken, invalid or cancelled histories cannot pass. A finite-value
+guard rejects absolute energy >=1e300, including nonfinite values, rather
+than issuing a success flag. No Hessian step belongs to certification.
+
+Publish eleven energy scalars, count, span, steps and certificate as ordinary
+engine parameters. F1 backend acceptance verifies the complete history,
+recomputed span, final energy, plain solver, exact scale 0.001 and fixed mode.
+Missing or contradictory evidence never inherits the old single-step test,
+even if a generic flag says success. Without require_convergence, classification
+can still proceed, but its convergence fields use this same validator.
+No C or protocol change is required.
+
+Keep generator and validator in one prerequisite so no intermediate F1 path
+can certify via the legacy test. MR-15 requires shared MCP editing/outline,
+catalog and guide in that same card; the next card supplies the visible GUI
+control/Undo and real-window checks. New UI needs actual-DPR1/2 screenshot
+review, then Task83 refresh. Product tests do not qualify a scientific F1
+schedule. The scale and window are bounded hypotheses, not stability or
+equilibrium proofs; later known-case/CLI/large-pair gates remain mandatory.
+
+### D-234: Bounded numerical state queries for MCP consumers (2026-10-28)
+
+The Task66 F1 failure exposed a concrete state-publication incompatibility:
+both final snapshots contain all34 parameters but only2/6 quantities and0/1
+constraints. Source-assistance symbols consume the shared detail budget before
+the later numerical lists. Complete-state refusal is correct; no missing
+value may be inferred from transcripts, geometry or the generated source.
+[Diagnosis and proposal](../agent/2026-10-28-task66-state-detail-proposal.md).
+The user then instructed "just finish the mcp product", authorizing this
+specific bridge C and additive protocol remedy and dependent product checks.
+Research execution remains paused.
+
+Advertise optional capability `state_numerical_details`. An explicit
+`query_state` with `detail_profile: "numerical"` returns the same profile
+marker on its matched snapshot. It publishes fixed owner state/settings and
+bodies, parameters, quantities, constraints and boundaries, omitting optional
+display and source-assistance symbol metadata. Default queries retain their
+existing selection. Unknown/malformed profiles and combined element/profile
+queries are refused recoverably. Framing, syntax/byte limits, exact REAL
+strings, generated source bytes and numerical methods remain unchanged.
+
+The numerical profile still declares budget omissions through
+`detail_truncated`; consumers retain complete-state refusal. Client adoption
+must verify the response identity/profile and source generation/revision,
+keep it separate from ordinary GUI state, and preserve conservative fallback
+for engines without the capability. This change cannot qualify the failed
+F1 runs, which also exceeded their unchanged window tolerance at the cap.
+No retrospective gate change or scientific retry is authorized.
+
+Client adoption uses a distinct Engine reply callback tied to the requested
+generation/revision, without replacing the normal GUI state cache. A shared
+Workspace wrapper verifies profile echo, truncation and numerical list
+containers/counts before numerical consumers proceed; older engines retain
+their normal query path. MCP `state_get` exposes the optional profile marker
+and catalog1.28 records the additive output/provenance behavior. Dynamic action
+and source-assistance reads keep the ordinary state path.
+
+Release self-review found that adding every private numerical reply to the
+desktop raw event buffer would exhaust its existing retention guard under
+repeated reads. Deliver these frames through their dedicated callback without
+retaining them as ordinary GUI events. Keep all framing/identity validation
+and the existing ordinary-event limits. A native attached stdio regression
+first reproduces the unwanted growth, then checks25 repeated reads without
+growth, model/history/cache changes or a relaxed limit.
+
+## D-235 - Capillary channels (2026-10-29)
+
+Adopt CC-1 through CC-22 in the
+[capillary channels plan](../fluid/2026-10-23-capillary-channels-plan.md#3-decisions)
+and its ordered [task cards](../fluid/2026-10-23-capillary-channels-tasks.md).
+This decision uses D-235 because D-223 is already assigned to generated author
+identities; the plan's requested D-223 number must not replace that decision.
+
+The user's choices are U-1: support stadium and true ellipse at equal aspect
+ratio and perimeter, narrowed on 2026-10-29 to solve the ellipse and compare
+published stadium traces; U-2: retain thesis slots, unblocked by the user's
+2026-10-24 thesis copy (T-6 to T-11 deferred on 2026-10-29); U-3: product
+starting shapes cover all six shapes, narrowed for the campaign on 2026-10-29
+to drops, plugs and connected/split sleeves; U-4: validate physics and MCP
+before user-facing UI; U-5: generic sketch profiles, shapes and studies with
+containment warnings; U-6: bounded task cards with exact interfaces.
+
+Collicott's guidance, relayed on 2026-10-29: U-7 uses wetting liquids
+(10°-80°); U-8 tests migration to the ends of the major axis; U-9 includes
+the split sleeve as two separately conserved end drops; U-10 uses concave-wall
+gap energy at reporting constant 1; U-11 establishes and reviews existence
+before comparing energy; U-12 solves the true ellipse for every Problem 5 run
+and uses Jaron's stadium results only through published comparisons.
+
+The engine remains the numerical authority; classifier and event findings are
+advisory. Protocol v1 stays frozen, existing default JSON and template bytes
+stay unchanged unless a card explicitly says otherwise, and physics gates
+retain fixed tolerances and fresh CLI replay. PDFs and published crops remain
+ignored; the research manifest records source hashes and unsettled discrepancies.
+No replication result or scientific gate is established by the scaffold.
+
+## D-236 - Visible arc branches in star-shaped prism walls (2026-10-29)
+
+Task 6 found a concrete incompatibility in CC-3's literal sector construction.
+A convex fillet's circle need not contain the profile centroid. In the rounded
+equilateral triangle with circumradius 2 and fillet radius 0.2, the right
+fillet has centre (1.6, 0). Its proposed `r - |x - centre|` is -1.4 at the
+valid interior origin and has two zeros on the positive x ray: 1.4 (inside
+the tube) and 1.8 (the actual wall). A containment guard using it would expel
+valid fluid and the clip mesher would acquire an extra inner interface.
+
+For arc sectors select the visible radial circle intersection. Relative to
+the profile centroid, let C be the arc centre, d the unit ray direction and
+rho the radial distance. The boundary radius is
+`dot(C,d) + sign*sqrt(r^2 - cross(C,d)^2)`, with sign + for a convex/CCW arc
+and - for a concave/CW arc; the level set is boundary radius minus rho.
+Keep signed-distance line pieces and the same angular sector selection.
+Keep geometric outward unit normals on the wall. This preserves the intended
+geometry, positive liquid side, free contact movement and wall-field convention.
+
+Roundoff guards use each arc's radial length unit, as established by Task 5's
+SI rescaling regression; normalized ellipse expressions use dimensionless EPS.
+The centroid/sample star test, spline/elliptical-arc refusal and sharp-corner
+warnings remain. A coded `profile_not_star` diagnostic uses the existing
+QStringList carrier; it adds no saved design or protocol field.
+
+The real CLI reproducer and corrective radial values are retained with
+[Task 6 evidence](../fluid/validation/cc-task-6/checks.txt). Tests must include
+the interior origin and former false zero, rather than only points on the
+outer wall. Text/value/native checks and the later physics gates remain
+required; this decision does not certify a new equilibrium or widen a gate.
+
+## D-237 - Explicit intent for symmetry health warnings (2026-10-31)
+
+Task18 needs to distinguish a physical plane from a half-model symmetry
+plane. `Feature.symmetric` centres an extrusion, and construction planes do
+not cut the simulation; neither means a symmetry reduction. The existing
+Constraint role may declare optional `dims["symmetry_plane"] = "true"` to
+mark a Plane constraint as an intended symmetry boundary. The health check
+reports `symmetry_hidden_modes` only when that plane meets a liquid seed.
+The marker is advisory metadata: it does not create, clip or reflect any
+geometry, add an engine command or change the existing constraint semantics.
+The author must already provide the reduced model and its constraint.
+Absent metadata leaves every existing design and its generated bytes alone.
+Tests distinguish an explicitly marked cut from an ordinary constraint plane;
+centred extrusions and construction planes must never imply this marker.
+
+## D-238 - Advertise both regime-map response forms (2026-11-10)
+
+The existence stage of `regime_map_run` returns a job record. Its engine-free
+energy stage already returns a synchronous table summary. Advertising only
+the strict job schema made the official MCP SDK reject a completed energy
+response and terminate the campaign host. Catalog 1.32 uses an object schema
+with `anyOf`: the unchanged job schema or a strict summary requiring `folder`,
+`points`, `boundaries`, `ranges`, `artifacts` and `winners`. Each alternative
+rejects unknown fields. Stage behavior, tables, solver commands, protocol v1
+and budgets are unchanged. Validate both actual handler responses through the
+official SDK; never disable output validation to resume a campaign.
+
+## D-239 - Supplied seed for a single existence measurement (2026-11-19)
+
+An AR 3 plug loses circumferential resolution under the generated refine and
+relax schedule. The research control uses a graph initialization and radial
+planes at the contact vertices, with contact height free. MCP catalog 1.33
+adds `directions: "seed_only"` to `existence_find`. An optional
+`seed_datafile` in this mode supplies the initial mesh for one requested
+volume. The caller supplies the matching design for body, wall, scaling and
+report metadata. The job checks read policy, freezes the datafile as
+`model.fe` and records commands for the fresh CLI replay. It skips the
+generated ramp and remeshing and uses the existing relaxation, convergence,
+stability and interface events. Ordinary continuation still uses the
+generated schedule. The fixed-scale rolling-window schedule requires its
+own initialization and is outside this seed route.

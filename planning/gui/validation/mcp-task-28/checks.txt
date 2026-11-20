@@ -1,0 +1,55 @@
+Task28 curved gradient wall fields; 2026-10-21
+BASE e420a046416b57aa199559b25ab6bccb4badddaf; branch mcp-research.
+SELF-REVIEW; independent review pending; no subagents.
+
+PASS native build: cmake --build build-native --parallel2 (exit0).
+PASS pinned Qt6.8.3/GCC13.1 GUI/unit/MCP build (exit0).
+PASS wallFieldGradientCurved130/130 including3 optional fixture checks;
+127 behavior checks. Fixed numeric/emitted curl1e-7, Stokes1e-8;
+three analytic types, both orientations, profile fit and runtime changes.
+DomedTank sphere/capsule generation passes.
+PASS full gui-unit CTest1/1;170suites7087checks zero failures;72.56s.
+Includes15 exact pre-feature default template SHA256 values under scoped
+fixed IDs, no normalization. Cross-host gate remains Task51.
+
+Real MCP/native-engine known solution:
+A hemisphere radius1 above a spherical support radius2 centred z=-sqrt(3),
+intersection base radius1. The independent integral over the enclosed volume
+uses analytic azimuth average and z antiderivative, Simpson theta for
+r=sin(theta);1000/2000 panels agree1e-10. No solver convergence claim.
+Fixed1% discretization tolerance; mesh targetLength0.05;2 refinements.
+Live ggbond:=1 for meaningful field energies. Fixed freshCLI parity1e-12.
+
+{"analytic": -0.023747720826173283, "cli_energy": "4.4505085387453232", "cli_field": "-0.023681064570553342", "cli_tolerance": 1e-12, "coefficient": 0.5, "engine_energy": "4.4505085387453232", "engine_field": -0.023681064570553342, "mode": "sphere-open", "relative": 0.0028068485438179696, "tidal": 1, "tolerance": 0.01}
+
+{"analytic": -0.2242244001660857, "cli_energy": "4.2502786493762805", "cli_field": "-0.22391095393959592", "cli_tolerance": 1e-12, "coefficient": 1, "engine_energy": "4.2502786493762805", "engine_field": -0.22391095393959592, "mode": "sphere-open", "relative": 0.0013979131007044417, "tidal": 0, "tolerance": 0.01}
+
+{"analytic": -0.023747720826173283, "cli_energy": "4.4504719356597038", "cli_field": "-0.023717667656172749", "cli_tolerance": 1e-12, "coefficient": 0.5, "engine_energy": "4.4504719356597038", "engine_field": -0.02371766765617275, "mode": "sphere-closed", "relative": 0.0012655180773141967, "tidal": 1, "tolerance": 0.01}
+
+{"analytic": -0.2242244001660857, "cli_energy": "4.2502020245864163", "cli_field": "-0.22398757872946057", "cli_tolerance": 1e-12, "coefficient": 1, "engine_energy": "4.2502020245864163", "engine_field": -0.22398757872946057, "mode": "sphere-closed", "relative": 0.0010561804890534066, "tidal": 0, "tolerance": 0.01}
+
+Open/closed relative fields agree within1%; all4 freshCLI total energies
+match engine decimals at17digits; all field sums agree within1e-12.
+First coarse0.15 open fixture failed1% (about22% field error). Refine-only
+attempts improve contact integration but preserve coarse free-facet shape;
+finer initial mesh resolves the known-solution gate. No tolerance widened.
+Coarse/fine CLI transcripts, MCP messages, published state and physics.json
+retained under build-mcp-gui/task-28-* (ignored).
+
+PASS native smoke6->4.90465376266204; complete output identical to Task27,
+SHA25660329802F94346FD0786E527FB789046A5692B929D80A3BF8244D62DB62EC178.
+Initial test compilation failed missing brace; diagnostic retained/fixed.
+Two overlapping full builds were stopped and replaced by serial builds;
+stopped runs not counted PASS. All final targets rebuilt successfully.
+
+NOT RUN: SDK conformance (transport/registry/schema unchanged; real MCP
+physics exercised), full G-GG0/1/2 and D-01(Task29), cross-host UUID(Task51),
+MATLAB, packaging, campaign. Task24 still depends on Task32.
+No push/merge/install/publish. Fixed corner energy constants require
+regeneration after field edits, as in Task27. No protocol changes.
+PASS serial real-window fluid-core102/102, fluid-results207/207,
+fluid-walls159/159, all exit0; task-28-routes.log and route checks inspected.
+Final constraint-drop engine=CLI2.6059212133736609, tolerance1e-12.
+Capped solves assert finite energy only; no convergence claimed.
+PASS git diff --check. SELF-REVIEW specPASS qualityAPPROVED;
+no open Critical/Important findings; independent review pending.

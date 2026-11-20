@@ -1,0 +1,162 @@
+[
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "disk16-2026-11-05",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-05",
+    "recorded_at": "2026-11-05T20:37:15.445921+00:00",
+    "source": "Explicit question reply: Approve 16 GB disk cap",
+    "before": {
+      "job_hours": 200,
+      "engines": 6,
+      "disk_gb": 8,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 200,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Active16GB. Latest owned SDK worker45892 adopted verified replay repair7fe9fc88 at an idle boundary; usage and finished status/ledger bytes preserved. See replay-repair-release.json and raw replay-repair-activation.json; original disk activation journal retained.",
+    "informational_budget_before": {
+      "engines": 6,
+      "job_hours": 24,
+      "disk_gb": 8,
+      "sweep_points": 20000
+    },
+    "note": "The manifest still annotated24 job-hours; it is synchronized to the already-authorized actual200-hour host limit. Only the disk authorization increases. No interrupted-run recovery or active-job cancellation is approved."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "jobhours205-2026-11-11",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-11",
+    "recorded_at": "2026-11-11T19:48:37.227270+00:00",
+    "source": "Option B decision 2 (.sdd/capillary-channels/option-b-handoff.md): raise job-hours 200 to 205 to close Task 47",
+    "before": {
+      "job_hours": 200,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 205,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Idle host start on the pinned map-schema server b74a2ea8 with --job-hours 205; usage and finished status/ledger bytes preserved. See build-mcp-gui/cc47-campaign/budget205-activation.json.",
+    "note": "Only the job-hour total increases, for the 74 remaining Task 47 map replays (about 2.8 h at about 136 s each). Fixed tolerances and replay 1e-12 unchanged. No interrupted-run recovery."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "jobhours210-2026-11-11",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-11",
+    "recorded_at": "2026-11-12T00:38:51.254025+00:00",
+    "source": "Explicit reply: \"continue, extend the budget to 210 h\"",
+    "before": {
+      "job_hours": 205,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 210,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Idle host start on the pinned map-schema server b74a2ea8 with --job-hours 210. See build-mcp-gui/cc47-campaign/budget210-activation.json.",
+    "note": "Only the job-hour total increases, for the 24 Task 47 map replays left at 205 h (measured mean 344 s, max 1012 s). Fixed tolerances and replay 1e-12 unchanged."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "jobhours212-2026-11-13",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-13",
+    "recorded_at": "2026-11-13T23:07:53.941427+00:00",
+    "source": "Explicit question reply: \"Approve 212 h\"",
+    "before": {
+      "job_hours": 210,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 212,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Idle host start on the pinned map-schema server b74a2ea8 with --job-hours 212. See build-mcp-gui/cc47-campaign/budget212-activation.json.",
+    "note": "Only the job-hour total increases, for the 3 Task 47 sleeve map replays left at 210 h (gate estimate 1.0 h, 1 h margin). Fixed tolerances and replay 1e-12 unchanged."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "jobhours407-2026-11-13",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-13",
+    "recorded_at": "2026-11-14T01:57:10.305781+00:00",
+    "source": "Explicit question reply (session 2 decisions): \"195 h (Recommended)\" for the circular re-baseline and Tasks 48-50",
+    "before": {
+      "job_hours": 212,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 407,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "activation": "Pending: takes effect at the next idle host start with --job-hours 407, after the F-S2B existence fix is built and validated.",
+    "note": "195 h added to the 212 h total (210.399 used). Split per .sdd/capillary-channels/session2-triage.md: re-baseline 30, Task 48 trimmed 40, Task 49 three ARs with sleeves at 10 and 20 deg about 90, Task 50 engine part 35. Disk cap unchanged at 16 GB (12 GB used); a disk increase needs its own approval. Fixed tolerances and replay 1e-12 unchanged."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "disk32-2026-11-14",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-14",
+    "recorded_at": "2026-11-14T04:40:03.337756+00:00",
+    "source": "Explicit question reply: \"32 GB (Recommended)\"",
+    "before": {
+      "job_hours": 407,
+      "engines": 6,
+      "disk_gb": 16,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 407,
+      "engines": 6,
+      "disk_gb": 32,
+      "sweep_points": 20000
+    },
+    "activation": "Takes effect at the next runner/host start; the running drop re-baseline batch keeps 16 GB.",
+    "note": "Run folders at 14.4 GB; measured about 0.4 GB per existence search with its replays; Tasks 48-50 need about 10-12 GB more. Job-hours unchanged."
+  },
+  {
+    "kind": "evolver-research-budget-approval",
+    "id": "engines13-2026-11-14",
+    "approved_by": "Henry",
+    "approved_on": "2026-11-14",
+    "recorded_at": "2026-11-14T22:54:58.632566+00:00",
+    "source": "Explicit question reply: \"option 1\" (raise the concurrent engine cap from 6 to 13)",
+    "before": {
+      "job_hours": 407,
+      "engines": 6,
+      "disk_gb": 32,
+      "sweep_points": 20000
+    },
+    "after": {
+      "job_hours": 407,
+      "engines": 13,
+      "disk_gb": 32,
+      "sweep_points": 20000
+    },
+    "activation": "Takes effect at the next runner/host start; the running Task 49 restart batch keeps 6.",
+    "note": "16 physical cores, 63 GB RAM (37 GB free at 5 live engines, about 22% CPU). The runner keeps one engine free, so 12 jobs run at once. Job-hours and disk unchanged; concurrency does not change per-job cost. Engines stay single-threaded (-p1) for replay 1e-12; F-47A load stagger kept. Watch the first 12-wide batch for 'Model load timed out'."
+  }
+]

@@ -1,0 +1,10 @@
+Task22 replay_cli. BASE bf3cf05fa2c43961e99a72e7181c9e72f08cbfab.
+PASS cmake --build build-native --parallel2, TDM10.3, exit0; native smoke exit0,6->4.90465376266204 (task-22-build/smoke.log).
+PASS pinned Qt GUI/unit/MCP build exit0, task-22-build*.log; final host-only guide build exit0. Initial mcpReplay9/10 identified final-marker parser issue; fixed lookahead retains newline, final10/10.
+PASS evolver-gui-unit.exe mcpReplay10/10: fixed1e-12 comparison, full decimals, warm final marker, missing/nonfinite refusals and shared CLI/engine reservation budget.
+PASS ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure,164suites/6750checks,zero failures,57.00s.
+PASS python build-mcp-gui/task-22-stdio.py,exit0; raw task-22-stdio-t70zxle_/. Real fresh CLI replay verdict pass in status and revised ledger; foreign/tampered runs refused. Engine=freshCLI0.90513170050124958,relative0,fixed1e-12. Repeated exports and source session preserved/closed.
+PASS real-window --verify-bridge,default Windows/NVIDIA platform,off-desktop1400x900+-4000+-4000,real native engine,48/48,exit0; task-22-bridge/.
+R-22-1: ledger append is revisioned; CLI reserves shared process capacity. Freeze hashed model/commands into owned replay folder; only ledger-owned intact successful runs accepted. Mark active replay for conservative interrupted-budget audit. Async QProcess/no shell, bounded output/cancellation/child cleanup; elapsed added durably to original run without double counting replay container.
+Extra integration files required: header/build/host/catalog1.9/CSV/guide/docs/tests plus pool reservation and interrupted-run audit. No C engine/protocol/default design or generator changes.
+SELF-REVIEW specPASS qualityAPPROVED,fix rounds0,open Critical/Important findings none. Independent review pending. PASS working/staged diff checks. NOT RUN independent review,packaging(Task53),cross-host equivalence(Task51). No SDK rerun needed for additive tool; Task21 seven-group pass retained.

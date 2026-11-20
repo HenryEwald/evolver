@@ -1,0 +1,27 @@
+Task 83 correction 5, 2026-10-25. BASE a48a1385b01211cfb4ebfa2ba5b3061c0ace411d.
+Scope: gui/verify_researchui.cpp and this evidence only.
+Initial refresh: 130/131 routes passed, serial Retry0, 6197s.
+Verbatim failure: Cannot save research.json: Access is denied
+at prepare explicit human review fixture; dependent review approval also failed.
+Four isolated research-ui runs passed 27/27 before the fix.
+Hypothesis: transient Windows atomic-save sharing conflict with watcher reload.
+Bounded retry only while preparing the disposable fixture: 20 waits of 100ms.
+The two-second production refresh assertions, all numerical tolerances,
+production serializers, budgets, defaults and client configuration are unchanged.
+No assertion removed or weakened. Exhausted preparation retries still fail.
+Final refresh2: both pinned builds PASS; 202 suites/8047 checks/0 failures,
+CTest 80.25s; protocol CTest and both Python harnesses PASS; SDK11 PASS;
+nine exact numerical fixtures PASS; CLI smoke PASS; full131 routes PASS,
+serial Retry0,6298s; research-ui27/27 exit0; V14 and staging PASS.
+Portable GUI22/22 exit0; portable MCP and195 manifest hashes PASS.
+SELF-REVIEW: spec PASS, quality APPROVED. No open findings; independent pending.
+One correction round for this fix. Initial failed refresh retained.
+No install/publish/push/merge, subagents or scientific campaign claims.
+
+Raw SHA256:
+0fadd7241defd9ed81c32202251434a023bc6ca40ff5581c7daf222a7cd71919  build-mcp-gui/p9-final/refresh/regressions-summary.txt
+bb7e80b3446f0e794233c44e96181824bbc85341372fc8fd1c25742c601fcf95  build-mcp-gui/p9-final/refresh/routes/research-ui/checks.txt
+05a75e59ee967657d232cc79e1037826335966a6396575d296729195db421105  build-mcp-gui/p9-final/refresh2/exits.txt
+21f9cae461f2d20b654af7af45cff30d6c76e0ada01c71f2160ce4b632dc51b1  build-mcp-gui/p9-final/refresh2/unit-full.log
+f7dd2bea3cccf530646504635397050f2f746e1a9336f0e91bf6e0c67d88adff  build-mcp-gui/p9-final/refresh2/regressions-summary.txt
+f7fe36219259abaaa9e2d7e19ee0b57d8d3cfb3b7bb2b1d503662bced843d38d  build-mcp-gui/p9-final/refresh2/routes/research-ui/checks.txt

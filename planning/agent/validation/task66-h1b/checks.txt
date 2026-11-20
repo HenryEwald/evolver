@@ -1,0 +1,55 @@
+Task66 H1 prerequisite B; BASE e63f69ab2b78cb9efe7b13ef0f555838e10e01f9; 2026-10-26.
+STATUS DONE: required actual-DPR1/2 screenshot approval recorded.
+Implementation/automated checks complete; explicit user UI approval recorded.
+
+MCP set_study strict boolean hessian_interleave; atomic refusal of all bad JSON
+types and both conflicting-enable directions. Explicit same-op switches work.
+design_get outline uses existing toJson.study; no second implementation.
+Catalog1.26.0; guide describes defaultoff/omission, exact geometry/refusal limits,
+fixed H1 cycles, final plain-gradient certification and absence of qualification.
+GUI studyHessianInterleave is explicitly experimental; uses the existing setting
+lambda/applyDesignEdit and independent tooltip. Both conflicting enables refuse
+without mutation; Undo restores exact bytes. No geometry logic duplicated in UI.
+
+Pinned native TDM10.3 and Qt6.8.3/GCC13.1 builds PASS0; final Qt log proves actual
+verifier recompilation after final formatting edits. Legacy initial warnings
+preserved, no failed executable gate. CMake configure NOT RUN (existing pinned
+caches, no build-system change). CLI smoke PASS0,6->4.90465376266204.
+mcpDesignOps87/87 PASS. All 205suites/8146checks/0fail,
+CTest1/1 PASS81.68s. OfficialSDK1.27.1 eleven groups PASS, freshCLI parity included.
+Extra actual SDK H1 outline/default/badtypes/conflicts/switches/guide/catalog PASS.
+Strict22 defaultbyte comparisons PASS15templates+7research designs, no normalization,
+against frozen pre-B executable. Disposable actualR3.1H1 generation PASS; no solve.
+
+Native hardware routes, offdesktop, Parallel1 Retry0, all individual exits0:
+critical-fill PASS 26/26 327s exit=0 (actualDPR1)
+agent-attach PASS 51/51 72s exit=0 (actualDPR1)
+critical-fill PASS 26/26 327s exit=0 (actualDPR2)
+Original DPR1 wrapper FAILED after both PASS routes: nested PowerShell left
+LASTEXITCODE null. Its error/state/exits and helper bytes are retained. Read-only
+audit verifies exact child exit0 rows,26/26+51/51 checks, actualDPR1 and frozen
+source/binaries. Continuation uses native shell exit capture for DPR2 only;
+no DPR1 route repeated. First recovery collector rejected a CRLF first-line
+comparison before audit writes; splitlines corrected textual parsing only.
+This harness fixround1 changes no product source or required route assertion.
+Original fixture settings, physics assertions, time limits and tolerances retained.
+New tests toggle H1 only for document/Undo/capture, then restore exact defaultoff
+fixture; failclosed guard prevents any private job if restore fails. No H1 physics
+solve in these routes. qDiag measured current native primary1.5/secondary1, factor
+derived from measurement; authoritative actualDPR guard runs before private jobs.
+Captures fullwindow1400x900 atDPR1 and2800x1800 atDPR2; both inspected and displayed before explicit approval.
+
+SELF-REVIEW automatedspecPASS/qualityAPPROVED; finalspecPASS after required UI approval,
+independent review pending. Both screenshots approved; no H1 equilibrium claim.
+All65 preexisting user staged file bytes/full index preserved; protected campaign
+manifest/ledger/client-config and frozen source/binary hashes unchanged during
+validation. Working diff-check PASS; cached global FAIL2 preexisting unrelated
+dump whitespace preserved. No source/stage/revert/stash of unrelated user paths.
+No C engine, protocol, generator, certification, scientific tolerance/budget or
+client config changes; no subagents/install/publish/push/merge.
+Task83 full original numerical/regression/coverage/package/portable refresh NOT
+RUN in B; required after final product change. H1 scientific execution requires
+later exact design/source/build/request/amendment/usage/manifest packet approval.
+Raw paths/hashes and current source/binary identities: proof.json.
+
+User screenshot approval: yes, keep working. Bound exact capture hashes in proof.json.

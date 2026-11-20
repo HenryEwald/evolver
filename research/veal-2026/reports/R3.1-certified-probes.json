@@ -1,0 +1,327 @@
+{
+  "kind": "evolver-research-qualified-probe-observations",
+  "format_version": 1,
+  "target": "R3.1",
+  "status": "partial",
+  "scope": "Certified and CLI-replayed cold endpoint probes only; no full target or mesh-convergence claim without the remaining cases, live measurements and captures.",
+  "workload": "data/inputs/R3.1-certification-20261024.json",
+  "original_plan_sha256": "eaad5bdd275ab387c947ff0c0f4d044f4ec2327ed414a9b37645aea0aa39fc9b",
+  "units": {
+    "fill": "1",
+    "radius_m": "m",
+    "refinements": "1",
+    "convergence_steps": "1",
+    "convergence_iterations": "1",
+    "absolute_energy_change_limit": "engine_energy",
+    "previous_energy": "engine_energy",
+    "replay_tolerance_relative": "1",
+    "advisory_region_count": "1",
+    "engine_energy": "engine_energy",
+    "last_absolute_energy_change": "engine_energy",
+    "gas_volume": "model_length^3",
+    "target_volume": "model_length^3",
+    "centroid_shift": "model_length",
+    "voxel_size": "model_length",
+    "volume_relative_difference": "1"
+  },
+  "probes": [
+    {
+      "run_id": "20261024-160949-2",
+      "fill": 0.45,
+      "variant": "hydrostatic",
+      "radius_m": 0.1,
+      "refinements": 1,
+      "convergence_steps": "4305",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1576275622861818",
+      "engine_energy": "5.1576275621862067",
+      "last_absolute_energy_change": "9.99751E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0999999999999999",
+      "target_volume": "1.0999999999999999",
+      "volume_relative_difference": "0",
+      "centroid_shift": "1.4070930575219022e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+        "datafile_sha256": "bb8735d140acce311eb3670ab455e0dc88cd74a018c79fed22697aee710fea40",
+        "design_sha256": "5be4240d59338f33472079cc89623361f1273d986239dbbb50ad703d6020a01d"
+      }
+    },
+    {
+      "run_id": "20261024-160949-3",
+      "fill": 0.451,
+      "variant": "hydrostatic",
+      "radius_m": 0.1,
+      "refinements": 1,
+      "convergence_steps": "4303",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1513739375366416",
+      "engine_energy": "5.1513739374366834",
+      "last_absolute_energy_change": "9.99582E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0979999999999999",
+      "target_volume": "1.0979999999999996",
+      "volume_relative_difference": "2.0222641614301583e-16",
+      "centroid_shift": "1.4060160335893434e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+        "datafile_sha256": "bb8735d140acce311eb3670ab455e0dc88cd74a018c79fed22697aee710fea40",
+        "design_sha256": "5be4240d59338f33472079cc89623361f1273d986239dbbb50ad703d6020a01d"
+      }
+    },
+    {
+      "run_id": "20261024-161620-2",
+      "fill": 0.45,
+      "variant": "hydrostatic",
+      "radius_m": 0.1,
+      "refinements": 2,
+      "convergence_steps": "5212",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1543476224598912",
+      "engine_energy": "5.1543476223599383",
+      "last_absolute_energy_change": "9.99529E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0999999999999999",
+      "target_volume": "1.0999999999999999",
+      "volume_relative_difference": "0",
+      "centroid_shift": "1.4087996725637382e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+        "datafile_sha256": "d597170fbdb4b1f30908de58f2162fe5bfd5fefe74b1714111d11a0313bc5ba5",
+        "design_sha256": "a383ec04d564531196281bb236ab0df38c81b4590bbe2653b844941b965def98"
+      }
+    },
+    {
+      "run_id": "20261024-161620-3",
+      "fill": 0.451,
+      "variant": "hydrostatic",
+      "radius_m": 0.1,
+      "refinements": 2,
+      "convergence_steps": "5209",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1480979746983735",
+      "engine_energy": "5.1480979745983806",
+      "last_absolute_energy_change": "9.99929E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0979999999999996",
+      "target_volume": "1.0979999999999996",
+      "volume_relative_difference": "0",
+      "centroid_shift": "1.4076030180291771e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+        "datafile_sha256": "d597170fbdb4b1f30908de58f2162fe5bfd5fefe74b1714111d11a0313bc5ba5",
+        "design_sha256": "a383ec04d564531196281bb236ab0df38c81b4590bbe2653b844941b965def98"
+      }
+    },
+    {
+      "run_id": "20261024-152737-2",
+      "fill": 0.45,
+      "variant": "published",
+      "radius_m": 0.1,
+      "refinements": 1,
+      "convergence_steps": "4305",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1576601603196117",
+      "engine_energy": "5.1576601602196286",
+      "last_absolute_energy_change": "9.99831E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0999999999999996",
+      "target_volume": "1.0999999999999999",
+      "volume_relative_difference": "2.0185873175002848e-16",
+      "centroid_shift": "1.2154900222769769e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+        "datafile_sha256": "60c31e32e9682a3df08b45976369bb1bf2811da50d975133be2b5f2ef38281fe",
+        "design_sha256": "6cd8a35b296a595e24e75a31135fec2610dd7b4dda78162d9369e3e331e196f3"
+      }
+    },
+    {
+      "run_id": "20261024-152737-3",
+      "fill": 0.451,
+      "variant": "published",
+      "radius_m": 0.1,
+      "refinements": 1,
+      "convergence_steps": "4303",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1514064368529171",
+      "engine_energy": "5.1514064367529588",
+      "last_absolute_energy_change": "9.99583E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0979999999999994",
+      "target_volume": "1.0979999999999996",
+      "volume_relative_difference": "2.0222641614301583e-16",
+      "centroid_shift": "1.214794144922424e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+        "datafile_sha256": "60c31e32e9682a3df08b45976369bb1bf2811da50d975133be2b5f2ef38281fe",
+        "design_sha256": "6cd8a35b296a595e24e75a31135fec2610dd7b4dda78162d9369e3e331e196f3"
+      }
+    },
+    {
+      "run_id": "20261024-153811-2",
+      "fill": 0.45,
+      "variant": "published",
+      "radius_m": 0.1,
+      "refinements": 2,
+      "convergence_steps": "5212",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1543802208393013",
+      "engine_energy": "5.1543802207393421",
+      "last_absolute_energy_change": "9.99592E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0999999999999996",
+      "target_volume": "1.0999999999999999",
+      "volume_relative_difference": "2.0185873175002848e-16",
+      "centroid_shift": "1.215322737017784e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+        "datafile_sha256": "94e3c80e21c994cddb7014e3caba38d533b46e1b559e4a5063f950cb722d03a8",
+        "design_sha256": "19f9878e8043ff3b450167547166284165729223a12314558d8e120f3546fe8f"
+      }
+    },
+    {
+      "run_id": "20261024-153811-3",
+      "fill": 0.451,
+      "variant": "published",
+      "radius_m": 0.1,
+      "refinements": 2,
+      "convergence_steps": "5209",
+      "convergence_iterations": 10000,
+      "absolute_energy_change_limit": "1e-10",
+      "previous_energy": "5.1481304743585046",
+      "engine_energy": "5.148130474258509",
+      "last_absolute_energy_change": "9.99956E-11",
+      "replay": "pass",
+      "replay_tolerance_relative": "1e-12",
+      "replay_cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+      "gas_volume": "1.0979999999999999",
+      "target_volume": "1.0979999999999996",
+      "volume_relative_difference": "2.0222641614301583e-16",
+      "centroid_shift": "1.214577425428803e-08",
+      "advisory_severed": false,
+      "advisory_region_count": 1,
+      "voxel_size": "0.032566360074865498",
+      "provenance": {
+        "commands_sha256": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+        "datafile_sha256": "94e3c80e21c994cddb7014e3caba38d533b46e1b559e4a5063f950cb722d03a8",
+        "design_sha256": "19f9878e8043ff3b450167547166284165729223a12314558d8e120f3546fe8f"
+      }
+    }
+  ],
+  "pending": [
+    "Remaining radius/coefficient/mesh cases or failed case gates",
+    "Standalone moments_get/topology_get on matching live replay",
+    "Consented GUI front/isometric captures",
+    "Remaining Chapter3 targets/sensitivity studies"
+  ],
+  "case_summaries": [
+    {
+      "case": "R0.1-hydrostatic-ref1",
+      "qualified": true,
+      "job_state": "done",
+      "run_ids": [
+        "20261024-160949-2",
+        "20261024-160949-3"
+      ]
+    },
+    {
+      "case": "R0.1-hydrostatic-ref2",
+      "qualified": true,
+      "job_state": "done",
+      "run_ids": [
+        "20261024-161620-2",
+        "20261024-161620-3"
+      ]
+    },
+    {
+      "case": "R0.1-published-ref1",
+      "qualified": true,
+      "job_state": "done",
+      "run_ids": [
+        "20261024-152737-2",
+        "20261024-152737-3"
+      ]
+    },
+    {
+      "case": "R0.1-published-ref2",
+      "qualified": true,
+      "job_state": "done",
+      "run_ids": [
+        "20261024-153811-2",
+        "20261024-153811-3"
+      ]
+    },
+    {
+      "case": "R4.5-published-ref1-cap30000",
+      "qualified": false,
+      "job_state": "failed",
+      "run_ids": [
+        "20261024-171138-1",
+        "20261024-171138-2"
+      ],
+      "error": "Probe convergence not certified"
+    },
+    {
+      "case": "R4.5-published-ref1",
+      "qualified": false,
+      "job_state": "failed",
+      "run_ids": [
+        "20261024-164758-1",
+        "20261024-164758-2"
+      ],
+      "error": "Probe convergence not certified"
+    }
+  ],
+  "qualified_case_count": 4,
+  "planned_case_count": 8
+}

@@ -72,7 +72,7 @@ double distance(QPointF a, QPointF b)
 
 UNIT_SUITE(sketchShapes)
 {
-    u.check(sketchToolNames().size() == int(SketchTool::Project) + 1, "every tool has a ribbon name");
+    u.check(sketchToolNames().size() == int(SketchTool::Ellipse) + 1, "every tool has a ribbon name");
     {
         Harness h;
         h.controller.setTool(SketchTool::CentreRectangle);
@@ -429,5 +429,48 @@ UNIT_SUITE(sketchShapes)
         h.click({1, 1});
         h.controller.key(Qt::Key_Escape, Qt::NoModifier);
         u.check(h.commits == 0 && h.controller.view().pendingCurves.isEmpty() && h.controller.view().pendingLines.isEmpty(), "tool switch and Esc mid-gesture commit nothing");
+    }
+    {   // CC-19 (Task 35): centre, major-axis end, minor radius.
+        Harness h;
+        h.controller.setTool(SketchTool::Ellipse);
+        h.click({0, 0});
+        h.click({20, 0});
+        h.controller.move({5, 8}, Qt::NoModifier);
+        u.check(h.controller.view().pendingLines.size() > 90 && h.controller.view().inputs.size() == 1 && h.controller.view().inputs[0].kind == SketchInputKind::Radius,
+                "ellipse previews its outline with a minor-radius box");
+        h.click({5, 8});
+        u.check(h.commits == 1 && h.what.value(0) == "Draw ellipse" && h.count(EntityKind::Ellipse) == 1, "three clicks commit one ellipse in one undo step");
+        const SketchEntity *e = nullptr;
+        for (const auto &x : h.latest.entities) if (x.kind == EntityKind::Ellipse) e = &x;
+        if (e) {
+            QPointF c, a; for (const auto &p : h.latest.points) { if (p.id == e->centre) c = {p.x, p.y}; if (p.id == e->a) a = {p.x, p.y}; }
+            u.check(distance(c, {0, 0}) < 1e-9 && distance(a, {20, 0}) < 1e-6 && std::fabs(e->radius - 8) < 1e-6, "centre, axis point and minor radius from the clicks");
+        }
+        Harness esc;
+        esc.controller.setTool(SketchTool::Ellipse);
+        esc.click({0, 0});
+        esc.click({20, 0});
+        esc.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(esc.commits == 0 && esc.controller.view().pendingLines.isEmpty() && esc.controller.tool() == SketchTool::Ellipse, "Esc after two clicks creates nothing and keeps the tool");
+        esc.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(esc.controller.tool() != SketchTool::Ellipse, "second Esc leaves the tool");
+        Harness shift;
+        shift.controller.setTool(SketchTool::Ellipse);
+        shift.click({0, 0});
+        const QPointF near13(20 * std::cos(13 * M_PI / 180), 20 * std::sin(13 * M_PI / 180));
+        shift.controller.move(near13, Qt::ShiftModifier);
+        shift.controller.press(near13, Qt::ShiftModifier);
+        shift.controller.release(near13, Qt::ShiftModifier);
+        shift.click({-3, 6});
+        bool snapped = false;
+        for (const auto &x : shift.latest.entities) if (x.kind == EntityKind::Ellipse)
+            for (const auto &p : shift.latest.points) if (p.id == x.a) snapped = std::fabs(std::atan2(p.y, p.x) - 15 * M_PI / 180) < 1e-6 && std::fabs(std::hypot(p.x, p.y) - 20) < 1e-6;
+        u.check(shift.commits == 1 && snapped, "Shift snaps the major axis to 15 degrees");
+        Harness thin;
+        thin.controller.setTool(SketchTool::Ellipse);
+        thin.click({0, 0});
+        thin.click({5, 0});
+        thin.click({0, 9});
+        u.check(thin.commits == 0 && !thin.controller.view().message.isEmpty(), "a minor radius above the major radius is refused");
     }
 }

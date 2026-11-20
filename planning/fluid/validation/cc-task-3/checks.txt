@@ -1,0 +1,49 @@
+Task 3: ellipse sketch entity (2026-10-29)
+BASE: 8eb09f7dafc80918b1d1525ccc338c4f8ae1846d
+
+PASS: TDM-GCC10.3 native engine/CLI build (exit0).
+PASS: Qt6.8.3/GCC13.1.0 GUI/MCP/unit build (exit0), including final
+incremental build after the new non-axis point assertion and test fix.
+Active Release runtime is build-mcp-gui/task-32-runtime/gui/bin, from
+the existing CMake cache and generated CTest command (ruling R-10).
+Nominal build-mcp-gui/gui/bin executables were not used for these tests.
+
+PASS: ellipse suite,42checks,0failures. Covers JSON round trip; missing
+points, zero/negative/oversized minor radius and zero axis refusals;
+rotated profile points and derivative; reversed orientation; full sweep;
+AGM perimeter9.688448220547675 at1e-12 relative; shared sampling;
+Radius0.5/Distance1.5 solve; point incidence (including fixed non-axis
+point distinguishing ellipse from circle); Tangent/Equal/Concentric
+diagnostics/refusals; exact SI capped-solid volume pi*2*1*3*1e-9 at1e-9
+relative; two caps and one Freeform lateral patch; explicit unsupported
+revolution refusal instead of an accidental circular surface.
+Initial ellipse run:37PASS/4FAIL because assertions expected diagnostics
+without the existing "Sketch: " prefix. Test expectations corrected;
+parser message convention preserved. First log retained, not called PASS.
+Additional small-scale regression first failed41PASS/1FAIL: fourth-power
+denominators hit the existing AD cutoff. Normalizing the axis before
+forming the residual fixes incidence on a1e-9-scaled ellipse; the regression
+passes, and the complete suite was rerun after the solver correction.
+
+PASS focused existing suites (exact registrations, R-9): sketchJson8,
+sketchLegacyJson6, sketchSolver34, sketchConstraints16, sketchSharedTangent2,
+sketchProfiles14, sketchSweepMeshes20, sketchPlacementProfiles6,
+fluidDesignJson31, fluidNewDesignDefaults3; all0failures.
+PASS: ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure,
+210suites/8312checks/0failed; final CTest94.48seconds (exit0).
+PASS: CLI cube smoke,6->4.90465376266204, exit0.
+PASS: current active MCP binary opens the format1 Jaron project with31
+targets, retains scope_detail and leaves manifest bytes unchanged.
+PASS: git diff --check before commit.
+
+No engine, bridge, numerical method, protocol or generated-template edits.
+Existing enum ordinals/JSON bytes preserved by appending Ellipse. New
+ProfileSegment members follow existing aggregate fields for compatibility.
+Existing generator Freeform-wall refusal still applies; Tube wall support
+belongs to Task7. Revolving an ellipse remains explicitly unsupported.
+
+Raw logs: build-mcp-gui/cc-task-3-*.log; native build/smoke logs in
+build-native/cc-task-3-*.log. All unit tests use actual active build outputs.
+SELF-REVIEW only; independent review pending.
+NOT RUN: new real-window route, phase physics routes, regression/package
+batch or campaign (outside this pure geometry card; later phase gates remain).

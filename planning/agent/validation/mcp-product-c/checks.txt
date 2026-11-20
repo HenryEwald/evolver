@@ -1,0 +1,26 @@
+MCP product review correction C, D-234, 2026-10-29
+BASE fa9bbaca27bde80b092953f63f3179f4a76775f7
+Important own-review finding: private numerical replies accumulated in desktop
+raw event retention and could exhaust its existing4MiB/10000event guard.
+Baseline actual native agent-attach: exit1, exactlyoneFAIL after25reads;
+all54otherchecks pass. Original build/route logs preserved under mcpf/c.
+Small Engine::event correction delivers numerical replies without retaining
+those private frames as ordinary GUI events. All framing/session/sequence/
+request/profile/source validation and ordinary retention limits unchanged.
+PASS both pinned builds; focused18/all209suites8270checks0fail; SDK11 plus
+numerical/noModel/summary/overflow checks; native agent41/41+attach55/55,
+Parallel1 Retry0 everyexit0; CLI smoke equals original pre-bridge bytes.
+Repeated25 attached stdio reads leave ordinary event retention unchanged;
+existing normal GUI cache/revision/History assertions remain passing.
+All465 scientific file hashes and MCP configuration unchanged. No science.
+First release p9-final/mcp intentionally interrupted for this review correction;
+all prematrix checks had passed, partial matrix/raw/process-stop receipt retained.
+No full matrix PASS claimed there. Fresh ordered release follows C commit.
+Exact commands/exits/source/fivebinary/raw hashes: local report-c.json.
+SELF-REVIEW specPASS qualityAPPROVED; Important finding RESOLVED;
+independent review pending. No limit/budget/tolerance/config/generator/C changes,
+subagents, installation, publication, push or merge in this correction.
+
+agent PASS 41/41 4s exit=0
+agent-attach PASS 55/55 74s exit=0
+TOTAL 2 routes, 0 FAIL, 78s, parallel 1, evidence C:\Users\Henry\Documents\evolver\build-mcp-gui\mcpf\cfix\routes (not committed)

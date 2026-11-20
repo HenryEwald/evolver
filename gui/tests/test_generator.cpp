@@ -1,10 +1,176 @@
 #include "unit.h"
 #include "fluid/generator.h"
 #include "fluid/geometry.h"
+#include "fluid/freebody.h"
+#include "fluid/fluidshape.h"
+#include "fluid/templates.h"
 #include "fluidfixture.h"
+#include <QDir>
+#include <QFile>
+#include <QRegularExpression>
+#include <QJsonDocument>
 using namespace Fluid;
+// Optional before/after byte evidence for the existing template datafiles.
+UNIT_SUITE(generatorTemplateBytes) {
+    const auto directory=qEnvironmentVariable("CC_TEMPLATE_EMIT_DIR");
+    if(directory.isEmpty())return;
+    QDir().mkpath(directory);
+    for(const auto &item:templateLibrary()) {
+        QString why;const auto d=loadTemplate(item.resource,&why);
+        u.check(d.has_value(),"template loads: "+why);if(!d)continue;
+        const auto g=generate(*d);u.check(g.errors.isEmpty(),"template generates: "+g.errors.join("; "));
+        auto text=QString::fromUtf8(emitDatafile(g));
+        text.remove(QRegularExpression("^// evolver-fluid-design[^\\n]*\\n"));
+        text.replace(QRegularExpression("@author [0-9a-f-]{36}"),"@author");
+        QFile file(QDir(directory).filePath(QFileInfo(item.resource).fileName()));
+        const auto bytes=text.toUtf8();u.check(file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"template byte evidence written");
+    }
+}
+UNIT_SUITE(studyFixedScaleWindow) {
+    auto d=siDesignFixture();d.gravity.enabled=false;d.mesh.targetLength="0.4";
+    Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.role=Role::Wall;tank.kind=FeatureKind::DomedTank;
+    tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
+    Feature gas;gas.id=Authoring::newAuthorId();gas.name="Gas";gas.role=Role::Gas;gas.kind=FeatureKind::Sphere;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.7"}};
+    d.features={tank,gas};d.angles={{gas.fluid,tank.id,"0"}};d.study.fixedScaleWindow=true;d.study.tolerance="1e-10";d.study.convergenceIterations=10000;
+    for(const int refinements:{0,1}) {
+        d.study.refinements=refinements;const auto g=generate(d);u.check(g.errors.isEmpty(),"F1 spherical schedule generates: "+g.errors.join("; "));if(!g.errors.isEmpty())continue;
+        const auto text=emitDatafile(g);const auto start=text.indexOf("fluid_solve :=");const auto solve=text.mid(start,text.indexOf("procedure fluid_report",start)-start);
+        u.check(solve.indexOf("conj_grad off")<solve.indexOf("fluid_relax_converged := 0")&&solve.indexOf("fluid_window_count := 0")<solve.indexOf("go "),"F1 clears certificate/history before any approach motion");
+        u.check(solve.indexOf("set scale 0.001")<solve.indexOf("optimize off")&&solve.indexOf("optimize off")<solve.indexOf("go 40"),"fixed mode and scale precede final forty steps");
+        u.check(!solve.contains("hessian_seek")&&!solve.contains("conj_grad on")&&!solve.contains("gui_converge_previous"),"F1 has no Hessian/conjugate or old single-step stop");
+        u.check(solve.contains("fluid_window_steps < 10000")&&solve.contains("fluid_window_count == 11")&&solve.contains("fluid_window_span <= (1e-10)")&&solve.contains("breakflag == 0"),"full window, original tolerance/cap and cancellation guard are explicit");
+        u.check(solve.indexOf("fluid_window_e10 := fluid_window_e9")<solve.indexOf("fluid_window_e1 := fluid_window_e0"),"rolling history evicts oldest before replacing newest");
+        for(int i=0;i<11;++i)u.check(g.program.variableNamed("fluid_window_e"+QString::number(i))!=nullptr,"each authoritative energy sample is published");
+    }
+    auto refused=[&](const FluidDesign &other,const QString &why){const auto g=generate(other);u.check(!g.errors.isEmpty()&&emitDatafile(g).isEmpty(),why+" refuses before emission");};
+    auto other=d;other.study.conjugateGradient=true;refused(other,"CG conflict");other=d;other.study.hessianInterleave=true;refused(other,"H1 conflict");
+    other=d;other.parameters.append({Authoring::newAuthorId(),"fluid_window_e0","1",true});refused(other,"reserved history parameter");
+    other=d;other.features[0].dims["length"]="1e-12";refused(other,"nonzero tank length");
+    other=d;other.features[0].dims["high_aspect"]="1.000000000001";refused(other,"nonspherical dome");
+    for(const auto &seed:{"cube","box","ring"}){other=d;other.features[1].dims["seed_mesh"]=seed;refused(other,"explicit seed");}
+    other=d;other.features.append(gas);refused(other,"multiple active gas bodies");other=d;other.sweep.body=gas.id;refused(other,"sweep");
+    QString why;auto vane=loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);u.check(vane.has_value(),"vane fixture loads");if(vane){vane->study.fixedScaleWindow=true;refused(*vane,"Zero vanes");}
+}
+UNIT_SUITE(studyHessianInterleave) {
+    auto d=siDesignFixture();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.4";
+    Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.role=Role::Wall;tank.kind=FeatureKind::DomedTank;
+    tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
+    Feature gas;gas.id=Authoring::newAuthorId();gas.name="Gas";gas.role=Role::Gas;gas.kind=FeatureKind::Sphere;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.7"}};
+    d.features={tank,gas};d.angles={{gas.fluid,tank.id,"0"}};d.study.tolerance="1e-10";d.study.convergenceIterations=10000;
+    for(const int refinements:{0,1}) {
+        d.study.refinements=refinements;d.study.hessianInterleave=false;const auto plain=generate(d);
+        d.study.hessianInterleave=true;const auto h1=generate(d);
+        u.check(plain.errors.isEmpty()&&h1.errors.isEmpty(),"spherical gas/tank generates with and without H1: "+h1.errors.join("; "));
+        if(!plain.errors.isEmpty()||!h1.errors.isEmpty())continue;
+        const auto &before=plain.program.statements[0].body,&after=h1.program.statements[0].body;
+        u.check(after.size()==before.size()+22,"H1 adds exactly two plain-gradient resets and twenty approach operations");
+        if(after.size()!=before.size()+22)continue;
+        u.check(after[0].actionId=="evolve.conjugate_gradient"&&after[0].arguments.value("state")=="off","H1 resets inherited conjugate gradients before all approach operations");
+        bool unchanged=true;
+        for(int i=0;i<before.size()-2;++i)unchanged&=after[i+1].actionId==before[i].actionId&&after[i+1].arguments==before[i].arguments;
+        u.check(unchanged,"original contact refinement and approach operations retain order and arguments");
+        const int begin=before.size()-1;bool cycles=true;
+        for(int i=0;i<10;++i)cycles&=after[begin+2*i].actionId=="evolve.go"&&after[begin+2*i].arguments.value("count")=="4"
+            &&after[begin+2*i+1].actionId=="analysis.hessian_seek"&&after[begin+2*i+1].arguments.value("maxscale")=="1";
+        u.check(cycles,"exactly ten g4/Hessian-seek1 cycles follow the complete original approach");
+        const int final=after.size()-3;
+        u.check(after[final].actionId=="evolve.conjugate_gradient"&&after[final].arguments.value("state")=="off"
+            &&after[final+1].actionId=="evolve.go"&&after[final+1].arguments.value("count")=="40"
+            &&after.last().actionId=="evolve.converge"&&after.last().arguments.value("tolerance")=="1e-10"&&after.last().arguments.value("limit")=="10000","final40 and convergence remain plain with the exact existing tolerance and cap");
+        const auto text=emitDatafile(h1);
+        u.check(text.count("hessian_seek 1")==10&&text.contains("gui_converge_steps < 10000")&&text.contains("> 1e-10"),"structured H1 emits the bounded commands and unchanged convergence loop");
+    }
+    auto refused=[&](const FluidDesign &other,const QString &why) {
+        const auto s=generate(other);u.check(!s.errors.isEmpty()&&s.errors.join("; ").contains("hessian_interleave")&&emitDatafile(s).isEmpty(),why+" refuses H1 without emission");
+    };
+    auto other=d;other.study.conjugateGradient=true;refused(other,"direct C++ conflicting options");
+    other=d;other.features[0].dims["length"]="1e-12";refused(other,"nonzero capsule length (no proximity tolerance)");
+    other=d;other.features[0].dims["low_aspect"]="0.5";refused(other,"nonspherical low dome");
+    other=d;other.features[0].dims["high_aspect"]="1.000000000001";refused(other,"nonspherical high dome");
+    other=d;other.features[0].dims["length"]="undefined_length";refused(other,"unresolved geometry expression");
+    other=d;other.features[0].variableOffset="shift";refused(other,"variable-offset wall");
+    for(const auto kind:{FeatureKind::CylinderTank,FeatureKind::BoxTank,FeatureKind::Sphere}) {
+        other=d;other.features[0].kind=kind;refused(other,"other wall kind");
+    }
+    other=d;other.features[1].role=Role::Liquid;refused(other,"liquid body");
+    other=d;other.features[1].kind=FeatureKind::SphericalCap;refused(other,"nonspherical gas feature");
+    other=d;other.features[1].gasModel="ideal_gas";refused(other,"prescribed-pressure gas");
+    for(const auto &seed:{"cube","box","ring"}) {
+        other=d;other.features[1].dims["seed_mesh"]=seed;refused(other,"Sphere proxy with a nonspherical explicit seed");
+    }
+    other=d;auto second=gas;second.id=Authoring::newAuthorId();other.features.append(second);refused(other,"multiple or joined bodies");
+    other=d;other.features[0].suppressed=true;refused(other,"missing active wall");
+    other=d;other.sweep.body=gas.id;refused(other,"sweep procedure");
+    QString why;auto zeroVane=loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);
+    u.check(zeroVane.has_value(),"Zero vane refusal fixture loads: "+why);
+    if(zeroVane){zeroVane->study.hessianInterleave=true;refused(*zeroVane,"specialized Zero vane generator");}
+    other=d;other.features[0].dims["length"]="1-1";other.features[0].dims["low_aspect"]="2/2";other.features[0].dims["high_aspect"]="sqrt(1)";
+    second.suppressed=true;other.features.append(second);
+    u.check(generate(other).errors.isEmpty(),"equivalent evaluated dimensions and suppressed extra features are supported");
+}
+UNIT_SUITE(studyConjugateGradient) {
+    auto checkSchedule=[&](const GeneratedStudy &s,const QString &context) {
+        u.check(s.errors.isEmpty(),context+": "+s.errors.join("; "));if(!s.errors.isEmpty())return;
+        const auto &body=s.program.statements[0].body;
+        u.check(body.size()>=4,context+" schedule has approach and certification");if(body.size()<4)return;
+        u.check(body.first().actionId=="evolve.conjugate_gradient"&&body.first().arguments.value("state")=="on",context+" enables conjugate gradients first");
+        u.check(body[body.size()-3].actionId=="evolve.conjugate_gradient"&&body[body.size()-3].arguments.value("state")=="off"&&body[body.size()-2].actionId=="evolve.go"&&body[body.size()-2].arguments.value("count")=="40",context+" final40 steps are plain gradient");
+        u.check(body.last().actionId=="evolve.converge"&&body.last().arguments.value("tolerance")=="1e-10"&&body.last().arguments.value("limit")=="10000",context+" final convergence keeps tolerance and cap");
+    };
+    auto d=sessileDesign(90,false);d.study.conjugateGradient=true;d.study.tolerance="1e-10";d.study.convergenceIterations=10000;
+    checkSchedule(generate(d),"single body");
+    auto fluid=d.fluids[1];fluid.id=Authoring::newAuthorId();fluid.name="Oil";d.fluids.append(fluid);
+    auto a=d.features[1];auto b=a;b.id=Authoring::newAuthorId();b.name="Right";b.fluid=fluid.id;b.origin.x="1";
+    d.features={a,b};d.angles.clear();d.tensions={{a.fluid,b.fluid,"30"}};
+    const auto merged=generate(d);u.check(merged.model.bodies.size()==2,"conjugate approach fixture has two bodies");checkSchedule(merged,"merged bodies");
+    QString why;auto zeroVane=loadTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why);
+    u.check(zeroVane.has_value(),"Zero (vane) refusal fixture loads: "+why);
+    if(zeroVane){zeroVane->study.conjugateGradient=true;const auto refused=generate(*zeroVane);u.check(refused.errors.contains("conjugate_gradient is not available for Zero (vane) studies")&&emitDatafile(refused).isEmpty(),"specialized seam program refuses an unsupported approach instead of ignoring it");}
+    for(const auto kind:{FeatureKind::CylinderTank,FeatureKind::BoxTank}) {
+        auto tankDesign=siDesignFixture();tankDesign.gravity.enabled=false;tankDesign.units.length="m";tankDesign.mesh.targetLength="0.2";
+        Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=kind;tank.role=Role::Wall;
+        tank.dims=kind==FeatureKind::CylinderTank?QMap<QString,QString>{{"radius","1"},{"height","3"},{"wall","0.1"}}:QMap<QString,QString>{{"width","2"},{"depth","2"},{"height","3"},{"wall","0.1"}};
+        tankDesign.features={tank};auto fill=tankFill(tankDesign,tank.id,tankDesign.fluids[1].id,"1/3",true,nullptr);
+        u.check(fill.has_value(),"tank refusal fixture has a valid fill");if(!fill)continue;
+        if(kind==FeatureKind::BoxTank){fill->dims["width"]="1";fill->dims["depth"]="1";}
+        tankDesign.features.append(*fill);tankDesign.angles={{fill->fluid,tank.id,"60"}};
+        const auto baseline=generate(tankDesign);u.check(baseline.errors.isEmpty(),"tank contact is valid without conjugate approach: "+baseline.errors.join("; "));
+        tankDesign.study.conjugateGradient=true;const auto refused=generate(tankDesign);
+        u.check(refused.errors.contains("conjugate_gradient is not available for cylinder or box tank contacts (D-165)")&&emitDatafile(refused).isEmpty(),"D-165 tank contact refuses conjugate approach without emission: "+refused.errors.join("; "));
+    }
+}
+UNIT_SUITE(studyConvergence) {
+    auto d=sessileDesign(90,false);d.study.tolerance="1e-10";
+    auto generated=generate(d);
+    u.check(generated.errors.isEmpty() && emitDatafile(generated).contains("gui_converge_steps < 2000"),"default generated convergence cap remains 2000");
+    d.study.convergenceIterations=10000;generated=generate(d);const auto text=emitDatafile(generated);
+    u.check(generated.errors.isEmpty() && text.contains("gui_converge_steps < 10000") && text.contains("> 1e-10"),"generated loop extends workload while preserving exact tolerance");
+    d.study.convergenceIterations=0;u.check(!generate(d).errors.isEmpty(),"invalid direct design cap refused before emission");
+}
+UNIT_SUITE(circularLiquidJoin) {
+    auto d=siDesignFixture();d.gravity.enabled=false;d.units.system="dimensionless";
+    Feature cap;cap.id=Authoring::newAuthorId();cap.name="Cap";cap.role=Role::Liquid;cap.fluid=d.fluids[1].id;
+    cap.kind=FeatureKind::SphericalCap;cap.dims={{"base_radius","1"},{"height","1"}};
+    cap.rotationAxis={"1","0","0"};cap.rotationDegrees="180";cap.origin.z="-0.5";
+    auto cylinder=cap;cylinder.id=Authoring::newAuthorId();cylinder.name="Cylinder";
+    cylinder.kind=FeatureKind::Cylinder;cylinder.rotationDegrees="0";cylinder.dims={{"radius","1"},{"height","0.5"}};
+    d.features={cap,cylinder};QStringList errors;
+    auto joined=evaluate(d,&errors);joinLiquids(d,joined);
+    u.check(errors.isEmpty()&&joined.size()==1,"equal circular faces join same liquid");
+    if(joined.size()==1) {
+        u.check(joined[0].faces.size()==3&&joined[0].joined.size()==1,"interface disks removed and alias retained");
+        u.near(joined[0].volume,2*M_PI/3+M_PI/2,1e-12,"joined cap/cylinder volume");
+    }
+    d.tensions={{cap.fluid,cap.fluid,"1"}};auto separate=evaluate(d,&errors);joinLiquids(d,separate);
+    u.check(separate.size()==2,"explicit same-fluid interface keeps separate bodies");d.tensions.clear();
+    d.features[1].dims["radius"]="0.9";auto partial=evaluate(d,&errors);joinLiquids(d,partial);
+    u.check(partial.size()==1&&partial[0].faces.size()==4,"smaller disk retains existing annular join");
+    d.features[1].dims["radius"]="1";d.features[1].fluid=Authoring::newAuthorId();
+    auto different=evaluate(d,&errors);joinLiquids(d,different);
+    u.check(different.size()==2,"different fluids never join");
+}
 UNIT_SUITE(fluidGas) {
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.1";
+    auto d=siDesignFixture();d.gravity.enabled=false;d.mesh.targetLength="0.1";
     auto gas=d.fluids[1];gas.id=Authoring::newAuthorId();gas.name="Gas";gas.density="1";d.fluids.append(gas);
     Feature bubble;bubble.id=Authoring::newAuthorId();bubble.name="Bubble";bubble.role=Role::Gas;bubble.fluid=gas.id;bubble.kind=FeatureKind::Sphere;bubble.dims={{"radius","0.3"},{"ambient_pressure","101325"}};d.features={bubble};
     auto fixed=generate(d);u.check(fixed.errors.isEmpty()&&fixed.model.bodies.size()==1&&fixed.model.bodies[0].targetVolume.has_value(),"fixed-volume bubble generates and validates");
@@ -23,7 +189,7 @@ UNIT_SUITE(fluidGas) {
     u.check(negative,"gas owns negative Bond parameter for buoyancy");
 }
 UNIT_SUITE(fluidMultiphase) {
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.2";
+    auto d=siDesignFixture();d.gravity.enabled=false;d.mesh.targetLength="0.2";
     auto fluid=d.fluids[1];fluid.id=Authoring::newAuthorId();fluid.name="Oil";d.fluids.append(fluid);
     Feature a;a.id=Authoring::newAuthorId();a.name="Left";a.fluid=d.fluids[1].id;a.dims={{"width","1"},{"depth","1"},{"height","1"}};
     auto b=a;b.id=Authoring::newAuthorId();b.name="Right";b.fluid=fluid.id;b.origin.x="1";
@@ -67,7 +233,7 @@ UNIT_SUITE(fluidMultiphase) {
     const auto inRing=generate(annulus);u.check(inRing.errors.isEmpty(),"sphere nested outside annulus inner wall: "+inRing.errors.join("; "));
 }
 UNIT_SUITE(fluidContainers) {
-    auto d=FluidDesign::empty();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.2";
+    auto d=siDesignFixture();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.2";
     Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::CylinderTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};
     Feature fill;fill.id=Authoring::newAuthorId();fill.name="Fill";fill.kind=FeatureKind::Cylinder;fill.fluid=d.fluids[1].id;fill.dims={{"radius","1"},{"height","1"}};
     d.features={tank,fill};d.angles={{fill.fluid,tank.id,"60"}};
@@ -114,6 +280,127 @@ UNIT_SUITE(fluidGenerator) {
     for(double theta:{5,175}){d.angles[0].degrees=QString::number(theta);auto g=generate(d);u.check(g.errors.isEmpty()&&!g.warnings.isEmpty(),"near-limit contact angle warning");}
     d=sessileDesign();d.features[0].kind=FeatureKind::Sphere;d.features[0].dims={{"radius","10"}};
     u.check(!generate(d).errors.isEmpty(),"unsupported floating drop still refused");
+}
+UNIT_SUITE(generatorRuntimeAngle) {
+    auto literal=sessileDesign(60,false);literal.parameters.append({Authoring::newAuthorId(),"th","60",true});
+    const auto before=generate(literal);auto d=literal;d.angles[0].degrees="th";const auto runtime=generate(d);
+    u.check(runtime.errors.isEmpty(),"runtime contact generates: "+runtime.errors.join("; "));
+    bool separate=false;for(const auto &p:runtime.model.parameters)separate|=p.name.startsWith("theta_");
+    u.check(!separate&&emitDatafile(runtime).contains("cos(th*pi/180)"),"direct runtime binding without generated theta parameter");
+    d.angles[0].degrees=" TH ";const auto mixed=generate(d);
+    u.check(mixed.errors.isEmpty()&&emitDatafile(mixed).contains("cos(th*pi/180)"),"trimmed case-insensitive name binds emitted spelling");
+    d.angles[0].degrees="th+0";const auto expression=generate(d);
+    u.check(expression.errors.isEmpty()&&emitDatafile(expression).contains("cos(theta_"),"compound expression retains numeric theta");
+    d=literal;d.parameters[0].runtime=false;d.angles[0].degrees="th";const auto fixed=generate(d);
+    u.check(fixed.errors.isEmpty()&&emitDatafile(fixed).contains("cos(theta_"),"nonruntime name retains numeric theta");
+    auto two=bridgeDesign();two.parameters.append({Authoring::newAuthorId(),"Th","60",true});
+    two.angles={{two.features[2].fluid,two.features[0].id,"th"},{two.features[2].fluid,two.features[1].id,"TH"}};const auto shared=generate(two);
+    u.check(shared.errors.isEmpty()&&shared.reportWalls.size()==2&&shared.reportWalls[0].theta=="Th"&&shared.reportWalls[1].theta=="Th","two contacts share runtime angle: "+shared.errors.join("; "));
+    d=literal;d.parameters[0].expression="180";d.angles[0].degrees="TH";
+    u.check(generate(d).errors.join(" ").contains("strictly between"),"checks use current runtime parameter value");
+    const auto directory=qEnvironmentVariable("CC_RUNTIME_ANGLE_EMIT_DIR");if(directory.isEmpty())return;
+    QDir().mkpath(directory);
+    for(const auto &entry:QVector<QPair<QString,GeneratedStudy>>{{"literal",before},{"runtime",runtime}}) {
+        auto text=QString::fromUtf8(emitDatafile(entry.second));text.remove(QRegularExpression("^// evolver-fluid-design[^\\n]*\\n"));text.remove(QRegularExpression("// @author[^\\n]*"));
+        QFile file(QDir(directory).filePath(entry.first+".fe"));const auto bytes=text.toUtf8();u.check(file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"export "+entry.first);
+    }
+    QFile reference(QDir(directory).filePath("reference.json"));const double area=1e-6/std::pow(runtime.scales.L0,2);
+    const auto bytes=QJsonDocument(QJsonObject{{"area",area},{"volume",1e-9/std::pow(runtime.scales.L0,3)}}).toJson();
+    u.check(reference.open(QIODevice::WriteOnly)&&reference.write(bytes)==bytes.size(),"export independent cube measures");
+}
+
+namespace {
+FluidDesign prismPlugDesign(bool circle=false) {
+    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.1";
+    Sketch sketch;sketch.id=Authoring::newAuthorId();sketch.name="Profile";
+    const double r=M_PI/(1+M_PI),half=r/2;
+    auto entity=[&](EntityKind kind,int a,int b,int centre,double radius) {
+        SketchEntity e;e.id=int(sketch.entities.size());e.kind=kind;e.a=a;e.b=b;e.centre=centre;e.radius=radius;sketch.entities.append(e);
+    };
+    if(circle){sketch.points={{0,0,0}};entity(EntityKind::Circle,-1,-1,0,1);}
+    else {sketch.points={{0,-half,0},{1,half,0},{2,-half,-r},{3,half,-r},{4,half,r},{5,-half,r}};
+        entity(EntityKind::Line,2,3,-1,0);entity(EntityKind::Arc,3,4,1,r);entity(EntityKind::Line,4,5,-1,0);entity(EntityKind::Arc,5,2,0,r);}
+    d.sketches={sketch};Feature wall;wall.id=Authoring::newAuthorId();wall.name="Tube";wall.kind=FeatureKind::Extrude;wall.role=Role::Wall;wall.sketch=sketch.id;wall.distance="4";wall.dims={{"tube","inside"},{"extent","infinite"}};
+    Feature plug;plug.id=Authoring::newAuthorId();plug.name="Plug";plug.kind=FeatureKind::FluidShape;plug.fluid=d.fluids[1].id;plug.dims={{"host",wall.id},{"shape","plug"},{"volume","2"}};
+    d.features={wall,plug};d.angles={{plug.fluid,wall.id,"60"}};return d;
+}
+}
+UNIT_SUITE(generatorPrism) {
+    auto d=prismPlugDesign();const auto study=generate(d);
+    u.check(study.errors.isEmpty(),"slot plug generates: "+study.errors.join("; "));if(!study.errors.isEmpty())return;
+    u.check(generate(d,{true}).errors.join(" ").contains("closed wetted-face reference"),"free-only seed cannot silently generate a closed-face reference");
+    auto offset=d;offset.features[0].variableOffset="shift";
+    u.check(generate(offset).errors.join(" ").contains("variable wall offset is not available for prism"),"prism cannot silently use revolution offset fields");
+    const auto text=emitDatafile(study);
+    u.check(!text.isEmpty()&&study.model.bodies.size()==1,"one body emits");
+    u.check(study.model.constraints.size()==2,"one contact and one guard");
+    if(study.model.constraints.size()==2) {
+        const auto &contact=study.model.constraints[0],&guard=study.model.constraints[1];
+        u.check(contact.formula.contains("maximum(")&&contact.formula.endsWith("=0"),"slot level set");
+        u.check(guard.formula==contact.formula&&guard.nonnegative&&!guard.nonpositive,"same inward-positive guard");
+        u.check(contact.convex&&!guard.convex,"CONVEX only on contact");
+        u.check(contact.integrands.content.size()==3&&guard.integrands.content.isEmpty(),"content only on contact");
+        QMap<Id,int> uses;for(const auto &f:study.model.facets)for(const auto &edge:f.boundary)++uses[edge.target];
+        int contactEdges=0,freeVertices=0;bool integrals=true;
+        for(const auto &edge:study.model.edges)if(edge.properties.constraints.contains(contact.authorId)) {
+            ++contactEdges;integrals&=edge.properties.quantities.size()==4&&uses[edge.authorId]==1;
+        }
+        for(const auto &v:study.model.vertices)if(!v.properties.constraints.contains(contact.authorId)) {
+            ++freeVertices;integrals&=v.properties.constraints.contains(guard.authorId);
+        }
+        u.check(contactEdges>=48&&freeVertices>0&&integrals,QString("both rims carry four wall instances and free vertices are guarded (%1 edges, %2 free vertices, integrals %3)").arg(contactEdges).arg(freeVertices).arg(integrals));
+    }
+    bool wetting=false;for(const auto &i:study.model.methodInstances)if(i.name.startsWith("wetting_"))wetting=i.vectorIntegrand.join(" ").contains("cos(theta_");
+    u.check(wetting,"wetting uses contact angle");
+    u.check(study.model.settings.integralOrder1D=="8","prism quadrature order eight");
+    u.check(study.reportWalls.size()==1&&!study.reportWalls[0].planar&&!study.reportWalls[0].area.isEmpty()&&!study.reportWalls[0].length.isEmpty(),"curved wall area and contact length report");
+    u.near(study.energyConstant,0,0,"no prism reference energy constant");
+    u.near(study.model.bodies[0].volconst.toDouble(),0,0,"no prism reference volume constant");
+    u.check(text.contains("gap_constant 1")&&text.contains("gap_constant := 1"),"header and explicit reporting reset");
+    const auto &solve=study.program.statements[0].body;
+    u.check(solve.size()>2&&solve[solve.size()-2].internal=="gap_constant"&&solve.last().actionId=="evolve.go"&&solve.last().arguments.value("count")=="5","solve ends in reset then g5");
+    d.features[0].dims["gap_constant"]="0";const auto zero=generate(d);const auto zeroText=emitDatafile(zero);
+    u.check(zero.errors.isEmpty()&&!zeroText.contains("gap_constant")&&!zero.model.constraints[0].convex,"gap zero omits convex, header and reset");
+    d.features[0].dims["gap_constant"]="1";d.features[0].dims["gap_evolve"]="3";const auto evolve=generate(d);
+    u.check(evolve.errors.isEmpty()&&emitDatafile(evolve).contains("gap_constant 3")&&emitDatafile(evolve).contains("gap_constant := 1"),"separate evolution and reporting constants");
+    for(const auto &bad:QStringList{"-1","unknown_gap"}){auto invalid=d;invalid.features[0].dims["gap_constant"]=bad;u.check(!generate(invalid).errors.isEmpty(),"invalid gap refused: "+bad);}
+    auto gradient=d;gradient.acceleration.model="gradient";const auto gg=generate(gradient);
+    u.check(gg.errors.isEmpty()&&gg.model.settings.integralOrder1D=="20","gradient prism retains order twenty: "+gg.errors.join("; "));
+    auto finite=d;finite.features[0].dims["extent"]="distance";finite.features[1].dims["anchor_w"]="1";const auto bounded=generate(finite);
+    u.check(bounded.errors.isEmpty(),"finite host does not refuse its own contact: "+bounded.errors.join("; "));
+    auto moved=prismPlugDesign();moved.features[0].origin={"2","3","4"};moved.features[0].rotationAxis={"1","0","0"};moved.features[0].rotationDegrees="90";
+    const auto shifted=generate(moved);u.check(shifted.errors.isEmpty(),"rotated translated host generates: "+shifted.errors.join("; "));
+    auto multiple=prismPlugDesign();auto wall=multiple.features[0],plug=multiple.features[1];
+    wall.id=Authoring::newAuthorId();wall.name="OtherTube";wall.origin.x="5";wall.dims["gap_evolve"]="3";
+    plug.id=Authoring::newAuthorId();plug.dims["host"]=wall.id;multiple.features<<wall<<plug;multiple.angles.append({plug.fluid,wall.id,"60"});
+    u.check(generate(multiple).errors.join(" ").contains("share gap_evolve"),"different global evolution settings refused");
+    multiple.features[0].dims["gap_constant"]="0";const auto combined=generate(multiple);
+    u.check(combined.errors.isEmpty()&&combined.model.bodies.size()==2&&combined.model.settings.physicalSettings.value("gap_constant")=="3","later prism body supplies merged gap setting: "+combined.errors.join("; "));
+    if(combined.errors.isEmpty()) {
+        const auto &ops=combined.program.statements[0].body;
+        u.check(ops.first().internal=="gap_constant"&&ops.first().expression=="3"&&ops[ops.size()-2].expression=="1"&&ops.last().arguments.value("count")=="5","merged solve restores both gap values");
+    }
+    multiple.study.conjugateGradient=true;const auto accelerated=generate(multiple);bool plain=false;
+    if(accelerated.errors.isEmpty())for(const auto &statement:accelerated.program.statements)for(int i=2;i<statement.body.size();++i)if(statement.body[i].actionId=="evolve.converge")
+        plain=statement.body[i-2].actionId=="evolve.conjugate_gradient"&&statement.body[i-2].arguments.value("state")=="off"&&statement.body[i-1].actionId=="evolve.go"&&statement.body[i-1].arguments.value("count")=="40";
+    u.check(accelerated.errors.isEmpty()&&plain,"merged prism CG turns off before plain forty-step/convergence certificate, despite gap tail");
+    const auto directory=qEnvironmentVariable("CC_PRISM_EMIT_DIR");
+    if(!directory.isEmpty()) {
+        QDir().mkpath(directory);
+        for(const auto &entry:QVector<QPair<QString,GeneratedStudy>>{{"slot",study},{"slot-gap0",zero},{"slot-evolve",evolve},{"circle",generate(prismPlugDesign(true))}}) {
+            QFile file(QDir(directory).filePath(entry.first+".fe"));const auto bytes=emitDatafile(entry.second);
+            u.check(entry.second.errors.isEmpty()&&file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"generated physics fixture "+entry.first);
+        }
+        // Reproduce a saved real-window fixture with the current generator.
+        const auto source=qEnvironmentVariable("CC_PRISM_REGENERATE");
+        if(!source.isEmpty()){
+            QFile input(source);QString why;std::optional<FluidDesign> saved;
+            if(input.open(QIODevice::ReadOnly))saved=FluidDesign::fromJson(QJsonDocument::fromJson(input.readAll()).object(),&why);
+            u.check(bool(saved),"saved prism diagnostic design loads: "+why);
+            if(saved){const auto regenerated=generate(*saved);const auto bytes=emitDatafile(regenerated);QFile file(QDir(directory).filePath("regenerated.fe"));
+                u.check(regenerated.errors.isEmpty()&&file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size(),"regenerated saved prism physics fixture: "+regenerated.errors.join(';'));}
+        }
+    }
 }
 
 UNIT_SUITE(fluidCurvedGenerator) {
@@ -166,4 +453,41 @@ UNIT_SUITE(fluidJoin) {
     u.check(generate(d).errors.join(" ").contains("target edge length too large"),"an explicit feature mesh length stays binding");
     auto other=d.fluids[1];other.id=Authoring::newAuthorId();other.name="Oil";d.fluids.append(other);d.features[2].fluid=other.id;d.features[1].meshLength.clear();d.mesh.targetLength="0.1";d.tensions={{d.fluids[1].id,other.id,"30"}};
     u.check(generate(d).errors.join(" ").contains("partially coincident"),"different fluids are not joined");
+}
+
+UNIT_SUITE(fluidShapeVolumes){
+    auto d=prismPlugDesign();d.features[1].dims["shape"]="drop";d.features[1].dims["volume"]="0.05";
+    d.features[1].dims["anchor_s"]=QString::number(1/(4*(1+M_PI)),'g',17);d.mesh.targetLength="0.05";
+    d.study.refinements=0;d.study.iterations=1;d.study.convergenceIterations=20;d.study.tolerance="1e-6";
+    Evaluator evaluator(d);const auto seed=fluidShapeMesh(d,d.features[1],evaluator,0.05);const auto generated=generate(d);
+    u.check(generated.errors.isEmpty(),"drop generates: "+generated.errors.join(';'));if(!generated.errors.isEmpty())return;
+    const auto text=emitDatafile(generated);QString volume;
+    QStringList modelParameters;for(const auto &p:generated.model.parameters)modelParameters<<p.name;
+    const auto diagnostics=generated.program.validate(modelParameters);bool validProgram=true;QStringList problems;
+    for(const auto &diagnostic:diagnostics)if(diagnostic.severity==Authoring::Diagnostic::Error){validProgram=false;problems<<diagnostic.message;}
+    u.check(validProgram,"generated ramp passes Program validation: "+problems.join(';'));
+    auto unbound=generated;for(auto &v:unbound.program.variables)if(v.role=="local"&&v.name=="kk")v.owner.clear();u.check(emitDatafile(unbound)==text,"local-owner binding leaves emitted CLI bytes unchanged");
+    for(const auto &p:generated.model.parameters)if(p.name.startsWith("volume_")){volume=p.name;u.near(p.value.toDouble(),0.05,1e-14,"requested volume is generated parameter");}
+    u.check(!volume.isEmpty()&&text.contains("for (")&&text.contains("kk/10")&&text.contains(volume.toUtf8()),"drop emits ten-step parameterized target ramp");
+    u.near(generated.model.bodies[0].targetVolume->toDouble(),seed.seedVolume/std::pow(generated.scales.L0,3),1e-12,"body starts at measured seed volume");
+    const auto path=qEnvironmentVariable("EVOLVER_CC17_FIXTURE");if(!path.isEmpty()){QFile file(path);u.check(file.open(QIODevice::WriteOnly)&&file.write(text)==text.size(),"export production drop for native ramp check");}
+    auto exact=prismPlugDesign();exact.sketches[0].points={{0,-1,-1},{1,1,-1},{2,1,1},{3,-1,1}};exact.sketches[0].entities.clear();
+    for(int k=0;k<4;++k){SketchEntity e;e.id=k;e.kind=EntityKind::Line;e.a=k;e.b=(k+1)%4;exact.sketches[0].entities<<e;}
+    const auto polygon=generate(exact);u.check(polygon.errors.isEmpty(),"straight polygon plug generates: "+polygon.errors.join(';'));
+    if(polygon.errors.isEmpty()){const auto bytes=emitDatafile(polygon);u.near(polygon.model.bodies[0].targetVolume->toDouble(),2,2e-9,"polygon seed already equals target");u.check(!bytes.contains("kk/10"),"exact polygon plug emits no ramp");}
+    auto multiple=prismPlugDesign(true);auto other=multiple.features[1];other.id=Authoring::newAuthorId();other.name="Other";multiple.features<<other;
+    u.check(generate(multiple).errors.contains("Only one starting shape can solve at a time"),"overlapping active plugs refused");
+    multiple.features[2].suppressed=true;u.check(generate(multiple).errors.isEmpty(),"suppressed overlap does not generate");
+    multiple.features[2].suppressed=false;multiple.features[2].dims["anchor_w"]="3";const auto separate=generate(multiple);
+    u.check(separate.errors.isEmpty()&&separate.model.bodies.size()==2,"separated active shapes stay separate: "+separate.errors.join(';'));
+    if(separate.errors.isEmpty()){const auto bytes=emitDatafile(separate);u.check(bytes.contains("body[1].target")&&bytes.contains("body[2].target")&&bytes.contains("volume_Water_1")&&bytes.contains("volume_Water_2"),"each separated body has its own runtime target and ramp");}
+    for(auto &f:multiple.features)if(f.kind==FeatureKind::FluidShape){f.dims={{"host",multiple.features[0].id},{"shape","blob"},{"centre","0,0,0"},{"radius","0.2"}};}
+    u.check(generate(multiple).errors.contains("Only one starting shape can solve at a time"),"identical blobs overlap despite no interior mesh vertices");
+    multiple.features[2].dims["centre"]="0,0,0.25";u.check(generate(multiple).errors.contains("Only one starting shape can solve at a time"),"partially overlapping blobs refused by mesh containment");
+    multiple.features[2].dims["centre"]="0,0,2";const auto blobs=generate(multiple);u.check(blobs.errors.isEmpty()&&blobs.model.bodies.size()==2,"separated free blobs generate: "+blobs.errors.join(';'));
+    // A joinable plane pair must remain separate if either primary is a FluidShape.
+    auto joined=multiple;joined.features[2].kind=FeatureKind::Extrude;Solid a;a.feature=joined.features[1].id;a.role=Role::Liquid;a.volume=1;
+    Face big;big.surface.type=SurfaceType::Plane;big.outward={0,0,1};Loop outer;outer.points={{-2,-2,0},{2,-2,0},{2,2,0},{-2,2,0}};outer.curveKind={0,0,0,0};big.loops={outer};a.faces={big};
+    auto b=a;b.feature=joined.features[2].id;b.faces[0].outward={0,0,-1};b.faces[0].loops[0].points={{-1,-1,0},{-1,1,0},{1,1,0},{1,-1,0}};
+    QVector<Solid> solids{a,b};joinLiquids(joined,solids);u.check(solids.size()==2,"FluidShape never joins another liquid");
 }

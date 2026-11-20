@@ -1,0 +1,37 @@
+{
+  "source": {
+    "path": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c"
+  },
+  "citation": "Table4.1; Eqs5.1-5.9,5.19; Figs5.5-5.12",
+  "rho_kg_m3": 1004,
+  "mu_Pa_s": 0.0009,
+  "sigma_N_m": 0.06667,
+  "Q_m3_s": 4.916e-06,
+  "uniform_acceleration_m_s2": 0.004903,
+  "omega_rad_s": 0.00115,
+  "radius_stop_m": 1e-06,
+  "ode_rel_tol": 1e-07,
+  "ode_abs_tol_m": 1e-10,
+  "max_step_fraction": 0.001,
+  "geometry_variants": [
+    "figure55",
+    "literal55_56"
+  ],
+  "interpretation": [
+    "Fluid and flow inputs are the printed Table4.1 values, carried into Chapter5 explicitly, not fitted.",
+    "Figure5.5 uses -cos(theta) on first bend and +sin(theta) on second. Printed Eqs5.5/5.6 instead both give -sin(theta). Run both, never silently repair.",
+    "Use exact quarter-circle arc length and 3:1:1 centerpost:bend-radius:midsection dimensions; printed 68.5/83.5/107 are rounded.",
+    "A=k*R^2 with k=8*(1-pi/4) before post and (1-pi/4) after; s=8*min(2R,R+h) before post and min(2R,R+h) after, h=2in scaled with tank.",
+    "z starts at center of mass zero; integrate dz/dx consistently with each geometry. Gravity projection is -3*omega^2*z*dzdx per Eq5.19.",
+    "omega=0.00115rad/s is printed Chapter3 LEO value; Chapter5 steady orbital parameters are not independently specified.",
+    "Solver tolerances are first-run numerical choices, distinct from unchanged scientific gates. Radius stop is exactly1e-6m. Denominator singularity is not reported as radius-stop success.",
+    "R5.3 prose is not three exact threshold references; retain case diagnostics and request human interpretation before defining machine metrics."
+  ],
+  "target": "R5.2",
+  "scale": 1,
+  "mode": "gradient",
+  "initial_radii_in": [
+    1.4
+  ]
+}

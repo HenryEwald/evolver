@@ -1,0 +1,51 @@
+Task 5: prism profiles and closed-form level sets (2026-10-29)
+BASE: e1a6c2d38ca6f6aba06e7d651e3d6a8a7a8f579f
+
+PASS native engine/CLI build (TDM-GCC10.3), exit0.
+PASS GUI/MCP/unit build (Qt6.8.3/GCC13.1), exit0; actual Release outputs
+in build-mcp-gui/task-32-runtime/gui/bin (R-10).
+PASS prismwall81checks,0failed; all212suites/8423checks/0failed.
+CTest97.09seconds, exit0. CLI cube smoke unchanged:6->4.90465376266204.
+PASS git diff --check before commit.
+
+Recognizes Circle, Slot, Ellipse and RoundedRect after SI conversion;
+holes and unsupported triangle refused; nonfinite frame refused.
+All tests use a translated/rotated 3D frame and rotated/offset profiles.
+Fixed wall tolerance1e-12: max residuals over200points/shape:
+ Circle4.4408920985006262e-16, Slot3.3306690738754696e-16,
+ Ellipse4.4408920985006262e-16, RoundedRect6.106226635438361e-16.
+All centres positive; points0.01outside negative.
+Fixed negative-gradient normal tolerance1e-6,50points/shape:
+ max errors1.6072541447146464e-9,4.0641448077420628e-8,
+ 3.4241464867996435e-9,8.0009588538841095e-8; unit normals within1e-12.
+Fixed text/value tolerance1e-12,20points/shape at model scales1 and1000:
+ max SI errors2.1857515797307769e-16,2.203098814490545e-16,
+ 2.2204460492503131e-16,2.7408630920433552e-16.
+Normal text and axial text pass the same tolerance. Patch order/opposite
+flat/side decisions and area/perimeter references pass.
+Ellipse sFraction is arclength: independent2000-chord length1.2110560089557161
+vs perimeter/8=1.2110560275684594 (extra chord-check tolerance perimeter*1e-7).
+
+R-13: card slot-area reference doubles its central rectangle. Correct area
+pi*0.4^2+1.2*0.8=1.4626548245743669; perimeter4.9132741228718348.
+Native CLI192-ring slab volume1.4621817927987202 vs smooth1.462654824574367
+passes fixed1e-3. Card area2.4226548245743666 is inconsistent with its
+centres/perimeter. Two fresh CLI energies0.4684035897228038 match exactly,
+within fixed1e-12 relative replay. Original96-ring supplementary check
+FAILED1e-3 (volume1.4607635214536308); original source/output retained,
+workload refined to192 with no tolerance change.
+
+R-14: supplied one-metre EPS floor failed SI scale-invariance (73PASS/4FAIL):
+ small circle residual/r=-4.9999987504831799e-7,normal0.99999950000037496;
+ large ellipse residual/B=-1.9999979998797102e-6,normal2.4999999999999221e-7.
+Correct radial EPS=1e-24*r^2; normalized ellipse EPS=1e-24; inverse-length
+ellipse normal EPS=1e-24/A^2. Corresponding model conversion is explicit.
+Both rescaled wall residuals now0 and normal lengths1 at unchanged1e-12;
+model text normal parity errors1.11e-16/2.24e-16. Original failure log retained.
+No tolerance widened; later generated physics gates remain mandatory.
+
+Raw evidence: build-mcp-gui/cc-task-5-*.log; build-native/cc-task-5/.
+No engine/bridge/protocol/default JSON/template changes. Shared pure source
+registered in EVOLVER_MCP_SOURCES; Sectors remain the next card.
+SELF-REVIEW only; independent pending. NOT RUN: real-window phase routes,
+full regression/package or scientific campaign.

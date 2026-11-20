@@ -74,7 +74,7 @@ QStringList geometry(const Sketch &s)
 }
 UNIT_SUITE(fluidTemplates){
     const auto library=templateLibrary();
-    u.check(library.size()==15,"fifteen templates including zero-thickness vane tank");
+    u.check(library.size()==17,"seventeen templates including the zero-thickness vane tank and the two channel templates");
     QSet<Id> ids;const auto tokens=Theme::tokens(Theme::Scheme::Light);
     for(const auto &t:library) {
         QString why;const auto d=loadTemplate(t.resource,&why);
@@ -167,5 +167,29 @@ UNIT_SUITE(fluidTemplates){
         u.check(convex&&floor&&wall,"tank ring floor y = 0, cylinder about +Y, CONVEX");
         bool g=false,theta=false;for(const auto &p:s.model.parameters){if(p.name=="gz")g=p.value=="-1";if(p.name.startsWith("theta_"))theta=p.value=="45";}
         u.check(g&&theta,"tank ring gravity -Z and contact angle 45");
+    }
+}
+UNIT_SUITE(channelTemplates){
+    // Task 45: the flattened (stadium) and elliptic (Problem 5) tube templates.
+    QString why;const auto flat=loadTemplate(":/fluid/templates/16-flattened-tube.fe",&why);
+    u.check(flat.has_value(),"flattened tube loads: "+why);
+    if(flat) {
+        int shapes=0,active=0;for(const auto &f:flat->features)if(f.kind==FeatureKind::FluidShape){++shapes;active+=!f.suppressed;}
+        u.check(shapes==6&&active==1,"six starting shapes, one active");
+        u.check(flat->regime.isDefault()&&flat->reportScales.length=="sqrt(area_tube_profile/pi)","no regime block; report scale sqrt(A/pi)");
+        auto wider=*flat;for(auto &p:wider.parameters)if(p.name=="AR")p.expression="2";
+        const auto s=generate(wider);u.check(s.errors.isEmpty(),"AR 2 regenerates: "+s.errors.join("; "));
+    }
+    const auto ellipse=loadTemplate(":/fluid/templates/17-elliptic-tube.fe",&why);
+    u.check(ellipse.has_value(),"elliptic tube loads: "+why);
+    if(ellipse) {
+        const auto &r=ellipse->regime;
+        u.check(r.families.size()==4&&r.derived.size()==1&&r.derived.first().startsWith("split:")&&r.families.contains(r.derived.first().mid(6)),"regime: four families and the split sleeve from a family");
+        u.check(r.angles=="10:10:80"&&r.vFrom=="0.1"&&r.vTo=="7"&&r.vStep=="0.1"&&r.stage=="existence","regime angles 10:10:80, V* 0.1:0.1:7, existence");
+        const Feature *wall=nullptr;for(const auto &f:ellipse->features)if(f.kind==FeatureKind::Extrude)wall=&f;
+        u.check(wall&&wall->dims.value("gap_constant")=="1"&&wall->dims.value("extent")=="infinite","infinite Tube wall with gap energy 1");
+        u.check(ellipse->sketches.size()==1&&ellipse->sketches[0].entities.size()==1&&ellipse->sketches[0].entities[0].kind==EntityKind::Ellipse,"one Ellipse profile");
+        auto other=*ellipse;for(auto &p:other.parameters)if(p.name=="AR")p.expression="1.5";
+        const auto s=generate(other);u.check(s.errors.isEmpty(),"AR 1.5 regenerates: "+s.errors.join("; "));
     }
 }

@@ -8,6 +8,8 @@
 #include <QLabel>
 #include <QPointer>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QTimer>
 #include <QWidget>
 #include <QApplication>
 #include <QClipboard>
@@ -174,6 +176,37 @@ void Responsive::makeVerticalScroll(QScrollArea *scroll)
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setProperty("responsiveScroll", true);
+}
+
+Responsive::ViewState Responsive::saveView(const QScrollArea *scroll)
+{
+    ViewState state;
+    state.x = scroll->horizontalScrollBar()->value();
+    state.y = scroll->verticalScrollBar()->value();
+    if (auto focused = QApplication::focusWidget(); focused && scroll->isAncestorOf(focused))
+        state.focus = focused->objectName();
+    return state;
+}
+
+void Responsive::restoreView(QScrollArea *scroll, const ViewState &state)
+{
+    QPointer<QScrollArea> area(scroll);
+    auto apply = [area, state] {
+        if (!area || !area->widget())
+            return;
+        // The new page has no layout yet when this is first called; setting
+        // the value early would clamp to zero, so apply again after layout.
+        area->widget()->adjustSize();
+        area->horizontalScrollBar()->setValue(state.x);
+        area->verticalScrollBar()->setValue(state.y);
+        if (!state.focus.isEmpty())
+            if (auto target = area->widget()->findChild<QWidget *>(state.focus); target && target->focusPolicy() != Qt::NoFocus) {
+                target->setFocus(Qt::OtherFocusReason);
+                area->verticalScrollBar()->setValue(state.y);
+            }
+    };
+    apply();
+    QTimer::singleShot(0, scroll, apply);
 }
 
 void Responsive::tame(QWidget *page, QWidget *widthSource)

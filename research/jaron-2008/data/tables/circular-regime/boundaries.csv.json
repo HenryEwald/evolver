@@ -1,0 +1,29 @@
+{
+    "complete": true,
+    "design_sha256": "f3f111983aa23aeb046a6ad83f8d480b3d0dd74d143a8105ea6a1e8846b40620",
+    "settings": {
+        "families": [
+            "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5",
+            "8b590960-45e8-44d2-8b6f-048fe32753b0",
+            "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d"
+        ],
+        "geometry_parameter": "AR",
+        "geometry_values": "1",
+        "seed_volumes": {
+            "1ac1c1ce-ae45-47ec-94f4-9c0cf003183d": "3.5,2.5,1,0.5",
+            "25368f1a-38c6-4a93-a2ce-6b4bcb762ff5": "1,0.5,0.2",
+            "8b590960-45e8-44d2-8b6f-048fe32753b0": "2.5"
+        },
+        "v_from": "0.1",
+        "v_to": "4"
+    },
+    "table": "boundaries",
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "system": "dimensionless",
+        "tension": "mN/m"
+    }
+}

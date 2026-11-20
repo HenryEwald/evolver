@@ -1,0 +1,49 @@
+Task83 correction2 DONE,2026-10-24: effective units in real-window verifiers.
+BASE bf205032 (full baseline recorded in local progress),branch mcp-research.
+User permits multiple correction cards; no subagents.
+
+gui/verify_designcommands.cpp and gui/verify_designinteraction.cpp only:
+four length conversions/labels use effectiveUnits(design.units).length.
+Empty designs default dimensionless while stored length remains mm. Production
+uses effective unit1. Old fixture projected both box tops to876,318 and
+selected the same face; corrected points876,224 and631,365 select distinct
+faces. Report now gives centroid3,closest2 in unit1. All original thresholds,
+assertions, event routes, child DPR checks and production source unchanged.
+
+Current Qt6.8.3/GCC13.1 runtime build-mcp-gui/task-32-runtime/gui/bin;
+native TDM-GCC10.3 build-native. Commands and results (all exit0):
+cmake --build build-native --parallel2: PASS.
+cmake --build build-mcp-gui --parallel4: PASS.
+planning/gui/validation/regressions.ps1
+ -Build build-mcp-gui/task-32-runtime
+ -Engine build-native/bin/evolver-engine.exe
+ -Routes design-commands,design-interaction
+ -Out build-mcp-gui/p9-final/fix2-routes
+ -Summary build-mcp-gui/p9-final/fix2-summary.txt -Parallel1 -Retry0
+design-commands305/305 in97s,including scale1.5/2 children;
+design-interaction120/120 in14s;TOTAL2routes0FAIL111s.
+ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure:
+CTest1/1 in117.35s;202suites8042checks0failures.
+build-mcp-gui/mcp-sdk-venv/Scripts/python.exe gui/mcp/python/test_mcp.py
+ --server build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe:
+SDK1.27.1 PASS11/11; engine/CLI4.9046537626620408 exact17digits.
+cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe
+ -P scripts/smoke.cmake: PASS6->4.90465376266204.
+
+No new product JSON/fields/protocol/resources/generator or numerical behavior;
+default template/research output source unchanged. No catalog bump needed.
+Initial full batch and failed checks retained under p9-final/routes.
+Task83 still incomplete: sketch reference/drag failure and final refresh pending.
+SELF-REVIEW specPASS/qualityAPPROVED; independent pending,fixrounds0.
+Working/staged diff checks and commit identity recorded with completion.
+No tolerance/budget/config/preferences change,actual campaign,install,push/merge.
+
+Four user hosts4048/22992/27912/46212 unchanged. Raw log SHA256:
+16AD952DCB6E8281D138FDA1FC599780334A6D36E88693F7C6CB139FCDC40413 build-mcp-gui\p9-final\fix2-native-build.log
+B38861BD585294DF2F0A2D35E70FE2BA019BA6AB153951152ADCFB2823809E2A build-mcp-gui\p9-final\fix2-qt-build.log
+236BE870722237C8DF2051F5602D8618BC59E705D5BD070CC2FB88431F971185 build-mcp-gui\p9-final\fix2-routes.log
+4E7739F414BBC74F0EFCF1808238F09E2857D9F30AE916ED86C659595EA2D41B build-mcp-gui\p9-final\fix2-sdk.log
+AFACF6540942899E3566F5048DF862EF3A678D51353ADD1C7AC9A3D929625A03 build-mcp-gui\p9-final\fix2-smoke.log
+4DDADF2D7F69D61730B59E35C32C7E5E72AC3107A73AE7171789B9B43502B3A4 build-mcp-gui\p9-final\fix2-summary.txt
+67E3493ADBDF971E88DDDD5F986E849133DF3CAB4C92591E86F134E504E3240B build-mcp-gui\p9-final\fix2-unit-full.log
+277006D08221C25FBEA4129CEF520A59F1DAD3033C21E5D1BC8B1F818423EBFA build-mcp-gui\p9-final\fix2-unit.log

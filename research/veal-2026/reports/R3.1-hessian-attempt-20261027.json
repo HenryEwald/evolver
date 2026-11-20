@@ -1,0 +1,246 @@
+{
+  "task": 66,
+  "base": "3bbcd2375a9ce2ef4dff9e32b98a3c5e0e185dc6",
+  "status": "stopped_failed_gate",
+  "branch": "H1 schedule",
+  "packet_sha256": "1fb4268711852b529628ce67353fd0104c09f4f3d78f9479e0ca9845eada5ead",
+  "amendment": "research/veal-2026/data/inputs/R3.1-hessian-20261027.json",
+  "amendment_sha256": "f07ca76c67086660417f0eb3d7b4973a26310557fc37b0ab3d29974fed9d89f3",
+  "budget_before_seconds": 16254.535952100005,
+  "authorization": {
+    "user_reply": "continue to work as long as you can, full approval",
+    "date": "2026-10-27",
+    "scope": "Bounded H1 scientific attempt and necessary exact manifest writes within unchanged budget.",
+    "ruling": "Latest full approval authorizes this previously proposed bounded attempt; no repeated confirmation requested. No human figure/scientific review approval inferred.",
+    "packet_sha256": "1fb4268711852b529628ce67353fd0104c09f4f3d78f9479e0ca9845eada5ead",
+    "packet_prepared_after_user_full_approval": true
+  },
+  "scope": "One R4.5 published refinement1 pair; no hydrostatic, retry, mesh or equilibrium claim.",
+  "budget_after_seconds": 17104.8369521,
+  "kind": "evolver-research-bounded-attempt",
+  "format_version": 1,
+  "controller_status": "NEEDS_CONTEXT",
+  "stages": [
+    {
+      "name": "large-R4.5-published-H1",
+      "request_source": "research/veal-2026/data/inputs/R3.1-hessian-20261027.json#/request",
+      "qualified": false,
+      "job_state": "failed",
+      "job_error": null,
+      "job_message": "Critical-fill probes recorded",
+      "deadline_exceeded": false,
+      "wall_seconds": 691.1385978000471,
+      "gates": [
+        {
+          "run": "20261027-060854-2",
+          "fill": 0.45,
+          "status": "failed",
+          "converged": false,
+          "convergence_known": true,
+          "energy": "7.9892137063470088",
+          "volume_relative_difference": "1.7602081408602485e-13",
+          "event": null,
+          "region_count": 0,
+          "pass": false,
+          "matches_R4_5_severed_reference": false,
+          "absolute_energy_change": "0.0000018059821496",
+          "final_steps": "10000",
+          "final_conjugate_gradient": false,
+          "absolute_energy_change_gate": "1e-10"
+        },
+        {
+          "run": "20261027-060854-3",
+          "fill": 0.451,
+          "status": "ok",
+          "converged": true,
+          "convergence_known": true,
+          "energy": "7.9726082635022841",
+          "volume_relative_difference": "2.2042679359588726e-14",
+          "event": true,
+          "region_count": 2,
+          "absolute_energy_change": "9.71499E-11",
+          "final_steps": "719",
+          "pass": true,
+          "matches_R4_5_severed_reference": true,
+          "final_conjugate_gradient": false,
+          "absolute_energy_change_gate": "1e-10"
+        }
+      ],
+      "replays": []
+    }
+  ],
+  "target_evaluations": [
+    {
+      "id": "R3.1",
+      "manifest_status": "needs_review",
+      "tool_error": false,
+      "result": {
+        "detail": "result did not complete successfully",
+        "id": "R3.1",
+        "project": "C:/Users/Henry/Documents/evolver/research/veal-2026",
+        "status": "needs_review"
+      }
+    },
+    {
+      "id": "R3.2",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    },
+    {
+      "id": "R3.3",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    },
+    {
+      "id": "R3.4",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    },
+    {
+      "id": "R3.5",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    },
+    {
+      "id": "R3.6",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    },
+    {
+      "id": "R3.7",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    },
+    {
+      "id": "R3.8",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    },
+    {
+      "id": "R3.9",
+      "manifest_status": "not_started",
+      "tool_error": true,
+      "result": {
+        "error": "Cannot read bounded JSON file"
+      }
+    }
+  ],
+  "run_evidence_sha256": {
+    "20261027-060854-1": {
+      "critical-fill.json": "29e8fa2761106567cb60607d8597bf06f9a588df71babfaf9dc8bf8f12d753f5",
+      "model.fe": "0c39d66c293f4d92ca0f4eed4880fc9249944f70eaa36bed62eb2d569a1a4144",
+      "status.json": "a231fa8dea81b8464bcaf238ba41faf808c54b2f0836bfb1971357592bdf0c8b"
+    },
+    "20261027-060854-2": {
+      "model.fe": "0c39d66c293f4d92ca0f4eed4880fc9249944f70eaa36bed62eb2d569a1a4144",
+      "results.json": "c599fb120a0db05b14ca6077bcbc491a6db0719062a95c655aee7556c5d7a88f",
+      "run.cmd": "3222d7252155d11e4c839267ac4cf40e51007401a335d2191df0cd5ce6886d51",
+      "status.json": "8bc64bdaca6db8a6988d3e0c252bd19289c36283b61e30cc8c474039ffb3f495",
+      "transcript.txt": "d7140d648f4ba9eae0abd80a0900a08e5c66c44a2c0c696a5da511f7a8e2bf23"
+    },
+    "20261027-060854-3": {
+      "model.fe": "0c39d66c293f4d92ca0f4eed4880fc9249944f70eaa36bed62eb2d569a1a4144",
+      "results.json": "6ff92af26d8b2ac6dfac22c48f4f902fb25f23e8de279830cb62bd3f77d7c0a4",
+      "run.cmd": "738b71d55d9a41bfa2b40e5e1e4b8c78a606675b7e88f88012994f0f1f8e5e2e",
+      "status.json": "dc7a992444db8b43f63ecd9956f37a7a931faea099717e54619c0463a099507a",
+      "transcript.txt": "00fe8bc0e8033b37180cc0f31000abbda881ba1b6f62288a03c7f9a3a590d0a3"
+    }
+  },
+  "accounting": {
+    "policy_seconds": 43200,
+    "reserve_seconds": 4600,
+    "used_before_seconds": 16254.535952100005,
+    "used_after_seconds": 17104.8369521,
+    "added_seconds": 850.300999999994,
+    "remaining_seconds": 26095.1630479
+  },
+  "limitations": [
+    "One published refinement1 diagnostic pair only; no hydrostatic or mesh confirmation.",
+    "Convergence alone is not equilibrium, topology remains advisory, human review is pending.",
+    "No target match, figure approval or campaign completion is inferred.",
+    "Initial preparation/root and g/go assertion failures plus missing project_open argument occurred before solve and are preserved.",
+    "No scientific retry or alternative recipe follows this amendment."
+  ],
+  "review": {
+    "label": "SELF-REVIEW",
+    "specification": "PASS for bounded execution and stop rules",
+    "quality": "APPROVED",
+    "independent": "pending"
+  },
+  "product_checks": "NOT RUN: no product change; Task83 release refresh remains current",
+  "raw_evidence_sha256": {
+    "build-mcp-gui/task66-h1-exec/authorization.json": "e37bb7fc95e10ee0fb21b6ce76c6ca9ede70defced45472a14270e5a3fbc3d77",
+    "build-mcp-gui/task66-h1-exec/baseline-index.z": "a9e3af3bc155b40542b65991fb66b34cd08d7b3425d1ebfe324b50df428e1ab0",
+    "build-mcp-gui/task66-h1-exec/baseline-tracked.json": "2a738f4f8619933c2b0e521411bf2b7777bd0bbae710691f01fd01e1b74f51ad",
+    "build-mcp-gui/task66-h1-exec/calls.json": "723718ebdfdfac7830c12988bbf0d93f170288fd258e3f5c7c60703bc761904c",
+    "build-mcp-gui/task66-h1-exec/design.evfd": "eecf0e6eb41a8f6b9003ee9e32c40a2181799338a08755b459fb47d0bc400507",
+    "build-mcp-gui/task66-h1-exec/driver.pid": "e2272431243e1b2c4c175f800b37cc70dba68fdbf82bd4461cf5bfaad331db85",
+    "build-mcp-gui/task66-h1-exec/driver.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-h1-exec/driver.stdout.txt": "8487c4a613b0039dbb00fc23f8915a65e4312a746f1f8bde1a17ff540c7d2d57",
+    "build-mcp-gui/task66-h1-exec/finalize.log": "f237f2430887cab25b8a42a0fe7840acae25c56b34230200d953bbec3643bb67",
+    "build-mcp-gui/task66-h1-exec/full-report.json": "e05d9dedb4873d16e05e02e73b6e98cd89b258eef1060ef541d254296617ef60",
+    "build-mcp-gui/task66-h1-exec/generated.fe": "0c39d66c293f4d92ca0f4eed4880fc9249944f70eaa36bed62eb2d569a1a4144",
+    "build-mcp-gui/task66-h1-exec/generation-calls.json": "42b16aa380579499133dc72c3c864c9de09a4dd704816a0a81dc9444b572f968",
+    "build-mcp-gui/task66-h1-exec/generation-project/generated.fe": "0c39d66c293f4d92ca0f4eed4880fc9249944f70eaa36bed62eb2d569a1a4144",
+    "build-mcp-gui/task66-h1-exec/generation-project/runs/mcp-847002773566431a844077cbc33ae206/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1-exec/generation-project/runs/mcp-f9f97bd7866549ae828cfd84995ba09b/transcript.txt": "baa412c5751d3a414dbf226f70318c9b81661d53fa1b9d170b23c3fdcd647366",
+    "build-mcp-gui/task66-h1-exec/generation-resume.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1-exec/generation.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/calls.json": "a27219ba863a5567cd82443d4810e09498ab402589850d522fef9a4ea4cd6c7f",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/driver.pid": "1e139ded30683b93f417a72b58f0564e05a90804f71c1542ffd5ea3775a9a1ac",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/driver.py": "350a55756dd8ca39c2a25578615518c05d3bbdac344df17bd667af57854354c5",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/driver.stderr.txt": "d3bbdd1c315308c89d53cf0db426444b0daafde9f0d083df5d46db32908363c9",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/driver.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/full-report.json": "4e05e6eebb81e9fb868b16967838cde8047126b79c85d0bb44d1327a033c726c",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/processes-before-run.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/research-guide.json": "8eede7c44862225d2c1dbea980f70ef778dff94d8ef0d37197902f2e84a8f26e",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/server.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/state.json": "825efbdadf71d789af961c404b0d3e0c31b9da357c0d854d3e978c7dee42822a",
+    "build-mcp-gui/task66-h1-exec/initial-driver-nojobs/tools.json": "c48accc3b475babe0bda29a0b2e6f4537dc634bdf46ecb4ed066d1c154762363",
+    "build-mcp-gui/task66-h1-exec/packet.json": "1fb4268711852b529628ce67353fd0104c09f4f3d78f9479e0ca9845eada5ead",
+    "build-mcp-gui/task66-h1-exec/preflight-initial-failure.json": "9ac16557001c5b579b078d4c3e082a5f18276d851b26fac49d037320d3f60c20",
+    "build-mcp-gui/task66-h1-exec/prepare-final.log": "77a3fd2ea269b795c757fb264691b11db278965354c5f4a4b5611c9c34cd0a71",
+    "build-mcp-gui/task66-h1-exec/prepare-generation-success-assertion-failed.py": "8a143c032105b632c6a6c0e8cd97a89ecd861aba0b51af62f3724d79a2367ce7",
+    "build-mcp-gui/task66-h1-exec/prepare-initial.py": "bc2adf7ebafeacbf12d664422aabf60339cf1c2d4698803cc510b2e0f3767d1e",
+    "build-mcp-gui/task66-h1-exec/prepare-resume-original.log": "de985b99c13498c5fa09110037fb9335339437127ef36347bc0e8da5bca39f40",
+    "build-mcp-gui/task66-h1-exec/prepare-resume.log": "de985b99c13498c5fa09110037fb9335339437127ef36347bc0e8da5bca39f40",
+    "build-mcp-gui/task66-h1-exec/prior-run-hashes.json": "f78f962ff70fb890f3ae50ea5fe9635f4241812975863057a6cad63e1924b8ce",
+    "build-mcp-gui/task66-h1-exec/processes-before-run.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-mcp-gui/task66-h1-exec/protected.json": "c468ae5430889d7b130ac462b4ee3a1ccba0f2df9b56ba8cc64f12ae24ead025",
+    "build-mcp-gui/task66-h1-exec/research-guide.json": "8eede7c44862225d2c1dbea980f70ef778dff94d8ef0d37197902f2e84a8f26e",
+    "build-mcp-gui/task66-h1-exec/server.stderr.txt": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d",
+    "build-mcp-gui/task66-h1-exec/state.json": "fd8bcb92324a43998b21cc8a87479a0ba22677fbc1769e726496bbdbc65dba2e",
+    "build-mcp-gui/task66-h1-exec/tools.json": "c48accc3b475babe0bda29a0b2e6f4537dc634bdf46ecb4ed066d1c154762363",
+    "build-mcp-gui/task66-h1-exec/validated-binaries.json": "6766fcdb5814e46fc4463c94fc0ecd30a528b07647926acf0778ad784cc00797",
+    "build-mcp-gui/task66-h1-exec/compact-report-before-log-hash-correction.json": "442f42c563a8aca17d950c914736e90be5c5421e2ed6b9c93a4bef25e03b8770",
+    "build-mcp-gui/task66-h1-exec/finalization-inventory-correction.json": "f279723a0bd3914077d492a5aa88a0aac86bc5f2adcb7ee07839f477efc9be44"
+  },
+  "workflow_sha256": {
+    ".sdd/mcp-research/task66-h1-exec-brief.md": "d9a1ba7577b12402225b89d7eb44b1d17f99f3f704ffe00586a9f97527bae69e",
+    ".sdd/mcp-research/task66-h1-exec-finish.py": "520e64e21213ec1fa3da4774352032a478fd281259406c2b2329773d6b1f4fcb",
+    ".sdd/mcp-research/task66-h1-exec-prepare.py": "27eda3eea84b6cf5e406b350a52700b81e3e4d1333fa74781d98bb031c889706",
+    ".sdd/mcp-research/task66-h1-exec-run.py": "f71fa581078382de0dee888695341ae3cb5f5a52d0fc23a86a13431306f7ccba"
+  },
+  "collector_correction": "Closed finalization log rehashed after detecting its earlier active-writer hash; original compact report and mismatch audit preserved. No solve, evaluation or input repeated."
+}

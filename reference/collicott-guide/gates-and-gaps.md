@@ -74,3 +74,26 @@ The source PDF must never be committed.
 - Keep the edge-length spread within one order of magnitude and the area
   spread within two (Ch. 8). A spread of 9 orders means the grid is broken.
 - Testing at θ = 90° alone hides errors, because cos θ = 0 (Ch. 12).
+
+## Capillary channel gates (now exist)
+
+The capillary channels plan (D-235;
+[plan section 6](../../planning/fluid/2026-10-23-capillary-channels-plan.md#6-physics-gates-fixed-at-the-first-run-widening-needs-a-recorded-reason))
+added real-engine gates for tubes, run by `gui/verify_channelphysics.cpp`
+(route `channel-physics`). G-CC1 checks plug seed energy at load against
+2·A_disk − cos θ·P·ℓ. G-CC2 checks the plug energy law in a circular tube and an
+AR 1.5 ellipse. G-CC3 checks a drop on the flat of a slot against the spherical
+cap. G-CC4 checks the plug minimum volume (Eq. 1) found by continuation at
+θ = 80, 60, 40 and 20° ([evidence](../../planning/fluid/validation/cc-task-30/checks.txt)).
+G-CC5 and G-CC6 check a sleeve and a slot bridge against the meniscus oracle.
+G-CC7 replays every gate model in a fresh CLI at 1e-12 relative energy. G-CC8
+checks stability counts, with the gap energy switched off for the probe (the
+`convex` pitfall above). G-CC9 to G-CC11 (gap energy, split sleeve, migration)
+follow.
+`planning/fluid/validation/cc-task-30/` records which gates pass and the open
+items (F-30A, F-30C, F-30D). G-CC12 replays the existence points in a fresh
+native CLI, and G-CC13 compares this branch's engine with stock 2.30c
+([engine equivalence](../../planning/fluid/validation/CC12-engine-equivalence.md)).
+The workflow is in the user guide
+([Channels and tubes](../../gui/user-guide.html#channels),
+[Regime maps](../../gui/user-guide.html#regime-map)).

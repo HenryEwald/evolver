@@ -1,0 +1,7 @@
+Task23 critical-fill planner. BASE382c222d (full BASE in progress.md).
+PASS pinned Qt GUI/unit/MCP builds exit0,task-23-build-final.log.
+PASS evolver-gui-unit.exe criticalFill20/20: step0.6925 converges in4 rounds/16 probes, bracket contains threshold,width<=0.0025. Nonmonotone event and Failed refuse; asynchronous reverse-order completion/partial round/skipping/pending replacement/contradictory duplicate/invalid bounds cases covered.
+PASS native TDM build and CLI smoke exit0,6->4.90465376266204; task-23-build/smoke.log.
+R-23-1: derive each round from current bracket, change bounds only after its grid resolves. Initial endpoints remain supplied assumptions, no invented run results. Pure planner carries no compute-budget policy; caller enforces it. Extra CMake wiring required; no generator/serialization/engine/protocol changes.
+SELF-REVIEW specPASS qualityAPPROVED,fix rounds0,open findings none; independent review pending. No runtime physics changed: known-solution/CLI energy gate not applicable to this pure scheduling card. Real critical-fill job gate remains Task24 after topology Task32. NOT RUN new GUI route(no exposed control),independent review,packaging. PASS diff check.
+PASS ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure,165suites/6770checks,zero failures,56.75s,CTest1/1,task-23-all-unit.log.

@@ -11,7 +11,7 @@ QStringList sketchToolNames()
     return {"select", "line", "rectangle", "circle", "arc", "dimension",
             "centre_rectangle", "circle_2point", "circle_3point", "arc_3point", "arc_tangent", "point",
             "polygon", "slot", "spline", "trim", "extend", "break", "offset", "fillet", "mirror",
-            "pattern", "circular_pattern", "project"};
+            "pattern", "circular_pattern", "project", "ellipse"};
 }
 
 int addPoint(Sketch &s, QPointF p)
@@ -228,7 +228,7 @@ void SketchController::release(QPointF p, Qt::KeyboardModifiers m)
     hoverSnap = snapAt(p, from);
     if (active == SketchTool::Line)
         lineClick(hoverSnap);
-    else if (active >= SketchTool::Trim)
+    else if (active >= SketchTool::Trim && active <= SketchTool::Project)
         editClick(p);
     else
         shapeClick(hoverSnap);
@@ -267,7 +267,7 @@ bool SketchController::key(int qtKey, Qt::KeyboardModifiers m)
             done = commitCircle(hoverSnap);
         else if (active == SketchTool::Dimension && dimensionLabel)
             done = commitDimension(false);
-        else if (active >= SketchTool::Trim)
+        else if (active >= SketchTool::Trim && active <= SketchTool::Project)
             done = commitEdit();
         else
             done = keyCommit();

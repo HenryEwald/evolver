@@ -1,0 +1,9 @@
+Task25 acceleration document/orbit presets. BASEa3cded9589a1665a515440a3196c08173a6ce853.
+PASS cmake --build build-native --parallel2 (TDM10.3) and native CLI smoke exit0,6->4.90465376266204; task-25-build/smoke.log.
+PASS pinned Qt6.8.3/GCC13.1 cmake --build build-mcp-gui --parallel4, all GUI/unit/MCP hosts exit0, task-25-build-final.log. Broad header rebuild emits pre-existing warnings, no failed build.
+PASS orbit8/8: Earth320km0.0011535391616967867; Earth80km0.0012185078321415817; Moon50km0.00092678948556516134; Mars125km(thesis3390km radius)0.00099306523606271604. Relative tolerance1e-6 fixed before first run. LOXBo7.8609530786831936 vs7.86 at fixed relative1e-2. SI design-input formula checks, not measured engine results.
+PASS fluidDesignAcceleration11/11: exact default roundtrip/no new key, nondefault expression roundtrip, bad enums/types/vectors refused, reset restores original bytes; task-25-acceleration-final.log.
+R-25-1 optional block and nested fields written only when nondefault, FormatVersion1 retained. Existing design_get already forwards optional acceleration. set_acceleration/provenance integration remains required in Task30 after physical generator/gates. CMake wiring is sixth required file beyond approximate five. No generator/engine/protocol changes.
+SELF-REVIEW specPASS qualityAPPROVED,fix rounds0,open findings none; independent review pending. New physics execution gates G-GG0/1/2 belong to Task29 and remain required, NOT RUN by this document-only card. NOT RUN independent review,packaging,campaign.
+PASS ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure,167suites/6789checks,zero failures,57.17s,CTest1/1 (task-25-all-unit.log).
+PASS real-window fluid-core exit0,102 PASS/0FAIL,default Windows/NVIDIA platform,real engine,serial off-desktop. Four fresh CLI energies match exactly at unchanged relative1e-12; raw task-25-fluid-core/. PASS working/staged diff check.

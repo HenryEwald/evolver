@@ -1,0 +1,52 @@
+Task8: prism wall fields, reconstructed validation and fix1 (2026-10-30)
+Historical BASE 5c8311c60fe77d952a4a8826e03a1d8d80c09c31.
+Existing implementation6c33cbef757c66db52615fe0071763903ee4f137.
+Entry tree clean; branch capillary-channels. No user edits handled.
+SELF-REVIEW; independent review pending; no subagents.
+
+Pinned TDM-GCC10.3 CLI/engine build PASS exit0.
+Pinned Qt6.8.3/GCC13.1 GUI/MCP/unit build PASS exit0.
+Current runtime build-mcp-gui/gui/bin (cache and CTest agree).
+Historical task-32-runtime does not exist here; no stale executable used.
+Initial parallel4 build intentionally interrupted; resumed parallel12 on
+20 logical CPUs/32GiB with identical compilers/flags. Raw logs retained.
+
+Original focused prismfield48PASS/5FAIL; original all214suites,
+8547PASS/5FAIL (CTest exit8,370.80seconds). Only failures were the
+four slot density Stokes references and elliptic Gradient Stokes test.
+Neither original run is called passing.
+
+Fix1 changes tests only: split reference at profile segment joins;
+same64x16 Gauss rule per smooth piece,32x16 convergence cross-check;
+1600 boundary chords rather than400, cached points reused per density.
+Ruling: an unsplit rule is inaccurate across a flat/cap join, and400
+chords cannot resolve the small elliptic Gradient flux at fixed1e-5.
+No product field, reference density, SI conversion or tolerance changed.
+Original elliptic Gradient relative boundary error6.143e-5 retained.
+Final focused prismfield67PASS/0FAIL, exit0.
+Worst Stokes relative error3.839516261525573e-6 <=1e-5.
+Worst32/64 reference relative difference4.281676377758242e-14 <=1e-10.
+Text/evaluator tolerance1e-12; axial Pin tolerance1e-15 unchanged.
+
+Prismwall118, planeFields3, revolutionFields25, wallFieldGradient73,
+wallExampleEquivalence4 checks PASS, each exit0 (before test-only fix).
+Native expression parity:45actual generated components in each of two
+fresh CLI processes PASS at1e-12 absolute; maximum2.7755575615628914e-17.
+Cube load energy6 in both processes, relative replay error0 <=1e-12.
+CLI smoke PASS exit0, unchanged cube6->4.90465376266204.
+These expression checks do not qualify generated Tube physics; Task13
+and the later physics gates remain required.
+
+First two fix relink attempts FAIL exit2: Windows cannot open output
+bin/evolver-gui-unit.exe: Permission denied, because the original full
+CTest run still held it open. After that run exited, unchanged source
+rebuilt PASS exit0. Both diagnostics retained, no gate skipped.
+
+Final all-suite rerun PASS:214suites/8567checks/0failed, CTest exit0,305.43seconds.
+git diff --check PASS before commit.
+NOT RUN: independent review, end-to-end generated prism physics,
+phase real-window routes, campaign, full regression/package (Task52).
+Raw logs: build-mcp-gui/cc-task-8-{build,build-resume,prismfield,all,
+fix1-build,fix1-build-retry,fix1-build-final,fix1-prismfield,fix1-all}.log;
+focused suite logs cc-task-8-<suite>.log; build-native/cc-task-8-{build,
+smoke}.log; build-native/cc-task-8-fields/{summary.json,run-1.txt,run-2.txt}.

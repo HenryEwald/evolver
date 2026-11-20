@@ -1,0 +1,41 @@
+Task42 Acceleration field UI
+BASE2c19c538bcd4659351f8af7a703495e9d771fd41;branchmcp-research.
+Pinnednativebuild/smokePASS6->4.90465376266204;finalQtall-targetbuildPASS.
+Pure reference9/9 andoverlayplacement29/29PASS.
+Finalfull195suites7618checks0FAIL,CTest1/1PASS180.35s.
+ActualNvidiaRTX5070/nativeWindows finalDPR1/1.5/2 routes26/26eachPASS,
+including fourreal-engineApplyvariants,ggradpresence,sharedorbitreadouts
+atfixed1e-14,oneUndoperedit,no-oppresetblur,display-onlyarrows,
+sectionreveal andwindowresize1200x720. Capturesstayuntracked.
+GGphysics109/actions70/bridge48/legacyresults207checks allPASS/exit0.
+GGhas12freshCLIenergycomparisons atunchangedrelative1e-12.
+Full15-template regression294checks0FAIL/exit0,1282.7447seconds.
+Finaltank-ring references withinunchanged0.5percent:
+1.4922547347784685 vs1.4948243716988499,error0.0017190226283647003;
+1.4722878753241897 vs1.4733379897297523,error0.00071274508149701083.
+LatestGUIrebuild/captures includeadvisoryhemisphereextent correction;
+no generator/engine/physics/defaultJSON/protocol changes.
+OfficialMCP SDK1.27.1 conformance10/10PASS,17digitcube/freshCLI agreement.
+Coverage206/206operational+80/80visualPASS.
+Stage/Inno6.7.3 installerbuildexit0,190files75421747bytes.
+GUI sha25683c9847c9cf1548b2a45a3b823755029f79c1af909c9a3bc9221b5d4daaf78db
+Engine sha2560a6a8a4b4f80aac6901643eb539e2e9eaae08d7194a8d0313e301ed3337adc14
+CLI sha256c0dc865a85d468fed1b4c40c97f1c54a58ede5071672c01be77e2bf0aeedc84d
+Installer sha25685125df2e51c6520c75cdf03a96a29a4ea8c6e970b2a10f3637622d2e01541fd
+Portablepackage22/22PASS/actualexit0,Windows-onlyPATH/noEVOLVERPATH,
+energy5.1124931277273991 saved/reloaded5.1124931277274044 at1e-12relative.
+Developer-machine portablepre-check only;installer neverrun. Installation
+selftest/clean-machine checkNOTRUN:globalcontractforbidsinstall/uninstall.
+Failedattemptsretained:incompleteQObjecttypecompile;invalidtankfixture;
+unsavedApplyfixture;boxcorner-contactrejection;manualDPIsettingsstayed1.5;
+legacyresults205PASS2FAIL fixedonlyexplicitSI/noBondfixtureinputs;
+asymmetricdomeextent1.5vs2 correctedviathreecavityfaces andhemispherepoints,
+expected2/tolerance1e-12unchanged,focused/fullpriorfailureretained;
+firsttemplate launcherTIMEDOUT360s,ownedorphanCLIchildren identifiedby
+exactpaths/parentPID50564 andcleanedup;complete2400slimitrerunpassed.
+Deploymentwarnings missingtranslations/dxcompiler/dxil/runtimefallbackretained.
+Rawlogs/captures:build-mcp-gui/task-42-*;nativebuild-native/task-42-*;
+packagebuild-package-mcp-task42/. No failedattemptrepresentedPASS.
+SELF-REVIEW;independentreviewpending;noopenCritical/Importantfindings.
+Task45DPIcheckpoint/Task51fullattach-equivalence gatesremainrequired.
+No subagents,push,merge,install/uninstallorpublish.

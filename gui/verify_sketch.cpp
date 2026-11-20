@@ -110,6 +110,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         return 1;
     mode->setCurrentIndex(2);
     auto initial = FluidDesign::empty();
+    initial.units.system = "si"; // This physical Water fixture predates the dimensionless default.
     initial.gravity.enabled = false;
     initial.mesh.targetLength = "0.2";
     initial.study.iterations = 50;

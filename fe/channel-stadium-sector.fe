@@ -1,0 +1,824 @@
+// Task 2 spike: stadium-sector prism, z axis; perimeter 2*pi, zero gravity.
+// Stored contact edges follow the missing wall boundary: bottom CCW, top CW.
+// Free fan faces point out of the liquid and use negative contact edges.
+// Energy uses -cos(th)*G*t; content uses -G*t since Evolver orients content
+// from the adjacent free face, reversing the stored missing-wall boundary.
+// Generated explicit polygon; all coordinates are parameter expressions.
+parameter ar = 1.5
+parameter re = pi/(2*(ar-1)+pi)
+parameter lf = (pi-pi*re)/2
+parameter th = 60
+parameter eps2 = 1e-24
+parameter ell = 1
+parameter ring_count = 96
+parameter apoly = 0
+parameter ppoly = 0
+parameter a_e = pi/(2*ellipticE(1-1/ar^2))
+parameter b_e = a_e/ar
+parameter guard_rr = 0.1
+parameter guard_cy = -re+2*guard_rr
+parameter guard_cz = 3
+define vertex attribute cc_seed_flat integer
+symmetric_content
+integral_order 5
+
+constraint 1
+formula: (((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(re-y):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?(re-sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(re+y):(re-sqrt((x-lf)^2+y^2+eps2))))) = 0
+energy:
+e1: -cos(th*pi/180)*z*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(1):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?(y/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(-1):(y/sqrt((x-lf)^2+y^2+eps2))))))
+e2: cos(th*pi/180)*z*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(0):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?((x+lf)/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(0):((x-lf)/sqrt((x-lf)^2+y^2+eps2))))))
+e3: 0
+content:
+c1: -z*(x*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(0):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?((x+lf)/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(0):((x-lf)/sqrt((x-lf)^2+y^2+eps2))))))+y*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(1):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?(y/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(-1):(y/sqrt((x-lf)^2+y^2+eps2)))))))/3*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(1):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?(y/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(-1):(y/sqrt((x-lf)^2+y^2+eps2))))))
+c2: z*(x*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(0):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?((x+lf)/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(0):((x-lf)/sqrt((x-lf)^2+y^2+eps2))))))+y*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(1):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?(y/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(-1):(y/sqrt((x-lf)^2+y^2+eps2)))))))/3*((((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(0):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?((x+lf)/sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(0):((x-lf)/sqrt((x-lf)^2+y^2+eps2))))))
+c3: 0
+
+constraint 2 nonnegative
+formula: (((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi-atan2(re,lf)?(re-y):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<pi+atan2(re,lf)?(re-sqrt((x+lf)^2+y^2+eps2)):(((atan2(y,x)<atan2(re,lf))?atan2(y,x)+2*pi:atan2(y,x))<2*pi-atan2(re,lf)?(re+y):(re-sqrt((x-lf)^2+y^2+eps2))))) = 0
+
+vertices
+1 (lf-2*lf*0/(ring_count/4)) (re) (-ell/2) constraint 1
+2 (lf-2*lf*1/(ring_count/4)) (re) (-ell/2) constraint 1
+3 (lf-2*lf*2/(ring_count/4)) (re) (-ell/2) constraint 1
+4 (lf-2*lf*3/(ring_count/4)) (re) (-ell/2) constraint 1
+5 (lf-2*lf*4/(ring_count/4)) (re) (-ell/2) constraint 1
+6 (lf-2*lf*5/(ring_count/4)) (re) (-ell/2) constraint 1
+7 (lf-2*lf*6/(ring_count/4)) (re) (-ell/2) constraint 1
+8 (lf-2*lf*7/(ring_count/4)) (re) (-ell/2) constraint 1
+9 (lf-2*lf*8/(ring_count/4)) (re) (-ell/2) constraint 1
+10 (lf-2*lf*9/(ring_count/4)) (re) (-ell/2) constraint 1
+11 (lf-2*lf*10/(ring_count/4)) (re) (-ell/2) constraint 1
+12 (lf-2*lf*11/(ring_count/4)) (re) (-ell/2) constraint 1
+13 (lf-2*lf*12/(ring_count/4)) (re) (-ell/2) constraint 1
+14 (lf-2*lf*13/(ring_count/4)) (re) (-ell/2) constraint 1
+15 (lf-2*lf*14/(ring_count/4)) (re) (-ell/2) constraint 1
+16 (lf-2*lf*15/(ring_count/4)) (re) (-ell/2) constraint 1
+17 (lf-2*lf*16/(ring_count/4)) (re) (-ell/2) constraint 1
+18 (lf-2*lf*17/(ring_count/4)) (re) (-ell/2) constraint 1
+19 (lf-2*lf*18/(ring_count/4)) (re) (-ell/2) constraint 1
+20 (lf-2*lf*19/(ring_count/4)) (re) (-ell/2) constraint 1
+21 (lf-2*lf*20/(ring_count/4)) (re) (-ell/2) constraint 1
+22 (lf-2*lf*21/(ring_count/4)) (re) (-ell/2) constraint 1
+23 (lf-2*lf*22/(ring_count/4)) (re) (-ell/2) constraint 1
+24 (lf-2*lf*23/(ring_count/4)) (re) (-ell/2) constraint 1
+25 (-lf+re*cos(pi/2+pi*0/(ring_count/4))) (re*sin(pi/2+pi*0/(ring_count/4))) (-ell/2) constraint 1
+26 (-lf+re*cos(pi/2+pi*1/(ring_count/4))) (re*sin(pi/2+pi*1/(ring_count/4))) (-ell/2) constraint 1
+27 (-lf+re*cos(pi/2+pi*2/(ring_count/4))) (re*sin(pi/2+pi*2/(ring_count/4))) (-ell/2) constraint 1
+28 (-lf+re*cos(pi/2+pi*3/(ring_count/4))) (re*sin(pi/2+pi*3/(ring_count/4))) (-ell/2) constraint 1
+29 (-lf+re*cos(pi/2+pi*4/(ring_count/4))) (re*sin(pi/2+pi*4/(ring_count/4))) (-ell/2) constraint 1
+30 (-lf+re*cos(pi/2+pi*5/(ring_count/4))) (re*sin(pi/2+pi*5/(ring_count/4))) (-ell/2) constraint 1
+31 (-lf+re*cos(pi/2+pi*6/(ring_count/4))) (re*sin(pi/2+pi*6/(ring_count/4))) (-ell/2) constraint 1
+32 (-lf+re*cos(pi/2+pi*7/(ring_count/4))) (re*sin(pi/2+pi*7/(ring_count/4))) (-ell/2) constraint 1
+33 (-lf+re*cos(pi/2+pi*8/(ring_count/4))) (re*sin(pi/2+pi*8/(ring_count/4))) (-ell/2) constraint 1
+34 (-lf+re*cos(pi/2+pi*9/(ring_count/4))) (re*sin(pi/2+pi*9/(ring_count/4))) (-ell/2) constraint 1
+35 (-lf+re*cos(pi/2+pi*10/(ring_count/4))) (re*sin(pi/2+pi*10/(ring_count/4))) (-ell/2) constraint 1
+36 (-lf+re*cos(pi/2+pi*11/(ring_count/4))) (re*sin(pi/2+pi*11/(ring_count/4))) (-ell/2) constraint 1
+37 (-lf+re*cos(pi/2+pi*12/(ring_count/4))) (re*sin(pi/2+pi*12/(ring_count/4))) (-ell/2) constraint 1
+38 (-lf+re*cos(pi/2+pi*13/(ring_count/4))) (re*sin(pi/2+pi*13/(ring_count/4))) (-ell/2) constraint 1
+39 (-lf+re*cos(pi/2+pi*14/(ring_count/4))) (re*sin(pi/2+pi*14/(ring_count/4))) (-ell/2) constraint 1
+40 (-lf+re*cos(pi/2+pi*15/(ring_count/4))) (re*sin(pi/2+pi*15/(ring_count/4))) (-ell/2) constraint 1
+41 (-lf+re*cos(pi/2+pi*16/(ring_count/4))) (re*sin(pi/2+pi*16/(ring_count/4))) (-ell/2) constraint 1
+42 (-lf+re*cos(pi/2+pi*17/(ring_count/4))) (re*sin(pi/2+pi*17/(ring_count/4))) (-ell/2) constraint 1
+43 (-lf+re*cos(pi/2+pi*18/(ring_count/4))) (re*sin(pi/2+pi*18/(ring_count/4))) (-ell/2) constraint 1
+44 (-lf+re*cos(pi/2+pi*19/(ring_count/4))) (re*sin(pi/2+pi*19/(ring_count/4))) (-ell/2) constraint 1
+45 (-lf+re*cos(pi/2+pi*20/(ring_count/4))) (re*sin(pi/2+pi*20/(ring_count/4))) (-ell/2) constraint 1
+46 (-lf+re*cos(pi/2+pi*21/(ring_count/4))) (re*sin(pi/2+pi*21/(ring_count/4))) (-ell/2) constraint 1
+47 (-lf+re*cos(pi/2+pi*22/(ring_count/4))) (re*sin(pi/2+pi*22/(ring_count/4))) (-ell/2) constraint 1
+48 (-lf+re*cos(pi/2+pi*23/(ring_count/4))) (re*sin(pi/2+pi*23/(ring_count/4))) (-ell/2) constraint 1
+49 (-lf+2*lf*0/(ring_count/4)) (-re) (-ell/2) constraint 1
+50 (-lf+2*lf*1/(ring_count/4)) (-re) (-ell/2) constraint 1
+51 (-lf+2*lf*2/(ring_count/4)) (-re) (-ell/2) constraint 1
+52 (-lf+2*lf*3/(ring_count/4)) (-re) (-ell/2) constraint 1
+53 (-lf+2*lf*4/(ring_count/4)) (-re) (-ell/2) constraint 1
+54 (-lf+2*lf*5/(ring_count/4)) (-re) (-ell/2) constraint 1
+55 (-lf+2*lf*6/(ring_count/4)) (-re) (-ell/2) constraint 1
+56 (-lf+2*lf*7/(ring_count/4)) (-re) (-ell/2) constraint 1
+57 (-lf+2*lf*8/(ring_count/4)) (-re) (-ell/2) constraint 1
+58 (-lf+2*lf*9/(ring_count/4)) (-re) (-ell/2) constraint 1
+59 (-lf+2*lf*10/(ring_count/4)) (-re) (-ell/2) constraint 1
+60 (-lf+2*lf*11/(ring_count/4)) (-re) (-ell/2) constraint 1
+61 (-lf+2*lf*12/(ring_count/4)) (-re) (-ell/2) constraint 1
+62 (-lf+2*lf*13/(ring_count/4)) (-re) (-ell/2) constraint 1
+63 (-lf+2*lf*14/(ring_count/4)) (-re) (-ell/2) constraint 1
+64 (-lf+2*lf*15/(ring_count/4)) (-re) (-ell/2) constraint 1
+65 (-lf+2*lf*16/(ring_count/4)) (-re) (-ell/2) constraint 1
+66 (-lf+2*lf*17/(ring_count/4)) (-re) (-ell/2) constraint 1
+67 (-lf+2*lf*18/(ring_count/4)) (-re) (-ell/2) constraint 1
+68 (-lf+2*lf*19/(ring_count/4)) (-re) (-ell/2) constraint 1
+69 (-lf+2*lf*20/(ring_count/4)) (-re) (-ell/2) constraint 1
+70 (-lf+2*lf*21/(ring_count/4)) (-re) (-ell/2) constraint 1
+71 (-lf+2*lf*22/(ring_count/4)) (-re) (-ell/2) constraint 1
+72 (-lf+2*lf*23/(ring_count/4)) (-re) (-ell/2) constraint 1
+73 (lf+re*cos(-pi/2+pi*0/(ring_count/4))) (re*sin(-pi/2+pi*0/(ring_count/4))) (-ell/2) constraint 1
+74 (lf+re*cos(-pi/2+pi*1/(ring_count/4))) (re*sin(-pi/2+pi*1/(ring_count/4))) (-ell/2) constraint 1
+75 (lf+re*cos(-pi/2+pi*2/(ring_count/4))) (re*sin(-pi/2+pi*2/(ring_count/4))) (-ell/2) constraint 1
+76 (lf+re*cos(-pi/2+pi*3/(ring_count/4))) (re*sin(-pi/2+pi*3/(ring_count/4))) (-ell/2) constraint 1
+77 (lf+re*cos(-pi/2+pi*4/(ring_count/4))) (re*sin(-pi/2+pi*4/(ring_count/4))) (-ell/2) constraint 1
+78 (lf+re*cos(-pi/2+pi*5/(ring_count/4))) (re*sin(-pi/2+pi*5/(ring_count/4))) (-ell/2) constraint 1
+79 (lf+re*cos(-pi/2+pi*6/(ring_count/4))) (re*sin(-pi/2+pi*6/(ring_count/4))) (-ell/2) constraint 1
+80 (lf+re*cos(-pi/2+pi*7/(ring_count/4))) (re*sin(-pi/2+pi*7/(ring_count/4))) (-ell/2) constraint 1
+81 (lf+re*cos(-pi/2+pi*8/(ring_count/4))) (re*sin(-pi/2+pi*8/(ring_count/4))) (-ell/2) constraint 1
+82 (lf+re*cos(-pi/2+pi*9/(ring_count/4))) (re*sin(-pi/2+pi*9/(ring_count/4))) (-ell/2) constraint 1
+83 (lf+re*cos(-pi/2+pi*10/(ring_count/4))) (re*sin(-pi/2+pi*10/(ring_count/4))) (-ell/2) constraint 1
+84 (lf+re*cos(-pi/2+pi*11/(ring_count/4))) (re*sin(-pi/2+pi*11/(ring_count/4))) (-ell/2) constraint 1
+85 (lf+re*cos(-pi/2+pi*12/(ring_count/4))) (re*sin(-pi/2+pi*12/(ring_count/4))) (-ell/2) constraint 1
+86 (lf+re*cos(-pi/2+pi*13/(ring_count/4))) (re*sin(-pi/2+pi*13/(ring_count/4))) (-ell/2) constraint 1
+87 (lf+re*cos(-pi/2+pi*14/(ring_count/4))) (re*sin(-pi/2+pi*14/(ring_count/4))) (-ell/2) constraint 1
+88 (lf+re*cos(-pi/2+pi*15/(ring_count/4))) (re*sin(-pi/2+pi*15/(ring_count/4))) (-ell/2) constraint 1
+89 (lf+re*cos(-pi/2+pi*16/(ring_count/4))) (re*sin(-pi/2+pi*16/(ring_count/4))) (-ell/2) constraint 1
+90 (lf+re*cos(-pi/2+pi*17/(ring_count/4))) (re*sin(-pi/2+pi*17/(ring_count/4))) (-ell/2) constraint 1
+91 (lf+re*cos(-pi/2+pi*18/(ring_count/4))) (re*sin(-pi/2+pi*18/(ring_count/4))) (-ell/2) constraint 1
+92 (lf+re*cos(-pi/2+pi*19/(ring_count/4))) (re*sin(-pi/2+pi*19/(ring_count/4))) (-ell/2) constraint 1
+93 (lf+re*cos(-pi/2+pi*20/(ring_count/4))) (re*sin(-pi/2+pi*20/(ring_count/4))) (-ell/2) constraint 1
+94 (lf+re*cos(-pi/2+pi*21/(ring_count/4))) (re*sin(-pi/2+pi*21/(ring_count/4))) (-ell/2) constraint 1
+95 (lf+re*cos(-pi/2+pi*22/(ring_count/4))) (re*sin(-pi/2+pi*22/(ring_count/4))) (-ell/2) constraint 1
+96 (lf+re*cos(-pi/2+pi*23/(ring_count/4))) (re*sin(-pi/2+pi*23/(ring_count/4))) (-ell/2) constraint 1
+97 (lf-2*lf*0/(ring_count/4)) (re) (ell/2) constraint 1
+98 (lf-2*lf*1/(ring_count/4)) (re) (ell/2) constraint 1
+99 (lf-2*lf*2/(ring_count/4)) (re) (ell/2) constraint 1
+100 (lf-2*lf*3/(ring_count/4)) (re) (ell/2) constraint 1
+101 (lf-2*lf*4/(ring_count/4)) (re) (ell/2) constraint 1
+102 (lf-2*lf*5/(ring_count/4)) (re) (ell/2) constraint 1
+103 (lf-2*lf*6/(ring_count/4)) (re) (ell/2) constraint 1
+104 (lf-2*lf*7/(ring_count/4)) (re) (ell/2) constraint 1
+105 (lf-2*lf*8/(ring_count/4)) (re) (ell/2) constraint 1
+106 (lf-2*lf*9/(ring_count/4)) (re) (ell/2) constraint 1
+107 (lf-2*lf*10/(ring_count/4)) (re) (ell/2) constraint 1
+108 (lf-2*lf*11/(ring_count/4)) (re) (ell/2) constraint 1
+109 (lf-2*lf*12/(ring_count/4)) (re) (ell/2) constraint 1
+110 (lf-2*lf*13/(ring_count/4)) (re) (ell/2) constraint 1
+111 (lf-2*lf*14/(ring_count/4)) (re) (ell/2) constraint 1
+112 (lf-2*lf*15/(ring_count/4)) (re) (ell/2) constraint 1
+113 (lf-2*lf*16/(ring_count/4)) (re) (ell/2) constraint 1
+114 (lf-2*lf*17/(ring_count/4)) (re) (ell/2) constraint 1
+115 (lf-2*lf*18/(ring_count/4)) (re) (ell/2) constraint 1
+116 (lf-2*lf*19/(ring_count/4)) (re) (ell/2) constraint 1
+117 (lf-2*lf*20/(ring_count/4)) (re) (ell/2) constraint 1
+118 (lf-2*lf*21/(ring_count/4)) (re) (ell/2) constraint 1
+119 (lf-2*lf*22/(ring_count/4)) (re) (ell/2) constraint 1
+120 (lf-2*lf*23/(ring_count/4)) (re) (ell/2) constraint 1
+121 (-lf+re*cos(pi/2+pi*0/(ring_count/4))) (re*sin(pi/2+pi*0/(ring_count/4))) (ell/2) constraint 1
+122 (-lf+re*cos(pi/2+pi*1/(ring_count/4))) (re*sin(pi/2+pi*1/(ring_count/4))) (ell/2) constraint 1
+123 (-lf+re*cos(pi/2+pi*2/(ring_count/4))) (re*sin(pi/2+pi*2/(ring_count/4))) (ell/2) constraint 1
+124 (-lf+re*cos(pi/2+pi*3/(ring_count/4))) (re*sin(pi/2+pi*3/(ring_count/4))) (ell/2) constraint 1
+125 (-lf+re*cos(pi/2+pi*4/(ring_count/4))) (re*sin(pi/2+pi*4/(ring_count/4))) (ell/2) constraint 1
+126 (-lf+re*cos(pi/2+pi*5/(ring_count/4))) (re*sin(pi/2+pi*5/(ring_count/4))) (ell/2) constraint 1
+127 (-lf+re*cos(pi/2+pi*6/(ring_count/4))) (re*sin(pi/2+pi*6/(ring_count/4))) (ell/2) constraint 1
+128 (-lf+re*cos(pi/2+pi*7/(ring_count/4))) (re*sin(pi/2+pi*7/(ring_count/4))) (ell/2) constraint 1
+129 (-lf+re*cos(pi/2+pi*8/(ring_count/4))) (re*sin(pi/2+pi*8/(ring_count/4))) (ell/2) constraint 1
+130 (-lf+re*cos(pi/2+pi*9/(ring_count/4))) (re*sin(pi/2+pi*9/(ring_count/4))) (ell/2) constraint 1
+131 (-lf+re*cos(pi/2+pi*10/(ring_count/4))) (re*sin(pi/2+pi*10/(ring_count/4))) (ell/2) constraint 1
+132 (-lf+re*cos(pi/2+pi*11/(ring_count/4))) (re*sin(pi/2+pi*11/(ring_count/4))) (ell/2) constraint 1
+133 (-lf+re*cos(pi/2+pi*12/(ring_count/4))) (re*sin(pi/2+pi*12/(ring_count/4))) (ell/2) constraint 1
+134 (-lf+re*cos(pi/2+pi*13/(ring_count/4))) (re*sin(pi/2+pi*13/(ring_count/4))) (ell/2) constraint 1
+135 (-lf+re*cos(pi/2+pi*14/(ring_count/4))) (re*sin(pi/2+pi*14/(ring_count/4))) (ell/2) constraint 1
+136 (-lf+re*cos(pi/2+pi*15/(ring_count/4))) (re*sin(pi/2+pi*15/(ring_count/4))) (ell/2) constraint 1
+137 (-lf+re*cos(pi/2+pi*16/(ring_count/4))) (re*sin(pi/2+pi*16/(ring_count/4))) (ell/2) constraint 1
+138 (-lf+re*cos(pi/2+pi*17/(ring_count/4))) (re*sin(pi/2+pi*17/(ring_count/4))) (ell/2) constraint 1
+139 (-lf+re*cos(pi/2+pi*18/(ring_count/4))) (re*sin(pi/2+pi*18/(ring_count/4))) (ell/2) constraint 1
+140 (-lf+re*cos(pi/2+pi*19/(ring_count/4))) (re*sin(pi/2+pi*19/(ring_count/4))) (ell/2) constraint 1
+141 (-lf+re*cos(pi/2+pi*20/(ring_count/4))) (re*sin(pi/2+pi*20/(ring_count/4))) (ell/2) constraint 1
+142 (-lf+re*cos(pi/2+pi*21/(ring_count/4))) (re*sin(pi/2+pi*21/(ring_count/4))) (ell/2) constraint 1
+143 (-lf+re*cos(pi/2+pi*22/(ring_count/4))) (re*sin(pi/2+pi*22/(ring_count/4))) (ell/2) constraint 1
+144 (-lf+re*cos(pi/2+pi*23/(ring_count/4))) (re*sin(pi/2+pi*23/(ring_count/4))) (ell/2) constraint 1
+145 (-lf+2*lf*0/(ring_count/4)) (-re) (ell/2) constraint 1
+146 (-lf+2*lf*1/(ring_count/4)) (-re) (ell/2) constraint 1
+147 (-lf+2*lf*2/(ring_count/4)) (-re) (ell/2) constraint 1
+148 (-lf+2*lf*3/(ring_count/4)) (-re) (ell/2) constraint 1
+149 (-lf+2*lf*4/(ring_count/4)) (-re) (ell/2) constraint 1
+150 (-lf+2*lf*5/(ring_count/4)) (-re) (ell/2) constraint 1
+151 (-lf+2*lf*6/(ring_count/4)) (-re) (ell/2) constraint 1
+152 (-lf+2*lf*7/(ring_count/4)) (-re) (ell/2) constraint 1
+153 (-lf+2*lf*8/(ring_count/4)) (-re) (ell/2) constraint 1
+154 (-lf+2*lf*9/(ring_count/4)) (-re) (ell/2) constraint 1
+155 (-lf+2*lf*10/(ring_count/4)) (-re) (ell/2) constraint 1
+156 (-lf+2*lf*11/(ring_count/4)) (-re) (ell/2) constraint 1
+157 (-lf+2*lf*12/(ring_count/4)) (-re) (ell/2) constraint 1
+158 (-lf+2*lf*13/(ring_count/4)) (-re) (ell/2) constraint 1
+159 (-lf+2*lf*14/(ring_count/4)) (-re) (ell/2) constraint 1
+160 (-lf+2*lf*15/(ring_count/4)) (-re) (ell/2) constraint 1
+161 (-lf+2*lf*16/(ring_count/4)) (-re) (ell/2) constraint 1
+162 (-lf+2*lf*17/(ring_count/4)) (-re) (ell/2) constraint 1
+163 (-lf+2*lf*18/(ring_count/4)) (-re) (ell/2) constraint 1
+164 (-lf+2*lf*19/(ring_count/4)) (-re) (ell/2) constraint 1
+165 (-lf+2*lf*20/(ring_count/4)) (-re) (ell/2) constraint 1
+166 (-lf+2*lf*21/(ring_count/4)) (-re) (ell/2) constraint 1
+167 (-lf+2*lf*22/(ring_count/4)) (-re) (ell/2) constraint 1
+168 (-lf+2*lf*23/(ring_count/4)) (-re) (ell/2) constraint 1
+169 (lf+re*cos(-pi/2+pi*0/(ring_count/4))) (re*sin(-pi/2+pi*0/(ring_count/4))) (ell/2) constraint 1
+170 (lf+re*cos(-pi/2+pi*1/(ring_count/4))) (re*sin(-pi/2+pi*1/(ring_count/4))) (ell/2) constraint 1
+171 (lf+re*cos(-pi/2+pi*2/(ring_count/4))) (re*sin(-pi/2+pi*2/(ring_count/4))) (ell/2) constraint 1
+172 (lf+re*cos(-pi/2+pi*3/(ring_count/4))) (re*sin(-pi/2+pi*3/(ring_count/4))) (ell/2) constraint 1
+173 (lf+re*cos(-pi/2+pi*4/(ring_count/4))) (re*sin(-pi/2+pi*4/(ring_count/4))) (ell/2) constraint 1
+174 (lf+re*cos(-pi/2+pi*5/(ring_count/4))) (re*sin(-pi/2+pi*5/(ring_count/4))) (ell/2) constraint 1
+175 (lf+re*cos(-pi/2+pi*6/(ring_count/4))) (re*sin(-pi/2+pi*6/(ring_count/4))) (ell/2) constraint 1
+176 (lf+re*cos(-pi/2+pi*7/(ring_count/4))) (re*sin(-pi/2+pi*7/(ring_count/4))) (ell/2) constraint 1
+177 (lf+re*cos(-pi/2+pi*8/(ring_count/4))) (re*sin(-pi/2+pi*8/(ring_count/4))) (ell/2) constraint 1
+178 (lf+re*cos(-pi/2+pi*9/(ring_count/4))) (re*sin(-pi/2+pi*9/(ring_count/4))) (ell/2) constraint 1
+179 (lf+re*cos(-pi/2+pi*10/(ring_count/4))) (re*sin(-pi/2+pi*10/(ring_count/4))) (ell/2) constraint 1
+180 (lf+re*cos(-pi/2+pi*11/(ring_count/4))) (re*sin(-pi/2+pi*11/(ring_count/4))) (ell/2) constraint 1
+181 (lf+re*cos(-pi/2+pi*12/(ring_count/4))) (re*sin(-pi/2+pi*12/(ring_count/4))) (ell/2) constraint 1
+182 (lf+re*cos(-pi/2+pi*13/(ring_count/4))) (re*sin(-pi/2+pi*13/(ring_count/4))) (ell/2) constraint 1
+183 (lf+re*cos(-pi/2+pi*14/(ring_count/4))) (re*sin(-pi/2+pi*14/(ring_count/4))) (ell/2) constraint 1
+184 (lf+re*cos(-pi/2+pi*15/(ring_count/4))) (re*sin(-pi/2+pi*15/(ring_count/4))) (ell/2) constraint 1
+185 (lf+re*cos(-pi/2+pi*16/(ring_count/4))) (re*sin(-pi/2+pi*16/(ring_count/4))) (ell/2) constraint 1
+186 (lf+re*cos(-pi/2+pi*17/(ring_count/4))) (re*sin(-pi/2+pi*17/(ring_count/4))) (ell/2) constraint 1
+187 (lf+re*cos(-pi/2+pi*18/(ring_count/4))) (re*sin(-pi/2+pi*18/(ring_count/4))) (ell/2) constraint 1
+188 (lf+re*cos(-pi/2+pi*19/(ring_count/4))) (re*sin(-pi/2+pi*19/(ring_count/4))) (ell/2) constraint 1
+189 (lf+re*cos(-pi/2+pi*20/(ring_count/4))) (re*sin(-pi/2+pi*20/(ring_count/4))) (ell/2) constraint 1
+190 (lf+re*cos(-pi/2+pi*21/(ring_count/4))) (re*sin(-pi/2+pi*21/(ring_count/4))) (ell/2) constraint 1
+191 (lf+re*cos(-pi/2+pi*22/(ring_count/4))) (re*sin(-pi/2+pi*22/(ring_count/4))) (ell/2) constraint 1
+192 (lf+re*cos(-pi/2+pi*23/(ring_count/4))) (re*sin(-pi/2+pi*23/(ring_count/4))) (ell/2) constraint 1
+193 0 0 (-ell/2) constraint 2
+194 0 0 (ell/2) constraint 2
+
+edges
+1 1 2 constraint 1
+2 2 3 constraint 1
+3 3 4 constraint 1
+4 4 5 constraint 1
+5 5 6 constraint 1
+6 6 7 constraint 1
+7 7 8 constraint 1
+8 8 9 constraint 1
+9 9 10 constraint 1
+10 10 11 constraint 1
+11 11 12 constraint 1
+12 12 13 constraint 1
+13 13 14 constraint 1
+14 14 15 constraint 1
+15 15 16 constraint 1
+16 16 17 constraint 1
+17 17 18 constraint 1
+18 18 19 constraint 1
+19 19 20 constraint 1
+20 20 21 constraint 1
+21 21 22 constraint 1
+22 22 23 constraint 1
+23 23 24 constraint 1
+24 24 25 constraint 1
+25 25 26 constraint 1
+26 26 27 constraint 1
+27 27 28 constraint 1
+28 28 29 constraint 1
+29 29 30 constraint 1
+30 30 31 constraint 1
+31 31 32 constraint 1
+32 32 33 constraint 1
+33 33 34 constraint 1
+34 34 35 constraint 1
+35 35 36 constraint 1
+36 36 37 constraint 1
+37 37 38 constraint 1
+38 38 39 constraint 1
+39 39 40 constraint 1
+40 40 41 constraint 1
+41 41 42 constraint 1
+42 42 43 constraint 1
+43 43 44 constraint 1
+44 44 45 constraint 1
+45 45 46 constraint 1
+46 46 47 constraint 1
+47 47 48 constraint 1
+48 48 49 constraint 1
+49 49 50 constraint 1
+50 50 51 constraint 1
+51 51 52 constraint 1
+52 52 53 constraint 1
+53 53 54 constraint 1
+54 54 55 constraint 1
+55 55 56 constraint 1
+56 56 57 constraint 1
+57 57 58 constraint 1
+58 58 59 constraint 1
+59 59 60 constraint 1
+60 60 61 constraint 1
+61 61 62 constraint 1
+62 62 63 constraint 1
+63 63 64 constraint 1
+64 64 65 constraint 1
+65 65 66 constraint 1
+66 66 67 constraint 1
+67 67 68 constraint 1
+68 68 69 constraint 1
+69 69 70 constraint 1
+70 70 71 constraint 1
+71 71 72 constraint 1
+72 72 73 constraint 1
+73 73 74 constraint 1
+74 74 75 constraint 1
+75 75 76 constraint 1
+76 76 77 constraint 1
+77 77 78 constraint 1
+78 78 79 constraint 1
+79 79 80 constraint 1
+80 80 81 constraint 1
+81 81 82 constraint 1
+82 82 83 constraint 1
+83 83 84 constraint 1
+84 84 85 constraint 1
+85 85 86 constraint 1
+86 86 87 constraint 1
+87 87 88 constraint 1
+88 88 89 constraint 1
+89 89 90 constraint 1
+90 90 91 constraint 1
+91 91 92 constraint 1
+92 92 93 constraint 1
+93 93 94 constraint 1
+94 94 95 constraint 1
+95 95 96 constraint 1
+96 96 1 constraint 1
+193 193 1
+194 193 2
+195 193 3
+196 193 4
+197 193 5
+198 193 6
+199 193 7
+200 193 8
+201 193 9
+202 193 10
+203 193 11
+204 193 12
+205 193 13
+206 193 14
+207 193 15
+208 193 16
+209 193 17
+210 193 18
+211 193 19
+212 193 20
+213 193 21
+214 193 22
+215 193 23
+216 193 24
+217 193 25
+218 193 26
+219 193 27
+220 193 28
+221 193 29
+222 193 30
+223 193 31
+224 193 32
+225 193 33
+226 193 34
+227 193 35
+228 193 36
+229 193 37
+230 193 38
+231 193 39
+232 193 40
+233 193 41
+234 193 42
+235 193 43
+236 193 44
+237 193 45
+238 193 46
+239 193 47
+240 193 48
+241 193 49
+242 193 50
+243 193 51
+244 193 52
+245 193 53
+246 193 54
+247 193 55
+248 193 56
+249 193 57
+250 193 58
+251 193 59
+252 193 60
+253 193 61
+254 193 62
+255 193 63
+256 193 64
+257 193 65
+258 193 66
+259 193 67
+260 193 68
+261 193 69
+262 193 70
+263 193 71
+264 193 72
+265 193 73
+266 193 74
+267 193 75
+268 193 76
+269 193 77
+270 193 78
+271 193 79
+272 193 80
+273 193 81
+274 193 82
+275 193 83
+276 193 84
+277 193 85
+278 193 86
+279 193 87
+280 193 88
+281 193 89
+282 193 90
+283 193 91
+284 193 92
+285 193 93
+286 193 94
+287 193 95
+288 193 96
+97 98 97 constraint 1
+98 99 98 constraint 1
+99 100 99 constraint 1
+100 101 100 constraint 1
+101 102 101 constraint 1
+102 103 102 constraint 1
+103 104 103 constraint 1
+104 105 104 constraint 1
+105 106 105 constraint 1
+106 107 106 constraint 1
+107 108 107 constraint 1
+108 109 108 constraint 1
+109 110 109 constraint 1
+110 111 110 constraint 1
+111 112 111 constraint 1
+112 113 112 constraint 1
+113 114 113 constraint 1
+114 115 114 constraint 1
+115 116 115 constraint 1
+116 117 116 constraint 1
+117 118 117 constraint 1
+118 119 118 constraint 1
+119 120 119 constraint 1
+120 121 120 constraint 1
+121 122 121 constraint 1
+122 123 122 constraint 1
+123 124 123 constraint 1
+124 125 124 constraint 1
+125 126 125 constraint 1
+126 127 126 constraint 1
+127 128 127 constraint 1
+128 129 128 constraint 1
+129 130 129 constraint 1
+130 131 130 constraint 1
+131 132 131 constraint 1
+132 133 132 constraint 1
+133 134 133 constraint 1
+134 135 134 constraint 1
+135 136 135 constraint 1
+136 137 136 constraint 1
+137 138 137 constraint 1
+138 139 138 constraint 1
+139 140 139 constraint 1
+140 141 140 constraint 1
+141 142 141 constraint 1
+142 143 142 constraint 1
+143 144 143 constraint 1
+144 145 144 constraint 1
+145 146 145 constraint 1
+146 147 146 constraint 1
+147 148 147 constraint 1
+148 149 148 constraint 1
+149 150 149 constraint 1
+150 151 150 constraint 1
+151 152 151 constraint 1
+152 153 152 constraint 1
+153 154 153 constraint 1
+154 155 154 constraint 1
+155 156 155 constraint 1
+156 157 156 constraint 1
+157 158 157 constraint 1
+158 159 158 constraint 1
+159 160 159 constraint 1
+160 161 160 constraint 1
+161 162 161 constraint 1
+162 163 162 constraint 1
+163 164 163 constraint 1
+164 165 164 constraint 1
+165 166 165 constraint 1
+166 167 166 constraint 1
+167 168 167 constraint 1
+168 169 168 constraint 1
+169 170 169 constraint 1
+170 171 170 constraint 1
+171 172 171 constraint 1
+172 173 172 constraint 1
+173 174 173 constraint 1
+174 175 174 constraint 1
+175 176 175 constraint 1
+176 177 176 constraint 1
+177 178 177 constraint 1
+178 179 178 constraint 1
+179 180 179 constraint 1
+180 181 180 constraint 1
+181 182 181 constraint 1
+182 183 182 constraint 1
+183 184 183 constraint 1
+184 185 184 constraint 1
+185 186 185 constraint 1
+186 187 186 constraint 1
+187 188 187 constraint 1
+188 189 188 constraint 1
+189 190 189 constraint 1
+190 191 190 constraint 1
+191 192 191 constraint 1
+192 97 192 constraint 1
+289 194 97
+290 194 98
+291 194 99
+292 194 100
+293 194 101
+294 194 102
+295 194 103
+296 194 104
+297 194 105
+298 194 106
+299 194 107
+300 194 108
+301 194 109
+302 194 110
+303 194 111
+304 194 112
+305 194 113
+306 194 114
+307 194 115
+308 194 116
+309 194 117
+310 194 118
+311 194 119
+312 194 120
+313 194 121
+314 194 122
+315 194 123
+316 194 124
+317 194 125
+318 194 126
+319 194 127
+320 194 128
+321 194 129
+322 194 130
+323 194 131
+324 194 132
+325 194 133
+326 194 134
+327 194 135
+328 194 136
+329 194 137
+330 194 138
+331 194 139
+332 194 140
+333 194 141
+334 194 142
+335 194 143
+336 194 144
+337 194 145
+338 194 146
+339 194 147
+340 194 148
+341 194 149
+342 194 150
+343 194 151
+344 194 152
+345 194 153
+346 194 154
+347 194 155
+348 194 156
+349 194 157
+350 194 158
+351 194 159
+352 194 160
+353 194 161
+354 194 162
+355 194 163
+356 194 164
+357 194 165
+358 194 166
+359 194 167
+360 194 168
+361 194 169
+362 194 170
+363 194 171
+364 194 172
+365 194 173
+366 194 174
+367 194 175
+368 194 176
+369 194 177
+370 194 178
+371 194 179
+372 194 180
+373 194 181
+374 194 182
+375 194 183
+376 194 184
+377 194 185
+378 194 186
+379 194 187
+380 194 188
+381 194 189
+382 194 190
+383 194 191
+384 194 192
+
+faces
+1 194 -1 -193
+2 195 -2 -194
+3 196 -3 -195
+4 197 -4 -196
+5 198 -5 -197
+6 199 -6 -198
+7 200 -7 -199
+8 201 -8 -200
+9 202 -9 -201
+10 203 -10 -202
+11 204 -11 -203
+12 205 -12 -204
+13 206 -13 -205
+14 207 -14 -206
+15 208 -15 -207
+16 209 -16 -208
+17 210 -17 -209
+18 211 -18 -210
+19 212 -19 -211
+20 213 -20 -212
+21 214 -21 -213
+22 215 -22 -214
+23 216 -23 -215
+24 217 -24 -216
+25 218 -25 -217
+26 219 -26 -218
+27 220 -27 -219
+28 221 -28 -220
+29 222 -29 -221
+30 223 -30 -222
+31 224 -31 -223
+32 225 -32 -224
+33 226 -33 -225
+34 227 -34 -226
+35 228 -35 -227
+36 229 -36 -228
+37 230 -37 -229
+38 231 -38 -230
+39 232 -39 -231
+40 233 -40 -232
+41 234 -41 -233
+42 235 -42 -234
+43 236 -43 -235
+44 237 -44 -236
+45 238 -45 -237
+46 239 -46 -238
+47 240 -47 -239
+48 241 -48 -240
+49 242 -49 -241
+50 243 -50 -242
+51 244 -51 -243
+52 245 -52 -244
+53 246 -53 -245
+54 247 -54 -246
+55 248 -55 -247
+56 249 -56 -248
+57 250 -57 -249
+58 251 -58 -250
+59 252 -59 -251
+60 253 -60 -252
+61 254 -61 -253
+62 255 -62 -254
+63 256 -63 -255
+64 257 -64 -256
+65 258 -65 -257
+66 259 -66 -258
+67 260 -67 -259
+68 261 -68 -260
+69 262 -69 -261
+70 263 -70 -262
+71 264 -71 -263
+72 265 -72 -264
+73 266 -73 -265
+74 267 -74 -266
+75 268 -75 -267
+76 269 -76 -268
+77 270 -77 -269
+78 271 -78 -270
+79 272 -79 -271
+80 273 -80 -272
+81 274 -81 -273
+82 275 -82 -274
+83 276 -83 -275
+84 277 -84 -276
+85 278 -85 -277
+86 279 -86 -278
+87 280 -87 -279
+88 281 -88 -280
+89 282 -89 -281
+90 283 -90 -282
+91 284 -91 -283
+92 285 -92 -284
+93 286 -93 -285
+94 287 -94 -286
+95 288 -95 -287
+96 193 -96 -288
+97 289 -97 -290
+98 290 -98 -291
+99 291 -99 -292
+100 292 -100 -293
+101 293 -101 -294
+102 294 -102 -295
+103 295 -103 -296
+104 296 -104 -297
+105 297 -105 -298
+106 298 -106 -299
+107 299 -107 -300
+108 300 -108 -301
+109 301 -109 -302
+110 302 -110 -303
+111 303 -111 -304
+112 304 -112 -305
+113 305 -113 -306
+114 306 -114 -307
+115 307 -115 -308
+116 308 -116 -309
+117 309 -117 -310
+118 310 -118 -311
+119 311 -119 -312
+120 312 -120 -313
+121 313 -121 -314
+122 314 -122 -315
+123 315 -123 -316
+124 316 -124 -317
+125 317 -125 -318
+126 318 -126 -319
+127 319 -127 -320
+128 320 -128 -321
+129 321 -129 -322
+130 322 -130 -323
+131 323 -131 -324
+132 324 -132 -325
+133 325 -133 -326
+134 326 -134 -327
+135 327 -135 -328
+136 328 -136 -329
+137 329 -137 -330
+138 330 -138 -331
+139 331 -139 -332
+140 332 -140 -333
+141 333 -141 -334
+142 334 -142 -335
+143 335 -143 -336
+144 336 -144 -337
+145 337 -145 -338
+146 338 -146 -339
+147 339 -147 -340
+148 340 -148 -341
+149 341 -149 -342
+150 342 -150 -343
+151 343 -151 -344
+152 344 -152 -345
+153 345 -153 -346
+154 346 -154 -347
+155 347 -155 -348
+156 348 -156 -349
+157 349 -157 -350
+158 350 -158 -351
+159 351 -159 -352
+160 352 -160 -353
+161 353 -161 -354
+162 354 -162 -355
+163 355 -163 -356
+164 356 -164 -357
+165 357 -165 -358
+166 358 -166 -359
+167 359 -167 -360
+168 360 -168 -361
+169 361 -169 -362
+170 362 -170 -363
+171 363 -171 -364
+172 364 -172 -365
+173 365 -173 -366
+174 366 -174 -367
+175 367 -175 -368
+176 368 -176 -369
+177 369 -177 -370
+178 370 -178 -371
+179 371 -179 -372
+180 372 -180 -373
+181 373 -181 -374
+182 374 -182 -375
+183 375 -183 -376
+184 376 -184 -377
+185 377 -185 -378
+186 378 -186 -379
+187 379 -187 -380
+188 380 -188 -381
+189 381 -189 -382
+190 382 -190 -383
+191 383 -191 -384
+192 384 -192 -289
+
+bodies
+1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151 152 153 154 155 156 157 158 159 160 161 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 177 178 179 180 181 182 183 184 185 186 187 188 189 190 191 192 density 0
+
+read
+apoly := sum(edge ee where on_constraint 1 and avg(ee.vertex,z)<0, (ee.vertex[1].x*ee.vertex[2].y-ee.vertex[2].x*ee.vertex[1].y))/2;
+ppoly := sum(edge ee where on_constraint 1 and avg(ee.vertex,z)<0, ee.length);
+body[1].target := apoly*ell;
+recalc;
+set vertex cc_seed_flat (abs(x)<lf-1e-10) where on_constraint 1;
+printf "CC_LOAD %.17g %.17g %.17g %.17g\n", total_energy,body[1].volume,2*apoly-cos(th*pi/180)*ppoly*ell,apoly*ell;

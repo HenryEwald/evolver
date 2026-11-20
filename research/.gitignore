@@ -1,0 +1,5 @@
+*/source/
+*/runs/*
+!*/runs/ledger.csv
+*/figures/*/published.png
+*/figures/*/page-*.png

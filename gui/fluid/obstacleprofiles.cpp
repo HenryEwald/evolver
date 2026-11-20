@@ -53,16 +53,28 @@ std::optional<PlateObstacle> sketchObstaclePlate(const FluidDesign &design, cons
     plate.eu = basis->eu;
     plate.ev = basis->ev;
     plate.n = basis->n;
+    // A zero-thickness vane may be a frame around its opening (vaneWindow
+    // checks that the opening is one rectangle); finite plates keep no holes.
+    const bool zero = feature.dims.value("thickness") == "zero";
     for (int index : indices) {
-        if (index >= loops.size() || !loops[index].holes.isEmpty())
+        if (index >= loops.size() || (!zero && !loops[index].holes.isEmpty()))
             return refuse("obstacle needs closed simple planar profiles without holes");
+        auto corners = [&](const QVector<ProfileSegment> &loop, QVector<QPointF> *out) {
+            for (const auto &segment : loop) {
+                if (segment.kind != EntityKind::Line)
+                    return false;
+                out->append(segment.a * scale);
+            }
+            return true;
+        };
         QVector<QPointF> outline;
-        for (const auto &segment : loops[index].outer) {
-            if (segment.kind != EntityKind::Line)
+        QVector<QVector<QPointF>> holes(loops[index].holes.size());
+        if (!corners(loops[index].outer, &outline))
+            return refuse("obstacle outline requires line segments");
+        for (int h = 0; h < holes.size(); ++h)
+            if (!corners(loops[index].holes[h], &holes[h]))
                 return refuse("obstacle outline requires line segments");
-            outline.append(segment.a * scale);
-        }
-        const auto pieces = convexPieces(outline, &why);
+        const auto pieces = convexPieces(outline, holes, &why);
         if (!why.isEmpty())
             return refuse(why);
         plate.pieces += pieces;

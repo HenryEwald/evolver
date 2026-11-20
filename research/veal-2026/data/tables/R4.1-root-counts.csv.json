@@ -1,0 +1,14 @@
+{
+  "columns": [
+    "variant",
+    "down_radius_in",
+    "sign_changing_roots"
+  ],
+  "units": {
+    "variant": "1",
+    "down_radius_in": "in",
+    "sign_changing_roots": "1"
+  },
+  "rows": 840,
+  "csv_sha256": "d934a2c370bc23f343c7491f76e298a4c1100ab0651208aa47a1fbfe91a3dda8"
+}

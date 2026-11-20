@@ -12,7 +12,7 @@ static QStringList identifiers(const QString &text) {
     return result;
 }
 QStringList Evaluator::undefined(const QString &text) const {
-    static const QSet<QString> allowed{"pi","e","sqr","sqrt","sin","cos","tan","asin","acos","atan","atan2","sinh","cosh","tanh","asinh","acosh","atanh","exp","log","ln","abs","ceil","floor","max","min","maximum","minimum","pow"};
+    static const QSet<QString> allowed{"pi","e","sqr","sqrt","sin","cos","tan","asin","acos","atan","atan2","sinh","cosh","tanh","asinh","acosh","atanh","exp","log","ln","abs","ceil","floor","max","min","maximum","minimum","pow","elliptick","elliptice"};
     QSet<QString> names;for(const auto &p:model.parameters)names.insert(p.name.toLower());
     QStringList result;
     for(const auto &name:identifiers(text))if(!names.contains(name)&&!allowed.contains(name))result.append("undefined name "+name);

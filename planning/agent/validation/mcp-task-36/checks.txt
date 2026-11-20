@@ -1,0 +1,24 @@
+Task36 MATLAB file contract;BASE06473109 (full hash in local report).
+PASS actual installed C:/Program Files/MATLAB/R2025b/bin/matlab.exe required
+-batch addpath('research/lib/matlab');results=runtests(...);assert(all([results.Passed]))
+First task-36-matlab.log exit0,4tests. Final task-36-final-matlab.log exit0,
+MATLAB_RELEASE2025b;5Passed,0Failed,0Incomplete;3.0476stesttime.
+Tests: project/input discovery;outside-project and target traversal;JSON result
+roundtrip/overwrite refusal;actual release,script path and SHA256;CSV/table
+exact double roundtrip at17digits,units/sidecar;unit mismatch refusal;
+canonical producer-folder traversal refused without creating a result file.
+Known fixture script SHA independently computed with .NET SHA256:
+ddb5d836d22d4d95b14ca8886f5b7d9ab4ef06deabd63fb3cee0540abe371e2b.
+V1 result contract documents producer(tool/script/script_sha256/matlab_release),
+metrics,figures,inputs,UTCcreated,status. Writer replaces caller producer with
+actual script/release provenance;input text SHA retained when input exists.
+MATLAB/Java built-ins only;no Python mirror,new installation or model numbers.
+R36-1: forbidden plan6.4 NOT READ;use MR13/researchREADME explicit v1 evidence
+contract. Header-embedded units are not a separate units row;VariableUnitsLine0,
+parse name[unit]/sidecar and assign VariableUnits. Official MathWorks readtable
+reference linked in contract document. No unit inference or tolerance change.
+Extra ev_project_path/ev_write_json helpers share root/overwrite/write semantics.
+SELF-REVIEW fixround1 resolved canonical producer folder check;specPASS/
+qualityAPPROVED,no openCritical/Important findings;independentreviewpending.
+Native/Qt builds/routes NOT RUN (MATLAB/docs-only);required MATLAB suitePASS.
+Campaign/MATLAB model equations/GUI/packaging NOT RUN. User changes preserved.

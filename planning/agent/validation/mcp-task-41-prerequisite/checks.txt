@@ -1,0 +1,14 @@
+Task41 prerequisite: explicit SI fixtures after new-design defaults
+BASE50ddc27606eef713776e2955ae54a38af4d980a5, mcp-research.
+ExactBASE clean detached worktree full192suites7484PASS109FAIL.
+Task41 before correction full193suites7496PASS109FAIL75.94s.
+All109 FAIL lines exactly identical,baseline comparison retained locally.
+Cause:BASE newempty dimensionless/Bond0;legacy tests assumed SI/mm/noBond.
+Resolution:test-only explicit SI fixture,existing expected values/golden bytes
+and tolerances unchanged;separate actual new-default roundtrip assertions.
+Final pinned build exit0;full194suites7608PASS0FAIL,CTest1/1 PASS75.93s.
+Native build and smokePASS;SDK10/10 with exact17digit freshCLI agreement.
+SELF-REVIEW specPASS/qualityAPPROVED;independent review pending.
+No production default/physics/numerics changes and no dropped gate.
+Raw logs:build-mcp-gui/task-41-{all-unit,final-all-unit,fixture-build}.log;
+private worktree build-mcp-gui/task-41-baseline-{build,unit}.log.

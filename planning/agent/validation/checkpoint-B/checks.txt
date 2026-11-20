@@ -1,0 +1,100 @@
+Checkpoint B (2026-10-21): PASS; USER APPROVED 2026-10-21 ("yep, continue")
+Task28 DONE 464d06738bb473fd858484f5e8378b5e2230ea6c.
+Task29 BASE 464d06738bb473fd858484f5e8378b5e2230ea6c on mcp-research.
+Task24 deferred on its declared Task32 dependency. Task30 NOT STARTED.
+SELF-REVIEW; independent review PENDING; no subagents.
+
+Required real-window --verify-fluid-gg: final-fix3 PASS exit0,109PASS/0FAIL.
+Prerequisite correctness commit bce816bca003037e6bdc83f6b5be31c848026772.
+Task29 completion commit is the commit introducing this packet.
+Native Windows, hardware NVIDIA RTX5070 OpenGL, window off desktop.
+All12 fresh CLI energies exactly equal engine decimals (fixed relative1e-12).
+Fixed tolerances retained: G0 finalrelative0.02, order1.6..2.4;
+G1 relative1e-10; G2 rise0.02,3stable20-step batches at energy change
+<=1e-11*max(1,abs(E)),2000-step cap, no zero-area facets.
+
+observed order 1.9931028670940911
+observed order 1.9982726758453808
+GG0-hydrostatic final quadrature actual 0.0098334368245489752 expected 0.0098394681910432338 relative 0.00061297687813543979 tolerance 0.02
+observed order 1.9931028670940911
+observed order 1.9982726758453808
+GG0-published final quadrature actual 0.01966687364909795 expected 0.019678936382086468 relative 0.00061297687813543979 tolerance 0.02
+GG1-box exact wall parity actual -0.038761904761904775 expected -0.038761904761904754 relative 5.3703970017955184e-16 tolerance 1e-10
+GG1-cylinder exact wall parity actual -0.21959401239946758 expected -0.21959401239946749 relative 3.7918486910023155e-16 tolerance 1e-10
+GG1-sphere exact wall parity actual -1.524856727038844 expected -1.524856727038844 relative 0 tolerance 1e-10
+GG1-capsule exact wall parity actual -4.5210546264281044 expected -4.5210546264281 relative 9.8226906451010718e-16 tolerance 1e-10
+GG2-hydrostatic gradient iterations 200 stable batches 3
+GG2-hydrostatic rise side 0 actual 0.20110808086205512 expected 0.20111774791850137 relative 4.8066650240001116e-05 tolerance 0.02
+GG2-published gradient iterations 220 stable batches 3
+GG2-published rise side 0 actual 0.45093248315396384 expected 0.45104087280627464 relative 0.00024031004471152917 tolerance 0.02
+
+D-01 outcome: hydrostatic follows the B slot pressure law and published follows
+2B; both converge and replay exactly, and G-GG0 plus all four G-GG1 cases pass.
+This establishes the coefficient gate, not a Chapter3 replication. D-01 stays
+open for the campaign comparison, which will report both variants.
+
+PASS native build task-29-fix2-build.log exit0; native CLI smoke unchanged:
+6->4.90465376266204; complete output SHA256
+60329802f94346fd0786e527fb789046a5692b929d80a3bf8244d62db62ec178.
+PASS pinned Qt6.8.3/GCC13.1 GUI/unit/MCP builds (final hashes below).
+PASS wallFieldGradientCurved183/183: all-density independent full-cap flux,
+pole regularity and chord/arc pullback, plus prior curl/Stokes tests.
+PASS wallFrameAndSharedRing15/15 and circularLiquidJoin6/6 (explicit interface,
+full cap/cylinder join, volume, aliases, annular join, different-fluid refusal).
+PASS full CTest1/1,171suites7155checks,73.60seconds; task-29-fix3-all-unit.log.
+All15 exact pre-change template byte hashes pass in that full suite.
+
+Corrections/evidence:
+D-218: moving BoxTank side heights retain energy/content derivatives.
+D-219: independent curved/disk flux pullbacks in closed self-checks;
+hemisphere pole gauge and chord pullback; directed DomedTank patch matching,
+smooth tangent seams and whole-tank guards; exact cap/cylinder end-disk join.
+Reference cubature12 left5.2e-7 absolute error;20->30 stabilizes at3e-17.
+No required gate dropped and no tolerance widened.
+
+Fix rounds3; all reviews SELF-REVIEW, independent review PENDING.
+Resolved Important findings: dynamic BoxTank corner derivative; curved
+reference shape mismatch; hemisphere chart; overly broad whole-disk join.
+Round3 restricts the join to cap/cylinder pairs without explicit self-interface.
+No open Critical/Important findings from self-review after final scope checks.
+Failed first attempts remain raw in task-29-fix2*, task-29-fix1* logs:
+hemisphere test orientation expectation; singular reference cubature error;
+cap/cylinder fixture not joined; sphere chart's off-surface chord extension;
+infinite dome guard projection warnings1792; all-unit shared-ring regression.
+Earlier failures and diagnostics are recorded in task-29-report.md/progress.md.
+
+NOT RUN: SDK conformance (transport/schema/registry unchanged), protocol
+harness (unchanged), MATLAB, packaging (Task53), campaign, cross-host UUID
+(Task51), independent review. No push/merge/install/publish.
+Toolchains found: C:/TDM-GCC-64/bin/gcc.exe; C:/Qt/6.8.3/mingw_64/bin/qmake.exe;
+C:/Qt/Tools/mingw1310_64/bin/g++.exe; C:/Python314/python.exe;
+C:/Program Files/MATLAB/R2025b/bin/matlab.exe. Versions previously recorded;
+presence rechecked2026-10-21, versions not rerun, MATLAB not launched.
+
+Final pinned full build task-29-final-build-fix3.log exit0.
+Final real-window feature rerun task-29-final-fix3 exit0,109PASS/0FAIL;
+numerical rows byte-identical to fix2d,12 exact CLI replays.
+Serial real-window regressions: core102/results207/walls159/multiphase71,
+all exit0; task-29-fix2-regressions.log. These ran before the final
+scope-only GUI rebuild; shared-ring15/15 plus explicit-interface6/6 units
+and the final feature rerun validate that scope filter.
+The walls regression's constraint-drop fixture reaches its historical
+2000-step cap (not a convergence claim); its finite energy replays exactly.
+This does not affect the required converged G-GG2 slot gate.
+GG2-hydrostatic volume 0.40000000000000008, target 0.40000000000000002, absolute residual 5.5511151231257827e-17, engine constraint_tolerance9.9999999999999998e-13.
+GG2-published volume 0.40000000000000002, target 0.40000000000000002, absolute residual 0, engine constraint_tolerance9.9999999999999998e-13.
+
+Source/executed-binary SHA256:
+gui/verify_fluidgg.cpp 402fcd47fd6e111f2bedc3e69633c5bb5521a60acb9d35edda412d6c2c7c6bb5
+gui/fluid/generator.cpp be4226615fd6ceff2b94dc311baf9935fff680a9ae9a3b781f95c904ba9c2086
+gui/fluid/wallfields.cpp 428827716395f94d860b6411f632dcd0e5dfffa4655d205de86bbc666715fd16
+gui/fluid/freebodyintegration.cpp 4388ebec74431c5854de75594d7c6d6dcc27a56bcca41a8709d43c22afe5f2a6
+gui/fluid/oracles.cpp db78bd598a7091e87ad7c493a64c48803bff8092af8f6c3edb335e88762764a4
+build-mcp-gui/gui/bin/evolver-gui.exe f15387a2fc08c58c3932afd7727dc746244e9f86945b01ef5a169fad416da199
+build-mcp-gui/gui/bin/evolver-mcp.exe 85f883f2b8cd1a658dc8216b12171a743147da7c45766ddfb569fadc413feb05
+build-mcp-gui/gui/bin/evolver-gui-unit.exe 300d22f5b76516b4f9cc7391c9d353c500804bc9bacfdc37a0769be462f94e7d
+build-native/bin/evolver-engine.exe 246673ab61a5f4162709de78df1e45bc90c8ec6305d45fcce8020ef292d6203b
+build-native/bin/evolver.exe c0dc865a85d468fed1b4c40c97f1c54a58ede5071672c01be77e2bf0aeedc84d
+
+Manifest JSON parse and final working/cached diff checks PASS.
+No task-owned child processes remain after the final feature route.

@@ -39,6 +39,29 @@ UNIT_SUITE(sketchSolver) {
         const auto infeasible = solve(initial, evaluator, options);
         u.check(infeasible.status == SketchStatus::Conflicting && infeasible.residual > 1e-12, "precision request still refuses incompatible driving constraints");
     }
+    {
+        Sketch chain;
+        chain.points = {{0, 0, 0}};
+        chain.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}};
+        for (int i = 0; i < 149; ++i) {
+            chain.points.append({i + 1, -35 + i * 0.4, -20 + (i % 2) * 0.2});
+            chain.entities.append({i, EntityKind::Line, i, i + 1});
+            const auto &a = chain.points[i], &b = chain.points[i + 1];
+            if (i % 2 == 0)
+                chain.constraints.append({i + 1, ConstraintKind::Distance, {i, i + 1},
+                                          QString::number(std::hypot(b.x - a.x, b.y - a.y), 'g', 17)});
+        }
+        const Evaluator evaluator(FluidDesign::empty());
+        const auto initial = solve(chain, evaluator);
+        u.check(initial.status == SketchStatus::UnderConstrained && initial.freePoints.contains(149), "dense chain endpoint is free to drag");
+        const auto first = solveDrag(chain, evaluator, 149, {24.750003591179638, -20.000003278255473});
+        u.check(first.status != SketchStatus::Conflicting, "dense chain first move retains constraints");
+        const QPointF target(26.750005781650543, -20.000003278255463);
+        const auto released = solveDrag(chain, evaluator, 149, target);
+        u.check(released.status != SketchStatus::Conflicting, QString("dense chain release retains constraints (residual %1; iterations %2)").arg(released.residual, 0, 'g', 17).arg(released.iterations));
+        u.near(chain.points.last().x, target.x(), 1e-9, "dense chain endpoint reaches release x");
+        u.near(chain.points.last().y, target.y(), 1e-9, "dense chain endpoint reaches release y");
+    }
     auto d=FluidDesign::empty();d.parameters={{Authoring::newAuthorId(),"width","3",false}};Evaluator e(d);
     auto full=rectangle(true,false);full.constraints[5].expression="width";auto r=solve(full,e);
     u.check(r.status==SketchStatus::FullyConstrained&&r.freedoms==0,"rectangle fully constrained");

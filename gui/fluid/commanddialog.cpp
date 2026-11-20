@@ -126,9 +126,19 @@ void CommandDialog::buildRows()
     adjustSize();
 }
 
+namespace {
+// Plan 5.2 names the Tube wall rows; the other rows keep the commandField_ prefix.
+QString fieldObjectName(const QString &key)
+{
+    static const QMap<QString, QString> named{{"result", "extrudeResult"}, {"contact_angle", "extrudeContactAngle"},
+                                              {"gap_energy", "extrudeGapEnergy"}, {"gap_constant", "extrudeGapConstant"}};
+    return named.value(key, "commandField_" + key);
+}
+}
+
 void CommandDialog::addRow(const Fluid::CommandField &field)
 {
-    const QString name = "commandField_" + field.key;
+    const QString name = fieldObjectName(field.key);
     if (field.type == Fluid::CommandField::Choice) {
         auto box = new QComboBox(this);
         box->setObjectName(name);
@@ -139,13 +149,13 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         connect(box, &QComboBox::activated, this, [this, box, field](int) {
             state.setValue(field.key, box->currentText());
             // The Extent relabels the value row, and Role limits the Extent choices.
-            const bool extent = field.key == "extent" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
+            const bool extent = field.key == "extent" || field.key == "result" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
             if (field.key == "axis_source" || extent) {
                 const QString key = field.key;
                 QMetaObject::invokeMethod(this, [this, key] {
                     buildRows();
                     refresh();
-                    if (auto again = findChild<QWidget *>("commandField_" + key))
+                    if (auto again = findChild<QWidget *>(fieldObjectName(key)))
                         again->setFocus();
                 }, Qt::QueuedConnection);
                 return;
@@ -161,6 +171,14 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         box->setChecked(field.value == "true");
         connect(box, &QCheckBox::toggled, this, [this, field](bool on) {
             state.setValue(field.key, on ? "true" : "false");
+            // Gap energy shows or hides the Gap constant row.
+            if (field.key == "gap_energy") {
+                QMetaObject::invokeMethod(this, [this] {
+                    buildRows();
+                    refresh();
+                }, Qt::QueuedConnection);
+                return;
+            }
             refresh();
         });
         rows->addRow(box);
@@ -192,9 +210,13 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         column->addWidget(derived);
     }
     const bool expression = isExpression(field);
-    auto validate = [this, input, error, expression] {
+    // An empty Display length means the automatic length (4 x the profile size).
+    const bool optional = field.key == "display_length";
+    if (optional)
+        input->setPlaceholderText("auto: 4 x profile size");
+    auto validate = [this, input, error, expression, optional] {
         QString why;
-        if (expression)
+        if (expression && !(optional && input->text().trimmed().isEmpty()))
             Fluid::Evaluator(shell->design).value(input->text(), &why);
         error->setText(why);
         error->setVisible(!why.isEmpty());
@@ -216,11 +238,11 @@ void CommandDialog::addSelectionRow(const Fluid::CommandField &field)
     line->setContentsMargins(0, 0, 0, 0);
     line->setSpacing(2);
     auto box = new QPushButton(field.value.isEmpty() ? QString("Select") : field.value, cell);
-    box->setObjectName("commandField_" + field.key);
+    box->setObjectName(fieldObjectName(field.key));
     box->setCheckable(true);
     box->setProperty("picked", !field.value.isEmpty());
     auto clear = new QToolButton(cell);
-    clear->setObjectName("commandField_" + field.key + "_clear");
+    clear->setObjectName(fieldObjectName(field.key) + "_clear");
     clear->setText(QString(QChar(0x00d7)));
     clear->setToolTip("Clear " + field.label);
     clear->setEnabled(!field.value.isEmpty());
@@ -269,7 +291,7 @@ void CommandDialog::dragGizmo(int axis, double distanceSI, double degrees)
     state.dragGizmo(axis, distanceSI, degrees);
     const auto fields = state.fields();
     for (const auto &field : fields) {
-        auto input = findChild<QLineEdit *>("commandField_" + field.key);
+        auto input = findChild<QLineEdit *>(fieldObjectName(field.key));
         if (input)
             input->setText(field.value);
     }
@@ -286,7 +308,7 @@ void CommandDialog::dragHandle(double displacement)
 {
     state.dragHandle(displacement);
     for (const auto &field : state.fields()) {
-        auto input = findChild<QLineEdit *>("commandField_" + field.key);
+        auto input = findChild<QLineEdit *>(fieldObjectName(field.key));
         if (input && input->text() != field.value)
             input->setText(field.value);
     }

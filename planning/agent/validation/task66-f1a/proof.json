@@ -1,0 +1,412 @@
+{
+  "status": "DONE",
+  "base": "1fb6613228e50030dc984e56af208190fb82a460",
+  "approval": {
+    "user_reply": ".sdd/mcp-research/task66-h1-diagnosis-20261027.md, continue until you finish",
+    "context": "Direct continuation after concrete F1 prerequisite approval question; authorizes product prerequisites, not later scientific execution.",
+    "proposal": "planning/agent/2026-10-27-task66-window-fixed-scale-proposal.md",
+    "proposal_sha256": "5522fbc3f0678c8b67303d58bafe149158b5a9b5ba64ac99f080e97ae23b9291"
+  },
+  "decision": "D-233",
+  "spec": "PASS",
+  "quality": "APPROVED",
+  "review": "SELF-REVIEW; independent pending",
+  "candidate": {
+    "source": {
+      "gui/fluid/filmgen.cpp": "fd5bf45ec40327c35777da283cbe0012a1ea737540a41df3fe2b326c61b09385",
+      "gui/fluid/fluiddesign.cpp": "e52ed5539d56158bc499515e39cce510cfbe0a8ec39834601d47e058b6e1e83a",
+      "gui/fluid/fluiddesign.h": "7a4a6fb40b7c1ec011872741d33016fa5d37910465a364585b78d30f31fdc0e8",
+      "gui/fluid/generator.cpp": "15a3a1cc668591ed0cd4154f16ccef1bdc2e46d11674f67968ea018aeaaabeef",
+      "gui/mcp/designops.cpp": "560ce0532a583c4851286ed82a65d1431725203ea2e4df8c03222aa19016997a",
+      "gui/mcp/hosttools.cpp": "e179435de14749f4520368a78e48df87327633de3488f822ec3f82b575893986",
+      "gui/mcp/tools_criticalfill.cpp": "f55957853ea523a96448df11297a3fc09b50392a9b20faceb77cde16c2f2aa33",
+      "gui/mcp/version.cpp": "94b8f26e77859b5f0da54638592b7754734ad77868621f9b38f94a5a98b36db1",
+      "gui/tests/test_filmgen.cpp": "a164e27a3309f72c10de364513eceae0efddd009a912fa7809c09ad9a0d5ca9d",
+      "gui/tests/test_fluiddesign.cpp": "c514e566411c6e18c8547acd0f8d65b27718d7b8760d9079bb4a0a5f46c6de32",
+      "gui/tests/test_generator.cpp": "9a725200e131a71d4bc18a454a831cd9d116e037f152e51ef9588bf56f4c575e",
+      "gui/tests/test_mcpcriticalfill.cpp": "9f047da3576286e0d0a620238b3509d69967c003b6f53263caa8596b467b3021",
+      "gui/tests/test_mcpdesignops.cpp": "a4d05f313b1a238116c30c89c2b63b8b9fefb665c0cd90acdac0ec615ce5ea76"
+    },
+    "binaries": {
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe": "08508794ffe96ef00587bca63de91b5c67ca9c94453a01eaf45e29a2e2239fdc",
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe": "4e73df71bb29ab3bb61bbcd69d791e0210a72f399e4fe6a7dc327b15ec098801",
+      "build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe": "880b84974b3c503a67c3353312b819f6bd6e3d1d4811afd2cab8f638d71b7ffb",
+      "build-native/bin/evolver.exe": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "build-native/bin/evolver-engine.exe": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97"
+    }
+  },
+  "scientific_runs_preserved": 307,
+  "scientific_engine_charge": 0,
+  "scientific_execution": "NOT RUN; later exact packet required",
+  "gui": "B pending actual DPI/captures/approval",
+  "release": "Task83 stale/full refresh after final product change",
+  "default_outputs": [
+    {
+      "source": "gui/fluid/templates/01-sessile-drop.fe",
+      "source_sha256": "de4f4c017909513413b2a133f80b8618637881b3377cf2ce6ef707c92c96d4bc",
+      "before_sha256": "52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886",
+      "after_sha256": "52402a5975d2783398378915be5950199cf9c8fce09d479fb9fee8773467f886"
+    },
+    {
+      "source": "gui/fluid/templates/02-pendant-drop.fe",
+      "source_sha256": "e1dfe3c0b54513eda0c70a8782262cdbdf36f968b95cfa60f92497b437af5d36",
+      "before_sha256": "54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7",
+      "after_sha256": "54ff35247ad261fd7583e3f0108ab92bd54e0548bd720b2950a992692f9c96a7"
+    },
+    {
+      "source": "gui/fluid/templates/03-inclined-drop.fe",
+      "source_sha256": "d4294cbad692b4e4af41bc8a323dc11cbac5b2fc0d004f5cc86fded393d6c9bb",
+      "before_sha256": "87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46",
+      "after_sha256": "87249540a38952a66e6e959b8ecaa3b0cb3685fbbcf97072ddd98980d8c27f46"
+    },
+    {
+      "source": "gui/fluid/templates/04-sphere-drop.fe",
+      "source_sha256": "2b929f1bc1dc5a33a2e0840af3080a7736cff0bf28e3fca52ccf2ff03727db73",
+      "before_sha256": "7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970",
+      "after_sha256": "7ee6a777e339b54d30da8ba8b1fb676d9407474d6cd5f4f57952520112e79970"
+    },
+    {
+      "source": "gui/fluid/templates/05-plate-bridge.fe",
+      "source_sha256": "3dfb1233c08b8a363ba24b406e8e400f30d54b39f56231b2ba63b6f1f8a1af90",
+      "before_sha256": "3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4",
+      "after_sha256": "3c6f2ac4ef6518a1c879590a5df40187580233d4a0441488fac1ee5aa692a5d4"
+    },
+    {
+      "source": "gui/fluid/templates/06-rod-bridge.fe",
+      "source_sha256": "c7d57f9ae1e3c0ade10d5d8a43ceb6b3d492e75803a1893641f19857048e31d8",
+      "before_sha256": "13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7",
+      "after_sha256": "13f4b96a0578885796f82ef183d570015c6be058251bf075b0cebf650c8d75b7"
+    },
+    {
+      "source": "gui/fluid/templates/07-sphere-bridge.fe",
+      "source_sha256": "52de0da8f486a75e59cef9409ce30645717c8052765fdd9e51a5f97538df65f1",
+      "before_sha256": "69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1",
+      "after_sha256": "69a0c4e524a42c3442e9f91664a9359c8637f271fde51a5f7de2b89ccd7b12e1"
+    },
+    {
+      "source": "gui/fluid/templates/08-solder-column.fe",
+      "source_sha256": "d0ad849550e5eb579839f33c71c65476a11fe333b199d9f107c273acad6e8ee7",
+      "before_sha256": "cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54",
+      "after_sha256": "cbad455950e8f01207582642d7c4846f9d807ee84fefe212b217370c31109f54"
+    },
+    {
+      "source": "gui/fluid/templates/09-tank-ring.fe",
+      "source_sha256": "b8fd45b48bb99a5a5e7f54f16f82721631d937791a68dfd1dab23e4a5adf91fa",
+      "before_sha256": "c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9",
+      "after_sha256": "c35f1675299f0991cd9c5ade8aebde6107d5cbb4c7cd5b8cb0c224e6877de7d9"
+    },
+    {
+      "source": "gui/fluid/templates/10-two-layer.fe",
+      "source_sha256": "910297063d703a15906c28cbcf5e632c40eedf861d58605541966e6d917ac984",
+      "before_sha256": "1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f",
+      "after_sha256": "1e31d668c120c6b566257d48b0b66893ce2df214ebdc9864e289695a1bffc27f"
+    },
+    {
+      "source": "gui/fluid/templates/11-bubble-in-drop.fe",
+      "source_sha256": "14f7d81aaaf5b977a85a44b5ea3e041712845e62b8309ee4b773d3af70f5e021",
+      "before_sha256": "9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52",
+      "after_sha256": "9eca512b258afbfaa9403f9d63287cb728fdb63f139d21c7cb0589df0642aa52"
+    },
+    {
+      "source": "gui/fluid/templates/12-double-bubble.fe",
+      "source_sha256": "9a85549c7f158ac74cde3f7893be4d38b6a665f50b3cd956db7e730f43efc3ed",
+      "before_sha256": "b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9",
+      "after_sha256": "b7f53f0fe63ad5149c63810237ac1aa9705f75816e22ddb80c3fd19124fcedd9"
+    },
+    {
+      "source": "gui/fluid/templates/13-spline-tank.fe",
+      "source_sha256": "4405be648c0c4e52cd395382995fece6b1098cb22c29b938e3cd05088d47746a",
+      "before_sha256": "fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce",
+      "after_sha256": "fb4cc5dfff87f554da3b2713180f99c94db42d07bab4c8da263484aea6cee0ce"
+    },
+    {
+      "source": "gui/fluid/templates/14-catenoid-film.fe",
+      "source_sha256": "4dc2b7f461620096e6112e49a4919832394b7039aea1f71256964f3d0963c657",
+      "before_sha256": "3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356",
+      "after_sha256": "3f1446907625e5b079c8cf37695503e604933b79ebe2db4809ef758bb6e05356"
+    },
+    {
+      "source": "gui/fluid/templates/15-zero-vane-tank.fe",
+      "source_sha256": "67329b80213b00f0124d78b9516ec101cc6c3336c7a16b8bfa6576e92eec39ca",
+      "before_sha256": "e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db",
+      "after_sha256": "e5c3585098761e72adcfa49a1e4ffe779d7906d651efea332ce2f47e64e673db"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5-asymmetric-horizontal-vanes.fe",
+      "source_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5",
+      "before_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5",
+      "after_sha256": "e071025f0e1dd129032868a2695e7eb40e831f283f13b2c31b1317a67e005df5"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5-full-vanes.fe",
+      "source_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658",
+      "before_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658",
+      "after_sha256": "8540d5eb30bf885d6f1cb991285d0d577deba4839f21f9bb215f4ce0d8474658"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5-simple-vanes.fe",
+      "source_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688",
+      "before_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688",
+      "after_sha256": "459345570f33f13545ccb4fed709cbb86d885fa49e0a4382d30ccd4dfed12688"
+    },
+    {
+      "source": "research/veal-2026/designs/capsule-R4.5.fe",
+      "source_sha256": "4c8e824e68d2b8bac474f212ba05279c8ae44c2bd2ded94797bfb92cce8cb10e",
+      "before_sha256": "cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c",
+      "after_sha256": "cb318a5e75d718c657c251cd2343d0513f39a5cf687a9fc1b71f1e0f809b118c"
+    },
+    {
+      "source": "research/veal-2026/designs/sphere-R0.1.fe",
+      "source_sha256": "f1e2787539a323908dc742dc48d42c1c9572a8abcd7b2385d91639710b0ad07f",
+      "before_sha256": "64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4",
+      "after_sha256": "64352f245bfd8a2621922dc55ed2eb9643e89d7d628da8d2433bc99ecc3458e4"
+    },
+    {
+      "source": "research/veal-2026/designs/sphere-R4.5.fe",
+      "source_sha256": "e1b2d73ad1c8f26367407e1271ae0296ff64a26fab204f586273cdd2c490b8e5",
+      "before_sha256": "608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096",
+      "after_sha256": "608ad382648b3aa5b4b862cc06e4ff916b5c07f05fe213b082c319a887db2096"
+    },
+    {
+      "source": "research/veal-2026/designs/sphere-R9.fe",
+      "source_sha256": "7a2ad38194c0f9d7d5057673f62aa34ca82be2d13d957c490346d83b14afb345",
+      "before_sha256": "5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2",
+      "after_sha256": "5a68779b26374723d7fdb365a043d3f9816900f32aa86875e360bb013721bbe2"
+    }
+  ],
+  "unit_counts": [
+    "208",
+    "8252",
+    "0"
+  ],
+  "fixtures": {
+    "status": "PASS",
+    "generated_source_sha256": "5ddf8d47e3f6aaeab6d219d27511ce9ed505850931f995f8ecf5511a7449de37",
+    "fixtures": [
+      {
+        "fixture": "full_window",
+        "exit": 0,
+        "engine_fields": [
+          "1 11 10 0",
+          "0 11 30 1"
+        ],
+        "pass": true,
+        "input_sha256": "480574435724fc79e8f5d6a0efa40a06884106d0ead792b6ae604293dc0f25ba",
+        "stdout_sha256": "36d12937a36cddb3e1e8bc9cd293010a7ebd3a51d267fb56a0d4061f49b483ac",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "partial_cap",
+        "exit": 0,
+        "engine_fields": [
+          "0 10 9 0"
+        ],
+        "pass": true,
+        "input_sha256": "ec07f84c3f016ccb7cc953debc6ce5395a85b720a80f09cd59c79989d8c11f1d",
+        "stdout_sha256": "25832c733e4b18c7c1d66deb00a944952a3273181ae2c4d29517b717d5f2ed35",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "boundary_at_cap",
+        "exit": 0,
+        "engine_fields": [
+          "1 11 10 0"
+        ],
+        "pass": true,
+        "input_sha256": "af2f28e653b908bc2dbc776da79eb3fe6b52f5f5f2a3c867d8f5ee9eeb877773",
+        "stdout_sha256": "4bb00d2d17cb866374a21ed0d3bb858cb776184980e294a1e563e4b6b597445d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "range_boundary",
+        "exit": 0,
+        "engine_fields": [
+          "1 11 10 0.5"
+        ],
+        "pass": true,
+        "input_sha256": "788d1ddaa231264bc7e9b04160167c07985e637fe40926fdd90dabbd2fead7b7",
+        "stdout_sha256": "e50e594e43acff2de38dd3ace791bc681a7e4e2c03306deab5efe224ab2dd4b7",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "range_above",
+        "exit": 0,
+        "engine_fields": [
+          "0 11 20 0.50010000000000021"
+        ],
+        "pass": true,
+        "input_sha256": "2f5ca83a6cff456bfa7eba7f00653f444012714f95991f4d3e86bdd75fa3a810",
+        "stdout_sha256": "f6ffec404ae141910f41050659d042962bfa3c33ba8e8e693952546fead6f8f3",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "single_step_false_pass",
+        "exit": 0,
+        "engine_fields": [
+          "0 11 25 1"
+        ],
+        "pass": true,
+        "input_sha256": "2651eee1ef88aa3a5086daef29e221a606c0b46f5cdd9405f118a32a35b41f3d",
+        "stdout_sha256": "5010f77eeb47eb057233e85dcf3fcd18cd38f1670002dfce18731bf176898c2e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "rolling_eviction",
+        "exit": 0,
+        "engine_fields": [
+          "1 11 11 0"
+        ],
+        "pass": true,
+        "input_sha256": "fb6c37718ff7d4465c1e0af580a9bab8b23cb87bc457a930ca7f3f0a9b163e00",
+        "stdout_sha256": "c020ec449020a9e18b5f6bedd72209e9a08015bbb26c512f1e2ba536631a7dd9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "monotone_then_flat",
+        "exit": 0,
+        "engine_fields": [
+          "1 11 25 0.5"
+        ],
+        "pass": true,
+        "input_sha256": "3873f23a8cf65e4126b0113f3e19fae0c8d0ca51c64f5cb33155e4188ae7d576",
+        "stdout_sha256": "d1888a07378081ece10b7fb8c0a9922e1cffe94211885860747bd2395b0d8b29",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "break_before_full",
+        "exit": 0,
+        "engine_fields": [
+          "0 5 4 0"
+        ],
+        "pass": true,
+        "input_sha256": "3470d6572ace6f90b63d883de6842002e1ea1f868b8e203767dc251ecc35df8f",
+        "stdout_sha256": "9b69953bfab627b070dd0de7ce18846746339296832ca0f3d2f7a3b64dfb996c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "guard_initial",
+        "exit": 0,
+        "engine_fields": [
+          "0 0 0 0"
+        ],
+        "pass": true,
+        "input_sha256": "adf0759969efb715eb91ecb555cc49247c627d4cd82db054891539da063afeb6",
+        "stdout_sha256": "4b1b0879e1fa35e65cf5ba9a65aa779ed6ab1bd8b67909e101a53305cc8fe762",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "fixture": "guard_during_step",
+        "exit": 0,
+        "engine_fields": [
+          "0 1 1 0"
+        ],
+        "pass": true,
+        "input_sha256": "d9e3894e7ded3e91e918c2c06691bf6c35922b1aa1d6d9ed217ddfbe7b5bf388",
+        "stdout_sha256": "ed1bdf372eaa7b43848f8d7d9aee3bb385d65e6432211dfe063f987f8252fab5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "method": "Production emitted window/control logic runs in real CLI on cube; only motion actions are substituted with prescribed facet-tension energy stimuli. Not a physical F1 solve or campaign result.",
+    "scientific_jobs": 0,
+    "replays": 0,
+    "project_manifest_touched": false
+  },
+  "integration": {
+    "status": "PASS",
+    "product_probes": 2,
+    "fresh_cli_replays": [
+      {
+        "state": "done",
+        "result": {
+          "evidence": "C:/Users/Henry/Documents/evolver/build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160151-1/transcript.txt",
+          "replay": "pass",
+          "run": "20261027-160150-2"
+        }
+      },
+      {
+        "state": "done",
+        "result": {
+          "evidence": "C:/Users/Henry/Documents/evolver/build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160151-2/transcript.txt",
+          "replay": "pass",
+          "run": "20261027-160150-3"
+        }
+      }
+    ],
+    "scope": "Disposable zero-gravity product fixture, tolerance0.5 fixed at fixture creation. Tests full generated F1 motion/history/backend/replay integration; no scientific convergence or equilibrium claim.",
+    "scientific_project_modified": false,
+    "scientific_jobs": 0
+  },
+  "routes_summary": "agent PASS 41/41 6s exit=0\nagent-attach PASS 51/51 71s exit=0\nTOTAL 2 routes, 0 FAIL, 77s, parallel 1, evidence C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task66-f1a\\routes (not committed)\n",
+  "raw_evidence_sha256": {
+    "build-mcp-gui/task66-f1a/active-child.json": "25a3ec3540ff5f570425a1e49ef53d8134cafd148bca4945e6f74269d9df18bf",
+    "build-mcp-gui/task66-f1a/active-resume-child.json": "6171bdcefd488f26c009baadc6f1767cd4784f3cb92a2cc03991bc6df698afd4",
+    "build-mcp-gui/task66-f1a/all-unit.log": "8e0a90f97181d1726bc629ddc2d5d91541f8a8ee61fb79e4435ca093f2440e40",
+    "build-mcp-gui/task66-f1a/backend-initial.log": "7a5dee4153b79073d6e8cdb26b13d84392071d09d807f37e126f944649757d32",
+    "build-mcp-gui/task66-f1a/backend.log": "af637a40a1c3346dfd75d34086ab0ceb37855953c663d5a9bf10de767308369c",
+    "build-mcp-gui/task66-f1a/baseline.json": "08b5bf0a537ab597fea665e47216ef657e920583e48fecbb49c53f10a84434ef",
+    "build-mcp-gui/task66-f1a/default-bytes.log": "d8edd86afaaab23f4001ef498130aec8c1e6b2009d5d6e05bd066fb214bbbad3",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2.log": "8d0beedff44d7ac0ab40e9aea33d1646905ced33b04b4bbe5a5b916b6a081bf2",
+    "build-mcp-gui/task66-f1a/engine-fixtures.log": "fdc5d0b4d14e71693ba8793e9fe83c4bf1029d656d1274cb15137a33b38770a7",
+    "build-mcp-gui/task66-f1a/film.log": "275712d8f0e9466e77bc985e2b8945a9b6ac3468b2b6f907adabbe790f08214e",
+    "build-mcp-gui/task66-f1a/generator.log": "64157e3b897d33867d4996f2585341c687220d1cd5bfd93297e1c68f769a0dac",
+    "build-mcp-gui/task66-f1a/initial-qt-build.log": "2b461dbee3dc3194fcdd64b070dabc107d4e92fb85f47dbdd4297b0fee8ed919",
+    "build-mcp-gui/task66-f1a/json.log": "66d996e746d3d150f5c88b984801dccf6e05c9ba1e199da1fbea4b8480d647f0",
+    "build-mcp-gui/task66-f1a/mcp-integration.log": "b3c6c8e17f1b6d62baa107d049b1e534d3b8c897bb4eff0c03b8b3a7095f5b00",
+    "build-mcp-gui/task66-f1a/mcp-ops.log": "0c45b7ecd82e4ab04fa56045db9de00d540b268d46080c4a9934538f790c999c",
+    "build-mcp-gui/task66-f1a/native-build.log": "d86f7c62bda0a9d55755e7ee1daf761d2a61c7cfdaf0b1ddf2e0e0d8a6173f0a",
+    "build-mcp-gui/task66-f1a/native-routes.log": "b288b310e1b60c6c098d9abf9f6e2fe8235f96ad75b0ccbb73aaad36d091e541",
+    "build-mcp-gui/task66-f1a/qt-build-final.log": "4567ffa3237dc4609825c4286a38df24521877dadb4ca09df4e6771239ce8adc",
+    "build-mcp-gui/task66-f1a/sdk.log": "9f571992d27a6b2cebe96a74d9cfcc062b8ec1620e455406b5446950eeb30bbb",
+    "build-mcp-gui/task66-f1a/smoke.log": "59d768b6c5213b1a00f88ed7927565a408c3e385b8254b5efd8c74197d53b020",
+    "build-mcp-gui/task66-f1a/unit-full.log": "6ba826714511e63d2faef42ca822ca6f0aaf4c23d239af5f761a886e81a59744",
+    "build-mcp-gui/task66-f1a/validated-candidate.json": "646dbb1c50576941af2293d57f0f11f950317c1b137cc94e77c8e2549a65f4e5",
+    "build-mcp-gui/task66-f1a/validation-exits-initial.json": "0586a9626027a8f773a6f1410a45135cbd77354667233cdf521d919f319c5312",
+    "build-mcp-gui/task66-f1a/validation-exits-resume.json": "00963eb75f796dff11337a5017a5546f95005a3b2ff7e54a3bd7244c8b11cca0",
+    "build-mcp-gui/task66-f1a/validation-exits.json": "0586a9626027a8f773a6f1410a45135cbd77354667233cdf521d919f319c5312",
+    "build-mcp-gui/task66-f1a/validation-initial-state.json": "ce037be253b4cf713fada21c71d1ebf5323d3ac945d4b93b306880e8d931f9c7",
+    "build-mcp-gui/task66-f1a/validation-resume-state.json": "f3286a9f278c2f35c3e7c575ef5ccdb6a5c1db8139078b0454b81b49c739aef4",
+    "build-mcp-gui/task66-f1a/validation-state.json": "ce037be253b4cf713fada21c71d1ebf5323d3ac945d4b93b306880e8d931f9c7",
+    "build-mcp-gui/task66-f1a/default-bytes/hashes.json": "1f9dbc0ea06d6b8087c59b1e79c5d671c74542c6071f4b7d05877ba2e1a2907c",
+    "build-mcp-gui/task66-f1a/engine-fixtures/calls.json": "fa8e331dc66c0a144b2c80b383cc31fbbc8ad8f9d399552e9f852c8ee4bb0f36",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/calls.json": "4d86f36b7eb805b5ff7e73dd52446615b27ceb9e94a72e1167b6d78393902aee",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/summary.json": "86aa604c6bfbd24ef37a532994f51e31e1b2b6773a53731d7c64acad39a6ac86",
+    "build-mcp-gui/task66-f1a/mcp-integration/calls.json": "56c500a68c5e01e5666277dc5ecb5e83dc3baafbe007c08759e481f21331fbb8",
+    "build-mcp-gui/task66-f1a/mcp-integration/job.json": "9bbb377e359c98e75c08e7cebb3f315e8c7862208624a839d60ce5b2ed741b9d",
+    "build-mcp-gui/task66-f1a/mcp-integration/request.json": "4b57e3fc7c43d83402196132fcf66d697068a46a6116e9894a6444c2c35eab93",
+    "build-mcp-gui/task66-f1a/mcp-integration/summary.json": "8701fcb48510ca215537e7ada9ee8420e983bb0ac848e00cfcc34c5a898bcb78",
+    "build-mcp-gui/task66-f1a/routes/agent-attach/equivalence.json": "2150567010b96041a89701c70d6ef588830288b00b491249c3823f28e0f065a4",
+    "build-mcp-gui/task66-f1a/routes/agent-attach/project/front.png.json": "c86abba5dda37fb93a797735db9456e674a9d963eaeedb9940c5e85306b16817",
+    "build-mcp-gui/task66-f1a/routes/agent-attach/project/isometric.png.json": "5a748d3f42ee626a2106d901fbabda76e693780586faef4a0d929ffbe4aab70f",
+    "build-mcp-gui/task66-f1a/routes/agent-attach/project/runs/20261027-160513-1/results.json": "77139dc6927d260adcf2c587645ccdeb7d492bd6e641ed0207df3ea37d9000df",
+    "build-mcp-gui/task66-f1a/routes/agent-attach/project/runs/20261027-160513-1/status.json": "32016387063b6dbb7daae2c308530a2082faf572daf1000801e27a52449e22cc",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160150-1/critical-fill.json": "a04c8bba98c26c3ceeee5eebe09ae175d5072360adf80f5663516a09e6f4e881",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160150-1/status.json": "97d25e9bfcff305b636e8148219222a90227ba42870a1215b865080bf6a2b16b",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160150-2/results.json": "df1a415a6c8dd1c5fa864c3a269687e5b316e696cfb6337eea99f26dbc323c06",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160150-2/status.json": "04a3fe0d0d4a9b68385e6d64ce131d9e660cff44ae1dec67b1722cfcc6ff22b5",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160150-3/results.json": "d68b3690209a635840149153ed14cbb951ad06f9f370d51670cb96e11432ff38",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160150-3/status.json": "bea253a06c4909dffbc8f09316cd564c71063654d149f0ff489e86dc8e1db0fd",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160151-1/status.json": "473eeb4720cf59797a95928ae05c40fee0357dfe6a514c4180087b296b4a22ff",
+    "build-mcp-gui/task66-f1a/mcp-integration/runs/20261027-160151-2/status.json": "9409a469293ebb53f14341c3b2eb28f0a5df9193874f60db96d2374a5fa005e8",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/boundary_at_cap/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/break_before_full/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/full_window/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/guard_during_step/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/guard_initial/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/monotone_then_flat/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/partial_cap/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/range_above/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/range_boundary/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/rolling_eviction/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88",
+    "build-mcp-gui/task66-f1a/engine-fixtures-v2/single_step_false_pass/exit.json": "267aefd78a72c9453478263faba0b4430d9c3bd7f3b3f027154ac04225645a88"
+  },
+  "workflow_sha256": {
+    ".sdd/mcp-research/task66-f1a-brief.md": "c68264d91d37b0329c6536e23f2ad1a60f205a9f604e4f0024917d4cad27e0c3",
+    ".sdd/mcp-research/task66-f1a-defaults.py": "dca3eec1b613bfc3005612436ecf7c7d21898cfe748237c21fdbbe5a09e8a59d",
+    ".sdd/mcp-research/task66-f1a-engine.py": "a6a9eadf23b80c484963074e00b347628ce79a8e18d529ac6b0a017810e69e1e",
+    ".sdd/mcp-research/task66-f1a-finish.py": "e989bc7e2c4c2a5449315898a6c3d02923ad657576a88822d83688464ee9a5b0",
+    ".sdd/mcp-research/task66-f1a-integration.py": "120335f36b56458eddc4215e4773a37cc629b23b0c928bb19653959ba77b6749",
+    ".sdd/mcp-research/task66-f1a-prepare.py": "8815047564c72791344e7734d35e37703ee887ccdae249eed6494bc6c5cf9ec9",
+    ".sdd/mcp-research/task66-f1a-resume.py": "1656f8be030517845d75aabc83f30bead753c0217d1d38c6a5ac4e2aa8f27d5f",
+    ".sdd/mcp-research/task66-f1a-validate.py": "e341d7edd766e5b3c33b694d0cc8c7f2f15912c369e3c5f094904b4a5b00169c"
+  }
+}

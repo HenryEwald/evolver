@@ -1,0 +1,69 @@
+Task47 PARTIAL / NEEDS_CONTEXT; branch mcp-research
+BASE16a7e9001465f88c2c14ba6f5aef6a10b620683c; no product source change.
+Brief .sdd/mcp-research/task-47-brief.md
+Report .sdd/mcp-research/task-47-campaign-report.md
+SELF-REVIEW only; independent review pending. Task47 not complete.
+
+Actual MCP SDK1.27.1, catalog1.18.0, native headless engine.
+CLI/engine TDM-GCC10.3; MCP Qt6.8.3/GCC13.1; existing binaries unchanged.
+Engine SHA256954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97
+Input plan SHA256eaad5bdd275ab387c947ff0c0f4d044f4ec2327ed414a9b37645aea0aa39fc9b
+Plan dated2026-10-23 before run; actual producer UTC2026-10-24.
+
+Commands (SDK Python build-mcp-gui/mcp-sdk-venv/Scripts/python.exe):
+python -X utf8 .sdd/mcp-research/task47-plan.py: PASS plan written before run.
+python -X utf8 .sdd/mcp-research/task47-r31-probes.py --limit 1: exit1.
+Actual critical_fill_find: published, radius0.1m, refinement1, Gas bubble,
+cold, bracket[0.45,0.451], width tolerance0.0025, per_round2,
+schedule fluid_solve, require_convergence true, contact tolerance1e-6.
+Study2000iterations, absolute energy-change tolerance1e-10 fixed before run.
+Job j1 FAILED: Probe convergence not certified. Both volume checks pass,
+relative difference0 against existing1e-8 gate. No topology classification.
+Failed run20261024-040225-2: energy5.1576607051379604;
+previous5.1576607057196968;2000steps; absolute change5.817364e-10.
+Failed run20261024-040225-3: energy5.1514069808077405;
+previous5.1514069813887708;2000steps; absolute change5.810303e-10.
+Failure diagnostics ONLY; these are not qualified replication measurements.
+Authoritative engine gg_k=1, radial+z, normal+y, CM0, gg_t=0.
+Generation warning: coarse0.4R target edge replaced by0.039685 for smallest face.
+No numerical tolerance widened and no source design changed.
+
+Driver attempted replay before inspecting failed status; refused first run.
+python -X utf8 .sdd/mcp-research/task47-interface-audit.py: PASS diagnostic audit.
+Second replay also refused. Both: Unavailable, foreign or already replaying run.
+Expected failed-status guard tools_replay.cpp, not CLI parity/ownership failure.
+Fresh CLI replay NOT RUN; no eligible successful run, no parity claimed.
+
+Full core/design/jobs/research/physics/advanced catalog44tools, no capture tool.
+Actual actions_list viewport.screenshot available; action_run isError true:
+Use the View menu for viewport navigation.
+Workspace lacks capture interface. No image produced, no GUI attach performed.
+Required front/isometric captures/saved views NOT RUN / interface unavailable.
+Campaign prompt forbids product patches in this research-only card.
+
+python -X utf8 .sdd/mcp-research/task47-preserve-gate.py: PASS partial records.
+python -X utf8 .sdd/mcp-research/task47-evaluate-gate.py: PASS calls completed:
+R3.1 needs_review (result did not complete successfully);
+R3.2-R3.9 ERROR Cannot read bounded JSON file (missing result, not PASS).
+Manifest A16/D06/D07 added through MCP; other26targets unchanged.
+Backend ledger leaves target/coefficient blank; committed diagnostic and result
+map failed ids to R3.1/published and authoritative gg_k. Ledger preserved raw.
+Evidence paths beginning build-mcp-gui in discrepancy records are repo-relative.
+
+Metadata correction attempts: Python cp1252 decode failed before mutations;
+UTF8 retry rejected unknown status argument; filtered retry rejected Duplicate
+record ID (append-only discrepancy_add). No existing record overwritten.
+Final local diagnostic enrichment/whitespace cleanup PASS, semantic equality
+asserted; no campaign operation bypassed. Raw refusals retained locally.
+python -X utf8 .sdd/mcp-research/task47-check-record.py: PASS provenance/scope,
+partial status/no metrics/no figures, hashes, links, unchanged first-run controls.
+git diff --check: PASS. Source PDF/crops/raw run folders remain ignored.
+Build/unit/native-window/CLI-smoke NOT RUN for this research-data-only change;
+unchanged binaries were validated in prerequisite commit8208021c.
+
+Raw: build-mcp-gui/task47-r31-current/ and task47-interface-current/;
+research/veal-2026/runs/20261024-040225-{1,2,3}/ ignored.
+Remaining variants/radii/mesh cases, R3.2-R3.9, sensitivities/D01/D03 NOT RUN.
+Smallest next steps: inspect convergence budget with unchanged criterion;
+separate planned MCP view/capture product follow-up with native validation.
+All research review/trace approvals remain null; checkpointD NOT APPROVED.

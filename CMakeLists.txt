@@ -11,6 +11,7 @@ set (CMAKE_RUNTIME_OUTPUT_DIRECTORY "${EVOLVER_OUTPUT_DIRECTORY}")
 
 option(EVOLVER_BUILD_CLI "Build the legacy C executable" ON)
 option(EVOLVER_BUILD_GUI "Build the provisional Qt desktop shell" OFF)
+option(EVOLVER_BUILD_MCP "Build the evolver-mcp server (needs EVOLVER_BUILD_GUI)" OFF)
 
 if (EVOLVER_BUILD_CLI)
   add_subdirectory(src)

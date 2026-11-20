@@ -28,6 +28,8 @@ QVector<TemplateInfo> templateLibrary()
         {base+"13-spline-tank.fe","Spline tank","A water fill in a tank whose wall is a revolved spline, on a floor, meeting the wall at 60 degrees. The wall uses the Level-set representation. Warning: spline walls are experimental. The Level-set spline wall failed its reference gate against the analytic cylinder and the Boundary form failed its gates, so the results of this template are not validated."},
         {base+"14-catenoid-film.fe","Catenoid film","A soap film between two fixed rings of radius ring_radius a distance 2*half_gap apart. The generated Solve ends on its energy-change test, which is not a proof of a minimum. Its energy is not checked against the analytic catenoid area."},
         {base+"15-zero-vane-tank.fe","Zero-thickness vane tank","A dimensionless domed tank with four zero-thickness vanes, an open window and a Gas annulus. W4 is the ring class start; try W2 at high fill. The sweep compares W1-W4 in disposable engines. Invalid or unresolved fills are not solved results."},
+        {base+"16-flattened-tube.fe","Flattened tube","A dimensionless stadium-section (flattened) tube of aspect ratio AR at perimeter 2 pi, an infinite Tube wall at contact angle th, and six starting shapes: End-cap drop (active), Side drop, Flat drop, Plug, Sleeve and Bridge. A product example; the Problem 5 campaign uses the elliptic tube."},
+        {base+"17-elliptic-tube.fe","Elliptic tube","The Problem 5 template: a dimensionless elliptic tube of aspect ratio AR at perimeter 2 pi with gap energy on, contact angle th, End drop (active), Side drop, Plug and Sleeve, and an existence regime map over 10 to 80 degrees with the split sleeve derived from the End drop."},
     };
 }
 

@@ -1,0 +1,5 @@
+Task 12
+BASE: 5a733e0f
+PASS: final GUI/unit/MCP build; mcpActions 28/28 including every ParamSpec kind and three real form-preview comparisons; full gui-unit CTest 1/1 (149.09 s); live registry availability, quoted refine, shared history and session/core/design regressions; diff check.
+R-11 optional session for availability; active ordinal-only selection captures and interactive prompt workflows refuse safely and remain visible (requires_capture/interactive_prompt metadata). R-12 numeric literal/expression schema union. Existing registry metadata/preview unchanged. Added registration header/main/CMake/CSV/version integration and guarded export cancellation. QtGui/Widgets link exception was applied in Task 10, no widgets constructed by host. Catalog 1.2.0. Independent review pending.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

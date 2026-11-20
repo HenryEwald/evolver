@@ -1,0 +1,60 @@
+Checkpoint A: MCP headless core, Tasks 1-13
+Prepared 2026-10-20 on branch mcp-research.
+Campaign BASE: 9fa71a9eabb25253bf078265d0bb00ad3c5176e1
+Task 13 BASE: 216780ec6f63b1a61a1bb190445c85b0ae067477
+User checkpoint approval: 2026-10-20 ("yes, continue"). Independent review: PENDING.
+Reviews performed here are SELF-REVIEW, not independent review.
+
+Required official-SDK gate:
+py -3 -I gui/mcp/python/test_mcp.py --server build-mcp-gui/gui/bin/evolver-mcp.exe --engine build-native/bin/evolver-engine.exe --cli build-native/bin/evolver.exe
+Exit 0; all seven groups PASS:
+1. MCP 2025-11-25 negotiation, evolver identity, capabilities and catalog resource.
+2. 10 tools (core + explicitly enabled advanced), short descriptions and object input schemas. SDK validates structured outputs against output schemas.
+3. Real cube, g 10 / r / g 10: engine 4.9046537626620408; fresh CLI 4.9046537626620408. Exact equality of 17-significant-digit decimal strings; no tolerance widened. Full state and Agent (mcp-conformance) history verified. CLI input came from a file.
+4. g 100000 cancelled; subsequent command works in the same session.
+5. Unknown tool, invalid arguments, outside-root model path and malformed UTF-8 refused.
+6. 484 live registry rows; parameterless action runs the shared quoted 'r' preview and records it in history.
+7. Sandboxed engine refuses system "echo hi"; recovery, close and empty session list verified.
+
+Final builds and regression checks:
+PASS: cmake --build build-native --parallel 2 (CLI and engine).
+PASS: cmake --build build-mcp-gui --parallel 4 (GUI, units, stdio host).
+PASS: evolver-gui-unit.exe mcpJsonRpc, 19 checks.
+PASS: ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure, 1/1; 155 suites, 6426 checks, zero failures (150.41 s).
+PASS: cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe -P scripts/smoke.cmake; energy 6 -> 4.90465376266204.
+PASS: native fc /b compares pre-sandbox and final smoke output: no differences, exit 0.
+PASS: final real-window --verify-bridge, including error/Stop recovery and child shutdown.
+PASS: final real-window --verify-external-io, 50/50. Both routes used the real rebuilt engine and -qwindowgeometry 1400x900+-4000+-4000.
+PASS in Task 8, unchanged native sources since: protocol CTest 2/2 and 57 real-engine groups, including system/shell/pipe sandbox errors 5901/5902/5903.
+PASS: whitespace/diff, JSON scaffold and ignored-artifact checks; source PDFs and cropped figures remain untracked/ignored.
+
+Toolchains actually found/used:
+TDM-GCC 10.3.0: C:/TDM-GCC-64/bin.
+Qt 6.8.3 + GCC 13.1.0: C:/Qt/6.8.3/mingw_64 and C:/Qt/Tools/mingw1310_64/bin.
+Python 3.14.3 + official mcp SDK 1.27.1.
+MATLAB R2025b executable found; NOT RUN (outside checkpoint A).
+
+Fix round 1:
+Important: a stateful QStringDecoder accepted an incomplete UTF-8 suffix after otherwise valid JSON. The failed harness run is retained. Decode each complete line with Stateless; regression rejects the truncated suffix and accepts a complete multibyte character. Reviewed only the two-file fix diff; final unit and SDK gates pass. Finding RESOLVED; no open Critical/Important findings from SELF-REVIEW. Independent review remains pending.
+
+Recorded rulings / current bounds:
+- external_processes uses the frozen boolean + external_processes_reason convention (D-214), rather than the task card's conflicting string/object example.
+- Existing design/parser dependencies require QtGui/QtWidgets linkage, as explicitly allowed by Task 12; applied early for design loading. Host uses QCoreApplication and constructs no widgets.
+- actions_list accepts optional session for truthful availability; available_only requires it. Ordinal-only selected-element actions and interactive prompt workflows refuse pending their missing context interfaces. They stay visible with context metadata; no forged capture or hidden prompt is accepted.
+- Python -I hides the installed user SDK and pywin32 loaders. Harness admits only the known SDK/loader directories, requires mcp 1.27.1, executes no .pth hooks and changes no installation.
+- Research compound gates are retained as primary gate + required additional gates; R4.1 tolerances are keyed by metric. Future target evaluation must support this metadata before campaign use.
+- Attached GUI consent/control, design/job/research/physics toolsets, replication and packaging belong to later cards. No merge, push, publication, installation or uninstallation performed.
+
+Raw evidence (untracked):
+build-mcp-gui/mcp-task-13-first.log: initial isolated SDK dependency failure.
+build-mcp-gui/mcp-task-13-second.log: Groups 1-4 pass; malformed UTF-8 failure.
+build-mcp-gui/mcp-task-13-final.log: seven groups pass.
+build-mcp-gui/mcp-conformance/: CLI input/output, parity JSON, server stderr and executable SHA-256 provenance.
+build-mcp-gui/checkpoint-A-bridge/ and checkpoint-A-external-io/: real-window evidence.
+build-native/checkpoint-A-build.log and checkpoint-A-smoke.log.
+Local controller records: .sdd/mcp-research/progress.md, task-N-brief.md, task-N-report.md, task-N-review.md and mcp-task-N-review.diff. Task 13 fix evidence: task-13-fix-1.md and task-13-fix-1.diff.
+
+Executable SHA-256 from final conformance provenance:
+evolver-mcp.exe: 987f66e9860cf344a9f6e1a73e2902c092afab3cd86e5f43a345e1ec3bc2c1e0
+evolver-engine.exe: 246673ab61a5f4162709de78df1e45bc90c8ec6305d45fcce8020ef292d6203b
+evolver.exe: c0dc865a85d468fed1b4c40c97f1c54a58ede5071672c01be77e2bf0aeedc84d

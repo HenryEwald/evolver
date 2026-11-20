@@ -33,6 +33,10 @@ void NavigationController::press(QMouseEvent *e)
     cancelAnimation();pressed=last=current=e->position().toPoint();dragging=changed=false;
     v.setProperty("navigationNote",QString());
     gesture=Navigation::classifyDrag(v.presentation.preset,e->buttons(),e->modifiers());
+    // While sketching, left-drag draws; right-drag and Alt+left-drag orbit in every preset.
+    if(v.sketchController&&gesture==Navigation::Gesture::None&&
+       (e->buttons()==Qt::RightButton||(e->buttons()==Qt::LeftButton&&e->modifiers()==Qt::AltModifier)))
+        gesture=Navigation::Gesture::Orbit;
     cubePress=v.cubeHit(pressed).kind!=ViewCube::HitKind::None;
     if(cubePress&&v.snapshot().spaceDimension==3)gesture=Navigation::Gesture::Orbit;
     if(cubePress&&v.snapshot().spaceDimension>3)gesture=Navigation::Gesture::None;

@@ -2520,6 +2520,7 @@ QList<ActionSpec> build()
         {"point", "Point", "Place a standalone sketch point."},
         {"polygon", "Polygon", "Draw a regular polygon from its centre and a vertex."},
         {"slot", "Slot", "Draw a slot from its two arc centres and a width."},
+        {"ellipse", "Ellipse", "Draw an ellipse from its centre, the end of its major axis and its minor radius."},
         {"spline", "Spline", "Draw a spline through fit points."},
         {"trim", "Trim", "Remove the clicked piece of a curve between crossings."},
         {"extend", "Extend", "Extend a curve to the next crossing."},
@@ -2548,13 +2549,14 @@ QList<ActionSpec> build()
                                   "contact_angles", "gravity", "measure", "offset_plane", "axis"};
     const QStringList extraTitles = {"Fluid setup", "Mesh settings", "Study settings", "Results", "Show datafile",
                                      "Liquid", "Gas bubble", "Wall", "Pinned edge", "Film", "Boundary curve", "Constraint surface",
-                                     "Contact angles", "Gravity", "Measure", "Offset plane", "Axis"};
+                                     "Contact angles", "Acceleration", "Measure", "Offset plane", "Axis"};
     for (int i = 0; i < extraIds.size(); ++i) {
         list << make("design." + extraIds[i], extraTitles[i], "Design",
                      "Edit the GUI-owned design document; no engine command.",
                      "fluid design ribbon", "datafile.htm", "vertices section", "", "", "", {}, false);
         const bool surfaceRole = extraIds[i] == "role_film" || extraIds[i] == "role_boundary_curve" || extraIds[i] == "role_constraint";
-        list.last().coverageRow = surfaceRole ? "design.roles" : "design.workspace";
+        list.last().coverageRow = extraIds[i]=="gravity" ? "design.acceleration" : surfaceRole ? "design.roles" : "design.workspace";
+        if(extraIds[i]=="gravity") { list.last().manualFile="../gui/user-guide.html";list.last().manualAnchor="acceleration";list.last().summary="Configure uniform and orbital gravity-gradient acceleration."; }
     }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
@@ -2667,7 +2669,8 @@ QList<ActionSpec> build()
         {"design.sketch_tool_point", "SKETCH", "CREATE", 10, "ev-point", false},
         {"design.sketch_tool_polygon", "SKETCH", "CREATE", 11, "ev-polygon", false},
         {"design.sketch_tool_slot", "SKETCH", "CREATE", 12, "ev-slot", false},
-        {"design.sketch_tool_spline", "SKETCH", "CREATE", 13, "ev-spline", false},
+        {"design.sketch_tool_ellipse", "SKETCH", "CREATE", 13, "ev-ellipse", false},
+        {"design.sketch_tool_spline", "SKETCH", "CREATE", 14, "ev-spline", false},
         {"design.sketch_tool_trim", "SKETCH", "MODIFY", 1, "ev-trim", false},
         {"design.sketch_tool_extend", "SKETCH", "MODIFY", 2, "ev-extend", false},
         {"design.sketch_tool_break", "SKETCH", "MODIFY", 3, "ev-break", false},
@@ -2688,6 +2691,47 @@ QList<ActionSpec> build()
                 spec.ribbonLarge = p.large;
                 spec.icon = p.icon;
             }
+    {   // CC-7 (Task 38): the design checks panel.
+        auto spec=make("design.checks","Checks","Design","List design health checks with their fixes; errors block Generate.",
+                       "fluid design checks warnings errors fix","../gui/user-guide.html","design-checks","","","",{},false);
+        spec.coverageRow="design.channels";spec.ribbonTab="DESIGN";spec.ribbonGroup="INSPECT";spec.ribbonOrder=10;spec.icon="ev-checks";list.append(spec);
+    }
+    {   // CC-12 (Task 41): regime map setup and run.
+        auto spec=make("design.regime_map","Regime map","Design","Set up a regime map over fluid shapes, contact angles and volumes: existence first, then energy.",
+                       "fluid regime map existence energy plug drop sleeve","../gui/user-guide.html","regime-map","","","",{},false);
+        spec.coverageRow="design.regime_map";spec.ribbonTab="STUDY";spec.ribbonGroup="MAP";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-regime";list.append(spec);
+        auto run=make("design.study_run_regime","Run map","Design","Run the regime map stage on private worker engines; Stop keeps partial results.",
+                      "fluid regime map run existence energy","../gui/user-guide.html","regime-map","","","",{},false);
+        run.coverageRow="design.regime_map";run.ribbonTab="STUDY";run.ribbonGroup="MAP";run.ribbonOrder=1;run.icon="ev-run";list.append(run);
+        auto show=make("design.show_regime","Map","Design","Show the regime map results: map, E-V branches, existence table and point inspector.",
+                       "fluid regime map results existence winners trace","../gui/user-guide.html","regime-map","","","",{},false);
+        show.coverageRow="design.regime_map";show.ribbonTab="RESULTS";show.ribbonGroup="REPORT";show.ribbonOrder=1;show.icon="ev-map";list.append(show);
+    }
+    {   // CC-6 (Task 37): place a FluidShape on a Tube wall.
+        auto spec=make("design.place_fluid","Place fluid","Design","Place a drop, plug, sleeve, bridge or blob on a Tube wall. Local design edit with Design Undo.",
+                       "fluid place shape drop plug sleeve bridge blob channel","../gui/user-guide.html","place-fluid","","","",{},false);
+        spec.coverageRow="design.channels";spec.ribbonTab="FLUID";spec.ribbonGroup="PLACE";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-place-fluid";list.append(spec);
+    }
+    for(const auto &entry:QVector<QPair<QString,QString>>{{"critical_fill","Critical fill"},{"topology","Topology"}}) {
+        auto spec=make("design."+entry.first,entry.second,"Design","Inspect engine probe records and advisory topology.",
+                       "critical fill topology moments","../gui/user-guide.html","critical-fill","","","",{},false);
+        spec.coverageRow="design."+entry.first;list.append(spec);
+    }
+    auto automation=make("automation.preferences","Automation…","Preferences","Configure agent attachment, consent and project budgets.",
+                         "agent MCP automation consent","../gui/user-guide.html","automation","","", "",{},false);
+    automation.coverageRow="automation.connect";
+    list.append(automation);
+    for(const auto &entry:QVector<QPair<QString,QString>>{{"agent.dock","Agent"},{"agent.stop","Stop agent job"},{"agent.pause","Pause agent"},{"agent.revoke","Revoke agent"}}) {
+        auto spec=make(entry.first,entry.second,"Automation","Control the attached agent from the Agent dock.",
+                       "agent MCP pause stop revoke","../gui/user-guide.html","agent-dock","","","",{},false);
+        spec.coverageRow="automation.agent"; list.append(spec);
+    }
+    struct ResearchAction { const char *id,*title,*group; };
+    for(const auto &entry:QVector<ResearchAction>{{"research.new","New","PROJECT"},{"research.open","Open","PROJECT"},{"research.manifest","Manifest","PROJECT"},{"research.workspace","Scoreboard","REPLICATION"},{"research.figures","Figures","REPLICATION"},{"research.discrepancies","Discrepancies","REPLICATION"},{"help.connect_agent","Connect an agent…","AGENT"},{"research.report","Build report","REPORT"}}) {
+        auto spec=make(entry.id,entry.title,"Research","Open research project records and review evidence.","research project scoreboard figures agent","../gui/user-guide.html","research-workspace","","","",{},false);
+        spec.coverageRow=QString(entry.id)=="research.figures"?"research.figures":QString(entry.id)=="help.connect_agent"?"help.connect_agent":"research.workspace";spec.ribbonTab="RESEARCH";spec.ribbonGroup=entry.group;spec.ribbonOrder=list.size();spec.icon="ev-results";list.append(spec);
+    }
+    for(auto &spec:list)if(spec.id=="agent.dock"){spec.ribbonTab="RESEARCH";spec.ribbonGroup="AGENT";spec.icon="ev-settings";}
     return list;
 }
 
@@ -3522,7 +3566,10 @@ QString documentationRoot()
 QString manualPath(const ActionSpec &action,const QString &docRoot)
 {
     if(docRoot.isEmpty()||action.manualFile.isEmpty()) return QString();
-    const auto file=QDir(docRoot).filePath(action.manualFile);
+    auto file=QDir(docRoot).filePath(action.manualFile);
+    // The installer places the GUI guide beside the executable and doc/.
+    if(!QFileInfo(file).isFile() && action.manualFile=="../gui/user-guide.html")
+        file=QDir(docRoot).filePath("../user-guide.html");
     return QFileInfo(file).isFile()?QFileInfo(file).absoluteFilePath():QString();
 }
 

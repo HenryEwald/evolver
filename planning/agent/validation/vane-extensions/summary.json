@@ -1,0 +1,135 @@
+{
+  "baseline": "2241bbf21b6c96f3d9dd94a257c19e15f8556767",
+  "acceptance": "BLOCKED",
+  "independent_review": "PENDING",
+  "unit_suites": 201,
+  "unit_checks": 7725,
+  "sdk_groups": 10,
+  "legacy_files_identical": 15,
+  "feature": [
+    {
+      "route": "vane-profiles",
+      "scale": "1",
+      "exit": 0,
+      "seconds": 38.0732048000209,
+      "passed": 74,
+      "failed": []
+    },
+    {
+      "route": "vane-profiles",
+      "scale": "1.5",
+      "exit": 0,
+      "seconds": 41.32056169997668,
+      "passed": 74,
+      "failed": []
+    },
+    {
+      "route": "vane-profiles",
+      "scale": "2",
+      "exit": 0,
+      "seconds": 42.723683100019116,
+      "passed": 74,
+      "failed": []
+    }
+  ],
+  "legacy_ui": [
+    {
+      "route": "fluid-vanes",
+      "scale": "1",
+      "exit": 1,
+      "seconds": 57.342334099987056,
+      "passed": 150,
+      "failed": [
+        "FAIL ZV3 partial Stop event-loop maximum100ms"
+      ]
+    },
+    {
+      "route": "fluid-vanes",
+      "scale": "1.5",
+      "exit": 1,
+      "seconds": 66.34269630000927,
+      "passed": 150,
+      "failed": [
+        "FAIL ZV3 partial Stop event-loop maximum100ms"
+      ]
+    },
+    {
+      "route": "fluid-vanes",
+      "scale": "2",
+      "exit": 1,
+      "seconds": 76.02128680003807,
+      "passed": 150,
+      "failed": [
+        "FAIL ZV3 partial Stop event-loop maximum100ms"
+      ]
+    }
+  ],
+  "baseline_legacy_ui": [
+    {
+      "route": "fluid-vanes",
+      "scale": "1",
+      "exit": 1,
+      "seconds": 65.98365800001193,
+      "passed": 150,
+      "failed": [
+        "FAIL ZV3 partial Stop event-loop maximum100ms"
+      ]
+    }
+  ],
+  "template04_scoped": [
+    {
+      "route": "fluid-templates",
+      "scale": "1",
+      "exit": 0,
+      "seconds": 366.9689872000017,
+      "passed": 24,
+      "failed": []
+    }
+  ],
+  "package": {
+    "manifest_files": 195,
+    "exit": 0,
+    "checks": 22,
+    "gui_sha256": "45c378aa0c9be8a822c6aa41f331c1946a7ade7c50834b791338fba08965e3a7",
+    "installer_sha256": "73e20538fa7274023904098bf9e7bd9586aec8e9b16ab5af0c3fb1b9bba68149",
+    "installer_executed": false
+  },
+  "captures": [
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr1/bounded-window.png",
+      "sha256": "0351c54fe1d3fc8e01c04551de175e86f584a5cecbbd10f2f16f99da68f79574"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr1/curved-window.png",
+      "sha256": "6614d5aeb88013c1c517eb27ada9a1d0f7cfa24a24122502907b3e1c63e96c0b"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr1/asymmetric-window.png",
+      "sha256": "a5f5d2cf8527d12dbcf4547c90021938d3fea578161531fe84b5b4280707a719"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr1.5/bounded-window.png",
+      "sha256": "c4c200ba560bba78449dff51494a6ddbebb7337b4ea0b79126e0f347b0a4085d"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr1.5/curved-window.png",
+      "sha256": "82999f20ea3560170e74af6d536ff3ce4afcaedb67708ca9252e265455549953"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr1.5/asymmetric-window.png",
+      "sha256": "75dfedfe0070d90a844ca79fea9f9a7362e1edebe71b15bc9385ca91a5ae4cea"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr2/bounded-window.png",
+      "sha256": "1156903ae2c324e040e96e0f6bd478ea434b353e1f3e9d1386d34b161c40e79c"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr2/curved-window.png",
+      "sha256": "5fc891623258f2968df74b68b1085ef8cbce4f33a3411d763da80b866a978e5f"
+    },
+    {
+      "path": "build-mcp-gui/vane-profiles/feature-resolved-vane-profiles-dpr2/asymmetric-window.png",
+      "sha256": "5d73beef3dd362a9fc791fa94d28007e026a82532efa538c5e9ef05df2754040"
+    }
+  ]
+}

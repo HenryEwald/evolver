@@ -1,0 +1,47 @@
+Task66 H1 prerequisite A, 2026-10-26. BASE db93313a4d2d2e38d70340ff2942b45c333b7429.
+User explicitly approved schedule branch and two separate product prerequisites.
+This card implements A only; H1 scientific execution is NOT authorized yet.
+
+study.hessian_interleave strict boolean/default-off/omitted-default JSON;
+conflicting conjugate gradients refused on load and direct generation.
+Spherical fixed-volume Gas + spherical zero-length DomedTank only. Expressions
+are evaluated exactly. Films, Zero vanes, extra/merged geometry, nonzero tank
+length, nonunit dome aspects, explicit cube/box/ring seeds, variable wall
+offsets and sweeps are refused without emission. D-232 records the limits.
+fluid_solve uses registered off first, unchanged approach/refinement actions,
+exactly10(g4,hessian_seek1), off again then unchanged plain40+convergence.
+Existing tolerance, limit, evaluator, default/multi-body programs unchanged.
+
+Pinned native TDM-GCC10.3 build PASS0; CLI smoke PASS0, energy6->4.90465376266204.
+Pinned Qt6.8.3/GCC13.1 build initial and final PASS0. Final log proves actual
+generator/test_generator compilation and MCP/unit relinks after seed edits;
+GUI generator was compiled after those edits in initial log. No source restore.
+Focused H1 schedule35/35, JSON11/11, film16/16 PASS.
+All 205 suites/8130 checks/0fail PASS, CTest1/1 in81.98s.
+Strict default bytes22/22 PASS (15templates+7research designs), no normalization,
+against frozen prechange MCP SHA 11ce3cd04ccb9100b7c2a20c83e65c2f0907b9a359e37084c27c0159630f8bf9.
+Disposable actual R3.1 H1 design generation PASS; no apply/solve or result claim.
+Official MCP SDK1.27.1 harness11/11 PASS including fresh CLI parity/cancellation.
+git diff --check PASS0. Existing cached diff-check FAIL2 on unrelated user dump
+whitespace, preserved. All65 user-staged files and full pre-stage index verified
+unchanged before evidence/staging. Postcommit preservation audited separately.
+
+Initial focused32/32 was intermediate, explicitly predating3seed tests; final35
+supersedes it. Compiler legacy warnings and setup-only Python alias/inline
+quoting failures retained in raw logs/setup-diagnostics.txt, no failed test gate.
+Ruling H1A-1 excludes Sphere proxy seed_mesh to enforce spherical geometry.
+Custom local brief copies finalization Global Constraints because the approved
+new prerequisite has no numeric task-brief.ps1 card. No plan card renumbering.
+
+SELF-REVIEW specPASS/qualityAPPROVED, independent review pending; fixrounds0.
+Real-window H1/MCP editing integration NOT RUN in A (prerequisite B).
+H1 physics/replays NOT RUN; scientific qualification and later exact-packet
+approval pending. Complete regression/numerical/package/portable refresh NOT
+RUN here; previous Task83 is stale after product edits. No C engine/protocol,
+client configuration, campaign manifest, budget or tolerance changes; no
+subagents/install/publish/push/merge. Raw paths/hashes in proof.json.
+
+Evidence collection first failed before writes because PowerShell5 gate logs
+are UTF16LE; the collector now selects the BOM encoding explicitly. Original
+logs and the failure diagnostic are preserved. No executable check was rerun
+for this reporting correction.

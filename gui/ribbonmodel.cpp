@@ -7,10 +7,11 @@ const QList<QPair<QString, QStringList>> &order()
 {
     static const QList<QPair<QString, QStringList>> tabs = {
         {"DESIGN", {"CREATE", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}},
-        {"FLUID", {"MATERIALS", "ASSIGN", "CONTACT", "LOADS"}},
+        {"FLUID", {"PLACE", "MATERIALS", "ASSIGN", "CONTACT", "LOADS"}},
         {"MESH", {"SIZING", "PREVIEW"}},
-        {"STUDY", {"GENERATE", "RUN", "CHECK", "EXPORT"}},
+        {"STUDY", {"GENERATE", "RUN", "CHECK", "MAP", "EXPORT"}},
         {"RESULTS", {"REPORT"}},
+        {"RESEARCH", {"PROJECT", "REPLICATION", "AGENT", "REPORT"}},
         {"SKETCH", {"CREATE", "MODIFY", "CONSTRAINTS", "DIMENSION", "FINISH"}},
     };
     return tabs;

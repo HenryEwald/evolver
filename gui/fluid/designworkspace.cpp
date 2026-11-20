@@ -1,6 +1,9 @@
+#include "placefluid.h"
+#include "placefluidpanel.h"
 #include "../shell.h"
 #include "../actions.h"
 #include "../ribbon.h"
+#include "../researchpanel.h"
 #include "../docktitle.h"
 #include "../responsive.h"
 #include "designcommands.h"
@@ -9,6 +12,7 @@
 #include "sketchpalette.h"
 #include "sectionpanel.h"
 #include "overlaylayout.h"
+#include "accelerationpanel.h"
 #include "historybar.h"
 #include "startcard.h"
 #include "../viewporthud.h"
@@ -62,7 +66,8 @@ const DesignTask designTasks[] = {
     {"FLUID", "Fluid setup", &Shell::designFluidDock},
     {"MESH", "Mesh", &Shell::designMeshDock},
     {"STUDY", "Study", &Shell::designStudyDock},
-    {"RESULTS", "Results", &Shell::designResultsDock}
+    {"RESULTS", "Results", &Shell::designResultsDock},
+    {"RESEARCH", "Research", &Shell::designResearchDock}
 };
 struct SketchConstraintAction {
     const char *name;
@@ -169,6 +174,8 @@ void Shell::editSketch(const Fluid::Id &id)
     QString why;
     viewport->sketchFrame = Fluid::sketchPlaneFrame(design, *found, &why).value_or(Fluid::PlaneFrame{});
     viewport->sketchUnit = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(design.units).length, 1);
+    // Dimensionless designs have no unit to show; "1" is only the internal marker.
+    viewport->sketchUnitLabel = design.units.system == "dimensionless" ? QString() : Fluid::effectiveUnits(design.units).length;
     const double normal[] = {viewport->sketchFrame.n.x, viewport->sketchFrame.n.y, viewport->sketchFrame.n.z};
     // The sketch origin is the alignment pivot. Finished sketches elsewhere
     // in the scene must not move this workplane while turning normal to it.
@@ -619,6 +626,7 @@ void Shell::buildDesignWorkspace()
     designMeshDock = designPanelDock("Mesh", "designMeshDock");
     designStudyDock = designPanelDock("Study", "designStudyDock");
     designResultsDock = designPanelDock("Results", "designResultsDock");
+    buildResearchDock(*this);
     buildDatafileDock();
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
@@ -638,6 +646,13 @@ void Shell::buildDesignWorkspace()
         if(id=="datafile/geometry") {
             designDatafileGeometry=item->checkState(0)==Qt::Checked;
             QTimer::singleShot(0,this,[this]{renderDesign();});
+            return;
+        }
+        // Task 39: a starting shape's check box is its radio (one Undo entry).
+        if(item->data(0,Qt::UserRole+1).toString()=="starting_shape") {
+            const auto after=item->checkState(0)==Qt::Checked?Fluid::activateShape(design,id):std::nullopt;
+            if(after)QTimer::singleShot(0,this,[this,after]{applyDesignEdit(*after,"Activate starting shape");});
+            else QTimer::singleShot(0,this,[this]{renderDesign();});
             return;
         }
         const bool sketch = std::any_of(design.sketches.cbegin(), design.sketches.cend(), [&](const auto &s) { return s.id == id; });
@@ -795,6 +810,15 @@ void Shell::buildDesignWorkspace()
             renderDesign();
         }
     };
+    // Task 37: P with a Tube wall selected opens Place fluid; Esc closes it.
+    viewport->designKey=[this](int key,Qt::KeyboardModifiers modifiers) {
+        if(!designMode||modifiers!=Qt::NoModifier)return false;
+        if(key==Qt::Key_Escape&&placeFluidPanel){placeFluidPanel->reject();return true;}
+        if(key!=Qt::Key_P)return false;
+        const auto *f=design.feature(designSelection);
+        if(!f||f->kind!=Fluid::FeatureKind::Extrude||f->role!=Fluid::Role::Wall||f->dims.value("tube")!="inside")return false;
+        return showPlaceFluid();
+    };
     auto place=edit->addAction("Place on face");
     place->setObjectName("designPlaceOnFace");
     connect(place,&QAction::triggered,this,[this]{
@@ -817,6 +841,7 @@ void Shell::layoutDesignOverlays()
 {
     if(!designMode||!browser||layingOutDesignOverlays)return;
     QScopedValueRollback<bool> guard(layingOutDesignOverlays,true);
+    auto field=Fluid::fieldArrowOverlay(*this);
     auto hud=viewport->hud;
     auto hint=findChild<QLabel *>("sketchHint");
     auto status=findChild<QLabel *>("sketchStatusChip");
@@ -837,7 +862,7 @@ void Shell::layoutDesignOverlays()
     request.palette=sketchPalette&&sketchPalette->isVisible()?
         sketchPalette->sizeHint().boundedTo(QSize(sketchPalette->maximumWidth(),QWIDGETSIZE_MAX)):QSize();
     request.hint=requested(hint);request.status=requested(status);
-    request.startCard=requested(designStartCard);
+    request.startCard=requested(designStartCard);request.field=requested(field);
     Fluid::OverlayPlacement placement;
     for(int pass=0;pass<2;++pass) {
         placement=Fluid::placeOverlays(request);
@@ -863,7 +888,7 @@ void Shell::layoutDesignOverlays()
     place(browser,placement.browser);place(hud,placement.hud);place(designSectionPanel,placement.section);
     if(sketchPalette&&sketchPalette->isVisible())sketchPalette->setMaximumHeight(placement.palette.height());
     place(sketchPalette,placement.palette);place(hint,placement.hint);place(status,placement.status);
-    place(designStartCard,placement.startCard);
+    place(designStartCard,placement.startCard);place(field,placement.field);
     browser->updateMask();
     const auto margins=placement.fitInsets;
     const QRect encoded(margins.left(),margins.top(),margins.right(),margins.bottom());
@@ -880,6 +905,7 @@ void Shell::setDesignMode(bool on)
     if (!on)
         QSettings().setValue("layout/design", saveState());
     designMode=on;
+    if(auto field=viewportCentre->findChild<QWidget *>("accelerationFieldOverlay"))field->setVisible(on&&property("accelerationArrows").toBool());
     if(!on&&designStartCard)designStartCard->hide();
     if(viewport->hud) {
         viewport->hud->designLayout=on;
@@ -902,7 +928,7 @@ void Shell::setDesignMode(bool on)
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
-            dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock)
+            dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock || dock == designResearchDock)
             continue;
         if(on) {
             dock->setProperty("beforeDesignVisible",dock->isVisible());
@@ -932,7 +958,7 @@ void Shell::setDesignMode(bool on)
     if(on)
         historyBar->refresh();
     propertiesDock->setVisible(on);
-    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock})
+    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock, designResearchDock})
         dock->hide();
     if (on) {
         const bool restored = QSettings().contains("layout/design") &&
@@ -960,6 +986,11 @@ void Shell::setDesignMode(bool on)
 
 bool Shell::runRibbonAction(const QString &id)
 {
+    if (runResearchAction(*this,id)) return true;
+    if (id == "agent.dock") {
+        if (auto dock=findChild<QDockWidget *>("agentDock")) { dock->show(); dock->raise(); }
+        return true;
+    }
     if (id == "evolve.go")
         return runAction("evolve.go", {{"count", QString::number(designRunCount->value())}}, "Design ribbon");
     if (id == "design.undo") {

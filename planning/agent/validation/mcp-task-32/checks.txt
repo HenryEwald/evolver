@@ -1,0 +1,54 @@
+Task32 topology acquisition and topology_get,2026-10-21.
+BASE8175d55921e19f7204ec4fb2b58a8ad3d124fd07; branch mcp-research.
+PASS TDM-GCC10.3 native configure/build and CLI smoke,energy6->4.90465376266204.
+PASS Qt6.8.3/GCC13.1 configure/full build,all3targets,exit0.
+Default user GUI PID30288 held original binary open. Same cache links with
+CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=<repo>/build-mcp-gui/task-32-runtime/gui/bin.
+User process untouched. Build/runtime alternatives do not change source or kit.
+Final binaries/SDK tests explicitly use that isolated runtime directory.
+PASS focused mcpTopology35/35 (task-32-validated-unit.log).
+PASS final CTest1of1 /174suites7304checks,72.82s (task-32-validated-all.log).
+PASS official SDKmcp1.27.1 all8groups (task-32-validated-sdk.log),exit0.
+User explicitly authorized SDK install; isolated build-mcp-gui/mcp-sdk-venv,
+Python3.14.4. No global package installation or shipped dependency added.
+Group8: zero-acceleration sphere tank; centred gas; liquidfill0.45.
+Advisory1region/notsevered; voxel0.04166666667 modelunits;
+regionvolume1.880642361 model_length^3; contacttolerance1e-6 tankradius.
+FreshCLI fixedrelative1e-12: sphere engine/CLI615.15002601680646 exact;
+cube engine/CLI4.9046537626620408 exact. Raw mcp-conformance topology.json,
+topology-model.fe,per-model commands/stdout,provenance.json retained locally.
+PASS real-window serial fluid-core102/102,bridge48/48,exit0,147s total.
+Default native OpenGL/platform; off-desktop,not software/offscreen/mock.
+Routes exercise applied-metadata integration before final compact-output
+branch; that branch changes topology output only and is covered by final
+unit/SDK reruns. No final-binary all-route claim. Raw task-32-regressions.
+Applied study metadata is published only after successful load; acquisition
+checks design,generation,revision and frozen runtime geometry parameters.
+Element pages <=200; 200000elements/type cap. Coordinates are engine decimal
+strings; analytic container/seam/obstacle descriptors already model units.
+Gas feature selected byID/name; multiplematches refused. Nonlinear/periodic,
+unsupported container and finite-thickness obstacles explicitly refused.
+Pure CPU classification runs onQThread; acquisition8s watchdog,total-call
+18s CPU deadline,cancellation/stale checks,shutdown join,duplicate-callbusy.
+Advisory10digit metrics,units and unknownconvergence explicit. Drain absent
+from document: axis onevoxelinside lowend,assumption disclosed. >200regions
+spill to new policy/budget-checked fullprecisionJSON with resource_link.
+No C engine/protocol/generator/defaultJSON/generated-byte changes.
+Initial diagnostics retained: QList append ambiguity/mixed auto deduction;
+firstSDK failed group8 Invalid gas corner reference (groups1-7PASS); corrected
+actual reference type/ordinal/null shape. Windows output locks on user GUI
+and later owned regression GUI; no process killed. Final linksPASS after
+owned route completed. Early thick-obstacle duplicate callback corrected
+before final build; focused refusal regression included. No tolerance widened.
+NOT RUN independent review,MATLAB,campaign,packaging/release,Task51cross-host
+UUID-equivalence. Required future gates retained. No subagents.
+SELF-REVIEW specPASS/qualityAPPROVED; fixrounds0; no open Critical/Important findings; independent reviewPENDING.
+SHA256 7a86647286f1d5724c24249f6ad891d0fff49fd273a5e229077618c0edf1f021 build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe
+SHA256 cb4005e91e8e917cd7b82b3924f3741c93baf71c5029544cfef03c4091ede900 build-mcp-gui/task-32-runtime/gui/bin/evolver-gui.exe
+SHA256 b232cdd3af7beff2dd2f628619b568601978018883f0b2b3c7d5e17e10d56428 build-mcp-gui/task-32-runtime/gui/bin/evolver-gui-unit.exe
+SHA256 12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f build-native/bin/evolver.exe
+SHA256 e06053443384872848d9fc730d425ea80f566adb322826cf881845d9a90edd18 build-native/bin/evolver-engine.exe
+SHA256 c61f446aac5daa129c3220eac04200d9f087ab312e921f6f82ee97dcfe2ecd74 gui/mcp/tools_topology.cpp
+SHA256 5397be5564252e88d81a3fbd40b7cd8467946af0bad807018d48c09a5a398d35 gui/mcp/tools_topology.h
+SHA256 f09f8494069129cf72205fc86f5d659c5427d53560e4763d6e630b1a7724fa66 gui/tests/test_mcptopology.cpp
+SHA256 94c7b3ae13f7eb1258401c3a2a51f326f727227e03b8723e42c4b5e2a9241105 gui/mcp/python/test_mcp.py

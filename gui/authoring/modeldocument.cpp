@@ -2,6 +2,8 @@
 #include "expression.h"
 #include "methodcatalog.h"
 #include "symmetrycatalog.h"
+#include "testauthorids.h"
+#include "generatedauthorids.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -17,9 +19,32 @@
 #include <cmath>
 
 namespace Authoring {
+namespace {
+thread_local quint64 *testAuthorSequence=nullptr;
+thread_local ScopedGeneratedAuthorIds *generatedAuthorSequence=nullptr;
+}
+ScopedGeneratedAuthorIds::ScopedGeneratedAuthorIds(const QByteArray &input)
+    :nameSpace(QUuid::createUuidV5(QUuid("cd732ccd-c23b-49af-82bb-b8c0a8f8f8d3"),input)),previous(generatedAuthorSequence)
+{ generatedAuthorSequence=this; }
+ScopedGeneratedAuthorIds::~ScopedGeneratedAuthorIds()
+{ generatedAuthorSequence=previous; }
+ScopedScratchAuthorIds::ScopedScratchAuthorIds():ids("read-only-geometry"),previous(testAuthorSequence)
+{ testAuthorSequence=nullptr; }
+ScopedScratchAuthorIds::~ScopedScratchAuthorIds()
+{ testAuthorSequence=previous; }
+ScopedTestAuthorIds::ScopedTestAuthorIds():previous(testAuthorSequence)
+{
+    testAuthorSequence=&next;
+}
+ScopedTestAuthorIds::~ScopedTestAuthorIds()
+{
+    testAuthorSequence=previous;
+}
 
 AuthorId newAuthorId()
 {
+    if(testAuthorSequence) return QString("00000000-0000-4000-8000-%1").arg(++*testAuthorSequence,12,16,QChar('0'));
+    if(generatedAuthorSequence) return QUuid::createUuidV5(generatedAuthorSequence->nameSpace,QByteArray::number(++generatedAuthorSequence->next)).toString(QUuid::WithoutBraces).toLower();
     return QUuid::createUuid().toString(QUuid::WithoutBraces).toLower();
 }
 
@@ -3704,6 +3729,9 @@ QString ModelDocument::periodicDomain() const
 
 namespace {
 
+static double ellipticKValue(double m) { if(!std::isfinite(m)||!(m<1)) return NAN; double a=1,b=std::sqrt(1-m); for(int i=0;i<40&&std::fabs(a-b)>1e-16*a;++i){const double t=(a+b)/2;b=std::sqrt(a*b);a=t;} return M_PI/(2*a); }
+static double ellipticEValue(double m) { if(m==1) return 1; if(!std::isfinite(m)||!(m<1)) return NAN; double a=1,b=std::sqrt(1-m),c=1,sum=m/2,p=0.5; for(int i=0;i<40&&std::fabs(c)>1e-16;++i){const double t=(a+b)/2;c=(a-b)/2;b=std::sqrt(a*b);a=t;p*=2;sum+=p*c*c;} return ellipticKValue(m)*(1-sum); }
+
 std::optional<double> evaluateTree(const Ex::Expr &e,const QHash<QString,QString> &parameters,int depth)
 {
     using Ex::Kind;
@@ -3746,7 +3774,21 @@ std::optional<double> evaluateTree(const Ex::Expr &e,const QHash<QString,QString
         if(e.text=="*") return *a**b;
         if(e.text=="/") return *b==0?std::nullopt:std::optional<double>(*a / *b);
         if(e.text=="^" || e.text=="**") return std::pow(*a,*b);
+        if(e.text=="<" && std::isfinite(*a) && std::isfinite(*b)) return *a<*b?1.0:0.0;
         return std::nullopt;
+    }
+    case Kind::Conditional: {
+        // Walk the chosen branch lazily, without spending the recursion
+        // budget on a flat right-nested sector table. Parameter recursion
+        // and expression operands retain the existing guard above.
+        const Ex::Expr *node=&e;
+        while(node->kind==Kind::Conditional) {
+            if(node->children.size()!=3) return std::nullopt;
+            const auto test=evaluateTree(node->children[0],parameters,depth+1);
+            if(!test || !std::isfinite(*test)) return std::nullopt;
+            node=&node->children[*test!=0?1:2];
+        }
+        return evaluateTree(*node,parameters,depth+1);
     }
     case Kind::Call: {
         QVector<double> args;
@@ -3768,7 +3810,8 @@ std::optional<double> evaluateTree(const Ex::Expr &e,const QHash<QString,QString
                 {"asinh",[](double v) { return std::asinh(v); }},{"acosh",[](double v) { return std::acosh(v); }},
                 {"atanh",[](double v) { return std::atanh(v); }},{"log",[](double v) { return std::log(v); }},
                 {"exp",[](double v) { return std::exp(v); }},{"ceil",[](double v) { return std::ceil(v); }},
-                {"floor",[](double v) { return std::floor(v); }}};
+                {"floor",[](double v) { return std::floor(v); }},
+                {"elliptick",ellipticKValue},{"elliptice",ellipticEValue}};
             const auto fn=unary.value(f,nullptr);
             if(!fn) return std::nullopt;
             const double v=fn(x);

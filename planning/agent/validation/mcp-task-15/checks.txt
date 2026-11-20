@@ -1,0 +1,16 @@
+Task 15: feature and role design operations
+BASE 0842e1ca758f7d1f2cfbd414b873c745bb865eb8; branch mcp-research.
+PASS: native CLI/engine build, cmake --build build-native --parallel 2, exit 0.
+PASS: GUI/unit/MCP build, cmake --build build-mcp-gui --parallel 4, final exit 0.
+Initial headless link exit 2 retained at build-mcp-gui/mcp-task-15-build.log: existing constraintrole required profileResidual/wallProfile/Poly. Added existing wallrepresentation/chebfit/poly sources to headless target; final build log mcp-task-15-build-final.log. No shared physics changes or copied helpers.
+PASS: evolver-gui-unit.exe mcpDesignOps2, 45/45 (mcp-task-15-unit-final.log).
+PASS: ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure, 1/1, 107.96 s; 157 suites, 6530 checks, zero failures.
+PASS: native CLI smoke, energy 6 -> 4.90465376266204, exit 0 (build-native/mcp-task-15-smoke.log).
+PASS: real-window --verify-design-commands, serial final exit 0; scale 1: 305 PASS / 0 FAIL; scale 1.5: 303 PASS / 0 FAIL; scale 2: 303 PASS / 0 FAIL. Hardware GPU, off-desktop window, scales 1/1.5/2. No engine command from Design command edits.
+Initial route exit 1 retained at build-mcp-gui/mcp-task-15-design-commands/: scale-1.5 History menu Suppress/Undo/suppressed checks failed while widget unit suite ran concurrently. Full serial rerun passes without source, verifier or tolerance changes. Focus-sensitive routes must run serially (gui/AGENTS.md).
+All seven operations covered: add/update/delete/suppress feature, set_role, set_fill, move_seed. DomedTank sphere with length 0 and aspects 1, Gas sphere, exact shared-helper fill/refusals, 75 percent liquid -> 25 percent gas authoring volume, identity retention, strict fields, rollback/index, origin-only seed movement, reference cleanup.
+R-15: enum names, rotation {axis:{x,y,z},degrees}, partial dimension merge; tankFill material fraction complemented for domed Gas; named fill update retains ID, conflicting material/name refuses; delete reuses GUI cleanup and clears invalid sweep target. Expressions retained; default serialization and generated-byte implementations untouched.
+Additional file gui/CMakeLists.txt required to link existing geometry/deletion sources in headless host; GUI/unit already have those sources. Approximate two-file card implementation stays 211 added/changed lines across its logic/tests/wiring.
+PASS: working/staged git diff --check. Compact evidence mirrored in planning/gui/validation/mcp-task-15/checks.txt; raw logs under build-mcp-gui/mcp-task-15-* and build-native/mcp-task-15-*.
+SELF-REVIEW; independent review PENDING; no open Critical/Important findings, fix rounds 0.
+NOT RUN: separate protocol harness, SDK conformance, new physics gates (no protocol/host/tool/physics implementation changed); packaging (Task 53), installation, independent review.

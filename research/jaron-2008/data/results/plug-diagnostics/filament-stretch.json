@@ -1,0 +1,178 @@
+{
+  "producer": "scripts/filament_stretch_probe.py",
+  "replay": "Two independent CLI executions per case. All recorded quantities reproduced exactly.",
+  "cases": [
+    {
+      "v_star": 4.0875,
+      "source_v_star": 4.087500000000001,
+      "source_run": "20261115-231928-1",
+      "dump": "runs/20261115-210158-1/v20.dmp",
+      "dump_sha256": "40291d9d19379ee8f0335f3068222649bf0081f4de81778f345dabf58d7fec78",
+      "cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "samples": {
+        "trial": {
+          "energy_star": -4.841407834982904,
+          "volume_star": 4.087500000000002,
+          "pressure_star": -1.175829331497168,
+          "guard_hits": 0
+        },
+        "relaxed": {
+          "energy_star": -4.841407834982908,
+          "volume_star": 4.087500000000002,
+          "pressure_star": -1.1758280914933266,
+          "guard_hits": 0
+        },
+        "restored": {
+          "energy_star": -4.841407834982908,
+          "volume_star": 4.087500000000002,
+          "pressure_star": -1.1758280914933266,
+          "guard_hits": 0
+        }
+      },
+      "gap_off_inertia": [
+        1,
+        0,
+        1867
+      ],
+      "ritz_near_minus_0_001": [
+        0.000329102375526,
+        0.000694803614375,
+        0.002107438943743,
+        0.002878883238965,
+        0.0045604694588,
+        0.0060334316921
+      ],
+      "split_energy_star": -4.840401171032351,
+      "plug_energy_star": -4.049538427008628
+    },
+    {
+      "v_star": 4.5,
+      "source_v_star": 4.087500000000001,
+      "source_run": "20261115-231928-1",
+      "dump": "runs/20261115-210158-1/v20.dmp",
+      "dump_sha256": "40291d9d19379ee8f0335f3068222649bf0081f4de81778f345dabf58d7fec78",
+      "cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "samples": {
+        "trial": {
+          "energy_star": -5.3391993832047,
+          "volume_star": 4.500000000000002,
+          "pressure_star": -1.175829331497168,
+          "guard_hits": 0
+        },
+        "relaxed": {
+          "energy_star": -5.3391993832047,
+          "volume_star": 4.500000000000002,
+          "pressure_star": -1.1788866154250777,
+          "guard_hits": 0
+        },
+        "restored": {
+          "energy_star": -5.3391993832047,
+          "volume_star": 4.500000000000002,
+          "pressure_star": -1.1788866154250777,
+          "guard_hits": 0
+        }
+      },
+      "gap_off_inertia": [
+        0,
+        0,
+        1868
+      ],
+      "ritz_near_minus_0_001": [
+        9.1514720621e-05,
+        0.000355138722403,
+        0.002134109764306,
+        0.002871353848536,
+        0.004459700537627,
+        0.0061851036711
+      ],
+      "split_energy_star": -5.329997274800367,
+      "plug_energy_star": -4.888212848644719
+    },
+    {
+      "v_star": 5.0,
+      "source_v_star": 4.087500000000001,
+      "source_run": "20261115-231928-1",
+      "dump": "runs/20261115-210158-1/v20.dmp",
+      "dump_sha256": "40291d9d19379ee8f0335f3068222649bf0081f4de81778f345dabf58d7fec78",
+      "cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "samples": {
+        "trial": {
+          "energy_star": -5.941627238085668,
+          "volume_star": 5.000000000000003,
+          "pressure_star": -1.175829331497168,
+          "guard_hits": 0
+        },
+        "relaxed": {
+          "energy_star": -5.941668179797974,
+          "volume_star": 5.000000000000003,
+          "pressure_star": -1.1822027737047858,
+          "guard_hits": 0
+        },
+        "restored": {
+          "energy_star": -5.941668179801372,
+          "volume_star": 5.000000000000003,
+          "pressure_star": -1.1822033925467845,
+          "guard_hits": 0
+        }
+      },
+      "gap_off_inertia": [
+        2,
+        0,
+        1866
+      ],
+      "ritz_near_minus_0_001": [
+        -0.000169986591436,
+        1.6551005308e-05,
+        -0.0062923603017,
+        0.002866309044,
+        0.0038890500295,
+        0.004324624426
+      ],
+      "split_energy_star": -5.92263520992094,
+      "plug_energy_star": -5.900784641957146
+    },
+    {
+      "v_star": 5.2,
+      "source_v_star": 4.087500000000001,
+      "source_run": "20261115-231928-1",
+      "dump": "runs/20261115-210158-1/v20.dmp",
+      "dump_sha256": "40291d9d19379ee8f0335f3068222649bf0081f4de81778f345dabf58d7fec78",
+      "cli_sha256": "12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f",
+      "samples": {
+        "trial": {
+          "energy_star": -6.182367208831069,
+          "volume_star": 5.200000000000003,
+          "pressure_star": -1.175829331497168,
+          "guard_hits": 0
+        },
+        "relaxed": {
+          "energy_star": -6.182423657153407,
+          "volume_star": 5.200000000000003,
+          "pressure_star": -1.1832728043387442,
+          "guard_hits": 0
+        },
+        "restored": {
+          "energy_star": -6.182423657153407,
+          "volume_star": 5.200000000000003,
+          "pressure_star": -1.1832728043387442,
+          "guard_hits": 0
+        }
+      },
+      "gap_off_inertia": [
+        3,
+        0,
+        1865
+      ],
+      "ritz_near_minus_0_001": [
+        -0.000267755806584,
+        -0.00010268579739,
+        0.00256561616252,
+        -0.006625475192,
+        0.0028519101666,
+        0.0042763265699
+      ],
+      "split_energy_star": -6.160694991957129,
+      "plug_energy_star": -6.305887815065786
+    }
+  ]
+}

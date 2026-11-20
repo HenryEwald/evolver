@@ -1,0 +1,45 @@
+Task 53: stock Surface Evolver 2.30c reference build (WSL Ubuntu)
+Recorded 2026-11-17.
+
+Platform
+  WSL Ubuntu, gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0 as /usr/bin/cc,
+  cmake 4.2.3, ldd (Ubuntu GLIBC 2.43-2ubuntu2.4) 2.43, freeglut3-dev
+  already installed (no sudo needed).
+
+Stock build
+  Commit   eb23492c (Initial import of Surface Evolver 2.30c), worktree
+           ../evolver-stock, copied to ~/cc53/stock-src. No source patched.
+  Defines  -DLINUX -DOOGL -DPTHREADS (the stock CMakeLists)
+  Flags    -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+           -DCMAKE_C_FLAGS="-std=gnu17 -fpermissive -fcommon"
+           -DCMAKE_C_STANDARD_LIBRARIES=-lm
+  sha256   f3428bb15a3b44d40e20cb1b7e71c7fdc4d8e186fc722b7255ca2368ee97b6d1  bin/evolver
+  Earlier attempts (flags only, no source change):
+    1. defaults (C23): src/evalmore.c:2361:13: error: implicit declaration
+       of function 'wait' [-Wimplicit-function-declaration]
+    2. -std=gnu17 -fpermissive: link error, libm.so.6: error adding
+       symbols: DSO missing from command line
+    3. + -lm: multiple definition of 'string_curve_tolerance'
+       (gcc 10+ defaults to -fno-common)
+    4. + -fcommon: builds.
+
+Branch build
+  Commit   e066249c (capillary-channels, the Task 52 fix commit), worktree
+           ../evolver-cc53-branch, copied to ~/cc53/branch-src without gui/,
+           research/, planning/ and packaging/ (CLI only:
+           EVOLVER_BUILD_GUI=OFF, EVOLVER_HEADLESS=OFF, screen graphics
+           glutgraph.c as in stock).
+  Defines  -DLINUX -DOOGL -DPTHREADS
+  Flags    same as the stock build
+  sha256   b0272fcd8be0189293260a39a435b6c5e9967faa07b9da451ca6b1fd4282ae0c  bin/evolver
+
+Smoke: printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe
+  stock   final step   1. area:  4.90465376266204 energy:  4.90465376266204  scale: 0.405622
+  branch  final step   1. area:  4.90465376266204 energy:  4.90465376266204  scale: 0.405622
+
+Native Windows CLI (Task 52)
+  build-native/bin/evolver.exe (TDM-GCC 10.3, MinGW Makefiles, Release,
+  EVOLVER_HEADLESS=ON)
+  sha256   12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+  Task 52 staging and package hashes are on hold (mcp-research Task 53),
+  so this is the validated build-tree CLI, not a packaged one.

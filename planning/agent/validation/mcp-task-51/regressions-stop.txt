@@ -1,0 +1,2 @@
+﻿agent-attach PASS 38/38 61s exit=0
+TOTAL 1 routes, 0 FAIL, 61s, parallel 1, evidence C:\Users\Henry\Documents\evolver/build-mcp-gui/task-51-owned-stop (not committed)

@@ -8,6 +8,7 @@ static REAL *sample_grid;
 static unsigned long long sampled_hash;
 static int sampled;
 static REAL *patches;
+static int patch_rows;
 
 static struct array *convis_array(char *name,int type,int count)
 {
@@ -18,6 +19,17 @@ static struct array *convis_array(char *name,int type,int count)
   if(!(g->flags&ARRAY_PARAM) || !g->attr.arrayptr) return NULL;
   if(g->attr.arrayptr->datatype!=type || g->attr.arrayptr->datacount!=count)
     return NULL;
+  return g->attr.arrayptr;
+}
+/* D-222: gui_constraint_patches may have any row count up to
+   CONVIS_MAX_PATCHES; convis_prepare checks its shape. */
+static struct array *convis_patch_array(void)
+{
+  int id=lookup_global("gui_constraint_patches");
+  struct global *g;
+  if(id<0) return NULL;
+  g=globals(id);
+  if(!(g->flags&ARRAY_PARAM) || !g->attr.arrayptr || g->attr.arrayptr->datatype!=REAL_TYPE) return NULL;
   return g->attr.arrayptr;
 }
 int convis_config(int *selected,int *clip,int *resolution)
@@ -49,7 +61,7 @@ void convis_reset(void)
 {
   free(sample_grid);sample_grid=NULL;
   free(convis.triangles);memset(&convis,0,sizeof(convis));sampled=0;
-  patches=NULL;
+  patches=NULL;patch_rows=0;
 }
 void convis_error_cleanup(void)
 { if(sample_grid || !convis.complete)convis_reset(); }
@@ -116,7 +128,7 @@ static void convis_clip_emit(double p[3][3],int number)
   int row,matched=0;
   /* Explicit datafile patches describe finite walls, not solver constraint
      memberships (which can describe the complementary fluid openings). */
-  if(patches)for(row=0;row<CONVIS_MAX_SURFACES;row++) {
+  if(patches)for(row=0;row<patch_rows;row++) {
     REAL *box=patches+7*row;
     double polygon[32][3],next[32][3],triangle[3][3];
     int count=3,axis,end,i,j,k,out;
@@ -259,7 +271,7 @@ int convis_prepare(void)
 {
   struct array *config=convis_array("gui_constraint_view",REAL_TYPE,10);
   struct array *numbers=convis_array("gui_constraint_numbers",INTEGER_TYPE,CONVIS_MAX_SURFACES);
-  struct array *patch_array=convis_array("gui_constraint_patches",REAL_TYPE,7*CONVIS_MAX_SURFACES);
+  struct array *patch_array=convis_patch_array();
   REAL *settings;
   int *selected;
   int n,size,i,j,k,s,c,cell,t,v,axis;
@@ -282,7 +294,10 @@ int convis_prepare(void)
   }
   hash=convis_hash_bytes(hash,settings,10*sizeof(REAL));
   hash=convis_hash_bytes(hash,selected,CONVIS_MAX_SURFACES*sizeof(int));
-  if(patch_array)hash=convis_hash_bytes(hash,(char *)patch_array+patch_array->datastart,7*CONVIS_MAX_SURFACES*sizeof(REAL));
+  if(patch_array) {
+    hash=convis_hash_bytes(hash,&patch_array->datacount,sizeof(patch_array->datacount));
+    hash=convis_hash_bytes(hash,(char *)patch_array+patch_array->datastart,patch_array->datacount*sizeof(REAL));
+  }
   /* Scalar header parameters affect formulas; mesh motion does not. Cache
      the sampling box as well so evolution never triggers repeated sampling. */
   for(i=0;i<web.global_count;i++) {
@@ -293,11 +308,12 @@ int convis_prepare(void)
   if(sampled && sampled_hash==hash && convis.complete) {convis.enabled=1;return 1;}
   convis_reset();convis.builds=builds+1;convis.resolution=n;
   if(patch_array) {
-    if(patch_array->dim!=2 || patch_array->sizes[0]!=CONVIS_MAX_SURFACES || patch_array->sizes[1]!=7) {
-      kb_error(3505,"Constraint preview patches must be real[16][7].\n",RECOVERABLE);return 0;
+    if(patch_array->dim!=2 || patch_array->sizes[0]<1 || patch_array->sizes[0]>CONVIS_MAX_PATCHES || patch_array->sizes[1]!=7) {
+      kb_error(3505,"Constraint preview patches must be real[N][7] with N from 1 to 1024.\n",RECOVERABLE);return 0;
     }
     patches=(REAL *)((char *)patch_array+patch_array->datastart);
-    for(i=0;i<CONVIS_MAX_SURFACES;i++)if(patches[7*i]!=0) {
+    patch_rows=patch_array->sizes[0];
+    for(i=0;i<patch_rows;i++)if(patches[7*i]!=0) {
       REAL tag=patches[7*i];
       if(!convis_finite((double)tag) || tag<1 || tag>web.maxcon || tag!=(int)tag ||
           !(get_constraint((int)tag-1)->attr&IN_USE)) {

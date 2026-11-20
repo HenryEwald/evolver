@@ -41,22 +41,28 @@ void addZeroVanes(DesignScene &scene, const ZeroVaneLayout &l, double scale, con
         scene.triangles << t;
     };
     const auto &set = l.set;
-    if (!hidden.contains(l.obstacleFeature)) {
+    if (!hidden.contains(l.obstacleFeature) || !set.profiles.isEmpty()) {
         QString why;
         const auto section = sectionPolygon(set, l.container, 64, &why);
-        const auto pieces = section ? vaneRegion(set, *section) : QVector<QVector<QPointF>>();
         const auto window = section ? windowRegion(set, *section) : QVector<QPointF>();
-        const QColor color = l.obstacleFeature == selected ? tokens.selection : QColor("#ffb454");
         for (int k = 0; k < set.count; ++k) {
+            const auto feature=set.profiles.isEmpty()?l.obstacleFeature:set.profileFeatures[k];
+            if(hidden.contains(feature))continue;
+            const auto pieces=section?vaneRegion(set,*section,k):QVector<QVector<QPointF>>();
+            const QColor color=feature==selected?tokens.selection:QColor("#ffb454");
             const Vec3 radial = vaneDirection(set, k);
             const Vec3 normal = vaneNormal(set, k);
             auto world = [&](QPointF p) { return (set.point + radial * p.x() + set.axis * p.y()) * scale; };
             // Convex pieces fan from their first corner; no piece outlines, so no internal radial lines.
             for (const auto &piece : pieces)
                 for (int i = 1; i + 1 < piece.size(); ++i)
-                    triangle(world(piece[0]), world(piece[i]), world(piece[i + 1]), normal, color, 0.4f, l.obstacleFeature, k);
+                    triangle(world(piece[0]), world(piece[i]), world(piece[i + 1]), normal, color, 0.4f, feature, k);
             for (int i = 0; i < window.size(); ++i)
                 scene.windowLines << segment(world(window[i]), world(window[(i + 1) % window.size()]));
+            if(!set.profiles.isEmpty()) {
+                PlateObstacle plate;plate.pieces=set.profiles[k];
+                for(const auto &edge:plateBoundary(plate))scene.windowLines << segment(world(edge.a),world(edge.b));
+            }
         }
     }
     if (hidden.contains(l.bodyFeature))
@@ -99,7 +105,7 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             if(f.surface.type==SurfaceType::Cylinder){auto y=(a+b+c)*(1.0/3)-f.surface.point;n=unit(y-f.surface.axis*dot(y,f.surface.axis))*(f.outwardAway?1:-1);}
             if(f.surface.type==SurfaceType::Cone){auto y=(a+b+c)*(1.0/3)-f.surface.point;auto radial=y-f.surface.axis*dot(y,f.surface.axis);n=unit(radial-f.surface.axis*(norm(radial)*f.surface.k))*(f.outwardAway?1:-1);}
             if(f.surface.type==SurfaceType::Torus){auto y=(a+b+c)*(1.0/3)-f.surface.point;auto radial=unit(y-f.surface.axis*dot(y,f.surface.axis));n=unit(y-radial*f.surface.radius)*(f.outwardAway?1:-1);}
-            if(f.surface.type==SurfaceType::Freeform)n=unit(cross(b-a,c-a))*(f.outwardAway?1:-1);
+            if(f.surface.type==SurfaceType::Freeform||f.surface.type==SurfaceType::Prism)n=unit(cross(b-a,c-a))*(f.outwardAway?1:-1);
             if(f.surface.type==SurfaceType::Revolved)n=unit(cross(b-a,c-a))*(f.patchForward?1:-1);
             if(dot(cross(b-a,c-a),n)<0)std::swap(b,c);
             DesignTriangle t{};t.feature=s.feature;t.face=f.index;
@@ -112,9 +118,17 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             for(const auto &l:f.loops) for(int i=0;i<l.points.size();++i)line(l.points[i],l.points[(i+1)%l.points.size()],f.index);
             if(s.role==Role::PinnedEdge) continue;
             const auto &surface=f.surface;
-            if(f.patch) {
+            if(!f.displayTriangles.isEmpty()) {
+                for(const auto &t:f.displayTriangles)if(norm(cross(t[1]-t[0],t[2]-t[0]))>1e-24)triangle(f,t[0],t[1],t[2]);
+            } else if(f.patch) {
                 const int cols=qMin(128,qMax(8,f.patchCols)),rows=qMin(128,qMax(8,f.patchRows));
-                for(int i=0;i<cols;++i)for(int j=0;j<rows;++j){auto a=f.patch(double(i)/cols,double(j)/rows),b=f.patch(double(i+1)/cols,double(j)/rows),c=f.patch(double(i+1)/cols,double(j+1)/rows),d=f.patch(double(i)/cols,double(j+1)/rows);if(norm(cross(b-a,c-a))>1e-24)triangle(f,a,b,c);if(norm(cross(c-a,d-a))>1e-24)triangle(f,a,c,d);}
+                // CC-2: a prism patch is linear along its extrusion. Reuse
+                // each exact profile sample instead of inverting ellipse
+                // arclength four times per axial cell on the GUI thread.
+                QVector<Vec3> low,high;
+                if(surface.type==SurfaceType::Prism)for(int i=0;i<=cols;++i){low<<f.patch(double(i)/cols,0);high<<f.patch(double(i)/cols,1);}
+                auto point=[&](int i,int j){return low.isEmpty()?f.patch(double(i)/cols,double(j)/rows):low[i]+(high[i]-low[i])*(double(j)/rows);};
+                for(int i=0;i<cols;++i)for(int j=0;j<rows;++j){auto a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);if(norm(cross(b-a,c-a))>1e-24)triangle(f,a,b,c);if(norm(cross(c-a,d-a))>1e-24)triangle(f,a,c,d);}
             } else if(surface.type==SurfaceType::Plane) {
                 if(f.loops.size()==1&&f.loops[0].points.size()==64&&f.loops[0].curveKind.value(0)==1) {
                     const auto &p=f.loops[0].points;const auto c=centre(f.loops[0]);

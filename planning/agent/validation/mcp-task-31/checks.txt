@@ -1,0 +1,35 @@
+Task31 pure advisory topology classifier; BASE29b5c7d4ed881eba2e32f0c7a3e20a0b75511ee9.
+PASS pinned Qt6.8.3/GCC13.1 GUI/unit/MCP builds,exit0;task-31-final-build.log.
+PASS topology30/30,task-31-unit-final.log; all four card geometries at96voxels.
+Fixed2percent volume tolerance from card, never widened:
+centred/tangent gas liquid4.125 vs analytic4.1233403578366037;
+disk cap1.450050636574074 vs analytic1.4744541520848093 (relative0.01655).
+Centred gas one region/no contact; disk two regions/closed72bin ring;
+disk plus radial vane still two regions; tangent gas contact/open ring/one.
+Additional checks: full-plane barrier, odd grid centres, winding independence,
+rotated axis, outside/gas drain, tiny-region cutoff, gas facet orientation,
+open/invalid mesh, bad bounds/axis/settings and nonplanar/NaN refusals.
+PASS full CTest1/1,173suites7269checks,82.73s;task-31-all-unit.log.
+Includes all15 exact pre-change template hashes; no normalization.
+PASS native TDM10.3 build and CLI smoke6->4.90465376266204,exit0;
+build-native/task-31-build/smoke.log.
+Initial added regression retained task-31-centre-first.log25PASS/1FAIL:
+a barrier through voxel centres created a spurious third region. Consistent
+centre tie plus canonical normal resolves it without changing tolerances.
+
+R-31-1: vane means the existing radial half-plane with free inner edge;
+full plane intentionally tested separately. Threshold uses sampled tank
+volume because input has no exact volume; reachability retains all liquid.
+BVH accelerates fixed irrational ray parity; retry second direction for
+degenerate hits, refuse ambiguous both. Mesh closed/manifold, all vertices
+used, settings valid; voxels2..256 and200000vertices/facets caps explicit.
+Pure advisory values, not authoritative engine measurements. No force,
+C/protocol/generator/default JSON/UI change. Real-model acquisition/tool and
+its window gate stay Task32; Task24 still requires32. No required gate dropped.
+Task30 remains latest unchanged GUI route evidence, not rerun for this card.
+SDK(import missing mcp), independent review, MATLAB, packaging/campaign,
+Task51 cross-host UUID NOT RUN. User-restricted plan section7.2 NOT READ;
+complete card/MR10 and listed existing interfaces used instead.
+SELF-REVIEW specPASS/qualityAPPROVED; zero fix rounds; no open findings;
+independent review PENDING. No subagents. Raw logs under build trees.
+PASS working/staged git diff --check and registration/evidence paths.

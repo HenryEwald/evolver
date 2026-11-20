@@ -698,7 +698,10 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
 
         QStringList rows{"file,valid,constraints_with_integrands,boundaries_with_integrands,components,typed,"
                          "source_only_regions_of_rows"};
-        int regions=0,componentsAll=0,typedAll=0,files=0;
+        int regions=0,componentsAll=0,typedAll=0,files=0,componentsV14=0;
+        // Sample datafiles added after V14 (capillary channels); they must be
+        // typed too, but are not part of V14's count.
+        const QStringList afterV14{"channel-ellipse.fe","channel-stadium-sector.fe","channel-stadium.fe","ellipse-tube.fe"};
         for(const auto &name: QDir(root.filePath("fe")).entryList({"*.fe"},QDir::Files,QDir::Name)) {
             const auto imported=SourceDocument::importRoot(readPath("fe/"+name),root.filePath("fe/"+name));
             const auto &d=imported.document();
@@ -717,16 +720,18 @@ int verifyIntegrands(Shell &shell,Engine &active,const QString &engineExecutable
             for(const auto &c: d.constraints) if(!c.integrands.energy.isEmpty() || !c.integrands.content.isEmpty()) { ++withC; count(c.integrands); }
             for(const auto &b: d.boundaries) if(!b.integrands.energy.isEmpty() || !b.integrands.content.isEmpty()) { ++withB; count(b.integrands); }
             regions+=fileRegions; componentsAll+=fileComponents; typedAll+=fileTyped; ++files;
+            if(!afterV14.contains(name)) componentsV14+=fileComponents;
             rows<<QString("%1,%2,%3,%4,%5,%6,%7").arg(name).arg(imported.currentTextValid()).arg(withC).arg(withB)
                       .arg(fileComponents).arg(fileTyped).arg(fileRegions);
         }
         writePath(evidence("corpus-integrands.csv"),(rows.join('\n')+"\n").toUtf8());
         // V14 counted 46 source-only lines: 31 components and 15 energy/content
         // keyword lines (34 constraint lines in 6 files, 12 in fe/column.fe).
-        check(regions==0 && componentsAll==31 && typedAll==componentsAll,
+        check(regions==0 && componentsV14==31 && typedAll==componentsAll,
               QString("the %1 sample datafiles hold no source-only region of data.constraints or data.boundaries; the "
-                      "%2 integrand components V14 counted as source-only lines (with their 15 keyword lines) are all "
-                      "typed trees (corpus-integrands.csv)").arg(files).arg(componentsAll));
+                      "%2 integrand components V14 counted as source-only lines (with their 15 keyword lines) and the "
+                      "%3 of the later channel samples are all typed trees (corpus-integrands.csv)")
+                  .arg(files).arg(componentsV14).arg(componentsAll-componentsV14));
         // The data.boundaries fixture (gui/authoring/fixtures.csv): fe/cat.fe.
         const auto cat=SourceDocument::importRoot(readPath("fe/cat.fe"),root.filePath("fe/cat.fe"));
         int catRegions=0,catParameterized=0;

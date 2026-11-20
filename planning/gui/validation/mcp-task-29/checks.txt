@@ -1,0 +1,14 @@
+Task29 PASS,2026-10-21; BASE464d06738bb473fd858484f5e8378b5e2230ea6c.
+Packet: planning/agent/validation/checkpoint-B/checks.txt.
+Required final real-window feature109/109, all12 freshCLI energies exact;
+G1 maxrelative9.822690645101072e-16 at fixed1e-10; G0/G2 fixed gates pass.
+Native and pinned Qt GUI/unit/MCP builds PASS; CLI smoke output unchanged.
+Full171suites7155checks/CTest1of1 PASS73.60s,15 unchanged template hashes.
+Core102/results207/walls159/multiphase71 serial real-window regressions PASS.
+See packet for pre-filter regression timing, final feature rerun and hashes.
+D-218/D-219,3 fix rounds, all known Important findings resolved.
+SELF-REVIEW specPASS qualityAPPROVED; independent review PENDING.
+Checkpoint B user approval PENDING; Task30 not started;24 deferred on32.
+Raw logs under build-mcp-gui/task-29-* and build-native/task-29-*.
+NOT RUN: SDK, protocol harness, MATLAB, packaging/campaign, independent
+cross-host UUID gate; scope/reasons detailed in packet. No subagents.

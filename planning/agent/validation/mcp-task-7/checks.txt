@@ -1,0 +1,5 @@
+Task 7
+BASE: 5c9e3723
+PASS: GUI/unit/MCP build; mcpPolicy 11/11; full ctest gui-unit 1/1 (61.05 s); git diff --check.
+Nearest existing ancestor canonicalized before root comparison; Windows case-insensitive comparison and slash boundary prevent prefix escapes. Empty/dangling/unresolvable paths fail closed.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

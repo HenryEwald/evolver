@@ -8,6 +8,7 @@
 #include "theme.h"
 #include "engine.h"
 #include "shell.h"
+#include "researchpanel.h"
 #include "constraintview.h"
 #include "viewport.h"
 #include <QAction>
@@ -18,6 +19,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QScreen>
+#include <QStatusBar>
 #include <QRegularExpression>
 #include <QPlainTextEdit>
 #include <QShortcut>
@@ -271,6 +273,9 @@ QString Shell::operandCurrentValue(const ActionSpec &action,const QMap<QString,Q
 bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &values,
                       const QString &origin,bool useLetterDefinition)
 {
+    if(runResearchAction(*this,action.id)) return true;
+    if(action.id.startsWith("agent.")) { if(auto control=registryActions.value(action.id)) { control->trigger(); return true; } return false; }
+    if(action.id=="automation.preferences") { showAutomationPreferences();return true; }
     if(action.id.startsWith("design."))return runDesignAction(action.id);
     if(action.id=="fluid.report")return updateFluidReport();
     if(action.id=="fluid.sweep")return runFluidSweep();
@@ -325,8 +330,21 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     // prompt takes the bare path, READY_MAIN takes this `load` command. The
     // routing lives in openModel, which builds the READY_MAIN command from
     // this same registry entry, so the two stay one description (D-032).
-    if(action.id=="startup.load")
-        return openModel(values.value("path"));
+    if(action.id=="startup.load") {
+        const auto path=values.value("path");
+        const bool sent=openModel(path);
+        // In the Design workspace the file also becomes the Design document;
+        // otherwise Open model would change only the engine and Design would
+        // look as if the file never opened.
+        if(designMode&&QFileInfo(path).isFile()) {
+            const auto suffix=QFileInfo(path).suffix().toLower();
+            if(suffix=="fe"||suffix=="evfd") {
+                QString why;
+                if(!openDesign(path,&why)&&!why.isEmpty())statusBar()->showMessage(why);
+            }
+        }
+        return sent;
+    }
     if(action.id=="session.system") {
         QMessageBox consent(QMessageBox::Question,"Run external command",
             "Run this command in the engine's working directory?\n\n"+
@@ -404,6 +422,8 @@ bool Shell::runAction(const QString &id,const QMap<QString,QString> &values,
 
 ActionForm *Shell::openActionForm(const QString &id)
 {
+    if(runResearchAction(*this,id)) return nullptr;
+    if(id.startsWith("agent.")) { runAction(id,{},"Agent"); return nullptr; }
     if(id=="display.constraints"){showConstraintView(*this);return nullptr;}
     if(id.startsWith("design.")) {runDesignAction(id);return nullptr;}
     if(id.startsWith("viewport.")) {runAction(id,{},"Navigation");return nullptr;}
@@ -447,6 +467,7 @@ void Shell::buildActionMenus()
         // registry for the action search and for their generated forms.
         // 21ae: Command help and Working directory are dialogs of their own
         // (gui/session.cpp) that run these rows.
+        if(action.id=="automation.preferences" || action.id.startsWith("agent.")) continue;
         if(action.id=="startup.load"||action.id=="file.dump"||
            action.id=="session.help"||action.id=="session.chdir") {
             registryActions.insert(action.id,nullptr);

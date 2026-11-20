@@ -103,6 +103,7 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     process.setProcessEnvironment(env); process.setWorkingDirectory(this->directory);
     QStringList args{"--bridge",QString::number(server.serverPort()),session};
     args<<options;
+    args<<extraArguments;
     if(!model.isEmpty()) args<<QFileInfo(model).absoluteFilePath();
     process.setProgram(executable); process.setArguments(args);
     if(status) status("STARTING: isolated real C engine");
@@ -126,6 +127,7 @@ void Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
     // D-156: start the small request's write before refreshing GUI controls.
     // flush is nonblocking; any unsent suffix remains in Qt's bounded queue.
     socket->flush();
+    if(controlSent) controlSent(fields);
 }
 bool Engine::submit(const QString &text)
 {
@@ -189,6 +191,15 @@ bool Engine::queryElements(const QJsonObject &elements)
     send("query_state",QJsonObject{{"elements",elements}},
         {{"request_id",QString::number(request)},
          {"model_generation",QString::number(generation)}});
+    return true;
+}
+bool Engine::queryNumericalState()
+{
+    if(failed || finished || stopping || active || cancelRequested || !ready ||
+        !context.isEmpty() || !stateValues.value("capabilities").toObject().value("state_numerical_details").toBool()) return false;
+    numericalRequest=++request; numericalGeneration=generation; numericalRevision=stateRevision;
+    send("query_state",{{"detail_profile","numerical"}},{{"request_id",QString::number(request)},
+        {"model_generation",QString::number(generation)}});
     return true;
 }
 bool Engine::staleSnapshot(quint64 g,quint64 revision,quint64 currentGeneration,
@@ -264,6 +275,8 @@ void Engine::drain(bool error)
     if(!error && printed) printed(text);
     finalize();
 }
+void Engine::releaseEventRecords()
+{ records.clear(); recordBytes=0; }
 int Engine::receive(void *ctx,unsigned kind,const unsigned char *bytes,size_t n)
 {
     auto self=static_cast<Engine *>(ctx);
@@ -280,12 +293,19 @@ bool Engine::event(const cJSON *j)
     if(str(j,"session_id")!=session || id(j,"sequence")!=++receiveSequence) return false;
     const auto type=str(j,"message_type");
     const cJSON *p=cJSON_GetObjectItemCaseSensitive(j,"payload");
-    if(records.size()>=10000) { failure("Session event retention limit reached"); return false; }
+    // D-234: private query replies are delivered below, not accumulated in
+    // the desktop's ordinary event evidence on every read-only MCP call.
+    const bool numericalReply=type=="state_snapshot" &&
+        ((numericalRequest && id(j,"request_id")==numericalRequest) ||
+         cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(p,"values"),"detail_profile"));
+    if(!numericalReply && records.size()>=10000) { failure("Session event retention limit reached"); return false; }
     char *raw=cJSON_PrintUnformatted(j);
     const auto record=QString::fromUtf8(raw); cJSON_free(raw);
-    recordBytes+=record.toUtf8().size();
-    if(recordBytes>4*1024*1024) { failure("Session event retention byte limit reached"); return false; }
-    records.append(record);
+    if(!numericalReply) {
+        recordBytes+=record.toUtf8().size();
+        if(recordBytes>4*1024*1024) { failure("Session event retention byte limit reached"); return false; }
+        records.append(record);
+    }
     if(!negotiated) {
         if(type!="capabilities" || str(p,"role")!="engine" ||
             cJSON_GetObjectItemCaseSensitive(p,"selected_version")->valuedouble!=1) return false;
@@ -305,13 +325,23 @@ bool Engine::event(const cJSON *j)
     }
     if(type=="state_snapshot") {
         const auto g=id(j,"model_generation"),revision=id(j,"state_revision");
+        const auto payload=QJsonDocument::fromJson(record.toUtf8())
+            .object().value("payload").toObject();
+        const auto values=payload.value("values").toObject();
+        if(numericalRequest && id(j,"request_id")==numericalRequest) {
+            numericalRequest=0;
+            const QString error=g!=generation || g!=numericalGeneration ||
+                revision!=stateRevision || revision!=numericalRevision?"Numerical state source changed":QString();
+            if(numericalStateReceived) numericalStateReceived(values,error);
+            return true;
+        }
+        // A late or unsolicited profile response cannot replace normal state.
+        if(values.contains("detail_profile")) { ++staleStates; return true; }
         if(staleSnapshot(g,revision,generation,stateRevision,haveState)) {
             ++staleStates; return true;
         }
-        const auto payload=QJsonDocument::fromJson(record.toUtf8())
-            .object().value("payload").toObject();
         stateName=payload.value("state").toString();
-        stateValues=payload.value("values").toObject();
+        stateValues=values;
         stateFormat=payload.value("real_format").toObject();
         stateGeneration=g; stateRevision=revision; haveState=true;
         // An element page is only ever the answer to the query that asked for

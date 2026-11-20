@@ -11,7 +11,7 @@ using namespace Fluid;
 namespace {
 FluidDesign tankDesign()
 {
-    auto design = FluidDesign::empty();
+    auto design = siDesignFixture();
     design.gravity.enabled = false;
     design.mesh.targetLength = "1";
     design.study.refinements = 1;

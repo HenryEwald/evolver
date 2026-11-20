@@ -1,0 +1,19 @@
+Task23 engine check, native CLI -p1 -x, gap_constant1, theta60, unit tension. One refinement, iterations100 to keep the probe bounded.
+No error1604, no error1571, no error3756 with the final wrapper. All three runs exit0.
+Wrapper differs from the card (R-5,R-51): convert_to_quantities on its own line, then gap_constant:=0; set gap_quant info_only; g 5; probe; set gap_quant energy; gap_constant:=value; g 5. A single compound fails with error3756 because gap_quant does not exist at parse time.
+case, eigencounts without/with pins, lowest ritz without/with pins, energy before/mid/after probe.
+plug AR1.5 ellipse: 0</0==/9408> both; 0.001655655998795609 / 0.0016557154848958065; 1.2701086716396537 / 1.2700842580869027 / 1.2700600544566731.
+drop AR3 slot flat: 1503> / 1502>; 5.9347552333467984e-05 / 0.01222727260273597; 0.56129766736744258 / 0.56129734369383211 / 0.5612970391299188.
+drop AR2 ellipse end: 4751> both; 0.0014500467357848258 / 0.0014501521079489216; 0.2498971408303762 / 0.24989522722075352 / 0.24989333149053272.
+Six values per case in build-mcp-gui/cc23/*.out. Flat pin removes exactly one near-neutral mode on the slot flat. Ellipse end drop has no flat pin and keeps its modes (U-8).
+Not proved: energy keeps falling across each probe (plug 4.9e-5 over 10 steps), so these states are not fully converged; this check shows the probe runs and pins act, not stability limits. G-CC9 comes in Task30.
+
+Task23 route, build-mcp-gui/cc23-final2 on final source: 18 groups, 39 cases, aggregator PASS, replay relative 0, max circle 6.08e-4, max slope 7.93e-5, cap energy 1.45e-5, cap radius 4.60e-5.
+First run cc23-final: 16/18 groups PASS; ellipse-solve-t30-v5 and starting-sleeve failed positive final facet areas (min area 0).
+Zero-area warnings predate pins (146 in cc19-final ellipse-30); earlier passes were chance. R-52 weed stage added; thresholds 5e-4 h and 2.5e-7 h^2; gate not widened.
+starting-sleeve energy 2.9161915169725328 polygon_relative nan smooth_relative nan
+ellipse-solve-t30-v4 convergence CC_SOLVE 311 5.5793059061670647e-10 4.0000000000000009 2.585127606541536e-07 0.040317322978158536 2.1234676946662909e-11 0.00051346502124169585
+ellipse-solve-t30-v5 convergence CC_SOLVE 204 6.0092020248703193e-10 4.9999999999999982 5.3942466289065429e-08 0.060868594018158251 7.7860767192952495e-10 0.00086887609466466617
+ellipse-solve-t60-v4 convergence CC_SOLVE 68 2.9810647284023162e-09 4 0.00014161493133199696 0.032211785251060027 2.9719537546953645e-10 0.00025491977488804478
+ellipse-solve-t60-v5 convergence CC_SOLVE 722 5.4717474995413795e-10 5.0000000000000009 1.7922047015932819e-05 0.032448533098022758 5.5003199434000591e-08 0.00023657679474517845
+starting-sleeve convergence CC_SOLVE 2884 7.4778094827365749e-10 0.99999999999999956 3.0178141987889487e-06 0.081833602784971773 2.3677177523107422e-12 0.0006883811093517984

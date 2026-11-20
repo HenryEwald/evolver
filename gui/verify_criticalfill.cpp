@@ -1,0 +1,156 @@
+#include "shell.h"
+#include "engine.h"
+#include "fluid/criticalfillpanel.h"
+#include <QApplication>
+#include <QClipboard>
+#include <QComboBox>
+#include <QCheckBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QInputDialog>
+#include <QTimer>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QTextStream>
+#include <QScopedValueRollback>
+#include <QScrollArea>
+#include <QtTest/QTest>
+#include <cmath>
+int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
+{
+    using namespace Fluid;QDir().mkpath(directory);QFile file(directory+"/checks.txt");if(!file.open(QIODevice::WriteOnly|QIODevice::Text))return 2;QTextStream log(&file);bool pass=true;
+    auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();pass&=ok;};
+    // The ordinary two-minute autosave deliberately submits dump to the user
+    // engine and advances its revision. Isolate this private-job gate from
+    // that independent writer, as the checkpoint and other isolation routes do.
+    QScopedValueRollback<bool> autosave(shell.autosaveEnabled,false);
+    QFile controls(directory+"/user-controls.jsonl");controls.open(QIODevice::WriteOnly|QIODevice::Text);
+    int userRequests=0;
+    QScopedValueRollback<std::function<void(const QJsonObject &)>> observer(engine.controlSent);
+    engine.controlSent=[&](const QJsonObject &frame){++userRequests;controls.write(QJsonDocument(frame).toJson(QJsonDocument::Compact)+'\n');controls.flush();};
+    shell.setProperty("criticalFillDirectory",directory);shell.setProperty("researchProject",QString());
+    check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software"),"native hardware OpenGL");log<<"renderer "<<shell.viewport->renderer<<" DPR "<<shell.devicePixelRatioF()<<'\n';
+    QElapsedTimer startup,settled;startup.start();settled.start();auto initialRevision=engine.stateRevision;
+    while(startup.elapsed()<15000) {
+        QTest::qWait(50);
+        if(initialRevision!=engine.stateRevision || !engine.ready || engine.busy() || engine.geometryGeneration!=engine.stateGeneration || engine.geometrySnapshot==0) { initialRevision=engine.stateRevision;settled.restart(); }
+        if(settled.elapsed()>=1000)break;
+    }
+    check(settled.elapsed()>=1000&&engine.ready&&!engine.busy(),"initial user model and automatic display settle before isolation baseline");
+    auto d=FluidDesign::empty();d.units.system="dimensionless";d.fluids[0].density="1";d.fluids[1].density="0";d.fluids[1].tension="1";d.gravity.enabled=false;d.acceleration.model="gradient";d.acceleration.omega="2";d.mesh.targetLength="0.4";d.study.refinements=1;d.study.iterations=2000;d.study.tolerance="1e-7";
+    d.study.convergenceIterations=5000;
+    Feature tank;tank.id="tank";tank.name="Tank";tank.kind=FeatureKind::DomedTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
+    Feature gas;gas.id="gas";gas.name="Gas";gas.kind=FeatureKind::Sphere;gas.role=Role::Gas;gas.fluid=d.fluids[1].id;gas.dims={{"radius","0.8"}};d.features={tank,gas};shell.applyDesignEdit(d,"Critical fill sphere fixture");shell.runDesignAction("design.critical_fill");QTest::qWait(100);
+    auto cap=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+    check(cap && cap->text()=="5000","Study exposes nondefault final convergence workload");
+    if(cap){cap->setText("6000");QMetaObject::invokeMethod(cap,"editingFinished",Qt::DirectConnection);}
+    d.study.convergenceIterations=6000;
+    check(shell.design.study.convergenceIterations==6000 && shell.design.study.tolerance==d.study.tolerance,"production Study edit changes cap through document dispatcher without changing tolerance");
+    const auto beforeApproach=shell.design.serialize();
+    if(auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient"))approach->click();
+    QTest::qWait(100);auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient");
+    const bool approachWritten=approach&&approach->isChecked()&&shell.design.toJson()["study"].toObject()["conjugate_gradient"].toBool();
+    shell.designUndo.undo();QTest::qWait(100);
+    check(approachWritten&&shell.design.serialize()==beforeApproach,"conjugate checkbox writes optional JSON through dispatcher and Undo restores exact prior bytes");
+    const auto beforeHessian=shell.design.serialize();
+    auto hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    check(hessian&&!hessian->isChecked()&&hessian->text().contains("experimental")&&hessian->toolTip().contains("not scientifically qualified"),"Study exposes default-off experimental Hessian control and qualification warning");
+    if(hessian)hessian->click();
+    QTest::qWait(100);
+    hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    const bool hessianWritten=hessian&&hessian->isChecked()&&shell.design.toJson()["study"].toObject()["hessian_interleave"].toBool();
+    const auto hessianBytes=shell.design.serialize();
+    if(auto conflicting=shell.findChild<QCheckBox *>("studyConjugateGradient"))conflicting->click();
+    QTest::qWait(100);
+    approach=shell.findChild<QCheckBox *>("studyConjugateGradient");hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    check(hessianWritten&&approach&&!approach->isChecked()&&shell.design.serialize()==hessianBytes,"GUI refuses conjugate enable against Hessian without changing document bytes");
+    shell.resize(1400,900);
+    if(hessian)for(auto parent=hessian->parentWidget();parent;parent=parent->parentWidget())if(auto scroll=qobject_cast<QScrollArea *>(parent)){scroll->ensureWidgetVisible(hessian);break;}
+    QTest::qWait(150);const auto image=shell.grab();const auto dpr=shell.devicePixelRatioF();
+    check(hessian&&hessian->isVisible()&&image.width()==qRound(shell.width()*dpr)&&image.save(directory+"/study-window.png"),"full-window Study capture at actual DPR "+QString::number(dpr));
+    QFile capture(directory+"/study-capture.json");const auto metadata=QJsonDocument(QJsonObject{{"actual_dpr",dpr},{"logical_width",shell.width()},{"logical_height",shell.height()},{"pixel_width",image.width()},{"pixel_height",image.height()}}).toJson();
+    const bool metadataSaved=capture.open(QIODevice::WriteOnly)&&capture.write(metadata)==metadata.size();capture.close();check(metadataSaved,"Study capture metadata saved");
+    shell.designUndo.undo();QTest::qWait(100);
+    check(hessianWritten&&shell.design.serialize()==beforeHessian&&!shell.design.toJson()["study"].toObject().contains("hessian_interleave"),"Hessian checkbox writes optional JSON through dispatcher and Undo restores exact omitted-default bytes");
+    if(auto conjugate=shell.findChild<QCheckBox *>("studyConjugateGradient"))conjugate->click();
+    QTest::qWait(100);
+    const auto conjugateBytes=shell.design.serialize();
+    if(auto conflicting=shell.findChild<QCheckBox *>("studyHessianInterleave"))conflicting->click();
+    QTest::qWait(100);
+    hessian=shell.findChild<QCheckBox *>("studyHessianInterleave");
+    check(shell.design.study.conjugateGradient&&hessian&&!hessian->isChecked()&&shell.design.serialize()==conjugateBytes,"GUI refuses Hessian enable against conjugate gradients without changing document bytes");
+    shell.designUndo.undo();QTest::qWait(100);
+    check(shell.design.serialize()==beforeHessian,"conflict refusal adds no Undo entry and original critical-fill fixture is restored");
+    auto window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+    check(window&&!window->isChecked()&&window->text().contains("experimental")&&window->toolTip().contains("not scientifically qualified"),"Study exposes default-off experimental fixed-scale window control and qualification warning");
+    if(window)window->click();
+    QTest::qWait(100);
+    window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+    const bool windowWritten=window&&window->isChecked()&&shell.design.toJson()["study"].toObject()["fixed_scale_window"].toBool();
+    check(windowWritten,"F1 checkbox writes optional true through the shared document dispatcher");
+    const auto windowBytes=shell.design.serialize();
+    for(const auto &name:QStringList{"studyConjugateGradient","studyHessianInterleave"}) {
+        if(auto other=shell.findChild<QCheckBox *>(name))other->click();
+        QTest::qWait(100);
+        auto other=shell.findChild<QCheckBox *>(name);
+        check(other&&!other->isChecked()&&shell.design.serialize()==windowBytes,"GUI refuses "+name+" against F1 without a document or Undo change");
+    }
+    window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+    if(window)for(auto parent=window->parentWidget();parent;parent=parent->parentWidget())if(auto scroll=qobject_cast<QScrollArea *>(parent)){scroll->ensureWidgetVisible(window);break;}
+    QTest::qWait(150);const auto windowImage=shell.grab();const auto windowDpr=shell.devicePixelRatioF();
+    check(window&&window->isVisible()&&windowDpr==dpr&&windowImage.width()==qRound(shell.width()*windowDpr)&&windowImage.height()==qRound(shell.height()*windowDpr)&&windowImage.save(directory+"/f1-study-window.png"),"F1 full-window capture at actual DPR "+QString::number(windowDpr));
+    QFile windowCapture(directory+"/f1-study-capture.json");const auto windowMetadata=QJsonDocument(QJsonObject{{"actual_dpr",windowDpr},{"logical_width",shell.width()},{"logical_height",shell.height()},{"pixel_width",windowImage.width()},{"pixel_height",windowImage.height()}}).toJson();
+    const bool windowMetadataSaved=windowCapture.open(QIODevice::WriteOnly)&&windowCapture.write(windowMetadata)==windowMetadata.size();windowCapture.close();check(windowMetadataSaved,"F1 capture metadata saved");
+    shell.designUndo.undo();QTest::qWait(100);
+    check(shell.design.serialize()==beforeHessian&&!shell.design.toJson()["study"].toObject().contains("fixed_scale_window"),"F1 Undo restores exact omitted-default bytes with no conflict Undo entries");
+    for(const auto &name:QStringList{"studyConjugateGradient","studyHessianInterleave"}) {
+        if(auto other=shell.findChild<QCheckBox *>(name))other->click();
+        QTest::qWait(100);
+        const auto otherBytes=shell.design.serialize();if(auto conflicting=shell.findChild<QCheckBox *>("studyFixedScaleWindow"))conflicting->click();QTest::qWait(100);
+        window=shell.findChild<QCheckBox *>("studyFixedScaleWindow");
+        check(window&&!window->isChecked()&&shell.design.serialize()==otherBytes,"GUI refuses F1 against "+name+" without changing document bytes");
+        shell.designUndo.undo();QTest::qWait(100);check(shell.design.serialize()==beforeHessian,"F1 refusal adds no Undo entry; original fixture restored after "+name);
+    }
+    if(shell.design.serialize()!=beforeHessian||shell.design.study.hessianInterleave||shell.design.study.conjugateGradient||shell.design.study.fixedScaleWindow){check(false,"refuse private physics job unless original default-off solver fixture is restored");return 1;}
+    const auto expectedDpr=qEnvironmentVariable("EVOLVER_VERIFY_EXPECTED_DPR");
+    if(!expectedDpr.isEmpty()&&dpr!=expectedDpr.toDouble()){check(false,"requested actual Study capture DPR "+expectedDpr+" differs from "+QString::number(dpr));return 1;}
+    auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");
+    auto tolerance=shell.findChild<QLineEdit *>("critical_tolerance");if(tolerance){tolerance->setText("0.05");QMetaObject::invokeMethod(tolerance,"editingFinished",Qt::DirectConnection);}
+    auto copy=shell.findChild<QPushButton *>("criticalCopy");if(copy)copy->click();auto spec=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object();check(spec["design"].toObject()==d.toJson()&&spec["gas"]==QJsonValue("gas")&&spec["tolerance"].toDouble()==.05,"Copy as JSON preserves exact shared job spec");
+    QTest::qWait(500);
+    const auto pid=engine.childProcessId();const auto generation=engine.stateGeneration,revision=engine.stateRevision;const auto state=engine.stateValues;
+    userRequests=0;controls.write("{\"marker\":\"isolation baseline\"}\n");controls.flush();
+    auto run=shell.findChild<QPushButton *>("criticalRun");if(run)run->click();QElapsedTimer timer;timer.start();QJsonObject result;
+    while(timer.elapsed()<900000){QTest::qWait(100);result=criticalFillResult(shell);if(!result.isEmpty())break;}
+    QTest::qWait(250);QFile artifact(directory+"/result.json");if(artifact.open(QIODevice::WriteOnly))artifact.write(QJsonDocument(result).toJson());
+    check(!result.isEmpty(),"production panel job terminates within15min");log<<QJsonDocument(result).toJson(QJsonDocument::Compact)<<'\n';log.flush();
+    const auto bracket=result["bracket"].toArray();check(result["state"]==QJsonValue("done")&&bracket.size()==2&&bracket[1].toDouble()-bracket[0].toDouble()<=.05,"sphere gradient event bracket width <= fixed0.05");
+    auto table=shell.findChild<QTableWidget *>("criticalProbes");const auto probes=result["probes"].toArray();check(table&&table->rowCount()==probes.size()&&!probes.isEmpty(),"probe table retains every run");
+    bool records=!probes.isEmpty();for(int i=0;i<probes.size();++i){auto p=probes[i].toObject();records&=table&&table->item(i,2)&&table->item(i,2)->text()==p["run_id"].toString()&&!p["run_id"].toString().isEmpty()&&p["converged"].toBool();}check(records,"table IDs match completed converged probe records");
+    bool persisted=!probes.isEmpty();QJsonObject lastState;
+    const auto projects=QDir(directory).entryList({"critical-fill-*"},QDir::Dirs|QDir::NoDotAndDotDot);const auto root=projects.isEmpty()?QString():QDir(directory).filePath(projects.last());
+    QFile ledger(root+"/runs/ledger.csv");const auto ledgerBytes=ledger.open(QIODevice::ReadOnly)?ledger.readAll():QByteArray();
+    for(auto v:probes){auto p=v.toObject();QFile runFile(root+"/runs/"+p["run_id"].toString()+"/results.json");const auto record=runFile.open(QIODevice::ReadOnly)?QJsonDocument::fromJson(runFile.readAll()).object():QJsonObject();persisted&=record["engine_energy"]==p["energy"]&&ledgerBytes.contains(p["run_id"].toString().toUtf8());lastState=record["engine_state"].toObject();}
+    check(persisted,"probe table matches persisted run energies and sweep ledger IDs");if(table&&!probes.isEmpty())table->setCurrentCell(probes.size()-1,0);
+    log<<"user engine before "<<pid<<"/"<<generation<<"/"<<revision<<" after "<<engine.childProcessId()<<"/"<<engine.stateGeneration<<"/"<<engine.stateRevision<<'\n';for(auto it=state.begin();it!=state.end();++it)if(engine.stateValues.value(it.key())!=it.value())log<<"changed key "<<it.key()<<'\n';
+    QFile events(directory+"/user-events.jsonl");if(events.open(QIODevice::WriteOnly|QIODevice::Text))for(const auto &event:engine.records)events.write(event.toUtf8()+'\n');
+    for(const auto &record:shell.historyRecords)log<<"history "<<record.origin<<": "<<record.command<<" -> "<<record.outcome<<'\n';
+    check(userRequests==0,"private job sends no control requests to user engine");
+    check(engine.childProcessId()==pid&&engine.stateGeneration==generation&&engine.stateRevision==revision&&engine.stateValues==state,"private job leaves user engine identity and state unchanged");
+    shell.resize(1200,720);shell.runDesignAction("design.critical_fill");QTest::qWait(150);if(auto panel=shell.findChild<QWidget *>("criticalFillPanel"))panel->grab().save(directory+"/panel.png");shell.grab().save(directory+"/window.png");shell.runDesignAction("design.topology");QTest::qWait(600);check(shell.findChild<QWidget *>("criticalTopologyCard")&&shell.findChild<QWidget *>("criticalMomentsCard"),"Results Topology and Volume moments cards");shell.grab().save(directory+"/results.png");
+    auto moments=shell.findChild<QLabel *>("criticalMomentsValues");bool exact=false;for(auto v:lastState["quantities"].toArray()){auto q=v.toObject();if(q["name"].toString().startsWith("moment_")&&!q["stale"].toBool())exact|=moments&&moments->text().contains(q["name"].toString()+": "+q["value"].toString());}check(exact,"Volume moments displays retained authoritative engine decimal");
+    const QString research=directory+"/research";QDir().mkpath(research);QFile manifest(research+"/research.json");
+    const QJsonObject project{{"kind","evolver-research-project"},{"format_version",1},{"id","ui-gate"},{"targets",QJsonArray{QJsonObject{{"id","sphere"},{"status","needs_review"},{"gate",QJsonObject{{"kind","interval_overlap"}}}}}}};
+    if(manifest.open(QIODevice::WriteOnly)){manifest.write(QJsonDocument(project).toJson());manifest.close();}shell.setProperty("researchProject",research);QTest::qWait(600);
+    auto attach=shell.findChild<QPushButton *>("criticalAttach");QTimer::singleShot(50,&shell,[&shell]{if(auto dialog=shell.findChild<QInputDialog *>())dialog->accept();});if(attach)attach->click();
+    QJsonObject changed;if(manifest.open(QIODevice::ReadOnly)){changed=QJsonDocument::fromJson(manifest.readAll()).object();manifest.close();}const auto target=changed["targets"].toArray().isEmpty()?QJsonObject():changed["targets"].toArray().first().toObject();
+    check(attach&&target["status"]==QJsonValue("needs_review")&&target["evidence"].toArray().size()==1&&QFileInfo::exists(research+"/"+target["evidence"].toArray().first().toString()),"Attach writes unique evidence without approving the target");
+    shell.runDesignAction("design.critical_fill");QTest::qWait(100);run=shell.findChild<QPushButton *>("criticalRun");if(run)run->click();check(criticalFillResult(shell).isEmpty(),"restart clears previous result during asynchronous preparation");QTest::qWait(1500);auto stop=shell.findChild<QPushButton *>("criticalStop");if(stop)stop->click();QElapsedTimer cancelled;cancelled.start();QJsonObject stopped;while(cancelled.elapsed()<15000){QTest::qWait(50);stopped=criticalFillResult(shell);if(!stopped.isEmpty())break;}
+    check(stop&&!stopped.isEmpty()&&(stopped["state"]==QJsonValue("cancelled")||stopped["error"].toString().contains("Cancel",Qt::CaseInsensitive)),"Stop cancels a real private run and retains its diagnostic");
+    log<<"elapsed_ms "<<timer.elapsed()<<"\nRESULT "<<(pass?"PASS":"FAIL")<<'\n';return pass?0:1;
+}

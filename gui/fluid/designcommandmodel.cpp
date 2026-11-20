@@ -158,9 +158,12 @@ void appendCommon(QVector<Field> &out, CommandKind kind, const FluidDesign &d, c
 // Extrude extent modes (D-207), in the order of the Extent choice. Saved as
 // dims extent/extent_value only when not Distance. CommandSession keeps the same
 // labels and defaults.
-const QStringList extentKeys = {"distance", "volume", "fill"};
-QStringList extentChoices() { return {"Distance", "Volume", "Liquid fill fraction"}; }
-QStringList extentValueLabels() { return {"Distance", "Gas volume", "Liquid fill fraction"}; }
+// CC-5 (Task 36): Through all exists only for a Tube wall; it has no value row.
+const QStringList extentKeys = {"distance", "volume", "fill", "infinite"};
+QStringList extentChoices() { return {"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)"}; }
+QStringList extentValueLabels() { return {"Distance", "Gas volume", "Liquid fill fraction", "Display length"}; }
+const QStringList extrudeResults = {"Solid", "Tube wall (fluid inside)"};
+bool isTube(const Feature *e) { return e && e->kind == FeatureKind::Extrude && e->role == Role::Wall && e->dims.value("tube") == "inside"; }
 int extentIndex(const Feature *e)
 {
     return e ? qMax(0, extentKeys.indexOf(e->dims.value("extent", "distance"))) : 0;
@@ -203,6 +206,9 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         const int profile = picked || !e ? c.profileIndex : e->dims.value("profile_index", "0").toInt();
         out.append(field("sketch", "Sketch", sketchName(d, sketch), Field::Selection));
         out.append(field("profile", open ? "Open profile" : "Profile", QString::number(profile), Field::Selection));
+        // CC-5: a closed profile extrudes as a capped solid or as a Tube wall around the fluid.
+        if (kind == CommandKind::Extrude && !open)
+            out.append(field("result", "Result", extrudeResults[isTube(e) ? 1 : 0], Field::Choice, extrudeResults));
         appendCommon(out, kind, d, e);
         if (kind == CommandKind::Extrude) {
             // D-207: a closed profile chooses its extent; the value row keeps the "distance" key.
@@ -211,6 +217,18 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
                 out.append(field("extent", "Extent", extentChoices()[saved], Field::Choice, extentChoices()));
             out.append(field("distance", extentValueLabels()[saved], extentDefault(e, saved)));
             out.append(field("symmetric", "Symmetric", e && e->symmetric ? "true" : "false", Field::Check));
+            if (!open) {
+                // Tube wall rows; CommandSession shows them only for that result.
+                QString angle = "90";
+                for (const auto &a : d.angles)
+                    if (e && a.wall == e->id && fluidNameFor(d, a.fluid) == defaultFluidName(d))
+                        angle = a.degrees;
+                const QString gap = e ? e->dims.value("gap_constant", "1") : QString("1");
+                out.append(field("display_length", "Display length", e ? e->dims.value("display_length") : QString()));
+                out.append(field("contact_angle", "Contact angle (degrees)", angle));
+                out.append(field("gap_energy", "Gap energy", gap.trimmed() == "0" ? "false" : "true", Field::Check));
+                out.append(field("gap_constant", "Gap constant", gap.trimmed() == "0" ? QString("1") : gap));
+            }
         } else {
             out.append(field("angle", "Angle (degrees)", e ? e->revolveDegrees : "360"));
             const bool pickedAxis = c.axisEntity >= 0 || !c.axisRef.isEmpty();
@@ -429,6 +447,17 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
     } else {
         f.fluid = Id();
     }
+    const bool tube = kind == CommandKind::Extrude && !f.profileOpen && v.get("result") == extrudeResults[1];
+    if (kind == CommandKind::Extrude && !f.profileOpen && !extrudeResults.contains(v.get("result")))
+        return refuse(why, "Unknown result " + v.get("result"));
+    if (tube) {
+        f.role = Role::Wall;
+        f.fluid = Id();
+        f.dims["tube"] = "inside";
+    } else if (kind == CommandKind::Extrude) {
+        for (const QString key : {"tube", "display_length", "gap_constant"})
+            f.dims.remove(key);
+    }
     if (f.profileOpen && !openProfileRole(f.role)) {
         return refuse(why, "An open profile makes a surface; use Wall or Pinned edge");
     }
@@ -440,7 +469,24 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         if (mode < 0) {
             return refuse(why, "Unknown extent " + v.get("extent"));
         }
-        if (mode == 0) {
+        if (mode == 3 && !tube)
+            return refuse(why, "Through all needs the Tube wall result");
+        if (tube && (mode == 1 || mode == 2))
+            return refuse(why, "A Tube wall extends by a distance or through all");
+        if (mode == 3) {
+            f.dims["extent"] = "infinite";
+            f.dims.remove("extent_value");
+            const QString length = v.get("display_length").trimmed();
+            if (length.isEmpty()) {
+                f.dims.remove("display_length");
+            } else {
+                if (!checkExpression(evaluator, "Display length", length, true, &reason, &value))
+                    return refuse(why, reason);
+                if (!(value > 0))
+                    return refuse(why, "Display length must be positive");
+                f.dims["display_length"] = length;
+            }
+        } else if (mode == 0) {
             if (!checkExpression(evaluator, "Distance", v.get("distance"), true, &reason, &value)) {
                 return refuse(why, reason);
             }
@@ -471,7 +517,25 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
             f.dims["extent"] = extentKeys[mode];
             f.dims["extent_value"] = v.get("distance");
         }
+        if (mode != 3)
+            f.dims.remove("display_length");
         f.symmetric = v.get("symmetric") == "true";
+        if (tube) {
+            // CC-21: off writes 0 (the gap_off warning); the default 1 is not written.
+            if (v.get("gap_energy") != "true") {
+                f.dims["gap_constant"] = "0";
+            } else {
+                if (!checkExpression(evaluator, "Gap constant", v.get("gap_constant"), false, &reason, &value))
+                    return refuse(why, reason);
+                if (!(value > 0))
+                    return refuse(why, "Gap constant must be positive; clear Gap energy to switch it off");
+                if (v.get("gap_constant").trimmed() == "1") f.dims.remove("gap_constant"); else f.dims["gap_constant"] = v.get("gap_constant").trimmed();
+            }
+            if (!checkExpression(evaluator, "Contact angle", v.get("contact_angle"), false, &reason, &value))
+                return refuse(why, reason);
+            if (!(value >= 0 && value <= 180))
+                return refuse(why, "Contact angle must be between 0 and 180 degrees");
+        }
     } else {
         if (!checkExpression(evaluator, "Angle", v.get("angle"), false, &reason, &value)) {
             return refuse(why, reason);
@@ -495,7 +559,21 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         }
         *targets[i] = v.get(keys[i]);
     }
-    return finishFeature(d, d, f, c, why);
+    auto after = finishFeature(d, d, f, c, why);
+    if (after && tube) {
+        // The angle belongs to the design's liquid on this wall.
+        const Id wall = c.edited.isEmpty() ? after->features.last().id : c.edited;
+        Id liquid;
+        findFluid(*after, defaultFluidName(*after), &liquid);
+        if (!liquid.isEmpty()) {
+            bool found = false;
+            for (auto &a : after->angles)
+                if (a.wall == wall && a.fluid == liquid) { a.degrees = v.get("contact_angle"); found = true; }
+            if (!found)
+                after->angles.append({liquid, wall, v.get("contact_angle")});
+        }
+    }
+    return after;
 }
 }
 

@@ -1,0 +1,67 @@
+MR2/D226 viewport capture prerequisite, BASEc896150c5a7cedf0aab3348d1dda33f3ea54cab3
+Branch mcp-research; clean baseline, no subagents. Separate product prerequisite;
+Task47 incomplete and campaign numerical tolerances unchanged. SELF-REVIEW;
+independent review pending. Local brief/report capture-prerequisite-brief.md /
+capture-prerequisite-report.md under .sdd/mcp-research.
+
+Qt6.8.3 / GCC13.1, TDM-GCC10.3 native engine/CLI, SDK1.27.1, catalog1.19.0.
+cmake --build build-mcp-gui --parallel 12: PASS final; raw logs capture-*.log.
+Intermediate rebuild FAIL Permission denied linking GUI/MCP because validation
+still held Windows executables open; waited for owned checks to finish, same
+build command PASS. No compiler/build configuration change.
+cmake --build build-native --parallel 2: PASS, engine/CLI unchanged hashes.
+cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe
+  -P scripts/smoke.cmake: PASS6 ->4.90465376266204, EVOLVER_SMOKE_OK.
+evolver-gui-unit.exe mcpActions: PASS41checks (initial focused iteration).
+ctest --test-dir build-mcp-gui -R gui-unit --output-on-failure:
+  corrected full201suites7734checks PASS,89.45s.
+SDK Python gui/mcp/python/test_mcp.py --server <runtime>/evolver-mcp.exe
+  --engine build-native/bin/evolver-engine.exe --cli build-native/bin/evolver.exe:
+  corrected PASS10groups, native cube energy exact4.9046537626620408/replay1e-12.
+Unit, SDK and native paths retained in capture-prerequisite-report.md.
+
+Native regressions.ps1 -Build build-mcp-gui/task-32-runtime
+ -Engine build-native/bin/evolver-engine.exe -Parallel1 -Retry0:
+ mcp-capture PASS51/51 actualDPR1,71s; PASS51/51 actualDPR2,71s.
+ NVIDIA GeForce RTX4080SUPER, real windows off desktop; no software renderer.
+ Actual stdio attach consent, Front/Isometric PNG+saved camera+requested image,
+ <=1024edge, sidecar hash/display-only metadata, root/overwrite refusals,
+ unchanged engine revision/generation/design/History for capture itself.
+ Full attach controls,22/22 strict byte equivalence (15templates+7research
+ designs), same input hashes and Stop child/revoke/consent gates all pass.
+ navigation142/142, research-ui27/27 PASS.
+ files initial long output path FAIL82/84 Softimage100-byte filename contract;
+ same binary with shorter absolute output path PASS84/84, no code/tolerance fix.
+ agent initial FAIL39/40 load fixture outside explicit project grant in isolated
+ build layout. Pre-change packaged binary also fails that load (and additional
+ install-layout-dependent assertions, so not a clean whole-route comparison).
+ Fix verifier only: copy unchanged cube into explicit project grant;
+ agent PASS41/41, automation PASS30/30. Production policy unchanged.
+ Raw runs: build-mcp-gui/capture-prerequisite-fix1-native/,cap-dpr2/,cap-r/,
+ cap-final/,cap-base-agent/. First failures retained, no gate dropped.
+
+Correction1 Important: A failed capture file write or disk-budget gate must not
+create or replace the saved-view entry. Smallest fix: remember the captured
+view only after both files have been written successfully.
+Fixed post-write remember hook; unit verifies existing PNG and named-view count
+preserved on budget refusal. No numerical/model/protocol/default JSON changes.
+Capture uses current camera; existing UI/engine_command chooses orientation.
+Images/metadata are display evidence only, never engine measurements.
+
+Package stage.ps1 -GuiBuild build-mcp-gui/task-32-runtime
+ -EngineBuild build-native -Out build-package-capture-release-20261024: PASS.
+Initial direct PS redirect promoted windeployqt dxcompiler/dxil warning to error;
+cmd-level redirection of powershell -File succeeds, no dependency patch/install.
+capture-package-check.py: PASS195manifest hashes/all4executable identities.
+GUI f3f2b90d371ae9714ea542ec8cfbf214091a1dc95561975634f9e04edc4caf3b
+MCP 13ac11c8067535ac0fe589cc38b2d1c596d0ed3970d886f559f562a8c5ce5b1f
+engine954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97
+CLI12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+installer e3eae4262ac18fa11e6c55e1786ead2725b407fb8f60d27533ba1b47f19668c5
+Portable staged --verify-package: PASS22checks, Windows-only PATH and no
+EVOLVERPATH, exit0. Installer NOT RUN; no selftest install/uninstall performed.
+Portable own dump moved to ignored route evidence. Raw package build.txt records
+BASE with modified source; manifest hashes match final validated executables.
+git diff --check PASS. Research manifest/designs/source bytes unchanged.
+No claim of campaign convergence, freshCLI replay of failed probes, research
+capture consent, human review/trace approval or checkpointD approval.

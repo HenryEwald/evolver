@@ -1,0 +1,83 @@
+{
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "R3.1",
+  "created_at": "2026-10-24T04:22:41.254447+00:00",
+  "status": "partial",
+  "producer": {
+    "tool": "evolver",
+    "engine_build": "954741aec3479d16e1e4dfc2981aee78735cea5d9d6e3a0d94355a5406debf97",
+    "catalog_version": "1.20.0"
+  },
+  "inputs": [
+    "data/inputs/R3.1-campaign-plan.json",
+    "data/inputs/R3.1-certification-20261024.json",
+    "data/inputs/R3.1-large-cap30000-20261024.json",
+    "reports/R3.1-large-first-failure.json",
+    "reports/R3.1-large-cap30000-failure.json"
+  ],
+  "metrics": {},
+  "figures": [],
+  "run_ids": [
+    "20261024-160949-2",
+    "20261024-160949-3",
+    "20261024-161620-2",
+    "20261024-161620-3",
+    "20261024-152737-2",
+    "20261024-152737-3",
+    "20261024-153811-2",
+    "20261024-153811-3"
+  ],
+  "evidence_status": "partial_certified_replayed",
+  "variants": {
+    "published": {
+      "status": "partial",
+      "failed_run_ids": [
+        "20261024-040225-2",
+        "20261024-040225-3",
+        "20261024-150507-2",
+        "20261024-150508-1",
+        "20261024-171138-1",
+        "20261024-171138-2",
+        "20261024-164758-1",
+        "20261024-164758-2"
+      ],
+      "error": "Full comparison remains incomplete; only certified and replayed probe observations qualify. Required live tools/captures and any remaining cases are pending.",
+      "run_ids": [
+        "20261024-152737-2",
+        "20261024-152737-3",
+        "20261024-153811-2",
+        "20261024-153811-3"
+      ]
+    },
+    "hydrostatic": {
+      "status": "partial",
+      "run_ids": [
+        "20261024-160949-2",
+        "20261024-160949-3",
+        "20261024-161620-2",
+        "20261024-161620-3"
+      ],
+      "error": "Full comparison remains incomplete; only certified and replayed probe observations qualify. Required live tools/captures and any remaining cases are pending."
+    }
+  },
+  "diagnostics": "reports/R3.1-first-attempt-diagnostics.json",
+  "pending": [
+    "Remaining radius/coefficient/mesh cases or failed case gates",
+    "Standalone moments_get/topology_get on matching live replay",
+    "Consented GUI front/isometric captures",
+    "Remaining Chapter3 targets/sensitivity studies"
+  ],
+  "failed_run_ids": [
+    "20261024-040225-2",
+    "20261024-040225-3",
+    "20261024-150507-2",
+    "20261024-150508-1",
+    "20261024-171138-1",
+    "20261024-171138-2",
+    "20261024-164758-1",
+    "20261024-164758-2"
+  ],
+  "updated_at": "2026-10-24T17:34:06.515Z",
+  "observations": "reports/R3.1-certified-probes.json"
+}

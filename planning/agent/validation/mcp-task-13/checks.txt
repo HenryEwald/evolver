@@ -1,0 +1,5 @@
+Task 13
+BASE: 216780ec6f63b1a61a1bb190445c85b0ae067477
+PASS: official SDK 1.27.1 conformance 7/7 groups; engine and fresh CLI 4.9046537626620408 exact at 17 digits; cancellation and recovery; negative/root/UTF-8 gates; live 484-row registry and quoted action; sandbox. Final GUI/unit/MCP and native builds PASS; mcpJsonRpc 19/19; gui-unit 155 suites / 6426 checks, zero failures (CTest 1/1, 150.41 s); CLI smoke native fc /b identical before/after; final bridge route PASS and external-io 50/50; harness syntax, ignored-file and diff checks PASS. Initial SDK dependency failure and malformed UTF-8 failure retained and resolved.
+Checkpoint packet planning/agent/validation/checkpoint-A/checks.txt. R-13 admits known installed SDK + pywin32 loader directories under -I, no installs or .pth hooks. One Important finding fixed: per-line Stateless UTF-8 decoding; reviewed only task-13-fix-1.diff for correction, unit + complete SDK rerun pass. Additional source/unit files are that correctness fix; STATUS updated per GUI guidance. Independent review and checkpoint approval pending. Stop before Task 14.
+SELF-REVIEW: spec PASS; quality APPROVED. Independent review pending.

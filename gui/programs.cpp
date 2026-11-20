@@ -160,7 +160,7 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     blockKind->addItem("Assign one element's attribute","element_assign");
     blockKind->addItem("Element operation (refine, fix, ...)","element_verb");
     // 21w: fix/unfix a named quantity or optimizing parameter.
-    blockKind->addItem("Fix or unfix a named quantity or parameter","fix_named");
+    blockKind->addItem("Fix, unfix or set the role of a named quantity or parameter","fix_named");
     blockKind->addItem("Break out of loops","break");
     blockKind->addItem("Continue with next iteration","continue");
     // 21z: abort and quit (src/command.yac ABORT_, QUIT_).
@@ -355,6 +355,9 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     form->addRow("Attribute indexes:",attributeIndexes);
     fixMode=new QComboBox; fixMode->setObjectName("programFixMode");
     fixMode->addItem("fix","fix"); fixMode->addItem("unfix","unfix");
+    // Task 52a: set a named quantity's role.
+    for(const auto &role: {"energy","fixed","conserved","info_only"})
+        fixMode->addItem(QString("set role ")+role,QString("set:")+role);
     memberName=new QComboBox; memberName->setObjectName("programMemberName");
     memberName->setEditable(true);
     memberName->setToolTip("A named quantity, method instance or optimizing parameter the engine publishes");
@@ -1397,7 +1400,8 @@ QString ProgramPanel::attributeManualUrl() const
     ActionSpec spec;
     spec.manualFile="commands.htm";
     const auto kind=blockKind->currentData().toString();
-    if(kind=="fix_named") spec.manualAnchor=fixMode->currentData().toString();
+    if(kind=="fix_named") spec.manualAnchor=fixMode->currentData().toString().startsWith("set:")?QString("set"):
+                                             fixMode->currentData().toString();
     else if(elementAttribute->currentData().toString()=="@extra") {
         spec.manualFile="elements.htm"; spec.manualAnchor="extra attributes";
     } else if(kind=="element_assign") { spec.manualFile="elements.htm"; spec.manualAnchor="element attributes"; }
@@ -1967,6 +1971,7 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
     } else if(kind=="fix_named") {
         s.kind=Statement::Kind::FixNamed;
         s.verb=fixMode->currentData().toString();
+        if(s.verb.startsWith("set:")) { s.spelling=s.verb.mid(4); s.verb="set"; }
         s.callee=memberName->currentText().trimmed();
         if(s.callee.isEmpty()) { if(why) *why="choose the quantity or parameter"; return std::nullopt; }
     } else {
@@ -2286,7 +2291,7 @@ void ProgramPanel::loadForm(const Statement &s)
         break;
     case Statement::Kind::FixNamed:
         blockKind->setCurrentIndex(blockKind->findData("fix_named"));
-        fixMode->setCurrentIndex(qMax(0,fixMode->findData(s.verb)));
+        fixMode->setCurrentIndex(qMax(0,fixMode->findData(s.verb=="set"?"set:"+s.spelling:s.verb)));
         memberName->setCurrentText(s.callee);
         break;
 

@@ -33,6 +33,8 @@ QString densityName(Density d)
         return "content";
     if (d == Density::Gravity)
         return "gravity";
+    if (d == Density::GravityGradient)
+        return "gravity-gradient";
     return "wetting";
 }
 
@@ -276,8 +278,8 @@ QString hornerText(const QVector<Poly> &coefficients, const QString &u, const QS
 }
 }
 
-std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile &profile, const RevolutionFrame &f,
-                                               const Vec3 &g, bool runtimeGravity, QStringList *errors)
+static std::optional<FieldText> splineComponent(Density d, const RevolvedProfile &profile, const RevolutionFrame &f,
+                                               const Vec3 &g, bool runtimeGravity, QStringList *errors, Vec3 centre = {}, const QStringList &names = {"gx", "gy", "gz"})
 {
     auto fail = [errors](const QString &why) -> std::optional<FieldText> {
         if (errors)
@@ -329,10 +331,12 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
     TrigPoly density = TrigPoly::constant(F * arc);
     if (d == Density::Content)
         density = TrigPoly::constant((F * F - s * ffprime) * (sigma / 3));
-    if (d == Density::Gravity) {
+    if (d == Density::Gravity || d == Density::GravityGradient) {
         const TrigPoly height = TrigPoly::constant(G + s * ga) + radial * F;
         const TrigPoly normal = radial * F + TrigPoly::constant(ffprime * ga * (-1));
-        density = height * height * normal * Poly::constant(n, -sigma / 2);
+        // The same Fourier split integrates the cubic flux, with mode four.
+        density = d == Density::Gravity ? height * height * normal * Poly::constant(n, -sigma / 2)
+            : height * height * height * normal * Poly::constant(n, sigma);
     }
     QVector<Coefficient> coefficients;
     collect(density.mean() * o, true, 0, false, coefficients);
@@ -372,12 +376,14 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
     const QString rt = "sqrt(" + r2 + ")";
     const QString C = "(" + nearAxis + "?1:(" + dotText(f.e1, y) + "/" + rt + "))";
     const QString S = "(" + nearAxis + "?0:(" + dotText(f.e2, y) + "/" + rt + "))";
-    QStringList gravityNames = {"(" + number(dot(g, f.c0)) + ")", "(" + number(dot(g, f.a)) + ")",
+    QStringList gravityNames = {"(" + number(dot(g, f.c0 - centre)) + ")", "(" + number(dot(g, f.a)) + ")",
                                 "(" + number(dot(g, f.e1)) + ")", "(" + number(dot(g, f.e2)) + ")"};
     if (runtimeGravity) {
-        const QStringList gs = {"gx", "gy", "gz"};
+        const QStringList gs = names;
         gravityNames = {dotText(f.c0, gs), dotText(f.a, gs), dotText(f.e1, gs), dotText(f.e2, gs)};
     }
+    if (d == Density::GravityGradient && runtimeGravity)
+        gravityNames[0] = "(" + gravityNames[0] + "-(" + names[0] + "*gg_cx+" + names[1] + "*gg_cy+" + names[2] + "*gg_cz))";
     // One coefficient group (A, or one B mode and phase) as ?: over the intervals.
     auto groupText = [&](bool integrated, int mode, bool sine) {
         QStringList pieces;
@@ -443,7 +449,7 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
         result.c[1] += "+((" + c0[2] + ")*x-(" + c0[0] + ")*z)/6";
         result.c[2] += "+((" + c0[0] + ")*y-(" + c0[1] + ")*x)/6";
     }
-    const QVector<double> gravityValues = {dot(g, f.c0), dot(g, f.a), dot(g, f.e1), dot(g, f.e2)};
+    const QVector<double> gravityValues = {dot(g, f.c0 - centre), dot(g, f.a), dot(g, f.e1), dot(g, f.e2)};
     const double axisGuard = kAxisGuard * scale * scale;
     result.evaluate = [wall, f, d, gravityValues, range, axisGuard](const Vec3 &x) {
         const Vec3 yv = x - f.c0;
@@ -474,4 +480,25 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
     };
     return result;
 }
+std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile &profile, const RevolutionFrame &f,
+                                               const Vec3 &g, bool runtime, QStringList *errors, const GradientField &gg)
+{
+    if (d != Density::GravityGradient)
+        return splineComponent(d, profile, f, g, runtime, errors);
+    const auto radial = splineComponent(d, profile, f, gg.axis, runtime, errors, gg.centre, {"gg_ax", "gg_ay", "gg_az"});
+    const auto normal = splineComponent(d, profile, f, gg.normal, runtime, errors, gg.centre, {"gg_nx", "gg_ny", "gg_nz"});
+    if (!radial || !normal)
+        return std::nullopt;
+    FieldText result;
+    for (int j = 0; j < 3; ++j) {
+        result.p[j] = Poly::zero(3);
+        result.c[j] = "(" + (runtime ? QString("-gg_k") : number(-gg.coefficient)) + ")*(" + radial->c[j]
+            + ")+(" + (runtime ? QString("gg_t/6") : number(gg.tidal / 6)) + ")*(" + normal->c[j] + ")";
+    }
+    result.evaluate = [radial, normal, gg](const Vec3 &x) {
+        return radial->evaluate(x) * (-gg.coefficient) + normal->evaluate(x) * (gg.tidal / 6);
+    };
+    return result;
+}
+
 }

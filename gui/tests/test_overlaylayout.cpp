@@ -33,6 +33,9 @@ UNIT_SUITE(overlayPlacement)
         u.check(p.palette.y() == OverlayMargin + r.cubeReserve, at + " palette starts below the view cube");
         u.check(p.fitInsets.left() > 0 && p.fitInsets.right() > 0 && p.fitInsets.bottom() > 0, at + " Fit avoids covered edges");
     }
+    OverlayRequest fields;fields.centre={904,606};fields.historyReserve=66;fields.browser={260,640};fields.hud={580,44};fields.field={300,126};
+    const auto field=placeOverlays(fields);
+    u.check(!overlaysCollide(field)&&field.field.bottom()<field.hud.top(),"field overlay shares collision-free HUD lane");
     OverlayRequest wide;
     wide.centre = QSize(1600, 800);
     wide.historyReserve = 66;

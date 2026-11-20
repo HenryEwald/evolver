@@ -1,0 +1,42 @@
+2026-11-19 — supplied seed measurements (D-239)
+
+PASS Native engine and CLI build. Engine SHA-256
+74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03.
+PASS CLI cube smoke. Energy 6 -> 4.90465376266204.
+PASS Qt 6.8.3 / GCC 13.1 GUI, MCP and GUI unit builds. MCP catalog 1.33.0.
+PASS gui-unit 251 suites, 9482 checks, including seed-only at a one-point
+budget. Rebuilt MCP and unit binaries after adding that budget check.
+PASS Native regime-map 53/53, mcp-equivalence 57/57, mcp-attach 57/57.
+PASS Native scoped limit-campaign-30. G-CC4 observed last clear 1.6497661,
+first proximity 1.6435161 and oracle 1.6122661 (absolute tolerance 0.05).
+FAIL Full native channel-physics at circle-solve-t40-add2 Solve ready (409/410
+checks executed). The direct Study solve ran into its watchdog with 119 CG
+steps left in the last archived output. The full route stopped at that case.
+PASS Isolated circle-40-add2 retry, 30/30 checks. Energy
+0.096436761514081759, relative oracle error 0.00061080459721319486
+at tolerance 0.001, with exact fresh CLI replay.
+
+FAIL First two headless controls with a separate constraint per station.
+Source point runs 20261119-050726-1 and 20261119-050859-1. The numerical
+state detail was incomplete after relaxation.
+PASS The grouped retry used the real MCP existence worker and default events.
+Four accepted production seeds at two volumes and two mesh resolutions.
+PASS All four plug runs and both cited end drops replayed in the native CLI.
+Each measured relative energy error was 0 at 1e-12 tolerance.
+PASS Both 40-degree V* = 4 production anchors and fresh CLI replays.
+Run IDs 20261119-154951-1 and 20261119-155123-1. Replay errors were 0.
+PASS Contact-loop counts, winding, signed clearance, volume residuals,
+gap-off inertia and pressure comparison for all four production plugs.
+PASS Report links and diff check.
+PASS Windows candidate installer staged with pinned Inno Setup 6.7.3.
+Verified the installer hash and all 202 staged file hashes. The running
+regression windows locked the usual GUI executable path. The candidate was
+linked in an isolated directory using the same CMake-generated linker
+options and rebuilt objects. Candidate mcp-equivalence 57/57 and staged
+CLI smoke passed. The standard GUI build also linked successfully once
+the scoped verification finished.
+Installer SHA-256:
+040ab83dfeb5ca81c9509e71bc387eab87172f9d8ef2d90a1cc5917b0f75ed1a.
+
+Research evidence: research/jaron-2008/reports/channel-rerun.md
+Raw records: build-mcp-gui/cc-plug-rerun and project runs by run ID.

@@ -1,0 +1,18 @@
+{
+  "columns": [
+    "length",
+    "gradient_pressure",
+    "capillary_pressure",
+    "bo_gg",
+    "closed_form"
+  ],
+  "units": {
+    "length": "m",
+    "gradient_pressure": "Pa",
+    "capillary_pressure": "Pa",
+    "bo_gg": "1",
+    "closed_form": "1"
+  },
+  "rows": 121,
+  "csv_sha256": "a48f6220a9b634779724dfd349145f1b6a0e43d5ad07bf7551174786aed2ef0d"
+}

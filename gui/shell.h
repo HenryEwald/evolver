@@ -22,6 +22,10 @@
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 namespace Fluid { class SeedSweepRunner; }
+class ConsoleInput;
+class PlaceFluidPanel;
+class AiHelp;
+class AutomationRuntime;
 class ExpressionPanel;
 class DeclarationPanel;
 class QuantityPanel;
@@ -60,6 +64,7 @@ class QToolBar;
 
 class Shell : public QMainWindow
 {
+    friend class ShellWorkspace;
 public:
     Shell();
     ~Shell() override;
@@ -73,6 +78,16 @@ public:
     // Snapshots are consumed exactly as published; nothing is re-derived here.
     void renderGeometry();
     Engine *engine=nullptr;
+    std::unique_ptr<AutomationRuntime> automation;
+    void configureAutomation();
+    void showAutomationPreferences();
+    // Attached workspace observers; Engine callbacks remain owned by Shell.
+    std::function<void(const QString &)> agentPrinted;
+    std::function<void(const QString &)> agentCommandFinished;
+    std::function<void()> agentStateChanged;
+    bool agentQueryInFlight=false;
+    bool agentDraining=false;
+    std::shared_ptr<bool> agentCommandActive;
     // The shell asks the engine for a display once a model exists (D-030).
     // The phase-08 geometry acceptance run turns this off so it keeps testing
     // the engine's own property: that it publishes nothing until a display is
@@ -105,6 +120,7 @@ public:
     QDockWidget *designMeshDock = nullptr;
     QDockWidget *designStudyDock = nullptr;
     QDockWidget *designResultsDock = nullptr;
+    QDockWidget *designResearchDock = nullptr;
     // Task 27: the Datafile dock shows the whole .fe file; generated blocks are locked.
     QDockWidget *designDatafileDock = nullptr;
     DatafilePanel *datafilePanel = nullptr;
@@ -173,6 +189,8 @@ public:
     bool designPreviewing = false;
     // Task 45: the active command dialog, and the faces (index -1: a whole feature) it highlights.
     QPointer<CommandDialog> commandDialog;
+    QPointer<PlaceFluidPanel> placeFluidPanel;
+    bool showPlaceFluid();
     // Task 46: the local Design section plane (view only; not in the document).
     class SectionPanel *designSectionPanel = nullptr;
     void toggleDesignSection();
@@ -201,6 +219,8 @@ public:
     static QStringList constraintDimKeys();
     void addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, const DesignTextField &text);
     void addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas);
+    void addTubeWallProperties(QFormLayout *form, const Fluid::Feature &feature);
+    void addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &feature);
     int designFieldId(const QString &id, const QString &field);
     void setPropertiesCollapsed(bool collapsed);
     Fluid::Id sketchEditing;
@@ -261,6 +281,8 @@ public:
     struct HistoricalReport { Fluid::PhysicalResults results; Fluid::ReportSource source; };
     std::optional<HistoricalReport> fluidHistoricalReport;
     std::optional<Fluid::PhysicalResults> fluidResultsBase;
+    std::optional<Fluid::ReportSource> fluidResultsBaseSource;
+    QString fluidResultsInterfaceBody;
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
@@ -413,6 +435,21 @@ public:
     QDockWidget *modelDock, *inspectorDock, *consoleDock;
     QLineEdit *input;
     QPlainTextEdit *transcript;
+    // D-221 console aids (console/shellconsole.cpp): ghost completion,
+    // history, the lexical check, detailed help and optional AI help.
+    ConsoleInput *consoleInput=nullptr;
+    QLabel *consoleHint=nullptr;
+    AiHelp *aiHelp=nullptr;
+    QString consolePendingNote;     // local help text printed when the command finishes
+    void setupConsoleAssist();
+    void submitConsoleLine();
+    void consoleCommandFinished();
+    void refreshConsoleVocabulary();
+    void askConsoleAi(const QString &question);
+    void showConsoleTips();
+    void editAiKey();
+    QString consoleTopicNote(const QString &topic) const;
+    QString describeConsoleWord(const QString &word) const;
     Viewport *viewport;
 
     // ---- phase 10: first complete workflow -------------------------------
@@ -985,6 +1022,9 @@ int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
 
 int verifyFluidPhysics(Shell &,Engine &,const QString &);
+int verifyFluidGg(Shell &,Engine &,const QString &);
+int verifyVaneProfiles(Shell &,Engine &,const QString &);
+int verifyConsole(Shell &,Engine &,const QString &);    // D-221
 int verifyFluidWalls(Shell &,Engine &,const QString &);
 int verifyFluidMultiphase(Shell &,Engine &,const QString &);
 

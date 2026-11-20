@@ -1,0 +1,3 @@
+Task26: continuation suite 19 checks and all gui-unit PASS; GUI build PASS. Synthetic model only, no engine run on this card.
+Up branch 21 record calls (limit 40). Extra cases beyond the card: step 0.21 reaches the spurious window, locateClassChanges off, persistent solve failure.
+Engine continuation arrives with the runner cards; this card proves the state machine only.

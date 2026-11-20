@@ -106,6 +106,31 @@ UNIT_SUITE(fluidVaneSet)
     notch.pieces.append({{0.5, 0.1}, {0.6, 0.1}, {0.6, 0.2}, {0.5, 0.2}});
     auto notched = radialVanes(notch, {0, 0, 0}, {0, 0, 1}, 4, &error);
     u.check(notched && !vaneWindow(*notched, homeworkTank(), &error) && error.contains("one rectangle"), "opening that is not a rectangle refused");
+
+    // A frame vane: the opening is a hole and stops short of the wall.
+    PlateObstacle frame = homeworkVane();
+    frame.pieces = convexPieces({{0, -1.3}, {1.3, -1.3}, {1.3, 1.3}, {0, 1.3}},
+        {{{0.15, -0.6}, {0.85, -0.6}, {0.85, 0.95}, {0.15, 0.95}}}, &error);
+    auto framed = radialVanes(frame, {0, 0, 0}, {0, 0, 1}, 4, &error);
+    const auto frameWindow = framed ? vaneWindow(*framed, homeworkTank(), &error) : std::optional<VaneWindow>{};
+    u.check(frameWindow && frameWindow->s0 == 0.15 && frameWindow->s1 == 0.85 && frameWindow->wall == 1
+        && frameWindow->t0 == -0.6 && frameWindow->t1 == 0.95, "frame opening derived: " + error);
+    if (frameWindow && section) {
+        framed->window = *frameWindow;
+        const auto boxes = vaneRegion(*framed, *section);
+        u.check(boxes.size() == 4, "frame region adds the outer strip");
+        // The vane region and the opening tile the section.
+        auto area = [](const QVector<QPointF> &q) {
+            double a = 0;
+            for (int i = 0; i < q.size(); ++i)
+                a += q[i].x() * q[(i + 1) % q.size()].y() - q[(i + 1) % q.size()].x() * q[i].y();
+            return a / 2;
+        };
+        double tiled = area(windowRegion(*framed, *section));
+        for (const auto &box : boxes)
+            tiled += area(box);
+        u.near(tiled, area(*section), 1e-12, "frame region and opening tile the section");
+    }
 }
 
 UNIT_SUITE(fluidSeamSeed)

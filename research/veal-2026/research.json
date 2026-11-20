@@ -1,0 +1,914 @@
+{
+  "kind": "evolver-research-project",
+  "format_version": 1,
+  "id": "veal-2026",
+  "title": "Replication: Veal 2026 gravity-gradient thesis",
+  "source": {
+    "file": "source/REV-Don-Terry_Veal_Thesis.pdf",
+    "sha256": "358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c"
+  },
+  "budget": {
+    "engines": 4,
+    "job_hours": 6,
+    "disk_gb": 2,
+    "sweep_points": 200
+  },
+  "assumptions": [
+{
+      "id": "A-01",
+      "text": "The fluid is LOX at 320 km: density 1141 kg/m^3 (thesis section 2.3.2), surface tension 0.0132 N/m (Table 5.3); gas density 0.",
+      "affects": [
+        "R3.1",
+        "R3.2",
+        "R3.3",
+        "R3.4",
+        "R3.5",
+        "R3.6",
+        "R3.7",
+        "R3.8",
+        "R3.9"
+      ]
+    },
+{
+      "id": "A-02",
+      "text": "Contact angle 0 on the tank wall; the gas is the evolved body; the tank wall is a one-sided constraint (the zero-vane conventions).",
+      "affects": [
+        "R3.1",
+        "R3.2",
+        "R3.3",
+        "R3.4",
+        "R3.5",
+        "R3.6",
+        "R3.7",
+        "R3.8",
+        "R3.9"
+      ]
+    },
+{
+      "id": "A-03",
+      "text": "Mesh refined until the critical fill moves less than its tolerance between two refinement levels.",
+      "affects": [
+        "R3.1",
+        "R3.2",
+        "R3.3",
+        "R3.4",
+        "R3.5",
+        "R3.6",
+        "R3.7",
+        "R3.8",
+        "R3.9"
+      ]
+    },
+{"affects":["R3.1","R3.2","R3.3","R3.4","R3.5","R3.6","R3.7","R3.8","R3.9"],"id":"A-04","text":"Task46 preliminary spherical design inputs use a centred spherical gas seed and liquid fill 0.5 solely as a starting document, not a critical fill result. Units are SI metres/N per metre/kg per cubic metre; LOX density1141 and tension0.0132 follow A-01,gas density0. Base coefficient hydrostatic; campaign must run both coefficients. Mesh length0.4R,one refinement,2000 iterations and1e-7 absolute energy-change tolerance are initial schedules,not certified mesh convergence. Thesis PDF still required for capsule/vane reconstruction."},
+{"affects":["R3.3","R3.4","R3.5","R3.7","R3.8","R3.9"],"id":"A-05","text":"Task46 capsule-R4.5 uses R=4.5 m and straight length 2R with hemispherical ends, from Veal section3.3.4 p37/Fig3.4. Its centred spherical seed, liquid fill0.5, mesh0.4R, one refinement,2000 iterations and1e-7 tolerance are inherited preliminary authoring choices from A-04, not thesis equilibrium values or mesh certification. For horizontal targets the tank must be rotated relative to the fixed radial z field before solving; this vertical base document is not that run. Missing vane dimensions are not guessed into result-producing models."},
+{"affects":["R3.8"],"id":"A-06","text":"Simple vanes: interpret the 70% length in section3.5.1 p44/Fig3.10 as 70% of the total capsule length4R, centred axially, hence z=-1.4R..+1.4R. The text does not distinguish total length from the2R barrel; this is an explicit reconstruction hypothesis, not a measured dimension."},
+{"affects":["R3.8"],"id":"A-07","text":"Simple vane radial outline: use four zero-thickness radial blades from the axis to r=R. Parts of the rectangular outline outside the hemispherical caps are bounded by the existing tank guard. Fig3.10 does not dimension the radial reach or tip shape; these are assumed, not digitized."},
+{"affects":["R3.8"],"id":"A-08","text":"Full vane: interpret the axial10%-R inset in section3.5.2 pp44-45/Fig3.11 as a lower half-ellipse with radial semiaxisR and axial semiaxis0.9R, joined to a2R barrel and an upper hemisphereR. Thus the lower axial tip is-1.9R rather than-2R. No extra radial clearance is assumed; the precise published outline is undimensioned."},
+{"affects":["R3.9"],"id":"A-09","text":"Asymmetric horizontal vane widths: choose radial semiaxes0.70R for the X-Z profile and0.45R for the Y-Z profile as qualitative hypotheses for the unequal outlines in section3.5.3 p47/Fig3.13. These numbers are analyst choices, not calibrated or approved traces."},
+{"affects":["R3.9"],"id":"A-10","text":"Asymmetric axial shape: choose two end caps with axial semiaxis0.70R, a2R straight middle and axial centre-0.30R, so the outline extends-2R..+1.4R. Fig3.13 leaves its tips, shift and curvature undimensioned. These inputs must be varied before a quantitative replication claim."},
+{"affects":["R3.8","R3.9"],"id":"A-11","text":"Curved outlines use12 equal-angle chords per quarter-ellipse in each radial half-profile. They are polygonal approximations, not analytic arcs or digitized traces. Geometry sensitivity and solver mesh convergence are separate required future checks; neither is certified by authoring or load validation."},
+{"affects":["R3.8","R3.9"],"id":"A-12","text":"Initial Gas seed: two regular octagons of radii0.20R and0.10R, extrusion height0.02R, with connected four-sector chain keep=1111;open=1110. Place the simple/full seeds at z=-1.95R and the asymmetric seed at z=+1.70R, beyond vane material. These are deliberately small admissible starting seeds, not the published fill, centred equilibrium or a topology result. The generator computes its actual initial fill; every campaign must set its intended fill and test competing starts."},
+{"affects":["R3.8","R3.9"],"id":"A-13","text":"Vane draft schedules use target length0.2R, linear elements, one refinement,2000 iterations and1e-7 energy-change tolerance. They are initial authoring inputs, not certified convergence or fixed target-gate tolerances. Base files use hydrostatic/radial; both published and hydrostatic variants remain mandatory for campaign results."},
+{"affects":["R3.9"],"id":"A-14","text":"Horizontal coordinate convention: tank axis remains local+z and the radial gravity-gradient direction is+y, with orbit normal+x and CM0. This is the transverse convention explicitly used by gy/gz in section3.3.5 p38, equivalent to a globally rotated tank with radial field+z. The four non-vane base files retain radial+z. X-Z/Y-Z vane labels refer to this tank-local frame."},
+{"affects":["R3.4","R3.5","R3.8","R3.9"],"id":"A-15","text":"Clarification of historical A-05: capsule-R4.5.fe retains a centred spherical Gas seed with radius R*(1-0.5)^(1/3). The0.5 in this seed-radius expression is not the liquid fill fraction of the larger capsule. No validated capsule fill0.5 is claimed. Keep the preliminary file unchanged; campaign runs must set their intended capsule gas volume/fill explicitly and verify it from authoritative engine evidence. The equivalent transverse-field convention is recorded separately in A-14."},
+{"affects":["R3.1"],"id":"A-16","text":"R3.1 first-run controls are fixed in data/inputs/R3.1-campaign-plan.json before simulation: exact combined topology category, centred distance/R <=1e-3, schedule absolute energy change1e-10, fixed backend volume relative gate1e-8, contact tolerance1e-6 model length, one/two refinements, certified cold endpoint solves at fills0.45 and0.451. The extra endpoint is a control, not an asserted critical fill. Views and mesh comparison remain required; completed jobs alone do not establish a target match."},
+{"affects":["R3.1"],"id":"A-17","text":"Increase supported pre-refinement warmup only; certification loop remains capped at 2000. Preserve all original gate tolerances and failed runs. Workload amendment: data/inputs/R3.1-warmup-20261024.json; not evidence of convergence or mesh independence."},
+{"affects":["R3.1"],"id":"A-18","text":"Increase only the final standard convergence loop using validated D227; preserve all original tolerances, original warmup, input files and failed runs. Workload amendment data/inputs/R3.1-certification-20261024.json fixes final cap10000 and original2000 warmup before any new probe. This does not assert convergence,mesh independence or target approval."},
+{"affects":["R3.1"],"id":"A-19","text":"Bounded large-tank final-loop workload retry after the recorded 10000-step failure; retain all physics/tolerances and original 2000 warmup. Before retry, data/inputs/R3.1-large-cap30000-20261024.json records final cap30000; prior failed probes/last50-step oscillation diagnostics remain in reports/R3.1-large-first-failure.json. No stability, convergence or target match is inferred from a longer cap."},
+{"affects":["R3.1"],"id":"A-20","text":"Retained ordinary-gradient optimizing-scale run cycles. Test the documented conj_grad toggle on one cold endpoint without changing model physics, mesh or gates. Prespecified data/inputs/R3.1-cg-diagnostic-20261024.json records one900s bounded diagnostic through design_solve and unchanged1e-10/1e-8 gates. UserText initialization is local to this research input, not a product generator modification or full critical-fill matrix result."},
+{"affects":["R3.1"],"id":"A-21","text":"Prespecified A-21: this single bounded conjugate-gradient diagnostic uses the unchanged physics, workload and 1e-10 absolute energy-change / 1e-8 relative-volume gates in data/inputs/R3.1-cg-diagnostic-20261024.json. D-165 documents false tank convergence and doc/iterate.htm warns of stalling. The earlier interrupted attempt is invalid because initialization was dropped. Energy or volume gate failure: no replay, then Tasks63 and66 schedule branch. Both gates plus fresh CLI replay at1e-12: energy-change gate reached, equilibrium not established, then Tasks64-66. Assertion/job error or900s bound: invalid/incomplete diagnostic, NEEDS_CONTEXT. One job <=900s plus one replay <=900s only after gates pass; never a matrix probe. Decision table: data/inputs/R3.1-cg-diagnostic-interpretation-20261024.json."},
+{"affects":["R2.1","R2.2","RA.5"],"id":"A-22","text":"Task76 interpretation: R2.1 uses LOX density1141kg/m^3 and tension0.010775N/m from section2.3.2 adjacent to Fig2.2, with Eq2.20 pressure-ratio Bond number; figure-specific material inputs are inferred, no digitized/overlay claim. R2.2 uses the literal mu printed in Eqs3.11/5.22-5.24, with Chapter2 Earth mu for3.11 and explicit Mars radius3390km; canonical product mu is reported separately. RA.5 primary comparison repeats EqA.16 with its printed rounded omega1.13e-3; full circular-orbit linearized tension is separate context, not a replacement of the published example. The121-point log grid from0.01to100m is an analysis sampling choice. acceleration_compute cross-checks use exact10significant digit equality because the tool has compact output only; no full-precision1e-12 agreement claimed. Inputs and source citations: data/inputs/R2.1.json, R2.2.json, RA.5.json. All existing scientific gates unchanged."},
+{"affects":["R3.1"],"id":"A-24","text":"Task66 bounded conjugate-gradient certification, input data/inputs/R3.1-conjugate-certification-20261025.json. Known R0.1 published cold pair repeats frozen design, bracket and2000approach/10000final-cap workload of20261024-152737-2/-3, changing only optional conjugate_gradient:true. Require plain final solver, energy relative1e-9 to certified references, identical event/region count, volume relative<=1e-8 and freshCLI1e-12. Only after that pass, run R4.5 published refinement1 cold pair with2000approach/10000finalcap and1e-10energy gate; only if certified and replayed, run hydrostatic pair. Any failed gate stops the branch; no failed-probe replay, tolerance change, budget increase or additional variant after published failure. Each job has900s wall deadline and20s cancellation grace, same900s diagnostic/replay bound as Task62; maximum reserve13800engine-seconds for all3conditionalstages inside approved43200s. A-24 avoids collision with pending Task76 A-22 and Task79 A-23. The record is planning evidence, not a scientific match or equilibrium approval."},
+{"affects":["R3.1"],"id":"A-25","text":"A-25: bounded H1 schedule hypothesis from planning/agent/2026-10-26-task66-hessian-proposal.md. Run one cold R4.5 published refinement1 pair only, bracket0.45/0.451, iterations2000, then exactly ten(g4,hessian_seek1), plain g40 and unchanged plain final convergence absolute1e-10/cap10000, volume relative1e-8 and advisory severed topology. Only qualifying probes may be freshly CLI-replayed at1e-12. No hydrostatic variant or retry; 900s wall deadline plus20s cancellation grace per job; reserve4600engine-seconds inside the existing43200s authorization. A failed gate/deadline/cleanup stops this amendment. This is a hypothesis, not mesh convergence, an equilibrium proof or a target match."},
+{"affects":["R3.1"],"id":"A-26","text":"A-26: bounded experimental F1 schedule hypothesis, Task66. Known R0.1 published cold refinement1 pair uses the frozen original design/workload/bracket of20261024-152737-2/-3 with fixed_scale_window:true, CG/H1 off, original approach2000/refinement1, fixed scale0.001 before finalg40, full11energy window max-min<=1e-10, finalcap10000, volume relative<=1e-8; energy relative<=1e-9 and same event/region count as original references. Only after both qualify and freshCLI replays pass at1e-12, run one R4.5 published cold refinement1 pair with the identical F1 rule and bracket[0.45,0.451]; replay both only after both qualify. Per job900s+20s cancellation grace; reserve9200engine-seconds within existing43200s. Any failed gate/replay/deadline/cancellation/cleanup or inadequate reserve stops; no retry, scale tuning, hydrostatic pair, additional refinement or budget/tolerance increase. Passing this rule does not prove equilibrium, stability, mesh convergence or target match."}
+],
+  "discrepancies": [
+{
+  "id": "D-01",
+  "title": "Gravity-gradient energy coefficient",
+  "finding": "Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.",
+  "plan": "G-GG2 determines the pressure law for each coefficient; run and report every Chapter 3 target with published and hydrostatic coefficients.",
+  "status": "open",
+  "evidence": [
+"G-GG2 real engine, Task29: B=1.5588457268119895, L=1; hydrostatic rise 0.20110808086205512 vs oracle 0.20111774791850137; published rise 0.45093248315396384 vs oracle 0.45104087280627464. Both converged without degenerate facets and replayed exactly in fresh CLI at 1e-12. Hydrostatic follows B and published follows 2B. See planning/agent/validation/checkpoint-B/checks.txt. G-GG0 and all four required G-GG1 wall cases also pass after D-218/D-219, with maximum wall parity relative error 9.822690645101072e-16 at fixed 1e-10. Checkpoint B awaits user approval; no Chapter3 replication claimed.",
+"reports/chapter3-source-clarifications.md",
+"reports/R3.1-certified-probes.json"
+]
+},
+{
+      "id": "D-02",
+      "title": "Vane cross-sectional area",
+      "finding": "Listing A.1 uses quarter-circle area (pi/4)*R^2; Eqs. 4.2-4.3 use spandrel area R^2*(1-pi/4).",
+      "plan": "Run both and record which reproduces Table 4.2.",
+      "status": "open",
+      "evidence": []
+    },
+{
+  "id": "D-03",
+  "title": "Gas volume and liquid fill",
+  "finding": "Table 3.1 gas volume 206.12 m^3 in a 4.5 m sphere (381.70 m^3) is 54.0% gas and 46.0% liquid, rather than 45% liquid.",
+  "plan": "Check tank discretization and the fill definition.",
+  "status": "open",
+  "evidence": [
+"reports/chapter3-source-clarifications.md",
+"reports/R3.1-certified-probes.json"
+]
+},
+{
+      "id": "D-04",
+      "title": "Missing Chapter 3 parameters",
+      "finding": "Chapter 3 does not state density, surface tension, mesh size or tolerances.",
+      "plan": "Use assumptions A-01 to A-03 and run surface-tension and density sensitivity sweeps.",
+      "status": "open",
+      "evidence": []
+    },
+{
+  "evidence": [
+"source/REV-Don-Terry_Veal_Thesis.pdf SHA256 358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c pp43-47 page images inspected",
+"gui/fluid/zerovanegen.cpp:280-288; gui/fluid/vaneset.h VaneWindow; gui/fluid/vaneset.cpp:300",
+"build-mcp-gui/task-46-resume/unsupported.txt; calls.jsonl",
+"D-225 product commits fbf65e55/dc81868e; native feature validation and Stop prerequisite8208021c, planning/agent/validation/stop-gate-continue-2026-10-23/checks.txt",
+"Task46 MCP authored the three finite/curved/unequal-profile designs; explicit source hypotheses A-06..A-14 and designs/VANES.md. This resolves capability only, not geometry review or scientific gates."
+],
+  "finding": "Thesis section3.5, Figs3.10-3.14 pp44-47 requires finite-length simple vanes, curved full-height outline (bottom0.9R), and different X-Z/Y-Z profiles. Existing zero-vane route accepts one repeated profile and a single rectangular opening clipped by the tank. A second unequal Plate returns: Zero (vane): Unequal second vane: use one fixed-volume Gas Extrude, one DomedTank and one Zero obstacle; suppress other physical features. No unsupported shape has been substituted or production code patched.",
+  "id": "D-05",
+  "plan": "Separate product follow-up with known-solution geometry/physics gates for bounded axial blades, curved openings, unequal per-plane profiles and authoring operations. Then reconstruct Figs3.10-3.14 with explicit dimensional assumptions and replay every campaign run. Keep Task46 incomplete and vane-dependent Task47 targets blocked until supported, without relaxing gates.",
+  "status": "resolved",
+  "title": "Vane reconstruction exceeds existing zero-vane capability"
+},
+{
+  "evidence": [
+"reports/R3.1-start-blocker.md",
+"reports/R3.1-first-attempt-diagnostics.json",
+"build-mcp-gui/task47-interface-current/calls.jsonl",
+"reports/R3.1-certified-probes.json",
+"../../planning/gui/validation/convergence-limit-2026-10-24/checks.txt",
+"reports/R3.1-large-first-failure.json",
+"reports/R3.1-large-cap30000-failure.json"
+],
+  "finding": "The first0.1m published endpoint pair at fills0.45/0.451 exhausts2000convergence steps. Last energy changes5.817364e-10/5.810303e-10 exceed the fixed1e-10 criterion; volume checks pass. Records are failed and not eligible for replay_cli. This does not establish a discrepancy with the thesis physics.",
+  "id": "D-06",
+  "plan": "Inspect the supported convergence-loop budget/schedule controls and rerun the unchanged criterion. Preserve failures; require certified convergence and freshCLI replay before any target comparison.",
+  "status": "open",
+  "title": "R3.1 first convergence gate not met"
+},
+{
+  "evidence": [
+"reports/R3.1-start-blocker.md",
+"reports/R3.1-first-attempt-diagnostics.json",
+"build-mcp-gui/task47-interface-current/calls.jsonl",
+"../../planning/gui/validation/mcp-capture-2026-10-24/checks.txt"
+],
+  "finding": "Task47 requires MCP front/isometric viewport captures and saved views. The44-tool full catalog has no capture tool. actions_list offers viewport.screenshot, but actual action_run returns Use the View menu for viewport navigation. Workspace has no capture operation.",
+  "id": "D-07",
+  "plan": "Separate product follow-up for the planned view/capture interface and native-window validation. Respect roots,overwrite,1024px images and attached consent. Do not substitute a renderer or patch product code inside the campaign card.",
+  "status": "resolved",
+  "title": "Required MCP viewport capture interface unavailable"
+},
+{"evidence":["data/inputs/R2.2.json","data/results/R2.2.result.json","data/tables/R2.2.csv","reports/task76-matlab.json"],"finding":"R2.2 literal-equation orbital rates for Earth320km and Earth80km exceed the existing relative1e-3 published-rounding gate. Moon50km and Mars125km pass. data/results/R2.2.result.json records every computed value and relative error from MATLAB; data/tables/R2.2.csv retains full precision. Eq5.22 prints Earth mu3.9e5km^3/s^2 while Chapter2 prints3.986e14m^3/s^2; canonical product-constant calculations are retained alongside literal results. Exact10digit equality holds for all8literal/canonical acceleration_compute references; raw full-precision1e-12 comparisons fail due compact serialization and are not claimed to pass.","id":"D-08","plan":"Retain the discrepancy and both constant conventions; do not widen the gate or change the published references. No author communication is authorized.","status":"open","title":"Rounded Chapter2 orbital rates exceed the fixed R2.2 gate"},
+{"evidence":["reports/R3.1-convergence-transcript-audit-20261027.json","reports/R3.1-convergence-diagnosis-20261027.md","reports/R3.1-hessian-attempt-20261027.json","../../planning/agent/2026-10-27-task66-window-fixed-scale-proposal.md"],"finding":"H1 run 20261027-060854-3 satisfies the implemented single-step test (9.71499E-11 <=1e-10), but its final11 transcript energies span 0.00079949549368, with rounding lower bound 0.000799495493670, and terminal dip/rebound chatter. The engine flag is historically accurate for that test but is a false positive for scientific qualification. Do not use this H1 run as a qualified equilibrium or convergence reference. The audit covers20stored primary probes:6show large dip/rebound chatter; none of the8earlier certified/replayed small-sphere observations shows that pattern in its audited final tail. Their original single-step meaning remains, without new window certification or equilibrium proof. This is a solver-criterion discrepancy, not a measured thesis-physics discrepancy.","id":"D-09","plan":"Withhold H1 run20261027-060854-3 from scientific use; preserve all raw statuses and earlier evidence. Prepare user-selected windowed convergence/fixed-step-scale proposal; do not change a gate or recipe or run another experiment before its separate approvals. Tasks67-74 remain blocked.","status":"open","title":"Single-step convergence can certify a chattering energy trace"}
+],
+  "targets": [
+{
+  "id": "R2.1",
+  "chapter": "2",
+  "figures": [
+        "2.2"
+      ],
+  "citation": "Fig. 2.2",
+  "tool": "matlab",
+  "what": "Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1",
+  "published": {
+        "kind": "text",
+        "text": "Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1"
+      },
+  "gate": {
+        "kind": "rel",
+        "tolerance": 1e-09,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-9 against the closed form"
+      },
+  "variants": [],
+  "result": "data/results/R2.1.result.json",
+  "status": "matched",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "R2.2",
+  "chapter": "2",
+  "figures": [],
+  "citation": "Eqs. 3.11, 5.22-5.24",
+  "tool": "matlab",
+  "what": "ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s",
+  "published": {
+        "kind": "text",
+        "text": "ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s"
+      },
+  "gate": {
+        "kind": "rel",
+        "tolerance": 0.001,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-3 (thesis rounding)"
+      },
+  "variants": [],
+  "result": "data/results/R2.2.result.json",
+  "status": "discrepancy",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "RA.5",
+  "chapter": "A.5",
+  "figures": [],
+  "citation": "App. A.5",
+  "tool": "matlab",
+  "what": "T ≈ 0.019 N",
+  "published": {
+        "kind": "value",
+        "value": 0.019,
+        "unit": "N",
+        "text": "T ≈ 0.019 N"
+      },
+  "gate": {
+        "kind": "rel",
+        "tolerance": 0.01,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-2"
+      },
+  "variants": [],
+  "result": "data/results/RA.5.result.json",
+  "status": "matched",
+  "review": null,
+  "trace": null
+},
+{
+      "id": "R3.1",
+      "chapter": "3",
+      "figures": [
+        "3.1"
+      ],
+      "citation": "Fig. 3.1",
+      "tool": "evolver",
+      "what": "0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed",
+      "published": {
+        "kind": "text",
+        "text": "0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed",
+        "class": "R0.1:centered_connected;R4.5:severed"
+      },
+      "gate": {
+        "kind": "topology_class",
+        "tolerance": 0,
+        "fixed_at": "2026-10-23",
+        "criteria": "`topology_class`",
+        "rationale": "Exact categorical equality at both published radii; zero permits no different topology label. Centred means engine first-moment centroid distance <=1e-3 of tank radius, fixed before the first run and stricter than the source image resolution. View/morphology evidence and mesh comparison remain required; this is not a numerical energy tolerance."
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.1.result.json",
+      "status": "needs_review",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.2",
+      "chapter": "3",
+      "figures": [
+        "3.2",
+        "3.3"
+      ],
+      "citation": "Figs. 3.2-3.3, §3.3.2",
+      "tool": "evolver",
+      "what": "9 m: severed at 0.69, clear at 0.70",
+      "published": {
+        "kind": "interval",
+        "low": 0.69,
+        "high": 0.7,
+        "text": "9 m: severed at 0.69, clear at 0.70"
+      },
+      "gate": {
+        "kind": "interval_overlap",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`interval_overlap`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.3",
+      "chapter": "3",
+      "figures": [],
+      "citation": "§3.3.3",
+      "tool": "evolver",
+      "what": "target gas volume 946.7 m³, difference about 1e-13 %",
+      "published": {
+        "kind": "value",
+        "value": 946.7,
+        "unit": "m^3",
+        "text": "target gas volume 946.7 m³, difference about 1e-13 %"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 1e-10,
+        "fixed_at": null,
+        "criteria": "`rel` < 1e-10"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.4",
+      "chapter": "3",
+      "figures": [
+        "3.4"
+      ],
+      "citation": "Fig. 3.4",
+      "tool": "evolver",
+      "what": "capsule 4.5 m vertical at 45 %: disk reaches about sphere height",
+      "published": {
+        "kind": "text",
+        "text": "capsule 4.5 m vertical at 45 %: disk reaches about sphere height"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.5",
+      "chapter": "3",
+      "figures": [
+        "3.5"
+      ],
+      "citation": "Fig. 3.5",
+      "tool": "evolver",
+      "what": "horizontal capsule at 45 % stays connected; zero-g severs at 0.59",
+      "published": {
+        "kind": "text",
+        "text": "horizontal capsule at 45 % stays connected; zero-g severs at 0.59"
+      },
+      "gate": {
+        "kind": "topology_class",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`topology_class`, `interval_overlap`",
+        "additional": [
+          {
+            "kind": "interval_overlap",
+            "tolerance": null,
+            "fixed_at": null
+          }
+        ]
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.6",
+      "chapter": "3",
+      "figures": [],
+      "citation": "Table 3.1",
+      "tool": "evolver",
+      "what": "zero-g moments about 1e-14 m⁴, V_gas 206.12 m³, centroid 0",
+      "published": {
+        "kind": "text",
+        "text": "zero-g moments about 1e-14 m⁴, V_gas 206.12 m³, centroid 0"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 1e-10,
+        "fixed_at": null,
+        "criteria": "`abs` |M|/(V·R) < 1e-10; D-03 for V"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.7",
+      "chapter": "3",
+      "figures": [
+        "3.6",
+        "3.7",
+        "3.8"
+      ],
+      "citation": "Figs. 3.6-3.8",
+      "tool": "evolver",
+      "what": "gg: bubble returns to centre; zero-g: stays; CM +0.85 m: bubble moves up",
+      "published": {
+        "kind": "text",
+        "text": "gg: bubble returns to centre; zero-g: stays; CM +0.85 m: bubble moves up"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "sign of centroid shift + `review`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.7.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.8",
+      "chapter": "3",
+      "figures": [
+        "3.9",
+        "3.10",
+        "3.11"
+      ],
+      "citation": "Figs. 3.9-3.11",
+      "tool": "evolver",
+      "what": "capsule critical 0.78 (39 % trapped); four vanes give 0.45; full vane 0.025 residual",
+      "published": {
+        "kind": "text",
+        "text": "capsule critical 0.78 (39 % trapped); four vanes give 0.45; full vane 0.025 residual"
+      },
+      "gate": {
+        "kind": "interval_overlap",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`interval_overlap` + `review`",
+        "additional": [
+          {
+            "kind": "review",
+            "tolerance": null,
+            "fixed_at": null
+          }
+        ]
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.8.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R3.9",
+      "chapter": "3",
+      "figures": [
+        "3.12",
+        "3.13",
+        "3.14"
+      ],
+      "citation": "Figs. 3.12-3.14",
+      "tool": "evolver",
+      "what": "horizontal, asymmetric vanes: contact at 0.90 and 0.55",
+      "published": {
+        "kind": "text",
+        "text": "horizontal, asymmetric vanes: contact at 0.90 and 0.55"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [
+        "published",
+        "hydrostatic"
+      ],
+      "result": "data/results/R3.9.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R4.1",
+      "chapter": "4",
+      "figures": [
+        "4.3",
+        "4.4"
+      ],
+      "citation": "Figs. 4.3-4.4, Table 4.2",
+      "tool": "matlab",
+      "what": "MAPE 12.35 %, RMSE 0.8292, R_up(1 in) = 4.971 in, digitization error 0.79 %",
+      "published": {
+        "kind": "text",
+        "text": "MAPE 12.35 %, RMSE 0.8292, R_up(1 in) = 4.971 in, digitization error 0.79 %"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": {
+          "mape_points": 0.5,
+          "length_in": 0.01
+        },
+        "fixed_at": null,
+        "criteria": "`abs`: 0.5 MAPE points, 0.01 in"
+      },
+      "variants": [],
+      "result": "data/results/R4.1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R4.2",
+      "chapter": "4",
+      "figures": [
+        "4.5"
+      ],
+      "citation": "Fig. 4.5",
+      "tool": "matlab",
+      "what": "20-point jagged curve",
+      "published": {
+        "kind": "text",
+        "text": "20-point jagged curve"
+      },
+      "gate": {
+        "kind": "overlay_approved",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`overlay_approved`"
+      },
+      "variants": [],
+      "result": "data/results/R4.2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R4.3",
+      "chapter": "4",
+      "figures": [
+        "4.6"
+      ],
+      "citation": "Fig. 4.6, Table 4.3",
+      "tool": "matlab",
+      "what": "Min R_up 2.135, 2.563, 2.479 in for the three property sets",
+      "published": {
+        "kind": "text",
+        "text": "Min R_up 2.135, 2.563, 2.479 in for the three property sets"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 0.005,
+        "fixed_at": null,
+        "criteria": "`abs` 0.005 in"
+      },
+      "variants": [],
+      "result": "data/results/R4.3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R4.4",
+      "chapter": "4",
+      "figures": [
+        "4.7",
+        "4.8",
+        "4.9",
+        "4.10"
+      ],
+      "citation": "Figs. 4.7-4.10",
+      "tool": "matlab",
+      "what": "uniform/gg ratio about 6,450; gg choking R_down ≈ 43 in",
+      "published": {
+        "kind": "text",
+        "text": "uniform/gg ratio about 6,450; gg choking R_down ≈ 43 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.02,
+        "fixed_at": null,
+        "criteria": "`rel` 2e-2"
+      },
+      "variants": [],
+      "result": "data/results/R4.4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R4.5",
+      "chapter": "4",
+      "figures": [
+        "4.11"
+      ],
+      "citation": "Fig. 4.11, Table 4.4",
+      "tool": "matlab",
+      "what": "scaled 4.5 m: choking R_down ≈ 64 in",
+      "published": {
+        "kind": "text",
+        "text": "scaled 4.5 m: choking R_down ≈ 64 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.02,
+        "fixed_at": null,
+        "criteria": "`rel` 2e-2"
+      },
+      "variants": [],
+      "result": "data/results/R4.5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R4.6",
+      "chapter": "4",
+      "figures": [
+        "4.12",
+        "4.13"
+      ],
+      "citation": "Figs. 4.12-4.13, Eq. 4.8",
+      "tool": "matlab",
+      "what": "max R_down 545.9 in at 47.22 in",
+      "published": {
+        "kind": "text",
+        "text": "max R_down 545.9 in at 47.22 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.001,
+        "fixed_at": null,
+        "criteria": "`rel` 1e-3"
+      },
+      "variants": [],
+      "result": "data/results/R4.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R5.1",
+      "chapter": "5",
+      "figures": [
+        "5.5",
+        "5.6"
+      ],
+      "citation": "Figs. 5.5-5.6",
+      "tool": "matlab",
+      "what": "steady profiles; R0 = 0.57 in stops near x = 105 in",
+      "published": {
+        "kind": "text",
+        "text": "steady profiles; R0 = 0.57 in stops near x = 105 in"
+      },
+      "gate": {
+        "kind": "overlay_approved",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`overlay_approved`"
+      },
+      "variants": [],
+      "result": "data/results/R5.1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R5.2",
+      "chapter": "5",
+      "figures": [
+        "5.7",
+        "5.8",
+        "5.9"
+      ],
+      "citation": "Figs. 5.7-5.9",
+      "tool": "matlab",
+      "what": "gg 15 in: shallow negative dR/dx",
+      "published": {
+        "kind": "text",
+        "text": "gg 15 in: shallow negative dR/dx"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [],
+      "result": "data/results/R5.2.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R5.3",
+      "chapter": "5",
+      "figures": [
+        "5.10",
+        "5.11",
+        "5.12"
+      ],
+      "citation": "Figs. 5.10-5.12",
+      "tool": "matlab",
+      "what": "4.5 m choking: before post end below 0.84 in, partial at 0.95 in, full above 1 in",
+      "published": {
+        "kind": "text",
+        "text": "4.5 m choking: before post end below 0.84 in, partial at 0.95 in, full above 1 in"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 0.02,
+        "fixed_at": null,
+        "criteria": "`abs` 0.02 in"
+      },
+      "variants": [],
+      "result": "data/results/R5.3.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R5.4",
+      "chapter": "5",
+      "figures": [
+        "5.14",
+        "5.15"
+      ],
+      "citation": "Figs. 5.14-5.15",
+      "tool": "matlab",
+      "what": "Lax-Wendroff transient, F_mult 2.5",
+      "published": {
+        "kind": "text",
+        "text": "Lax-Wendroff transient, F_mult 2.5"
+      },
+      "gate": {
+        "kind": "overlay_approved",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`overlay_approved`"
+      },
+      "variants": [],
+      "result": "data/results/R5.4.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R5.5",
+      "chapter": "5",
+      "figures": [
+        "5.16",
+        "5.17"
+      ],
+      "citation": "Figs. 5.16-5.17, §5.8.1",
+      "tool": "matlab",
+      "what": "gg transient; uniform case loses about 20 % volume",
+      "published": {
+        "kind": "text",
+        "text": "gg transient; uniform case loses about 20 % volume"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 2,
+        "fixed_at": null,
+        "criteria": "`abs` 2 points"
+      },
+      "variants": [],
+      "result": "data/results/R5.5.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R5.6",
+      "chapter": "5",
+      "figures": [
+        "5.18"
+      ],
+      "citation": "Fig. 5.18",
+      "tool": "matlab",
+      "what": "4.5 m, R0 = 23.6 in, 2000 s",
+      "published": {
+        "kind": "text",
+        "text": "4.5 m, R0 = 23.6 in, 2000 s"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [],
+      "result": "data/results/R5.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "R5.7",
+      "chapter": "5",
+      "figures": [
+        "5.19",
+        "5.20",
+        "5.21"
+      ],
+      "citation": "Figs. 5.19-5.21",
+      "tool": "matlab",
+      "what": "LLO a_gg about 42 % weaker than LEO; LMO 15 % stronger than LLO; fillet +6.5 %",
+      "published": {
+        "kind": "text",
+        "text": "LLO a_gg about 42 % weaker than LEO; LMO 15 % stronger than LLO; fillet +6.5 %"
+      },
+      "gate": {
+        "kind": "abs",
+        "tolerance": 1,
+        "fixed_at": null,
+        "criteria": "`abs` 1 point"
+      },
+      "variants": [],
+      "result": "data/results/R5.7.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "RA.6",
+      "chapter": "A.6",
+      "figures": [
+        "A.7"
+      ],
+      "citation": "Fig. A.7",
+      "tool": "matlab",
+      "what": "0.8σ raises R_up(1 in) by about 5,000 %",
+      "published": {
+        "kind": "text",
+        "text": "0.8σ raises R_up(1 in) by about 5,000 %"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": null,
+        "criteria": "`review`"
+      },
+      "variants": [],
+      "result": "data/results/RA.6.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+{
+      "id": "RA.7",
+      "chapter": "A.7-A.8",
+      "figures": [
+        "A.8",
+        "A.9"
+      ],
+      "citation": "Figs. A.8-A.9",
+      "tool": "matlab",
+      "what": "9 m choking R_down ≈ 16 in",
+      "published": {
+        "kind": "text",
+        "text": "9 m choking R_down ≈ 16 in"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.05,
+        "fixed_at": null,
+        "criteria": "`rel` 5e-2"
+      },
+      "variants": [],
+      "result": "data/results/RA.7.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    }
+]
+}

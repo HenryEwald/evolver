@@ -1,5 +1,7 @@
 #include "unit.h"
 #include "fluid/designcommandmodel.h"
+#include "fluid/commandsession.h"
+#include "fluid/fluidshape.h"
 #include "fluid/evaluator.h"
 #include "fluidfixture.h"
 using namespace Fluid;
@@ -34,7 +36,7 @@ double value(const FluidDesign &d, const QString &expression)
 }
 FluidDesign squareSketchDesign(Id *sketchId, bool withAxisLine)
 {
-    auto d = FluidDesign::empty();
+    auto d = siDesignFixture();
     Sketch s;
     s.id = Authoring::newAuthorId();
     s.name = "Profile";
@@ -57,7 +59,65 @@ FluidDesign squareSketchDesign(Id *sketchId, bool withAxisLine)
 }
 
 UNIT_SUITE(designCommandModel) {
-    const auto base = FluidDesign::empty();
+    const auto base = siDesignFixture();
+
+    {   // CC-5 (Task 36): Extrude as Tube wall.
+        auto d = base;
+        Sketch s; s.id = Authoring::newAuthorId(); s.name = "Round"; s.points = {{0, 0, 0}};
+        SketchEntity circle; circle.id = 0; circle.kind = EntityKind::Circle; circle.centre = 0; circle.radius = 0.5; s.entities = {circle}; d.sketches = {s};
+        CommandContext c; c.sketch = s.id;
+        auto keys = [](const QVector<CommandField> &rows) { QStringList k; for (const auto &r : rows) k << r.key; return k; };
+        const auto modelRows = commandFields(CommandKind::Extrude, d, c);
+        u.check(keys(modelRows).contains("result") && keys(modelRows).indexOf("result") < keys(modelRows).indexOf("role"), "a closed profile offers a Result row before Role");
+        CommandSession session(CommandKind::Extrude, d, c);
+        auto rows = keys(session.fields());
+        u.check(rows.contains("result") && !rows.contains("contact_angle") && !rows.contains("gap_energy") && !rows.contains("display_length"), "Solid shows no Tube wall rows");
+        session.setValue("result", "Tube wall (fluid inside)");
+        auto fields = session.fields(); rows = keys(fields);
+        QStringList extentChoices, roleChoices;
+        for (const auto &f : fields) { if (f.key == "extent") extentChoices = f.choices; if (f.key == "role") roleChoices = f.choices; }
+        u.check(rows.contains("contact_angle") && rows.contains("gap_energy") && rows.contains("gap_constant") && !rows.contains("display_length") && rows.contains("distance"),
+                "Tube wall shows angle and gap rows with the distance row");
+        u.check(extentChoices == QStringList{"Distance", "Through all (infinite)"} && roleChoices == QStringList{"Wall"}, "Tube wall offers Through all and locks the role to Wall");
+        u.check(!rows.contains("fluid"), "a Tube wall shows no Fluid row");
+        QString why;
+        auto after = session.proposed(&why);
+        const Feature *wall = after && !after->features.isEmpty() ? &after->features.last() : nullptr;
+        u.check(wall && wall->role == Role::Wall && wall->kind == FeatureKind::Extrude && wall->dims.value("tube") == "inside" && !wall->dims.contains("gap_constant") && wall->fluid.isEmpty(),
+                "Tube wall writes tube=inside, role Wall and no default gap constant: " + why);
+        bool angle = false;
+        if (after && wall) for (const auto &a : after->angles) angle |= a.wall == wall->id && a.fluid == base.fluids[1].id && a.degrees == "90";
+        u.check(angle, "the default 90 degree contact angle is written for the liquid");
+        session.setValue("extent", "Through all (infinite)");
+        rows = keys(session.fields());
+        u.check(rows.contains("display_length") && !rows.contains("distance"), "Through all hides the value row and shows Display length");
+        session.setValue("display_length", "3");
+        session.setValue("contact_angle", "30");
+        session.setValue("gap_energy", "false");
+        rows = keys(session.fields());
+        u.check(!rows.contains("gap_constant"), "clearing Gap energy hides the constant");
+        after = session.proposed(&why); wall = after && !after->features.isEmpty() ? &after->features.last() : nullptr;
+        u.check(wall && wall->dims.value("extent") == "infinite" && wall->dims.value("display_length") == "3" && wall->dims.value("gap_constant") == "0", "infinite writes extent=infinite; unchecked gap writes gap_constant=0: " + why);
+        angle = false;
+        if (after && wall) for (const auto &a : after->angles) angle |= a.wall == wall->id && a.degrees == "30";
+        u.check(angle && after->angles.size() == 1, "typed contact angle replaces the default");
+        if (wall) { Feature probe; probe.dims["host"] = wall->id; u.check(fluidShapeHost(*after, probe, &why).has_value(), "the result is a valid Tube wall host: " + why); }
+        session.setValue("gap_energy", "true"); session.setValue("gap_constant", "2");
+        after = session.proposed(&why); wall = after && !after->features.isEmpty() ? &after->features.last() : nullptr;
+        u.check(wall && wall->dims.value("gap_constant") == "2", "a non-default gap constant is written");
+        u.check(!applyCommand(d, CommandKind::Extrude, {{"extent", "Through all (infinite)"}}, c, &why) && why.contains("Tube wall"), "Through all is refused for a Solid");
+        u.check(!applyCommand(d, CommandKind::Extrude, {{"result", "Tube wall (fluid inside)"}, {"extent", "Volume"}}, c, &why), "a Tube wall refuses a volume extent");
+        u.check(d.features.isEmpty() && d.angles.isEmpty(), "cancel (no commit) leaves the design unchanged");
+        // Editing the wall back to Solid removes the tube keys.
+        if (after && wall) {
+            CommandContext edit; edit.edited = wall->id;
+            auto solid = applyCommand(*after, CommandKind::Extrude, {{"result", "Solid"}, {"extent", "Distance"}, {"distance", "1"}, {"role", "Wall"}}, edit, &why);
+            const Feature *made = solid ? solid->feature(wall->id) : nullptr;
+            u.check(made && !made->dims.contains("tube") && !made->dims.contains("gap_constant") && !made->dims.contains("extent"), "Solid removes the Tube wall keys: " + why);
+            CommandSession reopened(CommandKind::Extrude, *after, edit);
+            u.check(reopened.value("result") == "Tube wall (fluid inside)" && reopened.value("extent") == "Through all (infinite)" && reopened.value("gap_constant") == "2", "editing reopens the Tube wall with its extent and gap constant");
+        }
+    }
     // Every primitive builds its feature from the dialog defaults.
     const struct { CommandKind kind; FeatureKind feature; Role role; } primitives[] = {
         { CommandKind::Box, FeatureKind::Box, Role::Liquid }, { CommandKind::Cylinder, FeatureKind::Cylinder, Role::Liquid },

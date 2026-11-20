@@ -14,6 +14,20 @@ UNIT_SUITE(fluidReport)
     u.near(Fluid::parseReport("fluid_report quantity wetted_area 3.125\n").quantities.value("wetted_area",NAN),3.125,0,"explicit info quantity reading");
     u.near(Fluid::parseReport("fluid_report body 1 volume 2.5\n").bodyVolumes.value("1",NAN),2.5,0,"explicit current body-volume reading");
     u.check(!Fluid::parseReport("fluid_report body 1 volume nan\n").errors.isEmpty(),"nonfinite body volume refused");
+    // Session-2 triage fold lengths (contact length, fold length): folded theta 80 v_fail
+    // 6.9844/0.1085, theta 40 v_fail 15.2386/0.2602, theta 50 r1 9.0598/0.0707; clean
+    // J-01 theta 10 plug with one inverted facet 12.6202/0.0004 and theta 70 v_ok 12.3083/0.
+    auto fold=[](double length,double folded){return Fluid::parseReport(QString("fluid_report wall 1 body 1 mean 40 min 0.1 max 179.9 length %1 sinlength 1\nfluid_report fold wall 1 body 1 length %2\n").arg(length,0,'g',17).arg(folded,0,'g',17));};
+    u.check(fold(6.9844,0.1085).errors.isEmpty()&&std::fabs(fold(6.9844,0.1085).walls.value(0).foldLength-0.1085)<1e-12,"fold line parsed onto its wall");
+    u.check(Fluid::contactFolded(fold(6.9844,0.1085))&&Fluid::contactFolded(fold(15.2386,0.2602))&&Fluid::contactFolded(fold(9.0598,0.0707)),"folded contact lines are flagged");
+    u.check(!Fluid::contactFolded(fold(12.6202,0.0004))&&!Fluid::contactFolded(fold(12.3083,0)),"one inverted facet or a clean line is not a fold");
+    u.check(!Fluid::contactFolded(Fluid::parseReport("fluid_report wall 1 body 1 mean 70 min 0.1 max 179.9 length 4 sinlength 3.5\n")),"a report without the fold line is never folded");
+    u.check(!Fluid::parseReport("fluid_report fold wall 2 body 1 length 0.1\n").errors.isEmpty(),"a fold line without its wall line is refused");
+    // Sleeve card wall-facet counts: theta 50 sleeve gate 347, AR 3.0 plug 60 deg 80; clean 0.
+    auto facets=[](const QString &n){return Fluid::parseReport("fluid_report wall 1 body 1 mean 50 min 40 max 60 length 12.6 sinlength 9\nfluid_report fold wall 1 body 1 length 0 facets "+n+"\n");};
+    u.check(facets("347").errors.isEmpty()&&facets("347").walls.value(0).wallFacets==347&&Fluid::contactFolded(facets("347"))&&Fluid::contactFolded(facets("80")),"free facets on the wall are a fold");
+    u.check(facets("0").errors.isEmpty()&&!Fluid::contactFolded(facets("0")),"no wall facets and no folded length is clean");
+    u.check(!facets("-1").errors.isEmpty()&&!facets("2.5").errors.isEmpty(),"negative or fractional wall-facet counts refused");
     u.check(!Fluid::parseReport("fluid_report body 1 volume 2\nfluid_report body 1 volume 2\n").errors.isEmpty(),"duplicate body volume refused");
     const auto crossings = Fluid::parseReport("fluid_report obstacle_crossings 2 deepest 0.05\n");
     u.check(crossings.errors.isEmpty() && crossings.obstacleCrossings == 2,
@@ -51,4 +65,19 @@ UNIT_SUITE(fluidReport)
     u.check(text.contains("on_constraint 1")&&text.contains("ff.x*(0) + ff.y*(0) + ff.z*(1)"),"sessile plate liquid-side normal");
     u.check(s.program.emitReadSection(1).source.contains("procedure fluid_report"),"report imported into Program blocks");
     const auto path=qEnvironmentVariable("FM6_REPORT_FIXTURE");if(!path.isEmpty()){QFile f(path);u.check(f.open(QIODevice::WriteOnly)&&f.write(Fluid::emitDatafile(s))>0,"CLI fixture written");}
+}
+
+UNIT_SUITE(reportInterfaceRow)
+{
+    using namespace Fluid;
+    PhysicalResults r; r.bodies = {{"Water", 1, 1, 0, 0, 2}};
+    auto rows = resultRows(r, Units{});
+    bool shape = false; for (const auto &row : rows) shape |= row.quantity.startsWith("Interface shape");
+    u.check(!shape, "no interface row without a classification");
+    r.interfaceShape = "Plug";
+    rows = resultRows(r, Units{});
+    bool shown = false; for (const auto &row : rows) shown |= row.quantity == "Interface shape (advisory)" && row.value == "Plug";
+    u.check(shown, "the advisory interface class is a result row");
+    bool area = false; for (const auto &row : rows) area |= row.quantity == "Water Free surface area";
+    u.check(area, "free surface area row present");
 }

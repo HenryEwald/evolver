@@ -1,0 +1,32 @@
+Task38a discovery substep only;Task38 remains IN PROGRESS untilhost/relay38b.
+BASE198693ec (full hash in progress/report). Split perTierC boundR38-2.
+PASS pinned Qt6.8.3/GCC13.1 alltargets final-build2 exit0.
+PASS discovery12/12 including native protected current-user-only NTFS ACL,
+32randombytes,tokensdistinct,read/write,livePID,deadPID cleanup,non-clobber,
+ownedexitcleanup,malformedtoken and relativepathrefusal.
+PASS full178 suites, 7437 passed, 0 failed,CTest1of1,66.52s.
+PASS native TDM10.3 build/CLI smoke6->4.90465376266204.
+Own indentation warnings corrected;remainingwarnings existing GUIfixtures/
+Qtdeprecated setActiveWindow. Concurrent actionshell.cpp initialbuildFAIL
+incompleteQStatusBar at338;userhadalreadyaddedinclude,so retryPASS;no useredit.
+D220: Qt Windows setPermissions doesnotchangeACLs. NativeprotectedDACL
+createdatfilecreation,ownerSIDonly;requiredQFileownerRWcall retained;
+actualnativeDACLvalidated beforepublishing/reading. No newdependency.
+SELF-REVIEW substep specPASS/qualityAPPROVED;independentpending.
+Hostoptin/consent andrelay integration notyetbuilt;requiredrelaygateTask51
+remainsfuture ascard specifies. No tokenlogged,engine/protocolchange ornewGUI
+featureclaimed. Userconcurrentchanges preservedoutsideindex.
+38b implemented:GUI-only opt-in AutomationHost,oneclient/user-onlyQLocalServer,
+firstline token+namedclient,defaultdenyconsentcallback,hosthooks-beforeACK,
+per-client McpServer and boundedinput/output. Stdio Relay connectsnewestlive
+or explicitPID,sendssecret handshake,waitsacceptedACK thenusesexistingstdio
+transport;startupauto fallback logschoice,accepteddisconnect exits.
+PASS pinnedQt build2/fix-build exit0,host10/10 nativepipe checks. Discovery12
+retains nativeACL gate. OfficialSDK9/9PASS,exactcube/centredsphereCLIunchanged.
+PASS realprocess startupmodes script isolatedAppData:attach/no-window/PIDconflict
+failclosed,auto fallbackheadless startsSDK normally;researchguide shadowfixed.
+Full finalunits running. Preferences/AgentDockcontrols40 andrealwindowrelay
+route51 remainfuture cardgates,notclaimedpassing. Nativehost unit istransport
+logic,not a real-window/attached-model equivalence result.
+SELF-REVIEW38b fixround1ACKsetup race resolved;independentpending.
+PASS final full179 suites, 7447 passed, 0 failed/CTest1of1,70.17s. FinalspecPASS/qualityAPPROVED,fixround1resolved;independentpending. No openCritical/Important;Task38DONEaftertwocommits. Relaywindowgate51notdropped.

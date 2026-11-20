@@ -1,0 +1,35 @@
+Task47 warmup preflight; BASE9de9f406e7603205bd439e38e2303a48a1c75e10.
+Branchmcp-research; no subagents. Research-only continuation after separately
+committed D226 viewport_capture prerequisite. Independent review pending.
+
+task-brief.ps1 -Task47 -Plan planning/agent/2026-10-20-mcp-research-tasks.md
+ -Workspace .sdd/mcp-research: PASS, fresh117-line brief.
+Source inspection: generator.cpp904-906 hardcodes final2000 certification loop;
+study.iterations controls two pre-refinement warmup blocks. Validator unchanged
+tools_criticalfill.cpp269-277 requires final engine energy difference<=1e-10.
+New workload amendment proposes10000warmup iterations for one publishedR0.1/ref1
+cold endpoint pair; original plan SHA, all tolerances and failed records retained.
+Amendment status:not_run; no thesis comparison/result claimed.
+
+SDK Python .sdd/mcp-research/task47-warmup-probe.py: exit1 at assumption_addA17.
+initialize/tools_list/research guide/project_open completed; assumption_add
+returned isError:true,kind:overwrite,needs_confirmation:true,question
+User confirmation required: overwrite / Tool: assumption_add.
+No session_open/critical_fill_find/newengine solve ran. Manifest and ledger
+unchanged. Original failed-run diagnostics preserved. New convergence/topology/
+moments/CLI replay/images/evaluations NOT RUN. No target or approval advanced.
+Raw logs build-mcp-gui/task47-warmup-20261024 and task47-warmup-driver.log.
+Post-exit process audit: zero evolver-mcp.exe/evolver-engine.exe processes.
+
+Resume capture-package-check.py PASS195manifest hashes/all4executable identities;
+original task47-check-record.py PASS before warmup preflight.
+No new product changes: builds/unit/native/smoke not repeated; previous D226
+evidence is separately committed. Installer NOT RUN.
+gitdiffcheck and baseline-preservation checks recorded after preflight.
+
+Required next gate: explicit user approval for proposed research.json updates
+A17append and D07resolved; asynchronous request pending. No approval inferred.
+I47-1 convergence stillOPEN. I47-2 missing interface supplied by9de9f406; actual
+campaign images remainNOTRUN and require consented GUI/converged/replayed runs.
+SELF-REVIEWspecFAIL/qualityCHANGES for full Task47, partial preflight acceptable;
+no new fixround. Tasks48-50 notresumed; checkpointDunapproved.

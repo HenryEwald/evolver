@@ -10,6 +10,8 @@ struct ProfileSegment {
     double radius = 0;
     bool ccw = true;
     QVector<QPointF> ctrl;   // Spline: Bezier points, four per piece, in segment direction (R4)
+    double minor = 0;
+    QPointF axis{1, 0};      // Ellipse: unit major-axis direction; radius is the major radius
 };
 struct Profile {QVector<ProfileSegment> outer;QVector<QVector<ProfileSegment>> holes;};
 QVector<Profile> profiles(const Sketch &,QStringList *errors);

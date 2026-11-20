@@ -1,0 +1,22 @@
+{
+  "kind": "evolver-research-schedule-diagnostic",
+  "target": "R3.1",
+  "baseline": "425f9d6b842b6a85de77e82e1ba155556da18c6b",
+  "source_run": "20261024-164758-1",
+  "source_datafile_sha256": "279ea51b2d69f30fad90a2ff77788b6837863b464841e70b3744edba2878ab1d",
+  "input": "data/inputs/R3.1-R4.5-published-cg-20261024.fe",
+  "input_sha256": "6429d404b9c3c97d356b48f1e631b512ed631bf86c2d8a4ca25ec95185a6ed72",
+  "initialization": "\n// Research diagnostic A-20: explicit target and conjugate-gradient initialization.\nconj_grad on;\nbody[1].target := 1.0999999999999999;\n",
+  "coefficient": "published",
+  "radius_m": "4.5",
+  "liquid_fill": "0.45",
+  "refinements": 1,
+  "study_iterations": 2000,
+  "convergence_iterations": 10000,
+  "absolute_energy_change_limit": "1e-10",
+  "volume_relative_tolerance": "1e-8",
+  "maximum_diagnostic_seconds": 900,
+  "reason": "Retained ordinary-gradient optimizing-scale run cycles. Test the documented conj_grad toggle on one cold endpoint without changing model physics, mesh or gates.",
+  "reference": "doc/iterate.htm#conjugate gradient",
+  "scope": "Separate diagnostic only; critical_fill_find JSON does not carry userText initialization. No full matrix, topology or stability claim."
+}

@@ -1,0 +1,239 @@
+{
+  "kind": "evolver-interrupted-run-recovery",
+  "format_version": 1,
+  "run_id": "20261024-195911-1",
+  "baseline": "10072b16",
+  "command": [
+    "build-mcp-gui/task-32-runtime/gui/bin/evolver-mcp.exe",
+    "--project",
+    "research/veal-2026",
+    "--recover-run",
+    "20261024-195911-1",
+    "--reason",
+    "Owned host and engines absent since 2026-10-24T20:06:52.297Z (reports/R3.1-cg-interruption.json); invalid diagnostic, no results",
+    "--ended-before",
+    "2026-10-24T20:06:52.298Z",
+    "--activity",
+    "runs/mcp-eacc6e49cd984a6cb4eae408176497df/transcript.txt",
+    "--evidence",
+    "reports/R3.1-cg-interruption.json",
+    "--legacy-owner-exited"
+  ],
+  "exit_code": 0,
+  "status_before_sha256": "456ae3575a4e5f10c668806b8c0aa21cef445f7d86f96b75dd15c9baa4eb0817",
+  "status_after_sha256": "943a2d9e0a85f314577d89f8c25f44d532455bae493a015e9a9012dac066c811",
+  "status_original_sha256": "456ae3575a4e5f10c668806b8c0aa21cef445f7d86f96b75dd15c9baa4eb0817",
+  "interruption_report_sha256": "d6096c5bcc4b510ebdfbc5295dc183b96886a1c4ee8dc04d3c00f29b240e3946",
+  "charged_s": "460.966",
+  "processes_before": [
+    {
+      "ProcessId": 27912,
+      "ParentProcessId": 8072,
+      "Name": "evolver-mcp.exe",
+      "CreationUtc": "2026-10-24T20:14:37.8559450Z",
+      "CommandLine": "build-mcp-gui/gui/bin/evolver-mcp.exe --mode auto --project research/veal-2026"
+    },
+    {
+      "ProcessId": 22992,
+      "ParentProcessId": 32756,
+      "Name": "evolver-mcp.exe",
+      "CreationUtc": "2026-10-24T20:58:58.6426890Z",
+      "CommandLine": "build-mcp-gui/gui/bin/evolver-mcp.exe --mode auto --project research/veal-2026"
+    },
+    {
+      "ProcessId": 46212,
+      "ParentProcessId": 32052,
+      "Name": "evolver-mcp.exe",
+      "CreationUtc": "2026-10-24T20:59:28.5456880Z",
+      "CommandLine": "build-mcp-gui/gui/bin/evolver-mcp.exe --mode auto --project research/veal-2026"
+    },
+    {
+      "ProcessId": 4048,
+      "ParentProcessId": 39652,
+      "Name": "evolver-mcp.exe",
+      "CreationUtc": "2026-10-24T21:04:06.5921180Z",
+      "CommandLine": "build-mcp-gui/gui/bin/evolver-mcp.exe --mode auto --project research/veal-2026"
+    },
+    {
+      "ProcessId": 49480,
+      "ParentProcessId": 13336,
+      "Name": "evolver-mcp.exe",
+      "CreationUtc": "2026-10-25T04:19:43.5627780Z",
+      "CommandLine": "build-mcp-gui/gui/bin/evolver-mcp.exe --mode auto --project research/veal-2026"
+    }
+  ],
+  "accounting": {
+    "run_count": 33,
+    "run_seconds": "14249.23699999999998",
+    "usage_rows": 0,
+    "usage_seconds": "0",
+    "total_seconds": "14249.237",
+    "raw_decimal_sum_seconds": "14249.23699999999998",
+    "expected_total_seconds": "14249.237",
+    "finite": true,
+    "exact_double_equality_to_expected_decimal": true,
+    "decimal_serialization_difference_seconds": "-2E-14",
+    "note": "RunStore uses double addition. Raw serialized decimals sum 2e-14 s below the millisecond planning total; exact double comparison to 14249.237 passes. No tolerance introduced."
+  },
+  "host_restart": {
+    "status": "stale hosts stopped with explicit user authorization; replacement current single host verified",
+    "stopped_pids": [
+      27912,
+      22992,
+      46212,
+      4048,
+      49480
+    ],
+    "new_host_pids": [
+      49760,
+      7820
+    ],
+    "command": [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task-32-runtime\\gui\\bin\\evolver-mcp.exe",
+      "--mode",
+      "headless",
+      "--project",
+      "C:\\Users\\Henry\\Documents\\evolver\\research\\veal-2026",
+      "--job-hours",
+      "12",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--cli",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver.exe"
+    ],
+    "note": "Client-owned stdio connections cannot be transplanted; no client configuration changed. Owned replacement hosts closed normally after evaluation."
+  },
+  "target_evaluate": {
+    "server": {
+      "name": "evolver",
+      "title": "Surface Evolver",
+      "version": "0.1.0",
+      "websiteUrl": null,
+      "icons": null,
+      "catalogVersion": "1.24.0"
+    },
+    "new_host_pids": [
+      7820
+    ],
+    "command": [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task-32-runtime\\gui\\bin\\evolver-mcp.exe",
+      "--mode",
+      "headless",
+      "--project",
+      "C:\\Users\\Henry\\Documents\\evolver\\research\\veal-2026",
+      "--job-hours",
+      "12",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--cli",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver.exe"
+    ],
+    "count": 9,
+    "statuses": {
+      "R3.1": "needs_review",
+      "R3.2": "not_started",
+      "R3.3": "not_started",
+      "R3.4": "not_started",
+      "R3.5": "not_started",
+      "R3.6": "not_started",
+      "R3.7": "not_started",
+      "R3.8": "not_started",
+      "R3.9": "not_started"
+    },
+    "successful_evaluations": [
+      "R3.1"
+    ],
+    "missing_evidence_refusals": [
+      "R3.2",
+      "R3.3",
+      "R3.4",
+      "R3.5",
+      "R3.6",
+      "R3.7",
+      "R3.8",
+      "R3.9"
+    ],
+    "manifest_before_sha256": "60b113eec20ed148d4d3d9b0fd54617306b86297befb7f25b12c0133756873c4",
+    "manifest_after_sha256": "60b113eec20ed148d4d3d9b0fd54617306b86297befb7f25b12c0133756873c4",
+    "result_file_sha256": {
+      "C:/Users/Henry/Documents/evolver/research/veal-2026/data/results/R3.1.result.json": "d323caaacd8fa7b03ecc444788ef7a12f6c9b2e940afbaad01228588836bf64e"
+    },
+    "user_approved_overwrite": "research/veal-2026/research.json: nine target evaluations only",
+    "ruling": "User continued on 2026-10-25 after explicit request to accept missing-evidence refusals and unchanged not_started statuses. These are preserved as refusals, not successful evaluations or numerical results."
+  },
+  "conclusion": "no numerical result; the run remains an invalid diagnostic",
+  "raw_evidence": [
+    {
+      "path": "build-mcp-gui/task61/accounting.json",
+      "sha256": "29524acc1a604729c18d1dc7d70c9c686cc5133e7a0d47e7c05352e1556268d5"
+    },
+    {
+      "path": "build-mcp-gui/task61/evaluate-calls.json",
+      "sha256": "3b9064afba014a584b14803073f2df783c2dd2cc39b12045d97bb61185955e47"
+    },
+    {
+      "path": "build-mcp-gui/task61/evaluate-driver-utf8-first-error.txt",
+      "sha256": "acb7e94cd6668f878371ad3e9b9f2fed04621c8ba88cfdc5c89d35be64c472be"
+    },
+    {
+      "path": "build-mcp-gui/task61/evaluate-missing-result-first-error.txt",
+      "sha256": "741071655cabbfd6fc89388b24936e62e19a54588398ffb92f0b71ffc711b648"
+    },
+    {
+      "path": "build-mcp-gui/task61/evaluate-summary.json",
+      "sha256": "e8265be687f95594b50143ab0d79f4c24862e15f258a4872483a40431c0a646d"
+    },
+    {
+      "path": "build-mcp-gui/task61/evaluate.driver-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "build-mcp-gui/task61/evaluate.stderr.txt",
+      "sha256": "729b25be86ac3234fed78db9185aed125f1cbeb362bccbbd004f3a4c63c9161d"
+    },
+    {
+      "path": "build-mcp-gui/task61/evaluate.stdout.txt",
+      "sha256": "579a686f1cd331c2ce2d54652abe5087677a43c7e5a8fe4d5927c7cf27c4ff86"
+    },
+    {
+      "path": "build-mcp-gui/task61/processes-after-stop.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "build-mcp-gui/task61/processes-first-replacement.json",
+      "sha256": "f2ca874d50520948028665ad6af6d260e23e475d00226f2d475186394e24b8eb"
+    },
+    {
+      "path": "build-mcp-gui/task61/processes-restarted.json",
+      "sha256": "cd1c82f3c2c767142c77958018b27b3267e7a267ac15762d8f9044c6204a3cb5"
+    },
+    {
+      "path": "build-mcp-gui/task61/processes.json",
+      "sha256": "0f37dddb197a15e8f9a95ba59fddaa75a6cbb63b09c1a3dafcceaeb4a9bc6de6"
+    },
+    {
+      "path": "build-mcp-gui/task61/processes.txt",
+      "sha256": "8ab4afba53074f3205a9b0a5f5e7f5088e1bb7ea6b289290c704a15a835de1e3"
+    },
+    {
+      "path": "build-mcp-gui/task61/recovery.exit.txt",
+      "sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+    },
+    {
+      "path": "build-mcp-gui/task61/recovery.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "build-mcp-gui/task61/recovery.stdout.json",
+      "sha256": "7fa9f121ff422a74e4da1a0bed8da4144b73f3ccb340c56ebfe2eaca91a30357"
+    },
+    {
+      "path": "build-mcp-gui/task61/research-guide.txt",
+      "sha256": "8d59e90bc0fb0965ac1c8a38301b442d746823aeef945fe6308e5c22bdc8daf3"
+    },
+    {
+      "path": "build-mcp-gui/task61/status-before.sha256",
+      "sha256": "879299d2c8dffb4559ffd5d512cb3b2477b627d6d163a546bb04bee18d385e92"
+    }
+  ]
+}

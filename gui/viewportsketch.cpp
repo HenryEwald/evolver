@@ -3,6 +3,7 @@
 #include "fluid/sketchgeom.h"
 #include "fluid/vecmath.h"
 #include "theme.h"
+#include "viewporthud.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QSet>
@@ -425,6 +426,27 @@ void Viewport::paintSketch(QPainter &painter)
     if (sketchShowConstraints)
         for(int i=0;i<view.inferred.size();++i)
             glyph(view.inferred[i].kind,cursor+QPointF(18+20*i,-18),false,true);
+    // Cursor coordinates in sketch units, snapped when a snap is active, so a
+    // point can be placed or checked against a number without typing it.
+    if(underMouse()) {
+        const QPointF at=view.snap.kind!=SnapKind::None?view.snap.point:view.cursor;
+        const QString unit=sketchUnitLabel.isEmpty()?QString():" "+sketchUnitLabel;
+        const QString text=QString("x %1   y %2%3").arg(at.x(),0,'g',6).arg(at.y(),0,'g',6).arg(unit);
+        painter.save();
+        const QFontMetrics metrics(painter.font());
+        const QRectF box(0,0,metrics.horizontalAdvance(text)+12,metrics.height()+6);
+        QPointF corner=sketchPixel(at)+QPointF(14,16);
+        corner.setX(qMin(corner.x(),width()-box.width()-4));
+        corner.setY(qMin(corner.y(),height()-box.height()-4));
+        QColor back(QColor("#2a3344"));
+        back.setAlpha(225);
+        painter.setBrush(back);
+        painter.setPen(QPen(QColor("#4a5874"),1));
+        painter.drawRoundedRect(box.translated(corner),3,3);
+        painter.setPen(QColor("#f2f4f8"));
+        painter.drawText(box.translated(corner),Qt::AlignCenter,text);
+        painter.restore();
+    }
 
     if(view.window) {
         QPolygonF window;
@@ -437,6 +459,16 @@ void Viewport::paintSketch(QPainter &painter)
         painter.setBrush(fill);
         painter.setPen(QPen(tokens.accent,1,view.crossing?Qt::DashLine:Qt::SolidLine));
         painter.drawPolygon(window);
+    }
+    if(sketchShowGrid && std::isfinite(step) && step>0) {
+        QColor text=constrained;
+        text.setAlpha(190);
+        painter.setPen(text);
+        painter.setBrush(Qt::NoBrush);
+        // The History bar overlays the bottom of the viewport; sit above it.
+        const int inset=hud?hud->bottomInset:0;
+        painter.drawText(QRectF(8,height()-inset-30,qMax(0,width()-16),18),Qt::AlignRight|Qt::AlignVCenter,
+                         QStringLiteral("Grid step: %1").arg(step,0,'g',6));
     }
     painter.restore();
 }

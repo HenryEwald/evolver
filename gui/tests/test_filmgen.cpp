@@ -1,5 +1,6 @@
 #include "unit.h"
 #include "fluid/generator.h"
+#include "fluid/filmgen.h"
 #include "fluid/profiles.h"
 #include "fluid/vecmath.h"
 #include <QDir>
@@ -56,6 +57,18 @@ void saveSample(const QString &, const FluidDesign &, const GeneratedStudy &);
 
 UNIT_SUITE(filmReviewRegressions)
 {
+    auto window=catenoid();window.study.fixedScaleWindow=true;
+    u.check(!generate(window).errors.isEmpty()&&!generateFilms(window).errors.isEmpty(),"F1 refuses both main and public film entry points");
+    auto hessian=catenoid();hessian.study.hessianInterleave=true;
+    for(const auto &s:{generate(hessian),generateFilms(hessian)})
+        u.check(!s.errors.isEmpty()&&s.errors.join("; ").contains("hessian_interleave")&&emitDatafile(s).isEmpty(),"film entry points refuse Hessian approach without emission");
+    auto approach=catenoid();approach.study.conjugateGradient=true;const auto refused=generate(approach);
+    u.check(refused.errors.contains("conjugate_gradient is not available for film studies")&&emitDatafile(refused).isEmpty(),"film refuses conjugate approach without emission");
+    auto longer=catenoid();longer.study.convergenceIterations=10000;
+    auto study=generate(longer);
+    u.check(study.errors.isEmpty() && emitDatafile(study).contains("gui_converge_steps < 10000"),"film schedule honors optional convergence workload");
+    longer.study.convergenceIterations=1000001;
+    u.check(!generate(longer).errors.isEmpty(),"film refuses cap outside supported range");
     auto d = catenoid();
     d.axes.clear();
     d.sketches[0].plane = SketchPlane::XY;

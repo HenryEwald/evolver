@@ -1,11 +1,14 @@
-#include "shell.h"
+﻿#include "shell.h"
 #include "engine.h"
 #include <QAction>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QDoubleSpinBox>
+#include <QFrame>
 #include <QMouseEvent>
+#include <QPushButton>
 #include <QMenu>
 #include <QMenuBar>
 #include <QOpenGLContext>
@@ -14,6 +17,7 @@
 #include <QToolButton>
 #include <QWindow>
 #include <QtTest/QTest>
+#include <cmath>
 
 int verifySection(Shell &shell,Engine &engine,const QString &directory)
 {
@@ -94,6 +98,8 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     check(ready(engine)&&!v.sectionEnabled&&shell.historyRecords.size()==offHistory+1&&shell.historyRecords.last().command=="clip_view off","Off dispatches clip_view off once");
     check(engine.geometryBytes==fullBytes,"Off restores full cube snapshot");
     // Occupied plane and popup changes use the same production path.
+    // A typed edit makes plane 1 foreign, so the tool must not reuse it (an unedited own plane is reused).
+    check(shell.dispatch("clip_coeff[1][4] := 99","section verification")&&ready(engine),"typed edit makes plane 1 foreign");
     action->trigger();check(v.sectionEnabled&&v.presentation.sectionPlane==2,"Off keeps coefficients; re-enable chooses next unused plane");
     auto flip=hud->findChild<QAction *>("sectionChoice4");
     const int flipHistory=shell.historyRecords.size();const auto flipped=Section::flipped(v.sectionCurrent);
@@ -111,6 +117,38 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     }
     check(shell.dispatch("clip_coeff[2][4] := .125","section verification")&&ready(engine)&&v.sectionCurrent.offset==.125&&!v.sectionClipping,"typed engine coefficient synchronizes gizmo without local clipping");
     action->trigger();check(ready(engine),"second section turned off");
+    // Seeded engine plane 1 {1,0,0,0} must not keep cutting the YZ plane (the reported defect).
+    {
+        QStringList zero;for(int k=1;k<=10;++k)for(int j=1;j<=4;++j)zero<<QString("clip_coeff[%1][%2] := %3").arg(k).arg(j).arg(k==1&&j==1?1:0);
+        check(shell.dispatch(zero.join("; ")+"; clip_view off","section verification")&&ready(engine),"engine seeded default plane 1 restored");
+        action->trigger();QTest::qWait(100);
+        auto panel=v.findChild<QFrame *>("sectionPanel");
+        check(v.sectionEnabled&&panel&&panel->isVisible(),"section panel pops up when the section is enabled");
+        if(panel) {
+            check(v.presentation.sectionPlane==2,"seeded plane 1 is not reused as the section plane");
+            auto yButton=panel->findChild<QPushButton *>("sectionPanelAxis1");
+            const int before=shell.historyRecords.size();
+            if(yButton)yButton->click();
+            check(yButton&&ready(engine)&&shell.historyRecords.size()==before+1,"panel Y preset commits one command");
+            const auto clip=engine.stateValues.value("display").toObject().value("clip_coeff").toArray();
+            bool seeded=true;for(int j=0;j<4;++j)seeded&=clip[0].toArray()[j].toString().toDouble()==0&&clip[0].toArray()[j].toDouble()==0;
+            check(seeded,"first section commit zeroes the seeded plane 1");
+            check(std::abs(v.sectionCurrent.normal[1]-1)<1e-12&&v.sectionCurrent.normal[0]==0,"plane now cuts perpendicular to Y");
+            auto offsetBox=panel->findChild<QDoubleSpinBox *>("sectionOffset");
+            const int before2=shell.historyRecords.size();
+            if(offsetBox)offsetBox->setValue(0.125);
+            check(offsetBox&&ready(engine)&&shell.historyRecords.size()==before2+1&&std::abs(v.sectionCurrent.offset-0.125)<1e-9,"exact position entry commits that offset");
+            auto azBox=panel->findChild<QDoubleSpinBox *>("sectionAzimuth");
+            const int before3=shell.historyRecords.size();
+            if(azBox)azBox->setValue(0);
+            check(azBox&&ready(engine)&&shell.historyRecords.size()==before3+1&&std::abs(v.sectionCurrent.normal[0]-1)<1e-9,"azimuth 0 tilts the plane normal to X");
+            auto rotate=panel->findChild<QPushButton *>("sectionRotateZPlus");
+            if(rotate)rotate->click();
+            check(rotate&&ready(engine)&&std::abs(v.sectionCurrent.normal[0]-std::cos(3.14159265358979323846/12))<1e-9,"rotate +Z steps the normal by 15 degrees");
+        }
+        action->trigger();check(ready(engine)&&!v.sectionEnabled,"panel section turned off");
+        check(!v.findChild<QFrame *>("sectionPanel")->isVisible(),"panel hides when the section is off");
+    }
     check(shell.dispatch("go 2000","section verification"),"start go 2000");
     const int busyHistory=shell.historyRecords.size();const bool enabled=v.setSection(true);
     check(!enabled&&!action->isEnabled()&&!v.sectionEnabled&&shell.historyRecords.size()==busyHistory&&shell.statusBar()->currentMessage().contains("READY_MAIN"),"busy enabling refused with reason and nothing sent");

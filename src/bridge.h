@@ -11,6 +11,7 @@ int bridge_cancel_point(void);
 void bridge_geometry(void);
 void bridge_close(int);
 void bridge_system(const char *);
+int bridge_sandboxed(void);
 #ifdef WIN32
 FILE *bridge_fopen(const char *,const char *);
 #define fopen bridge_fopen
@@ -31,5 +32,6 @@ int bridge_chdir(const char *);
 #define bridge_close(a) ((void)0)
 #define bridge_geometry() ((void)0)
 #define bridge_system(a) system(a)
+#define bridge_sandboxed() 0
 #endif
 #endif

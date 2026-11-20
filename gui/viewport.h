@@ -66,6 +66,11 @@ public:
     std::function<void(int,double,double,bool)> designDragged;
     QVector<std::array<float, 6>> designAxisHighlights;
     QVector<Fluid::CommandHandle> commandHandles;
+    // Task 37: anchor markers (design coordinates), the hover pick that moves
+    // them and the Design keys a panel claims before navigation.
+    QVector<Fluid::Vec3> designMarkers;
+    std::function<void(const Fluid::DesignPick &)> designHoverPicked;
+    std::function<bool(int key, Qt::KeyboardModifiers)> designKey;
     std::function<bool(int)> commandHandleStarted;
     std::function<void(double)> commandHandleDragged;
     QPointF commandHandlePixel(int index) const;
@@ -162,6 +167,16 @@ public:
     void syncSection(const QJsonArray &,bool clipView);
     QPointF sectionHandlePixel() const;
     bool commitSection();
+    // Section panel API: local preview only, or preview plus one engine commit.
+    class EngineSectionPanel *sectionPanel=nullptr;
+    bool sectionEditing=false;   // a panel slider is held; engine echoes must not move it
+    SectionPlane sectionPlaneState() const {return sectionCurrent;}
+    void sectionExtent(double low[3],double high[3]) const {for(int k=0;k<3;++k){low[k]=sectionLow[k];high[k]=sectionHigh[k];}}
+    void sectionAnchorPoint(double out[3]) const {sectionAnchor(out);}
+    void previewSectionPlane(const SectionPlane &);
+    bool applySectionPlane(const SectionPlane &);
+    QList<int> sectionForeignPlanes() const;
+    bool clearForeignSectionPlanes();
 
     // ---- phase 12: picking -----------------------------------------------
     // One pick answers with the packed, oriented source element ID the engine
@@ -249,6 +264,7 @@ public:
     double sketchPixelsPerUnit() const;
     Fluid::PlaneFrame sketchFrame;
     double sketchUnit=0.001;
+    QString sketchUnitLabel;                // design length unit shown in the cursor readout
     QPointF sketchPixel(QPointF) const;
     QPointF sketchCoordinate(QPointF) const;
     void paintSketch(QPainter &);
@@ -282,6 +298,9 @@ protected:
 private:
     void updateSketchScale();
     bool sectionPending=false, sectionCommitted=false;
+    bool sectionClearDefault=false;      // plane 1 still holds the engine's seeded {1,0,0,0}; zero it with the first commit
+    int lastOwnedPlane=0; QJsonArray lastOwnedRow; // the plane this tool last committed, reused on re-enable
+    void notifySection();
     double sectionLow[3]={0,0,0},sectionHigh[3]={0,0,0};
     double sectionDragOffset=0;
     QPointF sectionDragFrom;

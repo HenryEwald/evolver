@@ -1,0 +1,460 @@
+{
+  "method": "scripts/plug_graph_check.py",
+  "map": "data/results/ellipse-map-4/points.csv",
+  "cases": [
+    {
+      "ar": 1.0,
+      "theta_deg": 60,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -1.0021456708073,
+          "energy_intercept": 5.856723234810525,
+          "v_touch": 0.8285105846511764,
+          "max_nodal_residual": 7.557149350745362e-13
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -1.0005356993437722,
+          "energy_intercept": 5.868460080494685,
+          "v_touch": 0.8234840437576367,
+          "max_nodal_residual": 8.411535357133459e-13
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -1.000133880011897,
+          "energy_intercept": 5.871389070493801,
+          "v_touch": 0.8221299996230764,
+          "max_nodal_residual": 6.353077786069861e-13
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -1.0000334672026152,
+          "energy_intercept": 5.87212079270698,
+          "v_touch": 0.821770223525852,
+          "max_nodal_residual": 3.8875153096640247e-13
+        }
+      ],
+      "circular_exact": {
+        "v_touch": 0.8216413468786594,
+        "pressure_star": -1.0000000000000002,
+        "energy_intercept": 5.872364633740257
+      }
+    },
+    {
+      "ar": 1.1,
+      "theta_deg": 20,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -1.8866258777672382,
+          "energy_intercept": 4.551454211030045,
+          "v_touch": 1.8696860018517276,
+          "max_nodal_residual": 3.683696056522301e-11
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -1.8835949672778372,
+          "energy_intercept": 4.551598601171544,
+          "v_touch": 1.8521475315426819,
+          "max_nodal_residual": 2.7582103268031233e-16
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -1.8828385076414922,
+          "energy_intercept": 4.551412584984542,
+          "v_touch": 1.8471531312140537,
+          "max_nodal_residual": 7.376261060287881e-15
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -1.8826494718456315,
+          "energy_intercept": 4.551344671561421,
+          "v_touch": 1.8458170755181853,
+          "max_nodal_residual": 2.9727956207814543e-14
+        }
+      ],
+      "map_plug": {
+        "points": 24,
+        "v_range": [
+          1.8874999999999986,
+          6.0
+        ],
+        "map_minus_graph_range": [
+          0.002258930391748959,
+          0.004057584200684694
+        ],
+        "crossings": []
+      },
+      "map_end_drop": {
+        "points": 21,
+        "v_range": [
+          1.9999999999999998,
+          5.712500000000003
+        ],
+        "map_minus_graph_range": [
+          -2.002158364360716,
+          1.352465444521382
+        ],
+        "crossings": [
+          4.021804345645598
+        ]
+      }
+    },
+    {
+      "ar": 1.5,
+      "theta_deg": 10,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -2.034740012979097,
+          "energy_intercept": 4.2502224237589665,
+          "v_touch": 2.1714553126433622,
+          "max_nodal_residual": 4.897887651011956e-13
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -2.0314711535188197,
+          "energy_intercept": 4.240160029850745,
+          "v_touch": 2.150630855043844,
+          "max_nodal_residual": 7.8236028766554e-16
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -2.0306553061860697,
+          "energy_intercept": 4.236281630486162,
+          "v_touch": 2.143734152209061,
+          "max_nodal_residual": 1.6763240101580479e-12
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -2.030451429677083,
+          "energy_intercept": 4.2350825292317005,
+          "v_touch": 2.141607115559373,
+          "max_nodal_residual": 2.8657635401004022e-11
+        }
+      ],
+      "map_plug": {
+        "points": 21,
+        "v_range": [
+          2.1999999999999984,
+          6.0
+        ],
+        "map_minus_graph_range": [
+          0.009224276807690751,
+          0.02074322066966605
+        ],
+        "crossings": []
+      },
+      "map_end_drop": {
+        "points": 13,
+        "v_range": [
+          2.1999999999999997,
+          4.087500000000001
+        ],
+        "map_minus_graph_range": [
+          -2.3739916624946713,
+          -0.7770201454116279
+        ],
+        "crossings": []
+      }
+    },
+    {
+      "ar": 1.5,
+      "theta_deg": 60,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -1.0330645787238613,
+          "energy_intercept": 5.84755783086205,
+          "v_touch": 0.8594258865858975,
+          "max_nodal_residual": 1.0845040143703244e-12
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -1.031404935280621,
+          "energy_intercept": 5.8592328204493125,
+          "v_touch": 0.8534754459774563,
+          "max_nodal_residual": 1.2513184932672061e-12
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -1.0309907187341658,
+          "energy_intercept": 5.862143735716117,
+          "v_touch": 0.8518095144548762,
+          "max_nodal_residual": 9.424371005817278e-13
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -1.030887207917784,
+          "energy_intercept": 5.862870703925336,
+          "v_touch": 0.8513527067474056,
+          "max_nodal_residual": 5.76970762833362e-13
+        }
+      ],
+      "map_plug": {
+        "points": 29,
+        "v_range": [
+          0.8749999999999987,
+          6.0
+        ],
+        "map_minus_graph_range": [
+          0.0005395596982875617,
+          0.0006324147790757184
+        ],
+        "crossings": []
+      },
+      "map_end_drop": {
+        "points": 25,
+        "v_range": [
+          1.0,
+          5.600000000000002
+        ],
+        "map_minus_graph_range": [
+          -3.4748369593945236,
+          1.2411520569751155
+        ],
+        "crossings": [
+          4.014461460592635
+        ]
+      }
+    },
+    {
+      "ar": 3.0,
+      "theta_deg": 20,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -2.3129788654457077,
+          "energy_intercept": 4.054008185521309,
+          "v_touch": 3.0126077780323985,
+          "max_nodal_residual": 1.3225899542224084e-11
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -2.309263007930577,
+          "energy_intercept": 4.028024342363,
+          "v_touch": 3.024306810692359,
+          "max_nodal_residual": 7.259817746962938e-15
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -2.3083355982243767,
+          "energy_intercept": 4.017877739624141,
+          "v_touch": 3.0383476170839585,
+          "max_nodal_residual": 4.083747229266521e-13
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -2.308103842789615,
+          "energy_intercept": 4.01459228975659,
+          "v_touch": 3.045567325012376,
+          "max_nodal_residual": 5.881493209125566e-12
+        }
+      ],
+      "map_plug": {
+        "points": 0
+      },
+      "map_end_drop": {
+        "points": 0
+      }
+    },
+    {
+      "ar": 3.0,
+      "theta_deg": 40,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -1.8855576469723123,
+          "energy_intercept": 4.9834882199801,
+          "v_touch": 1.9851319934318592,
+          "max_nodal_residual": 5.342948306008566e-16
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -1.8825284521718813,
+          "energy_intercept": 4.986422582140345,
+          "v_touch": 1.9636015086512608,
+          "max_nodal_residual": 5.499073418846478e-16
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -1.881772420852475,
+          "energy_intercept": 4.986878356816101,
+          "v_touch": 1.9568181326295575,
+          "max_nodal_residual": 6.010816844259637e-16
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -1.8815834920910535,
+          "energy_intercept": 4.986965312314899,
+          "v_touch": 1.9547987998978034,
+          "max_nodal_residual": 8.262162655425787e-16
+        }
+      ],
+      "map_plug": {
+        "points": 11,
+        "v_range": [
+          1.9999999999999984,
+          4.0
+        ],
+        "map_minus_graph_range": [
+          -1.140511199862194,
+          -0.870888692664531
+        ],
+        "crossings": []
+      },
+      "map_end_drop": {
+        "points": 5,
+        "v_range": [
+          2.15,
+          2.3375000000000004
+        ],
+        "map_minus_graph_range": [
+          -2.9917932390195583,
+          -2.8493144856401043
+        ],
+        "crossings": []
+      }
+    },
+    {
+      "ar": 3.0,
+      "theta_deg": 60,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -1.2307103484069382,
+          "energy_intercept": 5.768878048782254,
+          "v_touch": 1.1408158007544649,
+          "max_nodal_residual": 1.0197138272660666e-11
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -1.2287331819202931,
+          "energy_intercept": 5.779155879703206,
+          "v_touch": 1.128519850309673,
+          "max_nodal_residual": 1.5022524890717648e-11
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -1.228239717522635,
+          "energy_intercept": 5.781665931517363,
+          "v_touch": 1.1244483898130087,
+          "max_nodal_residual": 1.3299063239546882e-11
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -1.2281164030314728,
+          "energy_intercept": 5.78228794968852,
+          "v_touch": 1.1232130418040294,
+          "max_nodal_residual": 8.642187659946288e-12
+        }
+      ],
+      "map_plug": {
+        "points": 0
+      },
+      "map_end_drop": {
+        "points": 27,
+        "v_range": [
+          1.2874999999999999,
+          5.875000000000003
+        ],
+        "map_minus_graph_range": [
+          -3.7047559550840967,
+          0.10278834436528683
+        ],
+        "crossings": [
+          5.725955526334844
+        ]
+      }
+    },
+    {
+      "ar": 3.0,
+      "theta_deg": 80,
+      "meshes": [
+        {
+          "rings": 8,
+          "triangles": 384,
+          "pressure_star": -0.42742121847339554,
+          "energy_intercept": 6.20820138843879,
+          "v_touch": 0.3726460962432428,
+          "max_nodal_residual": 2.2482363193354615e-13
+        },
+        {
+          "rings": 16,
+          "triangles": 1536,
+          "pressure_star": -0.4267345557586955,
+          "energy_intercept": 6.221307900348962,
+          "v_touch": 0.368827585528212,
+          "max_nodal_residual": 1.8558765635390273e-13
+        },
+        {
+          "rings": 32,
+          "triangles": 6144,
+          "pressure_star": -0.4265631773719018,
+          "energy_intercept": 6.224581250902005,
+          "v_touch": 0.3675279283068471,
+          "max_nodal_residual": 1.241385466643763e-13
+        },
+        {
+          "rings": 64,
+          "triangles": 24576,
+          "pressure_star": -0.42652035069856137,
+          "energy_intercept": 6.225399215598883,
+          "v_touch": 0.36712831911754534,
+          "max_nodal_residual": 7.100093082912373e-14
+        }
+      ],
+      "map_plug": {
+        "points": 0
+      },
+      "map_end_drop": {
+        "points": 0
+      }
+    }
+  ],
+  "graph_flux_witness": {
+    "ar": 3.0,
+    "phi_rad": 0.54,
+    "alpha_rad": 0.78,
+    "max_ellipse_level": 0.9999999999999998,
+    "tip_area": 0.049134695983300565,
+    "wall_length": 0.8074686721611695,
+    "cut_length": 0.6584367611508373,
+    "tube_perimeter": 7.716224698578182,
+    "threshold_deg": 16.519859489782736,
+    "flux_ratio": {
+      "10": 1.027209702225632,
+      "15": 1.00751479398857,
+      "20": 0.9801520898151895
+    }
+  }
+}

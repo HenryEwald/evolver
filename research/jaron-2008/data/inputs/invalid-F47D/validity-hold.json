@@ -1,0 +1,14 @@
+{
+  "reason": "Accepted plug interface contains transverse intersections between disconnected sheets; numerical line agreement is not a valid plug existence certificate.",
+  "finding": "F-47D",
+  "affected_targets": [
+    "J-01",
+    "J-02",
+    "C-07"
+  ],
+  "run_ids": [
+    "20261104-005710-1"
+  ],
+  "audit_evidence": "planning/fluid/validation/cc-task-47/crossing-pair.json",
+  "pending": "Repair self-proximity triangle intersection handling in a product card; repeat affected searches and fresh CLI replays before releasing this validity hold."
+}

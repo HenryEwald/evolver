@@ -1,0 +1,137 @@
+PASS real engine ready
+PASS real window exposed
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 DPR 1
+PASS native hardware graphics
+PASS new design
+PASS new XY sketch
+PASS ribbon design.sketch_tool_ellipse visible and enabled
+PASS Ellipse tool active
+PASS whole-window capture sketch-ellipse-preview
+PASS ellipse committed with minor radius 1
+PASS whole-window capture sketch-ellipse
+PASS ribbon design.sketch_finish visible and enabled
+PASS sketch kept after Finish
+PASS Browser item Sketch 1
+PASS Extrude command opens
+PASS choice extrudeResult offers Tube wall (fluid inside)
+PASS choice commandField_extent offers Through all (infinite)
+PASS field extrudeContactAngle
+PASS whole-window capture extrude-tube-wall
+PASS control commandDialogOk visible and enabled
+PASS one Tube wall after Extrude
+PASS Tube wall is infinite
+PASS contact angle 30 written for the liquid
+PASS Browser item Extrude 1
+PASS Tube wall Properties show the Ellipse profile
+PASS representation shown without a chooser
+PASS whole-window capture tube-wall-properties
+PASS Browser item Extrude 1
+PASS ribbon design.place_fluid visible and enabled
+PASS Place fluid opens for drop
+PASS control placeShapeDrop visible and enabled
+PASS field placeVolume
+PASS a pixel on the host wall for drop
+drop pixel 753,675 hover hook 1 scene valid 10010
+PASS hover marker follows the cursor for drop
+drop host daf08046-e582-4700-81a7-88a7ce9b5006 last pick 1 daf08046-e582-4700-81a7-88a7ce9b5006 face 0 last hover 1 daf08046-e582-4700-81a7-88a7ce9b5006 at 753,544
+drop picks 0 -> 1 reason 
+PASS click on the wall sets the anchor for drop
+PASS seed preview for drop: 0.298603
+drop seed label seed 0.298603, requested 0.3 (140 triangles) anchor s 1, w 0.9874| reason |
+PASS whole-window capture place-drop
+PASS control placeOk visible and enabled
+PASS Place drop adds one feature
+PASS Browser item Extrude 1
+PASS ribbon design.place_fluid visible and enabled
+PASS Place fluid opens for plug
+PASS control placeShapePlug visible and enabled
+PASS field placeVolume
+PASS seed preview for plug: 3.99847
+plug seed label seed 3.99847, requested 4 (3744 triangles) anchor Axial position 0; click the wall to move it| reason Suppresses Drop 1 on this wall|
+PASS whole-window capture place-plug
+PASS control placeOk visible and enabled
+PASS Place plug adds one feature
+PASS Browser item Extrude 1
+PASS ribbon design.place_fluid visible and enabled
+PASS Place fluid opens for sleeve
+PASS control placeShapeSleeve visible and enabled
+PASS field placeVolume
+PASS field placeThickness
+PASS seed preview for sleeve: 3.99876
+sleeve seed label seed 3.99876, requested 4 (6792 triangles) anchor Axial position 0; click the wall to move it| reason Suppresses Plug 1 on this wall|
+PASS whole-window capture place-sleeve
+PASS control placeOk visible and enabled
+PASS Place sleeve adds one feature
+PASS Browser item Extrude 1
+PASS ribbon design.place_fluid visible and enabled
+PASS Place fluid opens for bridge
+PASS control placeShapeBridge visible and enabled
+PASS field placeVolume
+PASS a pixel on the host wall for bridge
+bridge pixel 781,675 hover hook 1 scene valid 10010
+PASS hover marker follows the cursor for bridge
+bridge host daf08046-e582-4700-81a7-88a7ce9b5006 last pick 1 daf08046-e582-4700-81a7-88a7ce9b5006 face 0 last hover 1 daf08046-e582-4700-81a7-88a7ce9b5006 at 781,544
+bridge picks 1 -> 2 reason Suppresses Sleeve 1 on this wall
+PASS click on the wall sets the anchor for bridge
+PASS seed preview for bridge: 0.499869
+bridge seed label seed 0.499869, requested 0.5 (1398 triangles) anchor s 0.1995, w 0.9874| reason Suppresses Sleeve 1 on this wall|
+PASS whole-window capture place-bridge
+PASS control placeOk visible and enabled
+PASS Place bridge adds one feature
+PASS Browser item Extrude 1
+PASS ribbon design.place_fluid visible and enabled
+PASS Place fluid opens for blob
+PASS control placeShapeBlob visible and enabled
+PASS field placeRadius
+PASS a pixel on the host wall for blob
+blob pixel 781,675 hover hook 1 scene valid 10010
+PASS hover marker follows the cursor for blob
+blob host daf08046-e582-4700-81a7-88a7ce9b5006 last pick 1 74e5bff0-f587-4ad7-bd7c-e65d48eaa67c face 1 last hover 1 daf08046-e582-4700-81a7-88a7ce9b5006 at 781,544
+blob picks 2 -> 3 reason A blob needs a centre and a radius: click the wall
+PASS click on the wall sets the anchor for blob
+PASS seed preview for blob: 0.154209
+blob seed label seed 0.154209 (57 triangles) anchor Centre 0.704, 0.8465, 0.986| reason Suppresses Bridge 1 on this wall|
+PASS whole-window capture place-blob
+PASS control placeOk visible and enabled
+PASS Place blob adds one feature
+PASS one active starting shape after placing several (CC-20)
+PASS blob placed
+PASS Browser item Blob 1
+PASS field designProperty_dim_centre
+PASS seed_outside reported for the moved blob: centre 4,0,0
+PASS ribbon design.checks visible and enabled
+PASS status chip shows the error: 1 error
+PASS Generate disabled while an error shows
+PASS whole-window capture checks-error
+PASS control checkFix_seed_outside visible and enabled
+PASS Fix clears seed_outside
+PASS whole-window capture checks-fixed
+PASS drop placed
+PASS Browser item Drop 1
+PASS drop listed under Starting shapes
+PASS Browser radio activates the drop
+PASS the other shapes are suppressed
+PASS Browser item Drop 1
+PASS FluidShape Properties show the seed volume
+PASS whole-window capture shape-properties
+PASS design saved: 
+PASS Study panel shown
+PASS control designStudy_generate visible and enabled
+PASS Generate: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS control designStudy_apply visible and enabled
+PASS Apply finishes
+PASS applied provenance matches the design
+PASS control designStudy_solve visible and enabled
+PASS Solve reaches the engine
+PASS Solve returns to a ready boundary
+PASS Results panel shown
+PASS control fluidResultsUpdate visible and enabled
+PASS Update report shows Interface shape: 
+interface shape End-cap drop
+PASS whole-window capture results-report
+PASS engine ready after the interface read
+engine options -p1
+PASS Check stability refused with the D-170 text only under -p: Restart the engine without -p: threaded constrained Hessian (D-170).
+PASS whole-window capture results-stability
+RESULT PASS

@@ -7,16 +7,22 @@
 
 namespace Fluid {
 static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve", "constraint", "obstacle"};
-static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve", "domed_tank"};
+static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve", "domed_tank", "fluid_shape"};
 static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z}}; }
 static Vec3Expr readVec(const QJsonValue &v) {
     auto o=v.toObject(); return {o["x"].toString("0"),o["y"].toString("0"),o["z"].toString("0")};
+}
+bool Acceleration::isDefault() const {
+    return model.isEmpty() && body=="Earth" && mu.isEmpty() && bodyRadius.isEmpty() && altitude=="320e3" && omega.isEmpty() &&
+      axis.x=="0" && axis.y=="0" && axis.z=="1" && normal.x=="0" && normal.y=="1" && normal.z=="0" &&
+      cm.x=="0" && cm.y=="0" && cm.z=="0" && coefficient=="hydrostatic" && tidal=="radial";
 }
 FluidDesign FluidDesign::empty() {
     FluidDesign d; d.id=Authoring::newAuthorId(); d.name="Untitled design";
     const QString source="CRC Handbook of Chemistry and Physics";
     d.fluids={{Authoring::newAuthorId(),"Air","0","1.204",source,true},
               {Authoring::newAuthorId(),"Water","72.75","998.21",source+", 84th ed., Properties of Water, p. 6-3",false}};
+    d.units.system="dimensionless"; d.gravity.bond="0";   // same state as picking Dimensionless in the Units panel
     return d;
 }
 bool FluidDesign::sameDocument(const FluidDesign &other) const {
@@ -64,6 +70,18 @@ QJsonObject FluidDesign::toJson() const {
       {"gravity",QJsonObject{{"enabled",gravity.enabled},{"magnitude",gravity.magnitude},{"direction",vec(gravity.direction)}}},
       {"mesh",QJsonObject{{"target_length",mesh.targetLength},{"order",mesh.order}}},
       {"study",QJsonObject{{"refinements",study.refinements},{"iterations",study.iterations},{"tolerance",study.tolerance}}}};
+    if(study.convergenceIterations!=2000) {
+        auto settings=out["study"].toObject();settings["convergence_iterations"]=study.convergenceIterations;out["study"]=settings;
+    }
+    if(study.conjugateGradient) {
+        auto settings=out["study"].toObject();settings["conjugate_gradient"]=true;out["study"]=settings;
+    }
+    if(study.hessianInterleave) {
+        auto settings=out["study"].toObject();settings["hessian_interleave"]=true;out["study"]=settings;
+    }
+    if(study.fixedScaleWindow) {
+        auto settings=out["study"].toObject();settings["fixed_scale_window"]=true;out["study"]=settings;
+    }
     // D-186/D-188: defaults add no keys to existing documents or design blocks.
     QJsonObject unitsJson = out["units"].toObject();
     if (units.system != "si")
@@ -75,6 +93,23 @@ QJsonObject FluidDesign::toJson() const {
         QJsonObject gravityJson = out["gravity"].toObject();
         gravityJson["bond"] = gravity.bond;
         out["gravity"] = gravityJson;
+    }
+    if(!acceleration.isDefault()) {
+        const Acceleration defaults; QJsonObject a;
+        const auto text=[&](const QString &key,const QString &value,const QString &fallback) { if(value!=fallback) a[key]=value; };
+        text("model",acceleration.model,defaults.model); text("body",acceleration.body,defaults.body);
+        text("mu",acceleration.mu,defaults.mu); text("body_radius",acceleration.bodyRadius,defaults.bodyRadius);
+        text("altitude",acceleration.altitude,defaults.altitude); text("omega",acceleration.omega,defaults.omega);
+        text("coefficient",acceleration.coefficient,defaults.coefficient); text("tidal",acceleration.tidal,defaults.tidal);
+        const auto vector=[&](const QString &key,const Vec3Expr &value,const Vec3Expr &fallback) { if(vec(value)!=vec(fallback)) a[key]=vec(value); };
+        vector("axis",acceleration.axis,defaults.axis); vector("normal",acceleration.normal,defaults.normal); vector("cm",acceleration.cm,defaults.cm);
+        out["acceleration"]=a;
+    }
+    if(!regime.isDefault())out["regime"]=regime.toJson();
+    if(!reportScales.isDefault()) {
+        QJsonObject scales;scales["length"]=reportScales.length;
+        if(!reportScales.label.isEmpty())scales["label"]=reportScales.label;
+        out["report_scales"]=scales;
     }
     const SweepSettings defaults;
     QJsonObject sweepJson;
@@ -210,8 +245,55 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     }
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     d.gravity.bond = g["bond"].toString();
+    if(o.contains("regime")) {
+        if(!o["regime"].isObject())return fail("Malformed regime: expected object");
+        QString why;auto settings=RegimeSettings::fromJson(o["regime"].toObject(),&why);if(!settings)return fail(why);d.regime=*settings;
+    }
+    if(o.contains("report_scales")) {
+        const auto scales=o["report_scales"].toObject();
+        if(!o["report_scales"].isObject()||!scales["length"].isString()||scales["length"].toString().isEmpty()||(scales.contains("label")&&!scales["label"].isString()))return fail("Malformed report_scales: expected length and optional label strings");
+        d.reportScales={scales["length"].toString(),scales["label"].toString()};
+    }
+    if(o.contains("acceleration")) {
+        if(!o["acceleration"].isObject()) return fail("Malformed acceleration: expected object");
+        const auto a=o["acceleration"].toObject(); auto &out=d.acceleration;
+        QMap<QString,QString*> fields{{"model",&out.model},{"body",&out.body},{"mu",&out.mu},{"body_radius",&out.bodyRadius},{"altitude",&out.altitude},{"omega",&out.omega},{"coefficient",&out.coefficient},{"tidal",&out.tidal}};
+        for(auto it=fields.begin();it!=fields.end();++it) if(a.contains(it.key())) {
+            if(!a[it.key()].isString()) return fail("Acceleration expression must be a string: "+it.key());
+            *it.value()=a[it.key()].toString();
+        }
+        if(!QStringList{"","off","uniform","gradient","both"}.contains(out.model) || !QStringList{"Earth","Moon","Mars","custom"}.contains(out.body) ||
+          !QStringList{"hydrostatic","published"}.contains(out.coefficient) || !QStringList{"radial","full"}.contains(out.tidal)) return fail("Unknown acceleration enum value");
+        for(const auto &entry:QVector<QPair<QString,Vec3Expr*>>{{"axis",&out.axis},{"normal",&out.normal},{"cm",&out.cm}}) if(a.contains(entry.first)) {
+            const auto v=a[entry.first].toObject();
+            if(!a[entry.first].isObject() || v.size()!=3 || !v["x"].isString() || !v["y"].isString() || !v["z"].isString()) return fail("Malformed acceleration vector: "+entry.first);
+            *entry.second=readVec(v);
+        }
+    }
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
     auto s=o["study"].toObject();d.study={s["refinements"].toInt(3),s["iterations"].toInt(20),s["tolerance"].toString("1e-7")};
+    if(s.contains("convergence_iterations")) {
+        const auto value=s["convergence_iterations"];const double n=value.toDouble(-1);
+        if(!value.isDouble()||!std::isfinite(n)||std::floor(n)!=n||n<1||n>1000000)
+            return fail("study convergence_iterations must be an integer in 1..1000000");
+        d.study.convergenceIterations=static_cast<int>(n);
+    }
+    if(s.contains("conjugate_gradient")) {
+        if(!s["conjugate_gradient"].isBool())return fail("study conjugate_gradient must be a boolean");
+        d.study.conjugateGradient=s["conjugate_gradient"].toBool();
+    }
+    if(s.contains("hessian_interleave")) {
+        if(!s["hessian_interleave"].isBool())return fail("study hessian_interleave must be a boolean");
+        d.study.hessianInterleave=s["hessian_interleave"].toBool();
+    }
+    if(d.study.hessianInterleave&&d.study.conjugateGradient)
+        return fail("study hessian_interleave cannot be combined with conjugate_gradient");
+    if(s.contains("fixed_scale_window")) {
+        if(!s["fixed_scale_window"].isBool())return fail("study fixed_scale_window must be a boolean");
+        d.study.fixedScaleWindow=s["fixed_scale_window"].toBool();
+    }
+    if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave))
+        return fail("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");
     if (o.contains("sweep") && !o["sweep"].isObject())
         return fail("Malformed sweep: expected an object");
     const auto sweepJson = o["sweep"].toObject();

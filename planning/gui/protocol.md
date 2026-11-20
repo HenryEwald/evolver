@@ -5,6 +5,17 @@ transport rules and scheduling contract, not the unimplemented real-engine
 adapter or the phase-08 primitive layout. Evidence: [validation.md](validation.md),
 [session 04](sessions/04.md), [coverage](../../gui/protocol/coverage.csv).
 
+## External processes, added for MCP (D-214)
+
+The bridge-only `--sandbox` launch option is consumed before legacy option
+parsing. It refuses `system`, `shell` and piped output with recoverable errors
+5901, 5902 and 5903, before creating a child process or changing output streams.
+The optional `values.capabilities.external_processes` boolean is false in
+this mode, with optional `external_processes_reason: "--sandbox"`; otherwise
+it is true. This follows the existing flat capability map and reason convention.
+Absent keys mean unknown. The CLI has no sandbox option or changed behavior.
+This process restriction does not replace MCP allowed-root file policy.
+
 ## Boundary and implementation
 
 One Qt workspace launches one isolated native C process. The engine's one owner
@@ -498,6 +509,26 @@ byte budget and `detail_truncated` is set when a list stops early. The GUI also
 distinguishes an unapplied edit from an applied engine value; the engine
 publishes applied values only.
 
+D-234 adds an optional read-only numerical detail profile. Engines advertise
+`values.capabilities.state_numerical_details: true`. A client may then send
+`query_state.payload.detail_profile: "numerical"`, without `elements`. The
+matching snapshot echoes `values.detail_profile: "numerical"` and retains
+the request ID, generation, revision, exact REAL format, fixed state/settings
+and numerical lists (bodies, parameters, quantities, constraints, boundaries).
+It intentionally omits `display`, `symbols` and `symbols_listed`; those are
+outside the selected profile. All existing frame limits remain unchanged.
+`detail_truncated` still declares any budget omission within the selected
+profile: a numerical response can be too large and must not be treated as
+complete. No expression evaluation, recalculation or solver step occurs.
+
+Unsupported/malformed profiles, or a profile combined with `elements`, are
+refused non-fatally with `query_state_detail_profile_unsupported`. Empty
+queries and ordinary boundary publications retain their existing detail
+selection and never echo a profile. Clients must match the explicit response
+to its request/generation/revision and keep it separate from their ordinary
+GUI state; they must not clear or reinterpret an old truncation marker.
+An engine without the capability retains the legacy query/refusal behavior.
+
 D-196 measures the complete fixed snapshot before allocating the detail
 budget. A requested element page reserves its first available entry before
 other lists (all identities for an explicit ID query). Entry costs include
@@ -685,8 +716,9 @@ retry at successively smaller even grids down to 16, within the same 32768
 triangle budget. If 16 cannot fit, `truncated` is true and no partial preview
 triangles are published; numerical model geometry remains available.
 
-Optional ordinary interpreter array `gui_constraint_patches real[16][7]`
-defines finite display domains. Each nonzero row holds a declared constraint
+Optional ordinary interpreter array `gui_constraint_patches real[N][7]`
+defines finite display domains. N is any row count from 1 to 1024 (16 before
+D-222); another shape is a recoverable error. Each nonzero row holds a declared constraint
 number plus one and xmin/xmax/ymin/ymax/zmin/zmax. Bounds are finite and
 nondecreasing; equal bounds permit a zero-thickness plane. Matching rows
 form a union of boxes (author disjoint interiors to avoid overdraw), applied

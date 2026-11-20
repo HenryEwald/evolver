@@ -1,0 +1,199 @@
+{
+  "producer": "matlab",
+  "script": "matlab/circular_limit_specs.m",
+  "purpose": "Published limits guide seed placement only; smaller fallback volumes handle failed seed solves.",
+  "cases": [
+    {
+      "family": "drop",
+      "theta": 10,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 5.0098253275109172,
+      "seeds": [
+        4.7098253275109174,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "drop",
+      "theta": 20,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 5.393013100436681,
+      "seeds": [
+        5.0930131004366812,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "drop",
+      "theta": 30,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 5.04475982532751,
+      "seeds": [
+        4.7447598253275105,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "drop",
+      "theta": 40,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 4.7645560407569141,
+      "seeds": [
+        4.4645560407569143,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "drop",
+      "theta": 50,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 4.5032751091703052,
+      "seeds": [
+        4.2032751091703053,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "drop",
+      "theta": 60,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 4.3264192139737991,
+      "seeds": [
+        4.0264192139737993,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "drop",
+      "theta": 70,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 4.1986899563318776,
+      "seeds": [
+        3.8986899563318778,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "drop",
+      "theta": 80,
+      "trace": "pof-fig6-droplet-max",
+      "published_vmax": 4.0414847161572052,
+      "seeds": [
+        3.7414847161572053,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 10,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 5.1990538573508,
+      "seeds": [
+        4.8990538573508005,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 20,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 4.7019650655021836,
+      "seeds": [
+        4.4019650655021838,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 30,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 4.1970524017467241,
+      "seeds": [
+        3.8970524017467243,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 40,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 3.7361717612809318,
+      "seeds": [
+        3.4361717612809319,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 50,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 3.2967612809315865,
+      "seeds": [
+        2.9967612809315867,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 60,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 2.8951965065502185,
+      "seeds": [
+        2.5951965065502187,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 70,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 2.4990902474526928,
+      "seeds": [
+        2.199090247452693,
+        1,
+        0.5,
+        0.2
+      ]
+    },
+    {
+      "family": "sleeve",
+      "theta": 80,
+      "trace": "pof-fig6-annular-max",
+      "published_vmax": 2.2019650655021836,
+      "seeds": [
+        1.9019650655021836,
+        1,
+        0.5,
+        0.2
+      ]
+    }
+  ]
+}

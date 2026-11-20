@@ -1,0 +1,36 @@
+{
+  "mcpServers": {
+    "evolver": {
+      "command": "build-mcp-s2b9/gui/bin/evolver-mcp.exe",
+      "args": [
+        "--mode",
+        "auto",
+        "--project",
+        "research/jaron-2008",
+        "--job-hours",
+        "407",
+        "--engines",
+        "13",
+        "--disk-gb",
+        "32",
+        "--sweep-points",
+        "20000"
+      ],
+      "env": {
+        "PATH": "C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;${PATH}",
+        "EVOLVERPATH": "fe;doc"
+      }
+    },
+    "matlab": {
+      "command": "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task75\\matlab-mcp-server-windows-x64.exe",
+      "args": [
+        "--matlab-root=C:\\Program Files\\MATLAB\\R2025b",
+        "--initial-working-folder=C:\\Users\\Henry\\Documents\\evolver\\research\\jaron-2008",
+        "--matlab-display-mode=nodesktop",
+        "--matlab-session-mode=new",
+        "--disable-telemetry=true",
+        "--log-folder=C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\cc47-matlab-logs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,791 @@
+<!doctype html><meta charset="utf-8"><title>Replication: Veal 2026 gravity-gradient thesis</title><pre># Replication: Veal 2026 gravity-gradient thesis
+
+| Target | Status | Gate |
+| --- | --- | --- |
+| R2.1 | not_started | rel |
+| R2.2 | not_started | rel |
+| RA.5 | not_started | rel |
+| R3.1 | not_started | topology_class |
+| R3.2 | not_started | interval_overlap |
+| R3.3 | not_started | rel |
+| R3.4 | not_started | review |
+| R3.5 | not_started | topology_class |
+| R3.6 | not_started | abs |
+| R3.7 | not_started | review |
+| R3.8 | not_started | interval_overlap |
+| R3.9 | not_started | review |
+| R4.1 | not_started | abs |
+| R4.2 | not_started | overlay_approved |
+| R4.3 | not_started | abs |
+| R4.4 | not_started | rel |
+| R4.5 | not_started | rel |
+| R4.6 | not_started | rel |
+| R5.1 | not_started | overlay_approved |
+| R5.2 | not_started | review |
+| R5.3 | not_started | abs |
+| R5.4 | not_started | overlay_approved |
+| R5.5 | not_started | abs |
+| R5.6 | not_started | review |
+| R5.7 | not_started | abs |
+| RA.6 | not_started | review |
+| RA.7 | not_started | rel |
+
+## R2.1
+
+Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;Bo_gg(L) for LOX at 320 km; L* where Bo_gg = 1&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` 1e-9 against the closed form&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 1e-09
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R2.2
+
+ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;ω = 0.00115, 0.0012, 9.26e-4, 9.93e-4 rad/s&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` 1e-3 (thesis rounding)&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 0.001
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## RA.5
+
+T ≈ 0.019 N
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;value&quot;,
+    &quot;text&quot;: &quot;T ≈ 0.019 N&quot;,
+    &quot;unit&quot;: &quot;N&quot;,
+    &quot;value&quot;: 0.019
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` 1e-2&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 0.01
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.1
+
+0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;0.1 m: centred bubble, one liquid region; 4.5 m: gas disk, severed&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`topology_class`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;topology_class&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.2
+
+9 m: severed at 0.69, clear at 0.70
+
+Published:
+```json
+{
+    &quot;high&quot;: 0.7,
+    &quot;kind&quot;: &quot;interval&quot;,
+    &quot;low&quot;: 0.69,
+    &quot;text&quot;: &quot;9 m: severed at 0.69, clear at 0.70&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`interval_overlap`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;interval_overlap&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.3
+
+target gas volume 946.7 m³, difference about 1e-13 %
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;value&quot;,
+    &quot;text&quot;: &quot;target gas volume 946.7 m³, difference about 1e-13 %&quot;,
+    &quot;unit&quot;: &quot;m^3&quot;,
+    &quot;value&quot;: 946.7
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` &lt; 1e-10&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 1e-10
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.4
+
+capsule 4.5 m vertical at 45 %: disk reaches about sphere height
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;capsule 4.5 m vertical at 45 %: disk reaches about sphere height&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`review`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;review&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.5
+
+horizontal capsule at 45 % stays connected; zero-g severs at 0.59
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;horizontal capsule at 45 % stays connected; zero-g severs at 0.59&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;additional&quot;: [
+        {
+            &quot;fixed_at&quot;: null,
+            &quot;kind&quot;: &quot;interval_overlap&quot;,
+            &quot;tolerance&quot;: null
+        }
+    ],
+    &quot;criteria&quot;: &quot;`topology_class`, `interval_overlap`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;topology_class&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.6
+
+zero-g moments about 1e-14 m⁴, V_gas 206.12 m³, centroid 0
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;zero-g moments about 1e-14 m⁴, V_gas 206.12 m³, centroid 0&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`abs` |M|/(V·R) &lt; 1e-10; D-03 for V&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;abs&quot;,
+    &quot;tolerance&quot;: 1e-10
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.7
+
+gg: bubble returns to centre; zero-g: stays; CM +0.85 m: bubble moves up
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;gg: bubble returns to centre; zero-g: stays; CM +0.85 m: bubble moves up&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;sign of centroid shift + `review`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;review&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.8
+
+capsule critical 0.78 (39 % trapped); four vanes give 0.45; full vane 0.025 residual
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;capsule critical 0.78 (39 % trapped); four vanes give 0.45; full vane 0.025 residual&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;additional&quot;: [
+        {
+            &quot;fixed_at&quot;: null,
+            &quot;kind&quot;: &quot;review&quot;,
+            &quot;tolerance&quot;: null
+        }
+    ],
+    &quot;criteria&quot;: &quot;`interval_overlap` + `review`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;interval_overlap&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R3.9
+
+horizontal, asymmetric vanes: contact at 0.90 and 0.55
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;horizontal, asymmetric vanes: contact at 0.90 and 0.55&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`review`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;review&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R4.1
+
+MAPE 12.35 %, RMSE 0.8292, R_up(1 in) = 4.971 in, digitization error 0.79 %
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;MAPE 12.35 %, RMSE 0.8292, R_up(1 in) = 4.971 in, digitization error 0.79 %&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`abs`: 0.5 MAPE points, 0.01 in&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;abs&quot;,
+    &quot;tolerance&quot;: {
+        &quot;length_in&quot;: 0.01,
+        &quot;mape_points&quot;: 0.5
+    }
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R4.2
+
+20-point jagged curve
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;20-point jagged curve&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`overlay_approved`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;overlay_approved&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R4.3
+
+Min R_up 2.135, 2.563, 2.479 in for the three property sets
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;Min R_up 2.135, 2.563, 2.479 in for the three property sets&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`abs` 0.005 in&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;abs&quot;,
+    &quot;tolerance&quot;: 0.005
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R4.4
+
+uniform/gg ratio about 6,450; gg choking R_down ≈ 43 in
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;uniform/gg ratio about 6,450; gg choking R_down ≈ 43 in&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` 2e-2&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 0.02
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R4.5
+
+scaled 4.5 m: choking R_down ≈ 64 in
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;scaled 4.5 m: choking R_down ≈ 64 in&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` 2e-2&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 0.02
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R4.6
+
+max R_down 545.9 in at 47.22 in
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;max R_down 545.9 in at 47.22 in&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` 1e-3&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 0.001
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R5.1
+
+steady profiles; R0 = 0.57 in stops near x = 105 in
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;steady profiles; R0 = 0.57 in stops near x = 105 in&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`overlay_approved`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;overlay_approved&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R5.2
+
+gg 15 in: shallow negative dR/dx
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;gg 15 in: shallow negative dR/dx&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`review`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;review&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R5.3
+
+4.5 m choking: before post end below 0.84 in, partial at 0.95 in, full above 1 in
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;4.5 m choking: before post end below 0.84 in, partial at 0.95 in, full above 1 in&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`abs` 0.02 in&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;abs&quot;,
+    &quot;tolerance&quot;: 0.02
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R5.4
+
+Lax-Wendroff transient, F_mult 2.5
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;Lax-Wendroff transient, F_mult 2.5&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`overlay_approved`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;overlay_approved&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R5.5
+
+gg transient; uniform case loses about 20 % volume
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;gg transient; uniform case loses about 20 % volume&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`abs` 2 points&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;abs&quot;,
+    &quot;tolerance&quot;: 2
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R5.6
+
+4.5 m, R0 = 23.6 in, 2000 s
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;4.5 m, R0 = 23.6 in, 2000 s&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`review`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;review&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## R5.7
+
+LLO a_gg about 42 % weaker than LEO; LMO 15 % stronger than LLO; fillet +6.5 %
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;LLO a_gg about 42 % weaker than LEO; LMO 15 % stronger than LLO; fillet +6.5 %&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`abs` 1 point&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;abs&quot;,
+    &quot;tolerance&quot;: 1
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## RA.6
+
+0.8σ raises R_up(1 in) by about 5,000 %
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;0.8σ raises R_up(1 in) by about 5,000 %&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`review`&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;review&quot;,
+    &quot;tolerance&quot;: null
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## RA.7
+
+9 m choking R_down ≈ 16 in
+
+Published:
+```json
+{
+    &quot;kind&quot;: &quot;text&quot;,
+    &quot;text&quot;: &quot;9 m choking R_down ≈ 16 in&quot;
+}
+```
+Gate:
+```json
+{
+    &quot;criteria&quot;: &quot;`rel` 5e-2&quot;,
+    &quot;fixed_at&quot;: null,
+    &quot;kind&quot;: &quot;rel&quot;,
+    &quot;tolerance&quot;: 0.05
+}
+```
+Replicated evidence:
+NOT RUN: result file absent.
+
+## Assumptions
+```json
+[
+    {
+        &quot;affects&quot;: [
+            &quot;R3.1&quot;,
+            &quot;R3.2&quot;,
+            &quot;R3.3&quot;,
+            &quot;R3.4&quot;,
+            &quot;R3.5&quot;,
+            &quot;R3.6&quot;,
+            &quot;R3.7&quot;,
+            &quot;R3.8&quot;,
+            &quot;R3.9&quot;
+        ],
+        &quot;id&quot;: &quot;A-01&quot;,
+        &quot;text&quot;: &quot;The fluid is LOX at 320 km: density 1141 kg/m^3 (thesis section 2.3.2), surface tension 0.0132 N/m (Table 5.3); gas density 0.&quot;
+    },
+    {
+        &quot;affects&quot;: [
+            &quot;R3.1&quot;,
+            &quot;R3.2&quot;,
+            &quot;R3.3&quot;,
+            &quot;R3.4&quot;,
+            &quot;R3.5&quot;,
+            &quot;R3.6&quot;,
+            &quot;R3.7&quot;,
+            &quot;R3.8&quot;,
+            &quot;R3.9&quot;
+        ],
+        &quot;id&quot;: &quot;A-02&quot;,
+        &quot;text&quot;: &quot;Contact angle 0 on the tank wall; the gas is the evolved body; the tank wall is a one-sided constraint (the zero-vane conventions).&quot;
+    },
+    {
+        &quot;affects&quot;: [
+            &quot;R3.1&quot;,
+            &quot;R3.2&quot;,
+            &quot;R3.3&quot;,
+            &quot;R3.4&quot;,
+            &quot;R3.5&quot;,
+            &quot;R3.6&quot;,
+            &quot;R3.7&quot;,
+            &quot;R3.8&quot;,
+            &quot;R3.9&quot;
+        ],
+        &quot;id&quot;: &quot;A-03&quot;,
+        &quot;text&quot;: &quot;Mesh refined until the critical fill moves less than its tolerance between two refinement levels.&quot;
+    },
+    {
+        &quot;affects&quot;: [
+            &quot;R3.1&quot;,
+            &quot;R3.2&quot;,
+            &quot;R3.3&quot;,
+            &quot;R3.4&quot;,
+            &quot;R3.5&quot;,
+            &quot;R3.6&quot;,
+            &quot;R3.7&quot;,
+            &quot;R3.8&quot;,
+            &quot;R3.9&quot;
+        ],
+        &quot;id&quot;: &quot;A-04&quot;,
+        &quot;text&quot;: &quot;Task46 preliminary spherical design inputs use a centred spherical gas seed and liquid fill 0.5 solely as a starting document, not a critical fill result. Units are SI metres/N per metre/kg per cubic metre; LOX density1141 and tension0.0132 follow A-01,gas density0. Base coefficient hydrostatic; campaign must run both coefficients. Mesh length0.4R,one refinement,2000 iterations and1e-7 absolute energy-change tolerance are initial schedules,not certified mesh convergence. Thesis PDF still required for capsule/vane reconstruction.&quot;
+    }
+]
+```
+
+## Discrepancies
+```json
+[
+    {
+        &quot;evidence&quot;: [
+            &quot;G-GG2 real engine, Task29: B=1.5588457268119895, L=1; hydrostatic rise 0.20110808086205512 vs oracle 0.20111774791850137; published rise 0.45093248315396384 vs oracle 0.45104087280627464. Both converged without degenerate facets and replayed exactly in fresh CLI at 1e-12. Hydrostatic follows B and published follows 2B. See planning/agent/validation/checkpoint-B/checks.txt. G-GG0 and all four required G-GG1 wall cases also pass after D-218/D-219, with maximum wall parity relative error 9.822690645101072e-16 at fixed 1e-10. Checkpoint B awaits user approval; no Chapter3 replication claimed.&quot;
+        ],
+        &quot;finding&quot;: &quot;Eqs. 3.5-3.10 (and Collicott Ch. 18) use energy density 3*rho*omega^2*z^2 (q3 = rho*omega^2*z^3). Integrating a = 3*omega^2*z gives potential (3/2)*omega^2*z^2, consistent with thesis Eq. 2.12. Chapter 3 may therefore use twice the hydrostatic gravity gradient.&quot;,
+        &quot;id&quot;: &quot;D-01&quot;,
+        &quot;plan&quot;: &quot;G-GG2 determines the pressure law for each coefficient; run and report every Chapter 3 target with published and hydrostatic coefficients.&quot;,
+        &quot;status&quot;: &quot;open&quot;,
+        &quot;title&quot;: &quot;Gravity-gradient energy coefficient&quot;
+    },
+    {
+        &quot;evidence&quot;: [
+        ],
+        &quot;finding&quot;: &quot;Listing A.1 uses quarter-circle area (pi/4)*R^2; Eqs. 4.2-4.3 use spandrel area R^2*(1-pi/4).&quot;,
+        &quot;id&quot;: &quot;D-02&quot;,
+        &quot;plan&quot;: &quot;Run both and record which reproduces Table 4.2.&quot;,
+        &quot;status&quot;: &quot;open&quot;,
+        &quot;title&quot;: &quot;Vane cross-sectional area&quot;
+    },
+    {
+        &quot;evidence&quot;: [
+        ],
+        &quot;finding&quot;: &quot;Table 3.1 gas volume 206.12 m^3 in a 4.5 m sphere (381.70 m^3) is 54.0% gas and 46.0% liquid, rather than 45% liquid.&quot;,
+        &quot;id&quot;: &quot;D-03&quot;,
+        &quot;plan&quot;: &quot;Check tank discretization and the fill definition.&quot;,
+        &quot;status&quot;: &quot;open&quot;,
+        &quot;title&quot;: &quot;Gas volume and liquid fill&quot;
+    },
+    {
+        &quot;evidence&quot;: [
+        ],
+        &quot;finding&quot;: &quot;Chapter 3 does not state density, surface tension, mesh size or tolerances.&quot;,
+        &quot;id&quot;: &quot;D-04&quot;,
+        &quot;plan&quot;: &quot;Use assumptions A-01 to A-03 and run surface-tension and density sensitivity sweeps.&quot;,
+        &quot;status&quot;: &quot;open&quot;,
+        &quot;title&quot;: &quot;Missing Chapter 3 parameters&quot;
+    }
+]
+```
+
+## Run provenance (latest 200; full ledger linked)
+```json
+[
+]
+```
+</pre>

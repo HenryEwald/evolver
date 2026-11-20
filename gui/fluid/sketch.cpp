@@ -5,7 +5,7 @@
 #include <limits>
 namespace Fluid {
 static const QStringList planes={"xy","xz","yz","face"};
-static const QStringList kinds={"line","arc","circle","spline"};
+static const QStringList kinds={"line","arc","circle","spline","ellipse"};
 static const QStringList constraintNames={"coincident","horizontal","vertical","parallel","perpendicular","tangent","equal","symmetric","fixed",
     "point_on_entity","distance","horizontal_distance","vertical_distance","radius","diameter","angle",
     "midpoint","concentric","collinear","curvature"};
@@ -118,6 +118,14 @@ std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
             s.entities.append(x);
             continue;
         }
+        if(x.kind==EntityKind::Ellipse){
+            if(!pointIds.contains(x.centre)||!pointIds.contains(x.a)||!(x.radius>0)||!std::isfinite(x.radius))return fail("ellipse refers to missing centre or axis point or invalid minor radius");
+            QPointF centre,axis;for(const auto &p:s.points){if(p.id==x.centre)centre={p.x,p.y};if(p.id==x.a)axis={p.x,p.y};}
+            const double major=std::hypot(axis.x()-centre.x(),axis.y()-centre.y());
+            if(!(major>0)||!std::isfinite(major))return fail("ellipse needs a nonzero major axis");
+            if(x.radius>major)return fail("the minor radius must not exceed the major radius");
+            s.entities.append(x);continue;
+        }
         if(x.kind!=EntityKind::Circle&&(!pointIds.contains(x.a)||!pointIds.contains(x.b)||x.a==x.b))return fail("entity refers to missing or identical endpoint point");
         if(x.kind!=EntityKind::Line&&(!pointIds.contains(x.centre)||!(x.radius>0)||!std::isfinite(x.radius)))return fail("entity refers to missing centre point or invalid radius");
         s.entities.append(x);
@@ -138,6 +146,8 @@ std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
         if(x.refs.size()!=count)return fail("constraint reference count");
         for(int j=0;j<count;++j){const bool point=constraintRefIsPoint(k,j);
             if(!(point?pointIds:entityIds).contains(x.refs[j]))return fail("constraint refers to missing point or entity");}
+        if(k==ConstraintKind::Tangent||k==ConstraintKind::Equal||k==ConstraintKind::Concentric)
+            for(const auto &en:s.entities)if(en.kind==EntityKind::Ellipse&&x.refs.contains(en.id))return fail("not supported for ellipses yet");
         s.constraints.append(x);
     }
     return s;

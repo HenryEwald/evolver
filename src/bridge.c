@@ -67,6 +67,7 @@ static struct {
   int negotiated,failed,shutdown,closing,active,error,ready,pending,assembling,model_initialized;
   int cancel_pending,cancelled;
   int query_pending;
+  int query_numerical;
   uint64_t query_request;
   /* Element page requested by the query being answered (phase 12).  -1 means
      the query asked for state only, which is every pre-phase-12 client. */
@@ -269,9 +270,13 @@ static long bridge_boundary_count(void);
 /* 21ag: owner-thread result of the existing CRT call. CLI behavior is unchanged.
    On POSIX this is the raw wait status; on Windows it is the process status. */
 static int system_result_known,system_result;
+static int bridge_sandbox_on;
+int bridge_sandboxed(void) { return bridge_sandbox_on; }
 void bridge_system(const char *command_line)
 {
   char result[100];
+  if(bridge_sandboxed())
+    kb_error(5901,"External processes are disabled in this engine (--sandbox).",RECOVERABLE);
   system_result=system(command_line);
   system_result_known=1;
   sprintf(result,"External process status: %d\n",system_result);
@@ -339,6 +344,9 @@ static void add_capabilities(cJSON *values,int loaded)
 {
   cJSON *caps=cJSON_AddObjectToObject(values,"capabilities");
   int simplex=loaded && web.representation==SIMPLEX;
+  cJSON_AddBoolToObject(caps,"external_processes",!bridge_sandboxed());
+  if(bridge_sandboxed())
+    cJSON_AddStringToObject(caps,"external_processes_reason","--sandbox");
   cJSON_AddBoolToObject(caps,"model_loaded",loaded?1:0);
   cJSON_AddBoolToObject(caps,"constraint_surfaces",loaded && convis_supported());
   cJSON_AddStringToObject(caps,"constraint_surfaces_reason",convis_reason());
@@ -439,6 +447,7 @@ static void add_capabilities(cJSON *values,int loaded)
   add_count(caps,"element_id_valid_bit",(long)VALIDSHIFT);
   add_count(caps,"element_id_type_shift",(long)TYPESHIFT);
   cJSON_AddBoolToObject(caps,"named_quantities",loaded && gen_quant_count>0);
+  cJSON_AddBoolToObject(caps,"state_numerical_details",1);
   cJSON_AddBoolToObject(caps,"method_instances",loaded && meth_inst_count>LOW_INST);
   cJSON_AddBoolToObject(caps,"hessian",loaded?1:0);
   add_metric_flow_capabilities(caps,loaded);
@@ -1685,6 +1694,7 @@ static void snapshot_locked(const char *state,uint64_t query)
 {
   cJSON *j,*p,*values,*format,*counts;
   struct bridge_budget budget;
+  int numerical=query && bridge.query_numerical;
   int loaded=!strcmp(state,"READY_MAIN") || !strcmp(state,"READY_GRAPHICS");
   budget.tokens=BRIDGE_LIST_TOKENS; budget.bytes=BRIDGE_LIST_BYTES;
   budget.truncated=0;
@@ -1703,6 +1713,7 @@ static void snapshot_locked(const char *state,uint64_t query)
   cJSON_AddStringToObject(format,"positive_infinity","+inf");
   cJSON_AddStringToObject(format,"negative_infinity","-inf");
   values=cJSON_AddObjectToObject(p,"values");
+  if(numerical) cJSON_AddStringToObject(values,"detail_profile","numerical");
   cJSON_AddBoolToObject(values,"model_present",loaded?1:0);
   cJSON_AddStringToObject(values,"representation",
       !loaded?"none":
@@ -1754,7 +1765,7 @@ static void snapshot_locked(const char *state,uint64_t query)
       if(page) bridge_spend(&budget,bridge_json_tokens(page)+33,
                                        bridge_json_bytes(page)+513);
     }
-    add_display(values,loaded,&budget);
+    if(!numerical) add_display(values,loaded,&budget);
   }
   add_capabilities(values,loaded);
   if(system_result_known)
@@ -1791,7 +1802,7 @@ static void snapshot_locked(const char *state,uint64_t query)
   if(loaded) {
     add_bodies(values,&budget);
     add_parameters(values,&budget);
-    add_symbols(values,&budget);
+    if(!numerical) add_symbols(values,&budget);
     add_quantities(values,&budget);
     add_constraints(values,&budget);
     add_boundaries(values,&budget);
@@ -2147,10 +2158,16 @@ static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,s
       else if(bridge.active || !bridge.ready || bridge.context ||
           bridge.pending || bridge.assembling || bridge.query_pending)
         refuse_locked("query_state_not_at_safe_boundary");
+      else if(cJSON_GetObjectItemCaseSensitive(p,"detail_profile") &&
+          (!evg_string(p,"detail_profile") ||
+           strcmp(evg_string(p,"detail_profile"),"numerical") ||
+           cJSON_GetObjectItemCaseSensitive(p,"elements")))
+        refuse_locked("query_state_detail_profile_unsupported");
       else if(!parse_element_query(p))
         refuse_locked("query_state_element_request_unsupported");
       else {
         bridge.request=bridge.query_request=r;
+        bridge.query_numerical=cJSON_GetObjectItemCaseSensitive(p,"detail_profile")!=NULL;
         bridge.query_pending=1; WAKE();
       }
     } else if(!strcmp(type,"prompt_reply")) {
@@ -2225,6 +2242,7 @@ int bridge_open(int *argc,char ***argv)
 {
   struct sockaddr_in address; uint64_t deadline; cJSON *j,*p;
   int no_delay=1;
+  int option_index;
 #ifdef WIN32
   WSADATA wsa; DWORD timeout=2000;
   int wide_argc,i;
@@ -2261,6 +2279,17 @@ int bridge_open(int *argc,char ***argv)
   if(connect(bridge.socket,(struct sockaddr *)&address,sizeof(address))) exit(2);
   /* Remove only bridge arguments; retain legacy options/datafile order. */
   memmove(*argv+1,*argv+4,(size_t)(*argc-3)*sizeof(char *)); *argc-=3;
+  for(option_index=1;option_index<*argc;)
+  {
+    if(!strcmp((*argv)[option_index],"--sandbox"))
+    {
+      bridge_sandbox_on=1;
+      memmove(*argv+option_index,*argv+option_index+1,
+        (size_t)(*argc-option_index)*sizeof(char *));
+      --*argc;
+    }
+    else ++option_index;
+  }
 #ifdef WIN32
   receiver_handle=CreateThread(NULL,0,receiver,NULL,0,NULL);
   writer_handle=CreateThread(NULL,0,writer,NULL,0,NULL);
@@ -2442,6 +2471,7 @@ int bridge_input(char *result,int max,const char *context,const char *prompt_tex
     snapshot_locked(bridge.boundary?bridge.boundary:"READY_MAIN",
         bridge.query_request);
     bridge.query_request=0;
+    bridge.query_numerical=0;
     bridge.query_element_type=-1; bridge.query_id_count=0;
   }
   stop=bridge.failed || bridge.shutdown;

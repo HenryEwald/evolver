@@ -1,0 +1,2001 @@
+{
+  "kind": "evolver-research-project",
+  "format_version": 1,
+  "id": "jaron-2008",
+  "title": "Capillary channels: elliptic existence and energy; Jaron 2008 comparison",
+  "source": {
+        "file": "source/jaron-collicott-2008.pdf",
+        "sha256": "c77e6ae6e6baff1c567f40df2d4475ade4fcb17779dc76204cad3d81855ef008"
+    },
+  "sources": [
+        {
+            "role": "paper",
+            "file": "source/jaron-collicott-2008.pdf",
+            "sha256": "c77e6ae6e6baff1c567f40df2d4475ade4fcb17779dc76204cad3d81855ef008",
+            "citation": "J. M. Jaron and S. H. Collicott, Two-phase Static Capillary Phenomena in Flattened Tubes, 46th AIAA Aerospace Sciences Meeting, AIAA 2008-826, DOI 10.2514/6.2008-826."
+        },
+        {
+            "role": "thesis",
+            "file": "source/jaron-2007-ms-thesis.pdf",
+            "sha256": "5b21af429409215283a9de7bf7994923e98229edad9dea4807207eb524b57940",
+            "citation": "J. M. Jaron, Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity, M.S. thesis, Purdue University, August 2007.",
+            "page_offsets": [
+                [
+                    1,
+                    70,
+                    12
+                ],
+                [
+                    71,
+                    72,
+                    13
+                ],
+                [
+                    73,
+                    121,
+                    14
+                ]
+            ]
+        },
+        {
+            "role": "circular",
+            "file": "source/collicott-lindsley-frazer-2006.pdf",
+            "sha256": "b0a2c613ba2902294abe89787ff34de3027c11e8a7b8fed9c6f351af93e2ad8e",
+            "citation": "S. H. Collicott, W. G. Lindsley and D. G. Frazer, Zero-gravity liquid-vapor interfaces in circular cylinders, Phys. Fluids 18, 087109 (2006), DOI 10.1063/1.2345026."
+        }
+    ],
+  "budget": {
+    "engines": 13,
+    "job_hours": 407,
+    "disk_gb": 32,
+    "sweep_points": 20000
+},
+  "assumptions": [
+{
+            "id": "A-01",
+            "text": "Zero gravity, σ = 1, cross-section perimeter 2π.",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-02",
+            "text": "θ grid 10°-80° in 10° steps; wetting liquids only (U-7).",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-03",
+            "text": "V* step 0.1; existence boundaries bisected to 0.01.",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-04",
+            "text": "Infinite tube.",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-05",
+            "text": "Pressure scale L_ref = sqrt(A_xsec/π), sourced by thesis Appendix A Lc (D-05).",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-06",
+            "text": "Refine until boundary V* moves less than 0.02.",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-07",
+            "text": "Sleeve means connected annulus or split sleeve (U-9); droplet means any wall-bound drop.",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-08",
+            "text": "Compare ellipse and stadium at equal aspect ratio and perimeter; solve only the ellipse (U-12).",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-09",
+            "text": "Published maps use a 0.1 × 1° (V, θ) grid with lost cases interpolated (thesis section 4.1); a trace gate on a published boundary is never tighter than 0.1 in V* or 1° in θ.",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-10",
+            "text": "The 2006 uncertainty (±0.05 in V on drop/annulus limits and curve IKC, ±1° on curve OK; θ < 10° poorly resolved) is the floor for C-target trace tolerances.",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "id": "A-11",
+            "text": "Every reported energy uses gap constant 1 (CC-21).",
+            "affects": [
+                "J-01",
+                "J-02",
+                "J-03",
+                "J-04",
+                "J-05",
+                "J-06",
+                "J-08",
+                "J-09",
+                "J-10",
+                "J-11",
+                "J-12",
+                "J-14",
+                "J-16",
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "C-06",
+                "C-07",
+                "P5-1",
+                "P5-2",
+                "P5-3",
+                "P5-4",
+                "P5-5",
+                "P5-6",
+                "T-1",
+                "T-2",
+                "T-3",
+                "T-4",
+                "T-5"
+            ]
+        },
+{
+            "affects": [
+                "J-08",
+                "T-5"
+            ],
+            "id": "A-12",
+            "text": "New paper Fig. 11 angle labels follow its explicit 10-degree caption and solid 30/60/90-degree convention. Thesis Fig. 5.10 labels use ordered wetting vector strokes checked against cosine slope ratios; coincident overprinted strokes are deduplicated. These are curve-identification assumptions, not simulated values."
+        },
+{
+            "id": "A-13",
+            "affects": [
+                "C-01",
+                "C-02",
+                "C-03",
+                "C-04",
+                "C-05",
+                "J-03",
+                "C-06",
+                "J-14"
+            ],
+            "text": "Circular-family searches reuse R-76 and the R-77 distance factors (proximity0.1, wall0.25). Published Fig6 limits guide seed placement only, with smaller fallback volumes. Drop instability ends the physical branch; annular instability is recorded but nonterminal for its geometric maximum/energy branch because PoF section III.B includes nonaxisymmetrically unstable annular solutions. Disabling that terminal event does not label those solutions stable."
+        },
+{"affects":["J-03","C-06","J-14"],"id":"A-14","text":"Prepared Task47 J-03 map policy (not yet executed): R-76 mesh/schedule. Production regime_map_run defaults: all terminal events enabled, proximity0.5 and wall0.25. R-77 proximity0.1 and unstable-disabled remain unchanged for the separate J-01 searches. Annulus geometric curves allowing instability are the separately recorded A-13 evidence, not stability certificates. V*0.1..4 contains the common OK and IKC wetting energy boundaries; conclusions remain limited to that grid. Full maximum limits are separately searched over V*0.1..6. No theta0 or universal claims are inferred. Seeds are placement choices, not reference limits. All candidate branches use the production event policy in this map; A-13 geometric annulus comparisons remain separate."},
+{"affects":["C-03","C-05","J-14"],"id":"A-15","text":"One bounded downward-curve retry per declared no_seed case, seeded at the already accepted maximum-search seed and its original lower fallbacks. Original failed attempts remain archived. R-76 schedule, mesh, physics gates and A-13 event policy are unchanged. This is a seed-placement correction, not a tolerance change; a second no_seed remains an explicit gap. The initial70/80 degree sleeve curve seeds converged with loop_proximity, while each maximum search had an accepted starting seed; the retry reuses those recorded seed placements. It does not certify the missing upper curve segment or overwrite the failed attempts."}
+],
+  "discrepancies": [
+{
+            "id": "D-01",
+            "title": "Eq",
+            "finding": "Eq. 13 writes E_T = σ(A_FS + A_WS cos θ) + C. Eqs. 12 and 16 have the minus sign.",
+            "plan": "Use the minus sign (the engine's wetting energy is −cos θ·A_WS); G-CC1 checks the sign at load. The 2006 paper (Eqs. 8 and 11) also has the minus sign.",
+            "status": "open",
+            "evidence": []
+        },
+{
+            "id": "D-02",
+            "title": "Eqs",
+            "finding": "Eqs. 1 and 4 print \"0° ≤ θ ≥ 90°\" and \"≤ 90° ≤ θ ≥ 180°\".",
+            "plan": "Read as 0° ≤ θ ≤ 90° and 90° ≤ θ ≤ 180°. Rederived from spherical caps (cap radius R/cos θ, height R(1 − sin θ)/cos θ, valid on both sides of 90°); Task 12 tests both branches and continuity at 90°.",
+            "status": "open",
+            "evidence": []
+        },
+{
+            "id": "D-03",
+            "title": "Section I.B.1 calls the dimensional volume V* (V = V*/R³); Eq",
+            "finding": "Section I.B.1 calls the dimensional volume V* (V = V*/R³); Eq. 15 calls the nondimensional volume V*.",
+            "plan": "The product and this project use V* for the nondimensional volume (Eq. 15).",
+            "status": "open",
+            "evidence": []
+        },
+{
+            "id": "D-04",
+            "title": "Reference 24 dates the thesis August 2007; Collicott's student list says August 2008 and the plural \"Cylinders\" in the title.",
+            "finding": "Reference 24 dates the thesis August 2007; Collicott's student list says August 2008 and the plural \"Cylinders\" in the title.",
+            "plan": "**Settled by the thesis title page:** \"Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity\", August 2007 (singular \"Cylinder\"). Reference 24 is correct. Status `resolved`.",
+            "status": "resolved",
+            "evidence": [
+                "**Settled by the thesis title page:** \"Static Two-Phase Solutions in a Laterally-Compressed Circular Cylinder in Zero Gravity\", August 2007 (singular \"Cylinder\"). Reference 24 is correct. Status `resolved`."
+            ]
+        },
+{
+            "id": "D-05",
+            "title": "\"Capillary pressure non-dimensionalized by L_C/σ\": L_C is not defined.",
+            "finding": "\"Capillary pressure non-dimensionalized by L_C/σ\": L_C is not defined.",
+            "plan": "**Settled by the thesis:** Appendix A defines `Lc = sqrt((4*Lf*re + pi*re^2)/pi)`, which is L_ref. A-05 is now sourced. Status `resolved`.",
+            "status": "resolved",
+            "evidence": [
+                "**Settled by the thesis:** Appendix A defines `Lc = sqrt((4*Lf*re + pi*re^2)/pi)`, which is L_ref. A-05 is now sourced. Status `resolved`."
+            ]
+        },
+{
+            "id": "D-06",
+            "title": "Problem 5 says \"elliptic tube\"; Jaron's tube is a stadium.",
+            "finding": "Problem 5 says \"elliptic tube\"; Jaron's tube is a stadium.",
+            "plan": "Resolved by U-1: run both at equal AR and perimeter. Current scope U-12: solve the true ellipse only; compare with published stadium traces, not own stadium runs.",
+            "status": "open",
+            "evidence": []
+        },
+{
+            "id": "D-07",
+            "title": "Section IV.C.1: at AR 1.1 \"the annulus does not exist for volumes below approximately one\"",
+            "finding": "Section IV.C.1: at AR 1.1 \"the annulus does not exist for volumes below approximately one\". In Fig. 15, the annulus region starts near V* ≈ 1.6 (point G). The thesis (section 5.4.1, Fig. 5.12) has the same text and figure.",
+            "plan": "Compare with the AR 1.1 sleeve existence run (target J-05).",
+            "status": "open",
+            "evidence": []
+        },
+{
+  "id": "D-08",
+  "title": "Thesis Fig",
+  "finding": "Thesis Fig. 5.9 shows the minimum plug energy E* = π at θ = 90° for every AR, and section 5.4 says it equals \"the area of a circle with a radius of unity\". A full plug has two menisci: Fig. 5.10's θ = 90° line is near 2π, and Eq. 3 gives A_FS = 2πR² at 90°. Fig. 5.9 seems to plot one meniscus of the plug model, which has a z = 0 symmetry plane (section 4.4.2).",
+  "plan": "The product reports full-plug energies. T-4 compares E*/2 with Fig. 5.9 and E* with Fig. 5.10, and records which convention fits. The 2006 paper supports the full-plug reading: its 90° plug line is \"two flat disks spanning the tube, or Ẽ = 2π\" (section III.A, Fig. 7).",
+  "status": "resolved",
+  "evidence": [
+"data/results/T-4.result.json: E*/2 at the plug minimum matches thesis Fig. 5.9 within 0.07 E* at AR 1.1 and 1.5 for theta 10-80 (for example AR 1.1 at 60 deg: 2.510 vs 2.512; AR 1.5 at 80 deg: 3.064 vs 3.057). The full-plug E* is twice the figure at theta >= 40. Fig. 5.9 plots one meniscus of the symmetric plug model; the product's full-plug convention stands.",
+"matlab/ellipse_map_comparisons.m (T-4 section) on runs/t49-ellipse-map-2"
+]
+},
+{
+  "id": "D-09",
+  "title": "Thesis Eq",
+  "finding": "Thesis Eq. 4.18 is garbled: \"E_plug = A_FS − (P_TUBE z_add) + (A1s + A1c + A2s + A2c) cos θ\".",
+  "plan": "Read it as E = E_min − cos θ · P · z_add with z_add = (V − V_min)/A_xsec: the menisci stay the same and the wetted band grows. Task 12 implements this as the prism plug law; T-5 tests it against Fig. 5.10.",
+  "status": "resolved",
+  "evidence": [
+"data/results/T-5.result.json: elliptic plug branches (AR 1.1, 1.5; theta 10-80) follow dE*/dV* = -cos(theta) P/(L A/L^2) within 0.15% (1e-5 at theta >= 40); thesis Fig. 5.10 traces are straight with slope/cos(theta) = P/sqrt(pi A) of the stadium (2.003, 2.061, 2.414, 2.873 for AR 1.1, 1.5, 3, 5) to 0.1%; ellipse lines lie within 0.015 E* of Fig. 5.10 at AR 1.1/1.5. Eq. 4.18 reads E = E_min - cos(theta) P z_add, z_add = (V - V_min)/A."
+]
+},
+{
+            "id": "D-10",
+            "title": "The published energies include a gap-energy term with a per-case factor `ec` (thesis section 4.2.2): raised until the surface converges, then lowered",
+            "finding": "The published energies include a gap-energy term with a per-case factor `ec` (thesis section 4.2.2): raised until the surface converges, then lowered. The plug datafile uses ec = 10 for θ < 15° and ec = 4 for θ > 154°; the side-drop datafile uses 100 and 10. The paper does not mention the term, and its size is not reported.",
+            "plan": "**Revised 2026-10-29 (U-10):** the product now uses the same kind of term, Brakke's gap energy on a `CONVEX` contact constraint (CC-21). It may raise the gap constant while evolving, as Jaron raised ec, but it reports every energy at gap constant 1. T-9 and T-11, which would compare energies at fixed points, are deferred with the stadium work. Offsets at extreme angles are recorded, not tuned away.",
+            "status": "open",
+            "evidence": []
+        },
+{
+            "id": "D-11",
+            "title": "The thesis solved the plug and annulus with symmetry planes (section 4.3)",
+            "finding": "The thesis solved the plug and annulus with symmetry planes (section 4.3). A half or quarter model cannot show an antisymmetric unstable mode, so the published annulus limits (GHI) can be wider than full-model limits.",
+            "plan": "The product solves full models (CC-9). The 2006 paper also computed full three-dimensional drops and showed half views only for illustration. In J-04 and J-05, a sleeve boundary that differs from the trace is rerun with a symmetric model before it is called a mismatch.",
+            "status": "open",
+            "evidence": []
+        },
+{
+            "id": "D-12",
+            "title": "The 2006 paper's worked example (section III.A) gives a V = 5 plug at θ = 20° \"energy −5\" and two plugs of V = 2.5 \"−0.2 (2) ≈ −0.4\"",
+            "finding": "The 2006 paper's worked example (section III.A) gives a V = 5 plug at θ = 20° \"energy −5\" and two plugs of V = 2.5 \"−0.2 (2) ≈ −0.4\". Its Eqs. 13-16 with R_T = 1 give V_min = 1.840259, E_min = 1.095353, E(5) = −4.843018 and E(2.5) = −0.144555 (computed 2026-10-29).",
+            "plan": "Read as values rounded from Fig. 7. The conclusion (one plug beats two) holds either way. Task 12 tests the computed values.",
+            "status": "open",
+            "evidence": []
+        },
+{
+  "id": "D-13",
+  "title": "The paper's AR 1.0 map (Fig",
+  "finding": "The paper's AR 1.0 map (Fig. 6) and the 2006 paper's circular-tube map (Fig. 16, regions OBCKO, OKIO and above IKC) cover the same problem. It is not stated whether Fig. 6 is a redrawing of Fig. 16.",
+  "plan": "J-03 traces both and records whether their wetting halves agree within A-10.",
+  "status": "resolved",
+  "evidence": [
+"data/results/D-13.result.json"
+]
+},
+{
+  "evidence": [
+"data/results/J-01.result.json",
+"data/inputs/J-01.json",
+"runs/20261104-005710-1/results.json",
+"data/results/J-01.result.json",
+"data/inputs/validity-hold.json"
+],
+  "finding": "J-01 first evaluation failed at theta20, theta30 and theta50. All cited bracket and seed runs pass replay. Subsequent geometry audit shows an accepted self-intersecting theta30 mesh; these limits are held for validity.",
+  "id": "D-14",
+  "plan": "Keep tolerance 0.05 V*; repair the intersection detector and repeat the limits and A-06 mesh check.",
+  "status": "resolved",
+  "title": "Circular plug limits differ at fixed tolerances"
+},
+{
+            "evidence": [
+                "data/results/C-07.result.json",
+                "runs/20261104-003655-1/results.json"
+            ],
+            "finding": "C-07 first evaluation exceeded the unchanged absolute 0.02 P* tolerance at theta20 V*=5. The energy line and one-plug-vs-two conclusion retain their recorded numerical evidence.",
+            "id": "D-15",
+            "plan": "Keep tolerance unchanged; repeat the mesh check and inspect pressure convergence after validity is restored.",
+            "status": "open",
+            "title": "Worked-example plug pressure exceeds its fixed tolerance"
+        },
+{
+  "evidence": [
+"runs/20261104-005710-1/interface.txt",
+"runs/20261104-005710-1/results.json",
+"data/inputs/validity-hold.json",
+"data/inputs/validity-hold.json",
+"../../planning/fluid/validation/cc-task-47-F47D/checks.txt"
+],
+  "finding": "The accepted theta30 endpoint run has two disconnected interface sheets with transverse triangle crossings, yet its advisory self-proximity ratio is above 0.1 and its events list is empty. interfaceevents.cpp selfRatio uses vertex-to-triangle distances without segment/triangle intersections or edge/edge distances. Replay energy agreement does not certify topology.",
+  "id": "D-16",
+  "plan": "Stop campaign solves under the product-bug rule. Repair detector in a separate product card with crossing/near-edge regression fixtures, repeat J-01 and A-06, and replay every reported replacement point. Do not widen tolerances.",
+  "status": "resolved",
+  "title": "Existence detector accepts interpenetrating plug sheets (F-47D)"
+},
+{
+  "evidence": [
+"data/results/D-13.result.json",
+"matlab/circular_map_trace_check.m",
+"figures/paper-fig6-OK/trace.csv",
+"figures/paper-fig6-IKC/trace.csv",
+"figures/pof-fig16-OK/trace.csv",
+"figures/pof-fig16-IKC/trace.csv",
+"data/results/D-13.result.json"
+],
+  "finding": "Follow-up to D-13: MATLAB compares the common OK and IKC boundaries on a one-degree wetting grid. Maximum shifts V*: {\"OK\": 0.016472320924003636, \"IKC\": 0.019133050001161944}. Both satisfy the predeclared A-10 absolute0.05 bound. This establishes agreement of these boundaries, not historical redrawing or untraced existence envelopes.",
+  "id": "D-17",
+  "plan": "Common-boundary comparison settled within A-10; retain separate publication citations and both trace sets. J-03 engine map comparison remains pending.",
+  "status": "resolved",
+  "title": "Circular maps agree on their traced common wetting energy boundaries"
+},
+{
+  "evidence": [
+"data/results/J-01.result.json",
+"data/results/A-06.result.json",
+"data/inputs/validity-hold.json",
+"data/results/J-01.result.json",
+"data/results/A-06.result.json"
+],
+  "finding": "Follow-up to D-14: Original limits failed their fixed gates and an accepted endpoint contained crossing sheets (F-47D). Preserved in data/inputs/invalid-F47D and data/results/invalid-F47D. All eight corrected replacements now evaluate J-01 matched at the original absolute0.05 bound, with passing seed/endpoint audits and27 replacement CLI replays.",
+  "id": "D-18",
+  "plan": "Original evidence remains invalid. Use audited replacements, with A-06 passed at its unchanged0.02 boundary-shift bound. This finding no longer blocks J-01.",
+  "status": "resolved",
+  "title": "Original circular plug limits superseded after geometry audit"
+},
+{
+  "evidence": [
+"data/results/C-07.result.json",
+"data/results/A-06.result.json",
+"runs/20261104-003655-1/results.json",
+"reports/capillary-channels-review.md RV-10: the low-angle plug pressure deficit is systematic. Engine P* from V* 3 to 6 against the prism value: AR 1.1 10 deg -1.961 to -1.938 (-1.973); AR 1.1 20 deg -1.876 to -1.865 (-1.883); AR 1.5 10 deg -1.996 to -1.971 (-2.030); AR 1.5 20 deg -1.921 to -1.909 (-1.937). Energies on the same branches follow the prism law to 0.15 % (T-5), so the states are not exact minimizers along the wall; pressure statements at theta <= 20 deg carry a 1-3 % caveat. C-07 stays a discrepancy (review Q-12)."
+],
+  "finding": "Follow-up to D-15: After valid-geometry replacement, C-07 still fails only worked_pressure2 at unchanged absolute0.02. Machine metric: {\"value\": 1.8561311145736799, \"reference\": 1.8793852415718169, \"unit\": \"P*\", \"reference_unit\": \"P*\"}. Run20261104-003655-1 has passing CLI replay and sheet-crossing audit. Energy lines and one-versus-two evidence remain separately recorded.",
+  "id": "D-19",
+  "plan": "Keep C-07 discrepancy and its tolerance. A-06 tests the theta30 existence boundary only, and does not establish pressure convergence at theta20 V*=5. A targeted pressure refinement study would be needed to resolve that numerical discrepancy.",
+  "status": "open",
+  "title": "Worked-example plug pressure remains outside its fixed tolerance"
+},
+{
+  "evidence": [
+"data/inputs/validity-hold.json",
+"data/results/J-01.result.json",
+"../../planning/fluid/validation/cc-task-47-F47D/checks.txt",
+"../../planning/fluid/validation/cc-task-47/crossing-pair.json",
+"data/inputs/validity-hold.json"
+],
+  "finding": "Follow-up to D-16: The original accepted theta30 endpoint contains transverse facet crossings missed by vertex-only distances. Product commit2733258e adds segment/triangle intersections and edge/edge distances. Native known-answer gate9/9, all250 suites/9389 checks and route CLI replays3/3 pass. Accepted replacement plugs pass the independent crossing audit; the validity hold is released.",
+  "id": "D-20",
+  "plan": "Preserve the invalid original and counterexample. Continue campaign with the corrected detector and audited replacement evidence. Advisory checks and replay do not provide a general proof of geometry validity.",
+  "status": "resolved",
+  "title": "Crossing-sheet detector repaired and affected plug evidence replaced (F-47D)"
+},
+{"evidence":["runs/20261105-190749-1/results.json","runs/20261105-194127-1/results.json","data/inputs/circular-curve-retry-specs.json"],"finding":"The first downward curve jobs at70 and80 degrees ended no_seed: their converged initial solves reported loop_proximity. Their corresponding maximum searches had accepted starting seeds. These are recorded seed-placement failures, not valid pressure/energy comparisons or evidence that the whole annular branch is absent.","id":"D-21","plan":"One bounded retry per case is queued from the previously accepted maximum-search seed and original lower fallbacks, under A-15. Preserve the initial results and failed attempts. Keep remaining coverage gaps if the retry fails; no schedule, mesh, event threshold or target tolerance changes.","status":"open","title":"High-angle annular curve seeds hit loop proximity"},
+{"evidence":["data/results/C-01.result.json","data/inputs/C-01.json"],"finding":"{\"target_status\": \"discrepancy\", \"failed_metrics\": 8, \"example_metrics\": {\"th10\": {\"value\": 1.1500000000000001, \"reference\": 5.009825327510917, \"unit\": \"V*\", \"reference_unit\": \"V*\"}, \"th20\": {\"value\": 1.2000000000000002, \"reference\": 5.393013100436681, \"unit\": \"V*\", \"reference_unit\": \"V*\"}, \"th30\": {\"value\": 1.4812500000000006, \"reference\": 5.04475982532751, \"unit\": \"V*\", \"reference_unit\": \"V*\"}}, \"qualitative_mismatches\": 1, \"coverage_gaps\": 0}","id":"D-22","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-01 circular comparison findings"},
+{"evidence":["data/results/C-02.result.json","data/inputs/C-02.json"],"finding":"{\"target_status\": \"discrepancy\", \"failed_metrics\": 8, \"example_metrics\": {\"th10\": {\"value\": 3.7437500000000026, \"reference\": 5.1990538573508, \"unit\": \"V*\", \"reference_unit\": \"V*\"}, \"th20\": {\"value\": 3.7875000000000023, \"reference\": 4.701965065502184, \"unit\": \"V*\", \"reference_unit\": \"V*\"}, \"th30\": {\"value\": 3.947052401746724, \"reference\": 4.197052401746724, \"unit\": \"V*\", \"reference_unit\": \"V*\"}}, \"qualitative_mismatches\": 7, \"coverage_gaps\": 0}","id":"D-23","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-02 circular comparison findings"},
+{"evidence":["data/results/C-03.result.json","data/inputs/C-03.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 155, \"example_metrics\": {\"th10_sample0001_energy\": {\"value\": -1.4826189950558801, \"reference\": -1.5356687898089205, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0002_energy\": {\"value\": -1.4906230732515846, \"reference\": -1.5501592356687932, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0003_energy\": {\"value\": -1.50135387898621, \"reference\": -1.5668789808917198, \"unit\": \"E*\", \"reference_unit\": \"E*\"}}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 17}","id":"D-24","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-03 circular comparison findings"},
+{"evidence":["data/results/C-04.result.json","data/inputs/C-04.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 131, \"example_metrics\": {\"th10_sample0003_fig12\": {\"value\": -0.14769849829957185, \"reference\": -0.20869565217391362, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0004_fig12\": {\"value\": -0.2246064974847422, \"reference\": -0.27826086956521756, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"th10_sample0005_fig12\": {\"value\": -0.3036333812024749, \"reference\": -0.38260869565217437, \"unit\": \"E*\", \"reference_unit\": \"E*\"}}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 71}","id":"D-25","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-04 circular comparison findings"},
+{"evidence":["data/results/C-05.result.json","data/inputs/C-05.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 16, \"example_metrics\": {\"drop_th60_sample0087\": {\"value\": 0.9456664083782739, \"reference\": 0.8930875576036872, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"drop_th60_sample0088\": {\"value\": 0.967436761186405, \"reference\": 0.9023260368663597, \"unit\": \"E*\", \"reference_unit\": \"E*\"}, \"drop_th60_sample0089\": {\"value\": 0.9781601351003848, \"reference\": 0.915193548387097, \"unit\": \"E*\", \"reference_unit\": \"E*\"}}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 8}","id":"D-26","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"C-05 circular comparison findings"},
+{"evidence":["data/results/J-03.result.json","data/inputs/J-03.json"],"finding":"{\"target_status\": \"needs_review\", \"failed_metrics\": 0, \"example_metrics\": {}, \"qualitative_mismatches\": 0, \"coverage_gaps\": 10}","id":"D-27","plan":"Retain fixed tolerances and explicit coverage/interpretation limits. Review the full producer-stamped evidence; do not treat missing branch evidence as agreement.","status":"open","title":"J-03 circular comparison findings"},
+{"evidence":["data/results/C-01.result.json","data/inputs/C-01.json","data/inputs/rebaseline-drop-jobs.json","data/inputs/rebaseline-drop-r2-jobs.json","data/inputs/s2b-release.json"],"finding":"Follow-up to D-22. The original drop limits (1.1-1.6 V*) were tool artifacts: cold solves jumped to same-signature higher states (fixed by F-S2B, e4aac339/dfefb751), and at mesh 0.2 with 1 refinement the gap-off probe gave mesh negatives (R-78). Re-baseline, all boundary replays pass: theta 20 5.600 (self_proximity, PoF 5.393), 30 5.1125 (+0.068), 40 4.8125 (+0.048), 50 4.5375 at refinement 2 (+0.034), 60 4.3938 (+0.067), 70 4.25 (+0.051). Theta 10 continues to 6.0 with the contact loop closing near 6.3 (PoF 5.01, wrap). Theta 80 stops at 1.21: the contact-line mesh folds (local angles 0-180 deg, guard hits), a mesh-management gap, not the published instability. Limits at 30-70 sit 0.03-0.07 above PoF; the exact annulus oracle also sits 0.01-0.07 above PoF curve HJ, so the published limits may be conservative.","id":"3dcb025c04e041e6b98731c5791ef740","plan":"Keep tolerance 0.05. Review: (1) whether PoF limits are lower bracket ends; (2) theta 10 wrap definition versus loop closure; (3) theta 80 contact-line fold (contact_fold event approved 2026-11-14); (4) theta 40/70 v_fail contact lines are folded, so those limits may be mesh-ended. Analysis: .sdd/capillary-channels/session2-triage.md.","status":"open","title":"C-01 drop limits after the F-S2B existence fix (re-baseline)"},
+{"evidence":["data/inputs/rebaseline-annulus-jobs.json","data/results/C-02.result.json","data/results/C-03.result.json"],"finding":"Annulus spot checks (rebaseline-annulus-jobs.json, CG 3000, certificate 1e-7, oracle-neck seed) against the axisymmetric oracle (port of gui/fluid/meniscus.cpp, reproduces G-CC5): theta 10 V*=2.6034 E=-2.2182 vs -2.3338 (+0.116); theta 10 V*=4.4259 E=-4.0019 vs -4.3701 (+0.368); theta 50 V*=2.8161 E=2.2289 vs 1.9279 (+0.301). All report converged and all replay at 1e-12, so the error is in the solve, not the record. Two runs had tens of thousands of zero-area facet warnings and a zero line-search scale. Theta 80 was refused by the generator at mesh 0.2. Task 47 sleeves (CG 300) were 0.002-2.5 above the oracle. The oracle's maximum volume matches PoF curve HJ within 0.07, so the physics is not in question; C-02/C-03 sleeve evidence is invalid.","id":"e96fcf5be66a47f5b0b9d71969b9573f","plan":"Henry chose a product fix card first (2026-11-14): investigate the sleeve seed and remesh path (zero-area facets, a stuck line search) with G-CC5 run at the campaign mesh as its gate. Task 48 and the Task 49 sleeves wait for it; drops and plugs proceed.","status":"open","title":"Campaign sleeves do not reach the axisymmetric annulus at mesh 0.2"},
+{
+  "evidence": [
+"matlab/ellipse_map_comparisons.m (J-08 section)",
+"figures/paper-fig10/published.png",
+"reports/capillary-channels-review.md RV-01: paper Fig. 10 is the flat droplet (section IV.A.1, caption 'Flat droplet Energy vs volume plots'), not the end-cap drop; its curves end at circle markers labelled with the contact angle (AR 3.0 markers at V* 0.5, 1.2, 2.5 match a cap reaching the flat edge at 30 and 60 deg and a hemisphere touching the opposite flat at 90 deg). Jaron's side droplet (Fig. 11) is the campaign's end drop.",
+"matlab/ellipse_map_comparisons.m: J-08 now compares with Fig. 11 only; the Fig. 10 traces belong to the deferred J-07 (flat drop).",
+"Fig. 10's ordinate does not follow paper Eq. 16; recorded separately as D-31."
+],
+  "finding": "Paper Fig. 10 (end-cap drop E-V) cannot be compared with the solved end drops. Its point labels run 160, 170, 180 deg along one AR 1.1 curve, so the labels are not contact angles, and the registered paper-fig10-AR*-theta* traces assume they are. Its ordinate (for example 5.03 at V* 0.89, AR 3.0 '60 deg') matches neither the solved E* (0.53), the free area (2.58) nor free plus wetted area (6.68).",
+  "id": "D-28",
+  "plan": "J-08 compares the elliptic end-drop branch with Fig. 11 only; the Fig. 10 traces stay registered and are reported as gaps until the curve parameter and ordinate are identified from the thesis (Fig. 5.3 text).",
+  "status": "resolved",
+  "title": "Paper Fig. 10 axes"
+},
+{
+  "evidence": [
+"data/results/J-09.result.json",
+"data/results/J-10.result.json",
+"figures/paper-fig15/published.png",
+"figures/pof-fig16-IKC/trace.csv",
+"reports/capillary-channels-review.md RV-03: paper IV.C.1 says the AR 1.1 plug/side-droplet boundary 'is determined by the droplet maximum volume value', and IV.A.3 that the side droplet becomes unstable when its contact line touches the second end cap. Fig. 15's boundary (2.25, 2.03, 2.24, 2.43, 2.60 at 10-80 deg) matches the ends of the Fig. 11 AR 1.1 curves (2.2, 1.8, 2.1, 2.4, 2.5). So it is an existence limit of Jaron's side-droplet model, not an energy crossing; the elliptic value is an energy crossing and is not like for like.",
+"data/results/J-09.result.json: AR 1.1 side-plug comparisons carry definition 'stadium: existence limit of the side-droplet model; ellipse: energy crossing'.",
+"data/results/J-12.result.json: the paper's 'droplet always lower than the plug at AR 1.1' is false in the ellipse (plug lower from V* 4.29, 4.03, 3.67, 3.47, 3.41 at 10-80 deg).",
+"Correction: below about 21 deg circular curve IKC is the annulus/plug crossing; at AR 1.1 and 10 deg the like-for-like value is the sleeve/plug crossing 4.3-4.4 against 4.36. Whether the stadium drop is physically unstable at the second cap is review question Q-2 (Collicott)."
+],
+  "finding": "At AR 1.1 the paper's drop/plug boundary (Fig. 15 side-plug trace, 2.27-2.60 V* over theta 10-80) lies 0.8-2.0 V* below the solved elliptic end-drop/plug energy crossing (4.28, 4.03, 3.66, 3.47, 3.40 at theta 10, 20, 40, 60, 80) and below the paper's own circular-tube drop/plug crossing IKC (PoF Fig. 16 and paper Fig. 6: 4.35, 3.99, 3.54, 3.33, 3.25). The solved AR 1.1 values lie within 0.15 V* of the circular curve, as a near-circular tube should; at AR 1.5 the same comparison agrees with Fig. 16 within 0.15 V*.",
+  "id": "D-29",
+  "plan": "Report the AR 1.1 side-plug shift as a published-figure inconsistency, not an elliptic shape effect (P5-4). Check the thesis Fig. 5.12 caption and text for what the Fig. 15 plug boundary denotes (energy crossing or plug existence) before the final report.",
+  "status": "resolved",
+  "title": "Paper Fig. 15 drop-plug boundary"
+},
+{"evidence":["data/results/J-05.result.json (figure13)","matlab/ellipse_sleeves.m (annulusE, the G-CC5 oracle)","reports/capillary-channels-review.md RV-04","figures/paper-fig13-AR1.01-theta*/trace.csv"],"finding":"Paper Fig. 13 (annulus E-V) does not reduce to the circular annulus. At AR 1.01, where the stadium is a circle to four digits, its curves lie below the axisymmetric annulus in a circular tube by 0.56, 0.58, 0.62, 0.67, 0.71, 0.74, 0.76 and 0.78 E* at 10-45 deg over the whole volume range. Its AR 1.5 curve at 10 deg is about -7.4 E* and independent of volume over V* 3.2-5.8, which would make the annulus the minimum up to V* 5.6, while the paper says the annulus is never the minimum at AR 1.5. The solved AR 1.1 sleeve agrees with the circular annulus within 0.03 E* at 10 deg, so its +1.53 and +1.02 E* offsets from Fig. 13 are a property of the figure, not an ellipse/stadium shape shift.","id":"D-30","plan":"J-05 compares the elliptic sleeve with the circular annulus oracle. Fig. 13 offsets are reported as a figure property. Fig. 13 is not used for annulus energy levels.","status":"open","title":"Paper Fig. 13 annulus levels"},
+{"evidence":["reports/capillary-channels-review.md RV-01","figures/paper-fig10/published.png"],"finding":"Paper Fig. 10 (flat droplet) does not follow paper Eq. 16. At AR 3.0 the spherical-cap energies at its three markers (V* 0.5, 1.2, 2.5; 30, 60, 90 deg) are 0.71, 2.94 and 7.07 E*, while the figure reads about 1.5, 6.2 and 15. At AR 1.1 the single curve is the free-sphere energy (36 pi)^(1/3) V^(2/3) (11.15 at V* 3.5, figure 11.2). All four fit E divided by (A/pi)^3 instead of (A/pi), a likely plotting slip.","id":"D-31","plan":"No effect on Problem 5. The flat droplet is the deferred J-07. Record it and use Fig. 10 only after rescaling, if J-07 is ever run.","status":"open","title":"Paper Fig. 10 ordinate"}
+],
+  "targets": [
+{
+  "id": "J-01",
+  "scope": "validate",
+  "section": "paper Eq. 1; 2006 paper Eq. 13",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Plug minimum volume vs θ, circular tube",
+  "published": {
+                "kind": "text",
+                "text": "paper Eq. 1; 2006 paper Eq. 13; V_min = 2πR³(1−sinθ)/cosθ − (2π/3)R³(2−3sinθ+sin³θ)/cos³θ for 0° < θ ≤ 90° (continuous limit at 90°)."
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.05,
+                "fixed_at": "2026-11-03T23:00:00Z before the first target_evaluate",
+                "reason": "Same 0.05 V* absolute as G-CC4 (cc-task-30): existence bracket min_step 0.01 plus the self_proximity stop at 0.1 h (caps 0.02 apart are still valid plugs) and mesh 0.2 with 1 refinement (R-76). Engine value is the last existing volume of the bracket."
+            },
+  "variants": [],
+  "result": "data/results/J-01.result.json",
+  "status": "matched",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig6-plug-min/trace.csv",
+                "figures/pof-fig6-plug-min/calibration.json"
+            ]
+},
+{
+  "id": "J-02",
+  "scope": "validate",
+  "section": "paper Eqs. 2-4; 2006 paper Eqs. 14-16",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Minimum-plug energy vs θ",
+  "published": {
+                "kind": "text",
+                "text": "paper Eqs. 2-4; 2006 paper Eqs. 14-16; E = A_FS − A_WS cosθ, A_FS = 4πR²/(1+sinθ), A_WS = 4πR²(1−sinθ)/cosθ for 0° < θ ≤ 90° (continuous limit at 90°)."
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.02,
+                "fixed_at": "2026-11-03T23:00:00Z before the first target_evaluate",
+                "reason": "Energy compared at the run volume with the closed-form plug line E = E_min - 2 cos(theta) (V - V_min) (Eqs. 1-4). Pilot (run 20261103-221048-1, theta 20, V 2.1) differed by 2.4e-3 absolute at E 0.61 under R-76 settings; 0.02 is about 8 times that and about 1 percent of E_min at theta 20. Mesh check A-06 reports the discretisation error at a second mesh."
+            },
+  "variants": [],
+  "result": "data/results/J-02.result.json",
+  "status": "matched",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "J-03",
+  "scope": "validate",
+  "section": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)",
+  "figures": [
+                "PoF Fig. 16",
+                "paper Fig. 6"
+            ],
+  "tool": "evolver",
+  "what": "AR 1.0 minimum-energy map, wetting half",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper Fig. 16 and paper Fig. 6 (traces; D-13)"
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 1,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Compare normalized boundary errors to one uncertainty unit: 0.05 V* for the 2006 boundaries (A-10), 0.1 V* for the Jaron paper map (A-09), and 1 degree for angle comparisons. Store the original errors and references too; no simulated values used to choose these scales."
+            },
+  "variants": [],
+  "result": "data/results/J-03.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig16-OK/trace.csv",
+                "figures/pof-fig16-OK/calibration.json",
+                "figures/pof-fig16-IKC/trace.csv",
+                "figures/pof-fig16-IKC/calibration.json",
+                "figures/pof-fig16-CEFMO/trace.csv",
+                "figures/pof-fig16-CEFMO/calibration.json",
+                "figures/pof-fig16-HJ/trace.csv",
+                "figures/pof-fig16-HJ/calibration.json",
+                "figures/pof-fig16-AL/trace.csv",
+                "figures/pof-fig16-AL/calibration.json",
+                "figures/paper-fig6-OK/trace.csv",
+                "figures/paper-fig6-OK/calibration.json",
+                "figures/paper-fig6-IKC/trace.csv",
+                "figures/paper-fig6-IKC/calibration.json"
+            ]
+},
+{
+            "id": "J-04",
+            "scope": "validate",
+            "section": "Fig. 12, Fig. 4 (trace); stable for 0°-59°",
+            "figures": [
+                "paper Fig. 12",
+                "paper Fig. 4"
+            ],
+            "tool": "evolver",
+            "what": "Sleeve existence region, AR 1.01",
+            "published": {
+                "kind": "text",
+                "text": "Fig. 12, Fig. 4 (trace); stable for 0°-59°"
+            },
+            "gate": {
+                "kind": "trace",
+                "tolerance": null,
+                "fixed_at": null
+            },
+            "variants": [],
+            "result": "data/results/J-04.result.json",
+            "status": "not_started",
+            "review": null,
+            "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+            "figure_files": [
+                "figures/paper-fig4-upper/trace.csv",
+                "figures/paper-fig4-upper/calibration.json",
+                "figures/paper-fig4-lower/trace.csv",
+                "figures/paper-fig4-lower/calibration.json",
+                "figures/paper-fig12-AR1.01-upper/trace.csv",
+                "figures/paper-fig12-AR1.01-upper/calibration.json",
+                "figures/paper-fig12-AR1.01-lower/trace.csv",
+                "figures/paper-fig12-AR1.01-lower/calibration.json"
+            ]
+        },
+{
+  "id": "J-05",
+  "scope": "validate",
+  "section": "Fig. 13 (trace)",
+  "figures": [
+                "paper Fig. 13"
+            ],
+  "tool": "evolver",
+  "what": "Sleeve E-V",
+  "published": {
+                "kind": "text",
+                "text": "Fig. 13 (trace)"
+            },
+  "gate": {
+                "kind": "trace",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/J-05.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "scope_detail": "validate at AR 1.01; compare at 1.1, 1.5",
+  "figure_files": [
+                "figures/paper-fig13-AR1.01-theta10/trace.csv",
+                "figures/paper-fig13-AR1.01-theta10/calibration.json",
+                "figures/paper-fig13-AR1.01-theta15/trace.csv",
+                "figures/paper-fig13-AR1.01-theta15/calibration.json",
+                "figures/paper-fig13-AR1.01-theta20/trace.csv",
+                "figures/paper-fig13-AR1.01-theta20/calibration.json",
+                "figures/paper-fig13-AR1.01-theta25/trace.csv",
+                "figures/paper-fig13-AR1.01-theta25/calibration.json",
+                "figures/paper-fig13-AR1.01-theta30/trace.csv",
+                "figures/paper-fig13-AR1.01-theta30/calibration.json",
+                "figures/paper-fig13-AR1.01-theta35/trace.csv",
+                "figures/paper-fig13-AR1.01-theta35/calibration.json",
+                "figures/paper-fig13-AR1.01-theta40/trace.csv",
+                "figures/paper-fig13-AR1.01-theta40/calibration.json",
+                "figures/paper-fig13-AR1.01-theta50/trace.csv",
+                "figures/paper-fig13-AR1.01-theta50/calibration.json",
+                "figures/paper-fig13-AR1.01-theta45/trace.csv",
+                "figures/paper-fig13-AR1.01-theta45/calibration.json",
+                "figures/paper-fig13-AR1.1-theta10/trace.csv",
+                "figures/paper-fig13-AR1.1-theta10/calibration.json",
+                "figures/paper-fig13-AR1.1-theta15/trace.csv",
+                "figures/paper-fig13-AR1.1-theta15/calibration.json",
+                "figures/paper-fig13-AR1.1-theta20/trace.csv",
+                "figures/paper-fig13-AR1.1-theta20/calibration.json",
+                "figures/paper-fig13-AR1.1-theta25/trace.csv",
+                "figures/paper-fig13-AR1.1-theta25/calibration.json",
+                "figures/paper-fig13-AR1.1-theta30/trace.csv",
+                "figures/paper-fig13-AR1.1-theta30/calibration.json",
+                "figures/paper-fig13-AR1.5-theta10/trace.csv",
+                "figures/paper-fig13-AR1.5-theta10/calibration.json",
+                "figures/paper-fig13-AR1.5-theta15/trace.csv",
+                "figures/paper-fig13-AR1.5-theta15/calibration.json",
+                "figures/paper-fig13-AR1.5-theta20/trace.csv",
+                "figures/paper-fig13-AR1.5-theta20/calibration.json",
+                "figures/paper-fig13-AR1.5-theta25/trace.csv",
+                "figures/paper-fig13-AR1.5-theta25/calibration.json",
+                "figures/paper-fig13-AR1.5-theta30/trace.csv",
+                "figures/paper-fig13-AR1.5-theta30/calibration.json",
+                "figures/paper-fig13-AR1.5-theta35/trace.csv",
+                "figures/paper-fig13-AR1.5-theta35/calibration.json",
+                "figures/paper-fig13-AR1.5-theta40/trace.csv",
+                "figures/paper-fig13-AR1.5-theta40/calibration.json"
+            ]
+},
+{
+  "id": "J-06",
+  "scope": "compare",
+  "section": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Largest AR with a connected sleeve (ellipse)",
+  "published": {
+                "kind": "text",
+                "text": "text, section IV.B: stadium sleeve up to AR 1.7, not at 3.0"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/J-06.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "J-08",
+  "scope": "compare",
+  "section": "Fig. 11 (side droplet = the campaign's end drop; Fig. 10 is the flat droplet, J-07, D-28)",
+  "figures": [
+                "paper Fig. 11"
+            ],
+  "tool": "evolver",
+  "what": "End drop E-V, AR 1.1, 1.5, 3.0, 5.0",
+  "published": {
+                "kind": "text",
+                "text": "Fig. 11 (side droplet)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/J-08.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "scope": "Registered original traces and the approved Fig.11/Fig.5.10 additions; unresolved curves remain gaps."}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+  "figure_files": [
+                "figures/paper-fig10-AR3-theta30/trace.csv",
+                "figures/paper-fig10-AR3-theta30/calibration.json",
+                "figures/paper-fig10-AR3-theta60/trace.csv",
+                "figures/paper-fig10-AR3-theta60/calibration.json",
+                "figures/paper-fig10-AR3-theta90/trace.csv",
+                "figures/paper-fig10-AR3-theta90/calibration.json",
+                "figures/paper-fig10-AR5-theta30/trace.csv",
+                "figures/paper-fig10-AR5-theta30/calibration.json",
+                "figures/paper-fig10-AR5-theta60/trace.csv",
+                "figures/paper-fig10-AR5-theta60/calibration.json",
+                "figures/paper-fig10-AR5-theta90/trace.csv",
+                "figures/paper-fig10-AR5-theta90/calibration.json",
+                "figures/paper-fig11-AR1.1-theta10/trace.csv",
+                "figures/paper-fig11-AR1.1-theta10/calibration.json",
+                "figures/paper-fig11-AR1.1-theta20/trace.csv",
+                "figures/paper-fig11-AR1.1-theta20/calibration.json",
+                "figures/paper-fig11-AR1.1-theta30/trace.csv",
+                "figures/paper-fig11-AR1.1-theta30/calibration.json",
+                "figures/paper-fig11-AR1.1-theta40/trace.csv",
+                "figures/paper-fig11-AR1.1-theta40/calibration.json",
+                "figures/paper-fig11-AR1.1-theta50/trace.csv",
+                "figures/paper-fig11-AR1.1-theta50/calibration.json",
+                "figures/paper-fig11-AR1.1-theta60/trace.csv",
+                "figures/paper-fig11-AR1.1-theta60/calibration.json",
+                "figures/paper-fig11-AR1.1-theta70/trace.csv",
+                "figures/paper-fig11-AR1.1-theta70/calibration.json",
+                "figures/paper-fig11-AR1.1-theta80/trace.csv",
+                "figures/paper-fig11-AR1.1-theta80/calibration.json",
+                "figures/paper-fig11-AR1.5-theta10/trace.csv",
+                "figures/paper-fig11-AR1.5-theta10/calibration.json",
+                "figures/paper-fig11-AR1.5-theta20/trace.csv",
+                "figures/paper-fig11-AR1.5-theta20/calibration.json",
+                "figures/paper-fig11-AR1.5-theta30/trace.csv",
+                "figures/paper-fig11-AR1.5-theta30/calibration.json",
+                "figures/paper-fig11-AR1.5-theta40/trace.csv",
+                "figures/paper-fig11-AR1.5-theta40/calibration.json",
+                "figures/paper-fig11-AR1.5-theta50/trace.csv",
+                "figures/paper-fig11-AR1.5-theta50/calibration.json",
+                "figures/paper-fig11-AR1.5-theta60/trace.csv",
+                "figures/paper-fig11-AR1.5-theta60/calibration.json",
+                "figures/paper-fig11-AR1.5-theta70/trace.csv",
+                "figures/paper-fig11-AR1.5-theta70/calibration.json",
+                "figures/paper-fig11-AR1.5-theta80/trace.csv",
+                "figures/paper-fig11-AR1.5-theta80/calibration.json",
+                "figures/paper-fig11-AR3-theta20/trace.csv",
+                "figures/paper-fig11-AR3-theta20/calibration.json",
+                "figures/paper-fig11-AR3-theta30/trace.csv",
+                "figures/paper-fig11-AR3-theta30/calibration.json",
+                "figures/paper-fig11-AR3-theta40/trace.csv",
+                "figures/paper-fig11-AR3-theta40/calibration.json",
+                "figures/paper-fig11-AR3-theta50/trace.csv",
+                "figures/paper-fig11-AR3-theta50/calibration.json",
+                "figures/paper-fig11-AR3-theta60/trace.csv",
+                "figures/paper-fig11-AR3-theta60/calibration.json",
+                "figures/paper-fig11-AR3-theta70/trace.csv",
+                "figures/paper-fig11-AR3-theta70/calibration.json",
+                "figures/paper-fig11-AR3-theta80/trace.csv",
+                "figures/paper-fig11-AR3-theta80/calibration.json",
+                "figures/paper-fig11-AR5-theta10/trace.csv",
+                "figures/paper-fig11-AR5-theta10/calibration.json",
+                "figures/paper-fig11-AR5-theta20/trace.csv",
+                "figures/paper-fig11-AR5-theta20/calibration.json",
+                "figures/paper-fig11-AR5-theta30/trace.csv",
+                "figures/paper-fig11-AR5-theta30/calibration.json",
+                "figures/paper-fig11-AR5-theta40/trace.csv",
+                "figures/paper-fig11-AR5-theta40/calibration.json",
+                "figures/paper-fig11-AR5-theta50/trace.csv",
+                "figures/paper-fig11-AR5-theta50/calibration.json",
+                "figures/paper-fig11-AR5-theta60/trace.csv",
+                "figures/paper-fig11-AR5-theta60/calibration.json",
+                "figures/paper-fig11-AR5-theta70/trace.csv",
+                "figures/paper-fig11-AR5-theta70/calibration.json",
+                "figures/paper-fig11-AR5-theta80/trace.csv",
+                "figures/paper-fig11-AR5-theta80/calibration.json",
+                "figures/paper-fig10-AR3-theta10/trace.csv",
+                "figures/paper-fig10-AR3-theta10/calibration.json",
+                "figures/paper-fig10-AR3-theta20/trace.csv",
+                "figures/paper-fig10-AR3-theta20/calibration.json",
+                "figures/paper-fig10-AR3-theta40/trace.csv",
+                "figures/paper-fig10-AR3-theta40/calibration.json",
+                "figures/paper-fig10-AR3-theta50/trace.csv",
+                "figures/paper-fig10-AR3-theta50/calibration.json",
+                "figures/paper-fig10-AR3-theta70/trace.csv",
+                "figures/paper-fig10-AR3-theta70/calibration.json",
+                "figures/paper-fig10-AR3-theta80/trace.csv",
+                "figures/paper-fig10-AR3-theta80/calibration.json",
+                "figures/paper-fig10-AR5-theta10/trace.csv",
+                "figures/paper-fig10-AR5-theta10/calibration.json",
+                "figures/paper-fig10-AR5-theta20/trace.csv",
+                "figures/paper-fig10-AR5-theta20/calibration.json",
+                "figures/paper-fig10-AR5-theta40/trace.csv",
+                "figures/paper-fig10-AR5-theta40/calibration.json",
+                "figures/paper-fig10-AR5-theta50/trace.csv",
+                "figures/paper-fig10-AR5-theta50/calibration.json",
+                "figures/paper-fig10-AR5-theta70/trace.csv",
+                "figures/paper-fig10-AR5-theta70/calibration.json",
+                "figures/paper-fig10-AR5-theta80/trace.csv",
+                "figures/paper-fig10-AR5-theta80/calibration.json"
+            ]
+},
+{
+  "id": "J-09",
+  "scope": "compare",
+  "section": "Fig. 15 (trace)",
+  "figures": [
+                "paper Fig. 15"
+            ],
+  "tool": "evolver",
+  "what": "AR 1.1 map",
+  "published": {
+                "kind": "text",
+                "text": "Fig. 15 (trace)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/J-09.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/paper-fig15-endcap-side/trace.csv",
+                "figures/paper-fig15-endcap-side/calibration.json",
+                "figures/paper-fig15-side-plug/trace.csv",
+                "figures/paper-fig15-side-plug/calibration.json",
+                "figures/paper-fig15-BC-plugmin/trace.csv",
+                "figures/paper-fig15-BC-plugmin/calibration.json",
+                "figures/paper-fig15-annulus-top/trace.csv",
+                "figures/paper-fig15-annulus-top/calibration.json",
+                "figures/paper-fig15-annulus-right/trace.csv",
+                "figures/paper-fig15-annulus-right/calibration.json",
+                "figures/paper-fig15-HI/trace.csv",
+                "figures/paper-fig15-HI/calibration.json"
+            ]
+},
+{
+  "id": "J-10",
+  "scope": "compare",
+  "section": "Fig. 16 (trace)",
+  "figures": [
+                "paper Fig. 16"
+            ],
+  "tool": "evolver",
+  "what": "AR 1.5 map",
+  "published": {
+                "kind": "text",
+                "text": "Fig. 16 (trace)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/J-10.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/paper-fig16-endcap-side/trace.csv",
+                "figures/paper-fig16-endcap-side/calibration.json",
+                "figures/paper-fig16-side-plug/trace.csv",
+                "figures/paper-fig16-side-plug/calibration.json",
+                "figures/paper-fig16-BC-plugmin/trace.csv",
+                "figures/paper-fig16-BC-plugmin/calibration.json",
+                "figures/paper-fig16-DE-dotted/trace.csv",
+                "figures/paper-fig16-DE-dotted/calibration.json",
+                "figures/paper-fig16-EF-dotted/trace.csv",
+                "figures/paper-fig16-EF-dotted/calibration.json",
+                "figures/paper-fig16-GH/trace.csv",
+                "figures/paper-fig16-GH/calibration.json",
+                "figures/paper-fig16-HI/trace.csv",
+                "figures/paper-fig16-HI/calibration.json",
+                "figures/paper-fig16-GF/trace.csv",
+                "figures/paper-fig16-GF/calibration.json",
+                "figures/paper-fig16-IF/trace.csv",
+                "figures/paper-fig16-IF/calibration.json"
+            ]
+},
+{
+  "id": "J-11",
+  "scope": "compare",
+  "section": "Fig. 17 (trace)",
+  "figures": [
+                "paper Fig. 17"
+            ],
+  "tool": "evolver",
+  "what": "AR 3.0 map",
+  "published": {
+                "kind": "text",
+                "text": "Fig. 17 (trace)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/J-11.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/paper-fig17-side-plug/trace.csv",
+                "figures/paper-fig17-side-plug/calibration.json",
+                "figures/paper-fig17-endcap-side/trace.csv",
+                "figures/paper-fig17-endcap-side/calibration.json",
+                "figures/paper-fig17-BC-plugmin/trace.csv",
+                "figures/paper-fig17-BC-plugmin/calibration.json",
+                "figures/paper-fig17-FE-lower/trace.csv",
+                "figures/paper-fig17-FE-lower/calibration.json",
+                "figures/paper-fig17-E-upper/trace.csv",
+                "figures/paper-fig17-E-upper/calibration.json",
+                "figures/paper-fig17-H-right/trace.csv",
+                "figures/paper-fig17-H-right/calibration.json"
+            ]
+},
+{
+  "id": "J-12",
+  "scope": "compare",
+  "section": "text, IV.C.1",
+  "figures": [],
+  "tool": "evolver",
+  "what": "AR 1.1: the drop has lower energy than the plug wherever both exist",
+  "published": {
+                "kind": "text",
+                "text": "text, IV.C.1"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/J-12.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "J-14",
+  "scope": "validate",
+  "section": "text, IV.A.3; 2006 paper sections III.B, III.C",
+  "figures": [],
+  "tool": "evolver",
+  "what": "E(V) concave on every branch (one interface beats two halves)",
+  "published": {
+                "kind": "text",
+                "text": "text, IV.A.3; 2006 paper sections III.B, III.C"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Finite branch samples and oracle inequalities support concavity and one-versus-two comparisons only on their stated domains; interpretation remains reviewable."
+            },
+  "variants": [],
+  "result": "data/results/J-14.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
+{
+            "id": "J-16",
+            "scope": "compare",
+            "section": "text, IV.C.2 (stadium: plug, end-cap drop, side drop)",
+            "figures": [],
+            "tool": "evolver",
+            "what": "AR 3.0: which shapes win",
+            "published": {
+                "kind": "text",
+                "text": "text, IV.C.2 (stadium: plug, end-cap drop, side drop)"
+            },
+            "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+            "variants": [],
+            "result": "data/results/J-16.result.json",
+            "status": "not_started",
+            "review": null,
+            "trace": null
+        },
+{
+  "id": "C-01",
+  "scope": "validate",
+  "section": "2006 paper Fig. 6 (curve CEFMO, trace), Fig. 11, section III.C",
+  "figures": [
+                "PoF Fig. 6",
+                "PoF Fig. 11"
+            ],
+  "tool": "evolver",
+  "what": "Drop maximum volume vs θ, circular tube, with its cause: `loop_proximity` within one loop (wrap) below about 20°, `unstable` above; peak near 20°",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper Fig. 6 (curve CEFMO, trace), Fig. 11, section III.C"
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.05,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Published circular drop-limit uncertainty is +/-0.05 V* (A-10); use that fixed floor, with the 0.01 search bracket reported separately."
+            },
+  "variants": [],
+  "result": "data/results/C-01.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig6-droplet-max/trace.csv",
+                "figures/pof-fig6-droplet-max/calibration.json"
+            ]
+},
+{
+  "id": "C-02",
+  "scope": "validate",
+  "section": "2006 paper Fig. 6 (curve HJ, trace), section III.D",
+  "figures": [
+                "PoF Fig. 6"
+            ],
+  "tool": "evolver",
+  "what": "Annulus maximum volume vs θ; the annulus outlasts the drop only below about 13°",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper Fig. 6 (curve HJ, trace), section III.D"
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.05,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Published circular annulus-limit uncertainty is +/-0.05 V* (A-10); use that fixed floor, with the 0.01 search bracket reported separately."
+            },
+  "variants": [],
+  "result": "data/results/C-02.result.json",
+  "status": "discrepancy",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig6-annular-max/trace.csv",
+                "figures/pof-fig6-annular-max/calibration.json"
+            ]
+},
+{
+  "id": "C-03",
+  "scope": "validate",
+  "section": "2006 paper Figs. 8, 10 (traces)",
+  "figures": [
+                "PoF Fig. 8",
+                "PoF Fig. 10"
+            ],
+  "tool": "evolver",
+  "what": "Annulus E-V and pressure vs V",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper Figs. 8, 10 (traces)"
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.05,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Absolute 0.05 in E* and P*: about two raster pixels on the pressure/energy plots, with the fixed R-76 coarse-mesh error checked independently by A-06. No simulation values used to tune this threshold."
+            },
+  "variants": [],
+  "result": "data/results/C-03.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig8-theta10/trace.csv",
+                "figures/pof-fig8-theta10/calibration.json",
+                "figures/pof-fig8-theta20/trace.csv",
+                "figures/pof-fig8-theta20/calibration.json",
+                "figures/pof-fig8-theta30/trace.csv",
+                "figures/pof-fig8-theta30/calibration.json",
+                "figures/pof-fig8-theta40/trace.csv",
+                "figures/pof-fig8-theta40/calibration.json",
+                "figures/pof-fig8-theta50/trace.csv",
+                "figures/pof-fig8-theta50/calibration.json",
+                "figures/pof-fig8-theta60/trace.csv",
+                "figures/pof-fig8-theta60/calibration.json",
+                "figures/pof-fig8-theta70/trace.csv",
+                "figures/pof-fig8-theta70/calibration.json",
+                "figures/pof-fig8-theta80/trace.csv",
+                "figures/pof-fig8-theta80/calibration.json",
+                "figures/pof-fig10-theta80/trace.csv",
+                "figures/pof-fig10-theta80/calibration.json",
+                "figures/pof-fig10-theta70/trace.csv",
+                "figures/pof-fig10-theta70/calibration.json"
+            ]
+},
+{
+  "id": "C-04",
+  "scope": "validate",
+  "section": "2006 paper Figs. 12, 13, 14 (traces)",
+  "figures": [
+                "PoF Fig. 12",
+                "PoF Fig. 13",
+                "PoF Fig. 14"
+            ],
+  "tool": "evolver",
+  "what": "Drop E-V, E over the free-sphere energy, pressure",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper Figs. 12, 13, 14 (traces)"
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.05,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Absolute 0.05 in E*, E/E_sphere and P*: a common conservative plot-comparison threshold covering raster selection and the fixed R-76 mesh. The ratio threshold means five percentage points, not relative error. No simulation values used to tune it."
+            },
+  "variants": [],
+  "result": "data/results/C-04.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig12-theta10/trace.csv",
+                "figures/pof-fig12-theta10/calibration.json",
+                "figures/pof-fig12-theta20/trace.csv",
+                "figures/pof-fig12-theta20/calibration.json",
+                "figures/pof-fig12-theta30/trace.csv",
+                "figures/pof-fig12-theta30/calibration.json",
+                "figures/pof-fig12-theta40/trace.csv",
+                "figures/pof-fig12-theta40/calibration.json",
+                "figures/pof-fig12-theta50/trace.csv",
+                "figures/pof-fig12-theta50/calibration.json",
+                "figures/pof-fig12-theta60/trace.csv",
+                "figures/pof-fig12-theta60/calibration.json",
+                "figures/pof-fig12-theta70/trace.csv",
+                "figures/pof-fig12-theta70/calibration.json",
+                "figures/pof-fig12-theta80/trace.csv",
+                "figures/pof-fig12-theta80/calibration.json",
+                "figures/pof-fig13-theta10/trace.csv",
+                "figures/pof-fig13-theta10/calibration.json",
+                "figures/pof-fig13-theta20/trace.csv",
+                "figures/pof-fig13-theta20/calibration.json",
+                "figures/pof-fig13-theta30/trace.csv",
+                "figures/pof-fig13-theta30/calibration.json",
+                "figures/pof-fig13-theta40/trace.csv",
+                "figures/pof-fig13-theta40/calibration.json",
+                "figures/pof-fig13-theta50/trace.csv",
+                "figures/pof-fig13-theta50/calibration.json",
+                "figures/pof-fig13-theta60/trace.csv",
+                "figures/pof-fig13-theta60/calibration.json",
+                "figures/pof-fig13-theta70/trace.csv",
+                "figures/pof-fig13-theta70/calibration.json",
+                "figures/pof-fig13-theta80/trace.csv",
+                "figures/pof-fig13-theta80/calibration.json",
+                "figures/pof-fig14-theta10/trace.csv",
+                "figures/pof-fig14-theta10/calibration.json",
+                "figures/pof-fig14-theta20/trace.csv",
+                "figures/pof-fig14-theta20/calibration.json",
+                "figures/pof-fig14-theta30/trace.csv",
+                "figures/pof-fig14-theta30/calibration.json",
+                "figures/pof-fig14-theta40/trace.csv",
+                "figures/pof-fig14-theta40/calibration.json",
+                "figures/pof-fig14-theta50/trace.csv",
+                "figures/pof-fig14-theta50/calibration.json",
+                "figures/pof-fig14-theta60/trace.csv",
+                "figures/pof-fig14-theta60/calibration.json",
+                "figures/pof-fig14-theta70/trace.csv",
+                "figures/pof-fig14-theta70/calibration.json",
+                "figures/pof-fig14-theta80/trace.csv",
+                "figures/pof-fig14-theta80/calibration.json"
+            ]
+},
+{
+  "id": "C-05",
+  "scope": "validate",
+  "section": "2006 paper Fig. 15 (trace; the 120° curves are not used)",
+  "figures": [
+                "PoF Fig. 15"
+            ],
+  "tool": "evolver",
+  "what": "Energies of drop, annulus and plug at θ = 10° and 60°",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper Fig. 15 (trace; the 120° curves are not used)"
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.05,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Absolute 0.05 E* for the overlaid Fig15 energies: approximately two original plot pixels plus the fixed coarse-mesh comparison allowance; no simulation values used to tune it."
+            },
+  "variants": [],
+  "result": "data/results/C-05.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig15-60drop/trace.csv",
+                "figures/pof-fig15-60drop/calibration.json",
+                "figures/pof-fig15-60ann/trace.csv",
+                "figures/pof-fig15-60ann/calibration.json",
+                "figures/pof-fig15-10drop-ann/trace.csv",
+                "figures/pof-fig15-10drop-ann/calibration.json",
+                "figures/pof-fig15-10plug/trace.csv",
+                "figures/pof-fig15-10plug/calibration.json",
+                "figures/pof-fig15-60plug/trace.csv",
+                "figures/pof-fig15-60plug/calibration.json"
+            ]
+},
+{
+  "id": "C-06",
+  "scope": "validate",
+  "section": "2006 paper sections III.D, IV",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Claims: the free sphere never wins; one volume beats two; no drop at θ = 0; the annulus wins only below about 21°",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper sections III.D, IV"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": "2026-11-04T18:57:06.674051+00:00 before first target_evaluate and before the new family searches",
+                "reason": "Finite wetting-grid evidence can test the sampled claims but cannot certify a universal statement or theta=0 outside U-7. Preserve explicit support limits and require interpretation."
+            },
+  "variants": [],
+  "result": "data/results/C-06.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "C-07",
+  "scope": "validate",
+  "section": "2006 paper Fig. 7 (trace), section III.A",
+  "figures": [
+                "PoF Fig. 7"
+            ],
+  "tool": "evolver",
+  "what": "Plug energy lines, slope −2 cos θ, pressure 2 cos θ independent of V, worked example (D-12)",
+  "published": {
+                "kind": "text",
+                "text": "2006 paper Fig. 7 (trace), section III.A; θ = 20°, R = 1: V_min = 1.840259, E_min = 1.095353, E(5) = −4.843018, E(2.5) = −0.144555 (computed; the 2006 paper prints −5 and −0.2, D-12)."
+            },
+  "gate": {
+                "kind": "abs",
+                "tolerance": 0.02,
+                "fixed_at": "2026-11-03T23:00:00Z before the first target_evaluate",
+                "reason": "Same 0.02 absolute E* (and pressure, slope) as J-02: the pilot pressure error was 7e-4 on 1.879 and the energy error 2.4e-3. A plug line has no V dependence in slope or pressure, so one scalar bounds every metric."
+            },
+  "variants": [],
+  "result": "data/results/C-07.result.json",
+  "status": "discrepancy",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json"
+            },
+  "figure_files": [
+                "figures/pof-fig7-theta10/trace.csv",
+                "figures/pof-fig7-theta10/calibration.json",
+                "figures/pof-fig7-theta20/trace.csv",
+                "figures/pof-fig7-theta20/calibration.json",
+                "figures/pof-fig7-theta30/trace.csv",
+                "figures/pof-fig7-theta30/calibration.json",
+                "figures/pof-fig7-theta40/trace.csv",
+                "figures/pof-fig7-theta40/calibration.json",
+                "figures/pof-fig7-theta50/trace.csv",
+                "figures/pof-fig7-theta50/calibration.json",
+                "figures/pof-fig7-theta60/trace.csv",
+                "figures/pof-fig7-theta60/calibration.json",
+                "figures/pof-fig7-theta70/trace.csv",
+                "figures/pof-fig7-theta70/calibration.json",
+                "figures/pof-fig7-theta80/trace.csv",
+                "figures/pof-fig7-theta80/calibration.json"
+            ]
+},
+{
+  "id": "P5-1",
+  "scope": "validate",
+  "section": "computed",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Ellipse geometry table: a, b, A_xsec, L_ref at AR 1.01, 1.1, 1.5, 2.0, 3.0, 5.0",
+  "published": {
+                "kind": "text",
+                "text": "computed"
+            },
+  "gate": {
+                "kind": "numeric",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/P5-1.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "P5-2",
+  "scope": "review",
+  "section": "none (original)",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Existence ranges per shape (end drop, side-seeded drop, plug, connected sleeve, split sleeve) per θ per AR (ellipse), with the cause at each end. Stage 1; reviewed before P5-3 (U-11)",
+  "published": {
+                "kind": "text",
+                "text": "none (original)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/P5-2.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/states/plug-ar1.5-th40-v3.0.png","figures/states/plug-ar1.1-th80-v2.0.png","figures/states/sleeve-ar1.1-th10-v3.0.png","figures/states/side-drop-ar1.1-th10-v1.9.png","figures/states/plug-limit-ar1.5-th40-v1.45.png","figures/states/plug-fail-ar1.5-th40-v1.4375.png","figures/states/plug-fold-ar3.0-th60-v8.png","figures/states/end-drop-ar1.5-th40-v2.0.png","figures/states/end-limit-ar1.1-th10-v5.7625.png","figures/states/end-fail-ar1.1-th10-v5.775.png","figures/states/end-lower-ar1.5-th10-v0.825.png","figures/states/end-lower-fail-ar1.5-th10-v0.8125.png","figures/states/class-change-ar1.5-th20-v0.2.png","figures/states/class-change-ar1.5-th20-v0.1125.png"]
+},
+{
+  "id": "P5-3",
+  "scope": "review",
+  "section": "none (original)",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Minimum-energy maps per AR (ellipse)",
+  "published": {
+                "kind": "text",
+                "text": "none (original)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/P5-3.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/p5-3-ellipse-map-AR1.1.png","figures/p5-3-ellipse-map-AR1.5.png"]
+},
+{
+  "id": "P5-4",
+  "scope": "compare",
+  "section": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19",
+  "figures": [
+                "paper Fig. 6",
+                "paper Fig. 15",
+                "paper Fig. 16",
+                "paper Fig. 17",
+                "thesis Fig. 5.18",
+                "thesis Fig. 5.19"
+            ],
+  "tool": "evolver",
+  "what": "Ellipse vs stadium boundary shifts",
+  "published": {
+                "kind": "text",
+                "text": "traces of J-03 and J-09 to J-11, thesis Figs. 5.18 and 5.19"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/P5-4.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null
+},
+{
+  "id": "P5-5",
+  "scope": "review",
+  "section": "Collicott's guidance U-8",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Migration to the ends: side-seeded drops at AR 1.5, 3.0, 5.0 either reach an end or are unstable at the side",
+  "published": {
+                "kind": "text",
+                "text": "Collicott's guidance U-8"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/P5-5.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/states/side-seed-ar3.0-th40-v1.png"]
+},
+{
+  "id": "P5-6",
+  "scope": "review",
+  "section": "Collicott's guidance U-9",
+  "figures": [],
+  "tool": "evolver",
+  "what": "Split sleeve: where the connected sleeve stops existing, and how the split sleeve's energy compares with the plug above the end drop's maximum volume",
+  "published": {
+                "kind": "text",
+                "text": "Collicott's guidance U-9"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/P5-6.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": null,
+  "figure_files": ["figures/states/split-sleeve-half-ar1.5-th10-v2.19.png","figures/states/sleeve-drain-ar1.5-th10-v3.png"]
+},
+{
+            "id": "T-1",
+            "scope": "compare",
+            "section": "thesis Fig. 5.18 (trace)",
+            "figures": [
+                "thesis Fig. 5.18"
+            ],
+            "tool": "evolver",
+            "what": "AR 2.0 map",
+            "published": {
+                "kind": "text",
+                "text": "thesis Fig. 5.18 (trace)"
+            },
+            "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+            "variants": [],
+            "result": "data/results/T-1.result.json",
+            "status": "not_started",
+            "review": null,
+            "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+            "figure_files": [
+                "figures/thesis-fig5.18-FA/trace.csv",
+                "figures/thesis-fig5.18-FA/calibration.json",
+                "figures/thesis-fig5.18-left-solid/trace.csv",
+                "figures/thesis-fig5.18-left-solid/calibration.json",
+                "figures/thesis-fig5.18-ED/trace.csv",
+                "figures/thesis-fig5.18-ED/calibration.json",
+                "figures/thesis-fig5.18-GH/trace.csv",
+                "figures/thesis-fig5.18-GH/calibration.json",
+                "figures/thesis-fig5.18-HI/trace.csv",
+                "figures/thesis-fig5.18-HI/calibration.json",
+                "figures/thesis-fig5.18-BC/trace.csv",
+                "figures/thesis-fig5.18-BC/calibration.json",
+                "figures/thesis-fig5.18-FE/trace.csv",
+                "figures/thesis-fig5.18-FE/calibration.json"
+            ]
+        },
+{
+            "id": "T-2",
+            "scope": "compare",
+            "section": "thesis Fig. 5.19 (trace)",
+            "figures": [
+                "thesis Fig. 5.19"
+            ],
+            "tool": "evolver",
+            "what": "AR 5.0 map",
+            "published": {
+                "kind": "text",
+                "text": "thesis Fig. 5.19 (trace)"
+            },
+            "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+            "variants": [],
+            "result": "data/results/T-2.result.json",
+            "status": "not_started",
+            "review": null,
+            "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+            "figure_files": [
+                "figures/thesis-fig5.19-FA/trace.csv",
+                "figures/thesis-fig5.19-FA/calibration.json",
+                "figures/thesis-fig5.19-BC/trace.csv",
+                "figures/thesis-fig5.19-BC/calibration.json",
+                "figures/thesis-fig5.19-FE/trace.csv",
+                "figures/thesis-fig5.19-FE/calibration.json",
+                "figures/thesis-fig5.19-ED/trace.csv",
+                "figures/thesis-fig5.19-ED/calibration.json",
+                "figures/thesis-fig5.19-HG/trace.csv",
+                "figures/thesis-fig5.19-HG/calibration.json",
+                "figures/thesis-fig5.19-JL/trace.csv",
+                "figures/thesis-fig5.19-JL/calibration.json",
+                "figures/thesis-fig5.19-KL/trace.csv",
+                "figures/thesis-fig5.19-KL/calibration.json"
+            ]
+        },
+{
+  "id": "T-3",
+  "scope": "compare",
+  "section": "thesis Fig. 5.8 (trace)",
+  "figures": [
+                "thesis Fig. 5.8"
+            ],
+  "tool": "evolver",
+  "what": "Plug minimum volume vs θ at AR 1.0, 1.1, 1.5, 3.0, 5.0 (the AR 1.0 curve validates)",
+  "published": {
+                "kind": "text",
+                "text": "thesis Fig. 5.8 (trace)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/T-3.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+  "figure_files": [
+                "figures/thesis-fig5.8-AR1.0/trace.csv",
+                "figures/thesis-fig5.8-AR1.0/calibration.json",
+                "figures/thesis-fig5.8-AR5.0/trace.csv",
+                "figures/thesis-fig5.8-AR5.0/calibration.json",
+                "figures/thesis-fig5.8-AR1.1/trace.csv",
+                "figures/thesis-fig5.8-AR1.1/calibration.json",
+                "figures/thesis-fig5.8-AR1.5/trace.csv",
+                "figures/thesis-fig5.8-AR1.5/calibration.json",
+                "figures/thesis-fig5.8-AR3.0/trace.csv",
+                "figures/thesis-fig5.8-AR3.0/calibration.json"
+            ]
+},
+{
+  "id": "T-4",
+  "scope": "compare",
+  "section": "thesis Fig. 5.9 (trace)",
+  "figures": [
+                "thesis Fig. 5.9"
+            ],
+  "tool": "evolver",
+  "what": "Minimum plug energy vs θ, same aspect ratios (AR 1.0 validates; D-08)",
+  "published": {
+                "kind": "text",
+                "text": "thesis Fig. 5.9 (trace)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/T-4.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json", "approval_addendum": "expanded-overlays-2026-11-04", "previous_approval": {"approved_by": "Henry", "approved_on": "2026-11-04", "approval_record": "data/inputs/overlay-approvals.json"}, "scope": "Original registered portions and the current expanded overlay approved; unresolved curve identities remain explicit gaps."},
+  "figure_files": [
+                "figures/thesis-fig5.9-AR1.0/trace.csv",
+                "figures/thesis-fig5.9-AR1.0/calibration.json",
+                "figures/thesis-fig5.9-AR3.0/trace.csv",
+                "figures/thesis-fig5.9-AR3.0/calibration.json",
+                "figures/thesis-fig5.9-AR5.0/trace.csv",
+                "figures/thesis-fig5.9-AR5.0/calibration.json",
+                "figures/thesis-fig5.9-AR1.1/trace.csv",
+                "figures/thesis-fig5.9-AR1.1/calibration.json",
+                "figures/thesis-fig5.9-AR1.5/trace.csv",
+                "figures/thesis-fig5.9-AR1.5/calibration.json"
+            ]
+},
+{
+  "id": "T-5",
+  "scope": "compare",
+  "section": "thesis Fig. 5.10 (trace)",
+  "figures": [
+                "thesis Fig. 5.10"
+            ],
+  "tool": "evolver",
+  "what": "Plug E-V lines at AR 1.1, 1.5, 3.0, 5.0. The slope −cos θ·P/A validates in any prism; the lines are compared",
+  "published": {
+                "kind": "text",
+                "text": "thesis Fig. 5.10 (trace)"
+            },
+  "gate": {
+                "kind": "review",
+                "tolerance": null,
+                "fixed_at": null
+            },
+  "variants": [],
+  "result": "data/results/T-5.result.json",
+  "status": "needs_review",
+  "review": null,
+  "trace": {
+                "approved_by": "Henry",
+                "approved_on": "2026-11-04",
+                "approval_record": "data/inputs/overlay-approvals.json",
+                "scope": "Registered original traces and the approved Fig.11/Fig.5.10 additions; unresolved curves remain gaps."
+            },
+  "figure_files": [
+                "figures/thesis-fig5.10-AR1.1-theta10/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta10/calibration.json",
+                "figures/thesis-fig5.10-AR1.1-theta20/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta20/calibration.json",
+                "figures/thesis-fig5.10-AR1.1-theta30/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta30/calibration.json",
+                "figures/thesis-fig5.10-AR1.1-theta40/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta40/calibration.json",
+                "figures/thesis-fig5.10-AR1.1-theta50/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta50/calibration.json",
+                "figures/thesis-fig5.10-AR1.1-theta60/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta60/calibration.json",
+                "figures/thesis-fig5.10-AR1.1-theta70/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta70/calibration.json",
+                "figures/thesis-fig5.10-AR1.1-theta80/trace.csv",
+                "figures/thesis-fig5.10-AR1.1-theta80/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta10/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta10/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta20/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta20/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta30/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta30/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta40/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta40/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta50/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta50/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta60/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta60/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta70/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta70/calibration.json",
+                "figures/thesis-fig5.10-AR1.5-theta80/trace.csv",
+                "figures/thesis-fig5.10-AR1.5-theta80/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta10/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta10/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta20/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta20/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta30/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta30/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta40/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta40/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta50/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta50/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta60/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta60/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta70/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta70/calibration.json",
+                "figures/thesis-fig5.10-AR3-theta80/trace.csv",
+                "figures/thesis-fig5.10-AR3-theta80/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta10/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta10/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta20/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta20/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta30/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta30/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta40/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta40/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta50/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta50/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta60/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta60/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta70/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta70/calibration.json",
+                "figures/thesis-fig5.10-AR5-theta80/trace.csv",
+                "figures/thesis-fig5.10-AR5-theta80/calibration.json"
+            ]
+}
+]
+}

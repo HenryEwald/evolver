@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "mesh": 0.2,
+      "point": {
+        "theta": 30,
+        "run_id": "20261104-191106-1",
+        "parent": "20261104-185137-1",
+        "replay": "pass",
+        "volume": 1.6497661015415266,
+        "energy": 2.0308434742151236,
+        "pressure": -1.731612808175817,
+        "v_limit": 1.6497661015415266,
+        "source": "runs/20261104-191106-1/results.json",
+        "pressure_source": "runs/20261104-185137-1/existence.json",
+        "v_fail": 1.6435161015415267,
+        "failed_run_id": "20261104-191309-1",
+        "cause": "self_proximity"
+      }
+    },
+    {
+      "mesh": 0.15,
+      "point": {
+        "theta": 30,
+        "run_id": "20261104-194612-1",
+        "parent": "20261104-193426-1",
+        "replay": "pass",
+        "volume": 1.6435161015415267,
+        "energy": 2.041154701665403,
+        "pressure": -1.7320461860739202,
+        "v_limit": 1.6435161015415267,
+        "source": "runs/20261104-194612-1/results.json",
+        "pressure_source": "runs/20261104-193426-1/existence.json",
+        "v_fail": 1.6372661015415266,
+        "failed_run_id": "20261104-194221-1",
+        "cause": "self_proximity"
+      }
+    }
+  ],
+  "tolerance": 0.02,
+  "replacement_finding": "F-47D"
+}

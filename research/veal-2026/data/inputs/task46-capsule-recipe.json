@@ -1,0 +1,98 @@
+{
+  "kind": "evolver-research-authoring-recipe",
+  "format_version": 1,
+  "task": 46,
+  "source": "Veal 2026 section 3.3.4 page37, Figure3.4; source SHA256 358685ee5f87ab82e598fe98bef4cdb18732d7cbe34177bfe09226406947486c",
+  "material_input": "data/inputs/task46-capsule-R4.5.design.json",
+  "operations": [
+    {
+      "op": "set_units",
+      "system": "si",
+      "length": "m",
+      "tension": "N/m",
+      "density": "kg/m^3",
+      "pressure": "Pa",
+      "force": "N"
+    },
+    {
+      "op": "set_parameter",
+      "name": "R",
+      "value": "4.5",
+      "runtime": false
+    },
+    {
+      "op": "set_gravity",
+      "enabled": false,
+      "bond": ""
+    },
+    {
+      "op": "set_acceleration",
+      "model": "gradient",
+      "body": "Earth",
+      "altitude": "320e3",
+      "coefficient": "hydrostatic",
+      "tidal": "radial",
+      "axis": {
+        "x": "0",
+        "y": "0",
+        "z": "1"
+      },
+      "normal": {
+        "x": "0",
+        "y": "1",
+        "z": "0"
+      },
+      "cm": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      }
+    },
+    {
+      "op": "set_tension",
+      "a": "LOX",
+      "b": "Gas",
+      "sigma": "0.0132"
+    },
+    {
+      "op": "add_feature",
+      "kind": "DomedTank",
+      "name": "Tank",
+      "role": "Wall",
+      "dims": {
+        "radius": "R",
+        "length": "2*R",
+        "low_aspect": "1",
+        "high_aspect": "1",
+        "wall": "0"
+      }
+    },
+    {
+      "op": "add_feature",
+      "kind": "Sphere",
+      "name": "Gas bubble",
+      "role": "Gas",
+      "fluid": "Gas",
+      "dims": {
+        "radius": "R*(1-0.5)^(1/3)"
+      }
+    },
+    {
+      "op": "set_contact_angle",
+      "fluid": "LOX",
+      "wall": "Tank",
+      "degrees": "0"
+    },
+    {
+      "op": "set_mesh",
+      "target_length": "0.4*R",
+      "order": "linear"
+    },
+    {
+      "op": "set_study",
+      "refinements": 1,
+      "iterations": 2000,
+      "tolerance": "1e-7"
+    }
+  ]
+}

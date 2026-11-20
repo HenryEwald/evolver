@@ -22,5 +22,5 @@ namespace Fluid {
 // Nothing is returned, and `errors` says why, when the profile is not
 // monotone in s, a piece has no extent in s, or a coefficient does not fit.
 std::optional<FieldText> splineRevolutionField(Density, const RevolvedProfile &, const RevolutionFrame &,
-                                               const Vec3 &gravityUnit, bool runtimeGravity, QStringList *errors);
+                                               const Vec3 &gravityUnit, bool runtimeGravity, QStringList *errors, const GradientField & = {});
 }

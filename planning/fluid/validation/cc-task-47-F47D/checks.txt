@@ -1,0 +1,21 @@
+Supplemental F-47D: crossing interface facets; baseline bceb6435.
+User approved a separate product repair and resumption, 2026-11-04.
+PASS negative control: original detector fails seven/eight new behavioral checks.
+PASS corrected interfaceeventsCrossings: eight checks; existing events16/bunching4.
+PASS pinned Qt build, native engine/CLI build (engine source unchanged).
+PASS all units: 250 suites, 9389 checks, 244.29 s.
+PASS native off-desktop real-window limit-campaign-30: 9 checks.
+Schedule fixed R-76/R-77: h0.2, one refinement, CG300, certificate1e-8, cap4000;
+seed oracle+0.3; down step0.1/min0.01, proximity0.1, unstable disabled.
+Known-answer G-CC4 absolute V* tolerance remains0.05, fixed before the run.
+limit-t30 oracle 1.6122661015415269 v_ok 1.6497661015415268 v_fail 1.6435161015415267 cause self_proximity
+PASS parent finalized ok/done, finite setup/cleanup seconds 1.0390000000002146.
+PASS fresh CLI replay at relative1e-12, route seed and both bracket endpoints:
+  20261104-182822-1
+  20261104-184717-1
+  20261104-184932-1
+PASS CLI smoke: EVOLVER_SMOKE_OK; 6 -> 4.90465376266204.
+Raw logs: build-mcp-gui/cc47-F47D-*.log and cc47-F47D-route/.
+Original engine coordinate counterexample: ../cc-task-47/crossing-pair.json.
+No solver, generator, protocol, threshold or physics tolerance changes.
+SELF-REVIEW; independent review pending (no subagents).

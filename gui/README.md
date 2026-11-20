@@ -99,7 +99,8 @@ Preview and Escape create no document edit.
 Make driven validates the current value, including text not yet submitted
 with Enter, and creates a reference dimension with one Design Undo.
 A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
-release beyond it. `--verify-sketch DIR` drives it with real input and counts every
+release beyond it. On release, the solver holds the dragged point at the cursor
+where its constraints allow it. `--verify-sketch DIR` drives it with real input and counts every
 click, move and key against a budget (461 checks).
 
 The create and edit sketch tools are one ribbon `ActionSpec` each (row
@@ -1263,6 +1264,17 @@ or at a prompt), the status bar shows a Commit chip; nothing is sent
 automatically on the return to Ready, and the chip sends one explicit commit.
 The identity camera is Front: viewed from +X with +Z up.
 
+With a consented attached MCP session, `viewport_capture` saves the current
+settled viewport to a `.png` path and its camera to a `.png.json` sidecar. Set
+`saved_view` to name the current view; use the existing camera controls or
+`engine_command` camera assignments before capturing another orientation.
+Images have a maximum edge of 1024 pixels. An image block is returned only with
+`return_image: true`; otherwise the response links both files. Existing files
+or a saved view with the same name require explicit `overwrite: true` approval.
+The sidecar records the camera matrix, workspace, revision, generation and PNG
+hash as **display-only evidence**, never a numerical measurement. Headless
+sessions refuse capture and do not render substitute images.
+
 View > Mouse preset chooses one of three gesture maps. In every preset a left
 click selects, a right click opens the context menu (VP6, below) and the wheel
 zooms about the point under the cursor. Orbit pivots about the picked surface
@@ -1389,11 +1401,21 @@ engine clip plane (1 through 10) and start a Z plane through the displayed bound
 Drag its arrow to move it; the preview keeps normal . x <= offset. Release applies
 four clip_coeff assignments and clip_view on through History. The engine snapshot
 replaces the fragment preview. The button menu offers X, Y, Z, Align to view and
-Flip side. Turning the tool off sends clip_view off and retains coefficients;
-the Display panel still controls every engine plane. All nonzero engine planes
-apply together, including the default X plane initialized by a fresh model;
-clear unwanted coefficients in Display before applying a lone section. No cap
-faces are generated.
+Turning the tool off sends clip_view off and retains coefficients, and turning it
+on again reuses the same plane if nobody edited it. The engine clips against every
+nonzero plane while clip_view is on, including the plane 1 default {1,0,0,0} that a
+fresh model carries. When that default would otherwise keep cutting the YZ plane,
+the first section commit zeroes it. Any other nonzero plane is listed in the panel
+with a Clear others button; the Display panel controls all ten planes. No cap faces
+are generated.
+
+A Section panel pops up over the viewport while the tool is on (`enginesectionpanel.cpp`).
+It sets the plane by X, Y, Z or View presets and Flip; an exact normal (X, Y, Z);
+azimuth and elevation sliders and boxes; Rotate -/+ buttons about X, Y and Z with a
+step angle; and the position as a slider, an exact box in model units along the unit
+normal, nudge buttons (2% of the model) and Centre. Rotation pivots on the point of
+the plane nearest the model centre. A slider drag previews locally and commits once on
+release; a box or button commits one clip_coeff command through History.
 
 The tool requires an engine model in three dimensions at READY_MAIN. It is
 unavailable in Design, while busy or at an input prompt, or while slice_view is
@@ -1604,9 +1626,9 @@ The selected tank surface is the guard itself: clipping its duplicate
 `tankout` against that same guard would amplify root-rounding noise into
 holes. Constraint fills also omit the model fill's depth bias. Reload
 synchronizes Show with the new model.
-The optional `gui_constraint_patches real[16][7]` array gives each patch's
-constraint number plus one and six bounds; multiple disjoint boxes describe
-a surface's union. These authored bounds must be updated when its dimensions
+The optional `gui_constraint_patches real[N][7]` array (N from 1 to 1024,
+D-222) gives each patch's constraint number plus one and six bounds;
+multiple disjoint boxes describe a surface's union. These authored bounds must be updated when its dimensions
 change. No numerical facets or memberships are added.
 
 These are approximate display surfaces with no selectable model identities.
@@ -1630,7 +1652,52 @@ opens as a new unsaved design with a fresh ID, so Save As names it before
 Apply. Dimensions are design parameters: Modify > Add parameter adds one, and
 sketch points are Fixed to parameter expressions. Fluid > Remove fluid removes
 an unused non-ambient fluid. The Study tab edits refinements, iterations per
-stage and the convergence tolerance of the generated schedule.
+stage, maximum convergence iterations and the convergence tolerance of the
+generated schedule. The final convergence loop defaults to 2,000 iterations;
+its separate limit accepts 1 through 1,000,000. Reaching the limit does not
+certify convergence. MCP `set_study` exposes the same optional
+`convergence_iterations` field; the default adds no document JSON key.
+
+Study's **Conjugate-gradient approach** checkbox and MCP `set_study`'s boolean `conjugate_gradient` field control the same optional setting.
+Design files can also request `study.conjugate_gradient: true` for a
+conjugate-gradient approach. It defaults to false and adds no JSON key when
+disabled. Supported volume schedules switch back to plain gradient before the
+final 40 steps and convergence loop; the tolerance and iteration limit stay
+unchanged. The option does not certify equilibrium. Cylinder and box tank
+contacts, film studies and the specialized Zero (vane) schedule refuse it.
+
+Design files may request the experimental `study.hessian_interleave: true`
+approach (D-232). It defaults to false, is omitted when disabled and cannot be
+combined with `conjugate_gradient`. Support is limited to one fixed-volume
+spherical gas feature and one spherical DomedTank wall (zero length, both dome
+aspects 1), without an explicit nonspherical seed, other active geometry, a
+variable wall offset or a sweep.
+After the existing approach, it adds ten cycles of four plain-gradient steps
+and one Hessian seek with maximum scale 1. The final 40 plain-gradient steps,
+convergence tolerance and iteration limit stay unchanged. H1 has not been
+scientifically qualified; this setting does not establish equilibrium. Study's
+**Hessian interleaving (experimental)** checkbox and MCP `set_study`'s boolean
+`hessian_interleave` field edit the same setting. Enabling either approach
+while the other is enabled is refused; disable it first, or explicitly switch
+both fields in one MCP operation. Undo restores the exact previous document.
+
+Design files and MCP `set_study` may request experimental
+`study.fixed_scale_window: true` (F1, D-233). It defaults off and is omitted
+when false. It supports the same exact spherical gas/DomedTank geometry as
+H1 and refuses either H1 or conjugate gradients. The original approach stays
+unchanged. Before the final 40 plain-gradient steps it fixes the scale at
+0.001; certification then requires a full rolling window of 11 engine
+energies with max minus min at or below the existing tolerance, within the
+existing final step cap. History and certificates reset before every solve.
+The backend checks the complete history, count, span, flag and final fixed
+scale/plain solver; missing or contradictory evidence cannot use the old
+single-step fallback. F1 reserves `fluid_window_*` and
+`fluid_relax_converged` parameter names. It is not scientifically qualified
+and does not establish equilibrium. Study's **Fixed-scale window
+(experimental)** checkbox edits the same setting through the shared document
+dispatcher. Enabling it against either other solver option, or enabling
+either against it, is refused without an Undo entry. Undo restores the exact
+previous document. Default schedules and their JSON/generated bytes are unchanged.
 
 The templates are authored by `--author-fluid-templates DIR`, which drives
 the command model (`commandFields`/`applyCommand`), the `SketchController`
@@ -1671,10 +1738,28 @@ the frozen numerical acceptance is recorded separately under
 `planning/gui/validation/zero-vanes-ZV3/`.
 Seed sweeps own disposable engines and non-replayable History. Stop starts no
 next seed; document edits cancel and mark results historical. Re-Apply after
-changing sweep configuration before Run. Only audited valid post-push members
+changing sweep configuration before Run. Inactive Design tabs retain their
+controls during progress updates and refresh when selected again, keeping
+Stop completion responsive.
+Sweep progress updates and completion retain the Report tab and its selection.
+Only audited valid post-push members
 at one fill/Bond form the liquid centroid range; partial/failed rows remain
 visible and exportable. This does not establish every fill, vertical-push
 coverage or mesh independence.
+
+Distinct zero-vane profiles (D-225) can be assigned to coaxial Plate groups
+whose copies tile uniformly spaced radial directions. Finite axial blades and
+curved openings are supported as explicit polygon chords. Generate checks the
+whole starting seam for intersection with vane material; reduce the starting
+annulus or change its fill when that check fails. The authoring preview uses
+the actual polygon; engine constraint display uses sampled box approximations.
+Its display is an approximation, not a measurement. The original rectangular
+template path is retained. The limits are16rays,48exposed segments per profile
+and the existing1024display-patch budget. Closed zero-vane gas surfaces support
+the orbital gradient with both coefficients and optional full tidal terms.
+Refining the fluid mesh does not refine a polygonal vane's chord geometry.
+The `--verify-vane-profiles` route covers production Generate/Apply, independent
+engine/CLI replay and analytic contact/closed-gas gradient checks.
 
 ### Corrected homework tank starts (D-198, D-199)
 
@@ -1696,6 +1781,36 @@ parameters; ordinary Sphere meshing is unchanged.
 
 ### P12: tank and obstacle Design controls
 
+The headless MCP `design` toolset provides `design_new`, `design_open`,
+`design_get`, `design_edit` and `design_save`. Template names are file stems
+such as `15-zero-vane-tank`. Open/save use `.fe` files with an embedded design;
+save also writes the generated datafile. Paths follow the project roots and
+replacing a file requires `overwrite: true`. Edits are atomic document edits;
+they do not apply a model to the engine. `evolver://guide/design` describes
+these tools, and `design_get` returns expressions and generator diagnostics.
+`design_generate` writes a generated file (default `designs/<name>.generated.fe`);
+replacing it requires `overwrite: true`. `design_apply` validates in a separate
+sandboxed engine within the engine budget before loading the same source into
+the session. `results_get` runs the generated report, returns column units and
+source/build hashes, and links full-precision CSV and its state sidecar. It
+requires the applied design and model generation to match; `precision: full`
+returns decimal strings. Applying loads a model; solving is a separate action.
+With the `jobs` toolset, `design_solve` runs the applied `fluid_solve` command
+or a named applied command/zero-argument procedure in an owned worker loaded
+from the applied source and current published parameters. The parent session
+stays available. It returns a job ID after
+an initial wait (default 15 seconds, at most 20). Use `job_wait` for bounded
+waits, `job_status` for boundary progress, `job_result` for results and files,
+and `job_cancel` to stop. A nonresponsive owned engine is retired after the
+existing cancellation deadline; open a new session to continue. Job hours are
+counted cumulatively with a monotonic clock and exhaustion requires confirmation.
+Runs retain `model.fe`, exact `run.cmd`, `transcript.txt`, full-precision
+`results.json` and `status.json` under `runs/<id>/`, with an RFC 4180 ledger.
+Successful runs can be reused with `cached: true` when source, parameters,
+engine build, schedule and catalog match and artifact hashes remain intact.
+Custom user text disables reuse. Results distinguish unknown convergence and
+unperformed CLI replay; command completion does not establish either.
+
 DESIGN > CREATE > Create Domed tank opens the shared preview dialog with
 radius 1, cylinder length 1.2, bottom/top aspects 0.5 and wall thickness 0.05.
 It creates a Wall with one Design Undo entry. History reopens its dimensions.
@@ -1707,3 +1822,293 @@ Invalid/open/self-crossing profiles retain the generator's Properties diagnostic
 Every committed property edit uses Design Undo. The engine generation limit
 of 20 obstacle copies still applies, so larger designs receive its refusal.
 P11 tank physics is incomplete and deferred by user instruction (D-200).
+
+`sweep_run` accepts a full design JSON object or a session and expands named
+document parameters by `values`, `linspace: [a,b,n]`, or decimal-exponent
+`logspace: [a,b,n]`, using grid or equal-length zip. Warm sweeps require runtime
+parameters and retain one owned engine in point order; cold sweeps regenerate
+per point and close each worker. The executor currently uses one active point
+(`parallel` is a concurrency ceiling). Each point has run evidence, and the
+container links `sweep.csv` and `sweep.json`, including units, spec and provenance.
+DesignParameter has no units field, so parameter units are explicitly unspecified;
+body maps carry full precision. Point limits require a user-approved budget change.
+
+`export_data` writes UTF-8 CSVs under `data/tables/<name>-<table>.csv` with
+`column [unit]` headings and JSON provenance sidecars. Choose a session or run,
+and bodies, walls, moments, vertices or facets. `where` is a field/column equality
+object. Packed IDs and engine decimals stay strings; null values become empty
+CSV cells. Element scans page 200 at a time and warn at 200,000 scanned rows.
+Moment quantities retain their raw `engine_quantity` units. Missing or truncated
+physical tables are refused; use their linked full report CSV when oversized.
+
+Catalog 1.28 uses the engine's bounded numerical state profile for MCP state,
+study, moment, topology, sweep and export reads (D-234). Source-assistance
+metadata no longer crowds numerical tables out of those reads. `state_get`
+reports optional `detail_profile: "numerical"` when the engine supports it.
+No-model sessions and summary-only `state_get` fields retain ordinary reads.
+An incomplete numerical reply is still refused; older engines retain their
+existing state/refusal behavior. Reads preserve exact decimal strings and do
+not run a solver step or change History. The ordinary GUI state keeps its
+display and source metadata. This fixes state availability and does not qualify
+an experimental solver schedule or repair an earlier failed research run.
+Repeated numerical reads do not accumulate replies in the GUI event buffer;
+ordinary event retention and its existing limits are unchanged.
+
+Exporting stored-run elements replays frozen source/commands in a budgeted owned
+worker, checks the build and energy at 1e-12, and then reads element pages.
+Long exports return a job after a 15-second wait; `job_wait` returns files/counts.
+Existing CSVs or sidecars require `overwrite: true`.
+
+Use `replay_cli {run}` for an owned recorded run. The server runs the configured `--cli` directly, freezes hashed source/commands, and records `pass`, `fail <relative>` or `error <text>` in status and the ledger. CLI workers share the engine/process and job-hour budgets; interrupted replay requires context rather than resetting elapsed time.
+
+Warm-fallback existence records freeze the accepted starting mesh and retain
+the cold attempt as hashed artifacts. Replay checks those hashes and isolates
+literal dump/redirection destinations in its own folder, preserving the
+original run files. The executed `replay.cmd` and output-path map remain with
+the replay evidence. Verbose transcripts stream to disk within the project
+budget; energy comparison still uses the final stdout marker at `1e-12`.
+
+The optional design `acceleration` block now emits gravity-gradient energy on free volumetric surfaces, with hydrostatic/published coefficients and radial/full tidal terms. Explicit gradient disables uniform gravity; both enables it. Existing default designs retain their generated content. Plane wetted walls include contact-line gradient energy; plane pinned closures and fixed corners include design-field energy constants. Cylinder, sphere, cone and profile walls include gradient contact-line fields; DomedTank sphere/capsule designs generate with the field enabled. Gradient BoxTank side integrals follow moving contact heights (D-218); fixed closure constants still use the design field. Curved integrals require contact-line refinement, as with uniform gravity. Result provenance labels the design orbit inputs and current engine-published coefficient/tidal setting (including custom or unknown), catalog1.10.0.
+
+The real-window `--verify-fluid-gg DIR` route checks sphere quadrature, exact wall parity and the slot meniscus law with fresh CLI replays. All four wall cases and both slot coefficients pass the fixed gates; see `planning/agent/validation/checkpoint-B/checks.txt`.
+
+MCP catalog 1.11 adds the `physics` helpers `acceleration_compute`,
+`scales_compute` and `oracle_solve`. These return labelled analytic references,
+units and assumptions. Orbit/scale inputs use SI; cap/tube oracles use model
+units with unit tension. The gradient Bond reference is
+`3*rho*omega^2*length^3/(4*sigma)`; the uniform-equivalent Bond at that distance
+is four times this value. `design_edit` accepts `set_acceleration` with all
+document fields in snake_case; scalar and vector components retain expressions.
+
+MCP catalog 1.12 adds `topology_get {session, gas?, voxels?}`. It reads
+authoritative element pages of a matching applied design and classifies gas
+wall contact, azimuthal coverage and liquid connectivity. Voxel region volumes
+and drain reachability are labelled advisory, with model units, resolution and
+contact tolerance. Convergence is not inferred. The assumed drain is on the
+tank axis one voxel inside the low end; the document has no drain field.
+Supported analytic containers and zero-thickness vanes use the applied study's
+descriptors. Unsupported geometry and stale sources are refused. See
+`evolver://guide/topology` for limits.
+Lists over 200 regions go to a new, budget-checked full-precision JSON file;
+the inline result retains the count and a resource link.
+
+MCP catalog 1.13 adds `critical_fill_find` in the `jobs` toolset. Supply a
+full design document, gas feature ID/name, event and a bracket strictly inside
+`(0,1)`. Events are `severed`, `touches_wall`, `touches_feature` (an applied
+planar obstacle/vane), and `centroid_shift` (distance from tank centroid).
+Distances use model units. Probes set gas target to `(1-fill)*tank volume`,
+run a generated named schedule, explicitly report current moments/content,
+classify and record replayable evidence. Cold probes reload one validated
+source; warm lanes retain their complete command history. `per_round`
+defaults to four parallel interior probes within the engine budget.
+Equal endpoint events return `not_bracketed`; nonmonotone rounds stop and
+retain every probe. Volume relative tolerance is fixed at `1e-8`. Brackets
+remain advisory and missing convergence evidence stays false/unknown.
+Full-precision probes are linked from the job result; use `job_wait`,
+`job_cancel` and `replay_cli`. See `evolver://guide/critical-fill`.
+
+MCP catalog 1.14 adds `moments_get {session, precision?}` and the same body
+moment table to `results_get`. Each row contains volume, M_x/M_y/M_z and
+centroid from explicit engine reporting; missing/stale entries are null.
+SI units are m^3, m^4 and m; dimensionless designs use 1. Full precision
+returns decimal strings. CSV and its JSON sidecar retain every full-precision
+row; inline tables above 200 bodies use the linked files.
+
+MCP catalog 1.15 adds research project, target, assumption, discrepancy,
+ledger, figure-registration and Markdown/HTML report tools in `research`.
+Each call accepts an explicit `project` (default: startup `--project`);
+`project_open` does not change hidden selection. New writable roots require
+host/user approval; a headless host returns `needs_confirmation` and can be
+restarted with the desired `--project`. Existing manifest/report changes
+require `overwrite: true`. Figure registration does not approve overlays.
+Reports recompute gates from current result files, show absent results as
+NOT RUN, and retain references, assumptions, discrepancies and run provenance.
+Use `evolver://guide/research` and read-only `evolver://project/{path}`
+with a percent-encoded relative path. The default catalog now has 41 tools
+(approximately 40 per MR-4); `--toolsets` selects a smaller catalog.
+
+MCP local attachment uses per-user named pipes and private discovery files in
+`%LOCALAPPDATA%/SurfaceEvolver/agents/<pid>.json` (D-220). A host starts only
+when explicitly enabled and requires a host-owned named-client consent callback;
+it never starts automatically. Each window admits one client at a time. The
+initial line is `{"evolver_attach":1,"token":"...","client":"..."}`;
+only an accepted `{"evolver_attach":1,"accepted":true}` response starts MCP.
+Tokens contain 32 system-random bytes and are never logged; dead PID entries
+are removed and owned publications disappear on shutdown. Windows files use
+protected user-only NTFS ACLs as well as the required Qt owner-RW call.
+
+`evolver-mcp --mode attach` selects the newest live advertisement; `--attach PID`
+selects an explicit window and forces attached mode. `--client NAME` supplies
+the consent label. `--mode auto` falls back to headless only during startup if
+no window accepts, and logs its choice to stderr. An accepted relay exits if
+the window disconnects; it never changes models by switching to headless in
+the middle of a session. GUI preference/dock integration is the next UI card;
+transport-unit checks are not the Task 51 real-window equivalence gate.
+
+## Console aids (D-221)
+
+The console line (`console/consoleinput.cpp`) adds local aids in front of the
+one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
+
+- Ghost completion: the newest history entry that extends the line, else the
+  best keyword for the word at the caret (the engine's keyword tables,
+  `console/keywords.inc`, generated by `console/keywords.sh` from
+  `src/datafile.lex` and `src/lexyy.c`), the `doc/evhelp.txt` topics and the
+  names the engine publishes (`symbols`, `parameters`, `quantities`,
+  `constraints`, `boundaries`). Tab or Right accepts; Esc dismisses. Tab on a
+  line with no ghost still moves focus.
+- History: Up/Down, filtered by the typed prefix, 500 entries kept in the user
+  settings (`console/history`); verification runs neither read nor write it.
+- Check (`console/assist.cpp` `lint`): unknown statement-start words,
+  mismatched or unmatched brackets and unterminated strings are red; unclosed
+  brackets (the engine prompts `more>`) are orange. A word still being typed
+  at the caret is not reported while it begins a known word. The hint line
+  under the input shows the finding or a summary of the word at the caret.
+  Flagged lines are still sent: the engine is the authority.
+- Transcript colours (`TranscriptHighlighter`): `ERROR n:` lines red,
+  `WARNING n:` orange, sent commands bold, local notes muted, AI answers
+  italic. Display only; transcript bytes are unchanged.
+- `help`, `help <topic>`: sent to the engine as before; when it finishes the
+  console adds the manual anchor, the entries that mention the topic and
+  similar topics. A misspelt single word is answered locally with the nearest
+  topics and offers the best on the line. `help console` prints the tips.
+- `help <question>`: answered by Gemini (`console/aihelp.cpp`, default model
+  `gemini-3.1-flash-lite`, `EVOLVER_AI_MODEL` overrides) with the question,
+  the best-matching `evhelp.txt` entries (stem and rarity scoring), the
+  single-letter commands, selected published state keys and the last 40
+  transcript lines. The key comes from `GEMINI_API_KEY` or Help > AI help key
+  (user settings `console/geminiKey`), travels in the `x-goog-api-key` header
+  and is never written to the transcript or the repository. The answer is
+  labelled as advice; its first command that passes the check is offered on
+  the empty line and is sent only if the user accepts it and presses Enter.
+  The installer keeps the Schannel TLS plugin for this.
+
+`--verify-console DIR` drives these with real keys against the real engine
+and a local stand-in endpoint; `EVOLVER_VERIFY_LIVE_AI=1` adds a call to the
+real service with the stored key.
+
+Attached workspace adapter (Task39): the GUI host registers session `gui` on
+an accepted connection. Its commands carry `Agent (<client>)` in History and
+use the same dispatcher as the console; each design edit creates one Design
+Undo entry. Calls wait asynchronously for up to 30 seconds while a user
+command, command dialog, modal dialog or element query is active. Cancellation
+requests target only a command owned by that attached workspace. Opt-in host
+and consent controls are wired by Task40; the real-window attachment and
+same-output acceptance gate remains Task51.
+
+
+MCP catalog1.16 adds `ui_ask {question, options?}` for non-sensitive workflow
+questions. Clients declaring form elicitation receive `elicitation/create`;
+URL-only clients receive a `needs_confirmation` ticket. GUI hosts can answer
+it locally; the Agent dock is added in Task41. Retrieve it with `ui_ask {question_id}`. A ticket
+is local to the accepted connection and can be consumed once. Client RPC
+responses cannot answer GUI-only tickets. Decline, cancellation, invalid
+answers and timeouts never authorize work. Existing overwrite handlers with
+an explicit `overwrite` flag may retry after affirmative elicitation;
+configured compute/disk limits remain enforced until the user changes them.
+See the [MCP2025-11-25 elicitation specification](https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation).
+
+Preferences > Automation now enables the GUI host (off by default), configures
+project folders and budgets, and chooses overwrite/solve approval prompts.
+The first project folder is writable; additional folders are read-only.
+New clients see named consent with the OS relay PID and the current engine's
+external-process permission. Allow once covers one connection; Allow for this
+session remembers the client name until preferences, engine or access changes.
+Raw console commands and actions also require approval when ask-each-solve is
+enabled. Approval binds the exact arguments and current workspace and is used
+once. Disable attachment to remove discovery and disconnect without closing
+the user's engine. Private workers retain the sandbox. The `automation.preferences`
+registry action is GUI-local and cannot be executed through MCP `action_run`.
+`--verify-automation DIR` drives these controls against the real native engine
+with isolated settings; it supplements the required Task51 attachment gate.
+
+Agent dock (Task41): the ribbon Agent chip opens client/project, budget usage,
+pending questions and bounded call history. Pause queues admission, Stop job
+cancels the latest unfinished job, and Revoke removes agent access.
+`--verify-agent DIR` extends the authenticated Automation gate with the dock,
+question input, queue pause/resume, call log and Revoke controls. It uses
+private route settings and a native off-desktop window with the real engine.
+
+FLUID > Acceleration (Task42) groups uniform/orbital field models, SI orbit,
+orientation, vehicle CM, coefficient and tidal controls. Readouts are advisory
+radial references; energy declarations come from the generated cache. Field
+arrows are a display-only direction schematic. --verify-acceleration-ui DIR
+sets every model through controls and applies each in the real engine.
+
+
+MCP/research Task43 adds the Study Sweep mode selector and Critical fill panel.
+`--verify-critical-fill DIR` drives the real shared job on a dimensionless R=1
+sphere tank with a centred gas bubble and gradient field, checks the fixed fill
+bracket tolerance and probe records, and captures the native window. Run at actual
+DPR1,1.5,2 with QT_ENABLE_HIGHDPI_SCALING=0 and QT_SCALE_FACTOR.
+The route temporarily suspends background autosave, retains exact user-engine
+state comparison and verifies that the private job sends it no control requests.
+Production autosave is exercised separately by `--verify-checkpoints`.
+Catalog1.17 adds optional critical-fill `require_convergence` (default false) and
+`contact_tolerance` (positive model length; omitted keeps the topology default).
+The desktop panel defaults to requiring convergence. The Results cards show
+retained engine records and advisory topology; no new result comes from a snapshot.
+RESEARCH (Task44) is the sixth Design task tab. Open a project folder to view
+its scoreboard, producer filters, assumptions and discrepancy log. File watching
+reloads atomic manifest replacements and result edits. Review approvals record
+the current user and UTC time; they do not fabricate numerical matches. Run
+selected with agent copies the target prompt and shows it in the Agent dock.
+Build report uses the same report_build tool and asks before replacement.
+`--verify-research-ui DIR` uses an isolated copy of the Veal project.
+
+Figures (Task45) shows the published crop, trace overlay, calibration/text
+cross-check, replication image and recorded metrics. Approval binds the displayed
+trace/calibration/images with SHA-256 and records the current user plus UTC time.
+Changed displayed files require reopening and review; Reject clears approval.
+Capture restores a named saved view and writes image plus display provenance.
+Connect an agent shows actual server/engine/project paths, copies JSON client
+configuration and runs the server --version asynchronously with a five-second bound.
+
+### Evolver MCP server and research guides
+
+Catalog 1.32 advertises both `regime_map_run` responses: the existence stage
+returns a job record; the energy stage returns its table summary directly
+(`folder`, `points`, `boundaries`, `ranges`, `artifacts`, `winners`). Clients
+should poll only the job response. Both alternatives retain required fields
+and reject unknown fields. `gui/mcp/python/test_regime_schema.py` checks both
+forms through the official SDK using isolated copies of completed map tables.
+
+Build with `-DEVOLVER_BUILD_MCP=ON` in the GUI Qt kit. The normal executable is
+`build-mcp-gui/gui/bin/evolver-mcp.exe`; the repository `.mcp.json` registers it
+with `--mode auto --project research/veal-2026`. Launch the client from the
+checkout root, or replace these paths with absolute paths. Native dependencies
+must be available on PATH (the Qt kit for development, packaged DLLs for release).
+Use `--engine` and `--cli` for explicit executable paths when using another layout.
+Headless budgets accept `--engines` (integer 1..64), `--job-hours` (greater
+than 0, at most 10000), `--disk-gb` (greater than 0, at most 1000), and
+`--sweep-points` (integer 1..100000). Hours and GB must be finite. Defaults
+remain min(4, cores minus 1), bounded below by 1 engine; 6 hours; 2 GB; and
+200 points. The user sets these launch options; agents must not edit client
+configuration to raise a budget. Attached mode uses the window's preferences.
+Headless mode owns private engines; attach requires an enabled window and user
+consent; auto tries attachment before private-engine fallback. `--toolsets`
+selects a smaller catalog. Test connection in RESEARCH checks server/catalog
+versions, rather than running a model.
+
+RESEARCH Open selects a project scoreboard; it does not start an agent. Run
+selected with agent copies its prompt, Figures handles trace review, and Build
+report uses recorded evidence. Read `doc/agent/research.md` and
+`doc/agent/fluid-statics.md`, served verbatim as `evolver://guide/research` and
+`evolver://guide/fluid-statics`. MATLAB handoff uses
+`doc/agent/matlab-contract.md` and `research/lib/matlab/`. The repository research
+skill is `.claude/skills/evolver-research/SKILL.md`.
+
+`--verify-agent-attach DIR` (Task51) drives an actual child `evolver-mcp --mode
+attach` through production consent, History, Undo, Pause/Resume, Stop, Revoke and
+command-dialog admission. It compares raw generated bytes with an independent
+headless host for the same embedded Design across templates 01-15 and available
+Veal designs. Requests and paired files remain in the route directory. Aliases
+`--verify-mcp-attach` and `--verify-mcp-equivalence` run this same combined gate.
+Generated graph identities follow the immutable input (D-223); generation scopes
+and restores arithmetic settings so graphics state cannot change output (D-224).
+Missing campaign designs remain an incomplete campaign gate.
+
+Interface `self_proximity` checks include facet-interior intersections and
+edge-to-edge gaps as well as vertex-to-facet distances. Crossed facets have
+zero separation. Local neighbors on the same sheet remain excluded, and the
+event is advisory; it does not certify physical validity or convergence.

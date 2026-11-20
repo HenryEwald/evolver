@@ -1,0 +1,25 @@
+Task16 bridge/sleeve seeds. BASE26414f235cde708acee773bac1e877ee44ca3063.
+Focused fluidshape55PASS; clipmesh27PASS; pinned GUI/MCP/unit buildPASS;
+pinned native CLI/engine buildPASS; unchanged cube smokePASS.
+Full all-unit CTest pending final completion; raw logs cc16-* in build trees.
+Bridge: first positive-to-outside ray crossing, h/2 coarse march then60
+bisections; no opposite wall within budget refuses,2loops required.
+Initial radius sqrt(V/(pi*span)), actual content-volume secant correction
+at most2steps, relative residual<=0.02. Extended cylinder ends outside both
+walls, clipped with original thresholds. R-38 uses primitiveh/2 (<=h) to
+avoid sub5degree terminal strips from coarse axial sampling; no threshold
+or physical target changed. Original flat case failed required mesh-quality
+error before refinement; now AR5 flatV0.1 gives0.099675391334498084;
+AR1.1 capV0.1 gives0.099479457846089678, both within2%,2loops, owners0/1.
+Sleeve: inward normal offset polygon, signed area and nonadjacent segment
+intersection rejection; default thickness0.15inradius; annuli0/1, inward
+Freeform patch2, Prism band3. meshFaces freefaces0/1/2; reverse boundary
+loops own face3. Oriented shared-edge cancellation and inward surfacePASS.
+Circular radius1,V3,t0.15 seed2.9989149238034614, relative<=1e-3; two winding
+loops and exact face-kind layoutPASS. Over-thick AR3 slot refuses.
+No existing generator/template/default JSON/protocol/engine changes.
+Purdue2calls: qwen3.8:27b empty reply (usage not reported by script), retry
+gpt-oss:120b prompt6671/completion6156tokens, source digest. Controller
+verified symbols, corrected inaccurate area-vs-edge diagnostic description;
+only selected4factual rows retained; no product code or review delegated.
+Final full unit CTest PASS100.37s; fluidshape55/55 and clipmesh27/27PASS. git diff --check PASS. SELF-REVIEW specPASS withR-38 refinement, qualityAPPROVED; independent pending.

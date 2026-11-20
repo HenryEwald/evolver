@@ -9,16 +9,18 @@ import sys
 import tempfile
 import threading
 import time
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from client_fixture import Decoder, SESSION, frame, message
 import geometry_fixture
 
 engine=str(Path(sys.argv[1]).resolve())
 root=Path(__file__).resolve().parents[2]
 class Peer:
-    def __init__(self,model=True,source='fe/cube.fe'):
+    def __init__(self,model=True,source='fe/cube.fe',sandbox=False):
         self.listener=socket.socket(); self.listener.bind(('127.0.0.1',0)); self.listener.listen(1)
         self.listener.settimeout(5)
         args=[engine,'--bridge',str(self.listener.getsockname()[1]),SESSION,'-p1']
+        if sandbox: args.append('--sandbox')
         if model: args.append(str(root/source))
         if len(sys.argv)>2: args=[sys.argv[2],'-batch','-ex','run','-ex','bt','--args']+args
         env=os.environ.copy(); env['EVOLVERPATH']=str(root/'fe')+os.pathsep+str(root/'doc')
@@ -127,6 +129,83 @@ class Peer:
 
 p=None
 try:
+    # D-234: numerical detail is an explicit, bounded, read-only query profile.
+    def detail_query(peer,payload,generation=None):
+        peer.request+=1
+        peer.send('query_state',payload,request_id=str(peer.request),
+                  model_generation=str(peer.generation if generation is None else generation))
+        while True:
+            event=peer.event()
+            if event['message_type'] in ('state_snapshot','protocol_error'): return event
+    def check_numerical(peer):
+        before=peer.snapshot()
+        reply=detail_query(peer,{'detail_profile':'numerical'})
+        assert reply['message_type']=='state_snapshot',reply
+        assert reply['request_id']==str(peer.request)
+        assert reply['model_generation']==before['model_generation']
+        assert reply['state_revision']==before['state_revision']
+        values=reply['payload']['values']
+        assert values['detail_profile']=='numerical' and not values['detail_truncated']
+        assert 'symbols' not in values and 'display' not in values
+        for name in ('bodies','parameters','quantities','constraints','boundaries'):
+            assert len(values[name])==int(values[name+'_listed'])==int(values['counts'][name]),name
+        for name in ('total_energy','total_area','counts','solver','volumes_current','values_stale'):
+            assert values[name]==before['payload']['values'][name],name
+        before_params={p['name']:p for p in before['payload']['values']['parameters']}
+        after_params={p['name']:p for p in values['parameters']}
+        assert all(after_params[k]==v for k,v in before_params.items())
+        assert peer.query()['payload']['values']==before['payload']['values']
+        return values
+    with tempfile.TemporaryDirectory() as td:
+        source=(root/'fe/cube.fe').read_text()
+        declarations=''.join('parameter ndp%d = %.17g\n'%(i,i+0.125) for i in range(34))
+        declarations+=''.join('quantity ndq%d info_only method facet_area\n'%i for i in range(6))
+        path=Path(td)/'numerical.fe'
+        path.write_text(source.replace('vertices\n',declarations+'vertices\n',1))
+        p=Peer(source=str(path));assert p.values()['detail_truncated']
+        assert p.values()['capabilities']['state_numerical_details'] is True
+        check_numerical(p)
+        for payload in ({'detail_profile':'unknown'},{'detail_profile':None},
+                        {'detail_profile':3},{'detail_profile':{}},
+                        {'detail_profile':'numerical','elements':{'type':'vertex'}}):
+            refused=detail_query(p,payload)
+            assert refused['message_type']=='protocol_error',refused
+            assert refused['payload']['code']=='query_state_detail_profile_unsupported'
+            assert not refused['payload']['fatal']
+        refused=detail_query(p,{'detail_profile':'numerical'},p.generation-1)
+        assert refused['payload']['code']=='query_state_stale_request'
+        assert 'detail_profile' not in p.query()['payload']['values']
+        p.shutdown()
+        path.write_text(source.replace('vertices\n',''.join(
+            'parameter overflow%d = %d\n'%(i,i) for i in range(120))+'vertices\n',1))
+        p=Peer(source=str(path))
+        reply=detail_query(p,{'detail_profile':'numerical'})
+        values=reply['payload']['values']
+        assert values['detail_truncated'] and int(values['parameters_listed'])<int(values['counts']['parameters'])
+        assert p.query()['message_type']=='state_snapshot'
+        p.shutdown()
+    fixture=os.environ.get('EVOLVER_STATE_DETAIL_FIXTURE')
+    if fixture:
+        p=Peer(source=str(Path(fixture).resolve()))
+        assert p.values()['detail_truncated']
+        values=check_numerical(p)
+        assert len(values['parameters'])==34 and len(values['quantities'])==6
+        assert len(values['constraints'])==1
+        p.shutdown()
+        print('PASS exact F1 generated source numerical state, load/query only')
+    print('PASS bounded numerical profile, exact lists/strings, inert default, refusals and overflow')
+
+    p=Peer(sandbox=True)
+    assert p.values()['capabilities']['external_processes'] is False
+    assert p.values()['capabilities']['external_processes_reason']=='--sandbox'
+    for command,number in [('system "echo hi"',5901),('shell',5902),('print 1 | "echo hi"',5903)]:
+        assert p.submit(command)['payload']['outcome']=='error'
+        errors=[e for e in p.seen if e['message_type']=='diagnostic']
+        assert errors and str(number) in str(errors),p.seen
+        assert '--sandbox' in str(errors),errors
+        assert p.submit('print 1')['payload']['outcome']=='ok'
+    p.shutdown()
+    print('PASS sandbox refuses system, shell and pipe with recovery and capability reason')
     # D-197: display-only constraint sampling, with exact plane references.
     def constraint_config(numbers=(1,),clip=0,resolution=16):
         values=[1,resolution,-2,2,-2,2,-2,2,clip,0]
@@ -253,6 +332,21 @@ try:
     assert p.submit('gui_constraint_patches[2][4]:=1; showq')['payload']['outcome']=='error'
     assert not p.began()
     p.display('gui_constraint_patches[2][4]:=-0.15; showq')
+    # D-222: the patch array may have more than 16 rows (up to 1024); the
+    # resize keeps rows 1-16 and row 17 is read like any other row.
+    before=len(p.geometry().constraint_facets);builds=int(p.began()[-1]['payload']['manifest']['constraint_preview']['builds'])
+    p.display('define gui_constraint_patches real[17][7]; '+' '.join(
+        'gui_constraint_patches[17][%d]:=gui_constraint_patches[2][%d];'%(k,k) for k in range(1,8))+' showq')
+    assert int(p.began()[-1]['payload']['manifest']['constraint_preview']['builds'])>builds
+    assert len(p.geometry().constraint_facets)>before,'row 17 draws its (duplicate) patch'
+    assert p.values()['total_energy']==baseline['total_energy']
+    assert p.submit('gui_constraint_patches[17][1]:=9999; showq')['payload']['outcome']=='error'
+    assert not p.began()
+    p.display('gui_constraint_patches[17][1]:=0; showq')
+    assert len(p.geometry().constraint_facets)==before
+    assert p.submit('define gui_constraint_patches real[1025][7]; showq')['payload']['outcome']=='error'
+    p.display('define gui_constraint_patches real[16][7]; showq')
+    assert len(p.geometry().constraint_facets)==before
     p.shutdown()
     print('PASS zero-thickness tank defaults, both finite vane planes and all three regions, unchanged solver state, patch cache invalidation and error recovery')
     # VP3 prerequisite: the bridge publishes constraint classes from the
