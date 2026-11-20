@@ -201,3 +201,16 @@ map predates the drop continuation repair described above (RV-13).
 OK and IKC wetting boundaries independently of the engine map. Its result
 is `data/results/D-13.result.json`; agreement of these traced boundaries
 does not establish that one publication redrew the other.
+
+## Raw run data
+
+`runs/` (except `runs/ledger.csv`), `source/`, the ignored figure overlays and
+`.sdd/capillary-channels/` are not in git. A snapshot from 2026-11-19 (28.9 GB,
+2.2 GB compressed) is attached to the GitHub release
+[`data-jaron-2008-20261119`](https://github.com/HenryEwald/evolver/releases/tag/data-jaron-2008-20261119).
+Restore it from the repository root:
+
+```sh
+gh release download data-jaron-2008-20261119 -R HenryEwald/evolver -p 'jaron-2008-data.tar.zst.part*'
+cat jaron-2008-data.tar.zst.part* | zstd -d --long=27 | tar -xf -
+```
