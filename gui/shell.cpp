@@ -166,6 +166,9 @@ Shell::Shell()
     transcript = new QPlainTextEdit;
     transcript->setReadOnly(true);
     transcript->setMaximumBlockCount(2000);
+    // QA-022: the transcript scrolls; a short window may give it less than the
+    // default scroll-area minimum height.
+    transcript->setMinimumHeight(48);
     transcript->setAccessibleName("Fixture console transcript");
     transcript->setPlainText("Desktop feasibility shell. Input is echoed locally.\n"
         "Commands are NOT executed; engine integration starts in later phases.");
@@ -207,7 +210,23 @@ Shell::Shell()
         window->addAction(panel->toggleViewAction());
     window->addSeparator();
     auto resetAction = window->addAction("&Reset layout",this,&Shell::resetLayout);
-    auto focusConsole = [this] { consoleDock->show(); consoleDock->raise(); input->setFocus(); };
+    // QA-022: in the Editor the console lives in the Editor's Console tab and
+    // the dock is empty, so the console commands bring that tab forward.
+    auto focusConsole = [this] {
+        if (editorMode && editorWorkspace) { editorWorkspace->showConsole(); input->setFocus(); return; }
+        consoleDock->show(); consoleDock->raise(); input->setFocus();
+    };
+    connect(consoleDock->toggleViewAction(),&QAction::triggered,this,[this](bool checked) {
+        if (!checked || !editorMode || !editorWorkspace || consoleDock->widget()) return;
+        consoleDock->hide(); editorWorkspace->showConsole(); input->setFocus();
+    });
+    connect(consoleDock,&QDockWidget::visibilityChanged,this,[this](bool visible) {
+        if (!visible || !editorMode || !editorWorkspace || consoleDock->widget()) return;
+        QTimer::singleShot(0,this,[this] {
+            if (!editorMode || consoleDock->widget()) return;
+            consoleDock->hide(); editorWorkspace->showConsole(); input->setFocus();
+        });
+    });
     auto focusAction = window->addAction("Focus &console",QKeySequence("Ctrl+L"),this,focusConsole);
     auto tools = addToolBar("Workspace");
     tools->setObjectName("workspace");

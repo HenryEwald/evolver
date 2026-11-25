@@ -1,4 +1,4 @@
-// Editor workspace Task 9 (D-238): the Editor core in the real window,
+﻿// Editor workspace Task 9 (D-238): the Editor core in the real window,
 // through the production workspace selector and editor. Checkpoint A
 // captures (dark and light) are written beside checks.txt.
 #include "engine.h"
@@ -19,7 +19,12 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QTabBar>
+#include <QTabWidget>
+#include <QMenuBar>
+#include <QStatusBar>
+#include <QToolBar>
 #include <QToolButton>
 #include <QTreeView>
 #include <QTemporaryDir>
@@ -117,25 +122,47 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
         QCoreApplication::processEvents();
     }
-    {   // QA-021: a 1280x720 screen at 125% gives 576 logical px; the Editor
-        // with the History and Console docks shown must fit it without growing the window.
+    // QA-021: a 1280x720 screen at 125% gives 1024x576 logical px; QA-022: a
+    // 1366x768 screen at 150% gives 911x512. The Editor with the History and
+    // Console docks shown must fit both without growing the window.
+    for(const QSize small : {QSize(1024,576),QSize(911,512)}) {
         const QSize wide=shell.size();
         auto history=shell.findChild<QDockWidget *>("history");
         auto console=shell.findChild<QDockWidget *>("console");
         const bool hidden=history && !history->isVisible(), consoleHidden=console && !console->isVisible();
         if(hidden) history->show();
-        if(consoleHidden) console->show();
+        // As a person does: Window > Console.
+        if(consoleHidden) console->toggleViewAction()->trigger();
+        for(int i=0;i<50 && console && console->isVisible();++i) QTest::qWait(10);
+        QTest::qWait(50);   // let the main-window layout settle its new minimum
+        // QA-022: the Console dock is empty while the Editor borrows its
+        // widget, so showing it brings the Editor's Console tab forward instead.
+        auto bottomTabs=shell.findChild<QTabWidget *>("ideBottom");
+        const bool consoleTab=console && !console->isVisible() && bottomTabs && bottomTabs->currentWidget()
+                              && bottomTabs->currentWidget()->objectName()=="ideConsole" && bottomTabs->currentWidget()->isAncestorOf(shell.transcript);
+        note(QString("console dock: was hidden %1, visible %2, widget %3, editor mode %4, bottom tab %5")
+             .arg(consoleHidden).arg(console && console->isVisible()).arg(console && console->widget()?"set":"none").arg(shell.editorMode)
+             .arg(bottomTabs && bottomTabs->currentWidget()?bottomTabs->currentWidget()->objectName():QString("-")));
+        if(small.height()==576) check(consoleTab,"in the Editor, showing the Console dock brings the Editor Console tab forward instead of an empty dock");
+        shell.resize(small);
+        for(int i=0;i<20 && shell.size()!=small;++i) QTest::qWait(10);
         QCoreApplication::processEvents();
-        shell.resize(1024,576);
-        for(int i=0;i<20 && shell.height()!=576;++i) QTest::qWait(10);
-        QCoreApplication::processEvents();
-        note(QString("Editor with History at 1024x576 request: window %1x%2, minimum hint %3, central %4")
+        note(QString("Editor with History at %5x%6 request: window %1x%2, minimum hint %3, central %4")
              .arg(shell.width()).arg(shell.height()).arg(shell.minimumSizeHint().height())
-             .arg(shell.centralWidget()->minimumSizeHint().height()));
-        check(history && history->isVisible() && console && console->isVisible() && shell.height()<=576 && shell.minimumSizeHint().height()<=576,
-              "the Editor workspace with the History and Console docks fits a 576 px high window");
+             .arg(shell.centralWidget()->minimumSizeHint().height()).arg(small.width()).arg(small.height()));
+        {   QStringList parts;
+            parts << QString("menu bar %1").arg(shell.menuBar()->minimumSizeHint().height());
+            for(auto bar : shell.findChildren<QToolBar *>()) if(bar->isVisible())
+                parts << QString("toolbar %1 %2 (hint %3)").arg(bar->objectName()).arg(bar->height()).arg(bar->minimumSizeHint().height());
+            for(auto dock : shell.findChildren<QDockWidget *>()) if(dock->isVisible())
+                parts << QString("dock %1 %2 (min %3)").arg(dock->objectName()).arg(dock->height()).arg(dock->minimumSizeHint().height());
+            parts << QString("status bar %1").arg(shell.statusBar()->minimumSizeHint().height());
+            note("heights: "+parts.join(", ")); }
+        check(history && history->isVisible() && consoleTab && shell.width()<=small.width() && shell.height()<=small.height()
+              && shell.minimumSizeHint().height()<=small.height(),
+              small.height()==576 ? QString("the Editor workspace with the History and Console docks fits a 576 px high window")
+                                  : QString("the Editor workspace with the History and Console docks fits a 911x512 window"));
         if(hidden) history->hide();
-        if(consoleHidden) console->hide();
         shell.resize(wide);
         for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
         QCoreApplication::processEvents();
@@ -324,17 +351,17 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
                   QString("a click near the end scrolls the editor (first line %1)").arg(ed->firstVisibleLine()+1));
             auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_minimap");
             if(button) { button->click(); QTest::qWait(30); }
-            check(button && !map->isVisible() && !button->isChecked(),"View › Minimap hides the minimap");
+            check(button && !map->isVisible() && !button->isChecked(),"View â€º Minimap hides the minimap");
             if(button) { button->click(); QTest::qWait(30); }
-            check(map->isVisible() && button && button->isChecked(),"View › Minimap shows it again");
+            check(map->isVisible() && button && button->isChecked(),"View â€º Minimap shows it again");
             ed->setFirstVisibleLine(0);
         }
     }
-    {   // Task 32: View › Split, a second view of the same document.
+    {   // Task 32: View â€º Split, a second view of the same document.
         auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_split");
         if(button) { button->click(); QTest::qWait(60); }
         FeEditor *split=ws->splitEditor();
-        check(button && button->isChecked() && split && split->isVisible() && ws->splitShown(),"View › Split shows a second editor");
+        check(button && button->isChecked() && split && split->isVisible() && ws->splitShown(),"View â€º Split shows a second editor");
         if(split) {
             check(split->SendScintilla(SB::SCI_GETDOCPOINTER)==ed->SendScintilla(SB::SCI_GETDOCPOINTER),
                   "both views share one Scintilla document");
@@ -345,7 +372,7 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
             ed->undo();
             check(ed->text()==before && split->text()==before,"Undo in the first view undoes it in both");
             button->click(); QTest::qWait(30);
-            check(!split->isVisible() && !ws->splitShown(),"View › Split again closes the second view");
+            check(!split->isVisible() && !ws->splitShown(),"View â€º Split again closes the second view");
         }
     }
     {   // Task 32 (IDE-9): a 50,000-line vertices file opens in large-file mode.

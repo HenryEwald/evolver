@@ -2278,6 +2278,11 @@ void EditorWorkspace::setConsoleWidget(QWidget *w)
     consolePage->layout()->addWidget(w); w->show();
 }
 
+void EditorWorkspace::showConsole()
+{
+    if(bottom && consolePage) bottom->setCurrentWidget(consolePage);
+}
+
 QWidget *EditorWorkspace::takeConsoleWidget()
 {
     QWidget *w=borrowedConsole; borrowedConsole=nullptr;

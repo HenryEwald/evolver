@@ -79,8 +79,9 @@ void Shell::buildEditorWorkspace()
     // the caret to the element's row through the binding.
     editorPreview=new Viewport;
     editorPreview->setObjectName("idePreviewView");
-    // QA-021: small enough that the Editor with a bottom dock fits 576 px.
-    editorPreview->setMinimumHeight(80);
+    // QA-021, QA-022: small enough that the Editor with a bottom dock fits
+    // 576 px (1280x720 at 125%) and 512 px (1366x768 at 150%).
+    editorPreview->setMinimumHeight(56);
     editorPreview->picked=[this](const Viewport::Pick &pick) {
         if(!pick.hit || !pick.id) return;
         const QString key=editorKeyFor(pick.type,pick.id);

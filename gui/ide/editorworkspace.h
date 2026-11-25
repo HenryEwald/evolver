@@ -186,6 +186,7 @@ public:
     void openRunMenu(int index,int line);                   // ▶ click (card J)
     void setConsoleWidget(QWidget *);                       // the session console, borrowed from Shell
     QWidget *takeConsoleWidget();                           // gives it back
+    void showConsole();                                     // QA-022: brings the Console tab forward
     // Task 28 (plan 5.8, protocol 21ax): F9 and Ctrl+click in the marker
     // column toggle the engine's `breakpoint <procedure> <line>`; markers
     // come from values.breakpoints. At the Debug prompt the Console takes
