@@ -951,7 +951,11 @@ void Shell::attachEngine(Engine *controller)
                 a->setToolTip(title+(a->shortcut().isEmpty()?" (Window menu)":" ("+a->shortcut().toString()+")"));
                 button->setAccessibleName(title);
                 if(a->objectName()=="runAction")button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-                if(windowPath)windowPath->addAction(a);
+                // The Window menu already has its own Reset layout and Focus
+                // console items; list each operation there once only.
+                bool listed=false;
+                if(windowPath)for(auto item:windowPath->actions())listed|=item->text().remove('&')==title;
+                if(windowPath && !listed)windowPath->addAction(a);
             }
         }
         // Capture the complete default workspace, after every panel and

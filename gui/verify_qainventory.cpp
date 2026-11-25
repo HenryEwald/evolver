@@ -98,7 +98,8 @@ void walkMenu(QTextStream &out,QMenu *menu,const QString &path,QSet<QMenu *> &se
     // Populate menus built on aboutToShow, as a user opening them would.
     emit menu->aboutToShow();
     for(auto a : menu->actions()) {
-        if(a->isSeparator()) continue;
+        // Hidden items are not reachable by a user, so they are not listed.
+        if(a->isSeparator() || !a->isVisible()) continue;
         const QString here=path+" > "+clean(a->text()).remove('&');
         out<<here<<'\t'<<a->objectName()<<'\t'<<a->shortcut().toString(QKeySequence::PortableText)
            <<'\t'<<(a->isEnabled()?"enabled":"disabled")<<'\t'<<(a->isCheckable()?"checkable":"")
@@ -166,7 +167,15 @@ int verifyQaInventory(Shell &shell,Engine &active,const QString &,const QString 
             for(auto a : shell.menuBar()->actions())
                 if(a->menu() && a->isVisible()) walkMenu(m,a->menu(),clean(a->text()).remove('&'),seen);
         }
-        for(const auto &line : menuText.split('\n',Qt::SkipEmptyParts)) *ms<<ws<<'\t'<<line<<'\n';
+        QMap<QString,int> paths;
+        for(const auto &line : menuText.split('\n',Qt::SkipEmptyParts)) {
+            *ms<<ws<<'\t'<<line<<'\n';
+            ++paths[line.section('\t',0,0)];
+        }
+        QStringList twice;
+        for(auto it=paths.begin();it!=paths.end();++it) if(it.value()>1) twice << it.key();
+        for(const auto &d : twice) log<<"duplicate menu item "<<ws<<": "<<d<<'\n';
+        check(twice.isEmpty(),"workspace "+ws+" menus list no item twice ("+QString::number(twice.size())+" duplicates)");
         for(auto dock : shell.findChildren<QDockWidget *>()) {
             QStringList tabs;
             for(auto other : shell.tabifiedDockWidgets(dock)) tabs << other->objectName();
