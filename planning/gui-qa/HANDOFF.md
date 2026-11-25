@@ -8,40 +8,40 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 7 (2026-11-25). Fixed QA-018, QA-019, QA-020; qa-pairwise scale 1
-now passes for all 12 families.
+Session 8 (2026-11-25). qa-pairwise joined the regression batch; scale
+1.25 run triaged: 5 harness fixes, one real defect fixed (QA-021).
 
 ## Where things stand
-- build-qa-gui exe = session 7 code (QA-018/019/020 + harness fixes).
-  build-qa-snap still holds the 19584f57 exe; refresh it before a batch.
-- qa-pairwise scale 1: every family PASS (evolve/mesh/view/console pw2,
-  editor pwE, file/selection/docks/dialogs/analysis pw3, design/preferences
-  pw5; all under build-qa-gui/).
-- Affected routes after QA-019/020 all PASS (design-commands, -interaction,
-  -workspace, -layout, shell, usability; visual-fixes 486/486 after VF-22
-  was moved to 1280 px, see ledger decision s7).
+- build-qa-gui exe = session 8 code (afc68c4a). build-qa-snap still holds
+  the 19584f57 exe; refresh it before a full batch.
+- qa-pairwise is in regression-routes.txt and the `$serial` list; under
+  regressions.ps1 it runs the scale-1 cases (PASS 7/7, 262 cases, 767 s).
+- Scale 1.25 (124 cases): first run 15 FAIL (build-qa-gui/pw125); all
+  15 now pass in targeted reruns. A full 1.25 rerun (build-qa-gui/pw125z)
+  was started at wind-down: read pw125z/scale-1.25/checks.txt and
+  results.tsv; if all pass, set the PW-* rows to "PASS at 1, 1.25".
 
 ## Next
-1. Add qa-pairwise to regression-routes.txt and to the $serial list in
-   regressions.ps1 (route runs the scale-1 cases when QT_SCALE_FACTOR is
-   unset; ~10 min for 262 cases). Run it once through regressions.ps1.
-2. Run pairwise scales 1.25, 1.5, 2 (one scale per background run,
-   `pairwise.ps1 -Scales 1.25 -Out build-qa-gui/pw125` etc.). Fix harness
-   FAILs first, then record real defects. Fill the PW-* rows per scale.
+1. Check build-qa-gui/pw125z (see above). Fix any remaining FAIL.
+2. Run pairwise scales 1.5 and 2 (`pairwise.ps1 -Scales 1.5 -Out
+   build-qa-gui/pw150`, one scale per background run). Expect more
+   Editor height FAILs at 1.5: 1366x768 at 150% is 911x512 logical, and
+   the Editor activity bar alone needs 211 px; decide (ledger decision) the
+   smallest logical window the campaign supports before fixing. Resize
+   FAILs now log the Editor splitter minimums in checks.txt ("resize ...").
 3. QA-006: run `explore.ps1 -Scales 1 -Sizes 1600x960 -Workspaces 0
-   -Themes 1 -Presentations studio`; the overflow finding now names the
-   widest Inspector page widget. Likely cause: value QLabels in
-   Shell::renderState (shell.cpp ~350) are added after Responsive::tame ran,
-   so they keep a text-width minimum.
+   -Themes 1 -Presentations studio`; the overflow finding names the widest
+   Inspector page widget. Note: Shell::renderState already tames the rows
+   (ResponsiveState destructor), so the session-7 guess is likely wrong;
+   recent explore runs show "no overflow findings (0)", so first confirm
+   the defect still reproduces; close it if not.
 4. QA-009 real-window confirmation (explore.ps1 -Scales 1.5 -Sizes
-   1024x640 -Workspaces 2 -Themes 0 -Presentations studio; visual-fixes
-   serial).
-5. QA-012 triage with junctions repointed at build-qa-230 (steps in the
-   ledger QA-012 row). Then Phase 4 screenshot review and a full batch on
-   a refreshed snap.
+   1024x640 -Workspaces 2 -Themes 0 -Presentations studio; visual-fixes).
+5. QA-012 triage with junctions repointed at build-qa-230 (ledger QA-012
+   row). Then Phase 4 screenshot review and a full batch on a fresh snap.
 
 ## Open defects (top by severity)
-- QA-006 S3 Inspector page wider than viewport (recheck; diagnostic ready).
+- QA-006 S3 Inspector page wider than viewport (recheck; may be gone).
 - QA-009 real-window confirmation pending.
 - QA-010, QA-013, QA-014, QA-015 engine-2.70 (record only).
 - QA-011, QA-012 engine-2.70 groups (QA-012 triage partly done).
@@ -53,16 +53,16 @@ now passes for all 12 families.
   `Set-Location C:/Users/Henry/Documents/Research/evolver-gui-qa`.
 - Relink: `$env:PATH="C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;$env:PATH";
   cmake --build build-qa-gui --target evolver-gui --parallel 8` (about 1 min).
-- Failing-first trick: copy the fixed file aside, `git checkout` it, build,
-  run the check, copy back, then SET LastWriteTime to now (Copy-Item keeps
-  the old mtime and make skips the rebuild).
 - Python edits through Bash heredocs lose backslashes: write `chr(92)` for
-  a backslash in C++ text.
-- pairwise.ps1 deletes its -Out scale dir first: never leave a Bash cwd
-  inside it; use a new -Out per run.
-- Single cases: `pairwise.ps1 -Scales 1 -Cases PW-x-nnn,... -Out <dir>`.
-  Case order matters (state carries over).
-- A hung route: `planning/gui-qa/tools/windows.ps1` lists window titles.
+  a backslash in C++ text (bit again this session).
+- pairwise.ps1 deletes its -Out scale dir first: use a new -Out per run.
+- Single cases: `pairwise.ps1 -Scales 1.25 -Cases PW-x-nnn,... -Out <dir>`.
+  Case order matters (state carries over: a "none" model case leaves the
+  engine at the datafile prompt for the next case).
+- Console replies to an engine prompt are never added to the console
+  history (shellconsole.cpp submitConsoleLine); that is by design.
+- The Editor panels are not QDockWidgets; History and Console docks still
+  dock below the Editor and take its height.
 - Engine-2.70 triage shortcut: grep the engine diagnostic text in
   `git show main:src/<file>.c`; if 2.30c lacks it, it is 2.70a behavior.
 - Single routes: `regressions.ps1 -Build build-qa-gui -Routes <r> -Retry 0
