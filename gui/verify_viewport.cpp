@@ -377,6 +377,33 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->failure.isEmpty(), "no OpenGL failure during the session");
     log << "camera commits made by the viewport: " << shell.viewport->commits << '\n';
 
+    {   // QA-005: at 1024x640 the HUD and its collapse button stay inside the viewport.
+        const QSize wide = shell.size();
+        shell.resize(1024, 640);
+        for (int i = 0; i < 30 && shell.width() != 1024; ++i) QTest::qWait(10);
+        QTest::qWait(100);
+        auto *hud = shell.viewport->findChild<QWidget *>("viewportHud");
+        auto *collapse = shell.viewport->findChild<QWidget *>("hud_viewport.collapse");
+        const QRect area = shell.viewport->rect();
+        const QRect hudRect = hud ? hud->geometry() : QRect();
+        const QRect button = collapse && hud ? QRect(collapse->mapTo(shell.viewport, QPoint()), collapse->size()) : QRect();
+        int shown = 0;
+        if (hud) for (auto *b : hud->findChildren<QWidget *>()) if (b->objectName().startsWith("hud_") && b->isVisibleTo(hud)) ++shown;
+        log << "MEASURED 1024x640: window " << shell.width() << "x" << shell.height() << ", viewport " << area.width()
+            << ", HUD " << hudRect.x() << "+" << hudRect.width() << ", collapse " << button.x() << "+" << button.width()
+            << ", shown HUD buttons " << shown << '\n';
+        check(hud && hud->isVisible() && area.contains(hudRect) && collapse && collapse->isVisible() && area.contains(button) && shown > 1,
+              "at 1024x640 the HUD and its collapse button fit inside the viewport");
+        shell.resize(wide);
+        for (int i = 0; i < 30 && shell.size() != wide; ++i) QTest::qWait(10);
+        QTest::qWait(100);
+        int all = 0, shownWide = 0;
+        if (hud) for (auto *b : hud->findChildren<QWidget *>()) if (b->objectName().startsWith("hud_")) { ++all; if (b->isVisibleTo(hud)) ++shownWide; }
+        log << "MEASURED wide again: viewport " << shell.viewport->width() << ", shown HUD buttons " << shownWide << " of " << all << '\n';
+        check(hud && collapse && area.width() < shell.viewport->width() && shell.viewport->rect().contains(hud->geometry()) && shownWide == all,
+              "the HUD shows every control again after the window widens");
+    }
+
     QTest::qWait(300);
     shell.screen()->grabWindow(shell.winId()).save(directory + "/window.png");
     shell.viewport->grabFramebuffer().save(directory + "/viewport.png");
