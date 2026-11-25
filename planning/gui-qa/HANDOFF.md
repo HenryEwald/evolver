@@ -24,11 +24,14 @@ Session 1 (2026-11-25). Phase 0 bootstrap and the start of phases 1 and 2.
   if `git status` shows them.
 
 ## Next
-1. Read the baseline result in `build-qa-gui/regressions-baseline.txt`. If it is
-   missing, check that no `evolver-gui` processes remain, then rerun the batch.
-   It takes more than 60 min, so start it in the background. Record the result
-   in the ledger Sweeps "baseline" row, and save a compact copy to
-   `planning/gui-qa/evidence/baseline/checks.txt`.
+1. The session-1 batch was killed at the tool's 2 h background limit before it
+   finished: 101 of 132 route directories exist and there is no summary file.
+   No GUI or engine processes remain. First build `build-qa-gui`, which links
+   the qa routes. Then rerun the batch with the junctions in place. Split it so
+   each run fits the 2 h limit: run the parallel routes with `-Routes`, then the
+   `$serial` list in `regressions.ps1` separately. Use `-Out` directories inside
+   `build-qa-gui`. Record the result in the ledger Sweeps "baseline" row, and
+   save a compact copy to `planning/gui-qa/evidence/baseline/checks.txt`.
 2. Triage the routes that are still FAIL after the retry. A failure caused by
    2.70a engine behavior is an `engine-2.70` defect: record it with a minimal
    reproduction and do not fix it. The memory note on the 2.70 merge and
@@ -37,8 +40,7 @@ Session 1 (2026-11-25). Phase 0 bootstrap and the start of phases 1 and 2.
    picked pixel"; display-entry "GPU triangle buffer omits hidden facets"
    (paintedTriangles != count, maybe Studio vs Legacy); agent-attach and
    mcp-capture consent relay; research-ui; element-reports __x/__force.
-3. After the batch has finished, build `build-qa-gui` (links the qa routes).
-   Then run:
+3. Run:
    `build-qa-gui/gui/bin/evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --engine build-qa-native/bin/evolver-engine.exe --model fe/cube.fe --directory . --verify-qa-inventory build-qa-gui/qa/inventory`
    Debug the route, then fill the scenario matrix from its TSVs (actions,
    menus, docks, controls, shortcuts). Record each shortcut conflict as a defect.

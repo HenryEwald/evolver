@@ -57,7 +57,7 @@ result.
 
 | Sweep | Session | Date | Unit tests | Regressions | Harness | Visual review | New S1-S3 |
 |---|---|---|---|---|---|---|---|
-| baseline | 1 | 2026-11-25 | PASS (1/1, 260 s) | Running at session end; the result goes to `build-qa-gui/regressions-baseline.txt`. First-pass failures fall into three groups. (a) Missing plain CLI: fixed by the junctions, so these should pass on retry. (b) Probable 2.70a engine behavior: ide-port-* catalog and parity checks, gravity "stale energy", session-files permload, display-entry, quantity-tools. (c) Others to check: selection "0 copies cover the picked pixel", agent-attach and mcp-capture consent relay, research-ui config, element-reports __x/__force. | not run | not run | none yet |
+| baseline | 1 | 2026-11-25 | PASS (1/1, 260 s) | INCOMPLETE: the run was killed at the 2 h background-tool limit with 101 of 132 route directories written and no summary. Split future runs (parallel routes, then the serial list). First-pass failures fall into three groups. (a) Missing plain CLI: fixed by the junctions, so these should pass on retry. (b) Probable 2.70a engine behavior: ide-port-* catalog and parity checks, gravity "stale energy", session-files permload, display-entry, quantity-tools. (c) Others to check: selection "0 copies cover the picked pixel", agent-attach and mcp-capture consent relay, research-ui config, element-reports __x/__force. | not run | not run | none yet |
 
 ## Session log
 
