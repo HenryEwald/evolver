@@ -106,6 +106,17 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         QCoreApplication::processEvents();
         check(ribbonFits("1600 px after the narrow window")==0,"the folded groups expand again at 1600 px");
     }
+    {   // QA-008: a 1366x768 screen at 150% gives 911 logical px; the Editor must fit it.
+        const QSize wide=shell.size();
+        shell.resize(900,shell.height());
+        for(int i=0;i<20 && shell.width()!=900;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        note(QString("Editor at 900 px request: window %1, minimum hint %2").arg(shell.width()).arg(shell.minimumSizeHint().width()));
+        check(shell.width()<=900 && shell.minimumSizeHint().width()<=900,"the Editor workspace fits a 900 px wide window");
+        shell.resize(wide);
+        for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+    }
 
     QElapsedTimer opened; opened.start();
     QString why;

@@ -78,10 +78,15 @@ SearchPanel::SearchPanel(QWidget *parent) : QWidget(parent)
     readScope=chip("read / .cmd","Read commands and scripts","ideSearchRead");
     comments=chip("comments","Comments","ideSearchComments");
     for(auto *c:{declarations,elements,readScope,comments}) { c->setChecked(true); row3->addWidget(c); }
-    row3->addSpacing(8); row3->addWidget(new QLabel("Files:"));
+    // QA-008: the file filter shares the short Replace row, and the summary
+    // takes only the room left (a long "Bad pattern" text must not widen
+    // the Editor), so this page does not set the Editor's minimum width.
+    row2->addSpacing(8); row2->addWidget(new QLabel("Files:"));
     filter=new QLineEdit("*.fe *.cmd"); filter->setObjectName("ideSearchFiles"); filter->setFixedWidth(120);
-    row3->addWidget(filter); row3->addStretch();
-    summary=new QLabel; summary->setObjectName("ideSearchSummary"); row3->addWidget(summary);
+    row2->addWidget(filter);
+    summary=new QLabel; summary->setObjectName("ideSearchSummary");
+    summary->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); summary->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    row3->addSpacing(8); row3->addWidget(summary,1);
     tree=new QTreeWidget; tree->setObjectName("ideSearchResults"); tree->setColumnCount(1); tree->header()->hide();
     tree->setFrameShape(QFrame::NoFrame); tree->setUniformRowHeights(true); tree->setRootIsDecorated(false);
     tree->setIndentation(0); tree->setItemDelegate(new ResultDelegate(tree,&dark));
@@ -140,7 +145,7 @@ void SearchPanel::runSearch()
     QString error;
     const QString with=replacement->text();
     if(!query->text().isEmpty() && files) found=search(files(filter->text()),query->text(),options(),&with,&error);
-    if(!error.isEmpty()) { tree->clear(); summary->setText("Bad pattern: "+error); return; }
+    if(!error.isEmpty()) { tree->clear(); summary->setText("Bad pattern: "+error); summary->setToolTip(summary->text()); return; }
     fill();
 }
 
@@ -187,6 +192,7 @@ void SearchPanel::fill()
         total+=int(f.matches.size());
     }
     summary->setText(query->text().isEmpty()?QString():QString("%1 in %2 files").arg(total).arg(found.size()));
+    summary->setToolTip(summary->text());
 }
 
 }

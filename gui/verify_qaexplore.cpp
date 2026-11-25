@@ -154,6 +154,19 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
             for(auto w : c->findChildren<QWidget *>())
                 if(w->isVisible() && qMax(w->minimumSizeHint().width(),w->minimumWidth())>=0.4*c->minimumSizeHint().width())
                     part(w,"wide "+describe(w));
+        // A stack is as wide as its widest page, shown or not: name hidden
+        // pages that set it (QA-003, QA-008).
+        if(auto c=shell.centralWidget())
+            for(auto stack : c->findChildren<QStackedWidget *>()) {
+                if(!stack->isVisible()) continue;
+                for(int i=0;i<stack->count();++i) {
+                    auto page=stack->widget(i);
+                    if(page->isVisible() || page->sizePolicy().horizontalPolicy()==QSizePolicy::Ignored) continue;
+                    if(page->minimumSizeHint().width()>=0.4*c->minimumSizeHint().width())
+                        log<<"minimum "<<state<<" hidden page "<<describe(page)<<' '<<page->minimumSizeHint().width()
+                           <<'x'<<page->minimumSizeHint().height()<<'\n';
+                }
+            }
     };
     for(const auto &size : sizes) {
         const auto wh=size.split('x');
