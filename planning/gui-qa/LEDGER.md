@@ -48,7 +48,7 @@ result.
 | PW-analysis | Analysis docks | PW-analysis-001..052 | all pairs | TBD | TODO | |
 | FP-layout | Layout | Full product: 6 sizes x 4 scales x 3 themes x 2 presentations x 3 workspaces (432 states) | size, scale, theme, presentation, workspace | `planning/gui-qa/tools/explore.ps1` (--verify-qa-explore) | TODO | |
 | INV-shortcuts | Shortcuts | No ambiguous live shortcut per workspace | workspace | --verify-qa-inventory | PASS (96 sequences; the repeats are WidgetShortcut viewport keys and per-subtree Design Ctrl+Z/Ctrl+Y, which cannot collide) | s2 |
-| INV-menus | Menus | No menu lists the same item twice, per workspace | workspace | --verify-qa-inventory | PASS after D-001 | s2 |
+| INV-menus | Menus | No menu lists the same item twice, per workspace | workspace | --verify-qa-inventory | PASS after QA-001 | s2 |
 | INV-registry | Registry | Inventory: 505 actions, 3 workspaces (Explore / Evolve, Editor, Design), 3 themes (System, Dark, Light), 13 docks in Explore/Editor, 3 in Design | - | --verify-qa-inventory TSVs (build-qa-gui/qa/inventory) | PASS | s2 |
 | DLG-forms | Dialogs | Every registry form opens from its menu item, lays out, closes on Esc, sends nothing | input=menu,keyboard | --verify-qa-forms | TODO | |
 
@@ -56,7 +56,12 @@ result.
 
 | ID | Sev | Title | Found (session) | Status | Check | Fix commit |
 |---|---|---|---|---|---|---|
-| D-001 | S4 | Window menu lists "Reset layout" and "Focus console" twice: the VP5 loop in `Shell` (shell.cpp) copies every toolbar action into the Window menu, and the Workspace toolbar has its own copies of those two items. The copies also lack the Ctrl+L shortcut text. | 2 | FIXED | qa-inventory "menus list no item twice" (evidence/D-001) | see git log D-001 |
+| QA-001 | S4 | Window menu lists "Reset layout" and "Focus console" twice: the VP5 loop in `Shell` (shell.cpp) copies every toolbar action into the Window menu, and the Workspace toolbar has its own copies of those two items. The copies also lack the Ctrl+L shortcut text. | 2 | FIXED | qa-inventory "menus list no item twice" (evidence/QA-001) | 89cc7264 (message says D-001) |
+| QA-002 | S3 | Window cannot be shorter than 775 logical px, so 1024x640 is impossible: the Selection dock (tabbed behind Inspector) had no scroll page and a 425 px minimum height. | 2 | FIXED | qa-explore "size" detector at 1024x640 (evidence/QA-002) | see git log QA-002 |
+| QA-003 | S3 | Design workspace needs about 1229 logical px of width (Design ribbon), so at 1024 wide the window grows past the screen, and it stays that wide after switching back to Explore / Evolve. | 2 | OPEN | qa-explore 1024x640, ws2 screenshot; "outside" findings in later states | |
+| QA-004 | S3 | Editor ribbon at 1024 px: button labels overlap (Format/Renumber/Comment, Symbol/Elements/Back, Constraint/Quantity/Element, Validate/Apply/Run preview/Run sel/Stop). The overlap detector does not catch it (ribbon buttons are not siblings in one layout); only 3 "clipped" findings. | 2 | OPEN | qa-explore 1024x640 ws1 screenshot | |
+| QA-005 | S3 | Viewport HUD "Collapse viewport controls" button is cut off at the right edge (20 of 31 px visible) at 1024x640 in Explore / Evolve. | 2 | OPEN | qa-explore clipped finding | |
+| QA-006 | S3 | Inspector dock page is 22 px wider than its scroll viewport at every size (a horizontal scroll bar appears); with a narrow dock, values sit outside the window. | 2 | OPEN | qa-explore overflow finding | |
 
 ## Sweeps
 

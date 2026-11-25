@@ -1,0 +1,15 @@
+﻿QA-002 window minimum height (session 2)
+before fix: explore.ps1 -Scales 1 -Sizes 1024x640 -Themes 0 -Presentations studio -Workspaces 0
+state	detector	widget	detail
+1024x640	size	Shell	requested 1024x640 logical, got 1024x775 (minimum 480x775)
+1024x640@1-system-studio-ws0	clipped	QMainWindow/centreStack/QWidget/QOpenGLWidget/viewportHud/hud_viewport.collapse "Collapse viewport controls"	visible 20x31 of 31x31
+minimum 1024x640 dock selection 138x425 at -860,-925 360x425
+minimum 1024x640 dock inspector 91x139 at 664,70 360x425
+minimum 1024x640 dock console 105x193 at 0,527 1024x193
+FAIL no clipped findings (1)
+FAIL no size findings (1)
+summary failed 10 checks
+after fix: explore.ps1 -Scales 1 -Sizes 1024x640 (18 states): no size finding
+states 18 with findings 7
+PASS no size findings (0)
+routes after fix: selection FAIL 75/84 (same 9 FAIL lines as the frozen pre-fix exe), info-queries PASS 291/291, geometry-queries PASS 330/330

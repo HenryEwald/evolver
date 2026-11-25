@@ -44,6 +44,8 @@
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QTextStream>
+#include <QStatusBar>
+#include <QToolBar>
 #include <QToolButton>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -145,6 +147,18 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
                     <<got.width()<<'x'<<got.height()<<" (minimum "<<shell.minimumSizeHint().width()<<'x'
                     <<shell.minimumSizeHint().height()<<")\n";
             totals["size"]++;
+            // Name the parts that set the minimum, for triage.
+            auto part=[&](QWidget *w,const QString &name) {
+                if(w && w->isVisible())
+                    log<<"minimum "<<size<<' '<<name<<' '<<w->minimumSizeHint().width()<<'x'
+                       <<w->minimumSizeHint().height()<<" at "<<w->geometry().x()<<','<<w->geometry().y()
+                       <<' '<<w->width()<<'x'<<w->height()<<'\n';
+            };
+            part(shell.menuBar(),"menubar");
+            part(shell.centralWidget(),"central");
+            for(auto bar : shell.findChildren<QToolBar *>()) part(bar,"toolbar "+bar->objectName());
+            for(auto dock : shell.findChildren<QDockWidget *>()) part(dock,"dock "+dock->objectName());
+            if(shell.statusBar()) part(shell.statusBar(),"statusbar");
         }
         for(const auto &theme : themes) {
             const int ti=theme.toInt();

@@ -1,4 +1,4 @@
-D-001 Window menu duplicates (session 2)
+QA-001 Window menu duplicates (session 2)
 before fix (build-qa-gui/qa/inventory-fail/checks.txt):
 duplicate menu item Explore / Evolve: Window > Focus console
 duplicate menu item Explore / Evolve: Window > Reset layout

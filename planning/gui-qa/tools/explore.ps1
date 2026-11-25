@@ -13,7 +13,7 @@
 #       [-Workspaces 0,1,2]
 param([string]$Build='build-qa-gui',[string]$Engine='build-qa-native/bin/evolver-engine.exe',
       [string]$Model='fe/cube.fe',[string[]]$Scales=@('1','1.25','1.5','2'),[string]$Out,
-      [string]$Sizes,[string]$Themes,[string]$Presentations,[string]$Workspaces,[int]$TimeoutSec=1800)
+      [string[]]$Sizes,[string[]]$Themes,[string[]]$Presentations,[string[]]$Workspaces,[int]$TimeoutSec=1800)
 $ErrorActionPreference='Stop'
 $env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
 $env:EVOLVERPATH="$PWD\fe;$PWD\doc"
@@ -23,7 +23,7 @@ if(-not (Test-Path $gui)){ throw "no GUI build at $gui" }
 $engine=(Resolve-Path -LiteralPath $Engine).Path
 foreach($pair in @(@('QA_EXPLORE_SIZES',$Sizes),@('QA_EXPLORE_THEMES',$Themes),
                    @('QA_EXPLORE_PRESENTATIONS',$Presentations),@('QA_EXPLORE_WORKSPACES',$Workspaces))){
-    if($pair[1]){ Set-Item "env:$($pair[0])" $pair[1] } else { Remove-Item "env:$($pair[0])" -ErrorAction SilentlyContinue }
+    if($pair[1]){ Set-Item "env:$($pair[0])" ($pair[1] -join ',') } else { Remove-Item "env:$($pair[0])" -ErrorAction SilentlyContinue }
 }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $jobs=@()

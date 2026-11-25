@@ -107,7 +107,14 @@ void Shell::buildSelectionPanel()
 
     selectionDock = new QDockWidget("Selection", this);
     selectionDock->setObjectName("selection");
-    selectionDock->setWidget(panel);
+    // The page scrolls like every other dock page, so the hidden Selection
+    // tab does not force a 425 px minimum height on the window (QA-002).
+    auto page = new QScrollArea;
+    page->setObjectName("selectionScroll");
+    page->setWidgetResizable(true);
+    page->setWidget(panel);
+    Responsive::makeVerticalScroll(page);
+    selectionDock->setWidget(page);
     addDockWidget(Qt::RightDockWidgetArea, selectionDock);
     for (auto action : menuBar()->actions())
         if (action->menu() && action->text() == "&Window") {
@@ -145,7 +152,7 @@ void Shell::buildSelectionPanel()
     });
     // A click in the viewport is a pick; a drag is still navigation.
     viewport->picked = [this](const Viewport::Pick &pick) { selectFromPick(pick); };
-    Responsive::tame(panel,panel);
+    Responsive::tame(panel,page->viewport());
 }
 
 // ---- requests --------------------------------------------------------------
