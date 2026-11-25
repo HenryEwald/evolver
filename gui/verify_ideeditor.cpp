@@ -117,6 +117,29 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
         QCoreApplication::processEvents();
     }
+    {   // QA-021: a 1280x720 screen at 125% gives 576 logical px; the Editor
+        // with the History and Console docks shown must fit it without growing the window.
+        const QSize wide=shell.size();
+        auto history=shell.findChild<QDockWidget *>("history");
+        auto console=shell.findChild<QDockWidget *>("console");
+        const bool hidden=history && !history->isVisible(), consoleHidden=console && !console->isVisible();
+        if(hidden) history->show();
+        if(consoleHidden) console->show();
+        QCoreApplication::processEvents();
+        shell.resize(1024,576);
+        for(int i=0;i<20 && shell.height()!=576;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        note(QString("Editor with History at 1024x576 request: window %1x%2, minimum hint %3, central %4")
+             .arg(shell.width()).arg(shell.height()).arg(shell.minimumSizeHint().height())
+             .arg(shell.centralWidget()->minimumSizeHint().height()));
+        check(history && history->isVisible() && console && console->isVisible() && shell.height()<=576 && shell.minimumSizeHint().height()<=576,
+              "the Editor workspace with the History and Console docks fits a 576 px high window");
+        if(hidden) history->hide();
+        if(consoleHidden) console->hide();
+        shell.resize(wide);
+        for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+    }
 
     // QA-018: with no document the buttons that act on one are disabled and
     // say why; opening a document enables them.

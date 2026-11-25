@@ -313,6 +313,10 @@ QWidget *EditorWorkspace::buildSide()
     bookmarks->addAction(remove);
     ml->addWidget(bookmarks);
     side->addWidget(marks);
+    // QA-021: the three lists scroll, so a short window may give each less
+    // than a scroll area's default minimum (68 px at 125%).
+    for(QAbstractItemView *view : {static_cast<QAbstractItemView *>(projectTree),static_cast<QAbstractItemView *>(outline),static_cast<QAbstractItemView *>(bookmarks)})
+        if(view) view->setMinimumHeight(48);
     side->setSizes({220,420,120});
     setProjectRoot(QDir::currentPath());
     return side;
@@ -385,6 +389,9 @@ QWidget *EditorWorkspace::buildCentre()
       l->addWidget(placeholder("ideConsoleEmpty","The session console shows here while the Editor is open.")); }
     bottom->addTab(consolePage,"Console");
     centre->addWidget(bottom);
+    // QA-021: the panel lists scroll, so a short window may give them less
+    // than a scroll area's default minimum (68 px at 125%).
+    for(auto area : bottom->findChildren<QAbstractScrollArea *>()) area->setMinimumHeight(48);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
         pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index)); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
@@ -2265,6 +2272,9 @@ void EditorWorkspace::setConsoleWidget(QWidget *w)
     if(!w || borrowedConsole==w) return;
     if(auto empty=consolePage->findChild<QLabel *>("ideConsoleEmpty")) empty->hide();
     borrowedConsole=w;
+    // QA-021: as the other panel lists, the transcript may shrink below a
+    // scroll area's default minimum in a short window.
+    for(auto area : w->findChildren<QAbstractScrollArea *>()) if(area->minimumHeight()==0) area->setMinimumHeight(48);
     consolePage->layout()->addWidget(w); w->show();
 }
 

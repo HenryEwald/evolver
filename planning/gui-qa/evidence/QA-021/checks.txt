@@ -1,0 +1,19 @@
+QA-021 Editor workspace too tall for a 1280x720 screen at 125% (1024x576 logical)
+
+Found: qa-pairwise scale 1.25 PW-docks-010 'window 1024x576 -> 1024x617', PW-console-002 '834x512 -> 834x547' (build-qa-gui/pw125).
+Cause: Editor splitter minimums: preview view 160 px, every panel list 68 px (scroll-area default), borrowed console 162 px; ideSplit 321 px.
+Fix: preview view minimum 80; Project/Outline/Bookmarks lists, bottom panel lists and the borrowed console transcript minimum 48. Central minimum 341 -> 261.
+
+Before (ide-editor, build-qa-gui/qa/qa021-before):
+MEASURED Editor with History at 1024x576 request: window 1024x617, minimum hint 617, central 341
+FAIL the Editor workspace with the History dock fits a 576 px high window
+
+After (History and Console docks, build-qa-gui/qa/qa021-after3):
+MEASURED Editor with History at 1024x576 request: window 1024x576, minimum hint 563, central 261
+PASS the Editor workspace with the History and Console docks fits a 576 px high window
+
+﻿ide-editor PASS 76/76 10s exit=0
+ide-session PASS 59/59 11s exit=0
+console PASS 32/32 4s exit=0
+usability PASS 68/68 28s exit=0
+qa-pairwise 1.25 PW-console-002, PW-docks-010: PASS (build-qa-gui/pw125n)
