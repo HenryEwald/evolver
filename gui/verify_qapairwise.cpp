@@ -241,7 +241,10 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             QString why;
             const bool ok=shell.newDesignFromTemplate(":/fluid/templates/01-sessile-drop.fe",&why);
             if(!ok) loadNote="template: "+why;
-            return ok && wait(settled,30000);
+            // A design is GUI-local: with no model the engine stays at its
+            // datafile prompt, which is idle for this purpose.
+            if(ok && !wait([&] { return settled() || (eng().inputContext()=="file_name" && !eng().busy()); },30000)) { loadNote=QString("engine not settled: ready %1 busy %2 context '%3'").arg(eng().ready).arg(eng().busy()).arg(eng().inputContext()); return false; }
+            return ok;
         }
         if(model=="none") {
             if(eng().inputContext()=="file_name") return true;
@@ -427,7 +430,9 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         };
         const QString in=c.input, f=c.family;
         if(f=="file") {
-            if(in=="toolbar") action("openModelAction",in);
+            // The Editor hides the model toolbar (D-238); its own ribbon Open is the file toolbar control there.
+            if(in=="toolbar" && c.workspace=="Editor") action("ribbon_editor_open",in,"ribbon_editor_open");
+            else if(in=="toolbar") action("openModelAction",in);
             else if(in=="menu") action("saveSnapshotAction",in);
             else if(in=="shortcut") action("openModelAction",in);
             else if(in=="search") action("action_session.logfile",in);
@@ -435,7 +440,10 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             else if(in=="console") { op.control="console dump"; op.engineCommand=true; op.ran=byConsole("dump \""+QDir::fromNativeSeparators(scratch.filePath("pw.dmp"))+"\""); }
         } else if(f=="evolve") {
             op.engineCommand=true;
-            if(in=="toolbar" || in=="shortcut") action("stepAction",in);
+            // Design shows no evolve toolbar (its ribbon is for building the
+            // design), so a person reaches Step from the Evolve menu there.
+            if(in=="toolbar" && c.workspace=="Design") { action("stepAction","menu"); pathNote="no evolve toolbar in Design; "+pathNote; }
+            else if(in=="toolbar" || in=="shortcut") action("stepAction",in);
             else if(in=="console") { op.control="console g 1"; op.ran=byConsole("g 1"); }
             else action("action_evolve.recalc",in);
         } else if(f=="mesh") {
@@ -469,11 +477,20 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             } else if(in=="console") { op.control="console print"; op.engineCommand=true; op.ran=byConsole("print 1+1"); }
             else if(in=="keyboard") {
                 op.control="console history recall"; op.engineCommand=true;
+                // A reply to an engine prompt (the datafile name with no
+                // model) is not a command, so the console keeps it out of
+                // its history (shellconsole.cpp submitConsoleLine).
+                const bool reply=!eng().inputContext().isEmpty();
                 op.ran=byConsole("print 2+2");
                 if(op.ran) {
                     wait(settled,10000);
                     auto input=qobject_cast<QLineEdit *>(QApplication::focusWidget());
-                    if(input) { QTest::keyClick(input,Qt::Key_Up); pathNote+=", Up recalls \""+input->text()+"\""; if(input->text()!="print 2+2") op.ran=false; input->clear(); }
+                    if(input) {
+                        QTest::keyClick(input,Qt::Key_Up); pathNote+=", Up recalls \""+input->text()+"\"";
+                        if(reply) { pathNote+=" (prompt reply, not history)"; if(input->text()=="print 2+2") op.ran=false; }
+                        else if(input->text()!="print 2+2") op.ran=false;
+                        input->clear();
+                    }
                 }
             }
         } else if(f=="editor") {
@@ -517,6 +534,14 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 QDockWidget *dock=nullptr; for(auto d : shell.findChildren<QDockWidget *>()) if(d->isVisible() && !d->visibleRegion().isEmpty()) { dock=d; break; }
                 op.ran=dock && byContext(dock,QPoint(dock->width()/2,6));
                 if(dock) pathNote="right click title of "+dock->objectName();
+                else {
+                    // The Editor panels are not docks; the main window's
+                    // dock and toolbar menu opens from a toolbar instead.
+                    QToolBar *bar=nullptr; for(auto t : shell.findChildren<QToolBar *>()) if(t->parentWidget()==&shell && t->isVisible() && !t->visibleRegion().isEmpty()) { bar=t; break; }
+                    op.control="toolbar context menu";
+                    op.ran=bar && byContext(bar,QPoint(4,bar->height()/2));
+                    if(bar) pathNote="right click toolbar "+bar->objectName(); else pathNote="no visible dock or toolbar";
+                }
             } else if(in=="shortcut") {
                 op.control="Ctrl+L focus console"; shell.activateWindow();
                 shell.viewport->setFocus(Qt::OtherFocusReason); focusBefore=QApplication::focusWidget();
@@ -642,7 +667,35 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         if(dialogCancelled && sent && !op.engineCommand) fails << "cancelled dialog sent a command";
         if(escapeFailures || !leftOpen.isEmpty()) fails << "left open: "+leftOpen.join(',');
         { QMutexLocker lock(&pwLock); for(const auto &w : pwWarnings) fails << "warning: "+QString(w).replace('\n',' ').left(160); }
-        if(shell.size()!=sizeBefore) fails << QString("window %1x%2 -> %3x%4").arg(sizeBefore.width()).arg(sizeBefore.height()).arg(shell.width()).arg(shell.height());
+        if(shell.size()!=sizeBefore) {
+            fails << QString("window %1x%2 -> %3x%4").arg(sizeBefore.width()).arg(sizeBefore.height()).arg(shell.width()).arg(shell.height());
+            // Name what sets the new minimum height: the central widget and each shown dock.
+            QStringList mins; mins << QString("central min %1").arg(shell.centralWidget()?shell.centralWidget()->minimumSizeHint().height():0);
+            for(auto d : shell.findChildren<QDockWidget *>()) if(d->isVisible()) mins << QString("%1 min %2").arg(d->objectName()).arg(d->minimumSizeHint().height());
+            // Follow the tallest minimum down from the central widget.
+            for(QWidget *w=shell.centralWidget(); w; ) {
+                QWidget *next=nullptr; int most=-1; QStringList kids;
+                for(auto k : w->findChildren<QWidget *>(QString(),Qt::FindDirectChildrenOnly)) if(k->isVisible()) {
+                    const int h=qMax(k->minimumSizeHint().height(),k->minimumHeight());
+                    kids << QString("%1:%2").arg(k->objectName().isEmpty()?QString::fromLatin1(k->metaObject()->className()):k->objectName()).arg(h);
+                    if(h>most) { most=h; next=k; }
+                }
+                if(kids.isEmpty()) break;
+                mins << "["+kids.join(' ')+"]"; w=next;
+            }
+            for(const char *branch : {"ideSide","ideCentre","ideRight","ideBottom"}) if(auto b0=shell.findChild<QWidget *>(branch)) {
+                QWidget *b=b0; if(QString(branch)=="ideBottom") b=b0->findChild<QWidget *>("qt_tabwidget_stackedwidget"); if(!b) continue;
+                QStringList parts;
+                for(auto k : b->findChildren<QWidget *>(QString(),Qt::FindDirectChildrenOnly)) if(k->isVisible() || b!=b0) {
+                    QStringList sub;
+                    for(auto g : k->findChildren<QWidget *>(QString(),Qt::FindDirectChildrenOnly)) if(g->isVisible())
+                        sub << QString("%1:%2").arg(g->objectName().isEmpty()?QString::fromLatin1(g->metaObject()->className()):g->objectName()).arg(qMax(g->minimumSizeHint().height(),g->minimumHeight()));
+                    parts << QString("%1:%2{%3}").arg(k->objectName().isEmpty()?QString::fromLatin1(k->metaObject()->className()):k->objectName()).arg(qMax(k->minimumSizeHint().height(),k->minimumHeight())).arg(sub.join(' '));
+                }
+                mins << QString(branch)+"="+parts.join(' ');
+            }
+            log<<"resize "<<c.id<<": "<<mins.join(", ")<<'\n';
+        }
         // Recover for the next case.
         if(!stopRun()) fails << "engine did not stop the run";
         if(c.state!="engine-exited" && (eng().failed || eng().finished) && !problems.join(' ').contains("state")) fails << "engine exited";
