@@ -118,6 +118,17 @@ void Shell::setEditorMode(bool on)
     if(!editorWorkspace || editorMode==on) return;
     editorMode=on;
     if(on) setProperty("beforeEditorLayout",saveState());
+    // QA-003: a stack is as wide as its widest page, so the hidden Editor
+    // page would keep the Design and Explore windows about 1000 px wide.
+    // Only the page being shown sets the minimum size; set it before the
+    // docks come back, or the window grows for good on the way.
+    QWidget *target=on?static_cast<QWidget *>(editorWorkspace):viewportCentre;
+    for(int i=0;i<centreStack->count();++i) {
+        auto page=centreStack->widget(i);
+        const auto policy=page==target?QSizePolicy::Preferred:QSizePolicy::Ignored;
+        page->setSizePolicy(policy,policy);
+    }
+    centreStack->updateGeometry();
     for(auto dock:findChildren<QDockWidget *>()) {
         if(on) { dock->setProperty("beforeEditorVisible",dock->isVisible()); dock->hide(); }
         else if(dock->property("beforeEditorVisible").toBool()) dock->show();

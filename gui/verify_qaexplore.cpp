@@ -135,6 +135,26 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
     const QStringList themeNames={"system","dark","light"};
     QMap<QString,int> totals; int states=0,statesWithFindings=0;
 
+    // Name the parts that set the window minimum, for triage.
+    auto logParts=[&](const QString &state) {
+        auto part=[&](QWidget *w,const QString &name) {
+            if(w && w->isVisible())
+                log<<"minimum "<<state<<' '<<name<<' '<<w->minimumSizeHint().width()<<'x'
+                   <<w->minimumSizeHint().height()<<" at "<<w->geometry().x()<<','<<w->geometry().y()
+                   <<' '<<w->width()<<'x'<<w->height()<<'\n';
+        };
+        part(shell.menuBar(),"menubar");
+        part(shell.centralWidget(),"central");
+        for(auto bar : shell.findChildren<QToolBar *>()) part(bar,"toolbar "+bar->objectName());
+        for(auto dock : shell.findChildren<QDockWidget *>()) part(dock,"dock "+dock->objectName());
+        if(shell.statusBar()) part(shell.statusBar(),"statusbar");
+        if(shell.menuBar()->cornerWidget()) part(shell.menuBar()->cornerWidget(),"menubar corner");
+        // Wide descendants of the central widget, outermost first.
+        if(auto c=shell.centralWidget())
+            for(auto w : c->findChildren<QWidget *>())
+                if(w->isVisible() && qMax(w->minimumSizeHint().width(),w->minimumWidth())>=0.4*c->minimumSizeHint().width())
+                    part(w,"wide "+describe(w));
+    };
     for(const auto &size : sizes) {
         const auto wh=size.split('x');
         // A size is the physical screen area; the window gets it in logical
@@ -147,18 +167,7 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
                     <<got.width()<<'x'<<got.height()<<" (minimum "<<shell.minimumSizeHint().width()<<'x'
                     <<shell.minimumSizeHint().height()<<")\n";
             totals["size"]++;
-            // Name the parts that set the minimum, for triage.
-            auto part=[&](QWidget *w,const QString &name) {
-                if(w && w->isVisible())
-                    log<<"minimum "<<size<<' '<<name<<' '<<w->minimumSizeHint().width()<<'x'
-                       <<w->minimumSizeHint().height()<<" at "<<w->geometry().x()<<','<<w->geometry().y()
-                       <<' '<<w->width()<<'x'<<w->height()<<'\n';
-            };
-            part(shell.menuBar(),"menubar");
-            part(shell.centralWidget(),"central");
-            for(auto bar : shell.findChildren<QToolBar *>()) part(bar,"toolbar "+bar->objectName());
-            for(auto dock : shell.findChildren<QDockWidget *>()) part(dock,"dock "+dock->objectName());
-            if(shell.statusBar()) part(shell.statusBar(),"statusbar");
+            logParts(size);
         }
         for(const auto &theme : themes) {
             const int ti=theme.toInt();
@@ -179,6 +188,13 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
                         for(const auto &w : warnings) finding("warning",nullptr,QString(w).replace('\n',' '));
                         warnings.clear();
                     }
+                    // A workspace, theme or presentation must not resize the
+                    // window away from the size the user gave it.
+                    if(shell.size()!=want && !(got!=want && shell.size()==got))
+                        finding("size",&shell,QString("window %1x%2, set to %3x%4 (minimum %5x%6)")
+                            .arg(shell.width()).arg(shell.height()).arg(want.width()).arg(want.height())
+                            .arg(shell.minimumSizeHint().width()).arg(shell.minimumSizeHint().height()));
+                    if(shell.size()!=want && !(got!=want && shell.size()==got)) logParts(state);
                     const QRect window=shell.rect();
                     const auto all=shell.findChildren<QWidget *>();
                     for(auto w : all) {

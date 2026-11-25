@@ -153,13 +153,15 @@ Shell::Shell()
     for (auto panel : {modelDock,inspectorDock,consoleDock})
         window->addAction(panel->toggleViewAction());
     window->addSeparator();
-    window->addAction("&Reset layout",this,&Shell::resetLayout);
+    auto resetAction = window->addAction("&Reset layout",this,&Shell::resetLayout);
     auto focusConsole = [this] { consoleDock->show(); consoleDock->raise(); input->setFocus(); };
-    window->addAction("Focus &console",QKeySequence("Ctrl+L"),this,focusConsole);
+    auto focusAction = window->addAction("Focus &console",QKeySequence("Ctrl+L"),this,focusConsole);
     auto tools = addToolBar("Workspace");
     tools->setObjectName("workspace");
-    tools->addAction("Reset layout",this,&Shell::resetLayout);
-    tools->addAction("Focus console",this,focusConsole);
+    // QA-001: the toolbar shows the Window menu's own actions, so each
+    // operation is one action with one shortcut and one menu item.
+    tools->addAction(resetAction);
+    tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
