@@ -8,86 +8,75 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 3 (2026-11-25). Baseline triage, QA-004 and QA-007 fixed.
+Session 4 (2026-11-25). Baseline triage finished, QA-005, QA-008, QA-009 fixed.
 
 ## Where things stand
-- Fixed and committed this session: QA-004 (Editor ribbon groups fold into
-  menu buttons at narrow widths, 9cdefade), QA-007 (window height grew on
-  leaving Design/Editor, 2a81d62f). qa-explore now logs `resize <size> <step>
-  WxH -> WxH` lines naming the step that changed the window size.
-- Baseline reruns: all 42 routes that failed in the killed parallel half fail
-  again with the same checks (evidence/baseline/refail-s3.txt), so none is a
-  flake. agent-attach, mcp-capture and research-ui failed only because
-  evolver-mcp was not built; build-qa-gui now has -DEVOLVER_BUILD_MCP=ON and
-  the three PASS. Copy `build-qa-gui/gui/bin/evolver-mcp.exe` into
-  build-qa-snap with the GUI exe whenever the snap is refreshed.
-- The rest triaged into ledger rows QA-010 (2.70a `--` token breaks fluid
-  generator text, fluid-gg), QA-011 (27 ide-port-* catalog drift vs 2.70a
-  src) and QA-012 (engine-parity routes, per-route triage pending): all
-  engine-2.70, not fixed here.
-- Serial half of the baseline: all 26 routes ran once, then the run was
-  killed at the 2 h limit during retries (evidence/baseline/serial-s3.txt).
-  21 routes have 0 FAIL. FAIL on both attempts: constraint-surfaces 3,
-  fluid-physics 4 (curved-2-x loads), fluid-templates 22 (04-sphere-drop,
-  07-sphere-bridge validation and load), visual-styles 7 (hidden_surface
-  fill rule); fluid-vanes 5 on attempt 1, retry killed.
-- build-qa-gui's exe currently includes the parked QA-008 patch (it was
-  built before the patch was reverted from the tree). Rebuild before use.
+- Fixed and committed: QA-008 (Editor fits 900 px, c9ae5fa5; ide-editor
+  check), QA-005 (HUD hides trailing controls in a narrow Explore viewport,
+  e273a1a1; viewport route check), QA-009 (Browser narrows so the Design
+  start card keeps its minimum width, 19584f57; unit overlayPlacement).
+- QA-009 has only the unit check so far. Real-window confirmation is still
+  owed: run visual-fixes (serial; VF-26 start card) and
+  `explore.ps1 -Scales 1.5 -Sizes 1024x640 -Workspaces 2 -Themes 0 -Presentations studio`
+  and confirm no "text" finding on designStartSketch/designStartTemplate.
+- Baseline Sweeps row recorded. Every baseline FAIL is now assigned:
+  QA-010 (`--` token: fluid-gg, fluid-physics, fluid-templates),
+  QA-011 (ide-port-*), QA-012 (engine-parity group), QA-013 (selection,
+  now engine-2.70), QA-014 (new: visual-styles, 2.70 removed hide_flag).
+- New triage tool: build-qa-230 holds a 2.30c engine and CLI built from
+  `main` source (see ledger Decisions, session 4). With it the same GUI exe
+  passes selection, display-text, display-entry, files and fluid-gg.
+- build-qa-gui exe is current (HEAD 19584f57 code). build-qa-snap is older
+  (2a81d62f); refresh it (copy evolver-gui.exe and evolver-mcp.exe) before
+  the next batch.
+- A solo fluid-vanes rerun on the snap (`build-qa-snap/regressions-vanes`,
+  summary-vanes.txt) was still inside its long ZV3 sweep (up to 90 min) at
+  wind-down. Read summary-vanes.txt; if it never finished, rerun it.
 
 ## Next
-1. Record the Sweeps "baseline" row from evidence/baseline/refail-s3.txt
-   and serial-s3.txt. Triage the serial FAILs: the fluid load failures are
-   probably QA-010 (`--` token; grep the route's engine-stderr.txt for
-   SYNTAX ERROR 2407); visual-styles hidden_surface may be a 2.70a change.
-   Rerun fluid-vanes alone (-Retry 0) to see whether it is a flake. Future
-   batches: split ser.txt in two halves, or use -Retry 0, to fit 2 h.
-2. QA-008 (Editor minimum width 998 px): `git apply
-   planning/gui-qa/wip/QA-008-search-row.patch`. It moves the Search page's
-   Files filter to the Replace row, makes the summary label Ignored-width,
-   and adds "hidden page" lines to qa-explore's minimum triage (a stack is
-   as wide as its widest hidden page). Build, then run
-   `explore.ps1 -Scales 1.5 -Sizes 1366x768 -Workspaces 0,1,0 -Themes 0 -Presentations studio`
-   and read the `minimum ... hidden page` and `wide` lines to find the
-   remaining wide parts (ideBottom was 608, right panel about 270). Goal:
-   Editor fits 911 logical px. Needs a failing-first check: add to
-   ide-editor a check that the Editor minimum width is at most 900 px.
-3. QA-005 HUD collapse button clipped at 1024x640 (viewporthud.cpp
-   reposition/adjustSize; layout uses SetNoConstraint). Measure the HUD
-   sizeHint vs its buttons at runtime first.
-4. QA-009 Design start card squeezed to about 104 px at 1024x640 scale 1.5
-   (gui/fluid/overlaylayout.cpp bounds the card to the area right of the
-   browser). QA-006: no overflow finding seen in session 3 runs at ws0;
-   recheck with a full explore before closing it.
-5. QA-013 selection: on fe/phelanc.fe with transforms the loop never finds
-   a pick on a copy (no "overlap at pixel" line). Check whether 2.70a still
-   publishes transformIndex on picks (engine-2.70) or the pick is wrong.
-6. Then the full explore product and screenshot review.
+1. Read build-qa-snap/summary-vanes.txt. If fluid-vanes FAILs again,
+   compare with the 2.30c engine (-Engine build-qa-230/bin/evolver-engine.exe)
+   to decide engine-2.70 vs GUI.
+2. Confirm QA-009 in a real window (see above). Recheck QA-006 (Inspector
+   page 22 px wider than its viewport) with the same explore run at ws0.
+3. Finish QA-012 triage: with nothing else running, point the junctions at
+   the 2.30c build (`cmd /c rmdir bin`, `cmd /c mklink /J bin build-qa-230\bin`,
+   same for build-native -> build-qa-230\build? check the routes' path
+   `build-native/bin/evolver.exe`: make the junction target a dir whose
+   `bin` holds the 2.30c exes, i.e. `build-qa-230`), rerun gravity,
+   session-files, quantity-tools, output-settings, element-reports,
+   model-order, startup, ide-port-debugger, constraint-surfaces and
+   visual-styles with -Engine build-qa-230/bin/evolver-engine.exe, then
+   RESTORE the junctions to build-qa-native. Routes that pass are
+   engine-2.70; record per-route results in QA-012.
+4. Full explore product and screenshot review (phase 4), then the full
+   regression batch on a refreshed snap (split par.txt / ser.txt, -Retry 0
+   on the serial half to fit 2 h).
 
 ## Open defects (top by severity)
-- QA-013 S2 selection: picks on periodic copies (triage).
-- QA-010 S2 engine-2.70: `--` token breaks generated fluid datafiles.
-- QA-008 S3 Editor minimum width 998 px (WIP patch parked).
-- QA-005 S3 HUD collapse button clipped at 1024 px.
-- QA-009 S3 Design start card labels truncated at 1024x640 scale 1.5.
 - QA-006 S3 Inspector page wider than viewport (recheck).
-- QA-011, QA-012 engine-2.70 groups (record only).
+- QA-009 real-window confirmation pending (fixed by unit check).
+- QA-010, QA-013, QA-014 engine-2.70 (record only).
+- QA-011, QA-012 engine-2.70 groups (QA-012 triage partly done).
 
 ## Facts the next session needs
 - Junctions `bin` -> `build-qa-native/bin` and `build-native` ->
   `build-qa-native` exist. Remove them only with `cmd /c rmdir`.
 - Start each PowerShell command with
   `Set-Location C:/Users/Henry/Documents/Research/evolver-gui-qa`.
-- Batches run on the frozen copy in `build-qa-snap`; build-qa-gui may be
-  relinked meanwhile. Single routes: `regressions.ps1 -Build build-qa-gui
-  -Routes <r> -Retry 0 -Out build-qa-gui/qa/<dir>`.
-- This display is about 1709x1047 logical (devicePixelRatio 1.5): explore
-  sizes larger than that are clamped by Windows (environment limit, see
-  ledger decisions). Explore sizes are physical: at QT_SCALE_FACTOR 1.5,
-  1366x768 means 911x512 logical.
-- Bash heredocs passed to `py -3 -` lose `\n` escapes; use the Edit tool for
-  C++ string literals with backslashes. sed `\n` in a replacement is fine.
-- The worktree's src is 2.70a (`evolver_version = "2.70a"`).
+- Unit runner for one suite: PATH needs both
+  `C:/Qt/Tools/mingw1310_64/bin` and `C:/Qt/6.8.3/mingw_64/bin`, then
+  `build-qa-gui/gui/bin/evolver-gui-unit.exe <suite>` (exit 123 without
+  the mingw path).
+- Single routes: `regressions.ps1 -Build build-qa-gui -Routes <r> -Retry 0
+  -Out build-qa-gui/qa/<dir>`. Never relink build-qa-gui while a batch
+  uses it. Serial (focus) routes are those in build-qa-snap/ser.txt.
+- Explore sizes are physical: at QT_SCALE_FACTOR 1.5, 1024x640 means
+  683x427 logical. Display is about 1709x1047 logical.
+- The worktree's src is 2.70a. 2.70a `transform_depth 2` on phelanc.fe
+  gives 25 transforms (2.30c far fewer).
 
 ## Warnings
-- Soft wind-down at 55% context again; keep route output short.
-- Do not fix QA-010/011/012 here (charter migration rule).
+- Soft wind-down came at 55% context; keep route output short (grep
+  checks.txt for FAIL/MEASURED only; never cat generated .fe files).
+- Do not fix QA-010..014 here (charter migration rule).
