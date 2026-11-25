@@ -8,31 +8,71 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 0 (campaign seeded by the setup script; no work done yet).
+Session 1 (2026-11-25). Phase 0 bootstrap and the start of phases 1 and 2.
 
 ## Where things stand
-- Phase: 0 (bootstrap). Nothing is built in this worktree yet.
-- Uncommitted work: none.
+- Phase: 0 is nearly done. The baseline regression batch was still running when
+  the session ended. Phases 1 and 2 are scaffolded.
+- Engine `build-qa-native` and GUI `build-qa-gui` are built. The smoke check and
+  unit tests pass. LEDGER.md "Environment" has the exact commands and durations.
+- Commits: 9f300e79 adds the pairwise generator and `pairwise.tsv`. c4abc2e0
+  adds the routes `--verify-qa-inventory`, `--verify-qa-explore` and
+  `--verify-qa-forms`, plus `tools/explore.ps1`.
+- The three qa routes compile as objects only. They have NOT been linked or run,
+  because a relink would replace the exe while the batch still used it.
+- Uncommitted work: the ledger edits from this session's end. Commit them first
+  if `git status` shows them.
 
 ## Next
-1. Read GOAL.md, LEDGER.md, AGENTS.md and gui/AGENTS.md.
-2. Configure and build the engine in `build-qa-native` with TDM-GCC 10.3
-   (`-G "MinGW Makefiles" -DEVOLVER_HEADLESS=ON -DEVOLVER_BUILD_ENGINE=ON
-   -DEVOLVER_BUILD_GUI=OFF -DEVOLVER_OUTPUT_DIRECTORY=<worktree>/build-qa-native/bin`,
-   compiler `C:/TDM-GCC-64/bin/gcc.exe`). Run the CLI smoke check.
-3. Configure and build the GUI in `build-qa-gui` with the pinned Qt kit
-   (`gui/README.md`, "Pinned Windows kit"). Build `evolver-gui-unit` too.
-4. Run the unit tests and the full regression batch against these builds.
-   Record commands, durations and results in LEDGER.md (Environment,
-   Sweeps: "baseline").
-5. Start Phase 1: inventory the controls into the scenario matrix.
+1. Read the baseline result in `build-qa-gui/regressions-baseline.txt`. If it is
+   missing, check that no `evolver-gui` processes remain, then rerun the batch.
+   It takes more than 60 min, so start it in the background. Record the result
+   in the ledger Sweeps "baseline" row, and save a compact copy to
+   `planning/gui-qa/evidence/baseline/checks.txt`.
+2. Triage the routes that are still FAIL after the retry. A failure caused by
+   2.70a engine behavior is an `engine-2.70` defect: record it with a minimal
+   reproduction and do not fix it. The memory note on the 2.70 merge and
+   `planning/gui/validation/engine-270/checks.txt` list the known behavior
+   changes. Candidate GUI defects to check: selection "0 copies cover the
+   picked pixel"; display-entry "GPU triangle buffer omits hidden facets"
+   (paintedTriangles != count, maybe Studio vs Legacy); agent-attach and
+   mcp-capture consent relay; research-ui; element-reports __x/__force.
+3. After the batch has finished, build `build-qa-gui` (links the qa routes).
+   Then run:
+   `build-qa-gui/gui/bin/evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --engine build-qa-native/bin/evolver-engine.exe --model fe/cube.fe --directory . --verify-qa-inventory build-qa-gui/qa/inventory`
+   Debug the route, then fill the scenario matrix from its TSVs (actions,
+   menus, docks, controls, shortcuts). Record each shortcut conflict as a defect.
+4. Run `--verify-qa-forms` the same way. Then run
+   `planning/gui-qa/tools/explore.ps1` with a small `-Sizes` and `-Scales 1`
+   first, then the full product. Tune the detectors' false positives: viewport
+   HUD overlays, and intentionally elided labels (`Responsive::exactText`).
+   Review the screenshots with Read. Record the defects.
+5. Once the qa routes are stable, append them to
+   `planning/gui/validation/regression-routes.txt`.
+6. Fix loop (phase 5), highest severity first.
 
 ## Open defects (top by severity)
-None recorded yet.
+None recorded yet. The baseline triage (Next 2) will add some.
 
 ## Facts the next session needs
-- The loop tooling and this campaign's charter come from
-  `tools/session-loop/` in the user's main checkout; do not edit them.
+- Ignored junctions `bin` -> `build-qa-native/bin` and `build-native` ->
+  `build-qa-native` exist, because routes hard-code those CLI paths. Remove
+  them only with `cmd /c rmdir`, never with `rm -rf`.
+- The PowerShell tool's working directory drifts. Start every command with
+  `Set-Location C:/Users/Henry/Documents/Research/evolver-gui-qa`. A `cmake -S .`
+  run from `gui/` once created a stray `gui/build-qa-gui`, which was deleted.
+- `python` in Git Bash hangs on the Store stub. Use `py -3` from PowerShell, or
+  use the Edit tool.
+- To compile a single object without relinking, run
+  `mingw32-make <file>.cpp.obj` in `build-qa-gui/gui`.
+- Registry menu items are named `action_<id>`. Theme actions are
+  `themeScheme0..2` (System/Dark/Light). The workspace selector is the combo
+  `workspaceMode` (Explore / Evolve, Editor, Design). Action forms are
+  non-modal and use WA_DeleteOnClose.
+- The engine is the merged 2.70a (ad8af94f), not 2.30c.
 
 ## Warnings
-None yet.
+- A soft wind-down at 55% context ended this session early, so pace the
+  output from long routes. Grep the checks files rather than dumping them.
+- While a regression batch runs, never relink the GUI or run focus-dependent
+  routes.
