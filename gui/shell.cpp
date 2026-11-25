@@ -123,7 +123,7 @@ Shell::Shell()
     input = consoleInput;
     input->setAccessibleName("Fixture console command input");
     input->setPlaceholderText("Type a command to test input — local echo only");
-    auto label = new QLabel("&Enter command (fixture):");
+    auto label = new QLabel("E&nter command (fixture):");
     label->setObjectName("commandLabel");
     label->setBuddy(input);
     layout->addWidget(transcript);
@@ -144,7 +144,10 @@ Shell::Shell()
     });
     auto file = menuBar()->addMenu("&File");
     file->addAction("E&xit",QKeySequence::Quit,this,&QWidget::close);
-    for (const auto &name : {"&Model","&Evolve","M&esh","&View","&Analysis","&Scripts"}) {
+    // QA-016: each menu-bar mnemonic is unique (Alt+E Evolve, Alt+S Mesh,
+    // Alt+R Scripts; Alt+C is Run count, Alt+N the command input); a shared
+    // letter makes Alt+key open no menu.
+    for (const auto &name : {"&Model","&Evolve","Me&sh","&View","&Analysis","Sc&ripts"}) {
         auto menu = menuBar()->addMenu(name);
         auto action = menu->addAction("Provisional shell — available in later phases");
         action->setEnabled(false);
@@ -599,7 +602,7 @@ void Shell::attachEngine(Engine *controller)
     }
     engine=controller;
     refreshEngineChip();
-    findChild<QLabel *>("commandLabel")->setText("&Enter command:");
+    findChild<QLabel *>("commandLabel")->setText("E&nter command:");
     findChild<QLabel *>("engineLabel")->setText(
         "Live console; authoritative state published at safe boundaries");
     setWindowTitle("Surface Evolver - real engine console");
@@ -786,6 +789,8 @@ void Shell::attachEngine(Engine *controller)
         connect(refresh,&QAction::triggered,this,[this] {
             if(!engine->queryState()) transcript->appendPlainText(
                 "[State query needs a ready boundary; the engine is busy or prompting]");
+            // QA-017: an accepted query otherwise gives no sign that it ran.
+            else statusBar()->showMessage("Engine state refreshed",5000);
         });
         buildActionMenus();
         buildSelectionPanel();

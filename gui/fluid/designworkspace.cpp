@@ -687,10 +687,11 @@ void Shell::buildDesignWorkspace()
                 after.features<<*f;
         QTimer::singleShot(0,this,[this,after]{applyDesignEdit(after,"Reorder features");});
     };
+    // QA-016: Alt+E belongs to Evolve, so Edit uses Alt+I.
     QMenu *edit=nullptr;
     for(auto a:menuBar()->actions())
         if(a->menu() && QString(a->text()).remove('&')=="Edit") edit=a->menu();
-    if(!edit) edit=menuBar()->addMenu("&Edit");
+    if(!edit) edit=menuBar()->addMenu("Ed&it");
     // Like QUndoStack::createUndoAction, but a pending datafile typing burst
     // is applied before the step.
     for (bool back : {true, false}) {

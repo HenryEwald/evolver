@@ -864,8 +864,8 @@ no Qt search occurs in that configuration. Use the phase-02 engine commands in
 ## Interaction and real-window verification
 
 Drag a dock title to move it, double-click to float, close/reopen via Window,
-and use Window > Reset layout. Ctrl+L focuses console; Alt+E focuses its buddy
-input; Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
+and use Window > Reset layout. Ctrl+L focuses console; Alt+N focuses its buddy
+input (Alt+E opens the Evolve menu; each menu-bar Alt key is unique); Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
 rotate the fixture. Output must preserve typing focus. There is no persistent
 workspace file yet. Qt supplies system font and per-monitor DPI scaling.
 

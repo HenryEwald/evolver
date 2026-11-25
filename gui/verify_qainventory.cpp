@@ -22,6 +22,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
 #include <QShortcut>
@@ -176,6 +177,26 @@ int verifyQaInventory(Shell &shell,Engine &active,const QString &,const QString 
         for(auto it=paths.begin();it!=paths.end();++it) if(it.value()>1) twice << it.key();
         for(const auto &d : twice) log<<"duplicate menu item "<<ws<<": "<<d<<'\n';
         check(twice.isEmpty(),"workspace "+ws+" menus list no item twice ("+QString::number(twice.size())+" duplicates)");
+        // An Alt mnemonic shared by two menu-bar menus (or a menu and a label
+        // buddy) is ambiguous: Alt+key
+        // then only highlights a title and opens no menu (pairwise keyboard
+        // cases found Alt+E for Evolve and Mesh).
+        QMap<QChar,QStringList> letters;
+        for(auto a : shell.menuBar()->actions()) {
+            if(!a->menu() || !a->isVisible()) continue;
+            const QString t=a->text(); const int at=t.indexOf('&');
+            if(at>=0 && at+1<t.size()) letters[t.at(at+1).toLower()] << clean(t).remove('&');
+        }
+        // A label buddy mnemonic in the main window takes the same Alt+key.
+        for(auto label : shell.findChildren<QLabel *>()) {
+            if(!label->buddy() || !label->isVisible() || label->window()!=&shell) continue;
+            const QString t=label->text(); const int at=t.indexOf('&');
+            if(at>=0 && at+1<t.size() && t.at(at+1)!='&') letters[t.at(at+1).toLower()] << "label \""+clean(t).remove('&')+"\"";
+        }
+        QStringList shared;
+        for(auto it=letters.begin();it!=letters.end();++it) if(it.value().size()>1) shared << QString("Alt+%1: %2").arg(it.key().toUpper(),it.value().join(", "));
+        for(const auto &s : shared) log<<"shared menu mnemonic "<<ws<<": "<<s<<'\n';
+        check(shared.isEmpty(),"workspace "+ws+" menu-bar mnemonics are unique ("+shared.join("; ")+")");
         for(auto dock : shell.findChildren<QDockWidget *>()) {
             QStringList tabs;
             for(auto other : shell.tabifiedDockWidgets(dock)) tabs << other->objectName();
