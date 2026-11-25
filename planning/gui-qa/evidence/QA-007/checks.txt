@@ -1,0 +1,10 @@
+before (qa-explore -Sizes 1024x640 -Workspaces 0,1,2,0 -Themes 0 -Presentations studio, scale 1):
+resize 1024x640 workspace 0 1024x640 -> 1024x698
+detector size 1
+FAIL no size findings (1)
+1024x640@1-system-studio-ws0	size	QMainWindow	window 1024x698, set to 1024x640 (minimum 471x511)
+
+after (Design and Editor fixes):
+1024x640 scale 1, workspaces 0,1,2,0: no resize lines, 0 size findings
+1366x768 scale 1.5, workspaces 0,1,0,2,0: height stays 512; only width finding is the Editor minimum width 998 (QA-008)
+1024x640,1366x768,1920x1080 scale 1 and 1.5, workspaces 0,2,0,1,0,2,1,2,0: no height growth except via Editor before the ideshell.cpp change (581 tall), gone after it

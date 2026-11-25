@@ -169,14 +169,30 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
             totals["size"]++;
             logParts(size);
         }
+        // Each step that moves the window size is traced, so a size finding
+        // names the step (theme, presentation or workspace) that caused it.
+        QSize traced=shell.size();
+        auto trace=[&](const QString &step) {
+            QCoreApplication::processEvents();
+            if(shell.size()!=traced) log<<"resize "<<size<<' '<<step<<' '<<traced.width()<<'x'<<traced.height()
+                                       <<" -> "<<shell.width()<<'x'<<shell.height()<<'\n';
+            if(shell.size()!=traced) for(auto c : shell.findChildren<QWidget *>(Qt::FindDirectChildrenOnly))
+                if(c->isVisible()) log<<"  part "<<describe(c)<<' '<<c->x()<<','<<c->y()<<' '<<c->width()<<'x'<<c->height()
+                                      <<" min "<<c->minimumSizeHint().width()<<'x'<<c->minimumSizeHint().height()<<'\n';
+            traced=shell.size();
+        };
         for(const auto &theme : themes) {
             const int ti=theme.toInt();
             if(auto a=shell.findChild<QAction *>("themeScheme"+theme)) a->trigger();
+            trace("theme "+theme);
             for(const auto &pres : presentations) {
                 shell.viewport->setPresentation(pres=="legacy"?ViewPresentation::legacy():ViewPresentation::studio());
+                trace("presentation "+pres);
                 for(const auto &ws : workspaces) {
                     if(mode) mode->setCurrentIndex(ws.toInt());
+                    trace("workspace "+ws);
                     QTest::qWait(500);
+                    trace("workspace "+ws+" settled");
                     const QString state=QString("%1@%2-%3-%4-ws%5").arg(size,scale,themeNames.value(ti),pres,ws);
                     ++states; int before=0; for(auto v : totals) before+=v;
                     auto finding=[&](const QString &detector,const QWidget *w,const QString &detail) {

@@ -925,6 +925,16 @@ void Shell::setDesignMode(bool on)
     if (!on)
         finishSketch();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
+    // QA-007: on the way out, hide the Design ribbon and docks before the
+    // Explore toolbars and docks come back. While both sets are shown the
+    // window's minimum height passes 640 px, the window grows, and it does
+    // not shrink again.
+    if (!on) {
+        ribbonHost->hide();
+        propertiesDock->hide();
+        for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock, designResearchDock})
+            dock->hide();
+    }
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
