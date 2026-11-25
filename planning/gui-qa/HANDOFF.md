@@ -16,13 +16,16 @@ Session 8 (2026-11-25). qa-pairwise joined the regression batch; scale
   the 19584f57 exe; refresh it before a full batch.
 - qa-pairwise is in regression-routes.txt and the `$serial` list; under
   regressions.ps1 it runs the scale-1 cases (PASS 7/7, 262 cases, 767 s).
-- Scale 1.25 (124 cases): first run 15 FAIL (build-qa-gui/pw125); all
-  15 now pass in targeted reruns. A full 1.25 rerun (build-qa-gui/pw125z)
-  was started at wind-down: read pw125z/scale-1.25/checks.txt and
-  results.tsv; if all pass, set the PW-* rows to "PASS at 1, 1.25".
+- Scale 1.25 (124 cases): first run 15 FAIL (build-qa-gui/pw125), all
+  fixed or harness. Full rerun build-qa-gui/pw125z: 122/124 PASS; new
+  FAILs PW-evolve-027 "menu Evolve did not open" and PW-selection-008
+  "menu Window did not open". Both passed in the first 1.25 run, so they
+  may be focus flakes; not yet rerun.
 
 ## Next
-1. Check build-qa-gui/pw125z (see above). Fix any remaining FAIL.
+1. Rerun PW-evolve-027 and PW-selection-008 with their preceding cases
+   (pairwise.tsv order). Flake: record the retry; real: QA-022. Then set
+   the PW-* rows to "PASS at 1, 1.25".
 2. Run pairwise scales 1.5 and 2 (`pairwise.ps1 -Scales 1.5 -Out
    build-qa-gui/pw150`, one scale per background run). Expect more
    Editor height FAILs at 1.5: 1366x768 at 150% is 911x512 logical, and
