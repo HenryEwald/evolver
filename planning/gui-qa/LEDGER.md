@@ -50,17 +50,18 @@ result.
 | INV-shortcuts | Shortcuts | No ambiguous live shortcut per workspace | workspace | --verify-qa-inventory | PASS (96 sequences; the repeats are WidgetShortcut viewport keys and per-subtree Design Ctrl+Z/Ctrl+Y, which cannot collide) | s2 |
 | INV-menus | Menus | No menu lists the same item twice, per workspace | workspace | --verify-qa-inventory | PASS after QA-001 | s2 |
 | INV-registry | Registry | Inventory: 505 actions, 3 workspaces (Explore / Evolve, Editor, Design), 3 themes (System, Dark, Light), 13 docks in Explore/Editor, 3 in Design | - | --verify-qa-inventory TSVs (build-qa-gui/qa/inventory) | PASS | s2 |
-| DLG-forms | Dialogs | Every registry form opens from its menu item, lays out, closes on Esc, sends nothing | input=menu,keyboard | --verify-qa-forms | TODO | |
+| DLG-forms | Dialogs | Every registry form opens from its menu item, lays out, closes on Esc, sends nothing | input=menu,keyboard | --verify-qa-forms | PASS at 1600x960 scale 1 (218 dialogs + 1 dock form; 38 disabled with cube.fe; 28 registry ids have no menu item) | s2 |
 
 ## Defects
 
 | ID | Sev | Title | Found (session) | Status | Check | Fix commit |
 |---|---|---|---|---|---|---|
 | QA-001 | S4 | Window menu lists "Reset layout" and "Focus console" twice: the VP5 loop in `Shell` (shell.cpp) copies every toolbar action into the Window menu, and the Workspace toolbar has its own copies of those two items. The copies also lack the Ctrl+L shortcut text. | 2 | FIXED | qa-inventory "menus list no item twice" (evidence/QA-001) | 89cc7264 (message says D-001) |
-| QA-002 | S3 | Window cannot be shorter than 775 logical px, so 1024x640 is impossible: the Selection dock (tabbed behind Inspector) had no scroll page and a 425 px minimum height. | 2 | FIXED | qa-explore "size" detector at 1024x640 (evidence/QA-002) | see git log QA-002 |
-| QA-003 | S3 | Design workspace needs about 1229 logical px of width (Design ribbon), so at 1024 wide the window grows past the screen, and it stays that wide after switching back to Explore / Evolve. | 2 | OPEN | qa-explore 1024x640, ws2 screenshot; "outside" findings in later states | |
-| QA-004 | S3 | Editor ribbon at 1024 px: button labels overlap (Format/Renumber/Comment, Symbol/Elements/Back, Constraint/Quantity/Element, Validate/Apply/Run preview/Run sel/Stop). The overlap detector does not catch it (ribbon buttons are not siblings in one layout); only 3 "clipped" findings. | 2 | OPEN | qa-explore 1024x640 ws1 screenshot | |
+| QA-002 | S3 | Window cannot be shorter than 775 logical px, so 1024x640 is impossible: the Selection dock (tabbed behind Inspector) had no scroll page and a 425 px minimum height. | 2 | FIXED | qa-explore "size" detector at 1024x640 (evidence/QA-002) | 90d8d1f4 |
+| QA-003 | S3 | Design workspace needs about 1229 logical px of width (Design ribbon), so at 1024 wide the window grows past the screen, and it stays that wide after switching back to Explore / Evolve. | 2 | FIXED (width) | qa-explore per-state "size" detector, workspaces 1,2 (evidence/QA-003) | 85ea4bc2 |
+| QA-004 | S3 | Editor ribbon at 1024 px: button labels overlap (Format/Renumber/Comment, Symbol/Elements/Back, Constraint/Quantity/Element, Validate/Apply/Run preview/Run sel/Stop). The overlap detector does not catch it (ribbon buttons are not siblings in one layout); only 3 "clipped" findings. | 2 | OPEN (WIP) | qa-explore 1024x640 ws1 screenshot | Parked patch `planning/gui-qa/wip/QA-004-ribbon-fold.patch` folds groups into menu buttons via Ribbon::collapse. It fails ide-editor "every Editor ribbon label fits its button" because that check also measures the hidden folded buttons (width 640); restrict the check to visible buttons (explain in commit) or hide differently, then finish. |
 | QA-005 | S3 | Viewport HUD "Collapse viewport controls" button is cut off at the right edge (20 of 31 px visible) at 1024x640 in Explore / Evolve. | 2 | OPEN | qa-explore clipped finding | |
+| QA-007 | S3 | Window height grows 58-80 px over workspace round trips at 1024x640 (698, then 720 tall); likely the workflow toolbar and editorRibbon/designRibbonHost toolbars both visible during a switch. Width part was QA-003. | 2 | OPEN | qa-explore per-state "size" findings (15 at 1024x640) | |
 | QA-006 | S3 | Inspector dock page is 22 px wider than its scroll viewport at every size (a horizontal scroll bar appears); with a narrow dock, values sit outside the window. | 2 | OPEN | qa-explore overflow finding | |
 
 ## Sweeps
@@ -76,4 +77,5 @@ One line per session: what it did, in a sentence or two.
 | Session | Date | Summary |
 |---|---|---|
 | 0 | (setup) | Campaign seeded. |
+| 2 | 2026-11-25 | Linked and ran qa-inventory (505 actions, 0 shortcut conflicts) and qa-forms (218 forms PASS); added both to regression-routes.txt. Fixed QA-001 (Window menu duplicates), QA-002 (Selection dock forced 775 px height), QA-003 (Editor page forced width in other workspaces). Found QA-004..QA-007. Started the parallel half of the baseline batch on a frozen exe copy (build-qa-snap); it was still running at wind-down. |
 | 1 | 2026-11-25 | Built the engine (build-qa-native) and the GUI (build-qa-gui). Smoke and unit tests pass. Started the baseline regression batch and added the CLI junctions. Wrote the pairwise generator (603 cases) and three harness routes that compile but have not run. Added the family rows to the matrix. |
