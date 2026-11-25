@@ -1,0 +1,45 @@
+Baseline parallel half, session 2: frozen pre-QA-001 exe build-qa-snap, 101 routes, killed at the 2 h tool limit during the retry phase (no summary file).
+Routes with FAIL lines in build-qa-snap/regressions/<route>/checks.txt (route FAIL-count; a route retried alone may have been overwritten):
+agent-attach 2
+display-entry 5
+display-text 7
+element-reports 1
+files 1
+fluid-gg 8
+gravity 2
+ide-port-aliases 1
+ide-port-arrays 3
+ide-port-attributes 2
+ide-port-debugger 3
+ide-port-definitions 2
+ide-port-element-flags 1
+ide-port-element-ops 2
+ide-port-element-values 1
+ide-port-file-commands 2
+ide-port-integrands 1
+ide-port-internals 3
+ide-port-lexical 1
+ide-port-macros 1
+ide-port-metric-view 1
+ide-port-output 1
+ide-port-periodic 1
+ide-port-quantities 1
+ide-port-quantity-methods 2
+ide-port-references 5
+ide-port-selectors 1
+ide-port-special 1
+ide-port-strings 6
+ide-port-targets 2
+ide-port-torus-display 1
+ide-port-transform-definitions 1
+ide-port-variables 1
+ide-port-view-transforms 2
+mcp-capture 2
+model-order 1
+output-settings 2
+quantity-tools 3
+research-ui 2
+selection 10
+session-files 17
+startup 1
+All other routes of par.txt: 0 FAIL lines.

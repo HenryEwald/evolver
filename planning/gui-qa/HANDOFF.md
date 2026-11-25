@@ -21,13 +21,17 @@ Session 2 (2026-11-25). Phases 1, 2 and 5: harness routes running, first fixes.
 - Baseline batch, parallel half: started at about session start against a
   frozen exe copy, `build-qa-snap/gui/bin/evolver-gui.exe` (pre-QA-001
   build). Output: `build-qa-snap/summary-par.txt` and `build-qa-snap/par.log`
-  (written only when the run ends; it was still in its retry phase at
-  wind-down). Route dirs: `build-qa-snap/regressions/<route>/checks.txt`.
+  The run was KILLED at the 2 h tool limit in its retry phase; no summary.
+  Per-route FAIL counts are in `planning/gui-qa/evidence/baseline/checks.txt`
+  (42 routes with FAIL lines, mostly ide-port-*, session-files 17,
+  selection 10, fluid-gg 8, display-text 7). Route dirs:
+  `build-qa-snap/regressions/<route>/checks.txt`. Parallel 4 with 101 routes
+  plus retries does not fit 2 h: split par.txt in two halves next time.
   The serial half (`build-qa-snap/ser.txt`, 26 routes) has NOT run.
 
 ## Next
-1. Read `build-qa-snap/summary-par.txt` (if missing, the run was killed; use
-   the per-route checks.txt files). Then run the serial half the same way:
+1. Rerun only the failing parallel routes (list in evidence/baseline) with
+   `-Parallel 1` to separate flakes from real failures. Then run the serial half the same way:
    `$r=(Get-Content build-qa-snap/ser.txt).Split(','); planning/gui/validation/regressions.ps1 -Build build-qa-snap -Engine build-qa-native/bin/evolver-engine.exe -Routes $r -Out build-qa-snap/regressions-ser -Summary build-qa-snap/summary-ser.txt`
    in the background with timeout 7200000. Run no focus-dependent route while
    it runs. Record the Sweeps "baseline" row and save a compact copy to
