@@ -277,7 +277,18 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
                         for(auto scroll : dock->findChildren<QScrollArea *>()) {
                             if(!onScreen(scroll,&shell) || !scroll->widgetResizable()) continue;
                             const int over=Responsive::overflow(scroll);
-                            if(over>2) finding("overflow",scroll,QString("page %1 px wider than viewport in dock %2").arg(over).arg(dock->objectName()));
+                            if(over>2) {
+                                // Name the widest widget on the page, so the finding says what forces the width.
+                                QString widest; int most=0;
+                                for(auto w : scroll->widget()->findChildren<QWidget *>()) {
+                                    if(!w->isVisibleTo(scroll->widget())) continue;
+                                    const int right=w->mapTo(scroll->widget(),QPoint(0,0)).x()+qMax(w->minimumSizeHint().width(),w->minimumWidth());
+                                    if(right>most) { most=right; widest=QString("%1 (min %2, hint %3)").arg(describe(w))
+                                        .arg(qMax(w->minimumSizeHint().width(),w->minimumWidth())).arg(w->sizeHint().width()); }
+                                }
+                                finding("overflow",scroll,QString("page %1 px wider than viewport in dock %2; page min %3, widest %4 ends at %5")
+                                    .arg(over).arg(dock->objectName()).arg(scroll->widget()->minimumSizeHint().width()).arg(widest).arg(most));
+                            }
                         }
                     }
                     int menuWidth=0; for(auto a : shell.menuBar()->actions()) if(a->isVisible()) menuWidth+=shell.menuBar()->actionGeometry(a).width();

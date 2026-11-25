@@ -197,6 +197,27 @@ int verifyQaInventory(Shell &shell,Engine &active,const QString &,const QString 
         for(auto it=letters.begin();it!=letters.end();++it) if(it.value().size()>1) shared << QString("Alt+%1: %2").arg(it.key().toUpper(),it.value().join(", "));
         for(const auto &s : shared) log<<"shared menu mnemonic "<<ws<<": "<<s<<'\n';
         check(shared.isEmpty(),"workspace "+ws+" menu-bar mnemonics are unique ("+shared.join("; ")+")");
+        // QA-019: at the smallest supported width (1024 px) every menu is on
+        // the menu bar, not in the overflow extension behind the corner widgets.
+        {
+            const QSize was=shell.size();
+            shell.resize(1024,was.height());
+            for(int i=0;i<20 && shell.width()!=1024;++i) QTest::qWait(10);
+            QTest::qWait(50); QCoreApplication::processEvents();
+            QWidget *corner=shell.menuBar()->cornerWidget(Qt::TopRightCorner);
+            const int limit=corner && corner->isVisible()?corner->geometry().left():shell.menuBar()->width();
+            QStringList hidden;
+            for(auto a : shell.menuBar()->actions()) {
+                if(!a->menu() || !a->isVisible()) continue;
+                const QRect r=shell.menuBar()->actionGeometry(a);
+                if(r.isEmpty() || r.right()>=limit) hidden << clean(a->text()).remove('&');
+            }
+            log<<"MEASURED "<<ws<<" menu bar at width "<<shell.width()<<": corner starts at "<<limit<<"\n";
+            check(hidden.isEmpty(),"workspace "+ws+" every menu is shown on the menu bar at 1024 px ("+hidden.join(", ")+")");
+            shell.resize(was);
+            for(int i=0;i<20 && shell.size()!=was;++i) QTest::qWait(10);
+            QCoreApplication::processEvents();
+        }
         for(auto dock : shell.findChildren<QDockWidget *>()) {
             QStringList tabs;
             for(auto other : shell.tabifiedDockWidgets(dock)) tabs << other->objectName();

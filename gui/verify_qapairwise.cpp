@@ -44,6 +44,8 @@
 #include <QMutex>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QPushButton>
+#include <QFrame>
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTextBlock>
@@ -207,7 +209,9 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
     auto mode=shell.findChild<QComboBox *>("workspaceMode");
     auto setWorkspace=[&](const QString &name) {
         if(!mode) return false;
-        const int i=mode->findText(name);
+        // A changed design shows as "Design *" in the selector.
+        int i=mode->findText(name);
+        if(i<0) i=mode->findText(name+" *");
         if(i<0) return false;
         mode->setCurrentIndex(i); QTest::qWait(300);
         return mode->currentIndex()==i;
@@ -498,6 +502,11 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 op.control="design browser context menu";
                 QTreeView *tree=nullptr;
                 for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty() && t->objectName().contains("esign",Qt::CaseInsensitive)) { tree=t; break; }
+                // A narrow viewport folds the Browser; a person unfolds it first.
+                if(!tree) if(auto unfold=shell.findChild<QToolButton *>("browserCollapse"); unfold && unfold->isVisible()) {
+                    QTest::mouseClick(unfold,Qt::LeftButton); QTest::qWait(200);
+                    for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty() && t->objectName().contains("esign",Qt::CaseInsensitive)) { tree=t; break; }
+                }
                 if(!tree) for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty()) { tree=t; break; }
                 QPoint at; if(tree && tree->model() && tree->model()->rowCount()>0) at=tree->visualRect(tree->model()->index(0,0)).center();
                 op.ran=byContext(tree,at);
@@ -514,7 +523,10 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 QTest::keyClick(&shell,Qt::Key_L,Qt::ControlModifier); op.ran=true; pathNote="Ctrl+L";
             } else action("Window > History",in);
         } else if(f=="preferences") {
-            const QString next=QString::number((QStringList{"System","Dark","Light"}.indexOf(c.theme)+1)%3);
+            // From System, choose the explicit theme that differs from what
+            // System shows now (System is Dark on a dark desktop).
+            QString next=QString::number((QStringList{"System","Dark","Light"}.indexOf(c.theme)+1)%3);
+            if(c.theme=="System") next=qApp->palette().color(QPalette::Window).lightness()<128?"2":"1";
             action("themeScheme"+next,in,QString(),in=="search"?"Theme":QString());
         } else if(f=="dialogs") {
             if(in=="shortcut") action("startupOptionsAction",in);
@@ -565,6 +577,9 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         const auto camera=shell.viewport->camera.view;
         focusBefore=QApplication::focusWidget();
         QSet<QWidget *> visibleBefore; for(auto w : QApplication::topLevelWidgets()) if(w->isVisible()) visibleBefore.insert(w);
+        // In-window panels (the Design command dialog) count as opened windows.
+        auto panels=[&] { QList<QWidget *> list; for(auto w : shell.findChildren<QFrame *>("commandDialog")) if(w->isVisible()) list << w; return list; };
+        for(auto w : panels()) visibleBefore.insert(w);
         QMap<QString,bool> docksBefore; for(auto d : shell.findChildren<QDockWidget *>()) docksBefore[d->objectName()]=d->isVisible();
         const QString paletteBefore=qApp->palette().color(QPalette::Window).name();
         const QString statusBefore=shell.statusBar()->currentMessage();
@@ -576,6 +591,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         for(auto w : QApplication::topLevelWidgets())
             if(w->isVisible() && !visibleBefore.contains(w) && !qobject_cast<QMenu *>(w))
                 newWindows << (w->objectName().isEmpty()?QString::fromLatin1(w->metaObject()->className()):w->objectName());
+        for(auto w : panels()) if(!visibleBefore.contains(w)) newWindows << "panel "+w->objectName();
         // Close what the operation left open, as Esc would.
         for(int i=0;i<6 && QApplication::activePopupWidget();++i) { QTest::keyClick(QApplication::activePopupWidget(),Qt::Key_Escape); QTest::qWait(60); }
         QStringList leftOpen;
@@ -588,6 +604,18 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             if(!w || !w->isVisible()) continue;
             QTest::keyClick(w->focusWidget()?w->focusWidget():w.data(),Qt::Key_Escape); QTest::qWait(150);
             if(w && w->isVisible()) { leftOpen << w->objectName(); w->close(); }
+        }
+        // An in-window panel: Esc where the keyboard focus is, as a person would press it.
+        for(auto w : panels()) {
+            if(visibleBefore.contains(w)) continue;
+            QPointer<QWidget> panel(w);
+            QWidget *at=QApplication::focusWidget()?QApplication::focusWidget():static_cast<QWidget *>(&shell);
+            const QString where=at->objectName().isEmpty()?QString::fromLatin1(at->metaObject()->className()):at->objectName();
+            QTest::keyClick(at,Qt::Key_Escape); QTest::qWait(150);
+            if(panel && panel->isVisible()) {
+                leftOpen << QString("%1 (Esc at %2)").arg(panel->objectName(),where);
+                if(auto cancel=panel->findChild<QPushButton *>("commandDialogCancel")) cancel->click();
+            }
         }
         watcher.stop();
         QStringList docksChanged;

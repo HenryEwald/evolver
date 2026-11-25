@@ -1,0 +1,17 @@
+QA-020 Design command panel opens without keyboard focus; Esc does not cancel it (session 7)
+
+Found by qa-pairwise at scale 1 after the harness learned to treat the
+in-window Design command panel (objectName commandDialog) as an opened
+window and to press Esc where the keyboard focus is (build-qa-gui/pw4):
+PW-design-001, 006: FAIL left open: commandDialog (Esc at agentChip)
+PW-design-023, 030, 035: FAIL left open: commandDialog (Esc at designTree)
+Clicking Create > Box on the Design ribbon opened the Box panel, but the
+focus stayed in the Browser or the menu-bar corner, so Esc and Enter did
+not reach the panel. The pw3 run had shown the panel left open across
+cases ("Box 3" in PW-design-015.png).
+
+Fix: gui/fluid/commanddialog.cpp, the panel focuses its first field when it
+opens (Esc in a field reaches the panel's keyPressEvent and cancels).
+
+After the fix (build-qa-gui/pw5): design and preferences families 37 of 37
+PASS at scale 1.

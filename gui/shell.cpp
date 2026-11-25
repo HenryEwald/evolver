@@ -53,6 +53,56 @@
 #include <QScreen>
 #include <QPushButton>
 
+namespace {
+// QA-019: the menu-bar corner (engine chip, Agent chip, action search) must
+// not push menus into the overflow extension. When the menus and the full
+// corner do not fit, the search button drops its shortcut hint, then its
+// label (icon only; the tooltip and accessible name keep both).
+class MenuBarFit : public QObject {
+public:
+    MenuBarFit(QMenuBar *bar,QWidget *corner,QToolButton *search,QLabel *text,QLabel *hint)
+        : QObject(bar),bar(bar),corner(corner),search(search),text(text),hint(hint) {
+            bar->installEventFilter(this);
+            // When even the icon-only corner leaves too little room (a very small
+            // window), Qt's overflow button stays; give it a themed, readable icon.
+            if(auto more=bar->findChild<QToolButton *>("qt_menubar_ext_button")) Theme::themed(more,"chevron-right");
+        }
+    void fit() {
+        int menus=0;
+        for(auto a : bar->actions()) if(a->isVisible()) menus=qMax(menus,bar->actionGeometry(a).right()+1);
+        // Corner width with every part shown, measured from the current layout.
+        const int saved=search->width();
+        const int full=corner->sizeHint().width()-saved+Full;
+        const int room=bar->width()-menus-8;
+        int level=0;
+        if(full>room) level=1;
+        if(full-hint->sizeHint().width()-8>room) level=2;
+        if(level==applied) return;
+        applied=level;
+        hint->setVisible(level==0);
+        text->setVisible(level<2);
+        search->setFixedWidth(level==0?Full:level==1?Full-hint->sizeHint().width()-8:IconOnly);
+        // QMenuBar places its corner widget only when the layout is redone.
+        bar->setCornerWidget(corner,Qt::TopRightCorner);
+    }
+protected:
+    bool eventFilter(QObject *object,QEvent *event) override {
+        switch(event->type()) {
+        case QEvent::Resize: case QEvent::Show: case QEvent::ActionAdded: case QEvent::ActionChanged:
+        case QEvent::ActionRemoved: case QEvent::FontChange:
+            if(!queued) { queued=true; QTimer::singleShot(0,this,[this] { queued=false; fit(); }); }
+            break;
+        default: break;
+        }
+        return QObject::eventFilter(object,event);
+    }
+private:
+    enum { Full=270, IconOnly=36 };
+    QMenuBar *bar; QWidget *corner; QToolButton *search; QLabel *text,*hint;
+    bool queued=false; int applied=0;
+};
+}
+
 Shell::Shell()
 {
     setWindowTitle("Surface Evolver — provisional desktop feasibility shell");
@@ -212,6 +262,7 @@ Shell::Shell()
     connect(ribbonSearch, &QToolButton::clicked, this, &Shell::openActionSearch);
     cornerLayout->addWidget(ribbonSearch);
     menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
+    new MenuBarFit(menuBar(),corner,ribbonSearch,searchText,searchHint);
     statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
     refreshEngineChip();
     // VP4/VD-6: all committed sections use the ordinary shared dispatcher.

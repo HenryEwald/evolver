@@ -96,7 +96,8 @@ An ID includes its element type and orientation.</li>
 <li>Read its coordinates, constraints or properties from the published state.
 For a calculated report, choose an explicit Analysis or Selection read.
 The engine prints the result; refreshing state alone does not recalculate it.</li>
-<li>Press <kbd>Ctrl+Shift+A</kbd> for action search. Search for the operation,
+<li>Press <kbd>Ctrl+Shift+A</kbd> for action search (in a narrow window the search
+button at the top right shows only its icon). Search for the operation,
 open its form, supply named inputs and inspect the exact command preview
 before sending. Use the form's Manual link for the operation's local help.</li>
 <li>For a scoped operation, choose the intended element type and generator
@@ -660,7 +661,8 @@ and are unavailable while the engine is running.</p>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
 Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,
 Axis and Measure open a command dialog: a frame over the viewport, below the view
-cube, with one row per field. Fields are design expressions, choices, checks or
+cube, with one row per field. It opens with the keyboard focus in its first field, so
+<kbd>Esc</kbd> cancels and <kbd>Enter</kbd> accepts at once. Fields are design expressions, choices, checks or
 selection boxes; a selection box is filled by the next pick in the viewport. Every
 change previews the proposed design in the viewport without changing the document.
 OK (or Enter) commits the command as exactly one Design Undo entry; Cancel (or Esc)

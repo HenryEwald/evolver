@@ -101,6 +101,16 @@ CommandDialog::CommandDialog(QWidget *viewportCentre, Shell *owner, Fluid::Comma
     raise();
     reposition();
     refresh();
+    // QA-020: the panel takes the keyboard focus (its first field), so Esc
+    // cancels and Enter accepts right after a ribbon click; before, the focus
+    // stayed in the Browser or the menu bar and Esc did nothing.
+    QWidget *first = this;
+    for (QWidget *w = nextInFocusChain(); w && w != this; w = w->nextInFocusChain())
+        if (isAncestorOf(w) && w->isEnabled() && w->isVisibleTo(this) && (w->focusPolicy() & Qt::TabFocus)) {
+            first = w;
+            break;
+        }
+    first->setFocus(Qt::TabFocusReason);
 }
 
 void CommandDialog::buildRows()

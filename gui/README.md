@@ -111,7 +111,8 @@ rectangular and circular pattern, project. After every edit tool
 
 Command dialogs (`fluid/commanddialog.cpp`, pure model in `designcommandmodel.cpp`
 and `commandsession.cpp`) cover the create, modify, Fill tank, Offset plane, Axis
-and Measure commands: every field change previews through `Shell::previewDesign`
+and Measure commands: the dialog takes the keyboard focus (its first field) when it
+opens, so Esc cancels and Enter accepts (QA-020); every field change previews through `Shell::previewDesign`
 without touching `Shell::design`, and OK commits exactly one
 `applyDesignEdit`. The History bar (`fluid/historybar.cpp`) is 40 px high,
 or 36 px when empty, at the bottom of `viewportCentre`. It lists sketches and
@@ -432,7 +433,8 @@ Every operation the GUI offers is described once, in [actions.cpp](actions.cpp):
 title, menu, summary, search keywords, manual page and anchor, capability key,
 whether it needs a model, its single letter, its parameter schema and the
 command template it sends. The menus, the phase-10 toolbar controls, the action
-search (Ctrl+Shift+A) and the generated forms all build from that one
+search (Ctrl+Shift+A; in a narrow window its button drops the shortcut hint,
+then its label, so every menu stays on the menu bar, QA-019) and the generated forms all build from that one
 description, and all of them still go out through `Shell::dispatch`.
 
 A form is generated from the parameter schema: a repeat count (a spin box

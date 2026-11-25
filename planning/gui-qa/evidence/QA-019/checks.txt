@@ -1,0 +1,37 @@
+QA-019 Preferences (and Design's Edit) menu hidden in the menu-bar overflow at 1024 px (session 7)
+
+Found by qa-pairwise at scale 1 (build-qa-gui/pw3): PW-preferences-001 and
+PW-preferences-051 (menu path, 1024x640) "menu Preferences did not open".
+The menu-bar corner (engine chip, Agent chip, 270 px action search) left
+about 484 px for menus, so Preferences (and Edit in Design) moved into
+Qt's overflow extension, whose dark-grey glyph is nearly invisible in the
+Dark theme (build-qa-gui/pw3/crop-menubar.png).
+
+Fix: gui/shell.cpp MenuBarFit. When the menus and the full corner do not
+fit, the search button drops its Ctrl+Shift+A hint, then its label (icon
+only; the tooltip and accessible name keep both). The overflow button gets
+the themed chevron-right icon for windows too small even for that.
+
+Check: qa-inventory "workspace <ws> every menu is shown on the menu bar at
+1024 px".
+
+Before the fix (check added, shell.cpp unchanged; build-qa-gui/qa/qa019-before):
+MEASURED Explore / Evolve menu bar at width 1024: corner starts at 484
+FAIL workspace Explore / Evolve every menu is shown on the menu bar at 1024 px (Preferences)
+FAIL workspace Editor every menu is shown on the menu bar at 1024 px (Preferences)
+FAIL workspace Design every menu is shown on the menu bar at 1024 px (Preferences, Edit)
+
+First fix attempt (search compacted, corner not re-laid out; qa019-after):
+same three FAILs, corner still at 484. QMenuBar places its corner widget
+only when its layout is redone, so the fit now calls setCornerWidget again
+when the level changes.
+
+After the fix (build-qa-gui/qa/qa019-after2):
+MEASURED Explore / Evolve menu bar at width 1024: corner starts at 559
+PASS workspace Explore / Evolve every menu is shown on the menu bar at 1024 px ()
+PASS workspace Editor every menu is shown on the menu bar at 1024 px ()
+MEASURED Design menu bar at width 1024: corner starts at 718
+PASS workspace Design every menu is shown on the menu bar at 1024 px ()
+
+qa-pairwise design and preferences families, scale 1 (build-qa-gui/pw5):
+37 of 37 PASS.
