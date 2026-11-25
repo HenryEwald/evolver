@@ -16,6 +16,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -80,7 +81,7 @@ int verifyQaForms(Shell &shell,Engine &active,const QString &,const QString &dir
     QTest::qWait(500);
     { QMutexLocker lock(&formWarningLock); formWarnings.clear(); }
     const int historyBefore=shell.historyList?shell.historyList->count():-1;
-    QMap<QString,int> totals; int opened=0,skipped=0,disabled=0;
+    QMap<QString,int> totals; int opened=0,skipped=0,disabled=0,panels=0;
     auto inspect=[&](const QString &id,QDialog *form) {
         auto finding=[&](const QString &detector,const QWidget *w,const QString &detail) {
             QString name=w?(w->objectName().isEmpty()?QString::fromLatin1(w->metaObject()->className()):w->objectName()):QString();
@@ -139,7 +140,15 @@ int verifyQaForms(Shell &shell,Engine &active,const QString &,const QString &dir
         QDialog *dialog=nullptr;
         QElapsedTimer o; o.start();
         while(!(dialog=newestDialog(before)) && o.elapsed()<2000) QTest::qWait(20);
-        if(!dialog) { findings<<spec.id<<"\topen\t\tmenu item opened no dialog\n"; totals["open"]++; continue; }
+        if(!dialog) {
+            // Some forms live in a dock (display.constraints shows the
+            // Display panel's constraint view); focus moving into a shown
+            // dock is that form opening.
+            QWidget *dock=QApplication::focusWidget();
+            while(dock && !qobject_cast<QDockWidget *>(dock)) dock=dock->parentWidget();
+            if(dock && dock->isVisible()) { ++panels; log<<"panel form "<<spec.id<<" -> "<<dock->objectName()<<'\n'; continue; }
+            findings<<spec.id<<"\topen\t\tmenu item opened no dialog\n"; totals["open"]++; continue;
+        }
         ++opened;
         QTest::qWait(120);
         inspect(spec.id,dialog);
@@ -158,7 +167,7 @@ int verifyQaForms(Shell &shell,Engine &active,const QString &,const QString &dir
     }
     QTest::qWait(300);
     qInstallMessageHandler(previousFormHandler);
-    log<<"forms opened "<<opened<<" disabled "<<disabled<<" without menu item "<<skipped<<'\n';
+    log<<"forms opened "<<opened<<" panels "<<panels<<" disabled "<<disabled<<" without menu item "<<skipped<<'\n';
     for(auto it=totals.begin();it!=totals.end();++it) log<<"detector "<<it.key()<<' '<<it.value()<<'\n';
     check(opened>50,"the crawl opened the registry's forms ("+QString::number(opened)+")");
     check(!shell.historyList || shell.historyList->count()==historyBefore,
