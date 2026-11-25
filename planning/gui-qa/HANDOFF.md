@@ -29,12 +29,14 @@ Session 4 (2026-11-25). Baseline triage finished, QA-005, QA-008, QA-009 fixed.
 - build-qa-gui exe is current (HEAD 19584f57 code). build-qa-snap is older
   (2a81d62f); refresh it (copy evolver-gui.exe and evolver-mcp.exe) before
   the next batch.
-- A solo fluid-vanes rerun on the snap (`build-qa-snap/regressions-vanes`,
-  summary-vanes.txt) was still inside its long ZV3 sweep (up to 90 min) at
-  wind-down. Read summary-vanes.txt; if it never finished, rerun it.
+- A solo fluid-vanes rerun on the snap (`build-qa-snap/regressions-vanes`)
+  was killed by the 30 min background limit inside its ZV3 sweep (route
+  allows up to 90 min); no summary was written. Its GUI or engine process
+  may still be alive; check `tasklist` and stop only that run's processes.
+  Rerun it alone with a background timeout of at least 7200000 ms.
 
 ## Next
-1. Read build-qa-snap/summary-vanes.txt. If fluid-vanes FAILs again,
+1. Rerun fluid-vanes alone (2 h timeout). If it FAILs again,
    compare with the 2.30c engine (-Engine build-qa-230/bin/evolver-engine.exe)
    to decide engine-2.70 vs GUI.
 2. Confirm QA-009 in a real window (see above). Recheck QA-006 (Inspector
