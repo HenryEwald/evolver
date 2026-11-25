@@ -659,6 +659,10 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     }
     setTheme(1);
     log << "BLOCK VF-22\n";
+    // QA-019: below the width where every menu and the full search fit, the
+    // search drops its hint by design; VF-22 measures the full button at 1280 px
+    // (VF-21 left the window at 1000 px).
+    resizeTo(QSize(1280,800));
     class SearchPlacement : public QObject {
         bool eventFilter(QObject *object,QEvent *event) override {
             if(event->type()==QEvent::Show&&object->objectName()=="actionSearch")

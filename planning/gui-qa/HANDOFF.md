@@ -17,33 +17,26 @@ now passes for all 12 families.
 - qa-pairwise scale 1: every family PASS (evolve/mesh/view/console pw2,
   editor pwE, file/selection/docks/dialogs/analysis pw3, design/preferences
   pw5; all under build-qa-gui/).
-- Affected-route rerun after QA-019/020 (design-commands, design-interaction,
-  design-workspace, design-layout, visual-fixes, shell, usability; output
-  build-qa-gui/qa/s7-affected, log s7-affected.log) was started at wind-down.
-  See the last commit message for whether it finished; if not, rerun it
-  first. Watch visual-fixes VF-22 (search hint visible at route size) and
-  any design route that expects focus to stay in the viewport after a
-  command dialog opens (QA-020 moves focus to the dialog's first field).
+- Affected routes after QA-019/020 all PASS (design-commands, -interaction,
+  -workspace, -layout, shell, usability; visual-fixes 486/486 after VF-22
+  was moved to 1280 px, see ledger decision s7).
 
 ## Next
-1. Check build-qa-gui/qa/s7-affected results (or rerun:
-   `regressions.ps1 -Build build-qa-gui -Routes design-commands,design-interaction,design-workspace,design-layout,visual-fixes,shell,usability -Retry 1 -Out build-qa-gui/qa/s7-affected2`).
-   A FAIL there caused by QA-019/020 is an S1 campaign regression: fix it.
-2. Add qa-pairwise to regression-routes.txt and to the $serial list in
+1. Add qa-pairwise to regression-routes.txt and to the $serial list in
    regressions.ps1 (route runs the scale-1 cases when QT_SCALE_FACTOR is
    unset; ~10 min for 262 cases). Run it once through regressions.ps1.
-3. Run pairwise scales 1.25, 1.5, 2 (one scale per background run,
+2. Run pairwise scales 1.25, 1.5, 2 (one scale per background run,
    `pairwise.ps1 -Scales 1.25 -Out build-qa-gui/pw125` etc.). Fix harness
    FAILs first, then record real defects. Fill the PW-* rows per scale.
-4. QA-006: run `explore.ps1 -Scales 1 -Sizes 1600x960 -Workspaces 0
+3. QA-006: run `explore.ps1 -Scales 1 -Sizes 1600x960 -Workspaces 0
    -Themes 1 -Presentations studio`; the overflow finding now names the
    widest Inspector page widget. Likely cause: value QLabels in
    Shell::renderState (shell.cpp ~350) are added after Responsive::tame ran,
    so they keep a text-width minimum.
-5. QA-009 real-window confirmation (explore.ps1 -Scales 1.5 -Sizes
+4. QA-009 real-window confirmation (explore.ps1 -Scales 1.5 -Sizes
    1024x640 -Workspaces 2 -Themes 0 -Presentations studio; visual-fixes
    serial).
-6. QA-012 triage with junctions repointed at build-qa-230 (steps in the
+5. QA-012 triage with junctions repointed at build-qa-230 (steps in the
    ledger QA-012 row). Then Phase 4 screenshot review and a full batch on
    a refreshed snap.
 
