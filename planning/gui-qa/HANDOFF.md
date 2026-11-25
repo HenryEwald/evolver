@@ -39,16 +39,16 @@ Session 4 (2026-11-25). Baseline triage finished, QA-005, QA-008, QA-009 fixed.
    to decide engine-2.70 vs GUI.
 2. Confirm QA-009 in a real window (see above). Recheck QA-006 (Inspector
    page 22 px wider than its viewport) with the same explore run at ws0.
-3. Finish QA-012 triage: with nothing else running, point the junctions at
-   the 2.30c build (`cmd /c rmdir bin`, `cmd /c mklink /J bin build-qa-230\bin`,
-   same for build-native -> build-qa-230\build? check the routes' path
-   `build-native/bin/evolver.exe`: make the junction target a dir whose
-   `bin` holds the 2.30c exes, i.e. `build-qa-230`), rerun gravity,
-   session-files, quantity-tools, output-settings, element-reports,
-   model-order, startup, ide-port-debugger, constraint-surfaces and
-   visual-styles with -Engine build-qa-230/bin/evolver-engine.exe, then
-   RESTORE the junctions to build-qa-native. Routes that pass are
-   engine-2.70; record per-route results in QA-012.
+3. Finish QA-012 triage. With nothing else running, repoint the junctions
+   at the 2.30c build: `cmd /c rmdir bin`, `cmd /c mklink /J bin
+   build-qa-230in`, `cmd /c rmdir build-native`, `cmd /c mklink /J
+   build-native build-qa-230` (routes use `build-native/bin/evolver.exe`).
+   Rerun gravity, session-files, quantity-tools, output-settings,
+   element-reports, model-order, startup, ide-port-debugger,
+   constraint-surfaces and visual-styles with
+   -Engine build-qa-230/bin/evolver-engine.exe. Then restore both
+   junctions to build-qa-native/bin and build-qa-native. A route that
+   passes there is engine-2.70; record per-route results in QA-012.
 4. Full explore product and screenshot review (phase 4), then the full
    regression batch on a refreshed snap (split par.txt / ser.txt, -Retry 0
    on the serial half to fit 2 h).
