@@ -12,14 +12,7 @@ Session 5 (2026-11-25). fluid-vanes solo rerun started; pairwise runner written.
 
 ## Where things stand
 - build-qa-snap exe refreshed from build-qa-gui (session 4 code, 19584f57).
-- fluid-vanes solo rerun on the snap started about 09:53
-  (`build-qa-snap/regressions-vanes`, summary `build-qa-snap/vanes-summary.txt`,
-  log `build-qa-snap/vanes.log`, background limit 2 h, so it ends by about
-  11:53). At wind-down it was in the ZV3 full sweep (route waits up to 90 min),
-  134 PASS, no FAIL. The engine was busy (CPU), not hung.
-  CAUTION: build-qa-gui was relinked during this run. If the only FAIL is
-  "ZV3 active-run event-loop maximum100ms", suspect CPU contention and rerun
-  alone with nothing else running.
+- fluid-vanes solo rerun finished (2640 s): 261/266, QA-015 opened (see Next 1).
 - New, committed, NOT run: pairwise runner `--verify-qa-pairwise <dir>`
   (gui/verify_qapairwise.cpp) and driver `planning/gui-qa/tools/pairwise.ps1`.
   It reads planning/gui-qa/pairwise.tsv and runs the cases whose scale matches
@@ -32,11 +25,10 @@ Session 5 (2026-11-25). fluid-vanes solo rerun started; pairwise runner written.
 - Matrix PW-* rows now point at qa-pairwise (still TODO).
 
 ## Next
-1. Check that no fluid-vanes processes remain (`tasklist | findstr evolver`).
-   Read vanes-summary.txt / grep FAIL in regressions-vanes checks.txt.
-   On FAIL, compare with the 2.30c engine
-   (-Engine build-qa-230/bin/evolver-engine.exe) to decide engine-2.70
-   vs GUI. Record in ledger (Sweeps row baseline-s3, serial half).
+1. fluid-vanes finished: 261/266, 2 real FAILs (QA-015: ZV3 cancellation
+   at completed-child boundary; no next seed after stdout drain). Event-loop
+   gaps pass, so not CPU load. Rerun fluid-vanes alone with
+   -Engine build-qa-230/bin/evolver-engine.exe to decide engine-2.70 vs GUI.
 2. Relink build-qa-gui (`cmake --build build-qa-gui --target evolver-gui
    --parallel 8` with the Qt PATH), then debug the pairwise runner on a
    small slice: `planning/gui-qa/tools/pairwise.ps1 -Scales 1 -Limit 5`,
@@ -60,6 +52,7 @@ Session 5 (2026-11-25). fluid-vanes solo rerun started; pairwise runner written.
    a refreshed snap (par.txt / ser.txt split).
 
 ## Open defects (top by severity)
+- QA-015 fluid-vanes ZV3 cancellation FAILs (triage: engine or GUI).
 - QA-006 S3 Inspector page wider than viewport (recheck; may be gone).
 - QA-009 real-window confirmation pending (fixed by unit check).
 - QA-010, QA-013, QA-014 engine-2.70 (record only).
