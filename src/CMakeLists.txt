@@ -164,6 +164,11 @@ if (UNIX)
   target_link_libraries (evolver m)
 endif ()
 
+# 2.70 tmain.c enumerates processes (EnumProcesses, GetModuleBaseNameA).
+if (WIN32 AND NOT CYGWIN)
+  target_link_libraries (evolver psapi)
+endif ()
+
 # Reuse the exact C source inventory in a separate headless process target.
 option(EVOLVER_BUILD_ENGINE "Build the real protocol engine" OFF)
 if (EVOLVER_BUILD_ENGINE)
@@ -175,7 +180,7 @@ if (EVOLVER_BUILD_ENGINE)
     CJSON_NESTING_LIMIT=16)
   target_link_libraries(evolver-engine ${CMAKE_THREAD_LIBS_INIT} ${METIS_LIBRARIES})
   if (WIN32 AND NOT CYGWIN)
-    target_link_libraries(evolver-engine ws2_32 shell32)
+    target_link_libraries(evolver-engine ws2_32 shell32 psapi)
   elseif (UNIX)
     target_link_libraries(evolver-engine m)
   endif ()

@@ -45,8 +45,8 @@ struct geom_snapshot {
 };
 extern struct geom_snapshot geom_snap;
 
-int geom_snapshot_capture ARGS((void));
-void geom_snapshot_discard ARGS((void));
+int geom_snapshot_capture (void);
+void geom_snapshot_discard (void);
 
 #endif
 #endif

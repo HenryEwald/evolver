@@ -8,12 +8,15 @@
 #include "include.h"
 
 /* callable null functions of the right types */
-void null_start ARGS((void)) {}
+void null_start (void) {}
 void null_edge(struct graphdata * g,edge_id id) {}
 void null_facet(struct graphdata * g,facet_id id) {}
 void display_null(struct tsort * t) {}
 
 void graph_new_surface() {}
+
+/* 2.70 graphics_title commands call this; no window to title here. */
+void set_graphics_title(int which, char *title) {}
 
 void display()
 {

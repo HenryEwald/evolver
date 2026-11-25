@@ -172,7 +172,7 @@ double *out;
    The bridge classifies the source edge from its constraint map and both
    endpoints' active membership. No expression evaluation or solver writes;
    a shared inactive one-sided guard is not a contact edge. */
-static unsigned int geom_edge_type ARGS((unsigned int,edge_id,facet_id));
+static unsigned int geom_edge_type (unsigned int,edge_id,facet_id);
 static unsigned int geom_edge_type(type,e_id,f_id)
 unsigned int type;
 edge_id e_id;
@@ -315,7 +315,7 @@ static void geom_constraint_surfaces(void)
   }
 }
 
-static void geom_null_start ARGS((void)) {}
+static void geom_null_start (void) {}
 static void geom_null_display(t)
 struct tsort *t;
 { (void)t; }

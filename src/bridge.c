@@ -1648,7 +1648,9 @@ static void add_display(cJSON *values,int loaded,struct bridge_budget *budget)
          show_trans "..." from the ordinary command prompt) --------------- */
   cJSON_AddBoolToObject(d,"edges_shown",edgeshow_flag?1:0);
   cJSON_AddBoolToObject(d,"triple_edges_shown",triple_edgeshow_flag?1:0);
-  cJSON_AddBoolToObject(d,"hidden_surface",web.hide_flag?1:0);
+  /* 2.70 removed web.hide_flag and the 'H' toggle: hidden surface is
+     always on, so the frozen field reports a constant. */
+  cJSON_AddBoolToObject(d,"hidden_surface",1);
   cJSON_AddBoolToObject(d,"bounding_box",box_flag?1:0);
   cJSON_AddBoolToObject(d,"full_bounding_box",full_bounding_box_flag?1:0);
   cJSON_AddBoolToObject(d,"boundary_facets",bdry_showflag?1:0);

@@ -15,11 +15,11 @@ struct convis_snapshot {
   double low[3],high[3];
 };
 extern struct convis_snapshot convis;
-int convis_supported ARGS((void));
-const char *convis_reason ARGS((void));
-int convis_prepare ARGS((void));
-int convis_config ARGS((int *,int *,int *));
-void convis_reset ARGS((void));
-void convis_error_cleanup ARGS((void));
+int convis_supported (void);
+const char *convis_reason (void);
+int convis_prepare (void);
+int convis_config (int *,int *,int *);
+void convis_reset (void);
+void convis_error_cleanup (void);
 #endif
 #endif

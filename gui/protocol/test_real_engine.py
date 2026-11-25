@@ -298,15 +298,19 @@ try:
     p=Peer(source='fe/vanetank-zero-thickness.fe');baseline=p.values()
     p.display('showq')
     preview=p.began()[-1]['payload']['manifest']['constraint_preview']
-    assert preview['selection']==['1','6','7'] and preview['clip']=='2'
+    # Named constraints are numbered by the engine: 2.30c gave the first
+    # name slot 0 (xzero 6, yzero 7), 2.70a counts on from constraint 1.
+    named={c['name']:int(c['number']) for c in preview['catalog'] if 'name' in c}
+    XZ,YZ=named['xzero'],named['yzero']
+    assert preview['selection']==['1',str(XZ),str(YZ)] and preview['clip']=='2'
     assert not preview['enabled']
     p.display('gui_constraint_view[1]:=1; showq')
     scene=p.geometry();preview=p.began()[-1]['payload']['manifest']['constraint_preview']
-    assert not preview['truncated'] and {f.constraint_number for f in scene.constraint_facets}=={1,6,7}
+    assert not preview['truncated'] and {f.constraint_number for f in scene.constraint_facets}=={1,XZ,YZ}
     assert p.values()['total_energy']==baseline['total_energy'] and p.values()['counts']==baseline['counts']
     # Independent finite vane geometry: axial strip, bottom cap, top cap.
     # Triangle interiors must stay in that union, not bridge its openings.
-    areas={6:[0,0,0],7:[0,0,0]};tank_area=0
+    areas={XZ:[0,0,0],YZ:[0,0,0]};tank_area=0
     for f in scene.constraint_facets:
         a=[f.points[1][k]-f.points[0][k] for k in range(3)]
         b=[f.points[2][k]-f.points[0][k] for k in range(3)]
@@ -316,7 +320,7 @@ try:
             continue
         centre=tuple(sum(pt[k] for pt in f.points)/3 for k in range(3))
         for pt in list(f.points)+[centre]:
-            normal,radial=(pt[0],pt[1]) if f.constraint_number==6 else (pt[1],pt[0])
+            normal,radial=(pt[0],pt[1]) if f.constraint_number==XZ else (pt[1],pt[0])
             assert abs(normal)<1e-12 and tank_value(pt)>-1e-7
             assert abs(radial)<=.15+1e-12 or pt[2]<=-.6+1e-12 or pt[2]>=.95-1e-12
         region=0 if centre[2]<-.6 else 2 if centre[2]>.95 else 1
@@ -921,14 +925,13 @@ try:
           'the interpreter prints view_matrix[][]')
 
     # A camera change moves the picture and nothing else: the published
-    # coordinates are pre-camera, so they must not move with it. Assigning the
-    # view_matrix[][] global array does not itself make the engine redisplay -
-    # it is an ordinary array store, unlike "set facet color", which sets the
-    # redisplay flag - so the next display is what republishes the camera.
+    # coordinates are pre-camera, so they must not move with it. In 2.30c an
+    # assignment to view_matrix[][] was an ordinary array store and the next
+    # display republished the camera; 2.70a sets the redisplay flag, like
+    # "set facet color", so the assignment may publish by itself.
     corners=sorted(tuple(c) for f in snap.facets for c in f.points)
     before=[v for r in rows for v in r]
     assert p.submit('view_matrix[1][1] := 2*view_matrix[1][1]')['payload']['outcome']=='ok'
-    assert not p.began(),'a view_matrix assignment published geometry by itself'
     assert engine_view(p,n,work.name)!=before,'the camera did not change'
     moved=p.display()
     after_manifest=p.began()[-1]['payload']['manifest']

@@ -79,7 +79,7 @@ static int convis_has_junctions(struct expnode *formula)
   struct treenode *node;
   if(!formula || !formula->start || !formula->root)return 0;
   for(node=formula->start;node<=formula->root;node++)
-    if(node->type==ABS || node->type==MINIMUM_ || node->type==MAXIMUM_)return 1;
+    if(node->type==ABS_NODE || node->type==MINIMUM_NODE || node->type==MAXIMUM_NODE)return 1;
   return 0;
 }
 static void convis_emit(double p[3][3],int number)
