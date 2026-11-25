@@ -51,4 +51,20 @@ UNIT_SUITE(overlayPlacement)
     tiny.centre = QSize(420, 500);
     u.check(placeOverlays(tiny).hudCompact, "too narrow for the HUD selects the compact HUD");
     u.check(placeOverlays(OverlayRequest{}).browser.isEmpty(), "empty request places nothing");
+    // QA-009: 1024x640 at QT_SCALE_FACTOR 1.5 leaves a small centre; the start
+    // card keeps room for its button labels and the Browser narrows instead.
+    OverlayRequest start;
+    start.centre = QSize(392, 330);
+    start.historyReserve = 52;
+    start.browser = QSize(260, 640);
+    start.hud = QSize(31, 36);
+    start.startCard = QSize(360, 240);
+    start.startCardMinimum = 190;
+    const auto s = placeOverlays(start);
+    u.check(s.startCard.width() >= 190, QString("start card keeps its minimum width (%1)").arg(s.startCard.width()));
+    u.check(!overlaysCollide(s), "start card and narrowed Browser do not collide");
+    u.check(s.browser.width() >= BrowserMinimum && s.browser.width() < 260, QString("Browser narrows to make room (%1)").arg(s.browser.width()));
+    start.centre = QSize(1184, 760);
+    const auto roomy = placeOverlays(start);
+    u.check(roomy.browser.width() == 260 && roomy.startCard.width() == 360, "a wide view leaves the Browser and the card at full size");
 }

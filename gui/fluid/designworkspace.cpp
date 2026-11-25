@@ -863,6 +863,7 @@ void Shell::layoutDesignOverlays()
         sketchPalette->sizeHint().boundedTo(QSize(sketchPalette->maximumWidth(),QWIDGETSIZE_MAX)):QSize();
     request.hint=requested(hint);request.status=requested(status);
     request.startCard=requested(designStartCard);request.field=requested(field);
+    request.startCardMinimum=request.startCard.isEmpty()?0:designStartCard->minimumSizeHint().width();
     Fluid::OverlayPlacement placement;
     for(int pass=0;pass<2;++pass) {
         placement=Fluid::placeOverlays(request);

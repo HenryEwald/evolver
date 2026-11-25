@@ -17,7 +17,9 @@ struct OverlayRequest {
     int historyReserve = 0;   // Shell::historyReserve()
     int cubeReserve = 0;      // height kept free at the top right (view cube)
     QSize browser, hud, section, palette, hint, status, field;
-    QSize startCard;          // centred in fitInsets; does not displace other overlays
+    QSize startCard;          // centred in fitInsets; does not displace other overlays,
+    int startCardMinimum = 0; // except that the Browser narrows (to BrowserMinimum) so
+                              // this much card width fits beside it (QA-009)
 };
 struct OverlayPlacement {
     QRect browser, hud, section, palette, hint, status, field;
@@ -29,6 +31,7 @@ struct OverlayPlacement {
 constexpr int OverlayMargin = 14;
 constexpr int OverlayGap = 8;
 constexpr int BrowserInset = 8;
+constexpr int BrowserMinimum = 120;
 OverlayPlacement placeOverlays(const OverlayRequest &);
 bool overlaysCollide(const OverlayPlacement &);
 }

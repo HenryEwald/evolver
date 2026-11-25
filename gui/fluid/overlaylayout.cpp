@@ -82,6 +82,16 @@ OverlayPlacement placeOverlays(const OverlayRequest &r)
         p.browser = QRect(x, y, w, qBound(0, limitFor(x, x + w) - y, r.browser.height()));
     }
 
+    // QA-009: the start card shows only for an empty design; narrow the
+    // Browser rather than squeeze the card's buttons below their labels.
+    if (!r.startCard.isEmpty() && !p.browser.isEmpty() && r.startCardMinimum > 0) {
+        const int need = qMin(r.startCardMinimum, r.startCard.width());
+        const int right = p.palette.isEmpty() ? W : p.palette.x() - G;
+        const int room = right - (endX(p.browser) + G);
+        if (room < need)
+            p.browser.setWidth(qMax(qMin(p.browser.width(), BrowserMinimum), p.browser.width() - (need - room)));
+    }
+
     int bottom = floor;
     for (const QRect &rect : bottomRow)
         if (!rect.isEmpty())
