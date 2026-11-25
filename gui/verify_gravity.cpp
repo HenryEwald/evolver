@@ -125,11 +125,12 @@ int verifyGravity(Shell &shell,Engine &active,const QString &executable,const QS
         check(sample("zero-on").split('\n').first().trimmed().endsWith("gravity 1 constant 0"),model+": explicit on keeps zero constant");
         check(formRun("evolve.gravity_prompt",{{"value",""}},"'G'"),model+": blank G reply keeps flag and constant");
         check(sample("blank").split('\n').first().trimmed().endsWith("gravity 1 constant 0"),model+": blank preserves zero constant and enabled flag");
-        const auto stale=active.stateValues.value("total_energy");
-        check(formRun("evolve.gravity_assign",{{"value","0.75"}},"gravity_constant := 0.75"),model+": direct variable assignment control");
-        check(active.stateValues.value("total_energy")==stale,model+": direct assignment preserves legacy stale energy");
+        const auto beforeAssignment=active.stateValues.value("total_energy");
+        check(formRun("evolve.gravity_assign",{{"value","0.75"}},"gravity_constant := 0.75","G 0.75"),model+": direct variable assignment equals typed G value");
+        // 2.70a requests recalculation when assigning the gravity constant.
+        check(active.stateValues.value("total_energy")!=beforeAssignment,model+": direct assignment recalculates energy");
         check(sample("assigned").split('\n').first().trimmed().endsWith("gravity 1 constant 0.75"),model+": assignment updates constant and flag");
-        check(both("g 3"),model+": evolution refreshes assignment energy"); sample("assigned-evolved");
+        check(both("g 3"),model+": evolution uses assigned gravity"); sample("assigned-evolved");
         check(formRun("evolve.gravity",{{"value","0"}},"{ gravity_constant := 0; recalc }","G 0"),model+": constant setter zero equals typed G zero");
         check(sample("set-zero").split('\n').first().trimmed().endsWith("gravity 0 constant 0"),model+": setter zero disables gravity");
     }

@@ -183,7 +183,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         const QString script=prefix+(solve?QString("fluid_solve\n"):QString())+"printf \"CC_REPLAY %.17g\\n\",total_energy\nq\nq\n";
         if(!check(save(name+".replay.cmd",script.toUtf8()),name+" replay script saved"))return result;
         QProcess cli;cli.setWorkingDirectory(active.workingDirectory());auto env=QProcessEnvironment::systemEnvironment();env.insert("EVOLVERPATH",active.searchPath());cli.setProcessEnvironment(env);
-        cli.start(QFileInfo("build-native/bin/evolver.exe").absoluteFilePath(),{"-p1","-x","-f",out.filePath(name+".replay.cmd"),generated});
+        cli.start(QFileInfo(active.executablePath()).dir().filePath("evolver.exe"),{"-p1","-x","-f",out.filePath(name+".replay.cmd"),generated});
         QByteArray stdoutBytes,stderrBytes;QElapsedTimer progress;progress.start();
         const bool started=cli.waitForStarted(5000),finished=started&&wait([&]{stdoutBytes+=cli.readAllStandardOutput();stderrBytes+=cli.readAllStandardError();if(progress.elapsed()>5000){save(name+".replay.stdout.txt",stdoutBytes);save(name+".replay.stderr.txt",stderrBytes);progress.restart();}return cli.state()==QProcess::NotRunning;},runTimeout);
         if(started&&!finished){cli.kill();cli.waitForFinished(5000);}

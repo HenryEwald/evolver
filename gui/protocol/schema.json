@@ -1112,6 +1112,7 @@
                           "id": {"type": "string", "pattern": "^[1-9][0-9]*$"},
                           "x": {"type": "string"},
                           "y": {"type": "string"},
+                          "size": {"type": "string", "$comment": "Optional font height in window units (2.70a display_text). Absence means unknown."},
                           "text": {"type": "string"}
                         },
                         "additionalProperties": true

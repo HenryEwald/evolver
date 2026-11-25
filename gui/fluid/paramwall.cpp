@@ -368,9 +368,11 @@ static std::optional<FieldText> splineComponent(Density d, const RevolvedProfile
     // anchored A vanishes there like rho^2, and an unanchored A is singular
     // on the axis, which a contact line on a wall of positive radius never
     // reaches unless the model has run away.
-    const QString ax[3] = {"(" + number(f.a.y) + "*" + y[2] + "-" + number(f.a.z) + "*" + y[1] + ")",
-                           "(" + number(f.a.z) + "*" + y[0] + "-" + number(f.a.x) + "*" + y[2] + ")",
-                           "(" + number(f.a.x) + "*" + y[1] + "-" + number(f.a.y) + "*" + y[0] + ")"};
+    // Group a negative coefficient so 2.70a does not see a decrement token.
+    auto subtract=[](double v){return v<0?"-("+number(v)+")":"-"+number(v);};
+    const QString ax[3] = {"(" + number(f.a.y) + "*" + y[2] + subtract(f.a.z) + "*" + y[1] + ")",
+                           "(" + number(f.a.z) + "*" + y[0] + subtract(f.a.x) + "*" + y[2] + ")",
+                           "(" + number(f.a.x) + "*" + y[1] + subtract(f.a.y) + "*" + y[0] + ")"};
     const QString r2 = "(" + ax[0] + "^2+" + ax[1] + "^2+" + ax[2] + "^2)";
     const QString nearAxis = "(" + r2 + "<" + number(kAxisGuard * scale * scale) + ")";
     const QString rt = "sqrt(" + r2 + ")";

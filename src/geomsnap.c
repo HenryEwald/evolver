@@ -247,8 +247,11 @@ facet_id f_id;
     geom_u64(&geom_facets,(unsigned long long)g[i].id);
   }
   geom_u64(&geom_facets,(unsigned long long)f_id);
-  geom_u32(&geom_facets,(unsigned long)(unsigned int)g[0].color);
-  geom_u32(&geom_facets,(unsigned long)(unsigned int)g[0].backcolor);
+  /* 2.70a changed UNSHOWN from -2 to -3. Keep the wire value frozen. */
+  geom_u32(&geom_facets,(unsigned long)(unsigned int)
+    (g[0].color == UNSHOWN ? -2 : g[0].color));
+  geom_u32(&geom_facets,(unsigned long)(unsigned int)
+    (g[0].backcolor == UNSHOWN ? -2 : g[0].backcolor));
   geom_u32(&geom_facets,(unsigned long)(unsigned int)g[0].flags);
   geom_u32(&geom_facets,(unsigned long)(unsigned int)graph_transform_index);
   if(geom_snap.constraint_preview) {

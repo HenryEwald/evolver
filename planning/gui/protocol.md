@@ -229,7 +229,9 @@ silently recomputing them; refreshing them stays an explicit user command.
 
 Card 21ah1 (D-108) adds optional positioned annotations to `values.display`:
 `texts` entries contain the engine's one-based `id`, exact REAL strings `x`
-and `y`, and `text`. Coordinates are window units from lower left (0,0) to
+and `y`, and `text`. Engines built on 2.70a also send an optional exact REAL
+string `size`, the third argument to `display_text(x,y,size,string)` (D-241).
+It specifies font height in window units. Absence means unknown. Coordinates are window units from lower left (0,0) to
 upper right (1,1), independent of camera and model geometry. `text_count`
 reports the engine count, `text_id_limit` its MAXTEXTS, and `texts_truncated`
 declares whole entries omitted by the shared control-frame detail budget
@@ -395,7 +397,7 @@ graphics pipeline itself branches on, read where the engine keeps them.
 | `slice_coeff` | `slice_coeff[]` | the slicing plane's coefficients, same spelling |
 | `torus_display_mode` | `torus_display_mode` | `default`, `raw`, `connected` or `clipped` |
 | `transforms`, `transform_count`, `transform_depth`, `transform_expr`, `transform_generator_count`, `transform_swap_colors` | `transforms_flag`, `transform_count`, `transform_depth`, `transform_expr`, `transform_gen_count`, `transform_colors_flag` | the `view_transforms[][][]` copy expansion and where it came from |
-| `edges_shown`, `triple_edges_shown`, `hidden_surface`, `bounding_box`, `full_bounding_box`, `boundary_facets`, `no_wall`, `ridge_colors`, `show_inner`, `show_outer` | `edgeshow_flag`, `triple_edgeshow_flag`, `web.hide_flag`, `box_flag`, `full_bounding_box_flag`, `bdry_showflag`, `no_wall_flag`, `ridge_color_flag`, `innerflag`, `outerflag` | element visibility, most of it flipped by `src/grapher.c` view_transform |
+| `edges_shown`, `triple_edges_shown`, `hidden_surface`, `bounding_box`, `full_bounding_box`, `boundary_facets`, `no_wall`, `ridge_colors`, `show_inner`, `show_outer` | `edgeshow_flag`, `triple_edgeshow_flag`, constant `true` in 2.70a, `box_flag`, `full_bounding_box_flag`, `bdry_showflag`, `no_wall_flag`, `ridge_color_flag`, `innerflag`, `outerflag` | element visibility, most of it flipped by `src/grapher.c` view_transform |
 | `facet_colors`, `rgb_colors`, `shading`, `backcull`, `interp_normals`, `colormap`, `thicken`, `thickness`, `fill_color`, `background_color`, `brightness` | `color_flag`, `rgb_colors_flag`, `shading_flag`, `backcull_flag`, `normflag`, `colorflag`, `thickenflag`, `thickness`, `fillcolor`, `background_color`, `brightness` | colour and shading |
 | `labels` | `labelflag` | `unset` (the PostScript writer has not asked), `none`, `id` or `original` |
 | `grid_lines`, `crossings`, `ps_colors`, `visibility_test` | `gridflag`, `crossingflag`, `ps_colorflag`, `visibility_test` | PostScript writer options the engine keeps whether or not anything writes PostScript |

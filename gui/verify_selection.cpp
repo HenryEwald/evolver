@@ -540,7 +540,9 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
     check(shell.openModel(QFileInfo("fe/phelanc.fe").absoluteFilePath()) && ready(),
           "the periodic fixture loaded");
     check(wait([&] { return shell.viewport->hasSnapshot(); }), "its geometry arrived");
-    type("transform_depth 2; transforms on; autodisplay on");
+    // One generator expansion gives overlapping copies without crowding the
+    // viewport with the larger depth-two transform set produced by 2.70a.
+    type("transform_depth 1; transforms on; autodisplay on");
     check(ready(), "transform copies were turned on");
     check(wait([&] {
         const auto &s = shell.viewport->snapshot();

@@ -360,8 +360,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           recordedCamera(workspaceB)!=cameraA,
           "the second workspace records the moved camera, not the first one");
     check(workspaceCamera(workspaceB).value("source").toString().startsWith("engine view_matrix") &&
-          !shell.viewport->committed.differsFrom(shell.viewport->published,0),
-          "current owner view confirms the committed matrix without requiring a geometry capture");
+          cameraValues(shell.viewport->published)==recordedCamera(workspaceB),
+          "current owner view confirms the matrix saved after the camera commit");
 
     const auto psPathB=at("view B.eps");
     check(shell.exportGeometryFile("postscript",psPathB) && idle(),
@@ -403,22 +403,22 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     }
     // The plain command-line Evolver, in its own process, with no GUI and no
     // bridge: this is the reproduction the gate asks for.
-    QString cli=QDir(QFileInfo(shell.engine->workingDirectory())
-                     .absoluteFilePath()).filePath("build-native/bin/evolver.exe");
-    if(!QFileInfo(cli).isFile()) cli=QDir(QCoreApplication::applicationDirPath())
-        .filePath("evolver.exe");
+    const auto cli=QFileInfo(shell.engine->executablePath()).dir().filePath("evolver.exe");
     check(QFileInfo(cli).isFile(),"the plain CLI executable is available for replay: "+cli);
     if(QFileInfo(cli).isFile()) {
-        // The plain CLI is given a command-file path with no spaces in it:
-        // this run is about reproducing the session, not about testing how a
-        // shell quotes an argument.
+        // Pass the replay as the CLI's top-level -f command file. A model
+        // load closes nested read files before returning to the -f script.
         const auto replayDir=QDir(QDir(directory).absolutePath()).filePath("cli-replay");
         QDir().mkpath(replayDir);
-        QFile tail(QDir(replayDir).filePath("tail.cmd"));
-        tail.open(QIODevice::WriteOnly|QIODevice::Text);
-        tail.write(("read \""+QDir::fromNativeSeparators(finalScript)+"\"\n"
-                    "printf \"REPLAY %.17g\\n\", total_energy\n").toUtf8());
-        tail.close();
+        QFile scriptFile(finalScript), countedReplay(QDir(replayDir).filePath("replay.cmd"));
+        const QByteArray report="printf \"REPLAY %.17g\\n\", total_energy\n";
+        const bool replayOpened=scriptFile.open(QIODevice::ReadOnly|QIODevice::Text) &&
+            countedReplay.open(QIODevice::WriteOnly|QIODevice::Text);
+        const auto scriptBytes=replayOpened?scriptFile.readAll():QByteArray();
+        check(replayOpened && !scriptBytes.isEmpty() &&
+              countedReplay.write(scriptBytes)==scriptBytes.size() &&
+              countedReplay.write(report)==report.size(),"the top-level replay script was written");
+        countedReplay.close();
         QProcess replay;
         auto environment=QProcessEnvironment::systemEnvironment();
         environment.insert("EVOLVERPATH",
@@ -427,7 +427,7 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         replay.setProcessEnvironment(environment);
         replay.setWorkingDirectory(replayDir);
         replay.setProgram(cli);
-        replay.setArguments({"-p1","-f",QDir(replayDir).filePath("tail.cmd"),
+        replay.setArguments({"-p1","-f",countedReplay.fileName(),
                              QDir(shell.engine->workingDirectory()).filePath("fe/cube.fe")});
         replay.start();
         replay.closeWriteChannel();

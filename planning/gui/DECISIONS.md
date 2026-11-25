@@ -1,5 +1,22 @@
 # GUI architecture decisions
 
+## D-241 - Display compatibility with Surface Evolver 2.70a (2026-11-25)
+
+Protocol v1 adds an optional decimal-string `size` for each positioned text
+entry. It is the height in window units from `display_text(x,y,size,string)`.
+Clients use the 18-pixel legacy height when the field is absent. The bridge
+keeps `hidden_surface` true for existing clients after the engine removes the
+`H` key. The GUI's local Wireframe style still suppresses filled faces.
+
+Evolver 2.70a renumbers the internal `UNSHOWN` facet color to -3. The bridge
+emits the established wire sentinel -2 for hidden facets, preserving the
+geometry record layout and how existing clients render and pick those facets.
+
+D-104's recoverable `permload` refusal remains in force. The 2.70a command
+path reproduced a corrupt `PERM_BLOCK` error (2465) when called from a
+permanent command. Ordinary `load` preserves permanent symbols and replaces
+the model, with the internal array descriptors regenerated on each load.
+
 ## D-222 - Zero-thickness frame vanes with an interior opening (2026-10-22)
 
 D-207 derived one rectangular opening that always reached the tank wall

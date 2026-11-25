@@ -9,16 +9,17 @@
 UNIT_SUITE(generatorGradient)
 {
     using namespace Fluid;
+    // The three signed-wall fixtures group negative coefficients for the 2.70a lexer.
     const QMap<QString,QByteArray> baseline{
         {":/fluid/templates/01-sessile-drop.fe","d7dda06b05aeb30db0722113f00fbb7c41a10b5e6d315bd113f7a50f78ec6c18"},
         {":/fluid/templates/02-pendant-drop.fe","a5e7fedb06112f2f6891a31b2b107a3318036bc266769c0065b3f4e65fc109ec"},
         {":/fluid/templates/03-inclined-drop.fe","210eb643c70f140dd0b33044ca43446becee117d7a6b421a2a7c228c8c75dd44"},
-        {":/fluid/templates/04-sphere-drop.fe","97c0ac54e30b756b37d75b38058e3bf97d64e5d6b2c994d1c344b20f47cf9359"},
+        {":/fluid/templates/04-sphere-drop.fe","f405eafce4a08fdca2e70cb7f4ca29dbe9614f0166bb0a093fe34db1e61203ec"},
         {":/fluid/templates/05-plate-bridge.fe","1ea5d61f9405fa164e992f3424dd17b4fa225b5acdda6cd3b07a102ec9c221ed"},
         {":/fluid/templates/06-rod-bridge.fe","023b1efe70590fad7fceee61a6a96a4037c173bbf9196377ea4dd5ade3e176bb"},
-        {":/fluid/templates/07-sphere-bridge.fe","a609b68b6346c4f8740eb823cf7fb3de548d4a6af427510dc624677cd3de2800"},
+        {":/fluid/templates/07-sphere-bridge.fe","edae9f37c4c81ed913cc4efe47f1356c4662686ce7d7fad5630e471496c75765"},
         {":/fluid/templates/08-solder-column.fe","c28315b99666f60558a352f8985962f7235aa91bf55294c0e7c5775344124765"},
-        {":/fluid/templates/09-tank-ring.fe","c597802f4b2a885da3db063c71b38103cc3a8efd3ea6ee4829a4d128b77fca79"},
+        {":/fluid/templates/09-tank-ring.fe","e6ee63b14dde0c925ae5297b3a301ef215ab71747eb38d3f2e7d98279e15519d"},
         {":/fluid/templates/10-two-layer.fe","f22a2f4f49f7bda0331ca47a1a247d48e9f616ed7ef76e5c6f9861ffe987ea8a"},
         {":/fluid/templates/11-bubble-in-drop.fe","c5a6edc6a84741f1a7cfbbe519a32b3c2477b81e977a7a4daa3dcfb0af281dd4"},
         {":/fluid/templates/12-double-bubble.fe","0044a4a0ee0c17fbe35beff4ebcb7e6f226f9dd1d8fe8a406fe8bb8f9c6ec6fe"},
@@ -38,7 +39,7 @@ UNIT_SUITE(generatorGradient)
             const auto bytes=emitDatafile(g); if(round==0) first=bytes;
             else u.check(bytes==first,"unchanged generator exact bytes under fixed ID input");
         }
-        u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact pre-change template SHA256: "+info.resource+" "+QString::fromLatin1(QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()));
+        u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact template SHA256: "+info.resource+" "+QString::fromLatin1(QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()));
     }
     // Seed card: fluid shapes split wall chords after each equiangulate, refine and weed.
     for(const auto &info:templateLibrary()) {

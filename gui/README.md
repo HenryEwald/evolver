@@ -335,17 +335,18 @@ The isolated engine remains the numerical authority and is never linked into the
 Build the native C engine separately with the selected TDM-GCC 10.3 kit:
 
 ```powershell
-cmake -S . -B build-native -G 'MinGW Makefiles' `
+cmake -S . -B build-native-270 -G 'MinGW Makefiles' `
   '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DCMAKE_BUILD_TYPE=Release' `
+  "-DEVOLVER_OUTPUT_DIRECTORY=$PWD/build-native-270/bin" `
   '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_ENGINE=ON' '-DEVOLVER_BUILD_GUI=OFF'
-cmake --build build-native --parallel 2
+cmake --build build-native-270 --parallel 2
 ```
 
 After building/deploying the Qt kit below, launch from the repository root:
 
 ```powershell
 & build-gui/gui/bin/evolver-gui.exe `
-  --engine build-native/bin/evolver-engine.exe --model fe/cube.fe
+  --engine build-native-270/bin/evolver-engine.exe --model fe/cube.fe
 ```
 
 Omit `--model` to answer the legacy startup filename prompt in the console.
@@ -652,7 +653,7 @@ control is a shared registry action sent through the ordinary dispatcher and
 History; each shows the exact command it will send.
 
 The picture follows the engine's published `display` block: facet_colors,
-shading, backcull, interpolated normals, hidden-surface and UNSHOWN/CLEAR
+shading, backcull, interpolated normals, and UNSHOWN/CLEAR
 rules, the INVISIBLE_EDGE rule, the two-sided back face in its own colour, and
 labels. What the renderer does *not* reproduce is listed in the panel rather
 than approximated. Clipping, wrapping, symmetry expansion and curved
@@ -928,10 +929,11 @@ show_expr redraws with autodisplay on; with it off the predicate waits until a
 display is requested. `--verify-display-entry DIR` compares production controls,
 an independent typed engine and CLI shown-element reports in a real GPU window.
 Card 21ah1 adds Add positioned text and Delete positioned text to the Display
-dock. The add form accepts a caption, window x/y and a variable to receive its
-engine-owned ID; the dock lists published IDs and exact coordinates. Captions
-use lower-left window units, black 18-pixel text and 18-pixel line spacing,
-independent of the surface camera. Qt font rasterization is a rendering
+dock. The add form accepts a caption, window x/y, a height and a variable to
+receive its engine-owned ID. The dock lists published IDs and exact coordinates.
+Coordinates start at the lower left and height is a fraction of the window
+height (default 0.04), with a baseline step of 1.3 caption heights. The camera
+does not affect captions. Qt font rasterization is a rendering
 approximation. Reload clears annotations; IDs can be reused in a new model.
 Whole entries that exceed the shared publication budget are omitted with an
 explicit notice. A delete form opened before reload refuses an ID reused in
@@ -1374,7 +1376,7 @@ they persist in preferences and never reach the engine.
 
 | Style | Faces | Edges |
 |---|---|---|
-| Engine (default) | engine `hidden_surface` rules | engine edge rules |
+| Engine (default) | visible engine facets | engine edge rules |
 | Shaded | yes | regular edges hidden |
 | Shaded with edges | yes | every non-CLEAR edge |
 | Wireframe | no | every non-CLEAR edge |
@@ -1429,8 +1431,8 @@ frame are reconfirmed by the engine as usual. The gate is
 
 Display > Local presentation controls affect this window only. Studio uses
 per-pixel hemisphere, key and fill lighting with a vertical background gradient;
-Legacy keeps the phase-17 headlight and flat background. Engine follows published
-hidden_surface and edge rules. Shaded hides regular edges, Shaded with edges and
+Legacy keeps the phase-17 headlight and flat background. Engine fills visible
+facets and follows the published edge rules. Shaded hides regular edges, Shaded with edges and
 Wireframe show all non-CLEAR edges, and Hidden line uses unlit background fills to
 occlude rear edges. CLEAR, UNSHOWN, show predicates, backcull, shading and
 interp_normals retain the engine meanings. Hidden line deliberately replaces

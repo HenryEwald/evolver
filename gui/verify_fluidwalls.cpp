@@ -158,7 +158,7 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))
         autosave->setChecked(false);
 
-    const QString cliPath = QFileInfo("build-native/bin/evolver.exe").exists() ? "build-native/bin/evolver.exe" : "bin/evolver";
+    const QString cliPath = QFileInfo(active.executablePath()).dir().filePath("evolver.exe");
     const QString walls = "planning/fluid/validation/R6-walls/fix-round1/";
     const QVector<WallCase> cases = {
         {"tank-boundary", walls + "spline-tank-boundary.evfd", "Spline wall", Role::Wall},

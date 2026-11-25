@@ -82,13 +82,7 @@ int verifyVisualStyles(Shell &shell, Engine &engine, const QString &directory)
     check(top.lightness()>bottom.lightness()+10,"Studio gradient runs from brighter top to darker bottom");
     option("presentationGradientbackground",false);const auto solid=frame();
     check(solid.pixelColor(solid.width()/2,5)==QColor("#141924")&&solid.pixelColor(solid.width()/2,solid.height()-5)==QColor("#141924"),"gradient control restores exact flat background");
-    check(shell.runDisplayAction("display.hidden_surface",{},"Visual styles verification")&&ready(),"engine hidden_surface toggled off through Display action");
-    for(auto style:{S::Engine,S::Shaded,S::ShadedEdges,S::Wireframe,S::HiddenLine}) {
-        select(styles,int(style));frame();
-        check(!v.display().hiddenSurface&&(style==S::Engine||style==S::Wireframe?v.paintedTriangles()==0:v.paintedTriangles()>0),styleName(style)+" explicit local fill rule with hidden_surface off");
-        if(style==S::Shaded)check(v.presentationNotice().contains("hidden_surface off"),"local override notice names the engine flag");
-    }
-    check(shell.runDisplayAction("display.hidden_surface",{},"Visual styles verification")&&ready(),"engine hidden_surface restored through Display action");
+    // Engine hidden_surface off is no longer reachable: 2.70a removed the H key.
     // Rear tessellation spokes lie inside the front silhouette, away from its spokes.
     check(run("vertex[1].y := 0.2; showq"),"rear-edge fixture deforms only the rear vertex through engine");
     double rear[3]={0,.35,.25};p=v.presentation;p.style=S::Wireframe;v.setPresentation(p);const auto wire=frame();

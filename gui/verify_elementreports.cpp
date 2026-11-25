@@ -89,7 +89,7 @@ int verifyElementReports(Shell &shell,Engine &active,const QString &executable,c
     check(both("load "+Actions::quoteString(cube)) && both("autodisplay on"),"cube loaded in both engines");
     const auto counts=active.stateValues.value("counts"),energy=active.stateValues.value("total_energy");
     const auto builtins=run("analysis.list_attributes",{},"list attributes","attributes-built-in");
-    check(builtins.contains("__x real[3]") && builtins.contains("__force real[3]"),"built-in coordinates (__x) and forces (__force) appear in extra attribute list");
+    check(builtins.contains("__x real[3]") && builtins.contains("v_force real[3]"),"built-in coordinates (__x) and forces (v_force) appear in extra attribute list");
     run("analysis.list_procedures",{},"list procedures","procedures-initial");
     check(both("define vertex attribute report_scalar real") && both("define edge attribute report_vector real[2]") &&
           both("set vertices report_scalar id/10") && both("procedure report_proc(real arg) { print arg }") &&

@@ -853,10 +853,10 @@ QList<ActionSpec> build()
     list.last().parameters[0].optional=true;
     list.last().parameters[0].prompt="Enter new constant (0 for OFF)";
     list << make("evolve.gravity_assign","Assign gravity_constant...","Evolve",
-        "Assign the engine variable directly: zero turns gravity off, nonzero turns it on. Energy stays stale until evolution or an explicit recalc.",
+        "Assign the engine variable directly. Zero turns gravity off, a nonzero value turns it on, and the engine recalculates energy.",
         "gravity_constant gravity variable assign", "syntax.htm","gravity_constant","gravity","",
         "gravity_constant := {value}",
-        {numberParam("value","Gravity constant","Number or expression; this assignment does not recalculate energy.","1")});
+        {numberParam("value","Gravity constant","Number or expression.","1")});
     list.last().coverageRow="evolve.gravity";
 
     list << make("mesh.weed","Delete short edges","Mesh",
@@ -2045,12 +2045,14 @@ QList<ActionSpec> build()
     list << make("display.text_add","Add positioned text...","View",
         "Create engine-owned text. Coordinates run from (0,0) at lower left "
         "to (1,1) at upper right. Save the returned ID in the named variable; "
-        "reload clears these annotations. No font or color setting.",
+        "reload clears these annotations. Height is in window units; 0.04 suits most "
+        "views. No font or color setting.",
         "display_text annotation caption text","commands.htm","display_text","model_loaded","",
-        "{name} := display_text({x},{y},{text})",
+        "{name} := display_text({x},{y},{size},{text})",
         {nameParam("name","ID variable","This variable receives the engine's returned ID.","gui_text_id"),
          numberParam("x","Window x","Lower left is 0; upper right is 1.","0.1"),
          numberParam("y","Window y","Lower left is 0; upper right is 1.","0.9"),
+         numberParam("size","Height","Font height in window units.","0.04"),
          quotedParam("text","Caption","Engine text, including quotes and line breaks.","Caption")});
     list.last().parameters.last().multiline=true;
     list.last().coverageRow="display.text";
@@ -2240,7 +2242,7 @@ QList<ActionSpec> build()
     const QList<std::tuple<QString,QString,QString,QString>> displayKeys={
         {"edges","e","Toggle showing all edges","e (graphics)"},
         {"triple_edges","E","Toggle showing triple edges","e (graphics)"},
-        {"hidden_surface","H","Toggle hidden-surface display","graphics commands"},
+        // 2.70a removed the H (hidden surface) key and web.hide_flag.
         {"bounding_box","b","Toggle the outline box","bounding box"},
         {"boundary_facets","B","Toggle showing facets on a boundary","B (graphics)"},
         {"wall_facets","w","Toggle suppressing wall facets","w (graphics)"},

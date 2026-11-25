@@ -212,7 +212,8 @@ void Viewport::setDisplay(const DisplayState &next)
     bool sameText=same;
     if(same) for(int i=0;i<settings.texts.size();++i) {
         const auto &a=settings.texts[i],&b=next.texts[i];
-        if(a.id!=b.id || a.text!=b.text || a.x!=b.x || a.y!=b.y) { sameText=false; break; }
+        if(a.id!=b.id || a.text!=b.text || a.x!=b.x || a.y!=b.y ||
+           (a.size!=b.size && !(std::isnan(a.size) && std::isnan(b.size)))) { sameText=false; break; }
     }
     settings = next;
     if(sameText) return;
@@ -361,17 +362,23 @@ void Viewport::paintGL()
     painter.setPen(Qt::white);
     QString text;
     if (live) {
-        QFont font("Helvetica"); font.setPixelSize(18);
-        painter.setFont(font); painter.setPen(Qt::black);
+        QFont font("Helvetica");
+        painter.setPen(Qt::black);
         for (const auto &entry : settings.texts) {
             if (!std::isfinite(entry.x) || !std::isfinite(entry.y)) continue;
+            // 2.70 publishes the font height in window units and lowers each
+            // further line by 1.3 heights (glutgraph.c); without it, use the
+            // legacy 18-pixel bitmap font and line step.
+            const bool sized=std::isfinite(entry.size) && entry.size>0;
+            const int pixels=sized ? qRound(qBound(4.0,entry.size*height(),512.0)) : 18;
+            font.setPixelSize(pixels); painter.setFont(font);
+            const double step=sized ? 1.3*entry.size : 18.0/height();
             double y=entry.y;
             for (const auto &line : entry.text.split('\n')) {
-                // Legacy bitmap text uses a baseline in lower-left window
-                // units; every newline lowers that baseline by 18 pixels.
+                // Baseline in lower-left window units.
                 if(entry.x>=0 && entry.x<=1 && y>=0 && y<=1)
                     painter.drawText(QPointF(entry.x*width(),(1-y)*height()),line);
-                y-=18.0/height();
+                y-=step;
             }
         }
         painter.setFont(QFont()); painter.setPen(Qt::white);

@@ -264,7 +264,7 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
     check(save("cube-design.cmd", "g 5\nprintf \"DATAFILE_ENERGY %.17g\\n\",total_energy\nq\nq\n"), "write fresh CLI replay commands");
     QProcess cli;
     cli.setWorkingDirectory(engine.workingDirectory());
-    cli.start(QFileInfo("build-native/bin/evolver.exe").absoluteFilePath(), {"-p1", "-x", "-f", out.filePath("cube-design.cmd"), designPath});
+    cli.start(QFileInfo(engine.executablePath()).dir().filePath("evolver.exe"), {"-p1", "-x", "-f", out.filePath("cube-design.cmd"), designPath});
     check(wait([&] { return cli.state() == QProcess::NotRunning; }, 60000) && cli.exitStatus() == QProcess::NormalExit && cli.exitCode() == 0, "fresh CLI replay completes");
     const auto stdoutBytes = cli.readAllStandardOutput();
     save("cli-stdout.txt", stdoutBytes);

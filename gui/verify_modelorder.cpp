@@ -73,21 +73,15 @@ int verifyModelOrder(Shell &shell,Engine &active,const QString &executable,const
         save(name+"-state.json",QJsonDocument(active.stateValues).toJson());
         script<<report+" >>> "+Actions::quoteString(out.filePath(name+"-cli.txt")); reports<<name;
     };
-    // check.c vertex_facet_check walks each vertex's facet list; a Lagrange
-    // order >= 3 facet-interior control point has none that cycles, so the
-    // legacy check reports exactly one "bad facet list" per facet there (the
-    // plain CLI does too: 24 on a fresh cube after `lagrange 3`). Below order
-    // 3 every count must be zero.
+    // The 2.70a consistency check handles facet-interior control points in
+    // cubic Lagrange models. A valid model has zero reported errors.
     auto consistent=[&](const QString &name) {
         check(both("check"),name+": engine connectivity check");
         const auto file=out.filePath(name+"-consistency.txt"),twin=out.filePath(name+"-consistency-typed.txt");
-        const bool interior=active.stateValues.value("model_type").toString()=="lagrange" &&
-            active.stateValues.value("lagrange_order").toString().toInt()>=3;
-        const auto expected=interior?QString::number(active.stateValues.value("counts").toObject().value("facets").toString().toLongLong()):QString("0");
         check(typed(active,"print check_count >>> "+Actions::quoteString(file)) &&
               typed(second,"print check_count >>> "+Actions::quoteString(twin)) &&
-              read(file).trimmed()==expected && read(twin).trimmed()==expected,
-              name+(interior?": consistency count equals the facet count (one interior control point each) in both engines":": consistency count zero in both engines"));
+              read(file).trimmed()=="0" && read(twin).trimmed()=="0",
+              name+": consistency count zero in both engines");
     };
     auto published=[&](const QString &type,int order) {
         return active.stateValues.value("model_type").toString()==type &&

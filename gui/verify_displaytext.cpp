@@ -86,7 +86,7 @@ int verifyDisplayText(Shell &shell,Engine &active,const QString &executable,cons
         check(a.valid && b.valid && a.edges.size()==b.edges.size() && a.facets.size()==b.facets.size() &&
               active.geometryBytes==second.geometryBytes,name+": identical primitive counts and SHA-256");
         log<<name<<" hash "<<QCryptographicHash::hash(active.geometryBytes,QCryptographicHash::Sha256).toHex()<<'\n';
-        check(texts(active)==texts(second),name+": engine text IDs strings and exact REAL coordinates agree");
+        check(texts(active)==texts(second),name+": engine text IDs, strings, coordinates and sizes agree");
         check(shell.viewport->display().texts.size()==texts(active).size(),name+": viewport consumes engine entries");
     };
     check(texts(active).isEmpty() && texts(second).isEmpty(),"new model has no positioned annotations");
@@ -94,16 +94,18 @@ int verifyDisplayText(Shell &shell,Engine &active,const QString &executable,cons
     const auto initialCounts=active.stateValues.value("counts"),initialEnergy=active.stateValues.value("total_energy");
     const auto before=shell.viewport->grabFramebuffer(); before.save(QDir(directory).filePath("before.png"));
     const QString caption="Engine caption \"one\" \\ two\nSecond line";
-    auto command=runForm("display.text_add",{{"name","caption_id"},{"x","0.08"},{"y","0.08"},{"text",caption}});
-    check(command=="caption_id := display_text(0.08,0.08,\"Engine caption \\\"one\\\" \\\\ two\\nSecond line\")",
+    auto command=runForm("display.text_add",{{"name","caption_id"},{"x","0.08"},{"y","0.08"},{"size","0.04"},{"text",caption}});
+    check(command=="caption_id := display_text(0.08,0.08,0.04,\"Engine caption \\\"one\\\" \\\\ two\\nSecond line\")",
           "form previews exact escaped string without changing caption bytes");
     auto mark=active.geometrySnapshot,otherMark=second.geometrySnapshot;
     check(settle(active) && typed(second,command),"form and independent typed add complete");
     equal("add caption");
     const auto entry=texts(active).isEmpty()?QJsonObject():texts(active).first().toObject();
     check(entry.value("id").toString()=="1" && entry.value("text").toString()==caption &&
-          entry.value("x").toString().toDouble()==0.08 && entry.value("y").toString().toDouble()==0.08,
-          "published annotation retains returned ID text and lower-left coordinates");
+          entry.value("x").toString().toDouble()==0.08 && entry.value("y").toString().toDouble()==0.08 &&
+          entry.value("size").toString().toDouble()==0.04 &&
+          !shell.viewport->display().texts.isEmpty() && shell.viewport->display().texts.first().size==0.04,
+          "published annotation retains its ID, text, lower-left coordinates and height through the viewport");
     check(shell.findChild<QLabel *>("displayTexts")->text().contains("ID 1"),"dock lists authoritative IDs for deletion");
     const auto after=shell.viewport->grabFramebuffer(); after.save(QDir(directory).filePath("caption.png"));
     const QRect region(int(after.width()*0.06),int(after.height()*0.87),int(after.width()*0.60),int(after.height()*0.10));
@@ -140,8 +142,8 @@ int verifyDisplayText(Shell &shell,Engine &active,const QString &executable,cons
     equal("recovered caption");
     // Recovery midway through a block retains the engine's completed text;
     // there is no stale partial geometry publication.
-    check(typed(active,"{ next_id := display_text(0.1,0.1,\"Before error\"); delete_text(0); }") &&
-          typed(second,"{ next_id := display_text(0.1,0.1,\"Before error\"); delete_text(0); }") && texts(active).size()==2,
+    check(typed(active,"{ next_id := display_text(0.1,0.1,0.04,\"Before error\"); delete_text(0); }") &&
+          typed(second,"{ next_id := display_text(0.1,0.1,0.04,\"Before error\"); delete_text(0); }") && texts(active).size()==2,
           "recovery publishes the engine's completed annotation mutation");
     equal("partial command recovery");
     // Measure two real colormap resources. Normal non-RGB snapshots carry
@@ -181,7 +183,7 @@ int verifyDisplayText(Shell &shell,Engine &active,const QString &executable,cons
           "annotations and colorfile leave topology and energy unchanged");
     // Oversized aggregate publication omits complete entries, keeping the
     // frozen 64 KiB control-frame bound and the engine session usable.
-    const QString huge="large_id := display_text(0.1,0.1,\""+QString(8000,'x')+"\")";
+    const QString huge="large_id := display_text(0.1,0.1,0.04,\""+QString(8000,'x')+"\")";
     check(typed(active,huge) && display(active).value("texts_truncated").toBool() &&
           display(active).value("text_count").toString()=="3" && texts(active).size()==2 &&
           shell.findChild<QLabel *>("displayTexts")->text().contains("omitted"),

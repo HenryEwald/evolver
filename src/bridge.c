@@ -406,12 +406,11 @@ static void add_capabilities(cJSON *values,int loaded)
     "Unavailable: no Geomview reader endpoint is configured in this isolated "
     "engine session. OOGL file export remains available.");
 #endif
-  /* 21af / 21aa: the 2.30c evaluator refuses PERMLOAD_ with 3364 at
-     the prompt, from a read file and from a permanent command. */
+  /* 21af / 21aa: the evaluator refuses PERMLOAD with 3364 before loading. */
   cJSON_AddBoolToObject(caps,"permload",0);
   cJSON_AddStringToObject(caps,"permload_reason",
-    "Unavailable in this engine: bare and permanent-defined permload both "
-    "raise error 3364 (calling permload in non-permanent command), loading nothing.");
+    "Unavailable in this engine: permload raises error 3364 before loading. "
+    "Use load to replace the model.");
 #ifdef METIS
   cJSON_AddBoolToObject(caps,"metis_partitioning",loaded?1:0);
 #else
@@ -1569,6 +1568,7 @@ static void add_display(cJSON *values,int loaded,struct bridge_budget *budget)
       add_count(row,"id",(long)i+1);
       add_real(row,"x",text_chunks[i].start_x);
       add_real(row,"y",text_chunks[i].start_y);
+      add_real(row,"size",text_chunks[i].vsize); /* 2.70 height, window units */
       cJSON_AddStringToObject(row,"text",text_chunks[i].text);
       cJSON_AddItemToArray(rows,row);
     }
@@ -2316,7 +2316,7 @@ int bridge_open(int *argc,char ***argv)
   cJSON_AddNumberToObject(p,"selected_version",1);
   cJSON_AddStringToObject(p,"role","engine");
   cJSON_AddStringToObject(p,"state","NO_MODEL");
-  cJSON_AddStringToObject(p,"build","Surface Evolver 2.30c real bridge");
+  cJSON_AddStringToObject(p,"build","Surface Evolver 2.70a real bridge");
   { /* Features are the options actually compiled into this engine. */
     cJSON *features=cJSON_CreateArray();
     static const char *always[]={"state_snapshot","query_state","cancel_request",

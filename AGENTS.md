@@ -1,6 +1,6 @@
 # Working on Surface Evolver
 
-Surface Evolver 2.30c is a legacy C application for minimizing constrained surface
+Surface Evolver 2.70a is a legacy C application for minimizing constrained surface
 energies. This repository builds the CLI `evolver`; optionally the headless
 `evolver-engine` process; the native Windows Qt desktop GUI `evolver-gui`, which
 drives that engine over a private protocol; and a Windows installer. It is not a
@@ -54,8 +54,10 @@ cmake -P scripts/smoke.cmake
   `sudo apt-get install build-essential cmake freeglut3-dev libgl1-mesa-dev libglu1-mesa-dev`.
 - The policy override accommodates the old CMake minimum on CMake 4; it does not
   modernize the build. Older CMake may report the variable as unused.
-- The executable always goes in `bin/evolver`, even with an out-of-source build.
-  The compilation database goes in `build/compile_commands.json`.
+- The executable defaults to `bin/evolver` unless `EVOLVER_OUTPUT_DIRECTORY`
+  is set. Use the 2.70a CLI for terminal checks. On this Windows branch, use
+  `build-native-270/bin/evolver.exe` or the current 2.70a copy at
+  `bin/evolver.exe`. The compilation database goes in `build/compile_commands.json`.
 - MSVC is not configured. Native Windows uses MinGW: the engine and CLI build
   with TDM-GCC 10.3 (`build-native`, `-G "MinGW Makefiles"`,
   `-DEVOLVER_HEADLESS=ON -DEVOLVER_BUILD_ENGINE=ON -DEVOLVER_BUILD_GUI=OFF`), and

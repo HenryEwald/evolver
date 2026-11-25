@@ -423,10 +423,7 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     shell.autosaveEnabled=false;
 
     // ---- 7. the checkpoint is a real datafile to the plain CLI ------------
-    QString cli=QDir(QFileInfo(engine().workingDirectory()).absoluteFilePath())
-        .filePath("build-native/bin/evolver.exe");
-    if(!QFileInfo(cli).isFile()) cli=QDir(QCoreApplication::applicationDirPath())
-        .filePath("evolver.exe");
+    const auto cli=QFileInfo(engine().executablePath()).dir().filePath("evolver.exe");
     check(QFileInfo(cli).isFile(),"the plain CLI executable is available: "+cli);
     if(QFileInfo(cli).isFile()) {
         const auto replayDir=QDir(QDir(directory).absolutePath()).filePath("cli-restore");

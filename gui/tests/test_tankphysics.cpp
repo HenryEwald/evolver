@@ -443,7 +443,7 @@ UNIT_SUITE(fluidTankPhysics)
     const auto root=repositoryRoot();
     QString cli=qEnvironmentVariable("EVOLVER_TANK_PHYSICS_CLI");
     if(cli.isEmpty())
-        cli=QDir(root).filePath("build-native/bin/evolver.exe");
+        cli=QDir(root).filePath("bin/evolver.exe");
     if(root.isEmpty()||!QFileInfo::exists(cli)) {
         QTextStream(stdout)<<"NOT RUN fluidTankPhysics: repository or native CLI is unavailable\n";
         return;

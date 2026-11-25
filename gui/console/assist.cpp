@@ -520,7 +520,7 @@ QString manualAnchor(const QString &directory,const QString &topic)
 QString aiSystemPrompt()
 {
     return QStringLiteral(
-        "You are the help assistant inside the command console of Surface Evolver 2.30c "
+        "You are the help assistant inside the command console of Surface Evolver 2.70a "
         "(Ken Brakke's program for minimizing surface energy under constraints), running in "
         "its Windows desktop GUI. The user types Evolver commands at the 'Enter command:' prompt.\n"
         "Rules:\n"

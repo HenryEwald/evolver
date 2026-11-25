@@ -1,0 +1,81 @@
+Surface Evolver 2.70a integration, 2026-11-25, branch engine-2.70
+
+PASS TDM-GCC 10.3 native CLI and bridge engine builds.
+PASS Qt 6.8.3 / MinGW 13.1.0 desktop GUI and GUI unit targets build.
+PASS Final GUI unit run, 271 suites and 9877 assertions, 0 failures.
+PASS Repository bin/evolver.exe reports 2.70a. Cube CLI smoke energy 6 -> 4.90465376266204.
+PASS fe/column.fe, -p1, g 10; r; g 10, in both 2.30c and 2.70a:
+     energy 10.610499284489704, absolute body-volume residual 1.70606703677606e-12.
+PASS A permanent variable and a permanent command that references it survive two CLI loads.
+PASS Bare and permanently defined permload each return recoverable error 3364.
+PASS Protocol C codec and Python protocol-v1 adversarial tests, 2/2 CTest tests.
+PASS test_real_engine.py, including hidden-facet wire sentinel and positioned-text size.
+     One concurrent run timed out while loading the vanetank peer. The retry and
+     the rerun after the everything_quantities header fix both completed successfully.
+PASS 21 focused real-window routes against 2.70a with NVIDIA hardware OpenGL:
+     display-text 82/82, display-entry 91/91, display-backend 67/67, display 74/74,
+     visual-styles 107/107, actions 70/70, bridge 48/48, state 36/36, files 85/85,
+     gravity 272/272, checkpoints 113/113, session-files 70/70, selection 84/84,
+     quantity-tools 161/161, ide-port-quantities 46/46, ide-port-definitions 20/20,
+     ide-port-variables 11/11, model-order 329/329, element-reports 187/187,
+     startup 170/170, design-datafile 70/70.
+PASS 2.30c baseline engine with the paired CLI and the same initial GUI build:
+     display-entry, selection, ide-port-arrays, ide-port-definitions, ide-port-periodic,
+     ide-port-variables (6/6). Selection had 2760 copy primitives at depth two vs 6900 in 2.70a.
+PASS Corrected spherical wall expression loads in both CLIs with energy 1.6050308626608185
+     and zero absolute body-volume residual. This is a one-datafile load check.
+PASS Real-window fluid-gg, 109/109. Largest GG1 open/closed relative difference
+     1.58e-15 (gate 1e-10). GG2 maximum relative rise errors 4.81e-5 and 2.41e-4
+     (gate 0.02). Both GG2 CLI energy replays agree exactly (gate 1e-12).
+PASS Real-window fluid-walls, 159/159 on the intermediate 2.70a build. Its
+     constraint-drop exhausted the 2000-step cap as in the archived PT2 run.
+     Final energy 2.6059212133574263, exactly equal to a fresh 2.70a CLI replay.
+     The archived PT2 energy was 2.6059212133487506.
+PASS All 17 packaged fluid templates load in the 2.70a CLI (-p1 -x).
+     The corrected sphere drop, sphere bridge and tank ring initial energies
+     3.9459507284389082, 0.83697212997362858 and 1.9980895765794058, respectively,
+     match the 2.30c readings for the original files at the printed precision.
+PASS Coverage generator with the repository's R7 final tally: 212/212 eligible operational rows.
+
+First-attempt findings
+
+- The first native Qt link was locked by the previous handoff runner. After stopping that
+  runner and its children, the native Qt link succeeded. The separate session loop was kept running.
+- Before the bridge normalized the 2.70a UNSHOWN value, display-entry failed five GPU
+  triangle checks and visual-styles failed the hidden-facet sentinel check. The corrected
+  runs passed display-entry 91/91 and the hidden-facet framebuffer probes in all five styles.
+- The original 2.70a symbol table dropped permanent names on reload. The corrected build
+  passed both ide-port-definitions and ide-port-variables, including the real CLI replays.
+- The initial files run used an output path exceeding the legacy Softimage prompt buffer.
+  Its replay also nested a history script under read. CLI load closes nested read files.
+- The first wall-expression fix parenthesized every subtracted coefficient and changed
+  four template emissions. Unit tests caught eight digest/length changes. The correction
+  is restricted to negative coefficients. Three changed baselines account for 4, 12 and 4
+  added pairs of parentheses in the sphere drop, sphere bridge and tank ring, respectively.
+- The initial matrix used the first 2.70a builds and omitted channel-physics, whose prior
+  solve took over an hour. It was stopped after 100 of 126 routes started, with explicit
+  failed checks in 42 routes. The two remaining parallel routes, critical-fill and regime-map,
+  were still solving after more than 10 minutes. Stopping the old matrix avoided repeating
+  superseded builds while the separate GUI QA loop was active. Raw results are in the
+  ignored build-gui-270 tree. The full matrix remains open.
+
+Outstanding wider-matrix checks
+
+- 2.30c lexer/grammar table assumptions and changed authoring probes: ide-port-aliases,
+  ide-port-internals, ide-port-special, ide-port-references, ide-port-torus-display,
+  ide-port-view-transforms, ide-port-metric-view, ide-port-element-ops and
+  ide-port-quantity-methods. The last now has the regenerated engine method catalog.
+- 2.30c accepted or refused forms, diagnostic codes, or emitted text needing new probes:
+  ide-port-arrays, ide-port-attributes, ide-port-element-flags, ide-port-element-values,
+  ide-port-file-commands, ide-port-integrands, ide-port-lexical, ide-port-macros,
+  ide-port-output, ide-port-selectors, ide-port-strings, ide-port-targets,
+  ide-port-transform-definitions, ide-port-debugger and output-settings. The 2.30c engine
+  passes ide-port-arrays with the same gate. The two other baseline reload failures
+  (definitions and variables) are resolved by the symbol-table fix above.
+- ide-port-periodic passes on 2.30c. In 2.70a the test's axial vertex is rejected with
+  DATAFILE ERROR 1109 because the axial vertex is not first on edge 19. The fixture
+  and Editor validation still need review for that rule.
+- agent-attach, mcp-capture and research-ui need a retest with the MCP relay installed
+  alongside the GUI. The isolated GUI build used EVOLVER_BUILD_MCP=OFF.
+- METIS was unavailable in the native build. Upstream manual, examples and Windows
+  installer updates are separate work.

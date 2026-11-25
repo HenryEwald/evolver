@@ -403,12 +403,19 @@ int lookup_global_hash(
 
 void clear_globals()
 {
+  int i;
+
   hash_list = NULL;   // main list
   bucket_list = NULL;  // overflow list
   hash_alloc = 0;  // hash_list allocated size
   bucket_alloc = 0;  // bucket_list size
   hash_used = 0;     // total entries in both lists
   bucket_free_head = 0;  // start of bucket free list
+
+  /* A datafile load frees the hash tables but keeps the permanent globals.
+     Their indices must also survive in compiled permanent commands. */
+  for ( i = 0 ; i < web.perm_global_count ; i++ )
+    insert_hash_entry(global_hash(perm_globals(i)->name),i | PERM_NAME);
 
 } // end clear_globals()
 
@@ -894,16 +901,23 @@ void locals_copy_perm(
 * purpose:  set up Evolver internal variables in permanent symbol table.
 */
 
+static int internal_global(char *name)
+{ int k = lookup_perm_global(name);
+  return k < 0 ? add_perm_global(name) : k;
+}
+
 void initialize_perm_globals()
 { int k;
   struct global *g;
 
 
-  k = add_perm_global("view_transform_swap_colors");
+  /* The permanent slots survive reloads. Array descriptors describe only
+     the current model and are freed with the previous model's allocations. */
+  k = internal_global("view_transform_swap_colors");
   view_transform_swap_colors_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+1*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+1*sizeof(int),1);
   g->attr.arrayptr->dim = 1;
   g->attr.arrayptr->itemsize = sizeof(int);
   g->attr.arrayptr->datatype = INTEGER_TYPE;
@@ -912,11 +926,11 @@ void initialize_perm_globals()
   g->attr.arrayptr->datastart = 0; 
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM;
 
-  k = add_perm_global("view_transforms_unique_point");
+  k = internal_global("view_transforms_unique_point");
   view_transforms_unique_point_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+MAXCOORD*sizeof(REAL),1); 
+     (struct array*)mycalloc(sizeof(struct array)+MAXCOORD*sizeof(REAL),1);
   g->attr.arrayptr->dim = 1;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -926,11 +940,11 @@ void initialize_perm_globals()
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM;
   view_transforms_unique_point = (REAL*)(g->attr.arrayptr + 1);
 
-  k = add_perm_global("view_transform_generators");
+  k = internal_global("view_transform_generators");
   view_transform_generators_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+3*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+3*sizeof(int),1);
   g->attr.arrayptr->dim = 3;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -941,11 +955,11 @@ void initialize_perm_globals()
   g->attr.arrayptr->datastart = 0; 
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM|READONLY;
 
-  k = add_perm_global("transform_gen_swap_colors");
+  k = internal_global("transform_gen_swap_colors");
   transform_gen_swap_colors_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+1*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+1*sizeof(int),1);
   g->attr.arrayptr->dim = 1;
   g->attr.arrayptr->itemsize = sizeof(int);
   g->attr.arrayptr->datatype = INTEGER_TYPE;
@@ -954,11 +968,11 @@ void initialize_perm_globals()
   g->attr.arrayptr->datastart = 0; 
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM;
 
-  k = add_perm_global("view_transforms");
+  k = internal_global("view_transforms");
   view_transforms_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+3*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+3*sizeof(int),1);
   g->attr.arrayptr->dim = 3;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -969,11 +983,11 @@ void initialize_perm_globals()
   g->attr.arrayptr->datastart = 0; 
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM|READONLY;
 
-  k = add_perm_global("view_matrix");
+  k = internal_global("view_matrix");
   view_matrix_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+2*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+2*sizeof(int),1);
   g->attr.arrayptr->dim = 2;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -984,11 +998,11 @@ void initialize_perm_globals()
   g->attr.arrayptr->datastart = 0; 
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM|ALWAYS_RECALC|DONT_RESIZE;
 
-  k = add_perm_global("torus_periods");
+  k = internal_global("torus_periods");
   torus_periods_global = k;
   g = globals(torus_periods_global);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+2*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+2*sizeof(int),1);
   g->attr.arrayptr->dim = 2;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -997,11 +1011,11 @@ void initialize_perm_globals()
   g->attr.arrayptr->datacount = 0;
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM|READONLY|ALWAYS_RECALC;
 
-  k = add_perm_global("inverse_periods");
+  k = internal_global("inverse_periods");
   inverse_periods_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+2*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+2*sizeof(int),1);
   g->attr.arrayptr->dim = 2;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -1012,16 +1026,16 @@ void initialize_perm_globals()
   g->attr.arrayptr->datastart = 0; 
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM|READONLY;
 
-  k = add_perm_global("estimated_change");
+  k = internal_global("estimated_change");
   g = globals(k);
   g->value.dataptr = &estimated_change;
   g->flags = INTERNAL_NAME|PERMANENT|REALVAL|READONLY;
 
-  k = add_perm_global("eigenvalues");
+  k = internal_global("eigenvalues");
   eigenvalues_list_global = k;
   g = globals(eigenvalues_list_global);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+1*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+1*sizeof(int),1);
   g->attr.arrayptr->dim = 1;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -1029,11 +1043,11 @@ void initialize_perm_globals()
   g->attr.arrayptr->datacount = 0;
   g->flags = INTERNAL_NAME|PERMANENT|ARRAY_PARAM|READONLY;
 
-  k = add_perm_global("slice_coeff");
+  k = internal_global("slice_coeff");
   slice_coeff_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+1*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+1*sizeof(int),1);
   g->attr.arrayptr->dim = 1;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;
@@ -1043,11 +1057,11 @@ void initialize_perm_globals()
   g->flags = PERMANENT|ARRAY_PARAM|RECALC_PARAMETER|ALWAYS_RECALC;
 
 
-  k = add_perm_global("clip_coeff");
+  k = internal_global("clip_coeff");
   clip_coeff_global = k;
   g = globals(k);
   g->attr.arrayptr = 
-     (struct array*)calloc(sizeof(struct array)+1*sizeof(int),1); 
+     (struct array*)mycalloc(sizeof(struct array)+1*sizeof(int),1);
   g->attr.arrayptr->dim = 2;
   g->attr.arrayptr->itemsize = sizeof(REAL);
   g->attr.arrayptr->datatype = REAL_TYPE;

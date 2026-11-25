@@ -625,49 +625,14 @@ REAL eval (
           break;
        }
 
-      case PERMLOAD_NODE:  /* keep going with same command */
-             /* with contortions to preserve current list */
-       { struct expnode keeplist;
-         struct eval_frame *fr;
-         size_t spot;
-         if ( subshell_depth )
-         { sprintf(errmsg,"Can't reload in a subcommand.\n");
-           sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
-                 file_names[node->file_no],node->line_no);
-           kb_error(3635,errmsg,WARNING);
-           stacktop--;
-           break;
-
-         }
-
-         /* make sure all parent frames permanent (except very first frame
-            corresponding to original user command */
-         for ( fr = this_frame; fr != NULL ; 
-            fr = (struct eval_frame*)(newstack + fr->parent_frame_spot) )
-         { if ( !(fr->flags & BASE_OF_WHOLE_STACK) && !(fr->base_ex.start->flags & PERMNODE) )
-           { strcpy(errmsg, "Calling permload in non-permanent command.\n");
-             sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
-                 file_names[node->file_no],node->line_no);
-             kb_error(3364,errmsg, RECOVERABLE);
-           }
-           if ( fr->flags & BASE_OF_WHOLE_STACK ) break; 
-         }
-         if ( !(fr->base_ex.start->flags & PERMNODE) )
-         { /* have to kludge to preserve current command list */
-           memset(&keeplist,0,sizeof(keeplist));
-           perm_tree_copy(&keeplist,fr->base_ex.root);
-           spot = (*(fr->basenode) - (fr->base_ex.start));
-           *(fr->basenode) = keeplist.start + spot; 
-           memset(&(fr->base_ex),0,sizeof(struct expnode)); /* so doesn't do free_expr()later */        
-           fr->base_ex = keeplist;
-         }
-         strncpy(loadfilename,*(char**)(stacktop--),sizeof(loadfilename));
-         startup(loadfilename);
-         exec_commands(commandfd,"Enter command: "); /* from end of datafile */
-         /* keeplist permanently allocated, but we'll live with memory leak
-            as price for not doing shenanigans every eval() just to avoid leak. */
-       }
-       break;
+      case PERMLOAD_NODE:
+        /* 2.70a can free live evaluation frames while loading the next
+           model. Preserve the fork's recoverable refusal (D-104). */
+        sprintf(errmsg,"Permload is unavailable. Use load to replace the model.\n"
+                       "(source file %s, line %d)\n",
+                       file_names[node->file_no],node->line_no);
+        kb_error(3364,errmsg,RECOVERABLE);
+        break;
 
       case FUNCTION_CALL_NODE:
         { struct global *g = globals(node->op1.name_id);

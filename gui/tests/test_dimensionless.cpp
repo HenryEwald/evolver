@@ -385,16 +385,18 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
 {
     const auto directory = qEnvironmentVariable("EVOLVER_SI_BASELINE_DIR");
     struct Fixture { QString stem, sha256; int bytes; };
+    // The sphere drop, sphere bridge and tank ring baselines include parentheses
+    // around the wall cross-product's negative coefficients for 2.70a.
     const QVector<Fixture> fixtures{
         {"01-sessile-drop", "64a9309d0258bebcd2fd9bbb5f4423b9b8639f6829cee92e5617058ac276deac", 288036},
         {"02-pendant-drop", "77fd10b624f486c15b8458a49e28190ce48cf2e684a06f0064367d9e0a255ed9", 249836},
         {"03-inclined-drop", "f99c29fd9faa4f6b8d04fee14ba32b6bc6948da3d7634a7a1395d3694af9a54d", 217285},
-        {"04-sphere-drop", "10f68c508240d34cbc3b0b3b93581707117b534374d28182d6fb36b9d22a3306", 341486},
+        {"04-sphere-drop", "0e4bf592f0ae269bb5d39e412a7500aa51655e8bf02ff568c1efd9094e3c3c77", 341494},
         {"05-plate-bridge", "64424cb5c5bcb1aac3cc2f960ad5682dc56702c6d37e4ec100604b679bc0ca76", 444377},
         {"06-rod-bridge", "7f4c015d7b4a14b51f37e7171f208f9a294082a883458e956469f4f1d0684127", 251696},
-        {"07-sphere-bridge", "ca727720a12a9f1aca9514d9475be450a1f57396390c1b09698685580b9d2dd8", 449011},
+        {"07-sphere-bridge", "7a0069378daac5a05f91274a78624c676e27903db2de4d4a1cff10538042ad60", 449035},
         {"08-solder-column", "1eaee20bd8da1f05e8d5c58122cf24829a45135f4fd6fc497f8d967fe10489fc", 177158},
-        {"09-tank-ring", "aafabd15ca48478747885e4c161308534b2e5588adc636ff2fde4b85fa0152c0", 317756},
+        {"09-tank-ring", "2928e8967e2774b3f2a0beb718c89f2f1990556778c5122bb429bd23b14af899", 317764},
         {"10-two-layer", "a14105649b43de180220686556640693c1939fa9d680a1b9c933cfcd7f052c51", 830379},
         {"11-bubble-in-drop", "410421ae5c2361a8addfba3e6f0bc40526d3a548b1460fa16b66ca0f2c045683", 1613156},
         {"12-double-bubble", "95311e16f61ae14058df2e90896fdb233566717ef61aef0478c14cbe2dfad4b1", 257063},
@@ -419,11 +421,13 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
         u.check(study.errors.isEmpty(), "SI fixture generates " + entry.title + ": " + study.errors.join(';'));
         const auto actual = normalized(emitDatafile(beforeCentroids(u, study)));
         const auto stem = QFileInfo(entry.resource).baseName();
+        const auto actualHash = QCryptographicHash::hash(actual, QCryptographicHash::Sha256).toHex();
         bool matches = false;
         for (const auto &fixture : fixtures)
             if (fixture.stem == stem)
-                matches = actual.size() == fixture.bytes && QCryptographicHash::hash(actual, QCryptographicHash::Sha256).toHex() == fixture.sha256.toLatin1();
-        u.check(matches, entry.title + " matches pre-Task8 byte count and SHA-256");
+                matches = actual.size() == fixture.bytes && actualHash == fixture.sha256.toLatin1();
+        u.check(matches, entry.title + " matches the SI emission baseline (" +
+                QString::number(actual.size()) + " bytes, SHA-256 " + QString::fromLatin1(actualHash) + ")");
         if (!directory.isEmpty()) {
             QFile baseline(QDir(directory).filePath(stem + ".fe"));
             u.check(baseline.open(QIODevice::ReadOnly), "pre-change fixture exists " + entry.title);

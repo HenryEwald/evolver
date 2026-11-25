@@ -692,7 +692,7 @@ void initialize()  /* initialize from data file */
         case INTERP_BDRY_PARAM_TOK:
              interp_bdry_param = 1; tok = yylex(); break;
 
-        case V_EVERYTHING_QUANTITIES:
+        case V_EVERYTHING_QUANTITIES_TOK:
              /*everything_quantities_flag = quantities_only_flag = 1;*/
              if ( !option_q) option_q = 2;
              tok = yylex();

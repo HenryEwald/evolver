@@ -1361,6 +1361,12 @@ try:
     assert p.submit('clip_view off')['payload']['outcome']=='ok'
     # show_trans is the graphics key processor reached from the main prompt,
     # so the flag the GUI shows is the flag the engine flipped.
+    assert p.submit('show_expr facets where id == 1')['payload']['outcome']=='ok'
+    snap=p.display()
+    # Preserve the original unsigned protocol sentinel across the upgrade.
+    assert any(f.color == 0xfffffffe and f.backcolor == 0xfffffffe for f in snap.facets)
+    assert all(f.color != 0xfffffffd and f.backcolor != 0xfffffffd for f in snap.facets)
+    assert p.submit('show_expr facets')['payload']['outcome']=='ok'
     was=p.values()['display']['edges_shown']
     assert p.submit('show_trans "e"')['payload']['outcome']=='ok'
     assert p.values()['display']['edges_shown'] is not was
@@ -1480,9 +1486,9 @@ try:
     assert initial['display']['text_id_limit']=='100'
     assert initial['capabilities']['display_colormap'] is False
     assert 'palette' in initial['capabilities']['display_colormap_reason']
-    assert p.submit('caption_id := display_text(0.125,0.75,"Caf'+chr(233)+'\\nline")')['payload']['outcome']=='ok'
+    assert p.submit('caption_id := display_text(0.125,0.75,0.0625,"Caf'+chr(233)+'\\nline")')['payload']['outcome']=='ok'
     display=p.values()['display']
-    assert display['texts']==[{'id':'1','x':'0.125','y':'0.75','text':'Caf'+chr(233)+'\nline'}],display
+    assert display['texts']==[{'id':'1','x':'0.125','y':'0.75','size':'0.0625','text':'Caf'+chr(233)+'\nline'}],display
     assert display['text_count']=='1' and display['texts_truncated'] is False
     before=p.snapshot()
     after=p.query()
@@ -1493,7 +1499,7 @@ try:
         assert p.submit('delete_text(%d)'%invalid)['payload']['outcome']=='error'
         assert any(e['message_type']=='diagnostic' and e['payload']['code']=='7543' for e in p.seen)
         assert p.values()['display']['texts']==display['texts']
-    assert p.submit('large_id := display_text(0.1,0.1,"'+('x'*8000)+'")')['payload']['outcome']=='ok'
+    assert p.submit('large_id := display_text(0.1,0.1,0.04,"'+('x'*8000)+'")')['payload']['outcome']=='ok'
     assert p.values()['display']['texts_truncated'] is True
     assert p.values()['display']['texts']==display['texts']
     assert p.values()['display']['text_count']=='2'
@@ -1502,7 +1508,7 @@ try:
     assert p.values()['display']['texts_truncated'] is False
     assert p.submit('delete_text(caption_id)')['payload']['outcome']=='ok'
     assert p.values()['display']['texts']==[]
-    assert p.submit('caption_id := display_text(0.125,0.75,"fresh")')['payload']['outcome']=='ok'
+    assert p.submit('caption_id := display_text(0.125,0.75,0.0625,"fresh")')['payload']['outcome']=='ok'
     assert p.values()['display']['texts'][0]['id']=='1'
     generation=p.snapshot()['model_generation']
     assert p.submit('load "fe/cube.fe"')['payload']['outcome']=='ok'

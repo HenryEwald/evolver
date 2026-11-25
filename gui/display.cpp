@@ -88,7 +88,6 @@ const QList<QPair<QString,QString>> &flipKeys()
         // published key, registry action id
         {"edges_shown","display.edges"},
         {"triple_edges_shown","display.triple_edges"},
-        {"hidden_surface","display.hidden_surface"},
         {"bounding_box","display.bounding_box"},
         {"boundary_facets","display.boundary_facets"},
         {"no_wall","display.wall_facets"},
@@ -511,7 +510,8 @@ void Shell::renderDisplay()
         for(const auto &value : block.value("texts").toArray()) {
             const auto entry=value.toObject();
             state.texts.append({entry.value("id").toString().toInt(),entry.value("text").toString(),
-                entry.value("x").toString().toDouble(),entry.value("y").toString().toDouble()});
+                entry.value("x").toString().toDouble(),entry.value("y").toString().toDouble(),
+                entry.contains("size")?entry.value("size").toString().toDouble():qQNaN()});
         }
     }
     viewport->setDisplay(state);

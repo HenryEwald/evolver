@@ -1,5 +1,12 @@
 # Integrated GUI implementation status
 
+Surface Evolver 2.70a (`engine-2.70`, 2026-11-25). The new engine uses the
+same v1 bridge, with positioned-text height and the existing wire encoding
+for hidden facets (D-241). Ordinary model reloads preserve permanent commands
+and variables. Windows terminal checks use the 2.70a CLI. The full regression
+matrix remains open, including Editor checks that depend on 2.30c syntax or
+diagnostics. See [engine validation](validation/engine-270/checks.txt).
+
 Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): Tasks 1-37
 done; checkpoint F recorded and taken as approved on 2026-11-19, with the
 ribbon labels refitted at 1600 px. The Editor replaced the Author workspace,

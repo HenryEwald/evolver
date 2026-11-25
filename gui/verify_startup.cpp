@@ -254,7 +254,13 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
         save(tag+"-gui.out",gui.out); save(tag+"-gui.err",gui.err);
         save(tag+"-cli.out",plain.out); save(tag+"-cli.err",plain.err);
         save(tag+"-input.txt",("options: "+options.join(' ')+"\n"+sent.join('\n')+"\n").toUtf8());
-        const auto go=lines(gui.out,maskAddresses),co=lines(plain.out,maskAddresses);
+        const auto go=lines(gui.out,maskAddresses);
+        auto co=lines(plain.out,maskAddresses);
+        if(options.contains("-Z")) {
+            // The bridge exposes the pause through an input prompt event.
+            check(co.removeOne("Pausing due to -Z option. Hit ENTER to continue."),
+                  name+": the CLI prints its interactive pause prompt");
+        }
         const auto ge=lines(gui.err,maskAddresses),ce=lines(plain.err,maskAddresses);
         check(!go.isEmpty() && go==co,name+": GUI engine and plain CLI print the same "+
               QString::number(go.size())+" standard output lines ("+tag+"-*.out)");

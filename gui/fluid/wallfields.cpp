@@ -89,7 +89,11 @@ static FieldText revolutionComponent(Density d,const RevolutionFrame &f,const Ve
     if(runtimeGravity){vars[2]=dotText(f.c0,names);vars[3]=dotText(f.a,names);vars[4]=dotText(f.e1,names);vars[5]=dotText(f.e2,names);}
     if(!offset.isEmpty())vars[2]="("+vars[2]+"+"+offset+"*"+(runtimeGravity?dotText(direction,names):number(dot(g,direction)))+")";
     if(d==Density::GravityGradient && runtimeGravity)vars[2]="("+vars[2]+"-("+names[0]+"*gg_cx+"+names[1]+"*gg_cy+"+names[2]+"*gg_cz))";
-    const QString ax[3]={"("+number(f.a.y)+"*"+y[2]+"-"+number(f.a.z)+"*"+y[1]+")","("+number(f.a.z)+"*"+y[0]+"-"+number(f.a.x)+"*"+y[2]+")","("+number(f.a.x)+"*"+y[1]+"-"+number(f.a.y)+"*"+y[0]+")"};
+    // Group a negative coefficient so 2.70a does not see a decrement token.
+    auto subtract=[&](double v){return v<0?"-("+number(v)+")":"-"+number(v);};
+    const QString ax[3]={"("+number(f.a.y)+"*"+y[2]+subtract(f.a.z)+"*"+y[1]+")",
+                         "("+number(f.a.z)+"*"+y[0]+subtract(f.a.x)+"*"+y[2]+")",
+                         "("+number(f.a.x)+"*"+y[1]+subtract(f.a.y)+"*"+y[0]+")"};
     if(f.type==SurfaceType::Sphere && f.capPoleGauge) {
         // A(s)-A(R) removes the circulation about the cap pole. Divide
         // (A(s)-A(R))/(s-R) symbolically, then rho^2 cancels s-R.
