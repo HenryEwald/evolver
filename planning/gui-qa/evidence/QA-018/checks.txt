@@ -1,0 +1,24 @@
+QA-018 Editor ribbon buttons enabled with no document open (session 7)
+
+Found by qa-pairwise at scale 1 (build-qa-gui/pw2): PW-editor-001, 017, 025,
+033, 041, 046, 047, 048, 049 (toolbar ribbon_editor_find) "FAIL enabled
+control did nothing visible". EditorWorkspace::ribbonAction returns without
+an editor, and refreshRunButtons only disabled Apply, Run proc and Run sel.
+
+Check: ide-editor "with no document the document buttons are disabled with
+"no document"" and "after Open the document buttons are enabled" (save,
+save_all, undo, redo, format, renumber, comment, find, replace, snippet,
+constraint, quantity, elements, validate, split).
+
+Before the fix (check added, editorworkspace.cpp unchanged;
+build-qa-gui/qa/qa018-before):
+FAIL with no document the document buttons are disabled with "no document" save,save_all,undo,redo,format,renumber,comment,find,replace,snippet,constraint,quantity,elements,validate,split
+PASS after Open the document buttons are enabled
+ROUTE FAIL
+
+After the fix (build-qa-gui/qa/qa018-after2):
+PASS with no document the document buttons are disabled with "no document"
+PASS after Open the document buttons are enabled
+ROUTE PASS
+
+qa-pairwise editor family, scale 1 (build-qa-gui/pwE): 22 of 22 PASS.

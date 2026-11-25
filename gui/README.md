@@ -771,6 +771,10 @@ the only model: there is no second document and no structured editing state.
 Every button that changes a file (quick fixes, Format, Rename, Renumber,
 Reverse orientation) applies one `Ide::TextEdit` list as one undo step.
 
+While no document is open, the ribbon buttons that act on one (Save, Save all,
+Undo, Redo, Format, Renumber, Comment, Find, Replace, the Insert group,
+Validate, Split) are disabled with the tooltip "no document" (QA-018).
+
 - **Files.** `DocumentState` (`gui/ide/documentstate.cpp`) keeps each file's
   encoding (UTF-8, or the local 8-bit code page when the bytes are not valid
   UTF-8), its newline style and a trailing newline, so open, edit and save

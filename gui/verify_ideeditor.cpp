@@ -118,9 +118,30 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         QCoreApplication::processEvents();
     }
 
+    // QA-018: with no document the buttons that act on one are disabled and
+    // say why; opening a document enables them.
+    const QStringList documentButtons{"save","save_all","undo","redo","format","renumber","comment","find","replace",
+        "snippet","constraint","quantity","elements","validate","split"};
+    auto documentButtonState=[&](bool wantEnabled) {
+        QStringList wrong;
+        for(const auto &id:documentButtons) {
+            auto b=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_"+id);
+            if(!b || b->isEnabled()!=wantEnabled || (!wantEnabled && b->toolTip()!="no document")) wrong<<id;
+        }
+        return wrong;
+    };
+    if(ws->currentIndex()<0) {
+        const QStringList wrong=documentButtonState(false);
+        check(wrong.isEmpty(),"with no document the document buttons are disabled with \"no document\" "+wrong.join(","));
+    } else check(false,"the Editor starts with no document open");
+
     QElapsedTimer opened; opened.start();
     QString why;
     check(ws->openFile(copy,&why),"opens a copy of fe/mound.fe "+why);
+    {
+        const QStringList wrong=documentButtonState(true);
+        check(wrong.isEmpty(),"after Open the document buttons are enabled "+wrong.join(","));
+    }
     note(QString("open to editor %1 ms").arg(opened.elapsed()));
     FeEditor *ed=ws->currentEditor();
     if(!ed) { log<<"ROUTE FAIL\n"; return 1; }

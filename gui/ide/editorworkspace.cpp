@@ -29,6 +29,7 @@
 #include "actions.h"
 
 #include <QAction>
+#include <QSet>
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -2202,6 +2203,19 @@ void EditorWorkspace::refreshRunButtons()
     auto enable=[&](const QString &id,const RunAvailability &a) {
         if(auto b=ribbonButtons.value(id)) { b->setEnabled(a.enabled); b->setToolTip(a.enabled?a.label:a.reason); }
     };
+    // QA-018: the buttons that act on the current document are disabled,
+    // with the reason, while no document is open (ribbonAction returns
+    // without an editor). Buttons of a later task stay as buildRibbon set them.
+    static const QSet<QString> needDocument{
+        "editor.save","editor.undo","editor.redo","editor.format","editor.renumber","editor.comment",
+        "editor.find","editor.replace","editor.snippet","editor.constraint","editor.quantity",
+        "editor.elements","editor.validate","editor.split"};
+    for(const auto &group:ribbonGroups()) for(const auto &item:group.items) {
+        const QString id=QString("editor.")+item.id;
+        if(item.task || !needDocument.contains(id)) continue;
+        enable(id,{i>=0,item.title,QStringLiteral("no document")});
+    }
+    enable("editor.save_all",{!docs.isEmpty(),QStringLiteral("Save all"),QStringLiteral("no document")});
     if(i>=0) {
         const bool script=docs[i].editor->styler()->isScript();
         enable("editor.apply",availability(i,script?RunAction::RunScript:RunAction::Apply));
