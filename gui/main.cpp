@@ -117,6 +117,7 @@ int verifyPackage(Shell &,Engine &,const QString &,const QString &);
 int verifyQaInventory(Shell &,Engine &,const QString &,const QString &);
 int verifyQaExplore(Shell &,Engine &,const QString &,const QString &);
 int verifyQaForms(Shell &,Engine &,const QString &,const QString &);
+int verifyQaPairwise(Shell &,Engine &,const QString &,const QString &);
 int verifyTopologySettings(Shell &,Engine &,const QString &,const QString &);
 int verifyOptimization(Shell &,Engine &,const QString &,const QString &);
 int verifyGravity(Shell &,Engine &,const QString &,const QString &);
@@ -247,7 +248,7 @@ int main(int argc, char **argv)
         QString verifyUsabilityDir;
         QString verifyLayoutDir;
         QString verifyPackageDir;
-        QString verifyQaInventoryDir,verifyQaExploreDir,verifyQaFormsDir;
+        QString verifyQaInventoryDir,verifyQaExploreDir,verifyQaFormsDir,verifyQaPairwiseDir;
         bool directoryGiven=false;
         QString verifyTopologySettingsDir;
         QString verifyTopologyTogglesDir;
@@ -406,6 +407,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-qa-inventory") verifyQaInventoryDir=value;
             else if(option=="--verify-qa-explore") verifyQaExploreDir=value;
             else if(option=="--verify-qa-forms") verifyQaFormsDir=value;
+            else if(option=="--verify-qa-pairwise") verifyQaPairwiseDir=value;
             else if(option=="--verify-topology-settings") verifyTopologySettingsDir=value;
             else if(option=="--verify-optimization") verifyOptimizationDir=value;
             else if(option=="--verify-gravity") verifyGravityDir=value;
@@ -744,6 +746,9 @@ int main(int argc, char **argv)
         });
         if(!verifyQaFormsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyQaFormsDir,executable] {
             app.exit(verifyQaForms(shell,*shell.engine,executable,verifyQaFormsDir));
+        });
+        if(!verifyQaPairwiseDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyQaPairwiseDir,executable] {
+            app.exit(verifyQaPairwise(shell,*shell.engine,executable,verifyQaPairwiseDir));
         });
         if(!verifyLayoutDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyLayoutDir,executable] {
             app.exit(verifyLayout(shell,*shell.engine,executable,verifyLayoutDir));

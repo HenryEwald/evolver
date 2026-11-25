@@ -8,55 +8,59 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 4 (2026-11-25). Baseline triage finished, QA-005, QA-008, QA-009 fixed.
+Session 5 (2026-11-25). fluid-vanes solo rerun started; pairwise runner written.
 
 ## Where things stand
-- Fixed and committed: QA-008 (Editor fits 900 px, c9ae5fa5; ide-editor
-  check), QA-005 (HUD hides trailing controls in a narrow Explore viewport,
-  e273a1a1; viewport route check), QA-009 (Browser narrows so the Design
-  start card keeps its minimum width, 19584f57; unit overlayPlacement).
-- QA-009 has only the unit check so far. Real-window confirmation is still
-  owed: run visual-fixes (serial; VF-26 start card) and
-  `explore.ps1 -Scales 1.5 -Sizes 1024x640 -Workspaces 2 -Themes 0 -Presentations studio`
-  and confirm no "text" finding on designStartSketch/designStartTemplate.
-- Baseline Sweeps row recorded. Every baseline FAIL is now assigned:
-  QA-010 (`--` token: fluid-gg, fluid-physics, fluid-templates),
-  QA-011 (ide-port-*), QA-012 (engine-parity group), QA-013 (selection,
-  now engine-2.70), QA-014 (new: visual-styles, 2.70 removed hide_flag).
-- New triage tool: build-qa-230 holds a 2.30c engine and CLI built from
-  `main` source (see ledger Decisions, session 4). With it the same GUI exe
-  passes selection, display-text, display-entry, files and fluid-gg.
-- build-qa-gui exe is current (HEAD 19584f57 code). build-qa-snap is older
-  (2a81d62f); refresh it (copy evolver-gui.exe and evolver-mcp.exe) before
-  the next batch.
-- A solo fluid-vanes rerun on the snap (`build-qa-snap/regressions-vanes`)
-  was killed by the 30 min background limit inside its ZV3 sweep (route
-  allows up to 90 min); no summary was written. Its GUI or engine process
-  may still be alive; check `tasklist` and stop only that run's processes.
-  Rerun it alone with a background timeout of at least 7200000 ms.
+- build-qa-snap exe refreshed from build-qa-gui (session 4 code, 19584f57).
+- fluid-vanes solo rerun on the snap started about 09:53
+  (`build-qa-snap/regressions-vanes`, summary `build-qa-snap/vanes-summary.txt`,
+  log `build-qa-snap/vanes.log`, background limit 2 h, so it ends by about
+  11:53). At wind-down it was in the ZV3 full sweep (route waits up to 90 min),
+  134 PASS, no FAIL. The engine was busy (CPU), not hung.
+  CAUTION: build-qa-gui was relinked during this run. If the only FAIL is
+  "ZV3 active-run event-loop maximum100ms", suspect CPU contention and rerun
+  alone with nothing else running.
+- New, committed, NOT run: pairwise runner `--verify-qa-pairwise <dir>`
+  (gui/verify_qapairwise.cpp) and driver `planning/gui-qa/tools/pairwise.ps1`.
+  It reads planning/gui-qa/pairwise.tsv and runs the cases whose scale matches
+  QT_SCALE_FACTOR. Per case it sets size, theme, presentation, model,
+  workspace and engine state, then drives one family control through the
+  case's input path (the `operate` table) and records results.tsv.
+  The exe in build-qa-gui was linked before the last edit (context menu:
+  set the closer before the right click; send QContextMenuEvent only if the
+  release opened nothing). The object compiles; relink before running.
+- Matrix PW-* rows now point at qa-pairwise (still TODO).
 
 ## Next
-1. Rerun fluid-vanes alone (2 h timeout). If it FAILs again,
-   compare with the 2.30c engine (-Engine build-qa-230/bin/evolver-engine.exe)
-   to decide engine-2.70 vs GUI.
-2. Confirm QA-009 in a real window (see above). Recheck QA-006 (Inspector
-   page 22 px wider than its viewport) with the same explore run at ws0.
-3. Finish QA-012 triage. With nothing else running, repoint the junctions
-   at the 2.30c build: `cmd /c rmdir bin`, `cmd /c mklink /J bin
-   build-qa-230in`, `cmd /c rmdir build-native`, `cmd /c mklink /J
-   build-native build-qa-230` (routes use `build-native/bin/evolver.exe`).
-   Rerun gravity, session-files, quantity-tools, output-settings,
-   element-reports, model-order, startup, ide-port-debugger,
-   constraint-surfaces and visual-styles with
-   -Engine build-qa-230/bin/evolver-engine.exe. Then restore both
-   junctions to build-qa-native/bin and build-qa-native. A route that
-   passes there is engine-2.70; record per-route results in QA-012.
-4. Full explore product and screenshot review (phase 4), then the full
-   regression batch on a refreshed snap (split par.txt / ser.txt, -Retry 0
-   on the serial half to fit 2 h).
+1. Check that no fluid-vanes processes remain (`tasklist | findstr evolver`).
+   Read vanes-summary.txt / grep FAIL in regressions-vanes checks.txt.
+   On FAIL, compare with the 2.30c engine
+   (-Engine build-qa-230/bin/evolver-engine.exe) to decide engine-2.70
+   vs GUI. Record in ledger (Sweeps row baseline-s3, serial half).
+2. Relink build-qa-gui (`cmake --build build-qa-gui --target evolver-gui
+   --parallel 8` with the Qt PATH), then debug the pairwise runner on a
+   small slice: `planning/gui-qa/tools/pairwise.ps1 -Scales 1 -Limit 5`,
+   then `-Families file`, etc. Expect harness bugs first (menu click
+   paths, Alt mnemonics, engine-exited via `q` at the file prompt, Design
+   and Editor control names). Fix the harness until FAILs are real, then
+   run all scales (about 150 cases each) and record PW rows and defects.
+   Add qa-pairwise to regression-routes.txt and the regressions.ps1
+   $serial list once it is stable.
+3. Confirm QA-009 in a real window: visual-fixes (serial; VF-26) and
+   `explore.ps1 -Scales 1.5 -Sizes 1024x640 -Workspaces 2 -Themes 0
+   -Presentations studio`; no "text" finding on designStartSketch /
+   designStartTemplate. Recheck QA-006 with the same explore at ws0
+   (no overflow finding seen in sessions 3-4 explore runs; if none at
+   any size, close it with that evidence).
+4. QA-012 triage with junctions repointed at build-qa-230 (steps in the
+   ledger QA-012 row and session 4 handoff in git history: `cmd /c rmdir
+   bin`, `cmd /c mklink /J bin build-qa-230\bin`, same for build-native;
+   restore to build-qa-native afterwards). Nothing else may run meanwhile.
+5. Phase 4 explore product and screenshot review; full regression batch on
+   a refreshed snap (par.txt / ser.txt split).
 
 ## Open defects (top by severity)
-- QA-006 S3 Inspector page wider than viewport (recheck).
+- QA-006 S3 Inspector page wider than viewport (recheck; may be gone).
 - QA-009 real-window confirmation pending (fixed by unit check).
 - QA-010, QA-013, QA-014 engine-2.70 (record only).
 - QA-011, QA-012 engine-2.70 groups (QA-012 triage partly done).
@@ -68,17 +72,21 @@ Session 4 (2026-11-25). Baseline triage finished, QA-005, QA-008, QA-009 fixed.
   `Set-Location C:/Users/Henry/Documents/Research/evolver-gui-qa`.
 - Unit runner for one suite: PATH needs both
   `C:/Qt/Tools/mingw1310_64/bin` and `C:/Qt/6.8.3/mingw_64/bin`, then
-  `build-qa-gui/gui/bin/evolver-gui-unit.exe <suite>` (exit 123 without
-  the mingw path).
+  `build-qa-gui/gui/bin/evolver-gui-unit.exe <suite>`.
 - Single routes: `regressions.ps1 -Build build-qa-gui -Routes <r> -Retry 0
-  -Out build-qa-gui/qa/<dir>`. Never relink build-qa-gui while a batch
-  uses it. Serial (focus) routes are those in build-qa-snap/ser.txt.
+  -Out build-qa-gui/qa/<dir>`. Serial (focus) routes: build-qa-snap/ser.txt.
+- Restart replaces `shell.engine` with a new Engine object; routes must not
+  hold an Engine reference across a restart (the pairwise runner uses
+  `shell.engine`).
+- Viewport context menus open on the right-button release (navigation
+  controller), the model tree uses customContextMenuRequested.
+- Verify runs set AA_DontUseNativeDialogs, so file dialogs are Qt widgets
+  and close with Esc.
 - Explore sizes are physical: at QT_SCALE_FACTOR 1.5, 1024x640 means
   683x427 logical. Display is about 1709x1047 logical.
-- The worktree's src is 2.70a. 2.70a `transform_depth 2` on phelanc.fe
-  gives 25 transforms (2.30c far fewer).
 
 ## Warnings
-- Soft wind-down came at 55% context; keep route output short (grep
-  checks.txt for FAIL/MEASURED only; never cat generated .fe files).
+- Soft wind-down came at 55% context again; keep route output short.
+- Do not build or relink while a serial route or a timing-sensitive route
+  runs.
 - Do not fix QA-010..014 here (charter migration rule).
