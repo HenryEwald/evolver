@@ -25,21 +25,22 @@ Session 3 (2026-11-25). Baseline triage, QA-004 and QA-007 fixed.
   generator text, fluid-gg), QA-011 (27 ide-port-* catalog drift vs 2.70a
   src) and QA-012 (engine-parity routes, per-route triage pending): all
   engine-2.70, not fixed here.
-- Serial half of the baseline (26 routes) was started near the end of the
-  session: `build-qa-snap/regressions-ser`, summary
-  `build-qa-snap/summary-ser.txt`, log `build-qa-snap/ser.log`. It reached
-  about 10/26 routes; it may have been killed with the session. If
-  summary-ser.txt does not exist, rerun it (command below).
+- Serial half of the baseline: all 26 routes ran once, then the run was
+  killed at the 2 h limit during retries (evidence/baseline/serial-s3.txt).
+  21 routes have 0 FAIL. FAIL on both attempts: constraint-surfaces 3,
+  fluid-physics 4 (curved-2-x loads), fluid-templates 22 (04-sphere-drop,
+  07-sphere-bridge validation and load), visual-styles 7 (hidden_surface
+  fill rule); fluid-vanes 5 on attempt 1, retry killed.
 - build-qa-gui's exe currently includes the parked QA-008 patch (it was
   built before the patch was reverted from the tree). Rebuild before use.
 
 ## Next
-1. If `build-qa-snap/summary-ser.txt` is missing, rerun the serial half on
-   a refreshed snap (copy evolver-gui.exe and evolver-mcp.exe first):
-   `$r=(Get-Content build-qa-snap/ser.txt).Split(','); planning/gui/validation/regressions.ps1 -Build build-qa-snap -Engine build-qa-native/bin/evolver-engine.exe -Routes $r -Out build-qa-snap/regressions-ser -Summary build-qa-snap/summary-ser.txt *> build-qa-snap/ser.log`
-   with run_in_background, timeout 7200000. Run no window route while it
-   runs (serial routes need focus). Then record the Sweeps "baseline" row
-   (parallel half: evidence/baseline/refail-s3.txt plus 0-FAIL routes).
+1. Record the Sweeps "baseline" row from evidence/baseline/refail-s3.txt
+   and serial-s3.txt. Triage the serial FAILs: the fluid load failures are
+   probably QA-010 (`--` token; grep the route's engine-stderr.txt for
+   SYNTAX ERROR 2407); visual-styles hidden_surface may be a 2.70a change.
+   Rerun fluid-vanes alone (-Retry 0) to see whether it is a flake. Future
+   batches: split ser.txt in two halves, or use -Retry 0, to fit 2 h.
 2. QA-008 (Editor minimum width 998 px): `git apply
    planning/gui-qa/wip/QA-008-search-row.patch`. It moves the Search page's
    Files filter to the Replace row, makes the summary label Ignored-width,

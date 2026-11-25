@@ -1,0 +1,24 @@
+Serial half, session 3, snap exe at 2a81d62f (QA-004, QA-007 fixed). Killed at the 2 h tool limit during retries; all 26 routes ran once.
+0 FAIL lines: bridge console design-commands design-interaction design-layout design-workspace fluid-core fluid-multiphase fluid-results fluid-walls live-geometry model-tree navigation presentation shell sketch sketch-tools tank-reference usability visual-fixes workflow
+FAIL on both attempts: constraint-surfaces 3, fluid-physics 4, fluid-templates 22, visual-styles 7. fluid-vanes 5 on attempt 1, retry killed.
+constraint-surfaces: FAIL file defaults select the tank guard itself and both bounded vane planes, with tank clipping
+constraint-surfaces: FAIL both zero-thickness vane planes include axial strips and both dome caps without truncation
+constraint-surfaces: FAIL vane triangle vertices and interiors remain inside the physical patches and tank
+fluid-physics: FAIL curved-2-0 open load
+fluid-physics: FAIL curved-2-0 closed load
+fluid-physics: FAIL curved-2-1 open load
+fluid-physics: FAIL curved-2-1 closed load
+visual-styles: FAIL engine explicit local fill rule with hidden_surface off
+visual-styles: FAIL shaded explicit local fill rule with hidden_surface off
+visual-styles: FAIL local override notice names the engine flag
+visual-styles: FAIL shaded_edges explicit local fill rule with hidden_surface off
+fluid-vanes-attempt-1: FAIL ZV3 cancellation at completed-child boundary preserves finalized rows
+fluid-vanes-attempt-1: FAIL ZV3 no next seed after stdout drain
+fluid-vanes-attempt-1: FAIL fluid vanes at QT_SCALE_FACTOR 1
+fluid-vanes-attempt-1: FAIL fluid vanes at QT_SCALE_FACTOR 1.5
+fluid-templates: FAIL 04-sphere-drop passes DisposableValidation: Validating in a disposable engine...
+fluid-templates: FAIL 04-sphere-drop Apply loads the generated model: Validating before Apply...
+fluid-templates: FAIL 04-sphere-drop production Solve finishes
+fluid-templates: FAIL 04-sphere-drop generated datafile beside the design
+fluid-templates: FAIL 07-sphere-bridge passes DisposableValidation: Validating in a disposable engine...
+fluid-templates: FAIL 07-sphere-bridge Apply loads the generated model: Validating before Apply...
