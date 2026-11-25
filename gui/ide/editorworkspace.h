@@ -265,6 +265,9 @@ private:
     QTabWidget *bottom=nullptr;
     QHash<QString,QLabel *> status;
     QHash<QString,QToolButton *> ribbonButtons;
+    struct RibbonView { QWidget *expanded; QToolButton *folded; };
+    QVector<RibbonView> ribbonViews;            // QA-004: a group and its folded menu button
+    void relayoutRibbon();
     int untitledCount=0;
     Theme::Scheme scheme;
     QVector<QPointer<QThread>> indexThreads;

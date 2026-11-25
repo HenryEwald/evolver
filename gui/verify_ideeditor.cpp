@@ -67,9 +67,17 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         if(!ws->findChild<QWidget *>(name)) check(false,QString("object %1 exists").arg(name));
     check(!shell.modelDock->isVisible(),"Explore docks are hidden in the Editor");
     check(shell.width()<=1600,QString("the Editor fits the 1600 px route window (%1x%2)").arg(shell.width()).arg(shell.height()));
-    {   // Checkpoint F: at 1600 px every ribbon label fits its button and no two buttons overlap.
+    // Checkpoint F: every shown ribbon label fits its button and no two
+    // shown buttons overlap. Buttons hidden inside a folded group (QA-004)
+    // are not on screen, so they are not measured; a group folds into one
+    // menu button only when the row is too narrow, never at 1600 px.
+    auto ribbonFits=[&](const QString &at) {
         QStringList squeezed; int previous=-1;
         auto buttons=ws->ribbon()->findChildren<QToolButton *>();
+        int foldedShown=0;
+        for(auto *b:buttons) if(b->objectName().startsWith("ribbonCollapsed_Editor_") && b->isVisibleTo(ws->ribbon())) ++foldedShown;
+        buttons.erase(std::remove_if(buttons.begin(),buttons.end(),[&](QToolButton *b) {
+            return !b->isVisibleTo(ws->ribbon()); }),buttons.end());
         std::sort(buttons.begin(),buttons.end(),[&](QToolButton *a,QToolButton *b) {
             return a->mapTo(ws->ribbon(),QPoint()).x()<b->mapTo(ws->ribbon(),QPoint()).x(); });
         for(auto *b:buttons) {
@@ -82,7 +90,21 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         note(QString("Editor ribbon %1 px of %2, minimum %3").arg(ws->ribbon()->width()).arg(shell.width())
              .arg(ws->ribbon()->minimumSizeHint().width()));
         check(!buttons.isEmpty() && squeezed.isEmpty() && previous<=ws->ribbon()->width(),
-              "every Editor ribbon label fits its button at 1600 px "+squeezed.join(", "));
+              "every Editor ribbon label fits its button at "+at+" "+squeezed.join(", "));
+        return foldedShown;
+    };
+    check(ribbonFits("1600 px")==0,"no Editor ribbon group folds at 1600 px");
+    {   // QA-004: at 1024 px the groups fold into menu buttons instead of overlapping.
+        const QSize wide=shell.size();
+        shell.resize(1024,shell.height());
+        for(int i=0;i<20 && shell.width()!=1024;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        note(QString("narrow window %1x%2, ribbon %3").arg(shell.width()).arg(shell.height()).arg(ws->ribbon()->width()));
+        check(ribbonFits("1024 px")>0,"some Editor ribbon groups fold into menu buttons at 1024 px");
+        shell.resize(wide);
+        for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        check(ribbonFits("1600 px after the narrow window")==0,"the folded groups expand again at 1600 px");
     }
 
     QElapsedTimer opened; opened.start();
