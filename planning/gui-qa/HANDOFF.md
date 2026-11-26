@@ -12,10 +12,14 @@ Session 15 (2026-11-26). Finished sweep-1. par12 was tallied against baseline-s3
 (no new FAIL). ser12a and ser12b ran on the 693bf2df exe (only known
 engine-2.70 FAILs). explore-s15 full product was clean, and so was the visual
 review. Sweep-1 is recorded in LEDGER Sweeps with no new S1-S3 defect.
+Then qa-pairwise ran at 1.25, 1.5 and 2 (pw-s15). The one real FAIL, PW-editor-034,
+was a gap in the route's check, fixed in 7defb7d9 (decision s15). The editor
+family passes at all scales.
 
 ## Where things stand
-- build-qa-gui exe and build-qa-snap exe are both 693bf2df code (QA-030 fix).
-  Commits since then touch only planning/gui-qa, so no rebuild is needed.
+- build-qa-gui exe = 7defb7d9 (adds the qa-pairwise route fix; product
+  code is the same as 693bf2df). build-qa-snap exe = 693bf2df. Copy
+  build-qa-gui's exe to build-qa-snap before the sweep-2 batch.
 - Sweep-1 is done (sessions 14-15). The Definition of done needs a second
   consecutive clean full sweep in a different session: sweep-2 is the main
   remaining work.
@@ -44,9 +48,10 @@ review. Sweep-1 is recorded in LEDGER Sweeps with no new S1-S3 defect.
    d. explore.ps1 full product (about 90 s; -Out build-qa-gui/qa/explore-s16).
       Expected: only the size and warning detectors, with the counts in
       explore-fp11.log.
-   e. Run the qa-pairwise route at scales 1.25, 1.5 and 2 (QT_SCALE_FACTOR,
-      as in s8-s11; see LEDGER-ARCHIVE.md "Pairwise matrix result text") so
-      the PW rows are covered at every scale in the latest sweep.
+   e. `planning/gui-qa/tools/pairwise.ps1 -Scales 1.25,1.5,2 -Out
+      build-qa-gui/qa/pw-s16` (about 17 min, keyboard focus, run alone). In
+      s15, 1.25 ran 124 cases, 1.5 ran 109 and 2 ran 108. Rerun any failing
+      case alone with -Cases before calling it a defect.
    f. Visual review of states not sampled in s15, for example Design and
       Editor in Light Studio at 1.5 and 2, and Legacy at 1024x640 scale 1.
 2. If sweep-2 finds no new S1-S3 defect and every matrix row passed, check
