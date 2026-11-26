@@ -1,0 +1,19 @@
+Task 3: D-242 Editor math view, MathSpans (where expressions are)
+Date 2026-11-25, branch engine-2.70.
+
+Build: cmake --build build-math-gui --parallel 4 (Qt 6.8.3, MinGW 13.1.0), exit 0,
+no warning in mathspans.cpp or test_mathspans.cpp.
+
+Suite: build-math-gui/gui/bin/evolver-gui-unit.exe mathspans
+  1 suites, 43 passed, 0 failed, exit 0.
+  Contexts: formula, function, x1/X3, e1, c2, q1, scalar_integrand,
+  form_integrand, parameter (bare number and -number give none).
+  Trailing // and /* */ excluded; code after /* */ gives none; backslash
+  continuation, the spliced next line and an open bracket give none;
+  element rows, read section and .cmd text give none.
+  Round trip through MathTree::print, spans found:
+    mound.fe 2, cube.fe 0, cat.fe 6, catbody.fe 6, column.fe 7
+  (cat, catbody, column: files with x1: boundaries, Task 1 section 2).
+
+All suites: ctest --test-dir build-math-gui -R gui-unit --output-on-failure
+  1/1 gui-unit Passed 335.84 s, exit 0.
