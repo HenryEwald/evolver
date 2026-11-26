@@ -660,15 +660,20 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         if(shell.statusBar()->currentMessage()!=statusBefore && !shell.statusBar()->currentMessage().isEmpty()) seen << "status";
         if(!appended.isEmpty() && !sent && !refused) seen << "transcript";
         const bool dialogCancelled=!shown.isEmpty() && shown.first().startsWith("modal");
-        QStringList fails;
+        QStringList fails, notes;
+        // Ledger decision 9: the smallest supported logical window is 900x500.
+        // Below it, window growth and a menu folded into the menu-bar
+        // extension are recorded as notes, not failures; every other check holds.
+        const bool belowMinimum=sizeBefore.width()<900 || sizeBefore.height()<500;
+        const bool menuFolded=pathNote.contains(" did not open") || pathNote.contains(" not shown in the menu bar");
         if(!problems.isEmpty()) fails << problems;
-        if(!op.ran && op.enabled) fails << "path: "+pathNote;
+        if(!op.ran && op.enabled) (belowMinimum && menuFolded ? notes : fails) << "path: "+pathNote;
         if(op.ran && op.enabled && seen.isEmpty()) fails << "enabled control did nothing visible";
         if(dialogCancelled && sent && !op.engineCommand) fails << "cancelled dialog sent a command";
         if(escapeFailures || !leftOpen.isEmpty()) fails << "left open: "+leftOpen.join(',');
         { QMutexLocker lock(&pwLock); for(const auto &w : pwWarnings) fails << "warning: "+QString(w).replace('\n',' ').left(160); }
         if(shell.size()!=sizeBefore) {
-            fails << QString("window %1x%2 -> %3x%4").arg(sizeBefore.width()).arg(sizeBefore.height()).arg(shell.width()).arg(shell.height());
+            (belowMinimum ? notes : fails) << QString("window %1x%2 -> %3x%4").arg(sizeBefore.width()).arg(sizeBefore.height()).arg(shell.width()).arg(shell.height());
             // Name what sets the new minimum height: the central widget and each shown dock.
             QStringList mins; mins << QString("central min %1").arg(shell.centralWidget()?shell.centralWidget()->minimumSizeHint().height():0);
             for(auto d : shell.findChildren<QDockWidget *>()) if(d->isVisible()) mins << QString("%1 min %2").arg(d->objectName()).arg(d->minimumSizeHint().height());
@@ -707,6 +712,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         const bool ok=fails.isEmpty();
         ++ranCases; if(!ok) ++failedCases;
         QString detail=pathNote; if(!stateNote.isEmpty()) detail+=" | "+stateNote; if(!fails.isEmpty()) detail+=" | FAIL "+fails.join("; ");
+        if(!notes.isEmpty()) detail+=QString(" | NOTE below supported minimum %1x%2: ").arg(sizeBefore.width()).arg(sizeBefore.height())+notes.join("; ");
         detail.replace('\t',' ').replace('\n',' ');
         results<<c.id<<'\t'<<c.family<<'\t'<<c.input<<'\t'<<c.model<<'\t'<<c.state<<'\t'<<c.workspace<<'\t'<<op.control<<'\t'
                <<(op.enabled?"yes":"no")<<'\t'<<outcome<<'\t'<<(ok?"PASS":"FAIL")<<'\t'<<detail<<'\n';
