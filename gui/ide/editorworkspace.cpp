@@ -29,6 +29,7 @@
 #include "actions.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -84,7 +85,7 @@ const QVector<RibbonGroupDef> &ribbonGroups()
                    {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
         {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",0},{"run_procedure","Run proc","play",0},
                 {"run_selection","Run sel.","step-forward",0},{"stop","Stop","ev-stop",0}}},
-        {"View",{{"split","Split","grid-2x2",0},{"minimap","Minimap","layers",0},{"hints","Hints","info",12},
+        {"View",{{"split","Split","grid-2x2",0},{"minimap","Minimap","layers",0},{"math","Math","ev-preview",0},{"hints","Hints","info",12},
                  {"settings","Settings","settings-2",32}}},
     };
     return groups;
@@ -129,6 +130,16 @@ QString bookmarkKey(const QString &path)
     return QStringLiteral("ide/bookmarks/")+QString::fromLatin1(QUrl::toPercentEncoding(QFileInfo(path).absoluteFilePath()));
 }
 
+// D-242 Task 6: the QSettings value of the math view mode.
+QString mathKeyOf(const QString &key)
+{
+    return key==u"preview" || key==u"edit"?key:QStringLiteral("off");
+}
+FeEditor::MathMode mathModeOf(const QString &key)
+{
+    return key==u"edit"?FeEditor::MathMode::Edit:key==u"preview"?FeEditor::MathMode::Preview:FeEditor::MathMode::Off;
+}
+
 QString regionName(Region r)
 {
     switch(r) {
@@ -153,6 +164,7 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     connect(hoverHideTimer,&QTimer::timeout,this,[this] { for(auto &d:docs) d.hover->hide(); });
     // Built-in snippets, then the user's (plan 5.6).
     snippets=loadSnippets(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/snippets");
+    mathKey=mathKeyOf(QSettings().value("ide/math","off").toString());     // D-242 Task 6
     buildRibbon();
     auto outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); outer->setSpacing(0);
     auto row=new QHBoxLayout; row->setContentsMargins(0,0,0,0); row->setSpacing(0);
@@ -220,6 +232,19 @@ void EditorWorkspace::buildRibbon()
             else b->setToolTip(item.title);
             connect(b,&QToolButton::clicked,this,[this,id] { ribbonAction(id); });
             if(id=="editor.split" || id=="editor.minimap") b->setCheckable(true);      // Task 32
+            if(id=="editor.math") {             // D-242 Task 6: the math view mode drop-down
+                mathMenu=new QMenu(b); mathMenu->setObjectName("ideMathMode");
+                connect(mathMenu,&QMenu::aboutToShow,this,[this] { mathMenu->setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark)); });
+                auto group=new QActionGroup(mathMenu);
+                const std::pair<const char *,const char *> modes[]{{"off","Off"},{"preview","Rendered, raw at caret"},{"edit","Rendered editing"}};
+                for(const auto &[key,title]:modes) {
+                    QAction *a=mathMenu->addAction(title); a->setObjectName(QString("ideMathMode_")+key);
+                    a->setData(QString(key)); a->setCheckable(true); a->setChecked(mathKey==key); group->addAction(a);
+                    const QString k=key;
+                    connect(a,&QAction::triggered,this,[this,k] { setMathMode(k); });
+                }
+                b->setMenu(mathMenu); b->setPopupMode(QToolButton::InstantPopup); b->setToolTip("Math view");
+            }
             ribbonButtons.insert(id,b); buttons->addWidget(b);
         }
         column->addLayout(buttons);
@@ -478,6 +503,7 @@ void EditorWorkspace::newDocument(const QString &text,bool script,const QString 
 void EditorWorkspace::adopt(Doc doc)
 {
     FeEditor *editor=doc.editor;
+    editor->setMathMode(mathModeOf(mathKey));     // D-242 Task 6
     docs.append(doc);
     pages->addWidget(editor);
     const int index=tabs->addTab(QString());
@@ -891,6 +917,7 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_Left && m==Qt::AltModifier) { goBack(); return true; }
             if(e->key()==Qt::Key_Right && m==Qt::AltModifier) { goForward(); return true; }
             if(e->key()==Qt::Key_F2 && m==Qt::ControlModifier) { toggleBookmark(editor,line); return true; }
+            if(e->key()==Qt::Key_M && m==(Qt::ControlModifier|Qt::AltModifier)) { ribbonAction("editor.math_toggle"); return true; }   // D-242 Task 6
             // Task 19: Ctrl+P, Ctrl+Shift+O, Ctrl+T, Ctrl+G (QScintilla's Ctrl+T transpose is rebound, plan 5.2).
             if(e->key()==Qt::Key_P && m==Qt::ControlModifier) { openGoTo(QString()); return true; }
             if(e->key()==Qt::Key_O && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openGoTo(QStringLiteral("@")); return true; }
@@ -1166,6 +1193,13 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.replace") openFind(true);
     else if(id=="editor.split") setSplit(!splitShown());              // Task 32
     else if(id=="editor.minimap") setMinimapShown(!minimap->isVisible());
+    // D-242 Task 6: Ctrl+Alt+M turns the math view off, or back on in the last mode.
+    else if(id=="editor.math_toggle") {
+        const QString last=mathKeyOf(QSettings().value("ide/math_last","edit").toString());
+        setMathMode(mathKey!=u"off"?QStringLiteral("off"):last==u"off"?QStringLiteral("edit"):last);
+    }
+    else if(id=="editor.math_preview") setMathMode(QStringLiteral("preview"));
+    else if(id=="editor.math_edit") setMathMode(QStringLiteral("edit"));
     else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
     else if(id=="editor.element") openGoTo(QString());
     else if(id=="editor.back") goBack();
@@ -1381,7 +1415,9 @@ const QVector<EditorCommand> &editorCommands()
         {"editor.rename","Rename symbol or renumber element","F2"},{"editor.renumber","Renumber the section 1 to N",""},
         {"editor.find","Find in file","Ctrl+F"},{"editor.replace","Replace in file","Ctrl+H"},
         {"editor.project_search","Search the project","Ctrl+Shift+F"},
-        {"editor.bookmark","Toggle bookmark","Ctrl+F2"},{"editor.symbol","Go to symbol in file","Ctrl+Shift+O"},
+        {"editor.bookmark","Toggle bookmark","Ctrl+F2"},
+        {"editor.math_toggle","Toggle math view","Ctrl+Alt+M"},{"editor.math_preview","Math view: rendered, raw at caret",""},
+        {"editor.math_edit","Math view: rendered editing",""},{"editor.symbol","Go to symbol in file","Ctrl+Shift+O"},
         {"editor.project_symbol","Go to symbol in project","Ctrl+T"},{"editor.line","Go to line","Ctrl+G"},
         {"editor.manual","Manual page for the keyword at the caret","F1"},{"editor.snippet","Insert snippet",""},
         {"editor.constraint","Insert constraint",""},{"editor.quantity","Insert quantity",""},{"editor.elements","Insert element rows",""},
@@ -1497,6 +1533,7 @@ void EditorWorkspace::goToChosen(const GoToCandidate &c)
         else if(id=="editor.references" && editor) findReferences(editor,line,column);
         else if(id=="editor.peek" && editor) peekDefinition(editor,line,column);
         else if(id=="editor.bookmark" && editor) toggleBookmark(editor,line);
+        else if(id.startsWith(u"editor.math_")) ribbonAction(id);      // D-242 Task 6
         else if(id=="editor.project_symbol") openGoTo(QStringLiteral("@"),true);
         else if(id=="editor.line") openGoTo(QStringLiteral(":"));
         else if(id=="editor.manual") openManualAtCaret();
@@ -1728,6 +1765,11 @@ void EditorWorkspace::attachSplit()
         splitView->applyTheme(scheme);
     }
     splitView->setDocument(main->document());
+    // D-242 Task 6: the math annotations live on the shared document, so the
+    // split view carries the primary view's mode. Off then on rebuilds its
+    // layout cache for the newly attached document.
+    if(mathKey!=u"off") splitView->setMathMode(FeEditor::MathMode::Off);
+    splitView->setMathMode(mathModeOf(mathKey));
     splitView->setProperty("path",main->property("path"));
 }
 
@@ -1736,6 +1778,20 @@ void EditorWorkspace::setMinimapShown(bool on)
     minimap->setVisible(on);
     QSettings().setValue("ide/minimap",on);
     if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
+}
+
+// D-242 Task 6: stored at once; a mode other than off is also the one
+// Ctrl+Alt+M returns to (`ide/math_last`).
+void EditorWorkspace::setMathMode(const QString &key)
+{
+    mathKey=mathKeyOf(key);
+    QSettings settings;
+    settings.setValue("ide/math",mathKey);
+    if(mathKey!=u"off") settings.setValue("ide/math_last",mathKey);
+    const FeEditor::MathMode mode=mathModeOf(mathKey);
+    for(const auto &d:docs) d.editor->setMathMode(mode);
+    if(splitView) splitView->setMathMode(mode);
+    if(mathMenu) for(QAction *a:mathMenu->actions()) a->setChecked(a->data().toString()==mathKey);
 }
 
 // IDE-9: in large-file mode the index runs only on request: Validate and the

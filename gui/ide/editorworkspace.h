@@ -214,6 +214,10 @@ public:
     bool splitShown() const;
     void setSplit(bool on);
     void setMinimapShown(bool on);
+    // D-242 Task 6: the math view mode, "off", "preview" or "edit" (QSettings
+    // `ide/math`), applied to every editor and the split view alike.
+    void setMathMode(const QString &key);
+    QString mathModeKey() const { return mathKey; }
     bool largeFileMode(int index) const { return largeFile(index); }
     void refreshOutline(int index);             // runs the index now, also in large-file mode
 
@@ -330,6 +334,8 @@ private:
     Minimap *minimap=nullptr;                      // Task 32
     FeEditor *splitView=nullptr;                   // created on the first Split
     QWidget *splitHost=nullptr;
+    QString mathKey;                               // D-242 Task 6: the current math view mode
+    QMenu *mathMenu=nullptr;                       // the View › Math drop-down (ideMathMode)
     void attachSplit();                            // shows the current document in the split view
     void startPreview(int index,bool forced);
     void previewFinished(FeEditor *,quint64 revision,const PreviewOutcome &,const QByteArray &out,const QByteArray &err);
