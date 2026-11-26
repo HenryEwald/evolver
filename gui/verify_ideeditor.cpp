@@ -411,6 +411,23 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         const QString name=scheme==Theme::Scheme::Dark?"dark":"light";
         check(shell.grab().save(out.filePath("editor-"+name+".png")),"capture editor-"+name+".png");
         check(ed->grab().save(out.filePath("editor-detail-"+name+".png")),"capture editor-detail-"+name+".png");
+        // QA-029: unselected bottom tabs must not draw a near-black frame edge (Fusion Shadow role).
+        if(auto bottomTabs=shell.findChild<QTabWidget *>("ideBottom")) {
+            auto bar=bottomTabs->tabBar(); const QImage img=bar->grab().toImage();
+            const qreal dpr=img.devicePixelRatio(); int worst=255; QString worstTab;
+            const auto &tk=Theme::tokens(scheme); const int limit=qGray(tk.border.rgb())-40;
+            for(int i=0;i<bar->count();++i) {
+                if(i==bar->currentIndex()) continue;
+                const QRect r=bar->tabRect(i);
+                for(int x=qRound((r.right()-2)*dpr);x<=qRound((r.right()+1)*dpr) && x<img.width();++x) {
+                    int dark=0,rows=0;
+                    for(int y=qRound((r.top()+r.height()/4)*dpr);y<qRound((r.bottom()-r.height()/4)*dpr) && y<img.height();++y,++rows)
+                        if(qGray(img.pixel(qMax(0,x),y))<limit) ++dark;
+                    if(rows && dark*2>rows) { const int g=qGray(img.pixel(qMax(0,x),qRound(r.center().y()*dpr))); if(g<worst){worst=g;worstTab=bar->tabText(i);} }
+                }
+            }
+            check(worstTab.isEmpty(),QString("%1: unselected bottom tabs have no edge far darker than the theme border (gray below %4; darkest %2 at %3)").arg(name).arg(worst).arg(worstTab).arg(limit));
+        } else check(false,"Editor bottom tab widget found");
     }
     Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
     if(mode) mode->setCurrentIndex(0);
