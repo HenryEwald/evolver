@@ -33,7 +33,7 @@ No full batch run yet.
 2. Rerun the exploration harness (explore.ps1) on the new exe and look at a
    sample: QA-028 changes form layouts in every dock, so check narrow docks
    at 1.5 and 2 for clipped or overflowing captions.
-3. If 1-3 find no new S1-S3 defect, record sweep 1 in Sweeps.
+3. If 1-2 find no new S1-S3 defect, record sweep 1 in Sweeps.
 
 ## Open defects (top by severity)
 - QA-012 (engine-2.70; constraint-surfaces BLOCKED for the fe/ owner:
