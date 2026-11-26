@@ -173,6 +173,9 @@ target_sources(evolver-gui-unit PRIVATE tests/test_results.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/results.cpp)
 target_sources(evolver-gui PRIVATE fluid/results.cpp fluid/resultspanel.cpp)
 target_sources(evolver-gui PRIVATE verify_fluidresults.cpp)
+# D-241: critical-point tools (Classify point, modes, perturb, lambda_min, convergence).
+target_sources(evolver-gui PRIVATE criticalpoint.cpp)
+target_sources(evolver-gui-unit PRIVATE criticalpoint.cpp tests/test_criticalpoint.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_templates.cpp)
 target_sources(evolver-gui PRIVATE fluid/templates.cpp verify_fluidtemplates.cpp)
