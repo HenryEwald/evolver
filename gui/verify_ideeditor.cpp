@@ -1,4 +1,4 @@
-﻿// Editor workspace Task 9 (D-238): the Editor core in the real window,
+// Editor workspace Task 9 (D-238): the Editor core in the real window,
 // through the production workspace selector and editor. Checkpoint A
 // captures (dark and light) are written beside checks.txt.
 #include "engine.h"
@@ -351,17 +351,17 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
                   QString("a click near the end scrolls the editor (first line %1)").arg(ed->firstVisibleLine()+1));
             auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_minimap");
             if(button) { button->click(); QTest::qWait(30); }
-            check(button && !map->isVisible() && !button->isChecked(),"View â€º Minimap hides the minimap");
+            check(button && !map->isVisible() && !button->isChecked(),"View › Minimap hides the minimap");
             if(button) { button->click(); QTest::qWait(30); }
-            check(map->isVisible() && button && button->isChecked(),"View â€º Minimap shows it again");
+            check(map->isVisible() && button && button->isChecked(),"View › Minimap shows it again");
             ed->setFirstVisibleLine(0);
         }
     }
-    {   // Task 32: View â€º Split, a second view of the same document.
+    {   // Task 32: View › Split, a second view of the same document.
         auto *button=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_split");
         if(button) { button->click(); QTest::qWait(60); }
         FeEditor *split=ws->splitEditor();
-        check(button && button->isChecked() && split && split->isVisible() && ws->splitShown(),"View â€º Split shows a second editor");
+        check(button && button->isChecked() && split && split->isVisible() && ws->splitShown(),"View › Split shows a second editor");
         if(split) {
             check(split->SendScintilla(SB::SCI_GETDOCPOINTER)==ed->SendScintilla(SB::SCI_GETDOCPOINTER),
                   "both views share one Scintilla document");
@@ -372,7 +372,7 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
             ed->undo();
             check(ed->text()==before && split->text()==before,"Undo in the first view undoes it in both");
             button->click(); QTest::qWait(30);
-            check(!split->isVisible() && !ws->splitShown(),"View â€º Split again closes the second view");
+            check(!split->isVisible() && !ws->splitShown(),"View › Split again closes the second view");
         }
     }
     {   // Task 32 (IDE-9): a 50,000-line vertices file opens in large-file mode.
