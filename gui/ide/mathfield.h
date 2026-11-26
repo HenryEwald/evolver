@@ -4,6 +4,8 @@
 // FeEditor::viewport(), over the span FeEditor::paintMath() leaves for it.
 // Every committed edit is one FeEditor::applyTextEdits call (IDE-7); a draft
 // with an empty slot is shown but never written. Undo is the editor's undo.
+// Task 8: a strip of equation tools sits above the field (below it on the
+// first visible line); each tool is one mathInsertTemplate edit.
 #include "ide/mathedit.h"
 #include "ide/mathlayout.h"
 
@@ -32,6 +34,12 @@ public:
     void place(QPointF origin,qreal lineTop,qreal lineBottom);
     bool handleKey(QKeyEvent *);           // FeEditor::keyPressEvent asks first
     void caretMovedTo(int column);         // the editor caret moved inside the span
+    // Task 8 tools: a template at the caret, Esc's raw text, and LaTeX of the
+    // committed span to the clipboard (no byte changes).
+    void insertTemplate(const MathTemplate &);
+    void rawText();
+    void copyLatex();
+    const QWidget *toolStrip() const { return tools; }
 
 protected:
     void paintEvent(QPaintEvent *) override;
@@ -45,6 +53,11 @@ private:
     MathLayout layout;
     MathCaret caret;
     QPointF origin;                        // baseline origin in widget coordinates
+    QWidget *tools=nullptr;                // the strip: a sibling on the viewport, made once
+    int toolsDark=-1;                      // the scheme its style sheet was built for
+    void buildTools();
+    void styleTools();
+    void placeTools(const QRect &field);
     void rebuild();
     void apply(const MathEditResult &);
     void syncEditor();

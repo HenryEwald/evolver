@@ -27,6 +27,17 @@ MathCaret mathMove(const MathTree &, const MathCaret &, int dx, int dy);
 MathCaret caretFromColumn(const MathTree &, int column);
 int columnFromCaret(const MathTree &, const MathCaret &);
 
+// Task 8: the equation tools (plan "Equation tools"). Each is one insertion
+// at the caret through the same path as typing; `text` is the function or
+// symbol name (Call, Symbol) or the operator (Operator). A template that would
+// join an operand into a name or call (x then pi is not xpi) gets a `*`.
+struct MathTemplate {
+    enum class Kind { Fraction, Power, Call, Group, Symbol, Operator, Conditional };
+    Kind kind=Kind::Group;
+    QString text;
+};
+MathEditResult mathInsertTemplate(const MathTree &, const MathCaret &, const MathTemplate &);
+
 // What a typed key does in the field: an edit, nothing (a space or a key the
 // structure rejects inside the expression), or the editor's (the key types
 // raw). A caret in an empty slot is never at an edge, wherever the slot is.

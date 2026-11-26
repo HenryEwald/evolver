@@ -25,6 +25,14 @@ struct Field {
         failed=failed || r.text!=tree.print();
     }
     void keys(const QStringList &list) { for(const QString &k:list) key(k); }
+    void tool(MathTemplate::Kind kind,const QString &text={})
+    {
+        const MathEditResult r=mathInsertTemplate(tree,caret,MathTemplate{kind,text});
+        if(!r.ok) { failed=true; return; }
+        tree=r.tree; caret=r.caret;
+        failed=failed || r.text!=tree.print();
+    }
+    bool inSlot() const { return isMathHole(tree,mathNodeAt(tree,caret.path)); }
     QString text() const { return tree.print(); }
 };
 }
@@ -153,6 +161,80 @@ UNIT_SUITE(mathedit)
         for(int k=0;k<200;++k) c=mathMove(t,c,1,0);
         u.check(columnFromCaret(t,c)==int(s.size()) && t.print()==s, "moving right reaches the end of "+s);
         u.check(mathDraft(s,{}).print()==s, "an untouched tree prints its source: "+s);
+    }
+    // Task 8: equation tools are template insertions at the caret.
+    {
+        using K=MathTemplate::Kind;
+        Field f(QString(),{0});
+        f.tool(K::Fraction);
+        u.check(!f.failed && f.text()==u"/" && mathHoles(f.tree)==(QVector<int>{0,1}) && f.inSlot() &&
+                columnFromCaret(f.tree,f.caret)==0, "the fraction tool in an empty field opens two slots, caret in the numerator");
+        f.keys({"1","\x1b>","2"});
+        u.check(!f.failed && f.text()==u"1/2" && mathHoles(f.tree).isEmpty(), "fraction tool then 1 right 2 gives 1/2: "+f.text());
+        Field g(QStringLiteral("a+b"));
+        g.tool(K::Fraction); g.key("c");
+        u.check(!g.failed && g.text()==u"a+b/c", "after an operand the fraction tool takes it as numerator: "+g.text());
+        Field p(QStringLiteral("x"));
+        p.tool(K::Power);
+        u.check(!p.failed && p.text()==u"x^" && p.inSlot(), "the power tool after x opens an exponent: "+p.text());
+        p.key("2");
+        u.check(!p.failed && p.text()==u"x^2", "power tool then 2 gives x^2: "+p.text());
+
+        Field s(QString(),{0});
+        s.tool(K::Call,QStringLiteral("sqrt"));
+        u.check(!s.failed && s.text()==u"sqrt()" && s.inSlot(), "the sqrt tool in an empty field opens its argument: "+s.text());
+        s.keys({"x","^","2"});
+        const int call=mathNodeAt(s.tree,{});
+        u.check(!s.failed && s.text()==u"sqrt(x^2)" && call>=0 && s.tree.nodes[call].kind==MathNode::Kind::Call,
+                "sqrt tool then x^2 gives the call sqrt(x^2): "+s.text());
+        Field m(QStringLiteral("x"));
+        m.tool(K::Call,QStringLiteral("abs")); m.key("y");
+        u.check(!m.failed && m.text()==u"x*abs(y)", "a call tool after an operand is a product, not xabs: "+m.text());
+        Field e(QStringLiteral("x^"),{2});
+        e.tool(K::Call,QStringLiteral("abs")); e.key("y");
+        u.check(!e.failed && e.text()==u"x^abs(y)", "a call tool in an empty exponent fills it: "+e.text());
+
+        Field pi(QStringLiteral("2"));
+        pi.tool(K::Symbol,QStringLiteral("pi"));
+        u.check(!pi.failed && pi.text()==u"2*pi", "pi after 2 is 2*pi: "+pi.text());
+        Field alpha(QString(),{0});
+        alpha.tool(K::Symbol,QStringLiteral("alpha"));
+        u.check(!alpha.failed && alpha.text()==u"alpha" && mathHoles(alpha.tree).isEmpty(), "a Greek letter fills an empty slot: "+alpha.text());
+        Field mid(QStringLiteral("ab"));
+        mid.caret=caretFromColumn(mid.tree,1);
+        mid.tool(K::Symbol,QStringLiteral("pi"));
+        u.check(mid.failed && mid.text()==u"ab", "a symbol never splits or joins a name (ab with the caret inside)");
+
+        Field gr(QString(),{0});
+        gr.tool(K::Group); gr.keys({"a","+","b"});
+        u.check(!gr.failed && gr.text()==u"(a+b)", "the parentheses tool pairs with a slot inside: "+gr.text());
+        Field rel(QStringLiteral("x"));
+        rel.tool(K::Operator,QStringLiteral("<=")); rel.key("1");
+        u.check(!rel.failed && rel.text()==u"x<=1", "a comparison tool is the operator typed: "+rel.text());
+
+        Field c(QStringLiteral("x>0"));
+        c.tool(K::Conditional);
+        u.check(!c.failed && c.inSlot() && mathHoles(c.tree).size()==2, "the conditional tool takes x>0 as its condition: "+c.text());
+        c.keys({"1","\x1b>","2"});
+        const int cond=mathNodeAt(c.tree,{});
+        u.check(!c.failed && c.text()==u"x>0 ? 1 : 2" && cond>=0 && c.tree.nodes[cond].kind==MathNode::Kind::Conditional,
+                "conditional tool then 1 right 2 gives x>0 ? 1 : 2: "+c.text());
+        Field ce(QString(),{0});
+        ce.tool(K::Conditional);
+        u.check(!ce.failed && mathHoles(ce.tree).size()==3 && columnFromCaret(ce.tree,ce.caret)==0 && ce.inSlot(),
+                "the conditional tool in an empty field opens three slots, caret in the condition");
+
+        // A draft from a tool keeps an empty slot, so the field never writes it.
+        bool drafts=true;
+        for(const MathTemplate &t:QVector<MathTemplate>{{K::Fraction,{}},{K::Call,QStringLiteral("sin")},{K::Group,{}},{K::Conditional,{}}}) {
+            const MathTree x=MathTree::parse(u"x");
+            const MathEditResult r=mathInsertTemplate(x,caretFromColumn(x,1),t);
+            drafts=drafts && r.ok && !mathHoles(r.tree).isEmpty();
+        }
+        u.check(drafts, "every slot-opening tool leaves a draft with an empty slot");
+        const MathTree none=MathTree::parse(u"x");
+        u.check(!mathInsertTemplate(none,caretFromColumn(none,1),MathTemplate{K::Call,{}}).ok &&
+                !mathInsertTemplate(none,caretFromColumn(none,1),MathTemplate{K::Operator,{}}).ok, "a tool without its name does nothing");
     }
     {
         const MathTree d=mathDraft(u"x + ",{4});

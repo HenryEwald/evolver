@@ -128,7 +128,9 @@ MathCaret endOf(const MathTree &t,const Links &l,int node)
     return {mathPath(t,node),offset};
 }
 
-struct Candidate { QString text; QVector<int> holes; int column=0; };
+// want: a node the draft must hold (an inserted template), begin -1 for any begin.
+struct Want { bool on=false; Kind kind=Kind::Name; QString text; int begin=-1, end=0; };
+struct Candidate { QString text; QVector<int> holes; int column=0; Want want; };
 
 // Replaces [b, e) and moves the empty slots after it; slots inside it go.
 Candidate splice(const QString &text,const QVector<int> &holes,int b,int e,const QString &r)
@@ -163,6 +165,58 @@ MathEditResult stay(const MathTree &t,const MathCaret &c)
 }
 
 bool sign(QChar q) { return q==u'-' || q==u'+'; }
+
+// The first candidate whose draft parses with the caret's slot intact. An
+// edit that would leave its slot (src/command.yac 198-213) wraps the slot in
+// parentheses; text beside a compound node must not merge into it.
+MathEditResult settle(const MathTree &t,const Links &l,int node,const MathCaret &caret,const QVector<Candidate> &candidates)
+{
+    const MathNode &n=t.nodes[node];
+    const bool leaf=isLeaf(n.kind);
+    const QString text=t.source;
+    const int slot=slotOf(t,l,node);
+    const QVector<int> slotPath=mathPath(t,slot);
+    auto fits=[&](const MathTree &d,int b,int e) {
+        const int k=mathNodeAt(d,slotPath);
+        return k>=0 && d.nodes[k].begin==b && d.nodes[k].end==e;
+    };
+    for(Candidate c:candidates) {
+        MathTree d=mathDraft(c.text,c.holes);
+        if(!d.ok()) continue;
+        const int delta=int(c.text.size()-text.size());
+        bool wrapped=false;
+        if(slot!=t.root) {
+            const int sb=t.nodes[slot].begin, se=t.nodes[slot].end+delta;
+            if(!fits(d,sb,se)) {
+                Candidate w;
+                w.text=c.text.left(sb)+QStringLiteral("(")+c.text.mid(sb,se-sb)+QStringLiteral(")")+c.text.mid(se);
+                for(int h:c.holes) w.holes<<(h<sb ? h : h<=se ? h+1 : h+2);
+                w.column=c.column+1; w.want=c.want;
+                d=mathDraft(w.text,w.holes);
+                if(!d.ok() || !fits(d,sb,se+2)) continue;
+                c=w; wrapped=true;
+            }
+        }
+        if(!leaf) {
+            // Text typed beside a compound node must not merge into it (x^2 then 3 is not x^23).
+            const int shift=(wrapped ? 1 : 0)+(caret.offset>0 ? 0 : delta);
+            bool kept=false;
+            for(const MathNode &m:d.nodes) kept=kept || (m.kind==n.kind && m.begin==n.begin+shift && m.end==n.end+shift);
+            if(!kept) continue;
+        }
+        if(c.want.on) {
+            // A template is one node of the draft, not part of a longer name or call.
+            const int s=wrapped ? 1 : 0;
+            bool found=false;
+            for(const MathNode &m:d.nodes)
+                found=found || (m.kind==c.want.kind && m.end==c.want.end+s && (c.want.begin<0 || m.begin==c.want.begin+s) &&
+                                (c.want.text.isEmpty() || m.text==c.want.text));
+            if(!found) continue;
+        }
+        return accept(c,d);
+    }
+    return {};
+}
 
 }
 
@@ -292,8 +346,7 @@ MathEditResult mathInsert(const MathTree &t,const MathCaret &caret,QStringView t
     const Links l=links(t);
     const int node=mathNodeAt(t,caret.path);
     if(node<0) return {};
-    const MathNode &n=t.nodes[node];
-    const bool leaf=isLeaf(n.kind), hole=isMathHole(t,node);
+    const bool hole=isMathHole(t,node);
     const int col=columnFromCaret(t,caret);
     const QString text=t.source, s=typed.toString();
     const QVector<int> holes=mathHoles(t);
@@ -324,40 +377,70 @@ MathEditResult mathInsert(const MathTree &t,const MathCaret &caret,QStringView t
         Candidate open=plain; addHole(open,plain.column);
         candidates<<open<<plain;
     }
+    return settle(t,l,node,caret,candidates);
+}
 
-    const int slot=slotOf(t,l,node);
-    const QVector<int> slotPath=mathPath(t,slot);
-    auto fits=[&](const MathTree &d,int b,int e) {
-        const int k=mathNodeAt(d,slotPath);
-        return k>=0 && d.nodes[k].begin==b && d.nodes[k].end==e;
-    };
-    for(Candidate c:candidates) {
-        MathTree d=mathDraft(c.text,c.holes);
-        if(!d.ok()) continue;
-        const int delta=int(c.text.size()-text.size());
-        bool wrapped=false;
-        if(slot!=t.root) {
-            const int sb=t.nodes[slot].begin, se=t.nodes[slot].end+delta;
-            if(!fits(d,sb,se)) {
-                Candidate w;
-                w.text=c.text.left(sb)+QStringLiteral("(")+c.text.mid(sb,se-sb)+QStringLiteral(")")+c.text.mid(se);
-                for(int h:c.holes) w.holes<<(h<sb ? h : h<=se ? h+1 : h+2);
-                w.column=c.column+1;
-                d=mathDraft(w.text,w.holes);
-                if(!d.ok() || !fits(d,sb,se+2)) continue;
-                c=w; wrapped=true;
-            }
-        }
-        if(!leaf) {
-            // Text typed beside a compound node must not merge into it (x^2 then 3 is not x^23).
-            const int shift=(wrapped ? 1 : 0)+(caret.offset>0 ? 0 : delta);
-            bool kept=false;
-            for(const MathNode &m:d.nodes) kept=kept || (m.kind==n.kind && m.begin==n.begin+shift && m.end==n.end+shift);
-            if(!kept) continue;
-        }
-        return accept(c,d);
+// Task 8: a template is spliced at the caret (replacing an empty slot there)
+// and settled like typed text. Fraction and power after an operand are the
+// keys `/` and `^` (the previous operand becomes the numerator or base).
+MathEditResult mathInsertTemplate(const MathTree &t,const MathCaret &caret,const MathTemplate &m)
+{
+    if(!t.ok()) return {};
+    const int node=mathNodeAt(t,caret.path);
+    if(node<0) return {};
+    const bool hole=isMathHole(t,node);
+    using T=MathTemplate::Kind;
+    if(m.kind==T::Operator) return m.text.isEmpty() ? MathEditResult{} : mathInsert(t,caret,m.text);
+    if(!hole && (m.kind==T::Fraction || m.kind==T::Power)) return mathInsert(t,caret,m.kind==T::Fraction ? u"/" : u"^");
+    if((m.kind==T::Call || m.kind==T::Symbol) && m.text.isEmpty()) return {};
+
+    // The template's text, its empty slots and the caret, relative to its start.
+    QString body; QVector<int> rel; int at=0; Want want; want.on=true;
+    const int len=int(m.text.size());
+    switch(m.kind) {
+    case T::Fraction: case T::Power:
+        body=m.kind==T::Fraction ? QStringLiteral("/") : QStringLiteral("^"); rel={0,1}; at=0;
+        want.kind=Kind::Binary; want.text=body; want.begin=0; want.end=1;
+        break;
+    case T::Call:
+        body=m.text+QStringLiteral("()"); rel={len+1}; at=len+1;
+        want.kind=Kind::Call; want.text=m.text; want.begin=0; want.end=len+2;
+        break;
+    case T::Group:
+        body=QStringLiteral("()"); rel={1}; at=1;
+        want.kind=Kind::Group; want.begin=0; want.end=2;
+        break;
+    case T::Symbol:
+        body=m.text; at=len;
+        want.kind=Kind::Name; want.text=m.text; want.begin=0; want.end=len;
+        break;
+    case T::Conditional:
+        // The previous operand is the condition, as `/` takes the numerator.
+        if(hole) { body=QStringLiteral(" ?  : "); rel={0,3,6}; at=0; }
+        else { body=QStringLiteral(" ?  : "); rel={3,6}; at=3; }
+        want.kind=Kind::Conditional; want.end=6;
+        break;
+    case T::Operator: return {};
     }
-    return {};
+
+    const Links l=links(t);
+    const int col=columnFromCaret(t,caret);
+    QVector<int> holes=mathHoles(t);
+    if(hole) holes.removeAll(col);
+    auto make=[&](const QString &before,const QString &after) {
+        Candidate c=splice(t.source,holes,col,col,before+body+after);
+        const int b=col+int(before.size());
+        for(int r:rel) addHole(c,b+r);
+        c.column=b+at; c.want=want;
+        if(c.want.begin>=0) c.want.begin+=b;
+        c.want.end+=b;
+        return c;
+    };
+    QVector<Candidate> candidates{make({},{})};
+    // Beside an operand an operand template gets a product, never a longer name.
+    const bool operand=m.kind==T::Call || m.kind==T::Group || m.kind==T::Symbol;
+    if(!hole && operand) candidates<<make(QStringLiteral("*"),{})<<make({},QStringLiteral("*"));
+    return settle(t,l,node,caret,candidates);
 }
 
 MathKey mathKeyAction(const MathTree &t,const MathCaret &caret,QStringView typed)

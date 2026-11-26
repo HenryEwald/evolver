@@ -118,6 +118,7 @@ protected:
     void mousePressEvent(QMouseEvent *) override;
     void mouseReleaseEvent(QMouseEvent *) override;
     void paintEvent(QPaintEvent *) override;
+    void contextMenuEvent(QContextMenuEvent *) override;   // D-242 Task 8: Copy as LaTeX
 
 private:
     FeStyler *lexerObject=nullptr;

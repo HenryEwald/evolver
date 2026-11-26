@@ -4,12 +4,19 @@
 // at the end leaves the field, Esc returns to raw text for the line.
 #include "ide/mathfield.h"
 #include "ide/feeditor.h"
+#include "ide/felexer.h"
 #include "ide/festylerpalette.h"
+#include "ide/popupstyle.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPen>
+#include <QToolButton>
 
 #include <algorithm>
 #include <cmath>
@@ -22,11 +29,130 @@ MathField::MathField(FeEditor *e) : QWidget(e->viewport()), editor(e)
     setCursor(Qt::IBeamCursor);
     setFocusPolicy(Qt::NoFocus);           // keys reach it through the editor
     hide();
+    buildTools();
+}
+
+// Task 8, plan "Equation tools": fraction, power, square root, absolute value,
+// parentheses, pi, a Greek picker, the function menu, comparisons, ?:, Raw
+// text and Copy as LaTeX. Made once here, never while painting; the buttons
+// take no focus, so the editor keeps its caret and the field its caret path.
+void MathField::buildTools()
+{
+    using K=MathTemplate::Kind;
+    tools=new QWidget(editor->viewport());
+    tools->setObjectName("ideMathTools");
+    tools->setAttribute(Qt::WA_StyledBackground,true);
+    tools->setFocusPolicy(Qt::NoFocus);
+    auto *row=new QHBoxLayout(tools);
+    row->setContentsMargins(3,3,3,3); row->setSpacing(3);
+    auto button=[&](const QString &label,const QString &tip,const char *name) {
+        auto *b=new QToolButton(tools);
+        b->setText(label); b->setToolTip(tip); b->setObjectName(QString::fromLatin1(name));
+        b->setFocusPolicy(Qt::NoFocus);
+        row->addWidget(b);
+        return b;
+    };
+    auto tool=[&](const QString &label,const QString &tip,const char *name,K kind,const QString &text=QString()) {
+        QObject::connect(button(label,tip,name),&QToolButton::clicked,tools,[this,kind,text] { insertTemplate({kind,text}); });
+    };
+    auto menuTool=[&](const QString &label,const QString &tip,const char *name,K kind,
+                      const QVector<QPair<QString,QString>> &items) {
+        QToolButton *b=button(label,tip,name);
+        auto *menu=new QMenu(b);
+        for(const auto &it:items) {
+            const QString text=it.second;
+            QObject::connect(menu->addAction(it.first),&QAction::triggered,tools,[this,kind,text] { insertTemplate({kind,text}); });
+        }
+        b->setMenu(menu); b->setPopupMode(QToolButton::InstantPopup);
+    };
+    tool(QStringLiteral("a/b"),QStringLiteral("Fraction"),"mathToolFraction",K::Fraction);
+    tool(QStringLiteral("xⁿ"),QStringLiteral("Power"),"mathToolPower",K::Power);
+    tool(QStringLiteral("√"),QStringLiteral("Square root"),"mathToolSqrt",K::Call,QStringLiteral("sqrt"));
+    tool(QStringLiteral("|x|"),QStringLiteral("Absolute value"),"mathToolAbs",K::Call,QStringLiteral("abs"));
+    tool(QStringLiteral("( )"),QStringLiteral("Parentheses"),"mathToolGroup",K::Group);
+    tool(QStringLiteral("π"),QStringLiteral("pi"),"mathToolPi",K::Symbol,QStringLiteral("pi"));
+    // The Greek names mathlayout.cpp shows as one glyph; U+03C2 (final sigma)
+    // is skipped, so sigma onwards are one code point further.
+    static const char *greek[]={"alpha","beta","gamma","delta","epsilon","zeta","eta","theta","iota","kappa","lambda","mu",
+                                "nu","xi","omicron","pi","rho","sigma","tau","upsilon","phi","chi","psi","omega"};
+    QVector<QPair<QString,QString>> letters;
+    for(int i=0;i<24;++i) {
+        const QChar glyph(char16_t(0x03B1+i+(i>=17 ? 1 : 0)));
+        letters.append({QString(glyph)+QStringLiteral("  ")+QString::fromLatin1(greek[i]),QString::fromLatin1(greek[i])});
+    }
+    menuTool(QStringLiteral("α"),QStringLiteral("Greek letter"),"mathToolGreek",K::Symbol,letters);
+    QVector<QPair<QString,QString>> functions;
+    for(const QString &w:tableWords(KeywordTable::MathFunction)) functions.append({w,w});
+    menuTool(QStringLiteral("f(x)"),QStringLiteral("Function"),"mathToolFunction",K::Call,functions);
+    menuTool(QStringLiteral("<"),QStringLiteral("Comparison"),"mathToolCompare",K::Operator,
+             {{QStringLiteral("<"),QStringLiteral("<")},{QStringLiteral("≤  <="),QStringLiteral("<=")},
+              {QStringLiteral(">"),QStringLiteral(">")},{QStringLiteral("≥  >="),QStringLiteral(">=")},
+              {QStringLiteral("=  =="),QStringLiteral("==")},{QStringLiteral("≠  !="),QStringLiteral("!=")}});
+    tool(QStringLiteral("?:"),QStringLiteral("Conditional"),"mathToolConditional",K::Conditional);
+    QObject::connect(button(QStringLiteral("Raw text"),QStringLiteral("Edit this expression as text (Esc)"),"mathToolRaw"),
+                     &QToolButton::clicked,tools,[this] { rawText(); });
+    QObject::connect(button(QStringLiteral("Copy as LaTeX"),QStringLiteral("Copy this expression as LaTeX"),"mathToolLatex"),
+                     &QToolButton::clicked,tools,[this] { copyLatex(); });
+    tools->hide();
+}
+
+// popupstyle.h: the .inp/.tog buttons in a popup frame; menus as .pop.
+void MathField::styleTools()
+{
+    const int dark=editor->scheme==Theme::Scheme::Dark ? 1 : 0;
+    if(dark==toolsDark) return;
+    toolsDark=dark;
+    const QString root=tools->objectName();
+    tools->setStyleSheet(fieldStyleSheet(root,dark)+popupFrameStyleSheet(root,dark,4));
+    for(QToolButton *b:tools->findChildren<QToolButton *>())
+        if(b->menu()) b->menu()->setStyleSheet(menuStyleSheet(dark));
+    tools->adjustSize();
+}
+
+// Above the field, or below it when the field is on the first visible line.
+// Geometry changes only when it differs, so painting never loops.
+void MathField::placeTools(const QRect &r)
+{
+    const QSize s=tools->size();
+    const int x=std::clamp(r.left(),0,std::max(0,editor->viewport()->width()-s.width()));
+    const int y=r.top()-s.height()>=0 ? r.top()-s.height() : r.top()+r.height();
+    const QRect g(QPoint(x,y),s);
+    if(tools->geometry()!=g) tools->setGeometry(g);
+    if(tools->isHidden()) { tools->show(); tools->raise(); }
+}
+
+void MathField::insertTemplate(const MathTemplate &t)
+{
+    if(at>=0) apply(mathInsertTemplate(tree,caret,t));
+    editor->setFocus(Qt::OtherFocusReason);
+}
+
+// Raw text is Esc: the span stays text on this line until the caret leaves it.
+void MathField::rawText()
+{
+    if(at>=0) {
+        const int line=at, column=begin+std::clamp(columnFromCaret(tree,caret),0,end-begin);
+        close();
+        editor->fieldSuppressLine=line;
+        editor->setCaretColumn(line,column);
+    }
+    editor->setFocus(Qt::OtherFocusReason);
+}
+
+// The committed span, not a draft; nothing is evaluated (IDE-2), no byte changes.
+void MathField::copyLatex()
+{
+    if(at>=0) {
+        const MathTree committed=MathTree::parse(QStringView(editor->lineText(at)).mid(begin,end-begin));
+        if(committed.ok()) QGuiApplication::clipboard()->setText(committed.latex());
+    }
+    editor->setFocus(Qt::OtherFocusReason);
 }
 
 void MathField::open(int line,int b,int e,const MathTree &t,const MathCaret &c)
 {
     at=line; begin=b; end=e; tree=t; caret=c;
+    styleTools();
     rebuild();
     syncEditor();
     editor->viewport()->update();
@@ -37,6 +163,7 @@ void MathField::close()
     if(at<0) return;
     at=-1; tree=MathTree(); shown=MathTree(); layout=MathLayout();
     hide();
+    tools->hide();
     editor->viewport()->update();
 }
 
@@ -60,6 +187,7 @@ void MathField::place(QPointF o,qreal lineTop,qreal lineBottom)
     if(geometry()!=r) setGeometry(r);
     if(isHidden()) show();
     raise();
+    placeTools(r);
 }
 
 void MathField::paintEvent(QPaintEvent *)
@@ -171,13 +299,7 @@ bool MathField::handleKey(QKeyEvent *e)
     }
     if(mods==Qt::NoModifier) {
         switch(key) {
-        case Qt::Key_Escape: {
-            const int line=at, column=begin+std::clamp(columnFromCaret(tree,caret),0,end-begin);
-            close();
-            editor->fieldSuppressLine=line;
-            editor->setCaretColumn(line,column);
-            return true;
-        }
+        case Qt::Key_Escape: rawText(); return true;
         case Qt::Key_Tab: leave(true); return true;
         case Qt::Key_Left: case Qt::Key_Right: {
             const int dx=key==Qt::Key_Right?1:-1;

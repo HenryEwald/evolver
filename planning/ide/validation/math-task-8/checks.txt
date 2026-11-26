@@ -1,0 +1,29 @@
+Task 8: D-242 Editor math view, equation tools and Copy as LaTeX
+Date 2026-11-26, branch engine-2.70.
+
+Build: cmake --build build-math-gui --parallel 4 (Qt 6.8.3, MinGW 13.1.0), exit 0.
+  No warning in mathedit.cpp, mathfield.cpp or the new feeditor.cpp code (the two
+  feeditor.cpp sign-compare warnings, now lines 91 and 139, were there before).
+
+Card unit suite: evolver-gui-unit.exe mathedit -> 80 passed, 0 failed, exit 0
+  (50 before this card). New checks: fraction tool in an empty field opens two
+  slots with the caret in the numerator, then 1 right 2 gives 1/2; after a+b it
+  takes b as numerator (a+b/c); power after x gives x^ then x^2; sqrt in an empty
+  field is sqrt() then sqrt(x^2) (a Call node); abs after x is x*abs(y), in an
+  empty exponent x^abs(y); pi after 2 is 2*pi; alpha fills a slot; a symbol never
+  splits a name (ab, caret inside: refused); parentheses tool gives (a+b); <=
+  after x gives x<=1; conditional after x>0 gives x>0 ? 1 : 2 (a Conditional
+  node), in an empty field three slots with the caret in the condition; every
+  slot-opening tool leaves a draft with an empty slot; a tool without its name
+  does nothing.
+Touched suites: mathtree 56, mathlayout 58, mathspans 43 passed, all exit 0.
+All suites: ctest --test-dir build-math-gui -R gui-unit --output-on-failure
+  100% tests passed, 0 tests failed out of 1 (297 s), exit 0.
+
+Regression route (real window, 1600x960+-4000+-4000, fe/mound.fe):
+  --verify-ide-editor      exit 0, 67 PASS, ROUTE PASS
+
+NOT RUN: interactive use of the tool strip and the "Copy as LaTeX" context menu
+item in a real window (strip placement above/below the field, menu focus return,
+clipboard text). No route drives Edit mode yet; the plan assigns the ide-math
+route to Task 9.

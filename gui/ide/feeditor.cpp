@@ -5,7 +5,10 @@
 #include "ide/mathfield.h"
 
 #include <QApplication>
+#include <QClipboard>
+#include <QContextMenuEvent>
 #include <QHash>
+#include <QMenu>
 #include <QImage>
 #include <QFontDatabase>
 #include <QKeyEvent>
@@ -656,6 +659,42 @@ void FeEditor::mouseReleaseEvent(QMouseEvent *e)
     for(int i=1;i<altSnapshot.size();++i)
         SendScintilla(SB::SCI_ADDSELECTION,(unsigned long)altSnapshot[i].first,altSnapshot[i].second);
     SendScintilla(SB::SCI_ADDSELECTION,(unsigned long)pos,pos);
+}
+
+// D-242 Task 8: QScintilla's menu (qsciscintilla.cpp contextMenuEvent) plus
+// "Copy as LaTeX" in Preview and Edit when the menu is for a span: the open
+// field, a rendered span under the pointer (the caret stays, so the line stays
+// rendered) or the caret in a raw span. It copies MathTree::latex() only.
+void FeEditor::contextMenuEvent(QContextMenuEvent *e)
+{
+    const QPoint at=e->pos();
+    QString latex; bool onSpan=false;
+    if(math!=MathMode::Off) {
+        if(field && field->isOpen() && field->isVisible() && field->geometry().contains(at)) {
+            latex=MathTree::parse(QStringView(lineText(field->line())).mid(field->spanBegin(),field->spanEnd()-field->spanBegin())).latex();
+            onSpan=true;
+        } else {
+            for(const auto &h:mathHits) {
+                if(h.span<0 || !h.rect.contains(at)) continue;
+                const auto it=mathLines.constFind(h.line);
+                if(it!=mathLines.constEnd() && h.span<it->trees.size()) { latex=it->trees[h.span].latex(); onSpan=true; }
+                break;
+            }
+        }
+    }
+    if(!onSpan && !contextMenuNeeded(at.x(),at.y())) return;
+    if(!onSpan && math!=MathMode::Off && selectionCount()==1) {
+        MathSpan span; MathTree tree;
+        if(mathSpanAt(caretLine(),caretColumn(),&span,&tree)) latex=tree.latex();
+    }
+    QMenu *menu=createStandardContextMenu();
+    if(!menu) return;
+    if(!latex.isEmpty()) {
+        menu->addSeparator();
+        menu->addAction(QStringLiteral("Copy as LaTeX"),menu,[latex] { QGuiApplication::clipboard()->setText(latex); });
+    }
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->popup(e->globalPos());
 }
 
 void FeEditor::paintEvent(QPaintEvent *e)
