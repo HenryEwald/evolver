@@ -272,6 +272,10 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
                 << ", browser " << rectText(shell.browser) << ", card " << rectText(card) << '\n';
             check(browserWhole, "short Design viewport: the Browser shows its header and whole rows, or folds");
             check(cardWhole, "short Design viewport: the start card shows at full height or hides");
+            // QA-025: the folded Browser's expand button must draw its chevron.
+            auto expand = shell.browser->findChild<QToolButton *>("browserCollapse");
+            check(!shell.browser->collapsed() || (expand && expand->isVisible() && !expand->icon().isNull() && expand->toolTip() == "Expand Browser"),
+                  "the folded Browser shows a visible Expand Browser button icon");
         }
         if (consoleHidden)
             console->toggleViewAction()->trigger();
