@@ -1,4 +1,5 @@
 #include "existence.h"
+#include "../criticalpoint.h"
 #include "interactive.h"
 #include "interfaceacquire.h"
 #include "tools_criticalfill.h"
@@ -247,7 +248,8 @@ struct Execution:std::enable_shared_from_this<Execution> {
     }
     void seedSolve(std::shared_ptr<Point> p) {
         auto self=shared_from_this();
-        QString step="cc_theta := "+full(spec.value("theta").toDouble())+";\n"+volumeParameter+" := "+full(p->model)+";\n";
+        // D-241: the marker names this point in the convergence monitor; it changes nothing.
+        QString step=Critical::pointMarker(pointLabel(p))+";\ncc_theta := "+full(spec.value("theta").toDouble())+";\n"+volumeParameter+" := "+full(p->model)+";\n";
         if(request.seedDatafile.isEmpty()) step+=schedule+";\n";
         else step+="gap_constant := "+full(study->gapConstant)+";\nbody["+body+"].target := "+volumeParameter+";\ng 1;\n";
         submit(p,step,[self,p] { self->current=p->model; self->warmStep(p); });
@@ -258,10 +260,15 @@ struct Execution:std::enable_shared_from_this<Execution> {
     QString relaxText() const {
         QString text;
         if(design.study.conjugateGradient) text+="conj_grad on;\ngo "+QString::number(design.study.iterations)+";\nconj_grad off;\n";
-        return text+"{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < "+QString::number(design.study.convergenceIterations)+" and abs(gui_converge_previous - total_energy) > "+full(tolerance)+" and breakflag == 0) };\n";
+        // D-241: the same loop and stop, plus a normal-residual line every 10 steps for the convergence monitor.
+        return text+Critical::monitoredRelax(design.study.convergenceIterations,tolerance,true)+";\n";
+    }
+    QString pointLabel(const std::shared_ptr<Point> &p) const {
+        const auto *f=design.feature(family);
+        return QString("%1, theta %2, V* %3").arg(f?f->name:family,QString::number(spec.value("theta").toDouble(),'g',6),QString::number(p->model,'g',8));
     }
     void warmStep(std::shared_ptr<Point> p) {
-        QString step; const double from=std::isfinite(current)?current:p->model;
+        QString step=Critical::pointMarker(pointLabel(p))+";\n"; const double from=std::isfinite(current)?current:p->model;
         for(int k=1;k<=5;++k) step+="body["+body+"].target := "+full(from+(p->model-from)*k/5)+";\ng 5;\n";
         step+=volumeParameter+" := "+full(p->model)+";\n"+(schedule=="fluid_solve"?relaxText():schedule+";\n");
         auto self=shared_from_this(); submit(p,step,[self,p] { self->current=p->model; self->certify(p); });

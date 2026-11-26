@@ -26,6 +26,8 @@
 #include <QScrollArea>
 #include <QStatusBar>
 #include <QTableWidget>
+#include <QTimer>
+#include <QDateTime>
 #include <QVBoxLayout>
 #include <cmath>
 using namespace Fluid;
@@ -64,12 +66,16 @@ public:
 class View:public QWidget {
 public:
     Shell &shell; QString folder; QVector<RegimePoint> points; QVector<RegimeBoundary> boundaries; QVector<RegimeWinner> winners;
-    QComboBox *geometry,*trace; RegimePlot *map; EvPlot *ev; QTableWidget *table; QLabel *inspector,*status; QPushButton *load,*exporter; int point=-1;
+    QComboBox *geometry,*trace,*colourBy; RegimePlot *map; EvPlot *ev; QTableWidget *table; QLabel *inspector,*status; QPushButton *load,*exporter; int point=-1;
+    // D-241: while shown, the map refreshes when the running map's points change (file reads only).
+    QTimer *live; QString signature; bool liveRun=false;
     explicit View(Shell &s):shell(s) {
         setObjectName("regimeMapView"); auto layout=new QVBoxLayout(this);
         auto top=new QHBoxLayout; layout->addLayout(top);
         geometry=new QComboBox; geometry->setObjectName("regimeGeometryValue"); top->addWidget(new QLabel("Geometry")); top->addWidget(geometry,1);
         trace=new QComboBox; trace->setObjectName("regimeCompareTrace"); top->addWidget(new QLabel("Compare")); top->addWidget(trace,1);
+        colourBy=new QComboBox; colourBy->setObjectName("regimeColourBy"); colourBy->addItems({"Least-energy class","Point type"}); top->addWidget(new QLabel("Colour by")); top->addWidget(colourBy);
+        colourBy->setToolTip("Point type colours each point by its own Hessian record: minimum, saddle (negative eigenvalues) or marginal (a zero mode)");
         exporter=new QPushButton("Export…"); exporter->setObjectName("regimeExport"); top->addWidget(exporter);
         status=new QLabel; status->setObjectName("regimeMapStatus"); status->setWordWrap(true); status->setTextFormat(Qt::PlainText); layout->addWidget(status);
         map=new RegimePlot; map->setMinimumHeight(320); layout->addWidget(map,2);
@@ -83,17 +89,35 @@ public:
         connect(load,&QPushButton::clicked,this,[this]{ loadState(); });
         connect(exporter,&QPushButton::clicked,this,[this]{ exportFiles(); });
         map->onSelect=[this](RegimeHit h){ pick(h); };
+        connect(colourBy,&QComboBox::activated,this,[this]{ map->setColouring(colourBy->currentIndex()==1?RegimePlot::Colouring::PointType:RegimePlot::Colouring::Class); });
+        live=new QTimer(this); live->setInterval(2000);
+        connect(live,&QTimer::timeout,this,[this]{ if(liveSignature()!=signature) reload(); });
+    }
+    void showEvent(QShowEvent *e) override { QWidget::showEvent(e); live->start(); }
+    void hideEvent(QHideEvent *e) override { QWidget::hideEvent(e); live->stop(); }
+    // The running output's tables, by modification time; never creates the regime stack.
+    QString liveSignature() const {
+        QStringList parts; for(const auto &dir:{regimeLiveFolder(shell),shell.property("regimeResultsFolder").toString()}) {
+            parts<<dir; if(dir.isEmpty()) continue;
+            for(const auto &f:{"points.csv","live-points.csv","winners.csv"}) { const QFileInfo info(QDir(dir).filePath(f)); parts<<(info.exists()?info.lastModified().toString(Qt::ISODateWithMs)+QString::number(info.size()):QString()); }
+        }
+        return parts.join('|');
     }
     QString name(const QString &id) const { const auto *f=shell.design.feature(id); return f?f->name:id; }
     void reload() {
         folder=regimeResultsFolder(shell); if(folder.isEmpty()) folder=shell.property("regimeResultsFolder").toString();
+        // D-241: a running existence stage has only live-points.csv until it ends.
+        const auto running=regimeLiveFolder(shell); liveRun=false;
+        if(!running.isEmpty()&&!QFileInfo::exists(running+"/points.csv")&&QFileInfo::exists(running+"/live-points.csv")) { folder=running; liveRun=true; }
+        signature=liveSignature();
         points.clear(); boundaries.clear(); winners.clear();
         const auto table=[&](const QString &file){ return read(folder+"/"+file); };
         for(const auto &f:{"points.csv","derived-points.csv"}) if(auto b=table(f)) points+=regimePointsFromCsv(*b);
+        if(liveRun) if(auto b=table("live-points.csv")) points+=regimePointsFromCsv(*b);
         for(const auto &f:{"boundaries.csv","derived-boundaries.csv"}) if(auto b=table(f)) boundaries+=regimeBoundariesFromCsv(*b);
         winners.clear(); if(auto b=table("winners.csv")) winners=regimeWinnersFromCsv(*b);
         bool complete=false; if(auto b=table("points.csv.json")) complete=QJsonDocument::fromJson(*b).object().value("complete")==QJsonValue(true);
-        status->setText(folder.isEmpty()?QString("No regime map yet: run one from STUDY > MAP > Regime map."):QString("%1\n%2 points, %3 boundaries, %4 winner cells%5. Classes are advisory; energies come from engine records.").arg(QDir::toNativeSeparators(folder)).arg(points.size()).arg(boundaries.size()).arg(winners.size()).arg(complete?QString():QString(" (partial)")));
+        status->setText(folder.isEmpty()?QString("No regime map yet: run one from STUDY > MAP > Regime map."):liveRun?QString("%1\nRunning: %2 points so far. The map fills in as each family and angle finishes; colour by point type to see each point's Hessian type.").arg(QDir::toNativeSeparators(folder)).arg(points.size()):QString("%1\n%2 points, %3 boundaries, %4 winner cells%5. Classes are advisory; energies come from engine records.").arg(QDir::toNativeSeparators(folder)).arg(points.size()).arg(boundaries.size()).arg(winners.size()).arg(complete?QString():QString(" (partial)")));
         const auto previous=geometry->currentText(); geometry->clear(); for(const auto &g:regimeGeometryValues(points,boundaries,winners)) geometry->addItem(g.isEmpty()?QString("(design value)"):g,g);
         geometry->setCurrentIndex(std::max(0,geometry->findText(previous))); geometry->setEnabled(geometry->count()>1);
         QMap<QString,QString> names; for(const auto &p:points) names[p.family]=name(p.family); for(const auto &b:boundaries) names[b.family]=name(b.family); map->setFamilyNames(names);

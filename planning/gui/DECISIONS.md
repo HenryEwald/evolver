@@ -5176,3 +5176,81 @@ generated ramp and remeshing and uses the existing relaxation, convergence,
 stability and interface events. Ordinary continuation still uses the
 generated schedule. The fixed-scale rolling-window schedule requires its
 own initialization and is outside this seed route.
+
+## D-241 - Critical-point tools: what kind of point is the surface on? (2026-11-26)
+
+Relaxing until the energy stops changing doesn't say whether the surface is a
+minimum, a saddle, a nearly singular point or not critical at all, and the
+Hessian alone misleads off a critical point. RESULTS > STABILITY adds Classify
+point, Modes, Perturb and Track λ_min; STUDY > MONITOR adds a Convergence
+monitor; the regime map can be coloured by point type. The engine and protocol
+stay frozen: every tool is engine commands through History, built and parsed
+by the pure functions in `gui/criticalpoint.cpp`.
+
+- Classify point takes three Newton steps (`hessian`) from a saved copy and
+  measures each in mean edge lengths. A last step of at most 1e-6 certifies a
+  critical point; the inertia then gives Minimum, Saddle with its index, or
+  Marginal (a zero mode or |λ| within 1e-4). It runs with `linear_metric` and
+  `hessian_normal` on by default, so mesh-sliding modes don't count, and puts
+  both back as found. One g step on the copy, undone, gives the normal and
+  tangential residual (`__velocity`); `__force` omits the volume pressure
+  term and is not a residual.
+- Every tool that moves the surface saves it in vertex attributes first:
+  coordinates, `p1`, and the hit state of each one-sided constraint (numbers
+  1 to 50). Assigning coordinates to a vertex that hits a one-sided wall only
+  projects it back, so changed constraints are unset, the vertex is placed and
+  they are set again. `__v_constraint_list` entries carry hit bits 31 and 30;
+  the list has no entries in a model without constraints and reading one then
+  errors, hence a `sizeof` guard. `high_constraint` is a datafile keyword only
+  in this build. The restore runs only while `vertex_count` is unchanged;
+  autopop and autochop are held off while a displaced copy relaxes.
+- `eigenprobe(λ, n)` leaves its eigenvector in the vertex force, but `move`
+  follows the velocity, so the vector is copied across. The probe sits just
+  below λ: at an exact eigenvalue the shifted Hessian is singular. The step is
+  sized from the largest velocity, so the surface moves once.
+- Perturb moves ±amplitude along the mode and relaxes each side with plain g
+  until one step's relative energy change is below the tolerance. A side that
+  falls to lower energy shows a saddle along that mode.
+- Evolver 2.30c misreads a `foreach` that follows another `foreach` whose body
+  has three assignments, so each `foreach` goes in its own braces. The CLI
+  cuts stdin lines at about 198 characters (the GUI bridge doesn't); test long
+  commands with `read "file"`.
+- In a matched fluid study the rigid-mode pins are fixed and the gap energy
+  is off while probing (CC-9, R-5). The gap has no Hessian, so a drop the gap
+  holds against a wall can read Not a critical point; the verdict says so.
+- The regime map colours by point type from the counts each point already
+  records (`Critical::rowType`). The existence stage writes
+  `live-points.csv` after each job and removes it once `points.csv` is
+  written, and the map reloads it while it runs.
+- The Convergence monitor only reads output: the applied engine, seed sweep
+  children and regime workers' transcripts. Existence steps print a
+  `gui_point` marker and relax with `Critical::monitoredRelax`, one
+  `gui_residual_step` line per g step. The generated datafile text is
+  unchanged, so no golden fixture was refreshed.
+- D-170 is lifted. Re-run on this engine, the bridge (gap 0 and default),
+  the catenoid film and the tube give the same counts and Ritz values with
+  no `-p`, `-p1` (bit-identical) and `-p2` (about 1e-9 relative); the
+  spurious negative bridge mode is gone. D-170 refused any option starting
+  with `-p`, the default `-p1` included. Fluid Check stability and the
+  channel `stability` tool now run in threaded sessions.
+- The Fluid gap probe relaxed with the gap off and then relaxed back with a
+  second `g 5`, which left the tube's coordinates moved by up to 1.6e-4 and
+  its energy 1.0e-3 lower. It now saves the surface first and puts it back
+  (`fluid_restored 1`), falling back to `g 5` only if the vertex count
+  changed. Its Ritz values are unchanged.
+- Fluid Check stability sends the gap-aware probe whenever the study's gap
+  constant is nonzero, with or without candidate pins. It sent the plain
+  probe when there were no candidates, which on a gap study stops with
+  engine error 1604; the channel tool and the existence stage were already
+  gap-aware. D-170 had kept the button off on the default `-p1` engine, so
+  the channel route never reached this case.
+- The Stability panel decides that the surface changed from the published
+  energy and element counts, not from the state revision alone: the shell's
+  own element and constraint queries publish a new revision without moving
+  anything, and that had marked a fresh verdict stale. It also redraws at
+  every command end, the user's included, so its buttons follow the engine
+  back to idle. `--verify-critical-point` drives all of it against the real
+  engine.
+
+Evidence: `planning/gui/validation/critical-point/checks.txt` and
+`planning/gui/validation/critical-point/route/`.

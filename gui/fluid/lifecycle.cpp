@@ -77,8 +77,6 @@ QString stabilityPrerequisite(const LifecycleFacts &f)
     const QString report = reportPrerequisite(f);
     if (!report.isEmpty())
         return report;
-    if (f.threaded)
-        return "Restart the engine without -p: threaded constrained Hessian (D-170).";
     return {};
 }
 

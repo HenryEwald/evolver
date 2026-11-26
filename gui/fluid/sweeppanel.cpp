@@ -1,4 +1,5 @@
 #include "../shell.h"
+#include "../criticalpanel.h"
 #include "../engine.h"
 #include "../actions.h"
 #include "sweepplot.h"
@@ -234,6 +235,7 @@ bool Shell::runFluidSweep()
         setProperty("fluidSeedSweepHasPushes",!design.sweep.pushes.isEmpty());
         if(seedSweepRunner)delete seedSweepRunner.data();
         auto runner=new Fluid::SeedSweepRunner(this);seedSweepRunner=runner;
+        runner->childOutput=[this](const QString &seed,const QString &text){Critical::childOutput(*this,"Seed sweep: "+seed,text);};   // D-241
         Fluid::SeedSweepRequest request;request.design=design;request.designHash=fluidSweepHash;
         request.seeds=Fluid::savedVariants(*design.feature(generatedStudy->seam.bodyFeature),generatedStudy->seam.set.count).variants;
         setProperty("fluidSeedSweepCount",int(std::count_if(request.seeds.cbegin(),request.seeds.cend(),[](const auto &s){return s.sweep;})));

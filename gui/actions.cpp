@@ -2707,6 +2707,28 @@ QList<ActionSpec> build()
                        "fluid regime map results existence winners trace","../gui/user-guide.html","regime-map","","","",{},false);
         show.coverageRow="design.regime_map";show.ribbonTab="RESULTS";show.ribbonGroup="REPORT";show.ribbonOrder=1;show.icon="ev-map";list.append(show);
     }
+    {   // D-241: critical-point tools (RESULTS > STABILITY) and the convergence monitor (STUDY > MONITOR).
+        // GUI-local rows: each opens its dock, whose buttons send their commands through History.
+        struct StabilityAction { const char *id, *title, *summary, *keywords, *icon; int order; bool large; };
+        for (const auto &entry : QVector<StabilityAction>{
+                 {"stability.classify", "Classify point", "Newton check, Hessian inertia and the lowest eigenvalues, then the surface is put back: minimum, saddle, marginal or not critical.",
+                  "classify critical point minimum saddle marginal hessian inertia eigenvalue newton stability", "ev-classify", 0, true},
+                 {"stability.modes", "Modes", "Move the surface along one Hessian eigenvector and colour facets by normal displacement; Restore puts it back.",
+                  "mode eigenvector shape hessian display stability", "ev-modes", 1, false},
+                 {"stability.perturb", "Perturb", "Push along a mode both ways and relax each push: does the surface come back or fall away?",
+                  "perturb relax mode saddle stability", "ev-perturb", 2, false},
+                 {"stability.track", "Track λ_min", "Lowest eigenvalue against mesh refinement, or against V* along regime-map branches (folds).",
+                  "lambda min eigenvalue track refinement fold branch", "ev-lambda", 3, false}}) {
+            auto spec = make(entry.id, entry.title, "Analysis", entry.summary, entry.keywords, "../gui/user-guide.html", "stability", "", "", "", {}, false);
+            spec.coverageRow = "analysis.critical_point"; spec.ribbonTab = "RESULTS"; spec.ribbonGroup = "STABILITY";
+            spec.ribbonOrder = entry.order; spec.ribbonLarge = entry.large; spec.icon = entry.icon; list.append(spec);
+        }
+        auto monitor = make("stability.convergence", "Convergence", "Analysis",
+                            "Relax steps of the running sweep, regime map or g: relative energy change and normal residual per step, like a CFD residual plot.",
+                            "convergence residual monitor sweep relax iterations plot", "../gui/user-guide.html", "convergence-monitor", "", "", "", {}, false);
+        monitor.coverageRow = "study.convergence_monitor"; monitor.ribbonTab = "STUDY"; monitor.ribbonGroup = "MONITOR";
+        monitor.ribbonOrder = 0; monitor.ribbonLarge = true; monitor.icon = "ev-convergence"; list.append(monitor);
+    }
     {   // CC-6 (Task 37): place a FluidShape on a Tube wall.
         auto spec=make("design.place_fluid","Place fluid","Design","Place a drop, plug, sleeve, bridge or blob on a Tube wall. Local design edit with Design Undo.",
                        "fluid place shape drop plug sleeve bridge blob channel","../gui/user-guide.html","place-fluid","","","",{},false);

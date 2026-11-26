@@ -14,7 +14,9 @@ void addExistenceResult(const RegimeJob &, const QJsonObject &result, RegimeOutc
 // with <label> = "<geometry> <family> theta <t>" (Fluid::regimeProgressUpdate).
 using RegimeProgress = std::function<void(double,int)>;
 using RegimeStep = std::function<std::function<void()>(const RegimeJob &, RegimeProgress, std::function<void(QJsonObject, QString)>)>;
-void driveRegimeMap(JobManager &, JobHandle &, QVector<RegimeJob>, int engines, RegimeStep, std::function<void(RegimeOutcome)>);
+// partial (D-241): called with the outcome so far each time a job ends, before the next starts.
+void driveRegimeMap(JobManager &, JobHandle &, QVector<RegimeJob>, int engines, RegimeStep, std::function<void(RegimeOutcome)>,
+                   std::function<void(const RegimeOutcome &)> partial = {});
 bool writeRegimeExistence(SessionManager &, const QString &folder, const Fluid::FluidDesign &, const Fluid::RegimeSettings &, const RegimeOutcome &, QString *why);
 // Adds derived branches and writes the winners; no engine runs.
 bool regimeEnergyStage(SessionManager &, const QString &folder, const Fluid::FluidDesign &, const Fluid::RegimeSettings &, QJsonObject *summary, QString *why);

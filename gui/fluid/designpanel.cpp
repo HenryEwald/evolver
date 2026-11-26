@@ -1127,9 +1127,6 @@ Fluid::LifecycleFacts Shell::designFacts() const
     facts.sweepConfigured = generatedStudy && !design.sweep.body.isEmpty() && generatedStudy->program.variableNamed("fluid_sweep");
     for (const auto &feature : design.features)
         facts.movableWalls |= !feature.variableOffset.isEmpty();
-    if (engine)
-        for (const auto &option : engine->options)
-            facts.threaded |= option.startsWith("-p");
     return facts;
 }
 

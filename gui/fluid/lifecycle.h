@@ -16,7 +16,6 @@ struct LifecycleFacts {
     bool engineReady = false;
     bool sweepConfigured = false;
     bool movableWalls = false;    // some wall has a variable offset
-    bool threaded = false;        // engine started with -p (D-170)
 };
 struct NextStep {
     QString label;      // button text, e.g. "Apply"

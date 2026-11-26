@@ -393,19 +393,13 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
         check(!shell.designSectionPanel->section().on, "INSPECT Section turns the local section off again");
     }
     check(settle(active, 60000), "engine ready after the interface read");
-    // D-170: the Results panel refuses stability in any engine started with -p
-    // (this route's engine has -p1); then the refusal is the expected result.
-    auto stability = shell.findChild<QPushButton *>("fluidResultsStability");
-    const bool threadedRefusal = stability && !stability->isEnabled() && stability->toolTip().contains("D-170");
+    // D-241 lifted the D-170 refusal: this route's engine has -p1, and Check
+    // stability runs there like anywhere else.
     log << "engine options " << shell.engine->options.join(' ') << "\n";
-    if (threadedRefusal) {
-        check(shell.engine->options.join(' ').contains("-p"), "Check stability refused with the D-170 text only under -p: " + stability->toolTip());
-    } else {
-        button("fluidResultsStability");
-        check(wait([&] { return shell.fluidResultsStatus.contains("negative") || shell.fluidResultsStatus.startsWith("Stability failed"); }, 600000), "Check stability finishes");
-        log << "stability " << shell.fluidResultsStatus << "\n";
-        check(shell.fluidResultsStatus.contains("neutral") && shell.fluidResultsStatus.contains("lambda_min"), "Check stability shows negative, neutral and lambda_min");
-    }
+    button("fluidResultsStability");
+    check(wait([&] { return shell.fluidResultsStatus.contains("negative") || shell.fluidResultsStatus.startsWith("Stability failed"); }, 600000), "Check stability finishes");
+    log << "stability " << shell.fluidResultsStatus << "\n";
+    check(shell.fluidResultsStatus.contains("neutral") && shell.fluidResultsStatus.contains("lambda_min"), "Check stability shows negative, neutral and lambda_min");
     capture("results-stability");
     log << (passed ? "RESULT PASS" : "RESULT FAIL") << '\n';
     return passed ? 0 : 1;

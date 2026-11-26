@@ -128,8 +128,9 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     relative(sessileResult.energy,energyValue*shell.generatedStudy->scales.sigma0*std::pow(shell.generatedStudy->scales.L0,2),1e-12,"fresh CLI energy");
     const auto cliReport=parseReport(QString::fromUtf8(read("sessile-cli-report.txt")));check(cliReport.errors.isEmpty()&&cliReport.walls.size()==1,"fresh CLI report parses");if(!cliReport.walls.isEmpty())relative(sessileResult.walls.value(0).angleMean,cliReport.walls[0].angleMean,1e-12,"fresh CLI contact angle");
     auto table=shell.findChild<QTableWidget *>("fluidResultsTable");const auto rows=resultRows(sessileResult,sessile.units);check(table&&table->rowCount()==rows.size(),"every physical result displayed");auto csvBody=[](QByteArray csv){while(csv.startsWith("# ")){const int end=csv.indexOf('\n');if(end<0)return QByteArray();csv.remove(0,end+1);}return csv;};check(read("sessile.csv").startsWith("# design,"),"CSV starts with report provenance");bool csvExact=csvBody(read("sessile.csv"))==toCsv(sessileResult,sessile.units);for(int i=0;table&&i<table->rowCount();++i)csvExact&=table->item(i,0)->text()==rows[i].quantity&&table->item(i,1)->data(Qt::UserRole).toString()==rows[i].value&&table->item(i,2)->text()==rows[i].unit;check(csvExact,"CSV contains every displayed value and unit");
-    check(!shell.runFluidResultsAction("fluid.stability"),"threaded constrained Hessian refused explicitly");
-    if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(!button->isEnabled()&&button->toolTip().contains("without -p"),"threaded stability refusal explains startup configuration");
+    // D-241 lifted the D-170 refusal: in this first engine, started with the
+    // default -p1, the button is offered. Nothing is sent here.
+    if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(button->isEnabled()&&!button->toolTip().contains("D-170"),"Check stability offered under -p1 (D-170 lifted)");
     const auto revision=engine->stateRevision;QTest::qWait(250);check(engine->stateRevision==revision,"Results refresh sends no command");
     check(shell.dispatch("go 10000","FM6 busy refusal")&&wait([&]{return engine->busy();}),"explicit running engine for refusal check");
     check(!shell.runFluidResultsAction("fluid.stability"),"stability refused while engine running");

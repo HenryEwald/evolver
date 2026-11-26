@@ -86,11 +86,11 @@ UNIT_SUITE(mcpchannel)
     study->pinQuantities["1"]=QStringList{"pin_Water_flat","pin_Water_turn"};
     u.check(call(stability,{{"session","fake"},{"body",d.features[1].id}}).isError,"stability refused before Apply");
     w.appliedStudy=study; w.appliedDesign=d; w.appliedGeneration=w.gen;
-    w.threads="4"; r=call(stability,{{"session","fake"},{"body",d.features[1].id}}); u.check(r.isError && r.summary.contains("D-170"),"threaded engine refused with the D-170 text"); w.threads="1";
     w.relax="0"; u.check(call(stability,{{"session","fake"},{"body",d.features[1].id}}).isError,"unconverged state refused"); w.relax="1";
     u.check(call(stability,{{"session","fake"},{"body",d.features[0].id}}).isError,"a wall is not a body");
-    w.commands.clear(); r=call(stability,{{"session","fake"},{"body",d.features[1].id}});
-    u.check(!r.isError,"stability probe completes: "+r.summary);
+    // D-241: the D-170 refusal is lifted, so a threaded engine probes too.
+    w.threads="4"; w.commands.clear(); r=call(stability,{{"session","fake"},{"body",d.features[1].id}}); w.threads="1";
+    u.check(!r.isError,"stability probe completes on a threaded engine: "+r.summary);
     u.check(w.commands.size()==2 && w.commands[0].contains("foreach facet") && w.commands.value(1).startsWith(stabilityCommand({"pin_Water_turn"},1)+" >>> \""),"interface read, then the gap-aware probe fixing only the circle's turn pin");
     u.check(r.structured["negative"].toInt()==0 && r.structured["neutral"].toInt()==1 && r.structured["eigenvalues"].toArray().size()==6 && r.structured["pins"].toArray()==QJsonArray{"pin_Water_turn"},"inertia, Ritz values and pins parsed");
     u.check(r.structured["class"]=="Plug" && r.structured["advisory"]==true,"advisory class of the plug seed: "+r.structured["class"].toString());

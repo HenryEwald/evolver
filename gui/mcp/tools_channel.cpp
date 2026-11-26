@@ -22,7 +22,6 @@ namespace Mcp {
 using namespace Fluid;
 namespace {
 ToolResult failure(const QString &why) { return {{{"error",why}},why,{},true}; }
-const char *threadRefusal="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";
 QJsonArray checksJson(const FluidDesign &d,int *errors,int *warnings)
 {
     static const QStringList severities{"info","warning","error"}; QJsonArray out;
@@ -62,7 +61,6 @@ void registerChannelTools(ToolRegistry &tools,SessionManager &sessions)
         const QString session=a.value("session").toString(),feature=a.value("body").toString();
         QPointer<Workspace> w=sessions.find(session);
         if(!w || !w->design()) { reply(failure("Unknown session or missing design")); return; }
-        if(w->capabilities().value("thread_count").toString("1").toInt()>1) { reply(failure(threadRefusal)); return; }
         const auto study=w->appliedStudy; const auto design=*w->design();
         if(!study || !w->appliedDesign || w->appliedGeneration!=w->generation() || !w->appliedDesign->sameDocument(design)) { reply(failure("Apply and solve this design before checking stability")); return; }
         QString body; for(auto it=study->bodyFeatures.begin();it!=study->bodyFeatures.end();++it) if(it.value()==feature) body=it.key();

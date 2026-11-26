@@ -194,6 +194,9 @@ QString definitions()
            "define facet attribute gui_cp_dn real\n";
 }
 
+QString saveSurface(const EngineState &e, const QString &attribute) { return saveCoordinates(e, attribute); }
+QString loadSurface(const EngineState &e, const QString &attribute) { return loadCoordinates(e, attribute); }
+
 QString classifyCommand(const ClassifyOptions &o)
 {
     const auto &e = o.engine;

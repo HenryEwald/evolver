@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QRegularExpression>
 #include "../actions.h"
+#include "../criticalpoint.h"
 namespace Fluid {
 namespace {
 double number(const QJsonValue &v){bool ok=false;double n=v.toString().toDouble(&ok);return ok&&std::isfinite(n)?n:NAN;}
@@ -133,8 +134,15 @@ QString stabilityCommand(const QStringList &pins,double gapConstant) {
     if(gapConstant==0)return stabilityCommand(pins);
     // R-5: the converted gap quantity keeps its energy flag until set info_only.
     // It exists only after conversion, so conversion is its own command line.
+    // D-241: the probe relaxes with the gap off, so the shape is saved first
+    // and put back after; only if the vertex count changed meanwhile is it
+    // relaxed back with the gap on instead, as before. A generated study is a
+    // 3D soap film, which is what EngineState defaults to.
     const auto value=QString::number(gapConstant,'g',17);
-    return "convert_to_quantities\n{ gap_constant := 0; set gap_quant info_only; g 5; "+stabilityCommand(pins)+"; set gap_quant energy; gap_constant := "+value+"; g 5; }";
+    const Critical::EngineState film;
+    return Critical::definitions()+"convert_to_quantities\n{ local fluid_vertices; local fluid_scale; fluid_vertices := vertex_count; fluid_scale := scale; "+
+        Critical::saveSurface(film,"gui_cp_c")+"; gap_constant := 0; set gap_quant info_only; g 5; "+stabilityCommand(pins)+"; set gap_quant energy; gap_constant := "+value+"; "
+        "if vertex_count == fluid_vertices then { "+Critical::loadSurface(film,"gui_cp_c")+"; scale := fluid_scale; printf \"fluid_restored 1\\n\" } else { g 5; printf \"fluid_restored 0\\n\" }; }";
 }
 StabilityResult parseStability(const QString &text) {
     StabilityResult r;const auto counts=QRegularExpression("Eigencounts:\\s*(\\d+)\\s*<,\\s*(\\d+)\\s*==,\\s*(\\d+)\\s*>").match(text);

@@ -645,11 +645,12 @@ Apply again. The action moves the wall by +/-1e-4 model units, recalculates and
 restores; vertices are re-projected. It subtracts pressure work for fixed body
 volumes. Planar offsets point out of the liquid into the wall; curved offsets
 follow the wall axis. Check stability explicitly runs an eigenvalue probe and
-five Ritz values. Solve first to set pressures. Fluid stability requires
-a session started without the <code>-p</code> thread option: the legacy
-threaded constrained Hessian gives a spurious negative bridge mode (D-170).
-The disabled control explains this; use Startup options, restart without
-<code>-p</code>, Apply and Solve. No restart or solve runs automatically. Both actions appear in History
+five Ritz values. Solve first to set pressures. It runs in any session,
+including one started with the <code>-p</code> thread option: threaded and
+unthreaded probes now agree, so the old refusal (D-170) is lifted (D-241).
+With a gap energy and rigid-mode pins, the probe relaxes briefly with the gap
+off; the surface is saved first and put back exactly afterwards. No restart or
+solve runs automatically. Both actions appear in History
 and are unavailable while the engine is running.</p>
 <h2 id="fluid-commands">Command dialogs</h2>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
@@ -1030,7 +1031,13 @@ branches at the selected angle, dotted where they have negative eigenvalues. The
 existence table lists V*<sub>low</sub>, V*<sub>high</sub> and the cause at each
 end (<code>range_end</code> when the range ended first, <code>no_seed</code>
 when no seed converged). Export copies the tables, sidecars and a PNG of the
-map; Compare overlays an approved research trace (RESEARCH &gt; Figures).</li>
+map; Compare overlays an approved research trace (RESEARCH &gt; Figures).
+<i>Colour by</i> switches the map between least-energy class and point type:
+each cell takes the type of its winning point (Minimum, Saddle with its index,
+Marginal, Not classified) from the counts the existence stage already records,
+and during the existence stage the bands fill in point by point as each job
+finishes. See <a href="#stability">Stability tools</a> for what the types
+mean.</li>
 </ol>
 <p>Classes and events are advisory; energies, volumes and eigenvalues come from
 engine records, and every point keeps its run id and dump.</p>
@@ -1046,6 +1053,70 @@ on <code>solve_failed</code> or <code>self_proximity</code> may need a finer
 mesh, not a conclusion. Then set Stage to Energy, Run, and read the winners. To
 cover several aspect ratios, set Geometry parameter to <code>AR</code> with
 values such as <code>1.1, 1.5, 2, 3</code> and switch maps with Geometry.</p>
+
+<a name="stability"></a><h2 id="stability">Stability tools: what kind of point is this?</h2>
+<p>A relaxed surface can be a minimum, a saddle, a nearly singular (marginal)
+point or not a critical point at all, and iteration counts alone don't tell
+them apart. <b>RESULTS &gt; STABILITY</b> opens the Stability dock with four
+tabs. Every button sends engine commands through History and is unavailable
+while the engine runs. Each check saves the surface first and puts it back
+exactly before it ends, so a check never changes your model; if a check is
+stopped before its own restore, <i>Put surface back</i> restores the copy it
+saved.</p>
+<ul>
+<li><b>Classify point.</b> Takes three Newton steps from a saved copy and
+reports each step in mean edge lengths, then the Hessian inertia (negative,
+zero and positive counts) and the lowest Ritz values. A last step of at most
+1e-6 mean edges certifies a critical point; the inertia then gives
+<i>Minimum</i>, <i>Saddle, index n</i> or <i>Marginal</i> (a zero mode, or the
+eigenvalue nearest zero within 1e-4). A larger last step gives <i>Not a
+critical point</i>, saying whether the steps shrink (one is near), or
+<i>Marginal</i> when they shrink only slowly and an eigenvalue is near zero. It also prints the normal and
+tangential residual of one gradient step, which is undone. By default it uses
+<code>linear_metric</code> and normal modes only
+(<code>hessian_normal</code>), so tangential mesh sliding doesn't show up as
+zero or negative modes; both can be turned off. In a generated fluid study the
+rigid-mode pins are fixed and the gap energy is off while it probes, and the
+verdict says so.</li>
+<li><b>Modes.</b> Pick an eigenvalue and <i>Show mode</i> moves the surface
+along its eigenvector by the chosen amplitude (the largest vertex move, in mean
+edge lengths, with a + or &minus; direction) and colours the facets by normal
+displacement, blue inward and red outward. <i>Restore surface</i> puts the
+shape and the facet colours back.</li>
+<li><b>Perturb.</b> Moves along a mode by +amplitude and &minus;amplitude,
+relaxes each side with plain <code>g</code> until the relative energy change
+of one step is below the tolerance (500 steps at most), and reports each
+side's energy change, distance and, optionally, its negative eigenvalue count.
+A side that falls to lower energy shows a saddle along that mode; both sides
+coming back to the starting energy show a minimum along it. The plot shows the energy while each side relaxes.
+<i>Load +</i> or <i>Load &minus;</i> keeps that side's result as the model;
+<i>Restore</i> goes back to the starting surface.</li>
+<li><b>Track &lambda;<sub>min</sub>.</b> <i>This surface</i> plots
+&lambda;<sub>min</sub> from each Classify against refinement level (each
+<code>r</code> halves the mean edge), so you can see whether a small value
+converges or heads through zero. <i>Regime map points</i> plots
+&lambda;<sub>min</sub> against V* at one contact angle for each family, and
+marks where it crosses zero.</li>
+</ul>
+<p>The verdict is advisory: every number in it was printed by the engine, and
+the console shows the commands. A gap-off verdict describes the surface without
+the gap energy.</p>
+
+<a name="convergence-monitor"></a><h2 id="convergence-monitor">Convergence monitor</h2>
+<p><b>STUDY &gt; MONITOR &gt; Convergence</b> opens a dock that plots
+convergence the way a CFD solver shows residuals: relative energy change per
+relax step on a log scale, with the normal residual where the output has it,
+and a line at the tolerance. It only reads output and sends no command. Its
+sources are the applied engine (each command is one trace), the engines of a
+seed sweep, and the workers of a running regime map, whose existence relax
+prints one line per step with the point's family, angle and V*. Choose a source
+or keep <i>Follow newest</i>; show all points in sequence or one point. The
+table lists each point's steps, last relative change, normal residual and
+status: Converged (last change at or below the tolerance, 1e-7 by default),
+Stalled (100 steps in a row above it that together move the energy less than
+tolerance &times; steps), Running, or Ended above tolerance. <i>Clear</i> empties the traces.
+Converged in this sense means the energy stopped changing; use Classify point
+to find out what kind of point that is.</p>
 
 <h2 id="fluid-reference">Fluid reference and limits</h2>
 <p><strong>Workflow.</strong> Build or open a design, Save it, then Study &gt;

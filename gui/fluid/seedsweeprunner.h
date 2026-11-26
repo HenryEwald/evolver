@@ -64,6 +64,8 @@ public:
     std::function<void(const SweepRow &)> rowAdded;
     std::function<void(const QString &,const QString &)> historyCommand;
     std::function<void(const QString &)> finished;
+    // D-241: each private child's printed text, for the convergence monitor (seed name, text).
+    std::function<void(const QString &,const QString &)> childOutput;
 private:
     struct Impl;
     std::unique_ptr<Impl> impl;

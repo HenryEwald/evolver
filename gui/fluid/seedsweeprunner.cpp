@@ -119,6 +119,7 @@ struct SeedSweepRunner::Impl {
             engine=std::make_unique<Engine>(&owner);engine->options={"-p1","-x"};
             engine->printed=[this,token](const QString &text) {
                 if(token!=life.token||!life.active()||!collector||!sent)return;
+                if(owner.childOutput)owner.childOutput(request.seeds[index].name,text);
                 collector->append(text);emitRows();
                 if(collector->hasEndMarker())life.end(token);
             };

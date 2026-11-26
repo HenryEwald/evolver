@@ -50,6 +50,12 @@ struct ClassifyOptions {
 // Attribute definitions shared by every command here. They must be sent as
 // their own lines, outside a `{ ... } >>> file` block.
 QString definitions();
+// Save every vertex's coordinates, boundary parameter p1 and one-sided hit
+// state in one of the real[5] attributes definitions() makes (gui_cp_c for a
+// caller outside this file), and put them back; loadSurface ends with
+// recalc. Put back only while vertex_count is what it was at the save.
+QString saveSurface(const EngineState &, const QString &attribute);
+QString loadSurface(const EngineState &, const QString &attribute);
 
 // Newton check, Hessian inertia and the lowest Ritz values, then restore.
 // The returned text is several lines: definitions (and convert_to_quantities

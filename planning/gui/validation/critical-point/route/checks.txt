@@ -1,0 +1,84 @@
+PASS real engine ready
+engine options -p1
+PASS STUDY > MONITOR > Convergence handled
+PASS Convergence dock shown
+PASS opening the monitor sends no command
+PASS fe/catbody.fe loaded
+PASS catbody: u
+PASS catbody: body[1].target := 4
+PASS catbody: g 5
+PASS catbody: r
+PASS catbody: g 5
+PASS catbody: V
+PASS catbody: V
+PASS catbody: r
+PASS catbody: g 10
+PASS RESULTS > STABILITY > Classify point handled
+PASS Classify finishes and the panel is ready again
+  verdict: Minimum | certified by the Newton check
+  status: Checked at revision 11; the surface was put back.
+PASS catbody classifies as Minimum
+PASS Classify reports the surface put back
+  Classify: energy 7.6157417659161357 (before 7.6157417659161357), vertices 216 (before 216)
+PASS Classify leaves the surface as it was
+PASS Classify fills the results table
+PASS one λ_min sample after one Classify
+PASS catbody refined and relaxed
+PASS the verdict is marked stale after the user's own commands
+PASS stabilityClassify enabled
+PASS Classify again on the refined mesh
+  refined verdict: Minimum
+PASS a second λ_min sample after refining
+  monitor: Engine: 4 points, 2 converged, 0 stalled, 0 running.
+PASS Convergence table lists the engine's relax traces
+PASS fe/cat.fe loaded
+PASS cat: rmax := 1.7
+PASS cat: recalc
+PASS cat: r
+PASS cat: r
+PASS cat: r
+PASS cat: foreach vertex gui_vv where not fixed do
+PASS cat: recalc
+PASS cat: u
+PASS cat: V
+PASS cat: V
+PASS cat: u
+PASS cat: hessian_normal on
+PASS cat: hessian_seek
+PASS cat: hessian
+PASS cat: hessian
+PASS cat: hessian
+PASS cat: hessian
+PASS cat: hessian
+PASS cat: hessian
+PASS a new model clears the last verdict
+PASS stabilityClassify enabled
+PASS Classify the stretched catenoid
+  verdict: Saddle, index 1 | certified by the Newton check
+PASS the stretched catenoid classifies as Saddle, index 1
+  Classify: energy 20.655655995863153 (before 20.655655995863153), vertices 816 (before 816)
+PASS Classify leaves the surface as it was
+PASS mode 1 is listed as negative
+PASS stabilityShowMode enabled
+PASS Show mode 1
+  mode: Mode 1 (λ -1.52658): largest move 0.05 mean edges, energy change -0.000258912. Facets: 0 blue, 0 light blue, 384 grey, 384 light red, 768 red.
+PASS Show mode moves the surface and reports it
+PASS stabilityRestore enabled
+PASS Restore surface
+  Show mode, then Restore: energy 20.655655995863153 (before 20.655655995863153), vertices 816 (before 816)
+PASS Show mode, then Restore leaves the surface as it was
+PASS stabilityPerturbRun enabled
+PASS Perturb and relax both sides
+  perturb: Both sides fell to lower energy, so the point is a saddle along this mode. Neither side settled within the step limit, so the final energies are not converged.
+PASS Perturb finds the saddle along mode 1
+  Perturb and relax: energy 20.655655995863153 (before 20.655655995863153), vertices 816 (before 816)
+PASS Perturb and relax leaves the surface as it was
+PASS stabilityLoadMinus enabled
+PASS Load the - side
+  loaded energy 20.654981312343477
+PASS the - side is the lower-energy relaxed surface
+PASS stabilityPerturbRestore enabled
+PASS Restore the start
+  Load, then Restore: energy 20.655655995863153 (before 20.655655995863153), vertices 816 (before 816)
+PASS Load, then Restore leaves the surface as it was
+RESULT PASS

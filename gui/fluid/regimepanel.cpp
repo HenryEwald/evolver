@@ -109,6 +109,9 @@ Regime *regime(Shell &s) {
 }
 bool runRegimeMap(Shell &s) { return regime(s)->run(); }
 QString regimeResultsFolder(Shell &s) { auto c=regime(s); c->refresh(); return c->finished; }
+QString regimeWorkRoot(Shell &s) { auto c=static_cast<Regime *>(s.findChild<QObject *>("regimeMapRun")); return c?c->sessions.project:QString(); }
+QString regimeLiveFolder(Shell &s) { auto c=static_cast<Regime *>(s.findChild<QObject *>("regimeMapRun")); return c?c->folder:QString(); }
+bool regimeMapRunning(Shell &s) { auto c=static_cast<Regime *>(s.findChild<QObject *>("regimeMapRun")); return c&&c->busy(); }
 QWidget *regimePanel(Shell &s)
 {
     auto c=regime(s); const auto &settings=s.design.regime;

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "criticalpanel.h"
 #include "ide/editorworkspace.h"
 #include "ide/programrunner.h"
 #include <QStackedWidget>
@@ -579,6 +580,7 @@ void Shell::attachEngine(Engine *controller)
     automation.reset();
     QTimer::singleShot(0,this,[this] { configureAutomation(); });
     finishFluidSweep("engine replaced");
+    Critical::engineFinished(*this,"engine replaced");   // D-241
     // Generation numbers are local to a process. An equal number in the new
     // session cannot establish that the configured sweep's model is loaded.
     loadedDesignHash.clear();loadedDesignGeneration=0;
@@ -684,7 +686,7 @@ void Shell::attachEngine(Engine *controller)
         transcript->setUpdatesEnabled(true);
     };
     // 21ae: Command help shows the text its own request printed.
-    engine->printed=[this](const QString &text) { receiveSweepOutput(text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
+    engine->printed=[this](const QString &text) { receiveSweepOutput(text);Critical::engineOutput(*this,text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
     engine->status=[this](const QString &text) {
         refreshEngineChip();
         refreshConsoleVocabulary();
@@ -696,6 +698,7 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished) finishVertexInspection("error");
         if(engine->failed || engine->finished) finishFluidResults("error");
         if(engine->failed || engine->finished) finishFluidSweep("error");
+        if(engine->failed || engine->finished) Critical::engineFinished(*this,"error");   // D-241
         updateWorkflow();
         if(ribbon||findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
     };
@@ -707,6 +710,7 @@ void Shell::attachEngine(Engine *controller)
         finishVertexInspection(outcome);
         finishFluidResults(outcome);
         finishFluidSweep(outcome);
+        Critical::engineFinished(*this,outcome);   // D-241: Stability panel and Convergence monitor
         // V13: a program Run learns its outcome from the same record.
         if(programRunner) programRunner->commandFinished(outcome,at);   // D-238 Task 30
         // D-238 Task 27: an Editor Apply or script read may be waiting for this end.
@@ -725,6 +729,7 @@ void Shell::attachEngine(Engine *controller)
         refreshEngineChip();
         refreshConsoleVocabulary();
         retireFluidResults();
+        Critical::engineStateChanged(*this);   // D-241
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");
         renderState();

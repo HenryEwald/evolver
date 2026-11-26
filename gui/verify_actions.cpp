@@ -115,7 +115,7 @@ int verifyActions(Shell &shell, Engine &engine, const QString &directory)
             idsOk = false;
             log << "  registry id not in coverage.csv: " << action.id << '\n';
         }
-        const bool localDesign=action.id.startsWith("design.") || action.id=="automation.preferences" || action.id.startsWith("agent.") || action.id.startsWith("research.") || action.id=="help.connect_agent";
+        const bool localDesign=action.id.startsWith("design.") || action.id=="automation.preferences" || action.id.startsWith("agent.") || action.id.startsWith("research.") || action.id=="help.connect_agent" || action.id.startsWith("stability.");
         if(action.title.isEmpty()||action.summary.isEmpty()||
            (localDesign?(action.needsModel||!action.capability.isEmpty()||!action.commandTemplate.isEmpty()):action.commandTemplate.isEmpty()))schemaOk=false;
         for (const auto &parameter : action.parameters)

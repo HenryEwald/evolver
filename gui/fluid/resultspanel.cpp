@@ -152,8 +152,6 @@ QWidget *Shell::buildFluidResults() {
         const auto facts=designFacts();
         const bool unknown=capability.state==Actions::Availability::Unknown;
         const QString unknownReason="Engine capability not yet published";
-        bool threaded=false;if(engine)for(const auto &option:engine->options)threaded|=option.startsWith("-p");
-        const QString threadReason="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";
         const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
         auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");layout->addWidget(update);update->setEnabled(!historical&&capability.usable()&&matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
         auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidResultsCsv");layout->addWidget(csv);csv->setEnabled((fluidResults&&fluidResultsSource)||historical);connect(csv,&QPushButton::clicked,this,[this]{
@@ -165,7 +163,7 @@ QWidget *Shell::buildFluidResults() {
         auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");layout->addWidget(vw);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
         vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
         connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
-        auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled()&&!threaded);stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":threaded?threadReason:"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
+        auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled());stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
         const QString reportReason=unknown?unknownReason:Fluid::reportPrerequisite(facts);
         const QString workReason=unknown?unknownReason:Fluid::virtualWorkPrerequisite(facts);
         const QString stabilityReason=unknown?unknownReason:Fluid::stabilityPrerequisite(facts);
@@ -194,11 +192,12 @@ bool Shell::updateFluidReport() {
 }
 bool Shell::runFluidResultsAction(const QString &id,const QString &offset) {
     if(id=="fluid.stability") {
-        if(engine&&engine->ready&&!engine->busy())for(const auto &option:engine->options)if(option.startsWith("-p")){fluidResultsStatus="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";renderDesignPanels();return false;}
         // CC-9 (Task 39): a study with rigid-mode pins probes with them fixed and the gap off.
+        // D-241: a gap study with no candidate pins (its axis pin is already
+        // fixed) still needs the gap off, or the Hessian stops with error 1604.
         if(generatedStudy) {
             QStringList pins;for(const auto &list:generatedStudy->pinQuantities)pins+=list;
-            if(!pins.isEmpty())return submitFluidResults(Fluid::stabilityCommand(pins,generatedStudy->gapConstant),"stability");
+            if(!pins.isEmpty()||generatedStudy->gapConstant!=0)return submitFluidResults(Fluid::stabilityCommand(pins,generatedStudy->gapConstant),"stability");
         }
         return submitFluidResults(Fluid::stabilityCommand(),"stability");
     }

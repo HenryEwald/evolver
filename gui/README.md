@@ -1643,11 +1643,11 @@ Both actions are unavailable while the engine runs and are recorded in History.
 
 `--verify-fluid-results DIR` exercises the production report, physical-unit
 CSV, pendant/inclined force balances, bridge virtual work and stability gates.
-Fluid stability requires a session started without `-p`: the legacy threaded
-constrained Hessian gives a spurious negative bridge mode even with `-p1`
-(D-170). Choose Startup options without `-p`, restart, Apply and Solve, then
-request stability explicitly. The control explains this refusal in a threaded
-session; it never restarts or solves automatically.
+Fluid stability runs in any session, `-p` included: threaded and unthreaded
+probes now agree on the bridge, catenoid and tube, so the old refusal (D-170)
+is lifted (D-241). With a gap energy and rigid-mode pins, the probe relaxes
+briefly with the gap off; the surface is saved first and put back exactly
+afterwards. It never restarts or solves automatically.
 
 ## Constraint surfaces
 
@@ -2164,3 +2164,40 @@ Interface `self_proximity` checks include facet-interior intersections and
 edge-to-edge gaps as well as vertex-to-facet distances. Crossed facets have
 zero separation. Local neighbors on the same sheet remain excluded, and the
 event is advisory; it does not certify physical validity or convergence.
+
+## Critical-point tools (D-241)
+
+RESULTS > STABILITY (Classify point, Modes, Perturb, Track λ_min) opens the
+Stability dock; STUDY > MONITOR > Convergence opens the Convergence dock. The
+command text and parsers are pure functions in `criticalpoint.cpp` (namespace
+`Critical`), tested by `tests/test_criticalpoint.cpp`; the docks are in
+`criticalpanel.cpp`, the plots in `criticalplot.cpp`.
+
+- Classify point sends one block through History: three Newton steps from a
+  saved copy (step size in mean edges), the Hessian inertia, the lowest Ritz
+  values, then a restore. `linear_metric` and `hessian_normal` are on by
+  default and put back as found; autopop and autochop are held off while a
+  displaced copy relaxes. In a matched fluid study the rigid-mode pins are fixed
+  and the gap energy is off while probing (CC-9, R-5). The verdict (Minimum,
+  Saddle with index, Marginal, Not a critical point) is advisory.
+- Modes, Perturb and Load save the surface, its boundary parameters, its
+  one-sided hit state and its facet colours in vertex and facet attributes,
+  and Restore puts all of it back exactly.
+- Track λ_min plots one sample per Classify against refinement level, or the
+  regime map's recorded λ_min against V* at one angle, with the zero crossing.
+- The regime map's *Colour by* adds point type, using `Critical::rowType` on
+  the counts each point already records. The existence stage now writes
+  `live-points.csv` after each job (removed once `points.csv` is written), and
+  the map view reloads it while it runs.
+- The Convergence dock reads printed output only: the applied engine, seed
+  sweep children (`SeedSweepRunner::childOutput`) and regime workers'
+  transcripts. Existence steps print a `gui_point` marker and relax with
+  `Critical::monitoredRelax`, which prints one `gui_residual_step` line per g
+  step. The generated datafile text is unchanged.
+- Fluid stability runs under `-p` too: D-170's refusal is lifted. Its gap
+  probe saves the surface before the gap-off relax and puts it back after,
+  instead of relaxing back with a second `g 5`.
+- Run the gate with `--verify-critical-point <directory>`: it opens the
+  Convergence monitor, classifies catbody (Minimum) and a stretched catenoid
+  (Saddle, index 1), shows and restores mode 1, perturbs and loads the lower
+  side, and checks after each step that the surface is put back exactly.
