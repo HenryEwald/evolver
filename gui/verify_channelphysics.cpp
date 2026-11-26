@@ -84,7 +84,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto relative=[](double x,double y){return std::abs(x-y)/qMax(qMax(std::abs(x),std::abs(y)),1e-30);};
     auto button=[&](const QString &name){auto b=shell.findChild<QPushButton *>(name);if(!check(b&&b->isEnabled(),"Study control "+name))return false;b->click();QTest::qWait(60);return true;};
     const auto group=qEnvironmentVariable("EVOLVER_CC_GROUP");
-    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob","limit-20","limit-40","limit-60","limit-80","limit-campaign-30","sleeve-oracle","bridge-oracle","stability-plug","stability-sleeve5","stability-sleeve2","gap-plug","gap-sleeve","split","migrate"};
+    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","circle-drop-rim","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob","limit-20","limit-40","limit-60","limit-80","limit-campaign-30","sleeve-oracle","bridge-oracle","stability-plug","stability-sleeve5","stability-sleeve2","gap-plug","gap-sleeve","split","migrate"};
     if(!check(group.isEmpty()||groups.contains(group),"verification scope "+(group.isEmpty()?QString("all"):group)))return 2;
     auto includes=[&](const QString &name){return group.isEmpty()||group==name;};
     // Allow the existing 4000-step certificate to finish on the fine mesh.
@@ -207,6 +207,21 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
             coarse=fine;fine=run(base+"-h0.025-gap0",fixture(ellipse,theta,2,0.025,0),false);if(!fine.ok)return 1;
         }
         check(fine.samples>coarse.samples&&(coarse.error<1e-12||fine.error<=0.4*coarse.error),base+" G-CC1 quadratic contact-error falloff");if(!passed)return 1;
+    }
+    if(includes("circle-drop-rim")) {
+        auto d=startingFixture("drop","circle",1,0.12);
+        auto &wall=d.features[0];
+        wall.dims.remove("extent");
+        wall.symmetric=true;
+        d.sketches[0].entities[0].radius=2;
+        d.features[1].dims["anchor_s"]="0.25";
+        d.units.system="dimensionless";
+        d.fluids[0].density="0";d.fluids[1].density="1";
+        d.gravity.enabled=true;d.gravity.direction={"0","1","0"};d.gravity.bond="0.05";
+        d.study.refinements=1;d.study.iterations=300;
+        d.study.tolerance="1e-7";d.study.convergenceIterations=3000;
+        // Hand-seeded transverse-load reference, fluid-statics-loaded checks.
+        if(!run("finite-circle-drop",d,true,2.1425766,true,1).ok)return 1;
     }
     for(double theta:{20.,40.,60.,80.})for(double added:{1.,2.}) {
         if(!includes(QString("circle-%1-add%2").arg(theta).arg(added)))continue;

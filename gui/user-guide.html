@@ -974,6 +974,12 @@ Section, for example a side view with a cut through the tube axis.</p>
 on the side of an ellipse drifts toward an end (<code>seed_drifts</code>). This
 is physics, not an error.</p>
 
+<p>For a Drop on a finite circular Tube wall, Generate accounts for the
+strip between each straight rim edge and the cylinder in the reported
+wetted area, body volume and uniform gravity energy. The drop can still
+slide along the tube. Check clearance to both open ends when applying a
+load with an axial component.</p>
+
 <a name="design-checks"></a><h2 id="design-checks">Checks</h2>
 <p>DESIGN &gt; INSPECT &gt; Checks lists design health checks, recomputed after
 every edit; the status chip shows error and warning counts. Click a row to

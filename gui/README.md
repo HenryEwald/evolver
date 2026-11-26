@@ -1651,6 +1651,11 @@ constrained Hessian gives a spurious negative bridge mode even with `-p1`
 request stability explicitly. The control explains this refusal in a threaded
 session; it never restarts or solves automatically.
 
+For a Drop on a finite circular Tube wall, the generator integrates the
+wetted area, body volume and uniform gravity through the radial closure
+between each straight contact edge and the cylinder. See the [Place fluid
+guide](user-guide.html#place-fluid) for the load and end-clearance assumptions.
+
 ## Constraint surfaces
 
 For `fe/vanetank.fe`, use **View > Constraint surfaces...** or the **Constraint

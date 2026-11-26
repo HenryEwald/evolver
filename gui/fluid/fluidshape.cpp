@@ -286,7 +286,11 @@ std::optional<PrismProfile> fluidShapeHost(const FluidDesign &d,const Feature &f
     // Evaluate only the host: evaluating every shape here would recurse.
     auto hostDesign=d;hostDesign.features={*host};QStringList errors;const auto solids=evaluate(hostDesign,&errors);
     if(!errors.isEmpty()||solids.size()!=1||solids[0].faces.size()!=1||!solids[0].faces[0].surface.prism){if(why)*why=errors.isEmpty()?"Choose the wall this fluid sits in":errors.join("; ");return {};}
-    return *solids[0].faces[0].surface.prism;
+    auto prism = *solids[0].faces[0].surface.prism;
+    prism.closeCircularRim = !prism.infinite && prism.shape == PrismProfile::Shape::Circle
+        && f.dims.value("shape") == "drop"
+        && d.acceleration.model != "gradient" && d.acceleration.model != "both";
+    return prism;
 }
 double shapeVolume(const ShapeMesh &shape,const PrismProfile &host){
     long double volume=0;

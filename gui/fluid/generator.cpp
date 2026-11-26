@@ -304,7 +304,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             c.face=fi;
             c.wall=wallFeature;
             c.wallFace=wf;
-            if(prism)c.prism=wf.surface.prism;
+            if(prism)c.prism=face.surface.prism->closeCircularRim ? face.surface.prism : wf.surface.prism;
             c.user=user;
             if(!user) {
                 if(!runtimeTheta.isEmpty())c.theta=runtimeTheta;
@@ -747,6 +747,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(gradient) { out.model.settings.integralOrder1D="4"; out.model.settings.integralOrder2D="3"; }
     if(std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);}))
         out.model.settings.integralOrder1D="8";
+    if(std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.prism && c.prism->closeCircularRim;}))
+        out.model.settings.integralOrder1D="16";
     if(gradient&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.curved;}))
         out.model.settings.integralOrder1D="20";
     auto instance=[&](QString n,QString method,QString modulus,QVector<QString> integrand,QString role="energy")->Id {
