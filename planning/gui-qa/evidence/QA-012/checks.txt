@@ -30,3 +30,15 @@ Session 12: constraint-surfaces triage (plain CLI, no GUI involved)
   PASS 54/54 in 40 s in planning/gui/validation/VF6.txt (2026-10-19, commit 43bcb584) with the
   same fe/vanetank.fe and route source, so either the engine or the environment changed.
   Next: time gomesh with an engine built from 43bcb584 (build-qa-oct19/bin, already built).
+
+Session 13: same command with the engine built from 43bcb584 (the VF6 commit; build-qa-oct19/bin):
+  rc=0, 458 s, 16 "facet budget FMAX reached" warnings (log build-qa-oct19/gomesh.log, not committed).
+  So the 2.30c engine of the VF6 date is as slow as 2.30c from main (457 s) on this machine.
+  No engine change after 43bcb584 caused it, and the GUI is not involved (plain CLI).
+  fe/vanetank.fe is unchanged since 3d2cbedd (2026-10-14, before VF6), yet its header says
+  gomesh gives "3072 facets, relaxed" while every engine here refines to 50916 facets.
+  The VF6 40 s PASS is not reproducible; VF6 records uncommitted source at the time.
+Conclusion: constraint-surfaces fails because the datafile's gomesh runs about 460 s against
+the route's 90 s budget. The cause is in fe/vanetank.fe (owned by the migration work) or the
+route's choice of datafile, not in the GUI. Recorded as BLOCKED for the fe/ owner; the route
+budget is not raised here (that would hide a datafile behavior that contradicts its own docs).

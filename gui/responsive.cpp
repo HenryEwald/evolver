@@ -264,6 +264,13 @@ void Responsive::tame(QWidget *page, QWidget *widthSource)
                 if (auto label = qobject_cast<QLabel *>(item->widget())) {
                     label->setWordWrap(true);
                     label->setMaximumWidth(LabelMax);
+                    // A word-wrapped QLabel's size hint tries half and a quarter of its
+                    // maximum width, so short captions such as "Design name" wrapped
+                    // word by word (QA-028). Keep a caption that fits LabelMax on one line.
+                    int natural=0;
+                    for(const auto &line:label->text().split('\n'))
+                        natural=qMax(natural,label->fontMetrics().horizontalAdvance(line));
+                    label->setMinimumWidth(qMin(int(LabelMax),natural+label->contentsMargins().left()+label->contentsMargins().right()+1));
                 }
         if (widthSource && !form->property("responsiveWatched").toBool()) {
             form->setProperty("responsiveWatched", true);

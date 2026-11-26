@@ -1,0 +1,22 @@
+QA-028: short form captions wrapped word by word in wide docks ("Design name",
+"Model type:", "Space dimension:"). Cause: Responsive::tame makes every form label a
+word-wrapped QLabel with maximum width LabelMax (150). A word-wrapped QLabel's size hint
+tries half and then a quarter of its maximum width while the text stays under four lines,
+so QFormLayout received a hint of about 37-75 px and wrapped two-word captions.
+
+Check: visual-fixes shortCaptionsOneLine, run in VF-12 (Design Properties, 3 features x
+2 sizes) and VF-24 (8 Explore forms x 1280 and 1600 wide). It fails when a visible
+form-label QLabel whose single-line text fits LabelMax is at least 1.5 line heights tall.
+
+Before the fix (responsive.cpp reverted; build-qa-gui/qa/qa028-029-before/visual-fixes),
+14 FAIL lines, for example:
+FAIL VF-24 inspector 1280 short form captions stay on one line: Model type: (35x32), Space dimension: (58x32), Total energy: (39x32), ...
+FAIL VF-24 display 1280 short form captions stay on one line: Clip other surfaces inside (52x48), Sampling resolution (54x32), Visual style (32x32), ...
+FAIL VF-24 files 1280 short form captions stay on one line: Runtime snapshot (48x32), History script (38x32), Launch profile (38x32)
+(also evolution, analysis, model, checkpoints at both widths)
+The scope is wider than the session 12 note: every Explore form was affected.
+
+Fix: tame gives each form label a minimum width of min(LabelMax, its natural single-line
+text width), so captions that fit stay on one line and longer ones still wrap at LabelMax.
+After (build-qa-gui/qa/qa028-029-after/visual-fixes): visual-fixes PASS 508/508.
+Visual: VF24-display.png, captions on one line.

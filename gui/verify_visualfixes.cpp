@@ -24,6 +24,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QHeaderView>
+#include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QDockWidget>
@@ -85,6 +86,19 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     };
     [[maybe_unused]] auto noFormOverflow = [&](QScrollArea *scroll, const QString &name) {
         check(scroll && Responsive::overflow(scroll) == 0 && !scroll->horizontalScrollBar()->isVisible(), name + " has no form-level horizontal scroll");
+    };
+    // QA-028: a form caption that fits LabelMax stays on one line.
+    [[maybe_unused]] auto shortCaptionsOneLine = [&](QWidget *page, const QString &name) {
+        QStringList wrapped;
+        if (page)
+            for (auto form : page->findChildren<QFormLayout *>())
+                for (int row = 0; row < form->rowCount(); ++row)
+                    if (auto item = form->itemAt(row, QFormLayout::LabelRole))
+                        if (auto label = qobject_cast<QLabel *>(item->widget()); label && label->isVisible() && !label->text().contains(QChar(10))
+                            && label->fontMetrics().horizontalAdvance(label->text()) + 2 <= Responsive::LabelMax
+                            && label->height() >= 3 * label->fontMetrics().lineSpacing() / 2)
+                            wrapped << QString("%1 (%2x%3)").arg(label->text()).arg(label->width()).arg(label->height());
+        check(page && wrapped.isEmpty(), name + " short form captions stay on one line" + (wrapped.isEmpty() ? QString() : ": " + wrapped.join(", ")));
     };
     [[maybe_unused]] auto noCollisions = [&](const QString &name) {
         const QList<QWidget *> widgets = {shell.browser, shell.viewport->hud, shell.designSectionPanel,
@@ -325,6 +339,7 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
             QTest::qWait(200);
             const QString tag=QString("VF-12 %1 %2x%3").arg(name).arg(size.width()).arg(size.height());
             noFormOverflow(shell.propertiesScroll,tag);
+            shortCaptionsOneLine(shell.propertiesScroll->widget(),tag);
             bool widths=true,inside=true;
             for(auto editor:shell.propertiesScroll->widget()->findChildren<QWidget *>()) {
                 const QString object=editor->objectName();
@@ -718,6 +733,7 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
             if(!scroll)scroll=entry.first->findChild<QScrollArea *>();
             if(scroll)log << "VF-24 " << entry.second << " page " << scroll->widget()->width() << " viewport " << scroll->viewport()->width() << '\n';
             noFormOverflow(scroll,"VF-24 "+entry.second+" "+QString::number(size.width()));
+            shortCaptionsOneLine(scroll?scroll->widget():nullptr,"VF-24 "+entry.second+" "+QString::number(size.width()));
             if(size.width()==1280)capture("VF24-"+entry.second);
         }
     }
