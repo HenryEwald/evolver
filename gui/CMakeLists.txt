@@ -468,6 +468,8 @@ target_sources(evolver-gui PRIVATE ide/mathtree.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/mathtree.cpp tests/test_mathtree.cpp)
 target_sources(evolver-gui PRIVATE ide/mathspans.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/mathspans.cpp tests/test_mathspans.cpp)
+target_sources(evolver-gui PRIVATE ide/mathlayout.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/mathlayout.cpp tests/test_mathlayout.cpp)
 set_source_files_properties(tests/test_mathspans.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 set(EVOLVER_IDE_TEST_SOURCES tests/test_felexer.cpp tests/test_fekeywords.cpp tests/test_documentstate.cpp tests/test_feindex.cpp tests/test_fetopology.cpp tests/test_ideoutline.cpp tests/test_fecompletion.cpp tests/test_snippets.cpp tests/test_manualindex.cpp tests/test_fehover.cpp tests/test_idenavigation.cpp tests/test_gotobox.cpp tests/test_fesearch.cpp tests/test_ferename.cpp tests/test_felint.cpp tests/test_problemsmodel.cpp tests/test_feformat.cpp)
