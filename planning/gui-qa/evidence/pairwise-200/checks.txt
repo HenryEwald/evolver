@@ -21,3 +21,8 @@ PW-design-003	no	disabled	PASS	Ctrl+Z (QShortcut on QOpenGLWidget)
 PW-design-008	no	disabled	PASS	Ctrl+Z (QShortcut on QOpenGLWidget)
 PW-design-022	yes	repaint	PASS	Ctrl+Z (QShortcut on QOpenGLWidget)
 PW-design-026	no	disabled	PASS	Ctrl+Z (QShortcut on QOpenGLWidget) | no model: error at the file prompt
+
+Design and docks at 1, 1.25, 1.5 after the fix (build-qa-gui/pwdd11):
+scale 1 PASS 75s cases run 36 failed 0
+scale 1.25 PASS 38s cases run 18 failed 0
+scale 1.5 PASS 34s cases run 16 failed 0
