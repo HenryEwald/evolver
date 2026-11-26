@@ -1,0 +1,55 @@
+Fluid statics integration on engine-2.70, 2026-11-26
+
+Merge bda7bf88 includes the circular-rim correction be555bc8, free-seed
+placement f791530e, and the review and independent fixtures from eaeeedb8.
+Fresh Windows builds used TDM-GCC 10.3 for CLI/engine and Qt 6.8.3 with
+MinGW-w64 GCC 13.1 for GUI/unit. Raw evidence and binaries are in
+build-fluid-statics-integration-native and build-fluid-statics-integration-gui.
+
+SHA-256
+  CLI     ce825f2839a907d82741118a9ba2e53ac8c1091a227fe160cb42f429599dab6f
+  Engine  cd74e8056c35ce83b5ed5a0209909dc1740a7dd326f104a715e1c3d71c9f744f
+  GUI     4d4ff89a8a6e07e0f29be79d6fa6da471fe82e6f01006d78412e417755c25739
+
+PASS Native CLI and engine build, GUI and GUI unit build.
+PASS CLI smoke, cube energy 6 -> 4.90465376266204.
+PASS GUI unit, 1/1 CTest test in 345.12 s.
+PASS All ten independent hand-drop reference cases using the fresh CLI.
+     See drop-reference/results.json in the native build directory.
+PASS All 142 local file links in the review resolve in the merged tree.
+     All 17 Python reference files parse. git diff --check passed.
+
+Off-desktop window checks used the regression runner with
+-Build build-fluid-statics-integration-gui
+-Engine build-fluid-statics-integration-native/bin/evolver-engine.exe
+-Parallel 1 -Retry 0 and a fresh output directory for each check.
+The channel-physics group names below are EVOLVER_CC_GROUP selections.
+
+PASS solid-vessel 501/501 and solid-free 517/517. Both reached the
+     unit-volume target within 1e-8 and had zero contact vertices.
+     Energy 4.8375466377594751 was 3.24705e-4 relative above the
+     spherical oracle, within 1e-3. Liquid-minus-gas pressure
+     3.22502783646862 agreed with 3.2239839080329395 within the 0.002
+     relative tolerance. Fresh CLI energy difference was zero.
+PASS circle-drop-rim 1820/1820. At Bond 0.05 the generated design
+     reached unit volume within 1e-8 and energy 2.1423841427518058.
+     Its relative energy error was 8.98251e-5 against the hand
+     reference, within 1e-3. All 536 contact vertices stayed within
+     9.78e-13 of the wall. Fresh CLI energy difference was zero.
+PASS check_moments.py on the generated finite-circle-drop datafile.
+     Maximum absolute residual 7.77156e-16 across frozen volume,
+     gravity and transformed-moment checks, against 1e-9.
+     Fresh CLI energy difference was zero.
+PASS loads 341/341, including fresh CLI energy and quadratic
+     contact-error falloff in the existing circular and elliptic cases.
+PASS ide-math 62/62 on a standalone rerun. The first run reached 61/62
+     and missed the pixel equality check after returning to Off.
+
+REPRODUCED channel-authoring 121/128. All seven failure lines matched
+     the preserved pre-fluid baseline in the isolated review worktree.
+     The failures follow lookup of the contact-angle and blob-centre
+     controls. See ../fluid-statics-solid-seed/checks.txt.
+CANCELLED circle-60-add1 at the fine-mesh Solve after 154 s.
+     The raw route records 19 assertions passed before cancellation.
+     The separate loads scope covers the legacy load comparison.
+     The full channel-physics matrix remains open.
