@@ -1,5 +1,49 @@
 # GUI architecture decisions
 
+## D-242 - Editor math view (2026-11-25)
+
+The Editor workspace (D-238) gains an optional rendered, editable math view
+for single-line expressions in `.fe` datafile headers. The setting `ide/math`
+takes `off` (the default), `preview` or `edit`. The design and the task cards
+are in `planning/ide/2026-11-25-math-view-plan.md`.
+
+1. Own math model, no TeX library. One expression tree serves parsing,
+layout, hit testing, structured editing and printing back to Evolver syntax.
+A LaTeX renderer such as MicroTeX or JKQtMathText only draws, needs an
+Evolver-to-LaTeX translation and cannot map a caret back to source. The own
+model keeps the theme palette and editor fonts and adds no dependency (D-238
+allows QScintilla only). "Copy as LaTeX" prints the tree.
+
+2. Text is the only model (IDE-7). The tree is rebuilt from text. Every
+math-field edit prints the tree and applies the result as one
+`FeEditor::applyTextEdits` call, so undo is the editor's undo. After an edit
+or an undo the field re-parses and restores its caret by structural path.
+
+3. Lossless printing (IDE-8). An unedited node prints its exact source slice.
+Only edited nodes print canonically, with the fewest parentheses that keep
+Evolver's meaning. Turning the math view on or off, or moving the caret
+through a rendered span, changes no byte.
+
+4. Unsupported means raw. A span that does not parse fully, or that holds a
+construct the model does not know, stays raw text. The view never guesses.
+
+5. Evolver grammar, not standard math. Precedence follows `src/command.yac`
+(the `%left '^'` and `%nonassoc UMINUS_TOK` lines). `^` is left associative,
+so `a^b^c` is `(a^b)^c` and renders with visible parentheses. Unary minus
+binds weaker than `^`, so `-x^2` is `-(x^2)`. `**` lexes as `^`. The 2.70a CLI
+confirms these rules ([evidence](../ide/validation/math-task-1/checks.txt)).
+
+6. Overlay painting. Scintilla 3.x cannot hide text or place images inside a
+line. The math view paints over the viewport after the base paint, as the
+inlay hints do (`FeEditor::paintEvent`). For a rendered expression the overlay
+owns the line from the span start to the line end: it fills the background,
+draws the math, then redraws the rest of the line in its style colours. A
+formula taller than one line reserves blank annotation lines below it.
+
+7. The GUI never evaluates (IDE-2, D-003). Layout reads structure only. No
+number is computed or simplified, and no engine command is sent. No protocol,
+bridge or engine change is made.
+
 ## D-241 - Display compatibility with Surface Evolver 2.70a (2026-11-25)
 
 Protocol v1 adds an optional decimal-string `size` for each positioned text

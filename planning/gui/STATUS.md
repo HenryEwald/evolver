@@ -22,6 +22,8 @@ an install under the same AppId) and the top-level licence file wait for the
 user ([evidence](../ide/validation/ide-task-38/checks.txt)). See
 [the plan](../ide/2026-11-04-fe-ide-plan.md).
 
+Editor math view (2026-11-25, D-242): rendered, editable header expressions; Tasks 1-9 in [the plan](../ide/2026-11-25-math-view-plan.md).
+
 Capillary plug controls (2026-11-19, D-240). Catalog 1.33 adds
 single-point existence measurements with a supplied seed datafile. Four
 AR 3, 60° control runs kept their rim mesh and passed production geometry,
