@@ -1,0 +1,15 @@
+Task 2: D-242 MathTree, parse and lossless print
+Date 2026-11-25, branch engine-2.70.
+
+Build: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-math-gui (configured fresh),
+  cmake --build build-math-gui --parallel 4: exit 0, no compiler warnings.
+Suite: build-math-gui/gui/bin/evolver-gui-unit.exe mathtree
+  exit 0, 1 suites, 50 passed, 0 failed.
+  Covers: 9 Task 1 shapes (2^3^2, -2^2, 2**3, 2*3^2, 8/2/2, 1?2:3, 2<3,
+  abs(-2), sqrt(4)); a^b^c = (a^b)^c; -x^2 = -(x^2); extra precedence
+  shapes from src/command.yac 198-213; print()==input for 30 fe/*.fe header
+  expressions plus one with a splice and comments; edited a+b in (a+b)*c
+  prints "(a - b)*c"; 17 unsupported inputs give root -1;
+  latex(sqrt(x^2+1)/2) = \frac{\sqrt{x^{2}+1}}{2}.
+All suites: ctest --test-dir build-math-gui -R gui-unit --output-on-failure
+  exit 0, 100% tests passed (1/1, gui-unit, 350.5 s).
