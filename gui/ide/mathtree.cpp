@@ -400,7 +400,11 @@ QString MathTree::printNode(int index) const
         const MathNode &c=nodes[n.children[slot]];
         out+=QStringView(source).mid(at,c.begin-at);
         const QString text=printNode(n.children[slot]);
-        out+=(c.edited && needsParens(*this,index,slot)) ? QStringLiteral("(")+text+QStringLiteral(")") : text;
+        // A sign printed right after a source sign would lex as ++ or --,
+        // which src/datafile.lex reads as increment and decrement.
+        const auto sign=[](QChar q) { return q==u'-' || q==u'+'; };
+        const bool joins=!out.isEmpty() && !text.isEmpty() && sign(out.back()) && sign(text.front());
+        out+=((c.edited && needsParens(*this,index,slot)) || joins) ? QStringLiteral("(")+text+QStringLiteral(")") : text;
         at=c.end;
     }
     out+=QStringView(source).mid(at,n.end-at);

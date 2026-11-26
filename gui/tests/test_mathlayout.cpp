@@ -5,6 +5,8 @@
 #include <QImage>
 #include <QPainter>
 
+#include <cmath>
+
 using namespace Ide;
 
 namespace {
@@ -78,9 +80,23 @@ UNIT_SUITE(mathlayout)
             leaves=leaves && any;
         }
         u.check(leaves, "every leaf node of "+s+" has a caret stop");
+        // Coinciding stops are all kept, so compare the point reached, not the index.
         bool own=true;
-        for(int k=0;k<l.stops.size();++k) own=own && l.stopAt(l.stops[k].top)==k;
-        u.check(own && !l.stops.isEmpty(), "stopAt of each stop's own point returns it in "+s);
+        for(int k=0;k<l.stops.size();++k) {
+            const int j=l.stopAt(l.stops[k].top);
+            own=own && j>=0 && std::fabs(l.stops[j].top.x()-l.stops[k].top.x())<1e-6 &&
+                std::fabs(l.stops[j].top.y()-l.stops[k].top.y())<1e-6;
+        }
+        u.check(own && !l.stops.isEmpty(), "stopAt of each stop's own point reaches that point in "+s);
+        bool edges=true;
+        for(int i=0;i<t.nodes.size();++i) {
+            const MathNode::Kind k=t.nodes[i].kind;
+            if(k==MathNode::Kind::Number || k==MathNode::Kind::Name) continue;
+            bool zero=false, one=false;
+            for(const MathCaretStop &c:l.stops) if(c.node==i) { zero=zero || c.offset==0; one=one || c.offset==1; }
+            edges=edges && zero && one;
+        }
+        u.check(edges, "every non-leaf node of "+s+" keeps stops 0 and 1");
 
         QImage image(int(l.width)+8,int(l.ascent+l.descent)+8,QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::white);
@@ -103,6 +119,26 @@ UNIT_SUITE(mathlayout)
                 "sourceColumnAt maps the y in x^2+y to column 4");
         u.check(b && l.sourceColumnAt(QPointF(b->rect.right()-1,b->rect.center().y()),t)==5,
                 "sourceColumnAt maps the right half of y to column 5");
+    }
+    {
+        // Piecewise: a click past the right edge is after b (column 18), even
+        // when the condition row is the widest.
+        const MathTree t=MathTree::parse(u"zzzzzzzzzz ? a : b");
+        const MathLayout l=MathLayout::build(t,font);
+        const int c=l.sourceColumnAt(QPointF(l.width+2,-l.ascent/2),t);
+        u.check(c==18, QString("the piecewise right edge maps after b (%1)").arg(c));
+        int ops=0;
+        for(const MathBox &b:l.boxes) if(b.node==t.root && b.part==MathBox::Part::Operator) ++ops;
+        u.check(ops==2, "piecewise \"if\" and \"otherwise\" both have operator boxes");
+    }
+    {
+        const MathTree t=MathTree::parse(u"atan2(y,x)");
+        const MathLayout l=MathLayout::build(t,font);
+        int ops=0;
+        for(const MathBox &b:l.boxes) if(b.node==t.root && b.part==MathBox::Part::Operator) ++ops;
+        u.check(ops==2, "a call has operator boxes for its name and its comma");
+        const MathLayout a=MathLayout::build(MathTree::parse(u"not x"),font), b=MathLayout::build(MathTree::parse(u"!x"),font);
+        u.check(a.width>b.width+1, "not x keeps a gap after not");
     }
     u.check(MathLayout::build(MathTree::parse(u"x["),font).stops.isEmpty(), "an unsupported tree lays out empty");
 }

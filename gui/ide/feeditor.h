@@ -19,6 +19,8 @@
 
 namespace Ide {
 
+class MathField;
+
 // Task 24: one problem squiggle (severity 0 error, 1 warning, 2 info).
 struct DiagnosticMark { int severity=0; Range range; bool squiggle=true; };   // false: the gutter mark only
 
@@ -54,8 +56,14 @@ public:
     // line but the caret line; Off removes every overlay and annotation. The
     // view only paints and reserves annotation lines; it changes no byte (IDE-8).
     enum class MathMode { Off, Preview, Edit };
+    // Edit (Task 7) also opens a MathField over a span when the caret enters it.
     void setMathMode(MathMode);
     MathMode mathMode() const { return math; }
+    // Rebuilds the math cache for the document now shown (after setDocument,
+    // as a split view attaching another tab does). Annotation lines on the
+    // shared document change only where their count differs.
+    void refreshMathDocument();
+    const MathField *mathField() const { return field; }
 
     QString lineText(int line) const;                 // without its newline
     void replaceLine(int line,const QString &text);   // one line's text, newline kept
@@ -131,6 +139,17 @@ private:
     QVector<MathHit> mathHits;
     QTimer mathTimer;
     int mathLineCount=0;
+    // Task 7: the Edit-mode field and its caret bookkeeping.
+    friend class MathField;
+    MathField *field=nullptr;
+    bool fieldBusy=false;                            // the field edits: its own changes keep it open
+    int fieldSuppressLine=-1;                        // after Esc, until the caret leaves the line
+    int fieldSkipLine=-1, fieldSkipColumn=-1;        // the field was left here
+    void syncMathField();
+    bool mathSpanAt(int line,int column,MathSpan *,MathTree *);
+    int caretColumn() const;                         // UTF-16 column of the main caret
+    void setCaretColumn(int line,int column);
+    qsizetype lineOffset(int line) const;            // UTF-16 offset of a line in text()
     void refreshMath();
     QHash<int,qreal> paintMath(QPainter &);   // line -> x of the painted tail's end
     QHash<int,QString> markerTips;      // Task 28: marker-column tooltips by line

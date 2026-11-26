@@ -1,0 +1,29 @@
+Task 7: D-242 Editor math view, MathField structured editing
+Date 2026-11-26, branch engine-2.70.
+
+Build: cmake --build build-math-gui --parallel 4 (Qt 6.8.3, MinGW 13.1.0), exit 0,
+no warning in mathedit.cpp, mathfield.cpp, mathtree.cpp, mathlayout.cpp or the new feeditor.cpp code.
+
+Card unit suite: evolver-gui-unit.exe mathedit  -> 46 passed, 0 failed, exit 0
+  x ^ 2 right + 1 gives x^2+1; 1 / 2 gives 1/2; Backspace into a fraction keeps its
+  numerator (1/2 -> 1); caret column round trip for every layout stop of 10 expressions;
+  an untouched tree prints its source; plus ^ opens an empty slot, + in an exponent
+  wraps it (x^(2+1)), sqrt then ( makes a call, a digit after x^2 is rejected, no "--".
+Touched suites: mathtree 52 passed, mathlayout 58 passed, mathspans 43 passed, all exit 0.
+All suites: ctest --test-dir build-math-gui -R gui-unit --output-on-failure
+  100% tests passed, 0 tests failed out of 1 (303 s), exit 0.
+
+Regression route (real window, 1600x960+-4000+-4000, fe/mound.fe):
+  --verify-ide-editor      exit 0, 67 PASS, ROUTE PASS
+
+Carry-forward fixes included:
+  1 mathtree printNode: a sign after a source sign is wrapped (a-b, b -> -c prints a-(-c)); test added.
+  2 mathlayout addStop keeps every stop; stopAt keeps the innermost on ties; test that every
+    non-leaf node keeps offsets 0 and 1; the stopAt test compares the point reached.
+  3 sourceColumnAt: a compound node's edge stop wins at its edge (piecewise right edge -> after b); test.
+  4 call commas and "otherwise" get Part::Operator boxes; "not x" keeps a gap; tests.
+  5 FeEditor Edit mode: clicks on a rendered span use the layout hit test and open the MathField.
+  6 FeEditor::refreshMathDocument(); EditorWorkspace::attachSplit() uses it instead of Off then mode.
+
+NOT RUN: interactive Edit-mode use of the field in a real window (typing, Esc, Tab, undo,
+split view). No route drives it yet; the plan assigns the ide-math route to Task 9.

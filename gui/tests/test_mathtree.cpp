@@ -140,6 +140,17 @@ UNIT_SUITE(mathtree)
         s.nodes[s.root].edited=true;
         u.check(s.print()==QStringLiteral("a - (b - c)"), "canonical print keeps a source group: "+s.print());
     }
+    {
+        // a-b with b edited to -c: the splice must not form "--".
+        MathTree t=MathTree::parse(QStringLiteral("a-b"));
+        const int b=findNode(t,MathNode::Kind::Name,"b");
+        MathNode c; c.kind=MathNode::Kind::Name; c.text="c"; c.edited=true;
+        t.nodes.append(c);
+        t.nodes[b].kind=MathNode::Kind::Unary; t.nodes[b].text="-"; t.nodes[b].children={int(t.nodes.size())-1};
+        t.nodes[b].edited=true;
+        u.check(t.print()==QStringLiteral("a-(-c)"), "an edited -c after a source minus is wrapped: "+t.print());
+        u.check(MathTree::parse(t.print()).ok(), "the wrapped print parses again");
+    }
     u.check(precedence("^")>precedence("u-") && precedence("u-")>precedence("*") &&
             precedence("*")>precedence("%") && precedence("%")>precedence("+") &&
             precedence("+")>precedence("<") && precedence("<")>precedence("and") &&

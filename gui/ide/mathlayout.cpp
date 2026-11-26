@@ -26,13 +26,10 @@ struct Frag {
     QVector<MathCaretStop> stops;
     QVector<MathInk> inks;
 
-    // A stop at an existing stop's top point would be unreachable by a click.
-    void addStop(const MathCaretStop &s)
-    {
-        for(const MathCaretStop &o:stops)
-            if(std::fabs(o.top.x()-s.top.x())<0.5 && std::fabs(o.top.y()-s.top.y())<0.5) return;
-        stops<<s;
-    }
+    // Every stop is kept, also one that coincides with a child's: a compound
+    // node always has its 0 and 1 stops. Children come first, so on a tie
+    // stopAt() keeps the innermost one.
+    void addStop(const MathCaretStop &s) { stops<<s; }
     void append(const Frag &f,qreal dx,qreal dy)
     {
         const QPointF d(dx,dy);
@@ -194,7 +191,10 @@ private:
     {
         const MathNode &n=tree.nodes[i];
         const QFont fn=font(level,false);
-        const Frag op=text(n.text==u"!" ? QStringLiteral("!") : operatorGlyph(n.text),fn);
+        // A word operator (not) keeps a gap before its operand.
+        const QString glyph=n.text==u"!" ? QStringLiteral("!") : n.text.at(0).isLetter() ? n.text+QStringLiteral(" ")
+                                                                                          : operatorGlyph(n.text);
+        const Frag op=text(glyph,fn);
         Frag f;
         f.append(op,0,0); addOperatorBox(f,op,0,i);
         f.w=op.w; f.asc=op.asc; f.desc=op.desc;
@@ -306,7 +306,7 @@ private:
         for(int k=0;k<n.children.size();++k) {
             if(k>0) {
                 const Frag comma=text(QStringLiteral(", "),fn,true);
-                args.append(comma,args.w,0); args.w+=comma.w;
+                args.append(comma,args.w,0); addOperatorBox(args,comma,args.w,i); args.w+=comma.w;
             }
             const Frag a=lay(n.children[k],level);
             args.append(a,args.w,0);
@@ -394,7 +394,8 @@ private:
         f.boxes.last().rect.translate(0,y1);
         f.append(cond,label+ifWord.w,y1);
         f.append(b,x0,y2);
-        f.append(otherwise,label,y2);
+        f.append(otherwise,label,y2); addOperatorBox(f,otherwise,label,i);
+        f.boxes.last().rect.translate(0,y2);
         f.w=std::max(label+ifWord.w+cond.w,label+otherwise.w);
         f.asc=-top; f.desc=bot;
         return f;
@@ -476,8 +477,18 @@ int MathLayout::sourceColumnAt(QPointF point,const MathTree &tree) const
             return std::min(n.begin+stops[best].offset,n.end);
         }
     }
-    const int k=stopAt(point);
+    int k=stopAt(point);
     if(k<0 || stops[k].node<0 || stops[k].node>=tree.nodes.size()) return -1;
+    // At a compound node's edge its own stop wins over a child stop at the
+    // same x (the piecewise right edge is after b, not after the condition);
+    // the outermost such node is the last one added.
+    for(int j=0;j<stops.size();++j) {
+        const MathCaretStop &s=stops[j];
+        if(s.node<0 || s.node>=tree.nodes.size() || isLeaf(tree.nodes[s.node].kind)) continue;
+        if(std::fabs(s.top.x()-stops[k].top.x())>=0.5) continue;
+        if(point.y()<s.top.y() || point.y()>s.top.y()+s.height) continue;
+        if(isLeaf(tree.nodes[stops[k].node].kind) || j>k) k=j;
+    }
     const MathNode &n=tree.nodes[stops[k].node];
     if(isLeaf(n.kind)) return std::min(n.begin+stops[k].offset,n.end);
     return stops[k].offset==0 ? n.begin : n.end;

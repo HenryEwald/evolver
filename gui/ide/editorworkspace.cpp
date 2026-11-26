@@ -1766,10 +1766,10 @@ void EditorWorkspace::attachSplit()
     }
     splitView->setDocument(main->document());
     // D-242 Task 6: the math annotations live on the shared document, so the
-    // split view carries the primary view's mode. Off then on rebuilds its
-    // layout cache for the newly attached document.
-    if(mathKey!=u"off") splitView->setMathMode(FeEditor::MathMode::Off);
+    // split view carries the primary view's mode; Task 7: its layout cache is
+    // rebuilt for the newly attached document without clearing annotations.
     splitView->setMathMode(mathModeOf(mathKey));
+    splitView->refreshMathDocument();
     splitView->setProperty("path",main->property("path"));
 }
 

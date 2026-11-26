@@ -2,6 +2,7 @@
 // QScintilla's own defaults that clash (Ctrl+D duplicate, Ctrl+L cut line,
 // Ctrl+T transpose, Ctrl+Shift+L delete line) are intercepted here first.
 #include "ide/feeditor.h"
+#include "ide/mathfield.h"
 
 #include <QApplication>
 #include <QHash>
@@ -102,6 +103,7 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     connect(&mathTimer,&QTimer::timeout,this,[this] { refreshMath(); });
     connect(this,&QsciScintilla::cursorPositionChanged,this,[this](int,int) {
         if(math!=MathMode::Off) viewport()->update();
+        syncMathField();
     });
     // Task 14: snippet tab stops follow every edit; indicator 20 draws them.
     connect(this,&QsciScintillaBase::SCN_MODIFIED,this,[this](int position,int type,const char *,int length,int,int,int,int,int,int) {
@@ -175,6 +177,7 @@ void FeEditor::applyTheme(Theme::Scheme s)
     }
     recolor();
     // Layouts depend on the font: rebuild them for the new theme.
+    if(field) field->close();
     mathLines.clear();
     if(math!=MathMode::Off) refreshMath();
     viewport()->update();
@@ -533,6 +536,7 @@ void FeEditor::keyPressEvent(QKeyEvent *e)
         if(mods==Qt::ControlModifier && key==Qt::Key_F) { if(formatRequested) formatRequested(true); return; }   // Task 25
     }
     if(keyFilter && keyFilter(e)) return;
+    if(field && field->isOpen() && field->handleKey(e)) return;     // D-242 Task 7: the math field types first
     if(snippetActive()) {
         if(key==Qt::Key_Tab && mods==Qt::NoModifier) { nextStop(1); return; }
         if(key==Qt::Key_Backtab || (key==Qt::Key_Tab && mods==Qt::ShiftModifier)) { nextStop(-1); return; }
@@ -588,12 +592,24 @@ void FeEditor::mousePressEvent(QMouseEvent *e)
     const QPoint at=e->position().toPoint();
     // D-242 Preview: a click on a rendered piece puts the caret at the source
     // column under it, which turns that line raw (the next paint skips it).
-    if(math==MathMode::Preview && e->button()==Qt::LeftButton && e->modifiers()==Qt::NoModifier) {
+    // Edit (Task 7): a click on a rendered span opens the field at the caret
+    // stop under it, through the layout's hit test, not Scintilla's.
+    if(math!=MathMode::Off && e->button()==Qt::LeftButton && e->modifiers()==Qt::NoModifier) {
         for(const auto &h:mathHits) {
             if(!h.rect.contains(e->position())) continue;
             int column=h.column;
             const auto it=mathLines.constFind(h.line);
             if(it==mathLines.constEnd()) break;
+            if(math==MathMode::Edit && h.span>=0 && field) {
+                const MathLayout &l=it->layouts[h.span]; const MathTree &t=it->trees[h.span];
+                const int k=l.stopAt(e->position()-h.origin);
+                const MathCaret c=k>=0 ? MathCaret{mathPath(t,l.stops[k].node),l.stops[k].offset} : caretFromColumn(t,0);
+                fieldSuppressLine=-1; fieldSkipLine=-1;
+                field->open(h.line,it->spans[h.span].begin,it->spans[h.span].end,t,c);
+                setFocus(Qt::MouseFocusReason);
+                e->accept();
+                return;
+            }
             if(h.span>=0) {
                 const int c=it->layouts[h.span].sourceColumnAt(e->position()-h.origin,it->trees[h.span]);
                 column=it->spans[h.span].begin+qMax(0,c);
@@ -683,6 +699,8 @@ void FeEditor::setMathMode(MathMode mode)
 {
     if(mode==math) return;
     math=mode;
+    if(field && mode!=MathMode::Edit) field->close();
+    if(!field && mode==MathMode::Edit) field=new MathField(this);
     if(mode==MathMode::Off) {
         // Off leaves no overlay and no reserved line behind.
         mathTimer.stop(); mathLines.clear(); mathHits.clear(); mathLineCount=0;
@@ -692,6 +710,76 @@ void FeEditor::setMathMode(MathMode mode)
         refreshMath();
     }
     viewport()->update();
+    syncMathField();
+}
+
+void FeEditor::refreshMathDocument()
+{
+    if(field) field->close();
+    mathLines.clear(); mathHits.clear(); mathLineCount=0;
+    if(math!=MathMode::Off) refreshMath();
+    viewport()->update();
+    syncMathField();
+}
+
+// Task 7: the field opens when the caret is inside a span (its edges
+// included), unless Esc closed it on this line or the field was just left
+// at this column; a caret leaving the span closes it.
+void FeEditor::syncMathField()
+{
+    if(math!=MathMode::Edit || !field || fieldBusy) return;
+    const int line=caretLine(), column=caretColumn();
+    if(fieldSuppressLine>=0 && line!=fieldSuppressLine) fieldSuppressLine=-1;
+    if(fieldSkipLine>=0 && (line!=fieldSkipLine || column!=fieldSkipColumn)) fieldSkipLine=-1;
+    if(field->isOpen()) {
+        if(line==field->line() && column>=field->spanBegin() && column<=field->spanEnd()) {
+            field->caretMovedTo(column-field->spanBegin());
+            return;
+        }
+        field->close();
+    }
+    if(fieldSuppressLine==line || fieldSkipLine==line || selectionCount()!=1 || hasSelectedText()) return;
+    MathSpan span; MathTree tree;
+    if(!mathSpanAt(line,column,&span,&tree)) return;
+    field->open(line,span.begin,span.end,tree,caretFromColumn(tree,column-span.begin));
+}
+
+bool FeEditor::mathSpanAt(int line,int column,MathSpan *span,MathTree *tree)
+{
+    if(line<0 || line>=lines()) return false;
+    SendScintilla(SB::SCI_COLOURISE,0UL,long(SendScintilla(SB::SCI_GETLINEENDPOSITION,long(line))));
+    const QString text=lineText(line);
+    for(const MathSpan &s:mathSpans(text,lexerObject->lexedLine(line),lexerObject->stateBefore(line),line)) {
+        if(column<s.begin || column>s.end) continue;
+        MathTree t=MathTree::parse(QStringView(text).mid(s.begin,s.end-s.begin));
+        if(!t.ok()) continue;
+        *span=s; *tree=t;
+        return true;
+    }
+    return false;
+}
+
+int FeEditor::caretColumn() const
+{
+    auto *self=const_cast<FeEditor *>(this);
+    const long pos=self->SendScintilla(SB::SCI_GETCURRENTPOS);
+    const int line=int(self->SendScintilla(SB::SCI_LINEFROMPOSITION,(unsigned long)pos));
+    const long start=self->SendScintilla(SB::SCI_POSITIONFROMLINE,long(line));
+    return int(QString::fromUtf8(lineText(line).toUtf8().left(int(pos-start))).size());
+}
+
+void FeEditor::setCaretColumn(int line,int column)
+{
+    const bool was=fieldBusy;
+    fieldBusy=true;
+    SendScintilla(SB::SCI_GOTOPOS,(unsigned long)bytePos(line,qBound(0,column,int(lineText(line).size()))));
+    fieldBusy=was;
+}
+
+qsizetype FeEditor::lineOffset(int line) const
+{
+    const long start=const_cast<FeEditor *>(this)->SendScintilla(SB::SCI_POSITIONFROMLINE,long(line));
+    return text(0,int(start)).size();
 }
 
 // D-242: spans, trees and layouts of every line, reusing a cached line while
@@ -756,9 +844,12 @@ QHash<int,qreal> FeEditor::paintMath(QPainter &painter)
     const qreal right=viewport()->width();
     const int caret=caretLine();
     const auto sel=selections();
+    // Edit mode: the field's line is painted too, with the field over its span.
+    const int fieldAt=field && field->isOpen() ? field->line() : -1;
+    bool placed=false;
     for(auto it=mathLines.constBegin();it!=mathLines.constEnd();++it) {
         const int line=it.key(); const LineMath &m=it.value();
-        if(m.spans.isEmpty() || line==caret || line>=lines() || !SendScintilla(SB::SCI_GETLINEVISIBLE,long(line))) continue;
+        if(m.spans.isEmpty() || (line==caret && line!=fieldAt) || line>=lines() || !SendScintilla(SB::SCI_GETLINEVISIBLE,long(line))) continue;
         const long display=SendScintilla(SB::SCI_VISIBLEFROMDOCLINE,long(line));
         if(display<first || display>first+shown || lineText(line)!=m.text) continue;
         const long start=SendScintilla(SB::SCI_POSITIONFROMLINE,long(line));
@@ -770,7 +861,7 @@ QHash<int,qreal> FeEditor::paintMath(QPainter &painter)
         const qreal x0=qreal(SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,at[m.spans[0].begin]));
         const qreal y=qreal(SendScintilla(SB::SCI_POINTYFROMPOSITION,0UL,start));
         // The line's background: the selection colour when a selection touches the painted part.
-        QColor background=p.background;
+        QColor background=line==caret ? p.currentLine : p.background;
         for(const auto &s:sel) {
             const long a=qMin(s.first,s.second), b=qMax(s.first,s.second);
             if(b>a && a<at.last() && b>at[m.spans[0].begin]) { background=p.selection; break; }
@@ -798,6 +889,12 @@ QHash<int,qreal> FeEditor::paintMath(QPainter &painter)
         for(int i=0;i<m.spans.size();++i) {
             const MathSpan &s=m.spans[i]; const MathLayout &l=m.layouts[i];
             drawText(column,s.begin);
+            if(line==fieldAt && s.begin==field->spanBegin()) {
+                field->place(QPointF(x,baseline),y,y+qMax(height*(1+m.reserve),m.ascent+l.descent));
+                placed=true;
+                x+=field->fieldWidth(); column=s.end;
+                continue;
+            }
             const QPointF origin(x,baseline);
             l.paint(painter,origin,p.mathInk,p.mathFaint);
             mathHits.append({line,i,s.begin,QRectF(x,y,l.width,qMax(height*(1+m.reserve),m.ascent+l.descent)),origin,{},{}});
@@ -806,6 +903,7 @@ QHash<int,qreal> FeEditor::paintMath(QPainter &painter)
         drawText(column,int(m.text.size()));
         tails.insert(line,x);
     }
+    if(fieldAt>=0 && !placed) field->hide();     // its line is scrolled away or not rendered yet
     return tails;
 }
 
@@ -893,6 +991,8 @@ QString FeEditor::currentStopText() const
 void FeEditor::trackModification(int position,int type,int length)
 {
     const bool insert=type & SB::SC_MOD_INSERTTEXT, remove=type & SB::SC_MOD_DELETETEXT;
+    // Task 7: a change the field did not make closes it; the caret reopens it on the new text.
+    if(field && field->isOpen() && !fieldBusy && (insert || remove) && length>0) field->close();
     // D-242: drop the math cache of the touched lines; a change in the line
     // count renumbers every later line, so the whole cache goes.
     if(math!=MathMode::Off && (insert || remove) && length>0) {
