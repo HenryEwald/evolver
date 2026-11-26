@@ -1,0 +1,21 @@
+QA-012 triage, session 11. Same GUI exe (3e7f9650 code) with the 2.30c engine from main (build-qa-230), and the bin and build-native junctions pointed at build-qa-230 so fresh-CLI parity also uses 2.30c.
+regressions.ps1 -Engine build-qa-230/bin/evolver-engine.exe -Out build-qa-gui/qa/qa012-230j:
+gravity PASS 272/272 24s exit=0
+session-files PASS 70/70 17s exit=0
+quantity-tools PASS 161/161 16s exit=0
+output-settings PASS 197/197 35s exit=0
+element-reports PASS 187/187 24s exit=0
+model-order PASS 329/329 26s exit=0
+startup PASS 169/169 18s exit=0
+ide-port-debugger PASS 92/92 12s exit=0
+constraint-surfaces FAIL 48/54 466s exit=1 exit 1
+    FAIL documented preparation evolves with tank visible
+    FAIL isometric view remains usable with preview
+    FAIL Fit restores full tank framing after model preparation
+    FAIL side view exposes straight strip and perpendicular joins
+    FAIL preview does not change evolution energy versus plain CLI at1e-12
+    FAIL clean acknowledged shutdown
+TOTAL 9 routes, 1 FAIL, 513s, parallel 4, evidence C:\Users\Henry\Documents\Research\evolver-gui-qa\build-qa-gui\qa\qa012-230j (not committed)
+
+constraint-surfaces alone (qa012-cs230): same 6 FAILs, 466 s. On 2.70a it failed other checks (planes 6/7). Not concluded.
+Junctions restored to build-qa-native afterwards.
