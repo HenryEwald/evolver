@@ -32,8 +32,8 @@ review. Sweep-1 is recorded in LEDGER Sweeps with no new S1-S3 defect.
 1. Sweep-2 (must be this new session). Run it on the current exe (693bf2df code):
    a. Unit tests (about 285 s; see gui/AGENTS.md).
    b. Parallel batch split in two halves so each fits the 2 h background limit:
-      build a list from build-qa-snap/par12.txt (split it in half, e.g. par13a.txt
-      and par13b.txt). Launch from the repository root. In s15 one launch ran
+      build-qa-snap/par13a.txt (52 routes) and par13b.txt (51), already
+      split from par12.txt in s15. Launch from the repository root. In s15 one launch ran
       with build-qa-snap as cwd, so its -Out landed in
       build-qa-snap/build-qa-snap/. Then run ser12a.txt and ser12b.txt (ser12a
       took 71 min and ser12b 99 min). Run nothing with windows while the serial
