@@ -121,16 +121,18 @@ void MathField::placeTools(const QRect &r)
     if(tools->isHidden()) { tools->show(); tools->raise(); }
 }
 
+// The strip acts only on a field the user can see: paintMath hides the field
+// (without closing it) when its line scrolls away, folds or is not rendered.
 void MathField::insertTemplate(const MathTemplate &t)
 {
-    if(at>=0) apply(mathInsertTemplate(tree,caret,t));
+    if(at>=0 && isVisible()) apply(mathInsertTemplate(tree,caret,t));
     editor->setFocus(Qt::OtherFocusReason);
 }
 
 // Raw text is Esc: the span stays text on this line until the caret leaves it.
 void MathField::rawText()
 {
-    if(at>=0) {
+    if(at>=0 && isVisible()) {
         const int line=at, column=begin+std::clamp(columnFromCaret(tree,caret),0,end-begin);
         close();
         editor->fieldSuppressLine=line;
@@ -142,7 +144,7 @@ void MathField::rawText()
 // The committed span, not a draft; nothing is evaluated (IDE-2), no byte changes.
 void MathField::copyLatex()
 {
-    if(at>=0) {
+    if(at>=0 && isVisible()) {
         const MathTree committed=MathTree::parse(QStringView(editor->lineText(at)).mid(begin,end-begin));
         if(committed.ok()) QGuiApplication::clipboard()->setText(committed.latex());
     }
@@ -188,6 +190,13 @@ void MathField::place(QPointF o,qreal lineTop,qreal lineBottom)
     if(isHidden()) show();
     raise();
     placeTools(r);
+}
+
+// A hidden field hides its strip; place() shows it again with the field.
+void MathField::hideEvent(QHideEvent *e)
+{
+    if(tools) tools->hide();
+    QWidget::hideEvent(e);
 }
 
 void MathField::paintEvent(QPaintEvent *)

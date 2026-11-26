@@ -27,3 +27,13 @@ NOT RUN: interactive use of the tool strip and the "Copy as LaTeX" context menu
 item in a real window (strip placement above/below the field, menu focus return,
 clipboard text). No route drives Edit mode yet; the plan assigns the ide-math
 route to Task 9.
+
+Fix 1 (review of eb99a549), same date:
+  1 MathField::hideEvent hides the tool strip when paintMath hides the field (line scrolled
+    away, folded, not rendered); insertTemplate, Raw text and Copy as LaTeX do nothing unless
+    the field is open and visible. Widget guard, no pure-level test possible.
+  2 conditional tool mid-chain: x+1 (caret after x) gives x+1 ?  :  then x+1 ? a : b; test added.
+  Build exit 0 (only warnings that were there before). mathedit 82, mathtree 56, mathlayout 58,
+  mathspans 43: all pass.
+  --verify-ide-editor: exit 0, 67 PASS, ROUTE PASS.
+  ctest -R gui-unit: 100% passed (236 s), exit 0.

@@ -219,6 +219,13 @@ UNIT_SUITE(mathedit)
         const int cond=mathNodeAt(c.tree,{});
         u.check(!c.failed && c.text()==u"x>0 ? 1 : 2" && cond>=0 && c.tree.nodes[cond].kind==MathNode::Kind::Conditional,
                 "conditional tool then 1 right 2 gives x>0 ? 1 : 2: "+c.text());
+        Field chain(QStringLiteral("x+1"));
+        chain.caret=caretFromColumn(chain.tree,1);
+        chain.tool(K::Conditional);
+        u.check(!chain.failed && chain.text()==u"x+1 ?  : " && chain.inSlot() && columnFromCaret(chain.tree,chain.caret)==6,
+                "mid-chain the conditional takes the whole slot as condition: "+chain.text());
+        chain.keys({"a","\x1b>","b"});
+        u.check(!chain.failed && chain.text()==u"x+1 ? a : b", "then a right b gives x+1 ? a : b: "+chain.text());
         Field ce(QString(),{0});
         ce.tool(K::Conditional);
         u.check(!ce.failed && mathHoles(ce.tree).size()==3 && columnFromCaret(ce.tree,ce.caret)==0 && ce.inSlot(),

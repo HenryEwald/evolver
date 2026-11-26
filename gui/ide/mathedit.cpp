@@ -427,19 +427,25 @@ MathEditResult mathInsertTemplate(const MathTree &t,const MathCaret &caret,const
     const int col=columnFromCaret(t,caret);
     QVector<int> holes=mathHoles(t);
     if(hole) holes.removeAll(col);
-    auto make=[&](const QString &before,const QString &after) {
-        Candidate c=splice(t.source,holes,col,col,before+body+after);
-        const int b=col+int(before.size());
+    auto make=[&](const QString &before,const QString &after,int pos) {
+        Candidate c=splice(t.source,holes,pos,pos,before+body+after);
+        const int b=pos+int(before.size());
         for(int r:rel) addHole(c,b+r);
         c.column=b+at; c.want=want;
         if(c.want.begin>=0) c.want.begin+=b;
         c.want.end+=b;
         return c;
     };
-    QVector<Candidate> candidates{make({},{})};
+    QVector<Candidate> candidates{make({},{},col)};
     // Beside an operand an operand template gets a product, never a longer name.
     const bool operand=m.kind==T::Call || m.kind==T::Group || m.kind==T::Symbol;
-    if(!hole && operand) candidates<<make(QStringLiteral("*"),{})<<make({},QStringLiteral("*"));
+    if(!hole && operand) candidates<<make(QStringLiteral("*"),{},col)<<make({},QStringLiteral("*"),col);
+    // Mid-chain (x+1 with the caret after x) the conditional goes at the end
+    // of the caret's slot: the whole slot is the condition.
+    if(!hole && m.kind==T::Conditional) {
+        const int slotEnd=t.nodes[slotOf(t,l,node)].end;
+        if(slotEnd!=col) candidates<<make({},{},slotEnd);
+    }
     return settle(t,l,node,caret,candidates);
 }
 

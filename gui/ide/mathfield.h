@@ -43,6 +43,7 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *) override;
+    void hideEvent(QHideEvent *) override;
     void mousePressEvent(QMouseEvent *) override;
 
 private:
