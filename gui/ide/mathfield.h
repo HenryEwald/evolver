@@ -49,6 +49,7 @@ private:
     void apply(const MathEditResult &);
     void syncEditor();
     void leave(bool right);
+    void giveWay();
 };
 
 }

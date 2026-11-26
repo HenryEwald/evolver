@@ -84,6 +84,16 @@ UNIT_SUITE(mathedit)
         u.check(!f.failed && f.text()==u"a- -c" && MathTree::parse(f.text()).ok(), "a sign after a sign never forms --: "+f.text());
     }
 
+    for(const QString &s:QStringList{"a+b","2+3"}) {
+        // Backspace before the right operand never joins the operands.
+        const MathTree t=MathTree::parse(s);
+        const MathEditResult r=mathBackspace(t,caretFromColumn(t,2));
+        u.check(r.ok && r.text==s && columnFromCaret(r.tree,r.caret)==1,
+                "Backspace at the start of the right operand of "+s+" moves to the left operand: "+r.text);
+        const MathEditResult e=mathBackspace(r.tree,r.caret);
+        u.check(e.ok && e.text==s.mid(1), "then Backspace deletes the left operand: "+e.text);
+    }
+
     // Caret column round trip for every layout stop.
     QFont font(QStringLiteral("Consolas")); font.setPixelSize(20);
     const QStringList samples{"x^2+1","1/2","sqrt(x^2+y^2)","abs(-x)","(a^b)^c","z > 0 ? 1/z : 0","atan2(y, x)",

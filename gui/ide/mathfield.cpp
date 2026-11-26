@@ -166,7 +166,7 @@ bool MathField::handleKey(QKeyEvent *e)
         editor->fieldBusy=false;
         close();
         editor->refreshMath();
-        editor->syncMathField();
+        editor->queueMathSync();
         return true;
     }
     if(mods==Qt::NoModifier) {
@@ -199,8 +199,36 @@ bool MathField::handleKey(QKeyEvent *e)
     const bool command=(mods&Qt::MetaModifier) || ((mods&Qt::ControlModifier) && !(mods&Qt::AltModifier));
     const QString text=e->text();
     if(command || text.isEmpty() || !text.at(0).isPrint()) return false;
-    if(!text.trimmed().isEmpty()) apply(mathInsert(tree,caret,text));
-    return true;                           // a rejected key changes nothing
+    // At the span's edges a key the structure cannot take (a space, `,`, `;`,
+    // a `//` comment) is the editor's: the field gives way and the key types raw.
+    const int column=columnFromCaret(tree,caret);
+    const MathNode &root=tree.nodes[tree.root];
+    const bool edge=column<=root.begin || column>=root.end;
+    if(text.trimmed().isEmpty()) {
+        if(!edge) return true;            // inside the expression a space changes nothing
+        giveWay(); return false;
+    }
+    const MathEditResult r=mathInsert(tree,caret,text);
+    if(!r.ok && edge) { giveWay(); return false; }
+    apply(r);
+    return true;                           // a rejected key inside changes nothing
+}
+
+// Writes a pending draft as typed (the user's own keys) and closes, so the
+// editor inserts the next key at the same place.
+void MathField::giveWay()
+{
+    const int line=at;
+    const QString draft=tree.print(), old=editor->lineText(at).mid(begin,end-begin);
+    const int column=begin+columnFromCaret(tree,caret);
+    if(draft!=old) {
+        const qsizetype start=editor->lineOffset(at);
+        editor->fieldBusy=true;
+        editor->applyTextEdits({TextEdit{start+begin,start+end,draft}});
+        editor->fieldBusy=false;
+    }
+    close();
+    editor->setCaretColumn(line,column);
 }
 
 }

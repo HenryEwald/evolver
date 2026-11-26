@@ -27,3 +27,15 @@ Carry-forward fixes included:
 
 NOT RUN: interactive Edit-mode use of the field in a real window (typing, Esc, Tab, undo,
 split view). No route drives it yet; the plan assigns the ide-math route to Task 9.
+
+Fix 1 (review of d61ddf5d), same date:
+  1 untouched a+-b, x^2+-y, -+b, a - -b print their source; a-b with b = -c still a-(-c)
+  2 at span edges, whitespace and rejected keys go to the editor (the field gives way)
+  3 keys reach the field only while it is visible; the line cache is rebuilt before opening
+  4 Backspace at a right operand's start moves to the left operand (a+b, 2+3 never join)
+  5 click-open uses the selection guard and closes an open field first
+  6 syncMathField queued with QTimer::singleShot(0) (FeEditor::queueMathSync)
+  Build exit 0 (only warnings that were there before). mathedit 50, mathtree 56, mathlayout 58, mathspans 43: all pass.
+  ctest -R gui-unit: 100% passed (305 s), exit 0.
+  --verify-ide-editor: exit 0, 67 PASS, ROUTE PASS.
+  NOT RUN: interactive Edit-mode field in a real window (Task 9 route).

@@ -151,6 +151,10 @@ UNIT_SUITE(mathtree)
         u.check(t.print()==QStringLiteral("a-(-c)"), "an edited -c after a source minus is wrapped: "+t.print());
         u.check(MathTree::parse(t.print()).ok(), "the wrapped print parses again");
     }
+    for(const QString &s:QStringList{"a+-b","x^2+-y","-+b","a - -b"}) {
+        const MathTree t=MathTree::parse(s);
+        u.check(t.ok() && t.print()==s, "an untouched sign after a sign prints its source: "+s+" -> "+t.print());
+    }
     u.check(precedence("^")>precedence("u-") && precedence("u-")>precedence("*") &&
             precedence("*")>precedence("%") && precedence("%")>precedence("+") &&
             precedence("+")>precedence("<") && precedence("<")>precedence("and") &&

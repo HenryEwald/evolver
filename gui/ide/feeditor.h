@@ -146,6 +146,8 @@ private:
     int fieldSuppressLine=-1;                        // after Esc, until the caret leaves the line
     int fieldSkipLine=-1, fieldSkipColumn=-1;        // the field was left here
     void syncMathField();
+    void queueMathSync();                            // syncMathField after the current event, never inside a paint
+    bool mathSyncQueued=false;
     bool mathSpanAt(int line,int column,MathSpan *,MathTree *);
     int caretColumn() const;                         // UTF-16 column of the main caret
     void setCaretColumn(int line,int column);

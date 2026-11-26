@@ -403,7 +403,10 @@ QString MathTree::printNode(int index) const
         // A sign printed right after a source sign would lex as ++ or --,
         // which src/datafile.lex reads as increment and decrement.
         const auto sign=[](QChar q) { return q==u'-' || q==u'+'; };
-        const bool joins=!out.isEmpty() && !text.isEmpty() && sign(out.back()) && sign(text.front());
+        // Only a child printed differently from its slice can form one; the
+        // source itself lexed, so an untouched child keeps its bytes (IDE-8).
+        const bool changed=c.edited || text!=QStringView(source).mid(c.begin,c.end-c.begin);
+        const bool joins=changed && !out.isEmpty() && !text.isEmpty() && sign(out.back()) && sign(text.front());
         out+=((c.edited && needsParens(*this,index,slot)) || joins) ? QStringLiteral("(")+text+QStringLiteral(")") : text;
         at=c.end;
     }

@@ -433,6 +433,16 @@ MathEditResult mathBackspace(const MathTree &t,const MathCaret &caret)
                 candidates<<c;
             }
         }
+        // At the start of a right operand, deleting the operator would join two
+        // operands into one token (a+b -> ab, 2+3 -> 23): step to the end of
+        // the left operand instead. The operator goes once the right side is empty.
+        if(candidates.isEmpty()) {
+            for(int cur=node;l.parent[cur]>=0 && t.nodes[cur].begin==col;cur=l.parent[cur]) {
+                const MathNode &pn=t.nodes[l.parent[cur]];
+                if((pn.kind==Kind::Binary || pn.kind==Kind::Relation) && pn.children.size()==2 && l.slot[cur]==1)
+                    return stay(t,endOf(t,l,pn.children[0]));
+            }
+        }
         if(candidates.isEmpty()) {
             if(col<=0) return {};
             Candidate c=splice(text,holes,col-1,col,{}); c.column=col-1;
