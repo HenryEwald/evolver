@@ -27,6 +27,14 @@ MathCaret mathMove(const MathTree &, const MathCaret &, int dx, int dy);
 MathCaret caretFromColumn(const MathTree &, int column);
 int columnFromCaret(const MathTree &, const MathCaret &);
 
+// What a typed key does in the field: an edit, nothing (a space or a key the
+// structure rejects inside the expression), or the editor's (at the span's
+// begin, or at its end when there is no empty slot: the key types raw). A
+// caret in a draft's empty slot is never an edge, so a draft never gives way
+// at its end and is never written.
+enum class MathKey { Edit, Ignore, Editor };
+MathKey mathKeyAction(const MathTree &, const MathCaret &, QStringView typed);
+
 // A tree of `text` with empty slots at the given columns; root -1 when it
 // does not parse. With no holes it is MathTree::parse(text).
 MathTree mathDraft(QStringView text, const QVector<int> &holes);

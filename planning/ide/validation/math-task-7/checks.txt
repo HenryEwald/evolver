@@ -39,3 +39,12 @@ Fix 1 (review of d61ddf5d), same date:
   ctest -R gui-unit: 100% passed (305 s), exit 0.
   --verify-ide-editor: exit 0, 67 PASS, ROUTE PASS.
   NOT RUN: interactive Edit-mode field in a real window (Task 9 route).
+
+Fix 2 (review of e785f1d2), same date:
+  mathKeyAction: a caret in a draft's empty slot is never an edge; giveWay never writes
+  (a pending draft is dropped, caret at the span's begin). x ^ space and 1 / comma stay
+  in the field; comma at column 0 of x^ gives way with the draft dropped.
+  Build exit 0. mathedit 55, mathtree 56, mathlayout 58, mathspans 43: all pass.
+  ctest -R gui-unit: 100% passed (304 s), exit 0.
+  --verify-ide-editor: exit 0, 67 PASS, ROUTE PASS.
+  NOT RUN: interactive Edit-mode field in a real window (Task 9 route).

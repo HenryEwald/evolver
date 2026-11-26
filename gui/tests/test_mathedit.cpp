@@ -94,6 +94,36 @@ UNIT_SUITE(mathedit)
         u.check(e.ok && e.text==s.mid(1), "then Backspace deletes the left operand: "+e.text);
     }
 
+    {
+        // A draft with an empty slot never gives way at its end, so it is never
+        // written: x ^ space, 1 / comma stay in the field.
+        Field a(QString(),{0}); a.keys({"x","^"});
+        u.check(mathKeyAction(a.tree,a.caret,u" ")==MathKey::Ignore, "x ^ then space stays in the field (no x^ written)");
+        Field b(QString(),{0}); b.keys({"1","/"});
+        u.check(mathKeyAction(b.tree,b.caret,u",")==MathKey::Ignore, "1 / then comma stays in the field (no 1/, written)");
+        const MathCaret start=caretFromColumn(a.tree,0);
+        u.check(mathKeyAction(a.tree,start,u",")==MathKey::Editor,
+                "a comma at column 0 of the draft x^ goes to the editor (the field drops the draft)");
+        bool never=true;
+        for(const QString &d:QStringList{"x^","1/","sqrt()","a+","x^(2+)"}) {
+            const MathTree t=mathDraft(d,{d.endsWith(u')') ? int(d.size())-1 : int(d.size())});
+            never=never && t.ok();
+            // Every caret of the draft but those at column 0 (inside "sqrt" there is none).
+            MathCaret c=caretFromColumn(t,0);
+            for(int step=0;step<40 && t.ok();++step) {
+                c=mathMove(t,c,1,0);
+                if(columnFromCaret(t,c)==0) continue;
+                for(const QString &k:QStringList{" ",",",";","/"})
+                    never=never && mathKeyAction(t,c,k)!=MathKey::Editor;
+            }
+        }
+        u.check(never, "inside a draft with an empty slot no key gives way past column 0");
+        const MathTree done=MathTree::parse(u"x^2");
+        const MathCaret end=caretFromColumn(done,3);
+        u.check(mathKeyAction(done,end,u" ")==MathKey::Editor && mathKeyAction(done,end,u",")==MathKey::Editor &&
+                mathKeyAction(done,end,u"+")==MathKey::Edit, "after a finished x^2 space and comma type raw, + edits");
+    }
+
     // Caret column round trip for every layout stop.
     QFont font(QStringLiteral("Consolas")); font.setPixelSize(20);
     const QStringList samples{"x^2+1","1/2","sqrt(x^2+y^2)","abs(-x)","(a^b)^c","z > 0 ? 1/z : 0","atan2(y, x)",

@@ -360,6 +360,18 @@ MathEditResult mathInsert(const MathTree &t,const MathCaret &caret,QStringView t
     return {};
 }
 
+MathKey mathKeyAction(const MathTree &t,const MathCaret &caret,QStringView typed)
+{
+    if(!t.ok() || typed.isEmpty()) return MathKey::Ignore;
+    const int column=columnFromCaret(t,caret);
+    const MathNode &root=t.nodes[t.root];
+    const bool draft=!mathHoles(t).isEmpty();
+    const bool edge=column<=root.begin || (!draft && column>=root.end);
+    if(typed.trimmed().isEmpty()) return edge ? MathKey::Editor : MathKey::Ignore;
+    if(mathInsert(t,caret,typed).ok) return MathKey::Edit;
+    return edge ? MathKey::Editor : MathKey::Ignore;
+}
+
 MathEditResult mathBackspace(const MathTree &t,const MathCaret &caret)
 {
     if(!t.ok()) return {};
