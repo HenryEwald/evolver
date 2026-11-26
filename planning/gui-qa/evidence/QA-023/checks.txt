@@ -1,0 +1,32 @@
+QA-023 evidence (session 10). Real windows, off-desktop; design-layout runs
+at scale 1 and spawns children at QT_SCALE_FACTOR 1.5 and 2.
+
+## Before the fix: design-layout (build-qa-gui/qa/s10-dl-before)
+NOTE Design with Console at 911x512: window 911x512, minimum hint 517, central 180, viewport minimum -1/180, console dock 171 (min 171)
+FAIL Design with the Console dock fits a 911x512 window
+(same FAIL in scale-1.5 and scale-2 children; route 162/165)
+
+## Before: qa-pairwise scale 1.5 (build-qa-gui/pw150r)
+PW-docks-019	FAIL	Ctrl+L | FAIL window 911x512 -> 911x517
+
+## After: Viewport minimum 240x150 (build-qa-gui/qa/s10-dl-after2)
+NOTE Design with Console at 911x512: window 911x512, minimum hint 487, central 150, viewport minimum -1/150, console dock 196 (min 171)
+PASS Design with the Console dock fits a 911x512 window
+design-layout PASS 165/165 (scale 1, 1.5, 2)
+First after-run (s10-dl-after) failed 3 Esc/focus checks at scale 1 and
+1.5 ("Esc after the ribbon click hides the planes", "offset field has
+focus after typing"); rerun once per the charter focus rule: PASS.
+
+## Related routes (build-qa-gui/qa/s10-q23-routes)
+viewport PASS 62/62; design-workspace PASS 127/127; ide-editor PASS 78/78; layout PASS 13/13
+
+## After: qa-pairwise scale 1.5 (build-qa-gui/pw150s10)
+PW-docks-011 PASS; PW-docks-012 PASS; PW-docks-013 PASS; PW-docks-017 PASS;
+PW-docks-018 PASS; PW-docks-019 PASS (Ctrl+L)
+PW-docks-009/010 FAIL at 853x480 (1280x720 at 1.5), below the 900x500
+supported minimum (ledger decision 9): Window menu in the extension, Editor growth.
+
+## Visual
+layout-911x512-console.png: window fits, but the Design overlays crowd the
+150-200 px viewport (Browser rows over its header, start-card buttons
+squeezed). Recorded as QA-024; the same crowding shows before the fix.

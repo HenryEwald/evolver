@@ -9,6 +9,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -229,6 +230,32 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     responsive("constrained width");
     check(!shell.ribbon->property("collapsedGroups").toStringList().isEmpty(), "ribbon groups collapsed at constrained width");
     check(Verify::captureWindow(&shell, out, "layout-constrained"), "full window capture constrained width");
+    if (auto console = shell.findChild<QDockWidget *>("console")) {
+        // QA-023: a 1366x768 screen at 150% gives 911x512 logical px, the
+        // supported minimum (ledger decision 9). Showing the Console dock in
+        // Design, as Window > Console or Ctrl+L does, must not grow the window.
+        const QSize small(911, 512);
+        const bool consoleHidden = !console->isVisible();
+        shell.resize(small);
+        wait([&] { return shell.size() == small; }, 2000);
+        if (consoleHidden)
+            console->toggleViewAction()->trigger();
+        wait([&] { return console->isVisible(); }, 2000);
+        QTest::qWait(80);
+        shell.resize(small);
+        wait([&] { return shell.size() == small; }, 1000);
+        QCoreApplication::processEvents();
+        log << "NOTE Design with Console at 911x512: window " << shell.width() << 'x' << shell.height()
+            << ", minimum hint " << shell.minimumSizeHint().height() << ", central " << shell.centralWidget()->minimumSizeHint().height()
+            << ", viewport minimum " << shell.viewport->minimumSizeHint().height() << '/' << shell.viewport->minimumHeight()
+            << ", console dock " << console->height() << " (min " << console->minimumSizeHint().height() << ")\n";
+        check(console->isVisible() && shell.width() <= small.width() && shell.height() <= small.height() && shell.minimumSizeHint().height() <= small.height(),
+              "Design with the Console dock fits a 911x512 window");
+        check(Verify::captureWindow(&shell, out, "layout-911x512-console"), "full window capture 911x512 with Console");
+        if (consoleHidden)
+            console->toggleViewAction()->trigger();
+        QTest::qWait(80);
+    }
     const QSize minimum = shell.minimumSize();
     shell.setMinimumSize(1920, 1080);
     shell.resize(1920, 1080);
