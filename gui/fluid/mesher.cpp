@@ -30,7 +30,7 @@ double area(const Face &f) {
     double a=0;for(int k=0;k<f.loops.size();++k){const auto &l=f.loops[k];double v=0;if(circular(l))v=M_PI*std::pow(norm(l.points[0]-centre(l)),2);else {Vec3 sum;for(int i=0;i<l.points.size();++i)sum=sum+cross(l.points[i],l.points[(i+1)%l.points.size()]);v=std::fabs(dot(sum,f.outward))/2;}a+=(k==0?1:-1)*v;}return a;
 }
 }
-SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,MeshDiagnostics *diagnostics) {
+SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,MeshDiagnostics *diagnostics,FaceMesh mode) {
     MeshDiagnostics md;SurfaceMesh m;double total=0,size=0;
     if(!std::isfinite(h)||h<=0){md.errors.append("target edge length must be positive and finite");if(diagnostics)*diagnostics=md;return m;}
     for(int fi:faces) {
@@ -47,7 +47,10 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
         } else md.errors.append("unsupported mesh surface");
         size=qMax(size,smallest);
         md.largestLength=md.largestLength>0?qMin(md.largestLength,smallest/4):smallest/4;
-        if(smallest<4*h*(1-1e-12))md.errors.append(QString("target edge length too large for face %1; use at most %2").arg(fi).arg(smallest/4,0,'g',17));
+        if(mode==FaceMesh::ConvexFan && (f.surface.type!=SurfaceType::Plane || f.patch ||
+            f.loops.size()!=1 || f.loops[0].points.size()<3))
+            md.errors.append("convex fan needs a single planar boundary loop");
+        if(mode==FaceMesh::Standard && smallest<4*h*(1-1e-12))md.errors.append(QString("target edge length too large for face %1; use at most %2").arg(fi).arg(smallest/4,0,'g',17));
     }
     const double estimate=2*total/(std::sqrt(3.0)/4*h*h);md.estimatedFacets=int(qMin(estimate,double(std::numeric_limits<int>::max())));
     if(estimate>200000)md.errors.append("estimated facet count exceeds 200000");
@@ -77,6 +80,13 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
             for(int i=0;i<=cols;++i)for(int j=0;j<=rows;++j)grid[i][j]=vertex(f.patch(double(i)/cols,double(j)/rows),fi);
             for(int i=0;i<cols;++i)for(int j=0;j<rows;++j){triangle(grid[i][j],grid[i+1][j],grid[i+1][j+1],fi);triangle(grid[i][j],grid[i+1][j+1],grid[i][j+1],fi);}
         } else if(s.type==SurfaceType::Plane) {
+            if(mode==FaceMesh::ConvexFan) {
+                const auto &loop=f.loops[0];
+                const int middle=vertex(centre(loop),fi);
+                for(int i=0;i<loop.points.size();++i)
+                    triangle(vertex(loop.points[i],fi),vertex(loop.points[(i+1)%loop.points.size()],fi),middle,fi);
+                continue;
+            }
             // A tensor grid avoids the long, thin diagonals produced by earcut
             // on a densely sampled rectangle. Use the same boundary counts as
             // sampled(), so adjacent faces retain identical welded vertices.

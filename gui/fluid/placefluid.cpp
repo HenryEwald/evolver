@@ -8,12 +8,34 @@ namespace Fluid {
 namespace {
 QString full(double x) { return QString::number(x, 'g', 12); }
 bool isTubeWall(const Feature &f) { return !f.suppressed && f.kind == FeatureKind::Extrude && f.role == Role::Wall && f.dims.value("tube") == "inside"; }
+bool isClosedWall(const Feature &f)
+{
+    return !f.suppressed && f.kind == FeatureKind::Extrude && f.role == Role::Wall &&
+        !f.profileOpen && f.dims.value("tube").isEmpty();
+}
 }
 QVector<Id> tubeWallHosts(const FluidDesign &d)
 {
     QVector<Id> out;
     for (const auto &f : d.features) if (isTubeWall(f)) out << f.id;
     return out;
+}
+QVector<Id> placeFluidHosts(const FluidDesign &design)
+{
+    QVector<Id> result;
+    for (const auto &feature : design.features)
+        if (isTubeWall(feature) || isClosedWall(feature))
+            result << feature.id;
+    return result;
+}
+QVector<Id> solidSeedSources(const FluidDesign &design)
+{
+    QVector<Id> result;
+    for (const auto &feature : design.features)
+        if (!feature.suppressed && feature.kind == FeatureKind::Extrude &&
+            feature.role == Role::Ghost && !feature.profileOpen)
+            result << feature.id;
+    return result;
 }
 std::optional<QPair<double, double>> nearestWallAnchor(const PrismProfile &p, const Vec3 &x)
 {
@@ -59,10 +81,12 @@ bool anchorFromPoint(const FluidDesign &d, PlaceRequest &r, const Vec3 &x, QStri
 std::optional<PlaceCandidate> placeCandidate(const FluidDesign &d, const PlaceRequest &r, QString *why)
 {
     const auto fail = [&](const QString &w) -> std::optional<PlaceCandidate> { if (why) *why = w; return std::nullopt; };
-    static const QStringList shapes{"drop", "plug", "sleeve", "bridge", "blob"};
+    static const QStringList shapes{"drop", "plug", "sleeve", "bridge", "blob", "solid"};
     if (!shapes.contains(r.shape)) return fail("Unknown starting shape: " + r.shape);
     const auto *host = d.feature(r.host);
-    if (!host || !isTubeWall(*host)) return fail("Choose the Tube wall this fluid sits in");
+    if (!host || (!isTubeWall(*host) && (r.shape != "solid" || !isClosedWall(*host))))
+        return fail(r.shape == "solid" ? "Choose a closed vessel or finite circular Tube"
+                                      : "Choose the Tube wall this fluid sits in");
     if (r.volumeMode != "physical" && r.volumeMode != "normalized") return fail("Unknown volume mode");
     if (r.volumeMode == "normalized" && d.reportScales.isDefault()) return fail("V* needs report scales");
     Id liquid; int liquids = 0;
@@ -81,7 +105,13 @@ std::optional<PlaceCandidate> placeCandidate(const FluidDesign &d, const PlaceRe
         if (!r.anchorW.isEmpty()) f.dims["anchor_w"] = r.anchorW;
         if (r.shape == "sleeve" && !r.thickness.trimmed().isEmpty()) f.dims["thickness"] = r.thickness.trimmed();
     }
-    const QString base = QString(r.shape[0].toUpper()) + r.shape.mid(1);
+    if (r.shape == "solid") {
+        if (!solidSeedSources(d).contains(r.source)) return fail("Choose a construction extrusion");
+        f.dims["source"] = r.source;
+        f.dims.remove("anchor_s");
+        f.dims.remove("anchor_w");
+    }
+    const QString base = r.shape == "solid" ? QString("Solid seed") : QString(r.shape[0].toUpper()) + r.shape.mid(1);
     f.name = r.name.trimmed();
     const auto taken = [&](const QString &n) { for (const auto &x : d.features) if (x.name == n) return true; return false; };
     if (f.name.isEmpty()) for (int k = 1; f.name.isEmpty(); ++k) if (!taken(base + " " + QString::number(k))) f.name = base + " " + QString::number(k);
@@ -97,7 +127,8 @@ QVector<ShapeGroup> startingShapeGroups(const FluidDesign &d)
 {
     QVector<ShapeGroup> out;
     for (const auto &f : d.features) {
-        if (f.kind != FeatureKind::Extrude || f.role != Role::Wall || f.dims.value("tube") != "inside") continue;
+        if (f.kind != FeatureKind::Extrude || f.role != Role::Wall ||
+            (f.dims.value("tube") != "inside" && (f.profileOpen || !f.dims.value("tube").isEmpty()))) continue;
         ShapeGroup g; g.host = f.id; g.hostName = f.name;
         for (const auto &s : d.features)
             if (s.kind == FeatureKind::FluidShape && s.dims.value("host") == f.id) g.shapes << ShapeEntry{s.id, s.name, !s.suppressed};

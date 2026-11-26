@@ -10,6 +10,7 @@
 namespace Fluid {
 struct PlaceRequest {
     QString shape = "plug";                 // drop, plug, sleeve, bridge, blob
+    Id source;                              // construction extrusion for a solid seed
     Id host;                                // a Tube wall feature id
     QString volume = "1", volumeMode = "physical", thickness, radius, centre;   // expressions in design units
     QString anchorS, anchorW;               // empty: the shape's defaults
@@ -17,6 +18,8 @@ struct PlaceRequest {
 };
 // Unsuppressed Tube walls (Extrude, Wall, tube=inside), in design order.
 QVector<Id> tubeWallHosts(const FluidDesign &);
+QVector<Id> placeFluidHosts(const FluidDesign &);
+QVector<Id> solidSeedSources(const FluidDesign &);
 // The wall point nearest x: anchor_s by 256 samples in s and golden-section
 // refinement, anchor_w by projection on the axis. Profile units; nothing for
 // an empty profile or a non-finite point.

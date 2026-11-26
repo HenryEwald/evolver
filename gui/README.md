@@ -1656,6 +1656,11 @@ wetted area, body volume and uniform gravity through the radial closure
 between each straight contact edge and the cylinder. See the [Place fluid
 guide](user-guide.html#place-fluid) for the load and end-clearance assumptions.
 
+Place fluid also accepts a free seed from a convex, straight-edged Ghost
+extrusion. It preserves the source pose, scales to the specified volume and
+checks initial clearance in the selected closed convex vessel or finite
+circular Tube. See the [Place fluid guide](user-guide.html#place-fluid).
+
 ## Constraint surfaces
 
 For `fe/vanetank.fe`, use **View > Constraint surfaces...** or the **Constraint

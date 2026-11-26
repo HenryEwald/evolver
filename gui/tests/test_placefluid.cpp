@@ -1,4 +1,6 @@
 #include "unit.h"
+#include "fluidfixture.h"
+#include "fluid/generator.h"
 #include "fluid/placefluid.h"
 #include "fluid/fluidshape.h"
 #include "fluid/vecmath.h"
@@ -71,6 +73,44 @@ UNIT_SUITE(placefluid)
     u.check(!big.accept(&why) && commits == 1 && !why.isEmpty(), "an error check blocks OK: " + why);
     const auto blocked = placeCandidate(d, big.request, &why);
     u.check(blocked && placeBlocked(placeChecks(*blocked)), "the oversize drop's checks contain an error");
+
+    {
+        auto finite = channel(false);
+        finite.mesh.targetLength = "0.14";
+        finite.features[0].dims.remove("extent");
+        finite.features[0].distance = "4";
+        finite.features[0].symmetric = true;
+        finite.sketches[0].entities[0].radius = 2;
+        const Id source = addScaleneSeedSource(finite);
+        PlaceRequest solid;
+        solid.shape = "solid";
+        solid.host = finite.features[0].id;
+        solid.source = source;
+        solid.volume = "1";
+        auto candidate = placeCandidate(finite, solid, &why);
+        u.check(candidate.has_value(), "closed construction candidate: " + why);
+        if (candidate) {
+            const auto *seed = candidate->design.feature(candidate->feature);
+            const Evaluator evaluator(candidate->design);
+            const auto mesh = fluidShapeMesh(candidate->design, *seed, evaluator, 0.14);
+            u.check(mesh.errors.isEmpty() && mesh.loops.isEmpty() && !mesh.mesh.triangles.isEmpty(),
+                    "closed scalene free seed: " + mesh.errors.join(", "));
+            u.near(mesh.seedVolume, 1, 1e-8, "constructed volume");
+            auto study = generate(candidate->design);
+            u.check(study.errors.isEmpty() && study.model.bodies.size() == 1,
+                    "source creates exactly one emitted liquid body: " + study.errors.join(", "));
+
+            for (const auto &position : {Vec3Expr{"0.25","0.3","2"}, Vec3Expr{"2","0.3","0"}}) {
+                auto bad = *candidate;
+                for (auto &feature : bad.design.features)
+                    if (feature.id == source) feature.origin = position;
+                u.check(placeBlocked(placeChecks(bad)), "edited source intersects a Tube end or wall");
+            }
+            auto missing = *candidate;
+            missing.design.features.removeIf([&](const Feature &feature) { return feature.id == source; });
+            u.check(placeBlocked(placeChecks(missing)), "deleted source ID blocks placement");
+        }
+    }
 
     // Task 39: Browser grouping and the activation edit.
     {

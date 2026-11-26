@@ -4,6 +4,11 @@
 #include "viewport.h"
 #include "authoring/validation.h"
 #include "fluid/fluidshape.h"
+#include "fluid/placefluidpanel.h"
+#include "tests/fluidfixture.h"
+#include <QLabel>
+#include <QLineEdit>
+#include <QToolButton>
 #include "fluid/meniscus.h"
 #include "fluid/regime.h"
 #include "fluid/results.h"
@@ -84,7 +89,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto relative=[](double x,double y){return std::abs(x-y)/qMax(qMax(std::abs(x),std::abs(y)),1e-30);};
     auto button=[&](const QString &name){auto b=shell.findChild<QPushButton *>(name);if(!check(b&&b->isEnabled(),"Study control "+name))return false;b->click();QTest::qWait(60);return true;};
     const auto group=qEnvironmentVariable("EVOLVER_CC_GROUP");
-    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","circle-drop-rim","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob","limit-20","limit-40","limit-60","limit-80","limit-campaign-30","sleeve-oracle","bridge-oracle","stability-plug","stability-sleeve5","stability-sleeve2","gap-plug","gap-sleeve","split","migrate"};
+    const QStringList groups{"loads","circle-20-add1","circle-20-add2","circle-40-add1","circle-40-add2","circle-60-add1","circle-60-add2","circle-80-add1","circle-80-add2","ellipse-30","ellipse-60","drop-flat-30","drop-flat-60","circle-drop-rim","solid-free","solid-vessel","shape-drop","shape-plug","shape-sleeve","shape-bridge","shape-blob","limit-20","limit-40","limit-60","limit-80","limit-campaign-30","sleeve-oracle","bridge-oracle","stability-plug","stability-sleeve5","stability-sleeve2","gap-plug","gap-sleeve","split","migrate"};
     if(!check(group.isEmpty()||groups.contains(group),"verification scope "+(group.isEmpty()?QString("all"):group)))return 2;
     auto includes=[&](const QString &name){return group.isEmpty()||group==name;};
     // Allow the existing 4000-step certificate to finish on the fine mesh.
@@ -116,17 +121,21 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         if(!check(shell.loadedDesignHash==d.sha256Hex(),name+" applied provenance"))return result;
         const QString generated=out.filePath(name+".generated.fe");
         if(!check(QFileInfo::exists(generated),name+" applied datafile exists"))return result;
-        Evaluator evaluator(d);const auto host=fluidShapeHost(d,d.features[1],&why);const auto mesh=fluidShapeMesh(d,d.features[1],evaluator,d.mesh.targetLength.toDouble());
-        const auto kind=d.features[1].dims.value("shape","plug");const int expectedLoops=kind=="blob"?0:kind=="drop"?1:2;
-        if(!check(host.has_value()&&mesh.errors.isEmpty()&&mesh.loops.size()==(shapeGate?expectedLoops:2),name+" production seed reference: "+why+mesh.errors.join("; ")))return result;
+        const auto seed=std::find_if(d.features.cbegin(),d.features.cend(),[](const Feature &f) {
+            return f.kind==FeatureKind::FluidShape&&!f.suppressed;
+        });
+        if(!check(seed!=d.features.cend(),name+" active seed"))return result;
+        Evaluator evaluator(d);const auto host=fluidShapeHost(d,*seed,&why);const auto mesh=fluidShapeMesh(d,*seed,evaluator,d.mesh.targetLength.toDouble());
+        const auto kind=seed->dims.value("shape","plug");const int expectedLoops=kind=="blob"||kind=="solid"?0:kind=="drop"?1:2;
+        if(!check((kind=="solid"||host.has_value())&&mesh.errors.isEmpty()&&mesh.loops.size()==(shapeGate?expectedLoops:2),name+" production seed reference: "+why+mesh.errors.join("; ")))return result;
         const QVector<int> loop=mesh.loops.isEmpty()?QVector<int>{}:mesh.loops[0];result.samples=int(loop.size());double polygonPerimeter=0,freeArea=0;
         for(int i=0;i<loop.size();++i)polygonPerimeter+=norm(mesh.mesh.vertices[loop[i]].p-mesh.mesh.vertices[loop[(i+1)%loop.size()]].p);
         for(const auto &t:mesh.mesh.triangles){const auto a=mesh.mesh.vertices[t.v[0]].p,b=mesh.mesh.vertices[t.v[1]].p,c=mesh.mesh.vertices[t.v[2]].p;freeArea+=norm(cross(b-a,c-a))/2;}
         const double height=shapeGate?NAN:std::abs(dot(host->a,mesh.mesh.vertices[mesh.loops[1][0]].p-mesh.mesh.vertices[loop[0]].p));
-        const double theta=d.parameters[0].expression.toDouble(),cosine=std::cos(theta*M_PI/180);
-        const double polygon=freeArea-cosine*polygonPerimeter*height,smooth=2*prismArea(*host)-cosine*prismPerimeter(*host)*height;
+        const double theta=d.parameters.isEmpty()?90:d.parameters[0].expression.toDouble(),cosine=std::cos(theta*M_PI/180);
+        const double polygon=freeArea-cosine*polygonPerimeter*height,smooth=host?2*prismArea(*host)-cosine*prismPerimeter(*host)*height:NAN;
         log<<name<<" samples "<<result.samples<<" actual_contact_h "<<num(result.samples?polygonPerimeter/result.samples:0)<<" polygon_reference "<<num(polygon)<<" smooth_reference "<<num(smooth)<<'\n';log.flush();
-        const double target=std::isfinite(finalTarget)?finalTarget:d.features[1].dims.contains("volume")?d.features[1].dims["volume"].toDouble():mesh.seedVolume;
+        const double target=std::isfinite(finalTarget)?finalTarget:seed->dims.contains("volume")?seed->dims["volume"].toDouble():mesh.seedVolume;
         QString prefix;
         if(shapeGate){prefix="conj_grad off\ngap_constant := 1\n";if(std::isfinite(finalTarget))prefix+="volume_Water := "+num(finalTarget)+"\n";prefix+=extraRuntime;
             for(const auto &command:prefix.split('\n',Qt::SkipEmptyParts))if(!check(shell.dispatch(command,"Channel physics runtime target")&&settle(),name+" runtime setting "+command))return result;
@@ -207,6 +216,91 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
             coarse=fine;fine=run(base+"-h0.025-gap0",fixture(ellipse,theta,2,0.025,0),false);if(!fine.ok)return 1;
         }
         check(fine.samples>coarse.samples&&(coarse.error<1e-12||fine.error<=0.4*coarse.error),base+" G-CC1 quadratic contact-error falloff");if(!passed)return 1;
+    }
+    for (const auto &solidGroup : {QString("solid-free"),QString("solid-vessel")}) {
+        if(!includes(solidGroup))continue;
+        auto d=startingFixture("drop","circle",1,0.20);
+        d.features.removeLast();
+        d.features[0].dims.remove("extent");
+        d.features[0].symmetric=true;
+        d.sketches[0].entities[0].radius=2;
+        if(solidGroup=="solid-vessel"){
+            QFile sourceFile("planning/gui/validation/fluid-statics-fs1/shared-prism.evfd");
+            QString why;
+            if(!check(sourceFile.open(QIODevice::ReadOnly),"open saved shared prism"))return 1;
+            const auto fixture=FluidDesign::fromJson(QJsonDocument::fromJson(sourceFile.readAll()).object(),&why);
+            if(!check(fixture.has_value(),"parse saved shared prism: "+why))return 1;
+            d=*fixture;
+            d.fluids[1].tension="1";
+            d.gravity.enabled=false;
+            d.mesh.targetLength="0.20";
+        }
+        d.study.refinements=1;d.study.iterations=200;d.study.conjugateGradient=true;
+        d.study.tolerance="1e-8";d.study.convergenceIterations=3000;
+        const Id source=addScaleneSeedSource(d);
+        const double radius=std::cbrt(3/(4*M_PI));
+
+        shell.applyDesignEdit(d,"Scalene construction fixture");
+        const auto initialHash=shell.design.sha256Hex();
+        const int initialUndo=shell.designUndo.index();
+        if(!check(shell.showPlaceFluid(),"open production Place fluid")||!shell.placeFluidPanel)return 1;
+        auto *card=shell.placeFluidPanel->findChild<QToolButton *>("placeShapeSolid");
+        if(!check(card&&card->isEnabled(),"From solid card"))return 1;
+        card->click();
+        auto *sources=shell.placeFluidPanel->findChild<QComboBox *>("placeSourceSolid");
+        auto *volume=shell.placeFluidPanel->findChild<QLineEdit *>("placeVolume");
+        auto *ok=shell.placeFluidPanel->findChild<QPushButton *>("placeOk");
+        auto *volumeLabel=shell.placeFluidPanel->findChild<QLabel *>("placeVolumes");
+        if(!check(sources&&sources->isVisible()&&sources->currentData()==source&&volume&&ok&&volumeLabel,
+                "source combo selects the construction feature by ID"))return 1;
+        auto enterVolume=[&](const QString &text) {
+            volume->selectAll();
+            QTest::keyClicks(volume,text);
+        };
+        enterVolume("125");
+        if(!check(wait([&]{return volumeLabel->text().contains("reaches");})&&!ok->isEnabled()&&
+                shell.design.sha256Hex()==initialHash,"oversized seed blocks OK and preserves the design"))return 1;
+        enterVolume("1");
+        if(!check(wait([&]{return ok->isEnabled();}),"closed free seed previews"))return 1;
+        if(!button("placeCancel")||!check(shell.design.sha256Hex()==initialHash&&
+                shell.designUndo.index()==initialUndo,"Cancel restores the source design"))return 1;
+        if(!check(shell.showPlaceFluid()&&shell.placeFluidPanel,"reopen Place fluid"))return 1;
+        card=shell.placeFluidPanel->findChild<QToolButton *>("placeShapeSolid");
+        if(!check(card,"From solid card after reopening"))return 1;
+        card->click();
+        if(!check(wait([&]{auto *control=shell.findChild<QPushButton *>("placeOk");return control&&control->isEnabled();}),
+                "repeat seed preview")||!button("placeOk"))return 1;
+        const auto placed=shell.design;
+        const auto placementHash=placed.sha256Hex();
+        if(!check(placed.features.last().dims.value("source")==source&&shell.designUndo.index()==initialUndo+1,
+                "one accepted placement stores the source ID in one Undo entry"))return 1;
+        shell.designUndo.undo();
+        if(!check(shell.design.sha256Hex()==initialHash,"Undo restores source-only design"))return 1;
+        shell.designUndo.redo();
+        if(!check(shell.design.sha256Hex()==placementHash,"Redo restores placement"))return 1;
+        if(!run(solidGroup,placed,true,4*M_PI*radius*radius,true,1).ok)return 1;
+        const auto marker=active.stdoutBytes.size();
+        if(!check(shell.dispatch("printf \"SOLID_PRESSURE %.17g\\n\",body[1].pressure","Solid seed physics")&&settle(),
+                "authoritative pressure read"))return 1;
+        const auto pressure=QRegularExpression("SOLID_PRESSURE ([-+0-9.eE]+)")
+                .match(QString::fromUtf8(active.stdoutBytes.mid(marker)));
+        log<<"pressure "<<pressure.captured(1)<<" spherical oracle "<<num(2/radius)<<'\n';
+        if(!check(pressure.hasMatch()&&relative(pressure.captured(1).toDouble(),2/radius)<=0.002,
+                "free sphere pressure within 0.002 relative"))return 1;
+        QFile saved(out.filePath(solidGroup + ".evfd"));
+        QString why;
+        if(!check(saved.open(QIODevice::ReadOnly),"read saved placement"))return 1;
+        const auto reopened=FluidDesign::fromJson(QJsonDocument::fromJson(saved.readAll()).object(),&why);
+        if(!check(reopened&&reopened->sha256Hex()==placementHash&&
+                reopened->features.last().dims.value("source")==source,"saved placement round-trips the source reference"))return 1;
+        auto moved=placed;
+        for(auto &feature:moved.features)
+            if(feature.id==source)feature.origin.z="3";
+        const auto generation=active.stateGeneration;
+        shell.applyDesignEdit(moved,"Move construction source past end");
+        if(!check(!shell.generateDesignStudy()&&shell.studyStatus.contains("reaches")&&
+                active.stateGeneration==generation&&shell.loadedDesignHash==placementHash,
+                "source edit invalidates generation and preserves the applied simulation"))return 1;
     }
     if(includes("circle-drop-rim")) {
         auto d=startingFixture("drop","circle",1,0.12);

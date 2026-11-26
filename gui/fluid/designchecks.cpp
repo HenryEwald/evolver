@@ -36,7 +36,7 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
     auto add=[&](DesignCheck::Severity severity,QString code,QString message,Id feature,QString fix={},QString label={}){checks.append({severity,code,message,feature,fix,label});};
     QMap<Id,PrismProfile> hosts;QSet<Id> invalid;int shapes=0;bool exact=false,symmetry=false,gravity=d.gravity.enabled;
     QMap<Id,ShapeMesh> meshes;
-    auto meshFor=[&](const Feature &f)->const ShapeMesh &{if(!meshes.contains(f.id)){auto unlimited=d;for(auto &wall:unlimited.features)if(wall.id==f.dims.value("host"))wall.dims["extent"]="infinite";
+    auto meshFor=[&](const Feature &f)->const ShapeMesh &{if(!meshes.contains(f.id)){auto unlimited=d;for(auto &wall:unlimited.features)if(wall.id==f.dims.value("host")&&f.dims.value("shape")!="solid")wall.dims["extent"]="infinite";
             const double h=e.length(f.meshLength.isEmpty()?d.mesh.targetLength:f.meshLength,nullptr).value_or(0);meshes.insert(f.id,fluidShapeMesh(unlimited,f,e,h));}return meshes[f.id];};
     if(!d.acceleration.model.isEmpty()&&d.acceleration.model!="uniform"&&d.acceleration.model!="both")gravity=false;
     const double g=units.system=="dimensionless"&&!d.gravity.bond.isEmpty()?std::abs(e.value(d.gravity.bond,nullptr).value_or(0)):e.value(d.gravity.magnitude,nullptr).value_or(0);gravity&=g>0;
@@ -58,9 +58,19 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
         if(tube(*wall)&&*theta>=90)add(DesignCheck::Info,"theta_unvalidated","Nonwetting liquids in channels are outside the validated range.",wall->id);
     }
     for(const auto &f:d.features)if(!f.suppressed&&f.kind==FeatureKind::FluidShape&&body(f)){
-        ++shapes;const auto wall=d.feature(f.dims.value("host"));if(!wall||wall->suppressed||!tube(*wall)){invalid.insert(f.id);add(DesignCheck::Error,"host_missing","Choose the wall this fluid sits in",f.id,"pick_host","Pick a host wall");continue;}
+        ++shapes;
+        if(f.dims.value("shape")=="solid"){
+            const auto &mesh=meshFor(f);
+            if(!mesh.errors.isEmpty()){
+                invalid.insert(f.id);
+                add(DesignCheck::Error,"solid_seed",mesh.errors.join("; "),f.id);
+            }
+            continue;
+        }
+        const auto wall=d.feature(f.dims.value("host"));if(!wall||wall->suppressed||!tube(*wall)){invalid.insert(f.id);add(DesignCheck::Error,"host_missing","Choose the wall this fluid sits in",f.id,"pick_host","Pick a host wall");continue;}
         if(!hosts.contains(wall->id)){invalid.insert(f.id);continue;}const auto &p=hosts[wall->id];const double tolerance=p.inradius*1e-10;
-        const auto shape=f.dims.value("shape","plug");const auto volume=e.value(f.dims.value("volume"),nullptr);const double v=volume?toSI(Quantity::Volume,units.length,*volume):0;
+        const auto shape=f.dims.value("shape","plug");
+        const auto volume=e.value(f.dims.value("volume"),nullptr);const double v=volume?toSI(Quantity::Volume,units.length,*volume):0;
         const double radius=shape=="blob"?e.length(f.dims.value("radius"),nullptr).value_or(0):shape=="drop"&&v>0?std::cbrt(3*v/(2*M_PI)):0;
         const double anchor=e.length(f.dims.value("anchor_w","0"),nullptr).value_or(0),fraction=e.value(f.dims.value("anchor_s","0"),nullptr).value_or(0);auto centre=prismPoint(p,fraction,anchor);
         if(shape=="blob"){const auto text=f.dims.value("centre","0,0,0");QStringList coordinates;int begin=0,depth=0;for(int k=0;k<text.size();++k){if(text[k]=='(')++depth;else if(text[k]==')')--depth;else if(text[k]==','&&!depth){coordinates<<text.mid(begin,k-begin);begin=k+1;}}coordinates<<text.mid(begin);

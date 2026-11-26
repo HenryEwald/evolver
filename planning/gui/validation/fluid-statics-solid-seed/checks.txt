@@ -1,0 +1,186 @@
+Fluid statics Tasks 4 and 5, free seeds from a construction extrusion
+
+Date 2026-11-26. Isolated worktree evolver-fluid-statics-review.
+The free placement uses the existing Place fluid Design transaction. It
+stores the source feature ID, host feature ID and requested volume. It uses
+the source's Design pose and scales the shell about its signed-volume
+centroid. A closed straight-edged convex Ghost extrusion on a datum plane
+supplies the free surface. A second interpretation of the source as a
+simulation body is avoided by its Ghost role. The host checks strict
+initial clearance to all convex vessel faces or to a finite circular
+Tube wall and both ends. The seed has zero contact loops.
+
+Independent checks use target volume 1 and unit surface tension at zero
+body force. The free sphere has radius (3/(4*pi))^(1/3), energy
+4.83597586204941 and liquid-minus-gas pressure 3.223983908032939.
+Use relative limits 0.001 and 0.002 for energy and pressure respectively,
+absolute 1e-8 for target volume 1 and relative 1e-12 for fresh CLI energy.
+
+First native pilot, using ordinary boundary-sampled planar meshing
+  The source fixture produced 2786 facets with a minimum angle of 0.2592
+  degrees. The emitted mesh had 1057 angles below 5 degrees. Placement,
+  Cancel, single-transaction accept, Undo/Redo, Generate, Preview and
+  Apply passed. The solve was stopped after the recovered progress trace
+  showed very small scales and approximately 4.85161 energy, about 0.32
+  percent above the sphere reference. The pilot is retained under
+  build-fluid-statics-loaded/gui-solid-free-first.
+
+Second mesh, using planar convex fans and shared longest-edge bisection
+  The independent CLI probe on the saved 6 x 4 x 4 shared prism produced
+  a 996-facet seed with minimum angle 9.1551 degrees and zero angles
+  below 5 degrees at h=0.20. Edge incidence closed with opposite oriented
+  uses and the tetrahedral volume agreed with the requested value.
+  After one solver refinement it reached volume 1 with 3984 facets,
+  energy 4.8375466377594476 and pressure 3.2250278364573375. Relative
+  errors were about 3.25e-4 and 3.24e-4. The smallest observed final edge
+  and facet area were 0.02495362061 and 0.000367770129.
+  This is a CLI probe, with the native candidate acceptance recorded separately.
+
+  PASS 175 targeted checks across placefluid, clipmesh, designchecks and
+  fluidshape. Placement checks include rejection on a missing source,
+  an edited source through the Tube rim and an edited source through
+  the wall. Closed mesh volume agreed at 1e-8 and exactly one liquid body
+  was generated. The clipping test now distinguishes a sub-5-degree
+  triangle from tangency and includes mesh length in the diagnostic.
+  PASS Native CLI/engine build and CLI smoke energy 6 -> 4.90465376266204.
+
+
+Real-window free-seed gates on Qt 6.8.3 / MinGW-w64 GCC 13.1
+
+  PASS channel-physics solid-vessel 501/501 on the saved shared prism.
+  PASS channel-physics solid-free 517/517 on the finite circular Tube.
+  Both used h=0.20, 200 approach steps per block, one refinement and
+  a plain-gradient energy convergence tolerance of 1e-8.
+  The starts had constructed volume 0.99999999999999956 versus target 1.
+  The final mesh had 3984 facets and 1994 vertices, zero contact vertices,
+  volume 1, pressure 3.2250278364573375 and energy 4.8375466377594476.
+  The volume correction, convergence before cap, finite vertex records,
+  positive edges and areas, and fresh CLI energy matched the gate.
+  The fresh CLI energy difference was exactly zero on both hosts.
+
+  The controls covered an oversized candidate and Cancel before accepting
+  a single Undo entry. Undo and Redo restored the recorded Design hashes.
+  Saving and reopening the source reference preserved the feature ID.
+  Moving the source beyond the host rejected Generate and preserved the
+  already-applied simulation. No engine changes were needed.
+
+  From the isolated checkout after building both targets, in PowerShell
+
+  $env:EVOLVER_CC_GROUP = 'solid-vessel'
+  ./planning/gui/validation/regressions.ps1 -Build build-fluid-review-gui -Engine build-fluid-review-native/bin/evolver-engine.exe -Routes channel-physics -Parallel 1 -Retry 0 -Out build-fluid-statics-loaded/gui-solid-vessel-replay
+
+  Run again with solid-free as the group and a fresh -Out directory. The
+  baseline shared prism is ../fluid-statics-fs1/shared-prism.evfd (SHA-256
+  86446aac95fb431453a5de7446e1db3e67cc5e94fa62cfa13cfe7e520b8fe7e6).
+  Each route saves the derived .evfd, generated .fe, fresh CLI commands,
+  raw transcripts and authority evidence in its output directory.
+
+  CLI            66897314ec3bc8a682434630383107169d3480e0d5d48898da3e05e387dc71af
+  Engine         a351c70038e4360377dc1a2e6606962641e0264b8cacc9798a6ca9c1447393ec
+  GUI            980c48f92304ed802642e145e2e5028e72fc47c06893c93794a901c26cde193f
+  Vessel Design  f5954cbdbe66837ee13ce251212e48d529d4b11e87d7f504392c299f33620f95
+  Vessel FE      d4c273b502678bfae506597cdcd1a4180889230f623f2d6f60f7b29924a30190
+  Tube Design    d141947280721a552623a9250c97a08a6582646bfa4c840196832a3ba537f828
+  Tube FE        e252716439dd9e54064c204e35697952c2ddb59c901bb77f026ae52eeb7f762b
+  CLI commands   097cdfa359b5036fcf1d56d1b33db0886520df114833898745e9cd2fe3a28a11
+
+Private planar attachment check on the same 996-facet seed
+
+  Move the source centroid to the given y, use the wall y=2 with signed
+  distance 2-y, and rotate one copy by 90 degrees about y. Both poses
+  had one outward-oriented rim and identical listed volume and wet
+  area to the displayed precision. Distance to any other wall was at
+  least 1.0139. Use the wall plane as the tetrahedral integration origin,
+  so the missing face has zero volume flux. The independent oracle clips
+  the three original scaled profile edges in XY and multiplies by the
+  extrusion length. Its maximum absolute volume difference at the
+  three tabulated y positions was 1.61e-4, and its largest area
+  difference was 3.95e-3. The snap window moves the discretized rim.
+
+  Centroid y   Closed volume   Wetted area    Min facet angle   Exact volume
+  1.88         0.6995037829    1.0919882197      5.6513        0.6995037829
+  2.00         0.5540189925    1.3261400389      8.4412        0.5541795666
+  2.12         0.3804353842    1.5713899685      6.4924        0.3802840901
+
+  At y=2.03 and y=2.06 the cut brackets volume
+  0.5 at 0.5133842531 and 0.4707952658. The lowest angle over all twelve
+  clipped rows was 5.1427 degrees. The omitted wall orientation and
+  volume remained positive. These are geometry trials at fixed source
+  scale. The attached path still needs stable patch selection, reclip
+  during scale trials, production wall fields and a cap solve.
+  Raw source, coordinates and results are solid-clip-plane.cpp,
+  solid-clip-plane.txt and solid-clip-plane-results.txt in the isolated
+  build tree.
+
+
+Legacy route disposition
+
+  channel-authoring 121/128 on both the candidate and the preserved
+  build-gui-270 baseline. Both report the same seven failed checks after
+  the contact-angle and blob-centre field lookups. The five original
+  Place fluid cards, previews, placements, activation and Solve pass.
+  Raw baseline/candidate directories are gui-solid-legacy-baseline
+  and gui-solid-legacy.
+
+Build disposition
+
+  The first final unit relink found the running unit test holding its
+  executable open. The graphics build completed. Rebuilding the unit
+  target after that test exited passed. The initial full gui-unit run
+  passed 1/1 in 276.59 seconds.
+
+Further planar clipping and relaxation
+
+  The translation bracket at volume 0.5 was insufficient by itself.
+  Between y=2.0375 and 2.05 the rim stayed single, but intermediate
+  cuts at 2.04, 2.0425 and 2.045 had angles of 3.3164, 4.0628 and
+  4.8310 degrees. They were correctly refused at h=0.20. Keep those
+  rejected rows in solid-clip-midpoints-results.txt.
+
+  Next hold the centroid at y=2 and remesh an isotropically scaled
+  source before every cut. Unclipped volumes 1.80 and 1.805 bracketed
+  clipped volume 1 at h=0.20 with both poses over 9 degrees. At
+  unclipped volume 1.8049922719, h=0.18, 0.20 and 0.22 all produced
+  a single loop and clipped volumes within 1.02e-11 of 1. Minimum
+  accepted facet angle was 8.4412 degrees and minimum clearance
+  to the other walls was 0.8357. The same source at h=0.12, 0.14
+  and 0.16 produced angles near 3.881 degrees and was rejected.
+  The raw receipts are solid-clip-scale-results.txt and
+  solid-clip-precision-results.txt. These are sampled settings.
+
+  Export the two h=0.20 private cuts as linear Evolver datafiles.
+  Set y=2 on the single rim, unit tension, target volume 1 and zero
+  gravity. The 90-degree wetting coefficient is zero. The vertical
+  y=2 wall contributes zero to the default z flux. The first CG and
+  plain schedules replayed but failed the cap comparison. The plain
+  schedule ended with edge lengths as small as 3.54e-8 and pressures
+  12 percent below the oracle.
+
+  The accepted schedule uses g 80, then four blocks of edgeweed 0.002,
+  areaweed 1e-6, u, V and g 100. Refine, take g 20 and repeat six
+  identical blocks. On the 4152-facet mesh, the two poses reproduced
+  the analytic energy within 2.22e-4 relative and pressure within
+  6.11e-4. Each had one 156-edge loop and the length-weighted mean
+  footprint radius agreed with the analytic radius within 0.00132
+  relative. Both fresh CLI energies matched exactly.
+
+  Pose   Energy          Pressure       Radius min/mean/max
+  0      3.8391650286    2.5573158451   0.7810618 / 0.7826180 / 0.7838070
+  90     3.8391650042    2.5573181782   0.7810622 / 0.7826172 / 0.7838052
+
+  The two coarse meshes had 1038 facets. Coarse energies were
+  3.8420067325 and 3.8420062483, and coarse pressures 2.5498122711
+  and 2.5498251014. Final volume error was below 3e-16. Final
+  minimum edge length and facet area exceeded 0.0100 and 6.18e-5,
+  and clearance to the remaining walls exceeded 1.0006.
+
+  Pose 0 FE       6d4c499646152c1d30b053a908672053b542bdac253e76e697719427310bd4f3
+  Pose 90 FE      64055f1d5fb1c0fd1d6ab3d91afeafd700de3800aa9a498fa6df67ff71724205
+  Solving commands ae1ad439ae1cb46798e19c21daecb79473e13abbaa5c9056398bf44df58588ef
+
+  Raw files are cut-cap-0.fe, cut-cap-90.fe, solid-cap-weed.cmd and the
+  cut-cap-*-weed-*.txt transcripts. Stable patch binding and the
+  attached placement and producer path remain open in the GUI.
+
+PASS Final native GUI and gui-unit builds. Final full gui-unit 1/1
+passed in 242.00 seconds.

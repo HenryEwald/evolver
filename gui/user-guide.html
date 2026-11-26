@@ -953,8 +953,8 @@ A* beside the design values.</p>
 are complete examples.</p>
 
 <a name="place-fluid"></a><h2 id="place-fluid">Place fluid</h2>
-<p>FLUID &gt; PLACE &gt; Place fluid (or <kbd>P</kbd> with a Tube wall selected)
-docks the Place fluid panel for the selected Tube wall. Choose a starting shape:
+<p>FLUID &gt; PLACE &gt; Place fluid (or <kbd>P</kbd> with a host selected)
+docks the Place fluid panel for the selected host. On a Tube wall, choose a starting shape:
 <b>Drop</b> (on one patch), <b>Plug</b> (fills the cross-section between two
 menisci), <b>Sleeve</b> (an annulus on the wall), <b>Bridge</b> (between two
 opposite flat patches) or <b>Blob</b> (a sphere clipped by the wall). Hover the
@@ -964,6 +964,13 @@ strip shows the results for the shape being placed; OK is disabled while an
 error shows. OK adds the shape as one Undo entry and suppresses the other shapes
 on the same host, because only one starting shape per host is generated. The
 starting mesh is the seed; Solve ramps the volume to the requested value.</p>
+<p>Choose <b>From solid</b> to start a free drop from a closed, straight-edged
+convex Extrude with the Ghost role. Choose the source from the list and set the
+target volume. Its Design position and orientation set the initial pose, and
+the seed scales about its centroid. The host can be a convex straight-edged
+vessel or a finite circular Tube wall. The placement checks initial clearance
+to the vessel or to the Tube wall and both ends. Use this start for a free
+surface that stays clear of the host during Solve.</p>
 <p>The Design view draws the seed mesh of the shape being placed, and of the
 active shape afterwards. A Tube wall that holds an active shape is drawn
 see-through so the liquid inside stays visible; clicks still land on the wall.

@@ -32,6 +32,7 @@ const ShapeCard shapeCards[] = {
     {"sleeve", "Sleeve", "placeShapeSleeve", "An annulus coating the wall around an open core"},
     {"bridge", "Bridge", "placeShapeBridge", "A column across the channel to the opposite wall"},
     {"blob", "Blob", "placeShapeBlob", "A sphere clipped by the wall, from a centre and a radius"},
+    {"solid", "From solid", "placeShapeSolid", "A free drop from a closed construction extrusion"},
 };
 QString shapeLabel(const QString &key)
 {
@@ -49,6 +50,8 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
     setAutoFillBackground(true);
     setFocusPolicy(Qt::StrongFocus);
     controller.request.host = hostId;
+    if (!Fluid::tubeWallHosts(shell->design).contains(hostId))
+        controller.request.shape = "solid";
     auto column = new QVBoxLayout(this);
     column->setContentsMargins(12, 10, 12, 10);
     column->setSpacing(8);
@@ -65,7 +68,8 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
         card->setObjectName(c.object);
         card->setText(c.label);
         card->setToolTip(c.text);
-        card->setIcon(Theme::icon(QString("ev-shape-") + c.key));
+        card->setIcon(Theme::icon(QString(c.key) == "solid" ? QString("ev-extrude") : QString("ev-shape-") + c.key));
+        card->setProperty("shapeKey", QString(c.key));
         card->setIconSize(QSize(24, 24));
         card->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
         card->setCheckable(true);
@@ -90,7 +94,7 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
     form->setLabelAlignment(Qt::AlignRight);
     hostBox = new QComboBox;
     hostBox->setObjectName("placeHost");
-    for (const auto &id : Fluid::tubeWallHosts(shell->design)) {
+    for (const auto &id : Fluid::placeFluidHosts(shell->design)) {
         const auto *f = shell->design.feature(id);
         hostBox->addItem(f ? f->name : id, id);
     }
@@ -101,7 +105,19 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
     connect(hostBox, &QComboBox::activated, this, [this](int) {
         controller.request.host = hostBox->currentData().toString();
         controller.request.anchorS.clear(); controller.request.anchorW.clear();
+        if (!Fluid::tubeWallHosts(shell->design).contains(controller.request.host))
+            findChild<QToolButton *>("placeShapeSolid")->setChecked(true);
         syncFields(); schedule();
+    });
+    sourceBox = new QComboBox;
+    sourceBox->setObjectName("placeSourceSolid");
+    for (const auto &id : Fluid::solidSeedSources(shell->design))
+        sourceBox->addItem(shell->design.feature(id)->name, id);
+    controller.request.source = sourceBox->currentData().toString();
+    form->addRow("Source solid", sourceBox);
+    connect(sourceBox, &QComboBox::activated, this, [this](int) {
+        controller.request.source = sourceBox->currentData().toString();
+        schedule();
     });
     auto volumeRow = new QWidget;
     auto volumeLayout = new QHBoxLayout(volumeRow);
@@ -175,11 +191,16 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
 void PlaceFluidPanel::syncFields()
 {
     const QString shape = controller.request.shape;
+    const bool tube = Fluid::tubeWallHosts(shell->design).contains(controller.request.host);
+    for (auto *card : cards->buttons())
+        card->setEnabled(tube || card->property("shapeKey").toString() == "solid");
     for (const auto &c : shapeCards) if (shape == c.key) description->setText(c.text);
     const auto setRow = [this](QWidget *w, bool visible) { form->setRowVisible(w, visible); };
     setRow(volume->parentWidget(), shape != "blob");
     setRow(thickness, shape == "sleeve");
     setRow(radius, shape == "blob");
+    setRow(sourceBox, shape == "solid");
+    setRow(anchor, shape != "solid");
     const auto &r = controller.request;
     if (shape == "blob")
         anchor->setText(r.centre.isEmpty() ? "Click the wall to set the centre" : "Centre " + [&] { QStringList p; for (const auto &x : r.centre.split(',')) p << QString::number(x.toDouble(), 'g', 4); return p.join(", "); }());
@@ -193,6 +214,7 @@ void PlaceFluidPanel::syncFields()
 void PlaceFluidPanel::schedule()
 {
     ++generation;
+    volumes->setProperty("seedVolume", QString());
     ok->setEnabled(false);
     debounce->start();
 }
@@ -211,31 +233,33 @@ void PlaceFluidPanel::rebuild()
         return;
     }
     reason->setText(candidate->suppressed.isEmpty() ? QString() : "Suppresses " + candidate->suppressed.join(", ") + " on this wall");
-    const auto checks = Fluid::placeChecks(*candidate);
-    showChecks(checks, &*candidate);
-    // The seed mesh and its volume come from a worker; the UI never waits for it.
+    showChecks({}, nullptr);
+    // The candidate checks can mesh the construction source, so run them
+    // with the seed preview and discard both when a newer edit takes over.
     auto result = std::make_shared<std::pair<double, int>>(NAN, 0);
     auto failure = std::make_shared<QString>();
     const auto design = candidate->design;
     const auto feature = candidate->feature;
-    auto thread = QThread::create([design, feature, result, failure] {
+    const auto checks = std::make_shared<QVector<Fluid::DesignCheck>>();
+    auto thread = QThread::create([candidate = *candidate, feature, result, failure, checks] {
+        *checks = Fluid::placeChecks(candidate);
+        const auto &design = candidate.design;
         const auto *f = design.feature(feature);
         QString why;
         const Fluid::Evaluator e(design);
-        const auto profile = f ? Fluid::fluidShapeHost(design, *f, &why) : std::nullopt;
         const double h = e.length(f && !f->meshLength.isEmpty() ? f->meshLength : design.mesh.targetLength, &why).value_or(NAN);
-        if (!f || !profile || !(h > 0)) { *failure = why.isEmpty() ? QString("No seed mesh") : why; return; }
+        if (!f || !(h > 0)) { *failure = why.isEmpty() ? QString("No seed mesh") : why; return; }
         const auto mesh = Fluid::fluidShapeMesh(design, *f, e, h);
         if (!mesh.errors.isEmpty()) { *failure = mesh.errors.join("; "); return; }
-        *result = {Fluid::shapeVolume(mesh, *profile), int(mesh.mesh.triangles.size())};
+        *result = {mesh.seedVolume, int(mesh.mesh.triangles.size())};
     });
     QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, thread, [thread] { thread->wait(); });
     QPointer<PlaceFluidPanel> self(this);
     const QString requested = controller.request.shape == "blob" ? QString() : controller.request.volume;
-    const bool blocked = Fluid::placeBlocked(checks);
-    connect(thread, &QThread::finished, thread, [self, thread, mine, design, result, failure, requested, blocked] {
+    connect(thread, &QThread::finished, thread, [self, thread, mine, candidate = *candidate, design, result, failure, requested, checks] {
         thread->deleteLater();
         if (!self || self->done || mine != self->generation) return;
+        self->showChecks(*checks, &candidate);
         if (!failure->isEmpty()) {
             self->volumes->setText(*failure);
             self->ok->setEnabled(false);
@@ -246,7 +270,7 @@ void PlaceFluidPanel::rebuild()
         const QString seed = QString::number(Fluid::fromSI(Fluid::Quantity::Volume, unit, result->first), 'g', 6);
         self->volumes->setText("seed " + seed + (requested.isEmpty() ? QString() : ", requested " + requested) + QString(" (%1 triangles)").arg(result->second));
         self->volumes->setProperty("seedVolume", seed);
-        self->ok->setEnabled(!blocked);
+        self->ok->setEnabled(!Fluid::placeBlocked(*checks));
         self->shell->previewDesign(design);
     });
     thread->start();
@@ -285,7 +309,7 @@ void PlaceFluidPanel::showChecks(const QVector<Fluid::DesignCheck> &checks, cons
                 if (f->dims.contains("volume")) r.volume = f->dims.value("volume");
                 if (f->dims.contains("centre")) r.centre = f->dims.value("centre");
                 if (f->dims.contains("host")) r.host = f->dims.value("host");
-                for (auto button : cards->buttons()) button->setChecked(button->text().toLower() == r.shape);
+                for (auto button : cards->buttons()) button->setChecked(button->property("shapeKey").toString() == r.shape);
                 volume->setText(r.volume);
                 syncFields();
                 schedule();
@@ -299,6 +323,7 @@ void PlaceFluidPanel::showChecks(const QVector<Fluid::DesignCheck> &checks, cons
 
 bool PlaceFluidPanel::picked(const Fluid::Vec3 &point)
 {
+    if (controller.request.shape == "solid") return true;
     QString why;
     if (!Fluid::anchorFromPoint(shell->design, controller.request, point, &why)) {
         reason->setText(why);
@@ -313,7 +338,7 @@ void PlaceFluidPanel::hovered(const Fluid::Vec3 &point, bool onHost)
 {
     if (!shell->viewport) return;
     shell->viewport->designMarkers.clear();
-    if (onHost) {
+    if (onHost && controller.request.shape != "solid") {
         Fluid::Feature probe;
         probe.dims["host"] = controller.request.host;
         const auto host = Fluid::fluidShapeHost(shell->design, probe, nullptr);

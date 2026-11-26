@@ -973,7 +973,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     const double seedVolume=shapeSeed?shape.seedVolume/std::pow(out.scales.L0,3):liquid->volume/std::pow(out.scales.L0,3);
     double requestedVolume=liquid->volume/std::pow(out.scales.L0,3);QString volumeParameter;
     if(shapeSeed){
-        if(feature->dims.contains("volume"))requestedVolume=toSI(Quantity::Volume,effectiveUnits(d.units).length,value(feature->dims.value("volume")))/std::pow(out.scales.L0,3);
+        if(feature->dims.value("shape")!="solid"&&feature->dims.contains("volume"))requestedVolume=toSI(Quantity::Volume,effectiveUnits(d.units).length,value(feature->dims.value("volume")))/std::pow(out.scales.L0,3);
         if(!(requestedVolume>0)||!std::isfinite(requestedVolume)){out.errors<<"volume must be positive and finite";return out;}
         volumeParameter=identifier("volume_"+fluidName);parameter(volumeParameter,num(requestedVolume));
     }
@@ -1040,9 +1040,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         return out2;
     };
     for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate")};command.body+=chordFix();command.body+=QVector<Authoring::Statement>{action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};command.body+=chordFix();}
-    // A prism's final refined mesh also needs the requested CG approach;
-    // the following plain-gradient certificate must start from that state.
-    if(d.study.conjugateGradient&&!nested&&std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);}))
+    // Apply the requested CG approach on the final refinement before the
+    // plain-gradient certificate for channel and construction-solid seeds.
+    if(d.study.conjugateGradient&&!nested&&(feature->dims.value("shape")=="solid" ||
+       std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);})))
         command.body.append(action("evolve.go",{{"count",QString::number(d.study.iterations)}}));
     // D-232: bounded experimental approach; plain-gradient certification is
     // unchanged and never contains a Hessian step.
