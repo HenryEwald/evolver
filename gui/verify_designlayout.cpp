@@ -252,9 +252,40 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         check(console->isVisible() && shell.width() <= small.width() && shell.height() <= small.height() && shell.minimumSizeHint().height() <= small.height(),
               "Design with the Console dock fits a 911x512 window");
         check(Verify::captureWindow(&shell, out, "layout-911x512-console"), "full window capture 911x512 with Console");
+        {   // QA-024: in that short viewport no Design overlay may be squeezed
+            // below its own minimum: the expanded Browser keeps its header and
+            // at least one row, and the start card shows whole or not at all.
+            auto tree = shell.browser->tree();
+            const QRect header = shell.browser->headerRect();
+            const bool browserWhole = shell.browser->collapsed() || (tree && tree->isVisible() && tree->geometry().top() >= header.bottom()
+                && tree->geometry().bottom() < shell.browser->height() && tree->height() >= tree->sizeHintForRow(0));
+            auto card = shell.viewportCentre->findChild<QWidget *>("designStartCard");
+            const bool cardWhole = !card || !card->isVisible() || card->height() >= card->minimumSizeHint().height();
+            log << "NOTE short Design viewport " << shell.viewportCentre->width() << 'x' << shell.viewportCentre->height()
+                << ": Browser " << shell.browser->width() << 'x' << shell.browser->height() << " collapsed " << shell.browser->collapsed()
+                << " header bottom " << header.bottom() << " tree " << (tree ? tree->geometry().top() : -1) << '+' << (tree ? tree->height() : -1)
+                << "; start card " << (card && card->isVisible() ? QString("%1 (min %2)").arg(card->height()).arg(card->minimumSizeHint().height()) : QString("hidden"))
+                << '\n';
+            auto rectText = [](QWidget *w) { return w && w->isVisible() ? QString("%1,%2 %3x%4").arg(w->x()).arg(w->y()).arg(w->width()).arg(w->height()) : QString("hidden"); };
+            log << "NOTE short Design overlays: hud " << rectText(shell.viewportCentre->findChild<QWidget *>("viewportHud"))
+                << ", history " << rectText(shell.viewportCentre->findChild<QWidget *>("designHistory"))
+                << ", browser " << rectText(shell.browser) << ", card " << rectText(card) << '\n';
+            check(browserWhole, "short Design viewport: the Browser shows its header and whole rows, or folds");
+            check(cardWhole, "short Design viewport: the start card shows at full height or hides");
+        }
         if (consoleHidden)
             console->toggleViewAction()->trigger();
         QTest::qWait(80);
+        if (consoleHidden) {
+            // QA-024: with the Console hidden again the room returns, so the
+            // Browser folded for height unfolds and the start card comes back.
+            auto card = shell.viewportCentre->findChild<QWidget *>("designStartCard");
+            wait([&] { return !shell.browser->collapsed(); }, 2000);
+            log << "NOTE after hiding the Console: centre " << shell.viewportCentre->width() << 'x' << shell.viewportCentre->height()
+                << ", Browser collapsed " << shell.browser->collapsed() << ", start card " << (card && card->isVisible()) << '\n';
+            check(!console->isVisible() && !shell.browser->collapsed() && card && card->isVisible() && card->height() >= card->minimumSizeHint().height(),
+                  "with room again the Browser unfolds and the start card shows");
+        }
     }
     const QSize minimum = shell.minimumSize();
     shell.setMinimumSize(1920, 1080);

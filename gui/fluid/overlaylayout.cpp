@@ -79,12 +79,24 @@ OverlayPlacement placeOverlays(const OverlayRequest &r)
         int w = r.browser.width();
         if (!p.palette.isEmpty())
             w = qMin(w, qMax(0, p.palette.x() - G - x));
-        p.browser = QRect(x, y, w, qBound(0, limitFor(x, x + w) - y, r.browser.height()));
+        p.browserRoom = qMax(0, limitFor(x, x + w) - y);
+        p.browser = QRect(x, y, w, qMin(p.browserRoom, r.browser.height()));
+        // QA-024: in a short viewport the full HUD can leave the Browser less
+        // than its header; the compact HUD then frees the Browser column.
+        if (p.browserRoom < r.browserMinimumHeight && spans(p.hud, x, x + w))
+            p.hudCompact = true;
     }
+
+    int bottom = floor;
+    for (const QRect &rect : bottomRow)
+        if (!rect.isEmpty())
+            bottom = qMin(bottom, rect.y());
+    // QA-024: the start card shows whole or not at all.
+    const bool cardFits = !r.startCard.isEmpty() && bottom - G >= r.startCardMinimumHeight;
 
     // QA-009: the start card shows only for an empty design; narrow the
     // Browser rather than squeeze the card's buttons below their labels.
-    if (!r.startCard.isEmpty() && !p.browser.isEmpty() && r.startCardMinimum > 0) {
+    if (cardFits && !p.browser.isEmpty() && r.startCardMinimum > 0) {
         const int need = qMin(r.startCardMinimum, r.startCard.width());
         const int right = p.palette.isEmpty() ? W : p.palette.x() - G;
         const int room = right - (endX(p.browser) + G);
@@ -92,13 +104,9 @@ OverlayPlacement placeOverlays(const OverlayRequest &r)
             p.browser.setWidth(qMax(qMin(p.browser.width(), BrowserMinimum), p.browser.width() - (need - room)));
     }
 
-    int bottom = floor;
-    for (const QRect &rect : bottomRow)
-        if (!rect.isEmpty())
-            bottom = qMin(bottom, rect.y());
     p.fitInsets = QMargins(p.browser.isEmpty() ? 0 : endX(p.browser) + G, 0,
                            p.palette.isEmpty() ? 0 : W - p.palette.x() + G, qMax(0, H - bottom + G));
-    if(!r.startCard.isEmpty()) {
+    if(cardFits) {
         const QRect clear=QRect(QPoint(),r.centre).marginsRemoved(p.fitInsets);
         const auto size=r.startCard.boundedTo(clear.size());
         p.startCard=QRect(QPoint(clear.x()+(clear.width()-size.width())/2,

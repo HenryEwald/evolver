@@ -20,12 +20,17 @@ struct OverlayRequest {
     QSize startCard;          // centred in fitInsets; does not displace other overlays,
     int startCardMinimum = 0; // except that the Browser narrows (to BrowserMinimum) so
                               // this much card width fits beside it (QA-009)
+    int startCardMinimumHeight = 0; // QA-024: a shorter clear area hides the card
+    int browserMinimumHeight = 0;   // QA-024: the folded Browser (header only); a HUD
+                                    // that leaves less room in its column goes compact
 };
 struct OverlayPlacement {
     QRect browser, hud, section, palette, hint, status, field;
     QRect startCard;
     bool hudLifted = false;   // HUD moved above the left lane
     bool hudCompact = false;  // even the full width is too narrow: use the collapsed HUD
+                              // (QA-024: or the HUD leaves the Browser no room for its header)
+    int browserRoom = 0;      // height available to the Browser in its column (QA-024)
     QMargins fitInsets;       // area covered by overlays; Design Fit frames inside the rest
 };
 constexpr int OverlayMargin = 14;

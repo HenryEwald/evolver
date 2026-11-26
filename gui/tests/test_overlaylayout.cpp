@@ -67,4 +67,26 @@ UNIT_SUITE(overlayPlacement)
     start.centre = QSize(1184, 760);
     const auto roomy = placeOverlays(start);
     u.check(roomy.browser.width() == 260 && roomy.startCard.width() == 360, "a wide view leaves the Browser and the card at full size");
+    // QA-024: Design with the Console dock at 911x512 leaves a 575x150 centre.
+    // The card hides rather than squeeze below its minimum height, and the
+    // full HUD, which would leave the Browser less than its header, goes compact.
+    OverlayRequest shortView;
+    shortView.centre = QSize(575, 150);
+    shortView.historyReserve = 52;
+    shortView.browser = QSize(227, 120);
+    shortView.browserMinimumHeight = 55;
+    shortView.hud = QSize(439, 39);
+    shortView.startCard = QSize(360, 264);
+    shortView.startCardMinimum = 190;
+    shortView.startCardMinimumHeight = 264;
+    const auto cramped = placeOverlays(shortView);
+    u.check(cramped.startCard.isEmpty(), "a centre shorter than the start card hides it");
+    u.check(cramped.hudCompact, QString("a HUD that leaves the Browser %1 px goes compact").arg(cramped.browserRoom));
+    shortView.hud = QSize(31, 36);
+    const auto compact = placeOverlays(shortView);
+    u.check(!compact.hudCompact && compact.browserRoom >= 55 && compact.browser.height() == qMin(120, compact.browserRoom) && !overlaysCollide(compact),
+            QString("the compact HUD frees the Browser column (%1 px)").arg(compact.browserRoom));
+    shortView.centre = QSize(575, 600);
+    const auto tall = placeOverlays(shortView);
+    u.check(tall.startCard.height() == 264 && tall.browser.width() >= BrowserMinimum, "a tall centre shows the whole start card");
 }

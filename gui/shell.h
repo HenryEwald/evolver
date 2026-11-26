@@ -813,7 +813,7 @@ public:
     QLabel *appliedModelLabel=nullptr,*designLifecycleChip=nullptr;
     QStringList recentModels;
 private:
-    bool layingOutDesignOverlays=false, designBrowserChoice=false;
+    bool layingOutDesignOverlays=false, designBrowserChoice=false, designBrowserFoldedForHeight=false;
     bool syncingTask=false;
     void replaceDesignDocument(const Fluid::FluidDesign &next, const QString &path);
     // D-149: persistent, uniquely named dock controls. Cache identity only;

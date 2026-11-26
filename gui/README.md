@@ -18,8 +18,9 @@ Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
 An empty Design shows a centred **Start a design** card. Sketch on a plane
 opens the plane chooser; Create a solid opens the domed-tank command; Start
 from a template opens the library. The card disappears when the design has
-content. Dismiss hides it for the current application session. The empty
-History strip explains where new features will appear.
+content. Dismiss hides it for the current application session. In a short
+viewport the card drops its one-line descriptions, and hides when even that
+does not fit. The empty History strip explains where new features will appear.
 
 In Explore / Evolve, Selection shares the right-hand task tabs with Inspector
 and the other panels. The selected task gets the column's full height, above
@@ -52,7 +53,9 @@ The centre holds only the viewport. The Browser overlays its left edge
 its header, local-camera chip and visible tree (D-176). The whole panel takes
 Browser input; clicks outside it reach the viewport. Expanding, collapsing,
 resizing and scrolling update its bounds. Its header button folds it down to
-the header. The mode chip also shows the current display-triangle count.
+the header. A viewport too short for the header and one row folds the Browser
+(and shows the compact view controls if the full bar would cover it); it
+unfolds when room returns, unless you used the header button. The mode chip also shows the current display-triangle count.
 World-origin axes have arrowheads and +X/+Y/+Z labels at their positive ends.
 Create Sketch displays distinct translucent XY (blue), XZ (green) and YZ
 (orange) planes with readable labels; hover brightens the plane and its border,

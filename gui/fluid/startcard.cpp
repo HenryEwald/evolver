@@ -20,7 +20,7 @@ StartCard::StartCard(QWidget *parent, Shell *owner) : QFrame(parent), shell(owne
         auto button=new QPushButton(caption);button->setObjectName(name);button->setMinimumHeight(28);
         Theme::themed(button,icon);layout->addWidget(button);
         auto note=new QLabel(description);note->setProperty("startDescription",true);note->setToolTip(description);
-        note->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);layout->addWidget(note);
+        note->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);layout->addWidget(note);descriptions<<note;
         connect(button,&QPushButton::clicked,this,[this,id] {shell->runDesignAction(id);shell->layoutDesignOverlays();});
     };
     action("designStartSketch","Sketch on a plane","Draw a profile on an origin or construction plane.","design.sketch_new","ev-sketch");
@@ -34,6 +34,34 @@ StartCard::StartCard(QWidget *parent, Shell *owner) : QFrame(parent), shell(owne
 }
 
 QSize StartCard::sizeHint() const {return QSize(360,QFrame::sizeHint().height());}
+
+int StartCard::descriptionHeight() const
+{
+    int height=0;
+    for(auto note:descriptions)height+=note->sizeHint().height()+layout()->spacing();
+    return height;
+}
+
+void StartCard::setCompact(bool on)
+{
+    if(compactForm==on)return;
+    compactForm=on;
+    for(auto note:descriptions)note->setVisible(!on);
+    layout()->activate();
+}
+
+QSize StartCard::formSizeHint(bool compactSize) const
+{
+    QSize size=sizeHint();
+    if(compactSize!=compactForm)size.rheight()+=compactSize?-descriptionHeight():descriptionHeight();
+    return size;
+}
+
+int StartCard::formMinimumHeight(bool compactSize) const
+{
+    const int height=minimumSizeHint().height();
+    return compactSize==compactForm?height:height+(compactSize?-descriptionHeight():descriptionHeight());
+}
 
 void StartCard::refreshTheme()
 {
