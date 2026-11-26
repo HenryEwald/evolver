@@ -48,18 +48,18 @@ result.
 
 | ID | Area | Scenario | Dimensions | Check (route or test) | Result | Sweep |
 |---|---|---|---|---|---|---|
-| PW-file | File | Pairwise cases PW-file-001..052 (pairwise.tsv) | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-evolve | Evolve | PW-evolve-001..055 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-mesh | Mesh | PW-mesh-001..052 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-view | View | PW-view-001..060 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-selection | Selection | PW-selection-001..042 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-console | Console | PW-console-001..050 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-editor | Editor | PW-editor-001..051 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-design | Design | PW-design-001..036 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-docks | Docks/layout | PW-docks-001..051 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-preferences | Preferences | PW-preferences-001..051 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-dialogs | Dialogs | PW-dialogs-001..051 | all pairs | qa-pairwise; qa-forms covers the Esc path | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
-| PW-analysis | Analysis docks | PW-analysis-001..052 | all pairs | qa-pairwise | PASS at scales 1 and 1.25 (s8 run pw125z, two focus-flake FAILs passed on rerun s9) | s9 |
+| PW-file | File | Pairwise cases PW-file-001..052 (pairwise.tsv) | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-evolve | Evolve | PW-evolve-001..055 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-mesh | Mesh | PW-mesh-001..052 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-view | View | PW-view-001..060 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-selection | Selection | PW-selection-001..042 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-console | Console | PW-console-001..050 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-editor | Editor | PW-editor-001..051 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-design | Design | PW-design-001..036 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-docks | Docks/layout | PW-docks-001..051 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-preferences | Preferences | PW-preferences-001..051 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-dialogs | Dialogs | PW-dialogs-001..051 | all pairs | qa-pairwise; qa-forms covers the Esc path | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
+| PW-analysis | Analysis docks | PW-analysis-001..052 | all pairs | qa-pairwise | PASS at scales 1, 1.25 and 1.5 (1.25: s8 pw125z, two focus flakes passed on rerun s9; 1.5: s11 full run pw150b, 109/109) | s11 |
 | FP-layout | Layout | Full product: 6 sizes x 4 scales x 3 themes x 2 presentations x 3 workspaces (432 states) | size, scale, theme, presentation, workspace | `planning/gui-qa/tools/explore.ps1` (--verify-qa-explore) | TODO | |
 | INV-shortcuts | Shortcuts | No ambiguous live shortcut per workspace | workspace | --verify-qa-inventory | PASS (96 sequences; the repeats are WidgetShortcut viewport keys and per-subtree Design Ctrl+Z/Ctrl+Y, which cannot collide) | s2 |
 | INV-menus | Menus | No menu lists the same item twice, per workspace | workspace | --verify-qa-inventory | PASS after QA-001 | s2 |

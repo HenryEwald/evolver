@@ -1,0 +1,10 @@
+pairwise.ps1 -Scales 1.5 -Out build-qa-gui/pw150b (session 11, exe 5328518e code)
+scale 1.5 PASS 291s cases run 109 failed 0
+PASS real engine ready
+PASS real Qt window exposed
+PASS scratch directory for console file commands
+PASS pairwise.tsv readable
+PASS cases selected for this scale
+PASS every selected case ran
+PASS every case passed (0 of 109 failed; see results.tsv)
+summary passed 7 checks
