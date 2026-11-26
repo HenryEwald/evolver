@@ -511,7 +511,14 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             }
         } else if(f=="editor") {
             if(in=="toolbar") action("ribbon_editor_find",in,"ribbon_editor_find");
-            else if(in=="menu") action("Window > Console",in);
+            else if(in=="menu") {
+                // After an engine error the console input already holds focus
+                // on the raised Console tab, so Window > Console has nothing
+                // left to show. Start from no focus, as the shortcut paths
+                // start from the viewport (ledger session 15, PW-editor-034).
+                if(auto w=QApplication::focusWidget(); w && w->window()==&shell) { w->clearFocus(); focusBefore=QApplication::focusWidget(); }
+                action("Window > Console",in);
+            }
             else if(in=="shortcut") action("refreshStateAction",in);
             else if(in=="context") {
                 op.control="editor text context menu";

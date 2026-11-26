@@ -1,0 +1,17 @@
+PW-editor-034 (Editor, 1920x1080 @1.25, Dark Legacy, quadratic, after-error, menu Window > Console)
+Cause: after the setup error the console input already had focus on the raised Console tab, so the menu action had no visible effect; the menu path lacked the neutral-focus start the shortcut paths use. Route fix, not a product defect.
+== before fix (pw-s15 batch, then alone pw-s15r)
+    PW-editor-031 menu Window > Console: Window > Console | FAIL enabled control did nothing visible
+    PW-editor-034 menu Window > Console: Window > Console | FAIL enabled control did nothing visible
+    PW-editor-034 menu Window > Console: Window > Console | FAIL enabled control did nothing visible
+== after fix (pw-s15f)
+case	control	enabled	outcome	result
+PW-editor-031	Window > Console	yes	focus	PASS
+PW-editor-034	Window > Console	yes	focus	PASS
+== editor family all scales (pw-s15e)
+scale 1.25 PASS 23s cases run 11 failed 0
+scale 1.5 PASS 19s cases run 9 failed 0
+scale 2 PASS 19s cases run 9 failed 0
+== other scales on unchanged route (pw-s15)
+scale 1.5 PASS 286s cases run 109 failed 0
+scale 2 PASS 316s cases run 108 failed 0
