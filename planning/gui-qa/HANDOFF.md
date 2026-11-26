@@ -8,36 +8,43 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 13 (2026-11-26). Closed the QA-012 constraint-surfaces triage (not GUI,
-not an engine regression). Fixed QA-029 (dcc69dfc) and QA-028 (415c07a0).
-No full batch run yet.
+Session 14 (2026-11-26). Archived the ledger (LEDGER-ARCHIVE.md holds the full
+text of closed defects, decisions and sessions 0-11). The exploration harness
+found QA-030 (QA-028 regression: captions forced a horizontal scroll bar in
+narrow docks), fixed in 693bf2df. Unit tests PASS on 693bf2df.
 
 ## Where things stand
-- build-qa-gui exe = 415c07a0 code. build-qa-snap still holds the 19584f57
-  exe. Copy build-qa-gui/gui/bin/evolver-gui.exe there before the batch.
-- QA-028 neighbor routes finished after wind-down: 11 PASS, display-entry
-  only the 5 known QA-012 FAILs (evidence/QA-028).
-- visual-fixes 508/508 and ide-editor 81/81 PASS with both fixes.
-- Batch lists are ready in build-qa-snap: par12.txt (103 routes), ser12a.txt
-  (25 serial routes), ser12b.txt (fluid-vanes, qa-pairwise). Each fits the
-  2 h background limit.
-- Junctions bin and build-native point at build-qa-native.
+- build-qa-gui exe = 693bf2df code (QA-030 fix). build-qa-snap exe = 415c07a0
+  code (before QA-030); the par12 batch started on it at 12:12 and may still be
+  running or finished when you start. Its summary: build-qa-snap/sum12-par.txt
+  (log par12.log is empty; per-route checks in build-qa-snap/regressions12/).
+- Partial par12 tallies at wind-down: every FAIL route was in a known
+  engine-2.70 group (ide-port-* QA-011; QA-012 routes; selection QA-013;
+  fluid-gg QA-010). Not yet compared route by route with baseline-s3.
+- explore-s14 full product (415c07a0 code): same as s11 except the one QA-030
+  overflow; explore-s14b scale 2 on the fix: 0 overflow. So only scale 2 was
+  rerun after the fix; scales 1-1.5 had no overflow before it.
+- visual-fixes 511/511, ide-editor 81/81, design-layout 170/170, usability
+  68/68, design-workspace 127/127 PASS on 693bf2df.
 
 ## Next
-1. Refresh the snap exe (decision 2). Run par12.txt, then ser12a.txt, then
-   ser12b.txt in the background with
-   `regressions.ps1 -Build build-qa-snap -Engine build-qa-native/bin/evolver-engine.exe
-   -Routes (Get-Content build-qa-snap/par12.txt).Split(',') -Out build-qa-snap/regressions12 -Summary build-qa-snap/sum12-par.txt`.
-   Compare with baseline-s3. Expected FAILs: QA-010/011/012/013/014/015
-   (constraint-surfaces is now an expected FAIL too).
-2. Rerun the exploration harness (explore.ps1) on the new exe and look at a
-   sample: QA-028 changes form layouts in every dock, so check narrow docks
-   at 1.5 and 2 for clipped or overflowing captions.
-3. If 1-2 find no new S1-S3 defect, record sweep 1 in Sweeps.
+1. If sum12-par.txt does not exist yet, wait for it (check whether an
+   evolver-gui.exe from build-qa-snap is still running). Read only non-PASS
+   lines; compare with baseline-s3 expected FAILs (QA-010..015). Any other
+   FAIL: rerun it alone on build-qa-gui before calling it a defect.
+2. Copy build-qa-gui/gui/bin/evolver-gui.exe to build-qa-snap/gui/bin (only
+   after par12 is finished), then run ser12a.txt and ser12b.txt in the
+   background (same command as par12, -Summary sum12-sera.txt / sum12-serb.txt,
+   -Out regressions12s). These are focus routes: run nothing else meanwhile.
+3. Rerun explore.ps1 full product on 693bf2df (90 s) and visually sample
+   narrow-dock states at 1.5 and 2.
+4. If 1-3 find no new S1-S3 defect, record sweep 1 in Sweeps (unit tests PASS
+   s14; regressions par12 on 415c07a0 + visual-fixes on 693bf2df; harness).
+   QA-030 changed only gui/responsive.cpp caption minimums, so par12 on the
+   older exe is acceptable for the other routes; say so in the sweep row.
 
 ## Open defects (top by severity)
-- QA-012 (engine-2.70; constraint-surfaces BLOCKED for the fe/ owner:
-  fe/vanetank.fe gomesh takes about 460 s on every engine here).
+- QA-012 (engine-2.70; constraint-surfaces BLOCKED for the fe/ owner).
 - QA-010, QA-011, QA-013, QA-014, QA-015 engine-2.70 (record only).
 - No open GUI-side S1-S4 defect.
 
@@ -46,18 +53,22 @@ No full batch run yet.
   `Set-Location C:/Users/Henry/Documents/Research/evolver-gui-qa`.
 - Relink: `$env:PATH="C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;$env:PATH";
   cmake --build build-qa-gui --target evolver-gui --parallel 8` (about 1 min).
-- Run one route: `powershell -NoProfile -Command "& planning/gui/validation/regressions.ps1
-  -Build build-qa-gui -Engine build-qa-native/bin/evolver-engine.exe -Routes <a,b>
-  -Out build-qa-gui/qa/<dir> -Summary build-qa-gui/qa/<dir>.txt"`. visual-fixes takes 91 s.
-- PowerShell Copy-Item keeps the old LastWriteTime, so make does not rebuild a
-  restored file. Set LastWriteTime to now after copying sources back.
-- Git Bash sed -i on gui/ files can drop CRs and failed to match; edit with the
-  Edit tool or a Python script file (heredoc backslashes get lost).
+- Batch: `& planning/gui/validation/regressions.ps1 -Build build-qa-snap -Engine
+  build-qa-native/bin/evolver-engine.exe -Routes (Get-Content build-qa-snap/<list>.txt).Split(',')
+  -Out build-qa-snap/<dir> -Summary build-qa-snap/<sum>.txt` (background, 2 h limit).
+- One route: same with `-Build build-qa-gui -Routes <a,b> -Out build-qa-gui/qa/<dir>`;
+  add `-Retry 0` for a before-fix run. visual-fixes about 95 s.
+- Qt: QWidget::setMinimumWidth(0) means "unset", so a word-wrapped QLabel falls
+  back to its minimumSizeHint (up to its maximum width). Use 1 to release it.
+- Git Bash heredocs drop backslashes (`'\n'` became a newline in C++ code);
+  use the Edit tool for lines with backslashes.
+- PowerShell Copy-Item keeps the old LastWriteTime; set it to now after
+  restoring a source so make rebuilds it.
 - git archive must run in Git Bash (a PowerShell pipe corrupts the tar).
 - Size findings: classify by physical size (display 1709x1047 logical at
-  DPR 1.5; decision 3), and below 900x500 logical is unsupported (decision 9).
+  DPR 1.5; decision 3); below 900x500 logical is unsupported (decision 9).
 
 ## Warnings
-- Soft wind-down at 55% context.
-- Do not build or relink while a batch or serial route is running.
+- Soft wind-down at about 34% context this session (hook threshold).
+- Do not replace the snap exe while a batch is running on it.
 - Do not fix QA-010..015 here (charter migration rule).
