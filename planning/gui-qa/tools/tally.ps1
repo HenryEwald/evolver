@@ -15,7 +15,7 @@ foreach ($line in Get-Content $Baseline) {
 }
 $pass = 0; $nknown = 0; $new = 0
 foreach ($o in $Out) {
-    foreach ($d in Get-ChildItem $o -Directory) {
+    foreach ($d in Get-ChildItem $o -Directory | Where-Object { $_.Name -notmatch '-attempt-\d+$' }) {
         $f = Join-Path $d.FullName 'checks.txt'
         if (-not (Test-Path $f)) { "NEW  $($d.Name) no checks.txt"; $new++; continue }
         $lines = Get-Content $f
