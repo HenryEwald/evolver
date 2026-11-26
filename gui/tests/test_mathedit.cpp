@@ -118,6 +118,16 @@ UNIT_SUITE(mathedit)
             }
         }
         u.check(never, "inside a draft with an empty slot no key gives way past column 0");
+        // A slot at column 0 (Backspace at column 1 of x, x*1, x/2) is inside the field too.
+        for(const QString &s:QStringList{"x","x*1","x/2"}) {
+            const MathTree t=MathTree::parse(s);
+            const MathEditResult r=mathBackspace(t,caretFromColumn(t,1));
+            const bool inSlot=r.ok && mathHoles(r.tree)==QVector<int>{0} && isMathHole(r.tree,mathNodeAt(r.tree,r.caret.path));
+            u.check(inSlot && r.text==s.mid(1), "Backspace at column 1 of "+s+" leaves a slot at column 0 with the caret in it: "+r.text);
+            u.check(inSlot && mathKeyAction(r.tree,r.caret,u" ")==MathKey::Ignore &&
+                    mathKeyAction(r.tree,r.caret,u",")==MathKey::Ignore,
+                    "space and comma in the column-0 slot of "+s+" stay in the field");
+        }
         const MathTree done=MathTree::parse(u"x^2");
         const MathCaret end=caretFromColumn(done,3);
         u.check(mathKeyAction(done,end,u" ")==MathKey::Editor && mathKeyAction(done,end,u",")==MathKey::Editor &&

@@ -48,3 +48,11 @@ Fix 2 (review of e785f1d2), same date:
   ctest -R gui-unit: 100% passed (304 s), exit 0.
   --verify-ide-editor: exit 0, 67 PASS, ROUTE PASS.
   NOT RUN: interactive Edit-mode field in a real window (Task 9 route).
+
+Fix 3 (review of 6bbdef56), same date:
+  mathKeyAction: a caret in any empty slot is never an edge (column-0 slot after
+  Backspace from x, x*1, x/2: space and comma are Ignore).
+  Build exit 0. mathedit 61, mathtree 56, mathlayout 58, mathspans 43: all pass.
+  ctest -R gui-unit: 100% passed (266 s), exit 0.
+  --verify-ide-editor: exit 0, 67 PASS, ROUTE PASS.
+  NOT RUN: interactive Edit-mode field in a real window (Task 9 route).

@@ -28,10 +28,11 @@ MathCaret caretFromColumn(const MathTree &, int column);
 int columnFromCaret(const MathTree &, const MathCaret &);
 
 // What a typed key does in the field: an edit, nothing (a space or a key the
-// structure rejects inside the expression), or the editor's (at the span's
-// begin, or at its end when there is no empty slot: the key types raw). A
-// caret in a draft's empty slot is never an edge, so a draft never gives way
-// at its end and is never written.
+// structure rejects inside the expression), or the editor's (the key types
+// raw). A caret in an empty slot is never at an edge, wherever the slot is.
+// Otherwise the edges are the span's begin and, when no slot is empty, its
+// end. A draft can give way only at its begin with the caret outside a slot;
+// the field then drops the draft, so a draft is never written.
 enum class MathKey { Edit, Ignore, Editor };
 MathKey mathKeyAction(const MathTree &, const MathCaret &, QStringView typed);
 

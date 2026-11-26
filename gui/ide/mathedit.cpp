@@ -365,8 +365,11 @@ MathKey mathKeyAction(const MathTree &t,const MathCaret &caret,QStringView typed
     if(!t.ok() || typed.isEmpty()) return MathKey::Ignore;
     const int column=columnFromCaret(t,caret);
     const MathNode &root=t.nodes[t.root];
+    // A caret in an empty slot is inside the field wherever the slot is
+    // (column 0 after Backspace from x, x*1 or x/2 too).
+    const bool inSlot=isMathHole(t,mathNodeAt(t,caret.path));
     const bool draft=!mathHoles(t).isEmpty();
-    const bool edge=column<=root.begin || (!draft && column>=root.end);
+    const bool edge=!inSlot && (column<=root.begin || (!draft && column>=root.end));
     if(typed.trimmed().isEmpty()) return edge ? MathKey::Editor : MathKey::Ignore;
     if(mathInsert(t,caret,typed).ok) return MathKey::Edit;
     return edge ? MathKey::Editor : MathKey::Ignore;
