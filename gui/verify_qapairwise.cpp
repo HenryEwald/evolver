@@ -45,6 +45,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QShortcut>
 #include <QFrame>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -350,7 +351,22 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         return true;
     };
     auto byShortcut=[&](QAction *a) {
-        if(a->shortcut().isEmpty()) { pathNote="no shortcut"; return false; }
+        if(a->shortcut().isEmpty()) {
+            // Design Undo/Redo bind Ctrl+Z/Ctrl+Y as per-widget QShortcuts named
+            // "<action>Shortcut" (one per Design subtree), not on the QAction.
+            for(auto s : shell.findChildren<QShortcut *>(a->objectName()+"Shortcut"))
+                if(auto w=qobject_cast<QWidget *>(s->parent()); w && s->isEnabled() && w->isVisible() && !w->visibleRegion().isEmpty()) {
+                    pathNote=s->key().toString()+" (QShortcut on "+w->metaObject()->className()+")";
+                    shell.activateWindow(); w->setFocus(Qt::ShortcutFocusReason); QTest::qWait(30);
+                    auto inside=[w] { auto f=QApplication::focusWidget(); return f && (f==w || w->isAncestorOf(f)); };
+                    if(!inside()) for(auto k : w->findChildren<QWidget *>())
+                        if(k->isVisible() && (k->focusPolicy()&Qt::TabFocus)) { k->setFocus(Qt::ShortcutFocusReason); QTest::qWait(30); if(inside()) break; }
+                    if(!inside()) continue;
+                    QTest::keySequence(QApplication::focusWidget(),s->key());
+                    return true;
+                }
+            pathNote="no shortcut"; return false;
+        }
         pathNote=a->shortcut().toString();
         QWidget *target=&shell;
         if(a->shortcutContext()==Qt::WidgetShortcut || a->shortcutContext()==Qt::WidgetWithChildrenShortcut)

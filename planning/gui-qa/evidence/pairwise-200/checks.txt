@@ -1,0 +1,23 @@
+Session 11. pairwise.ps1 -Scales 2 (exe 5328518e code).
+
+First run, build-qa-gui/pw200:
+scale 2 FAIL(1) 322s cases run 108 failed 2
+    FAIL every case passed (2 of 108 failed; see results.tsv)
+    PW-design-022 shortcut designUndo: no shortcut | FAIL path: no shortcut
+    PW-design-026 shortcut designUndo: no shortcut | no model: error at the file prompt | FAIL path: no shortcut
+13 cases below the 900x500 minimum carry a NOTE (ledger decision 9).
+
+Harness fix: byShortcut falls back to the QShortcut named <action>Shortcut (Design Undo binds Ctrl+Z per Design subtree).
+Rerun of design-003/008/020..026, build-qa-gui/pw200r:
+PASS real engine ready
+PASS real Qt window exposed
+PASS scratch directory for console file commands
+PASS pairwise.tsv readable
+PASS cases selected for this scale
+PASS every selected case ran
+PASS every case passed (0 of 8 failed; see results.tsv)
+summary passed 7 checks
+PW-design-003	no	disabled	PASS	Ctrl+Z (QShortcut on QOpenGLWidget)
+PW-design-008	no	disabled	PASS	Ctrl+Z (QShortcut on QOpenGLWidget)
+PW-design-022	yes	repaint	PASS	Ctrl+Z (QShortcut on QOpenGLWidget)
+PW-design-026	no	disabled	PASS	Ctrl+Z (QShortcut on QOpenGLWidget) | no model: error at the file prompt
