@@ -20,3 +20,9 @@ Fix: tame gives each form label a minimum width of min(LabelMax, its natural sin
 text width), so captions that fit stay on one line and longer ones still wrap at LabelMax.
 After (build-qa-gui/qa/qa028-029-after/visual-fixes): visual-fixes PASS 508/508.
 Visual: VF24-display.png, captions on one line.
+
+Routes that use Responsive, on the 415c07a0 exe (build-qa-gui/qa/qa028-nbr): usability 68/68,
+shell 25/25, design-layout 170/170, design-workspace 127/127, design-commands 305/305,
+qa-forms 11/11, model-tree 61/61, presentation 1003/1003, ide-editor 81/81,
+checkpoints 113/113, analysis 40/40 PASS; display-entry 86/91, the 5 known QA-012
+"hidden facets in GPU buffer" FAILs (engine-2.70).
