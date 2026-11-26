@@ -1,0 +1,20 @@
+﻿scale 1 FAIL 84s states 108 with findings 2
+    detector size 1
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (1)
+scale 1.25 FAIL 84s states 108 with findings 19
+    detector size 18
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (18)
+scale 1.5 FAIL 84s states 108 with findings 37
+    detector size 37
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (37)
+scale 2 FAIL 86s states 108 with findings 73
+    detector size 73
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (73)
