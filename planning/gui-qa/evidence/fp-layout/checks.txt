@@ -1,0 +1,26 @@
+FP-layout full product, session 11, exe 3e7f9650 code: explore.ps1 -Out build-qa-gui/qa/explore-fp11
+6 sizes x 4 scales x 3 themes x 2 presentations x 3 workspaces = 432 states.
+scale 1 FAIL 84s states 108 with findings 2
+    detector size 1
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (1)
+scale 1.25 FAIL 84s states 108 with findings 19
+    detector size 18
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (18)
+scale 1.5 FAIL 84s states 108 with findings 37
+    detector size 37
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (37)
+scale 2 FAIL 86s states 108 with findings 73
+    detector size 73
+    detector warning 2
+    FAIL no warning findings (2)
+    FAIL no size findings (73)
+
+Detectors outside, clipped, text, overlap, overflow, menubar: 0 findings at every scale.
+warning (2 per scale): setGeometry cannot set 1920x1080 and 2560x1440 on this display (ledger decision 3).
+size: every finding is either a display clamp of 1920x1080 or 2560x1440 (decision 3) or a requested logical size below 900x500 (1024x640 at 1.25+, 1280x720 at 1.5+, most scale-2 sizes; decision 9).
