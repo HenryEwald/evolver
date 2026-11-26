@@ -19,3 +19,14 @@ TOTAL 9 routes, 1 FAIL, 513s, parallel 4, evidence C:\Users\Henry\Documents\Rese
 
 constraint-surfaces alone (qa012-cs230): same 6 FAILs, 466 s. On 2.70a it failed other checks (planes 6/7). Not concluded.
 Junctions restored to build-qa-native afterwards.
+
+Session 12: constraint-surfaces triage (plain CLI, no GUI involved)
+  printf 'gomesh; printf GATE total_energy facet_count' | build-qa-230/bin/evolver.exe -p1 -x fe/vanetank.fe
+  2.30c CLI (built from main): rc=0, 457 s, GATE 2.2921782711573493 50916 facets
+  (relax(400) runs vanerefine to the FMAX=40000 budget, 13 "facet budget FMAX reached" warnings).
+  The route allows 90 s for settle() and for the CLI parity run, so the first FAIL
+  "documented preparation evolves with tank visible" and the 5 follow-on FAILs are a time
+  budget overrun of the datafile's gomesh, not a GUI defect. The same route recorded
+  PASS 54/54 in 40 s in planning/gui/validation/VF6.txt (2026-10-19, commit 43bcb584) with the
+  same fe/vanetank.fe and route source, so either the engine or the environment changed.
+  Next: time gomesh with an engine built from 43bcb584 (build-qa-oct19/bin, already built).
