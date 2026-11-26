@@ -28,10 +28,13 @@ narrow docks), fixed in 693bf2df. Unit tests PASS on 693bf2df.
   68/68, design-workspace 127/127 PASS on 693bf2df.
 
 ## Next
-1. If sum12-par.txt does not exist yet, wait for it (check whether an
-   evolver-gui.exe from build-qa-snap is still running). Read only non-PASS
-   lines; compare with baseline-s3 expected FAILs (QA-010..015). Any other
-   FAIL: rerun it alone on build-qa-gui before calling it a defect.
+1. The par12 batch was KILLED at the 2 h background limit (in its retry
+   pass); sum12-par.txt was never written. Tally build-qa-snap/regressions12/
+   <route>/checks.txt instead (all 103 dirs exist; a dir with a
+   `-attempt-1` sibling was retried). Compare FAIL routes with baseline-s3
+   expected FAILs (QA-010..015). Any other FAIL: rerun it alone on
+   build-qa-gui before calling it a defect. For future batches, split par12
+   into two halves (or -Retry 0) so each fits 2 h.
 2. Copy build-qa-gui/gui/bin/evolver-gui.exe to build-qa-snap/gui/bin (only
    after par12 is finished), then run ser12a.txt and ser12b.txt in the
    background (same command as par12, -Summary sum12-sera.txt / sum12-serb.txt,
