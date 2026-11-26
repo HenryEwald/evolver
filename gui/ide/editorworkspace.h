@@ -332,6 +332,7 @@ private:
     void refreshBreakpoints();
     bool largeFile(int index) const;               // IDE-9 thresholds
     Minimap *minimap=nullptr;                      // Task 32
+    bool minimapWanted=true;                       // QA-027: the View > Minimap choice
     FeEditor *splitView=nullptr;                   // created on the first Split
     QWidget *splitHost=nullptr;
     void attachSplit();                            // shows the current document in the split view

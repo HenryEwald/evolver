@@ -342,7 +342,7 @@ QWidget *EditorWorkspace::buildCentre()
     auto mainView=new QWidget; auto ml=new QHBoxLayout(mainView); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
     ml->addWidget(pages,1);
     minimap=new Minimap; ml->addWidget(minimap);
-    { const bool shown=QSettings().value("ide/minimap",true).toBool(); minimap->setVisible(shown);
+    { const bool shown=QSettings().value("ide/minimap",true).toBool(); minimapWanted=shown; minimap->setVisible(false);   // QA-027: shown with a document
       if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(shown); }
     editorRow->addWidget(mainView);
     splitHost=new QWidget; splitHost->setObjectName("ideSplitHost"); auto sl=new QHBoxLayout(splitHost); sl->setContentsMargins(0,0,0,0);
@@ -394,7 +394,8 @@ QWidget *EditorWorkspace::buildCentre()
     for(auto area : bottom->findChildren<QAbstractScrollArea *>()) area->setMinimumHeight(48);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
-        pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index)); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
+        pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index));
+        minimap->setVisible(index>=0 && minimapWanted); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
         if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
@@ -1226,7 +1227,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.find") openFind(false);
     else if(id=="editor.replace") openFind(true);
     else if(id=="editor.split") setSplit(!splitShown());              // Task 32
-    else if(id=="editor.minimap") setMinimapShown(!minimap->isVisible());
+    else if(id=="editor.minimap") setMinimapShown(!minimapWanted);
     else if(id=="editor.symbol") openGoTo(QStringLiteral("@"));
     else if(id=="editor.element") openGoTo(QString());
     else if(id=="editor.back") goBack();
@@ -1794,7 +1795,10 @@ void EditorWorkspace::attachSplit()
 
 void EditorWorkspace::setMinimapShown(bool on)
 {
-    minimap->setVisible(on);
+    // QA-027: with no document the minimap would be an empty strip beside
+    // the empty-state text, so it shows only while a document is open.
+    minimapWanted=on;
+    minimap->setVisible(on && currentIndex()>=0);
     QSettings().setValue("ide/minimap",on);
     if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
 }

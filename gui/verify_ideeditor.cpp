@@ -183,6 +183,8 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     if(ws->currentIndex()<0) {
         const QStringList wrong=documentButtonState(false);
         check(wrong.isEmpty(),"with no document the document buttons are disabled with \"no document\" "+wrong.join(","));
+        // QA-027: an empty minimap strip is not drawn beside the empty-state text.
+        check(ws->minimapWidget() && !ws->minimapWidget()->isVisibleTo(ws),"with no document the empty minimap is hidden");
     } else check(false,"the Editor starts with no document open");
 
     QElapsedTimer opened; opened.start();
