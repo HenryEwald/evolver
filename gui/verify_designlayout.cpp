@@ -4,6 +4,7 @@
 #include "verifycapture.h"
 #include "theme.h"
 #include "viewport.h"
+#include "viewporthud.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/originplanes.h"
 #include <QApplication>
@@ -70,6 +71,39 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     check(mode != nullptr, "workspace switch exists");
     if (!mode)
         return 1;
+    if (qEnvironmentVariableIsSet("EVOLVER_LAYOUT_SHRINK")) {
+        // Session 11: qa-explore found the full Design HUD wider than a
+        // 683x489 viewport (1024x640 at 150%) on the first Design visit.
+        // As qa-explore does: shrink a large Explore window, then enter Design.
+        shell.showNormal();
+        shell.resize(683, 427);
+        QTest::qWait(400);
+        if (auto dark = shell.findChild<QAction *>("themeScheme1"))
+            dark->trigger();
+        QCoreApplication::processEvents();
+        shell.viewport->setPresentation(ViewPresentation::studio());
+        QCoreApplication::processEvents();
+        mode->setCurrentIndex(2);
+        QTest::qWait(500);
+        auto hud = shell.viewportCentre->findChild<QWidget *>("viewportHud");
+        const QRect area(QPoint(), shell.viewport->size());
+        bool whole = hud && hud->isVisible() && area.contains(hud->geometry());
+        int shown = 0;
+        if (hud)
+            for (auto button : hud->findChildren<QToolButton *>()) {
+                if (!button->isVisible())
+                    continue;
+                ++shown;
+                log << "HUD " << button->objectName() << " at " << button->x() << ',' << button->y() << ' ' << button->width() << 'x' << button->height() << '\n';
+                whole &= hud->rect().contains(button->geometry());
+            }
+        log << "shrunk window " << shell.width() << 'x' << shell.height() << " viewport " << area.width() << 'x' << area.height()
+            << " HUD " << (hud ? hud->x() : -1) << ',' << (hud ? hud->y() : -1) << ' ' << (hud ? hud->width() : -1) << 'x' << (hud ? hud->height() : -1) << '\n';
+        check(shown > 0 && whole, "shrunk window: every Design HUD control lies inside the HUD and the viewport");
+        check(Verify::captureWindow(&shell, out, "shrink"), "full window capture shrunk window");
+        log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
+        return passed ? 0 : 1;
+    }
     shell.viewport->setPresentation(ViewPresentation::legacy());
     mode->setCurrentIndex(2);
     QTest::qWait(300);
@@ -591,6 +625,21 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
             }
             check(done && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, "Design layout at QT_SCALE_FACTOR " + scale);
         }
+        // 1024x640 at 150%: below the 900x500 minimum, but a charter size.
+        QProcess child;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert("QT_SCALE_FACTOR", "1.5");
+        environment.insert("EVOLVER_LAYOUT_CHILD", "1");
+        environment.insert("EVOLVER_LAYOUT_SHRINK", "1");
+        child.setProcessEnvironment(environment);
+        child.setWorkingDirectory(QDir::currentPath());
+        child.start(QCoreApplication::applicationFilePath(), {"--engine", engine.executablePath(), "--model", "fe/cube.fe", "--directory", ".", "--verify-design-layout", out.filePath("shrink"), "-qwindowgeometry", "1600x960+-4000+-4000"});
+        const bool done = child.waitForStarted(10000) && child.waitForFinished(120000);
+        if (!done) {
+            child.kill();
+            child.waitForFinished(5000);
+        }
+        check(done && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, "Design layout after shrinking to 683x427 at QT_SCALE_FACTOR 1.5");
     }
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
     return passed ? 0 : 1;

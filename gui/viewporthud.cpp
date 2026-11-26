@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QSettings>
 #include <QFileDialog>
+#include <QTimer>
 
 ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
 {
@@ -154,6 +155,16 @@ void ViewportHud::reposition()
     if(layout())layout()->activate();
     adjustSize();
     move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12-bottomInset));
+}
+
+void ViewportHud::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    // Design skips hidden overlays when it places them, so a HUD shown again
+    // (or whose viewport is shown again) after the viewport changed size kept
+    // a stale full width: 439 px in a 347 px viewport at 1024x640 and 150%.
+    // Deferred: the show may happen inside a Design layout pass.
+    QTimer::singleShot(0,this,[this]{if(designLayout&&layoutRequested&&isVisible())layoutRequested();});
 }
 
 void ViewportHud::paintEvent(QPaintEvent *)

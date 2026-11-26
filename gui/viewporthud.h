@@ -20,6 +20,7 @@ public:
     std::function<void(const QString &command)> triggered;
 protected:
     void paintEvent(QPaintEvent *) override;
+    void showEvent(QShowEvent *) override;
 private:
     Viewport *viewport;
     QList<QToolButton *> controls;
