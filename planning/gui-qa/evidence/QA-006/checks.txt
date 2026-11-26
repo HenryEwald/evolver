@@ -1,0 +1,5 @@
+QA-006 recheck, session 11, exe 47093a11 code.
+First seen: build-qa-gui/explore-small (session 2): 'page 22 px wider than viewport in dock inspector' at 1024x640 ws0, every theme and presentation.
+Recheck: explore.ps1 -Scales 1 -Sizes 1024x640,1600x960 -Workspaces 0 -Out build-qa-gui/qa/explore-QA006
+scale 1 PASS 14s states 12 with findings 0 (no overflow finding)
+Every later explore run since session 3 (explore-QA007-*, explore-w*) also has 0 overflow findings.
