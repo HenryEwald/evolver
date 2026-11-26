@@ -139,6 +139,16 @@ FeEditor::MathMode mathModeOf(const QString &key)
 {
     return key==u"edit"?FeEditor::MathMode::Edit:key==u"preview"?FeEditor::MathMode::Preview:FeEditor::MathMode::Off;
 }
+// D-242 Task 9: Ctrl+Alt+M toggles the math view. Windows reports AltGr as
+// Ctrl+Alt, so AltGr+M (µ on a German layout) carries printable text other
+// than the letter itself and stays a key to type.
+bool isMathToggleKey(const QKeyEvent *e)
+{
+    const auto m=e->modifiers()&(Qt::ControlModifier|Qt::ShiftModifier|Qt::AltModifier);
+    if(e->key()!=Qt::Key_M || m!=(Qt::ControlModifier|Qt::AltModifier)) return false;
+    const QString t=e->text();
+    return t.isEmpty() || !t.at(0).isPrint() || t.compare(u"m",Qt::CaseInsensitive)==0;
+}
 
 QString regionName(Region r)
 {
@@ -164,7 +174,12 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     connect(hoverHideTimer,&QTimer::timeout,this,[this] { for(auto &d:docs) d.hover->hide(); });
     // Built-in snippets, then the user's (plan 5.6).
     snippets=loadSnippets(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/snippets");
-    mathKey=mathKeyOf(QSettings().value("ide/math","off").toString());     // D-242 Task 6
+    // D-242 Task 6; Task 9: a verification route starts Off (no store).
+    if(const auto s=mathStore()) {
+        mathKey=mathKeyOf(s->value("ide/math","off").toString());
+        const QString last=mathKeyOf(s->value("ide/math_last","edit").toString());
+        if(last!=u"off") mathLast=last;
+    } else mathKey=QStringLiteral("off");
     buildRibbon();
     auto outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); outer->setSpacing(0);
     auto row=new QHBoxLayout; row->setContentsMargins(0,0,0,0); row->setSpacing(0);
@@ -917,7 +932,7 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_Left && m==Qt::AltModifier) { goBack(); return true; }
             if(e->key()==Qt::Key_Right && m==Qt::AltModifier) { goForward(); return true; }
             if(e->key()==Qt::Key_F2 && m==Qt::ControlModifier) { toggleBookmark(editor,line); return true; }
-            if(e->key()==Qt::Key_M && m==(Qt::ControlModifier|Qt::AltModifier)) { ribbonAction("editor.math_toggle"); return true; }   // D-242 Task 6
+            if(isMathToggleKey(e)) { ribbonAction("editor.math_toggle"); return true; }   // D-242 Task 6
             // Task 19: Ctrl+P, Ctrl+Shift+O, Ctrl+T, Ctrl+G (QScintilla's Ctrl+T transpose is rebound, plan 5.2).
             if(e->key()==Qt::Key_P && m==Qt::ControlModifier) { openGoTo(QString()); return true; }
             if(e->key()==Qt::Key_O && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openGoTo(QStringLiteral("@")); return true; }
@@ -1195,7 +1210,8 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.minimap") setMinimapShown(!minimap->isVisible());
     // D-242 Task 6: Ctrl+Alt+M turns the math view off, or back on in the last mode.
     else if(id=="editor.math_toggle") {
-        const QString last=mathKeyOf(QSettings().value("ide/math_last","edit").toString());
+        const auto s=mathStore();
+        const QString last=s?mathKeyOf(s->value("ide/math_last","edit").toString()):mathLast;
         setMathMode(mathKey!=u"off"?QStringLiteral("off"):last==u"off"?QStringLiteral("edit"):last);
     }
     else if(id=="editor.math_preview") setMathMode(QStringLiteral("preview"));
@@ -1761,6 +1777,11 @@ void EditorWorkspace::attachSplit()
     if(!splitView || splitView->styler()->isScript()!=script) {
         delete splitView;
         splitView=new FeEditor(script); splitView->setObjectName("ideSplitEditor"); splitView->setSecondaryView(true);
+        // D-242 Task 9: Ctrl+Alt+M also toggles the math view from the split view.
+        splitView->keyFilter=[this](QKeyEvent *e) {
+            if(!isMathToggleKey(e)) return false;
+            ribbonAction(QStringLiteral("editor.math_toggle")); return true;
+        };
         splitHost->layout()->addWidget(splitView);
         splitView->applyTheme(scheme);
     }
@@ -1780,14 +1801,26 @@ void EditorWorkspace::setMinimapShown(bool on)
     if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
 }
 
+// D-242 Task 9: the theme's store (gui/shell.cpp:915); none while a
+// verification route runs (viewport.cpp's `--verify` test) unless the route
+// names an INI file, so routes never touch the user's preference.
+std::unique_ptr<QSettings> EditorWorkspace::mathStore() const
+{
+    if(!mathStoreFile.isEmpty()) return std::make_unique<QSettings>(mathStoreFile,QSettings::IniFormat);
+    for(const QString &arg:QCoreApplication::arguments()) if(arg.startsWith(u"--verify")) return nullptr;
+    return std::make_unique<QSettings>(QStringLiteral("SurfaceEvolver"),QStringLiteral("evolver-gui"));
+}
+
 // D-242 Task 6: stored at once; a mode other than off is also the one
 // Ctrl+Alt+M returns to (`ide/math_last`).
 void EditorWorkspace::setMathMode(const QString &key)
 {
     mathKey=mathKeyOf(key);
-    QSettings settings;
-    settings.setValue("ide/math",mathKey);
-    if(mathKey!=u"off") settings.setValue("ide/math_last",mathKey);
+    if(mathKey!=u"off") mathLast=mathKey;
+    if(const auto s=mathStore()) {
+        s->setValue("ide/math",mathKey);
+        if(mathKey!=u"off") s->setValue("ide/math_last",mathKey);
+    }
     const FeEditor::MathMode mode=mathModeOf(mathKey);
     for(const auto &d:docs) d.editor->setMathMode(mode);
     if(splitView) splitView->setMathMode(mode);

@@ -23,6 +23,19 @@ user ([evidence](../ide/validation/ide-task-38/checks.txt)). See
 [the plan](../ide/2026-11-04-fe-ide-plan.md).
 
 Editor math view (2026-11-25, D-242): rendered, editable header expressions; Tasks 1-9 in [the plan](../ide/2026-11-25-math-view-plan.md).
+Task 9 gates it with `--verify-ide-math` ([evidence](../ide/validation/math-task-9/checks.txt)); the captures wait
+for the user's approval. Follow-ups, not scheduled:
+- Spans v1 leave raw: expressions continued over several lines, `#define` bodies, `.cmd` scripts,
+  `[ ]` indexing (`x[1]`) and element attributes.
+- Zoom: the overlay fonts ignore `SCI_GETZOOM` (`gui/ide/feeditor.cpp:845`, `:932`); on SCN_ZOOM clear the
+  cache and scale the fonts.
+- Tab stops: tabs are drawn and hit-tested as `tabWidth()` spaces, not the next stop (`feeditor.cpp:625`, `:931`).
+- Selection: the line background is all or nothing on the painted part (`feeditor.cpp:915-919`).
+- Refresh cost: `refreshMath` walks the whole document after every edit pause (`feeditor.cpp:841-882`);
+  refresh only the dirty range (100grain.fe).
+- Settings: the other Editor keys use a bare `QSettings()` with no organization set, so they are never
+  saved (`ide/layout` editorworkspace.cpp:204, :206; `ide/minimap` :341, :1800; `ide/recent` :471, :473;
+  bookmarks :557, :1389-1390). Only `ide/math`/`ide/math_last` use the named store (Task 9).
 
 Capillary plug controls (2026-11-19, D-240). Catalog 1.33 adds
 single-point existence measurements with a supplied seed datafile. Four

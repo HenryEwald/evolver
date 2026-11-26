@@ -796,9 +796,27 @@ Reverse orientation) applies one `Ide::TextEdit` list as one undo step.
 - **Design.** A Design Solve runs through `Ide::ProgramRunner`
   (`gui/ide/programrunner.cpp`), which needs no widget; Detach copies the
   generated source into the Editor.
+- **Math view (D-242).** View › Math (`ribbon_editor_math`) picks Off,
+  Preview or Edit; Ctrl+Alt+M turns it off and back on in the last mode,
+  Edit by default (`editor.math_toggle`, also `editor.math_preview` and
+  `editor.math_edit`). The mode and the last mode are saved as `ide/math`
+  and `ide/math_last` in `QSettings("SurfaceEvolver","evolver-gui")`; a
+  `--verify-*` route starts Off and never reads or writes them
+  (`--verify-ide-math` uses its own INI file). AltGr+M types its letter.
+  Preview typesets the header expressions (`formula:`, `function:`,
+  `x1:`.., `e1:`.., `c1:`.., `q1:`.., `scalar_integrand:`,
+  `form_integrand:` and `parameter name =`) on every line but the caret
+  line; a tall layout such as a fraction reserves blank annotation lines.
+  Edit opens a structured field (`gui/ide/mathfield.h`) with equation tools
+  over the span at the caret; each committed change is one `applyTextEdits`
+  step, a draft with an empty slot is never written, and Esc returns the
+  span to text. The view reads structure only (`mathtree`, `mathlayout`) and
+  never evaluates; an expression it cannot parse (`x[1]`) stays raw, and
+  turning the view on or off changes no byte. The split view carries the
+  primary's mode. Copy as LaTeX is on the context menu and the tool strip.
 
 The routes are `--verify-ide-editor`, `-writing`, `-navigation`,
-`-diagnostics` and `-session`; the routes of the removed docks were ported
+`-diagnostics`, `-session` and `-math`; the routes of the removed docks were ported
 to `--verify-ide-port-<route>` (D-238 Task 34), which type the same source in
 the Editor and keep the old engine and CLI comparisons. Unit tests are in
 `evolver-gui-unit` (`ctest -R gui-unit`).

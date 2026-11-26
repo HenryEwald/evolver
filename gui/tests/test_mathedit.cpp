@@ -226,6 +226,11 @@ UNIT_SUITE(mathedit)
                 "mid-chain the conditional takes the whole slot as condition: "+chain.text());
         chain.keys({"a","\x1b>","b"});
         u.check(!chain.failed && chain.text()==u"x+1 ? a : b", "then a right b gives x+1 ? a : b: "+chain.text());
+        // Task 9: a slot that is a conditional gets no second conditional at its end.
+        Field nest(QStringLiteral("x ? 1 : 2"));
+        nest.caret=caretFromColumn(nest.tree,1);
+        nest.tool(K::Conditional);
+        u.check(nest.failed && nest.text()==u"x ? 1 : 2", "the conditional tool after x in x ? 1 : 2 is refused, never nested at the end: "+nest.text());
         Field ce(QString(),{0});
         ce.tool(K::Conditional);
         u.check(!ce.failed && mathHoles(ce.tree).size()==3 && columnFromCaret(ce.tree,ce.caret)==0 && ce.inSlot(),

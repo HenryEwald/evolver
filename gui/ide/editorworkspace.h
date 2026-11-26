@@ -35,6 +35,7 @@ class QToolButton;
 class QTreeView;
 class QListWidget;
 class QMenu;
+class QSettings;
 class QThread;
 class QTimer;
 class QUrl;
@@ -218,6 +219,10 @@ public:
     // `ide/math`), applied to every editor and the split view alike.
     void setMathMode(const QString &key);
     QString mathModeKey() const { return mathKey; }
+    // D-242 Task 9: the math keys live in QSettings("SurfaceEvolver","evolver-gui"),
+    // as the theme does; a verification route neither reads nor writes them
+    // unless it names its own INI file here.
+    void setMathSettingsFile(const QString &iniPath) { mathStoreFile=iniPath; }
     bool largeFileMode(int index) const { return largeFile(index); }
     void refreshOutline(int index);             // runs the index now, also in large-file mode
 
@@ -335,6 +340,9 @@ private:
     FeEditor *splitView=nullptr;                   // created on the first Split
     QWidget *splitHost=nullptr;
     QString mathKey;                               // D-242 Task 6: the current math view mode
+    QString mathLast=QStringLiteral("edit");       // Task 9: the last mode on, when there is no store
+    QString mathStoreFile;                         // Task 9: a route's INI file, or empty
+    std::unique_ptr<QSettings> mathStore() const;  // null while verifying without a file
     QMenu *mathMenu=nullptr;                       // the View › Math drop-down (ideMathMode)
     void attachSplit();                            // shows the current document in the split view
     void startPreview(int index,bool forced);

@@ -1,0 +1,85 @@
+PASS real engine ready
+PASS gui/tests/data/math-view.fe read from the repository
+PASS a verification route starts with the math view Off (the stored mode is not read)
+PASS Off is written to the route's store as ide/math; ide/math_last is not written for Off
+PASS opens a copy of the fixture 
+PASS the editor text is the fixture's bytes
+PASS the opened fixture has no undo step and is unmodified
+MEASURED rendered spans 13:2*pi/3 | 14:angle > 45 ? 1 : 2 | 17:cos(p1) | 18:sin(p1) | 25:z^2 + x*y | 28:x3 = 0 | 30:-(WALLT*y)
+PASS the fraction, conditional, boundary, integrand and formula spans are rendered
+PASS the x[1] formula is not a rendered span (unsupported)
+PASS the ribbon Math button carries the ideMathMode drop-down
+PASS Off: the mode, the editor, the checked item and ide/math agree
+PASS the drop-down's Preview sets the mode, the editor, its check and ide/math
+PASS Preview: every rendered span's pixels differ from Off (7 of 7) 
+PASS Preview: the unsupported x[1] span's pixels equal Off
+MEASURED fraction line 13 reserves 2 annotation line(s); the conditional line 2
+PASS Preview: the fraction line reserves annotation lines
+PASS Preview: the caret line (x1: cos(p1)) shows its raw text
+PASS Preview: another line stays rendered while the caret is on the x1 line
+PASS the drop-down's Off sets the mode and its check
+PASS Off removes every reserved annotation line
+PASS Off: the grab equals the grab with the math view never enabled
+PASS Edit opens the field over the span at the caret
+PASS Off, Preview, Edit, Off: text() byte-identical, undo stack empty, unmodified
+PASS command editor.math_edit sets Edit, the drop-down check, ide/math and ide/math_last
+PASS command editor.math_toggle from Edit turns it off; ide/math_last stays edit
+PASS editor.math_toggle again returns to Edit (ide/math_last)
+PASS command editor.math_preview sets Preview and ide/math_last
+PASS Ctrl+Alt+M from Preview turns it off; ide/math_last stays preview
+PASS Ctrl+Alt+M again returns to Preview
+PASS Ctrl+Alt+M carrying a control character toggles (to Off)
+MEASURED AltGr+M (Ctrl+Alt, text µ) typed µ
+PASS AltGr+M (Ctrl+Alt with the printable text µ) does not toggle the math view
+PASS undo restores the bytes after AltGr+M
+PASS without ide/math_last, Ctrl+Alt+M turns the view on in Edit (the default)
+PASS the split view opens in the primary's mode (Edit)
+PASS the split view follows the drop-down (Preview)
+PASS Ctrl+Alt+M with focus in the split view toggles both views (Off)
+PASS and again from the split view (Preview)
+PASS commands, keys and the split view changed no byte
+PASS Edit: the caret after x3 opens the field over the formula
+PASS Edit: + makes a draft with an empty slot that is not written (x3+ = 0)
+MEASURED formula line after +1: formula: x3+1 = 0
+PASS Edit: typing +1 gives formula: x3+1 = 0
+PASS the +1 edit is one undo step (undo restores, redo reapplies)
+PASS Ctrl+Z restores the text exactly, unmodified, undo stack empty
+PASS the field opens on x2: sin(p1)
+PASS the first Esc on x2: sin(p1) closes the structure help card and keeps the field
+PASS Esc closes the field to raw text on its line, no byte changes (open 0, same 1, modified 0, line 18)
+PASS the field opens on x1: cos(p1)
+PASS Tab leaves the field at the span end (17:11), no tab inserted
+PASS a draft (z^2 + x*y+) is not written
+PASS the first Esc on the draft closes the structure help card and keeps the field
+PASS Esc drops the draft: no byte, no undo step (open 0, same 1, modified 0, undo 0)
+MEASURED before the first paint the field is closed
+MEASURED the key went raw: one + at the caret
+PASS a key before the field's first paint adds at most its own byte, and the modified flag matches
+PASS undo restores the bytes and clears the modified flag
+PASS the equation tools are shown with the field on the fraction line
+PASS scrolling the line away hides the field and its tools
+PASS a tool button clicked while its line is scrolled away changes no byte and leaves the field
+PASS scrolling back shows the field and its tools again
+PASS capture preview-dark.png
+PASS capture edit-dark.png (field open)
+PASS capture preview-light.png
+PASS capture edit-light.png (field open)
+PASS the captures changed no byte
+MEASURED window 1280x800, ribbon 1272 px, minimum 1259
+PASS at 1280x800 every Editor ribbon label fits, the Math button included 
+MEASURED route store at the end: ide/math=off ide/math_last=edit (file removed)
+ROUTE PASS
+
+Task 9: D-242 Editor math view gate. Date 2026-11-26, branch engine-2.70.
+The lines above are the route's own output:
+  evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --engine build-native/bin/evolver-engine.exe
+  --model fe/mound.fe --directory . --verify-ide-math planning/ide/validation/math-task-9
+  exit 0, 62 PASS, 0 FAIL. The math keys went to a route INI file, which was then removed;
+  the user's SurfaceEvolver/evolver-gui store was neither read nor written.
+GUI build (build-math-gui, Qt 6.8.3, MinGW 13.1.0): exit 0, no new warnings.
+Unit suites: mathedit 83/0, mathtree 56/0, mathlayout 58/0, mathspans 43/0, each exit 0.
+All suites: ctest --test-dir build-math-gui -R gui-unit: 100% passed (259 s), exit 0.
+--verify-ide-editor (1600x960 off-desktop): exit 0, 67 PASS, ROUTE PASS.
+regressions.ps1 -Build build-math-gui -Routes ide-math,ide-editor -Parallel 1:
+  ide-math PASS 62/62, ide-editor PASS 67/67, 0 FAIL.
+Captures preview-dark/light.png and edit-dark/light.png wait for the user's approval.

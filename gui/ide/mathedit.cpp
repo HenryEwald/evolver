@@ -442,9 +442,10 @@ MathEditResult mathInsertTemplate(const MathTree &t,const MathCaret &caret,const
     if(!hole && operand) candidates<<make(QStringLiteral("*"),{},col)<<make({},QStringLiteral("*"),col);
     // Mid-chain (x+1 with the caret after x) the conditional goes at the end
     // of the caret's slot: the whole slot is the condition.
+    // A slot that is itself a conditional (x ? 1 : 2) gets no second one at its end.
     if(!hole && m.kind==T::Conditional) {
-        const int slotEnd=t.nodes[slotOf(t,l,node)].end;
-        if(slotEnd!=col) candidates<<make({},{},slotEnd);
+        const MathNode &slot=t.nodes[slotOf(t,l,node)];
+        if(slot.kind!=Kind::Conditional && slot.end!=col) candidates<<make({},{},slot.end);
     }
     return settle(t,l,node,caret,candidates);
 }
