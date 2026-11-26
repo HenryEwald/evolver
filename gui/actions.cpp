@@ -2710,8 +2710,8 @@ QList<ActionSpec> build()
         show.coverageRow="design.regime_map";show.ribbonTab="RESULTS";show.ribbonGroup="REPORT";show.ribbonOrder=1;show.icon="ev-map";list.append(show);
     }
     {   // CC-6 (Task 37): place a FluidShape on a Tube wall.
-        auto spec=make("design.place_fluid","Place fluid","Design","Place a drop, plug, sleeve, bridge or blob on a Tube wall. Local design edit with Design Undo.",
-                       "fluid place shape drop plug sleeve bridge blob channel","../gui/user-guide.html","place-fluid","","","",{},false);
+        auto spec=make("design.place_fluid","Place fluid","Design","Place a Tube starting shape or a free drop from a construction extrusion. Local design edit with Design Undo.",
+                       "fluid place shape drop plug sleeve bridge blob channel solid construction vessel","../gui/user-guide.html","place-fluid","","","",{},false);
         spec.coverageRow="design.channels";spec.ribbonTab="FLUID";spec.ribbonGroup="PLACE";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-place-fluid";list.append(spec);
     }
     for(const auto &entry:QVector<QPair<QString,QString>>{{"critical_fill","Critical fill"},{"topology","Topology"}}) {

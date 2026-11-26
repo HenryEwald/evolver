@@ -4,6 +4,7 @@
 #include "clipmesh.h"
 #include "units.h"
 #include "vecmath.h"
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 namespace Fluid {
@@ -41,6 +42,150 @@ std::optional<Vec3> blobCentre(const QString &text,const Evaluator &e,QString *w
     parts<<text.mid(begin);if(depth||parts.size()!=3){if(why)*why="centre must contain three length expressions: x,y,z";return {};}
     const auto x=e.length(parts[0],why),y=e.length(parts[1],why),z=e.length(parts[2],why);if(!x||!y||!z)return {};return Vec3{*x,*y,*z};
 }
+std::optional<Solid> convexExtrusion(const FluidDesign &design, const Feature &feature, QString *why)
+{
+    const auto fail = [&](const QString &text) -> std::optional<Solid> {
+        *why = feature.name + ": " + text;
+        return {};
+    };
+    if (feature.kind != FeatureKind::Extrude || feature.profileOpen || feature.suppressed)
+        return fail("choose a closed extrusion");
+
+    const auto sketch = std::find_if(design.sketches.cbegin(), design.sketches.cend(),
+        [&](const Sketch &s) { return s.id == feature.sketch; });
+    if (sketch == design.sketches.cend() || sketch->plane == SketchPlane::Face)
+        return fail("the extrusion needs a sketch on a datum plane");
+
+    // Evaluating the standalone extrusion rules out a dependency on a fluid.
+    auto standalone = design;
+    standalone.features = {feature};
+    standalone.features[0].dims.remove("target_volume");
+    QStringList errors;
+    const auto solids = evaluate(standalone, &errors);
+    if (!errors.isEmpty() || solids.size() != 1)
+        return fail(errors.isEmpty() ? QString("the extrusion is unavailable") : errors.join("; "));
+    const auto &solid = solids.first();
+    if (!(solid.volume > 0) || !std::isfinite(solid.volume))
+        return fail("the extrusion needs a positive finite volume");
+
+    QVector<Vec3> corners;
+    for (const auto &face : solid.faces) {
+        if (face.surface.type != SurfaceType::Plane || face.loops.size() != 1 ||
+            face.loops.first().points.size() < 3 ||
+            std::any_of(face.loops.first().curveKind.cbegin(), face.loops.first().curveKind.cend(),
+                [](int kind) { return kind != 0; }))
+            return fail("use a straight-edged extrusion without holes");
+        corners += face.loops.first().points;
+    }
+    const double tolerance = 1e-10 * std::cbrt(solid.volume);
+    for (const auto &face : solid.faces)
+        for (const auto &point : corners)
+            if (dot(point - face.surface.point, face.outward) > tolerance)
+                return fail("the extrusion must be convex");
+    return solid;
+}
+
+ShapeMesh solidSeedMesh(const FluidDesign &design, const Feature &seed, double volume, double h)
+{
+    ShapeMesh result;
+    const auto fail = [&](const QString &why) {
+        result.errors << why;
+        return result;
+    };
+    QString why;
+    const auto *wall = design.feature(seed.dims.value("host"));
+    if (!wall || wall->suppressed || wall->kind != FeatureKind::Extrude || wall->role != Role::Wall)
+        return fail("Choose a closed vessel or finite circular Tube for the free seed");
+    std::optional<PrismProfile> tube;
+    std::optional<Solid> vessel;
+    if (wall->dims.value("tube") == "inside") {
+        tube = fluidShapeHost(design, seed, &why);
+        if (!tube) return fail(why);
+        if (tube->infinite || tube->shape != PrismProfile::Shape::Circle)
+            return fail("A free seed in a Tube needs a finite circular wall");
+    } else {
+        vessel = convexExtrusion(design, *wall, &why);
+        if (!vessel) return fail(why);
+    }
+
+    const auto *source = design.feature(seed.dims.value("source"));
+    if (!source || source->role != Role::Ghost)
+        return fail("Choose a closed construction extrusion for the seed");
+    const auto construction = convexExtrusion(design, *source, &why);
+    if (!construction) return fail(why);
+    const auto &solid = *construction;
+    QVector<int> faces;
+    for (const auto &face : solid.faces)
+        faces << face.index;
+
+    const double scale = std::cbrt(volume / solid.volume);
+    MeshDiagnostics diagnostics;
+    result.mesh = meshFaces(solid, faces, h / scale, &diagnostics, FaceMesh::ConvexFan);
+    result.warnings = diagnostics.warnings;
+    if (!diagnostics.errors.isEmpty())
+        return fail(diagnostics.errors.join("; "));
+    if (result.mesh.triangles.isEmpty())
+        return fail("The construction extrusion produced no triangles");
+
+    // Measure closure and a translation-invariant volume and centroid from
+    // the meshed faces. Opposite directed uses must cancel on every edge.
+    const Vec3 origin = result.mesh.vertices.first().p;
+    QMap<QPair<int, int>, QPair<int, int>> edgeUses;
+    long double signedVolume = 0;
+    Vec3 moment{};
+    for (auto &triangle : result.mesh.triangles) {
+        triangle.face = 0;
+        const Vec3 a = result.mesh.vertices[triangle.v[0]].p - origin;
+        const Vec3 b = result.mesh.vertices[triangle.v[1]].p - origin;
+        const Vec3 c = result.mesh.vertices[triangle.v[2]].p - origin;
+        const double tetrahedron = dot(a, cross(b, c)) / 6;
+        signedVolume += tetrahedron;
+        moment = moment + (a + b + c) * (tetrahedron / 4);
+        for (int i = 0; i < 3; ++i) {
+            const int from = triangle.v[i], to = triangle.v[(i + 1) % 3];
+            auto &use = edgeUses[qMakePair(qMin(from, to), qMax(from, to))];
+            ++use.first;
+            use.second += from < to ? 1 : -1;
+        }
+    }
+    for (const auto &use : edgeUses)
+        if (use.first != 2 || use.second != 0)
+            return fail("The construction mesh is not a closed oriented shell");
+    if (std::abs(signedVolume / solid.volume - 1) > 1e-8 || !std::isfinite(signedVolume))
+        return fail("The shell volume disagrees with the construction extrusion");
+    const Vec3 centre = origin + moment * (1 / double(signedVolume));
+    const double tolerance = 1e-10 * (tube ? tube->r : std::cbrt(vessel->volume));
+    for (auto &vertex : result.mesh.vertices) {
+        vertex.p = centre + (vertex.p - centre) * scale;
+        vertex.faces = {0};
+        if (tube) {
+            const double axial = dot(vertex.p - tube->c, tube->a);
+            if (!(axial > tube->w0 + tolerance && axial < tube->w1 - tolerance))
+                return fail("The scaled seed reaches an open Tube end");
+            if (!(prismValue(*tube, vertex.p) > tolerance))
+                return fail("The scaled seed reaches the Tube wall");
+        } else {
+            for (const auto &face : vessel->faces)
+                if (!(dot(vertex.p - face.surface.point, face.outward) < -tolerance))
+                    return fail(QString("The scaled seed reaches vessel face %1").arg(face.index + 1));
+        }
+    }
+
+    signedVolume = 0;
+    for (const auto &triangle : result.mesh.triangles) {
+        const Vec3 a = result.mesh.vertices[triangle.v[0]].p - centre;
+        const Vec3 b = result.mesh.vertices[triangle.v[1]].p - centre;
+        const Vec3 c = result.mesh.vertices[triangle.v[2]].p - centre;
+        if (!(norm(cross(b - a, c - a)) > 0))
+            return fail("The scaled seed has a degenerate facet");
+        signedVolume += dot(a, cross(b, c)) / 6;
+    }
+    if (!std::isfinite(signedVolume) || std::abs(signedVolume / volume - 1) > 1e-8)
+        return fail("The scaled seed did not preserve the requested volume");
+    result.seedVolume = double(signedVolume);
+    return result;
+}
+
 ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
     ShapeMesh result;double radius=std::cbrt(3*volume/(2*M_PI)),previousRadius=0,previousVolume=0;
     // Secant corrections after the first sample. The zero-radius sample has zero
@@ -52,7 +197,12 @@ ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
     for(int step=0;step<=12;++step){
         if(!(radius>0)||!std::isfinite(radius)){result.errors<<"drop radius correction failed";return result;}
         if(radius>host.inradius){if(capped){result.errors<<"too big for a drop here: use Plug or Blob";return result;}capped=true;radius=host.inradius;}
-        result=clippedPrimitive(host,icosphere(centre,radius,h),h);if(!result.errors.isEmpty())return result;
+        result=clippedPrimitive(host,icosphere(centre,radius,h),h);
+        if(!result.errors.isEmpty()){
+            result.errors.prepend(QString("drop volume trial %1, radius %2, requested volume %3 (SI)")
+                .arg(step+1).arg(radius,0,'g',12).arg(volume,0,'g',12));
+            return result;
+        }
         if(std::abs(result.seedVolume-volume)<=0.02*volume)return result;
         if(capped&&radius==host.inradius&&result.seedVolume<volume){result.errors<<"too big for a drop here: use Plug or Blob";return result;}
         if(result.seedVolume<volume)low=std::max(low,radius);else high=std::min(high,radius);
@@ -218,12 +368,12 @@ ShapeMesh plugCaps(const PrismProfile &host,const QVector<double> &fractions,con
 }
 namespace {
 struct SeedProbe {
-    ShapeMesh shape;PrismProfile host;double h=0,tolerance=0,low=INFINITY,high=-INFINITY;
+    ShapeMesh shape;PrismProfile host;bool clipped=false;double h=0,tolerance=0,low=INFINITY,high=-INFINITY;
     QMap<QPair<qint64,qint64>,QVector<int>> cells;
     QPointF local(Vec3 p)const{p=p-host.c;return {dot(p,host.eu),dot(p,host.ev)};}
     QPair<qint64,qint64> cell(QPointF p)const{return {qint64(std::floor(p.x()/h)),qint64(std::floor(p.y()/h))};}
     bool inside(Vec3 p)const{
-        if(prismValue(host,p)<=tolerance)return false;
+        if(clipped&&prismValue(host,p)<=tolerance)return false;
         const double w=dot(p-host.c,host.a);if(w<=low+tolerance||w>=high-tolerance)return false;
         QVector<QPair<double,int>> hits;
         for(int index:cells.value(cell(local(p)))){const auto &t=shape.mesh.triangles[index];const auto a=shape.mesh.vertices[t.v[0]].p,e=shape.mesh.vertices[t.v[1]].p-a,f=shape.mesh.vertices[t.v[2]].p-a,n=cross(e,f);
@@ -244,9 +394,13 @@ QMap<Id,SeedProbe> seedProbes(const FluidDesign &d,const Evaluator &e,QStringLis
     QMap<Id,SeedProbe> probes;
     for(const auto &f:d.features)if(!f.suppressed&&f.kind==FeatureKind::FluidShape&&(f.role==Role::Liquid||f.role==Role::Gas)){
         QString why;const auto h=e.length(f.meshLength.isEmpty()?d.mesh.targetLength:f.meshLength,&why);const auto host=fluidShapeHost(d,f,&why);
-        if(!h||!host){errors<<why;return {};}
-        SeedProbe p;p.h=*h;p.host=*host;p.tolerance=std::max(*h,host->inradius)*1e-10;p.shape=fluidShapeMesh(d,f,e,*h);errors+=p.shape.errors;if(!errors.isEmpty())return {};
-        for(const auto &v:p.shape.mesh.vertices){const double w=dot(v.p-host->c,host->a);p.low=std::min(p.low,w);p.high=std::max(p.high,w);}
+        if(!h||(!host&&f.dims.value("shape")!="solid")){errors<<why;return {};}
+        SeedProbe p;
+        p.h=*h;p.shape=fluidShapeMesh(d,f,e,*h);errors+=p.shape.errors;if(!errors.isEmpty())return {};
+        p.clipped=f.dims.value("shape")!="solid";
+        if(host)p.host=*host;else p.host.c=p.shape.mesh.vertices.first().p;
+        p.tolerance=std::max(*h,p.host.inradius)*1e-10;
+        for(const auto &v:p.shape.mesh.vertices){const double w=dot(v.p-p.host.c,p.host.a);p.low=std::min(p.low,w);p.high=std::max(p.high,w);}
         for(int k=0;k<p.shape.mesh.triangles.size();++k){const auto &t=p.shape.mesh.triangles[k];QPointF low(INFINITY,INFINITY),high(-INFINITY,-INFINITY);
             for(int v:t.v){const auto q=p.local(p.shape.mesh.vertices[v].p);low.setX(std::min(low.x(),q.x()));low.setY(std::min(low.y(),q.y()));high.setX(std::max(high.x(),q.x()));high.setY(std::max(high.y(),q.y()));}
             const auto a=p.cell(low-QPointF(p.tolerance,p.tolerance)),b=p.cell(high+QPointF(p.tolerance,p.tolerance));
@@ -286,7 +440,11 @@ std::optional<PrismProfile> fluidShapeHost(const FluidDesign &d,const Feature &f
     // Evaluate only the host: evaluating every shape here would recurse.
     auto hostDesign=d;hostDesign.features={*host};QStringList errors;const auto solids=evaluate(hostDesign,&errors);
     if(!errors.isEmpty()||solids.size()!=1||solids[0].faces.size()!=1||!solids[0].faces[0].surface.prism){if(why)*why=errors.isEmpty()?"Choose the wall this fluid sits in":errors.join("; ");return {};}
-    return *solids[0].faces[0].surface.prism;
+    auto prism = *solids[0].faces[0].surface.prism;
+    prism.closeCircularRim = !prism.infinite && prism.shape == PrismProfile::Shape::Circle
+        && f.dims.value("shape") == "drop"
+        && d.acceleration.model != "gradient" && d.acceleration.model != "both";
+    return prism;
 }
 double shapeVolume(const ShapeMesh &shape,const PrismProfile &host){
     long double volume=0;
@@ -308,9 +466,14 @@ double shapeMoment(const ShapeMesh &shape,const PrismProfile &host,const Vec3 &d
 ShapeMesh fluidShapeMesh(const FluidDesign &d,const Feature &f,const Evaluator &e,double h){
     ShapeMesh result;auto fail=[&](QString why){result.errors<<why;return result;};QString why;
     if(f.role!=Role::Liquid&&f.role!=Role::Gas)return fail("Fluid starting shapes must be Liquid or Gas");
-    const auto host=fluidShapeHost(d,f,&why);if(!host)return fail(why);
-    const auto kind=f.dims.value("shape","plug");if(kind!="plug"&&kind!="drop"&&kind!="blob"&&kind!="bridge"&&kind!="sleeve")return fail(kind+" starting shape is not available yet");
+    const auto kind=f.dims.value("shape","plug");
     if(!(h>0)||!std::isfinite(h))return fail("target edge length must be positive and finite");
+    if(kind=="solid"){
+        const auto volume=requestedVolume(d,f,e,&why);
+        return volume?solidSeedMesh(d,f,*volume,h):fail(why);
+    }
+    const auto host=fluidShapeHost(d,f,&why);if(!host)return fail(why);
+    if(kind!="plug"&&kind!="drop"&&kind!="blob"&&kind!="bridge"&&kind!="sleeve")return fail(kind+" starting shape is not available yet");
     if(kind=="blob"){
         const auto centre=blobCentre(f.dims.value("centre","0,0,0"),e,&why);if(!centre)return fail(why);
         if(prismValue(*host,*centre)<0)return fail("Starting shape is outside the wall");
@@ -358,10 +521,13 @@ std::optional<Solid> fluidShapeSolid(const FluidDesign &d,const Feature &f,const
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)*errors<<why;return {};};QString why;
     const auto h=e.length(f.meshLength.isEmpty()?d.mesh.targetLength:f.meshLength,&why);if(!h)return fail(why);
     const auto shape=fluidShapeMesh(d,f,e,*h);if(!shape.errors.isEmpty())return fail(shape.errors.join("; "));
-    const auto host=fluidShapeHost(d,f,&why);if(!host)return fail(why);
-    const auto volume=f.dims.value("shape")=="blob"?std::optional<double>(shape.seedVolume):requestedVolume(d,f,e,&why);if(!volume)return fail(why);
+    const auto kind=f.dims.value("shape");
+    const auto host=kind=="solid"?std::nullopt:fluidShapeHost(d,f,&why);
+    if(kind!="solid"&&!host)return fail(why);
+    const auto volume=kind=="blob"?std::optional<double>(shape.seedVolume):requestedVolume(d,f,e,&why);if(!volume)return fail(why);
     if(f.dims.value("shape")=="sleeve"){const auto anchor=e.length(f.dims.value("anchor_w","0"),&why),thickness=sleeveThickness(*host,f,e,&why);if(!anchor||!thickness)return fail(why);return sleeveSolid(*host,f,*volume,*anchor,*thickness,*h,&why);}
-    Solid solid;solid.feature=f.id;solid.role=f.role;solid.volume=*volume;Face free;free.feature=f.id;free.surface.type=SurfaceType::Freeform;Face wall;wall.feature=f.id;wall.index=1;wall.surface.type=SurfaceType::Prism;wall.surface.prism=std::make_shared<const PrismProfile>(*host);wall.surface.point=host->c;wall.surface.axis=host->a;wall.outwardAway=true;
+    Solid solid;solid.feature=f.id;solid.role=f.role;solid.volume=*volume;Face free;free.feature=f.id;free.surface.type=SurfaceType::Freeform;Face wall;
+    if(host){wall.feature=f.id;wall.index=1;wall.surface.type=SurfaceType::Prism;wall.surface.prism=std::make_shared<const PrismProfile>(*host);wall.surface.point=host->c;wall.surface.axis=host->a;wall.outwardAway=true;}
     for(const auto &t:shape.mesh.triangles)free.displayTriangles.append({shape.mesh.vertices[t.v[0]].p,shape.mesh.vertices[t.v[1]].p,shape.mesh.vertices[t.v[2]].p});
     for(const auto &indices:shape.loops){Loop loop;loop.sampled=true;for(int index:indices)loop.points<<shape.mesh.vertices[index].p;loop.curveKind=QVector<int>(loop.points.size(),0);free.loops<<loop;wall.loops<<loop;}
     if(!shape.loops.isEmpty())wall.outward=prismNormal(*host,shape.mesh.vertices[shape.loops[0][0]].p);

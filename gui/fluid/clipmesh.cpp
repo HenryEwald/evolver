@@ -114,17 +114,23 @@ ClipResult clipToLevelSet(const ClipInput &in){
     if(!in.f||!in.gradient||!(in.h>0)||!std::isfinite(in.h)||in.primitive.triangles.isEmpty())return fail("invalid clipping input");
     if(in.primitive.triangles.size()>200000)return fail("mesh facet count exceeds 200000");
     for(const auto &t:in.primitive.triangles)for(int v:t.v)if(v<0||v>=in.primitive.vertices.size())return fail("invalid primitive triangle");
+    const auto qualityError=[&] {
+        return QString("mesh quality: minimum facet angle %1 degrees is below 5 at edge length %2 (SI)")
+            .arg(result.minAngleDegrees,0,'g',12).arg(in.h,0,'g',12);
+    };
     auto source=in.primitive;if(!snap(in,source))return fail("cannot project a vertex onto the wall level set");const auto classes=classify(in,source);
-    if(!classes.contains(1))return fail(grazingError);
-    if(!classes.contains(0)&&!classes.contains(-1)){result.mesh=source;result.minAngleDegrees=minAngle(source);if(result.minAngleDegrees<5)return fail(grazingError);return result;}
+    if(!classes.contains(1))return fail(classes.contains(0)?grazingError:QString("the shape lies outside the wall"));
+    if(!classes.contains(0)&&!classes.contains(-1)){result.mesh=source;result.minAngleDegrees=minAngle(source);if(result.minAngleDegrees<5)return fail(qualityError());return result;}
     if(!cut(in,source,classes,result.mesh))return fail("cannot locate a wall intersection");
     if(result.mesh.triangles.isEmpty())return fail(grazingError);
     if(!boundary(in,result.mesh,result.loops))return fail(manifoldError);
     if(result.loops.isEmpty()&&classes.contains(0))return fail(grazingError);
-    if(!collapseSmall(in,result.mesh,result.loops))return fail(grazingError);
+    if(!collapseSmall(in,result.mesh,result.loops))
+        return fail(QString("mesh quality: cannot collapse degenerate facets at edge length %1 (SI)")
+            .arg(in.h,0,'g',12));
     if(result.mesh.triangles.isEmpty())return fail(grazingError);
     if(!boundary(in,result.mesh,result.loops))return fail(manifoldError);
-    result.minAngleDegrees=minAngle(result.mesh);if(result.minAngleDegrees<5)return fail(grazingError);
+    result.minAngleDegrees=minAngle(result.mesh);if(result.minAngleDegrees<5)return fail(qualityError());
     compact(result.mesh,result.loops);return result;
 }
 SurfaceMesh icosphere(Vec3 centre,double radius,double h){

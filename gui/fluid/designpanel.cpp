@@ -478,7 +478,7 @@ void Shell::renderDesign()
                 continue;
             if(f->role==Fluid::Role::Film&&key=="tension")
                 continue;
-            if(f->kind==Fluid::FeatureKind::FluidShape&&(key=="shape"||key=="host"||key=="volume_mode"))
+            if(f->kind==Fluid::FeatureKind::FluidShape&&(key=="shape"||key=="host"||key=="volume_mode"||key=="source"))
                 continue;
             if(f->role==Fluid::Role::Constraint&&roleKeys.contains(key))
                 continue;
@@ -1234,10 +1234,10 @@ bool Shell::showPlaceFluid()
     if(!browser)buildDesignWorkspace();
     if(commandDialog)commandDialog->reject();
     if(placeFluidPanel)placeFluidPanel->reject();
-    const auto hosts=Fluid::tubeWallHosts(design);
+    const auto hosts=Fluid::placeFluidHosts(design);
     Fluid::Id host=hosts.contains(designSelection)?designSelection:hosts.size()==1?hosts.first():Fluid::Id();
     if(hosts.isEmpty()) {
-        statusBar()->showMessage("Place fluid needs a Tube wall: extrude a closed profile with Result Tube wall");
+        statusBar()->showMessage("Place fluid needs a closed vessel or Tube wall");
         return false;
     }
     if(host.isEmpty())host=hosts.first();

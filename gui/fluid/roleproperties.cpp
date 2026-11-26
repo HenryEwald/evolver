@@ -471,6 +471,8 @@ void Shell::addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &fea
     auto shape = new QComboBox;
     shape->setObjectName("designShapeKind");
     for (const auto &s : shapes) shape->addItem(QString(s[0].toUpper()) + s.mid(1), s);
+    if (feature.dims.value("shape") == "solid")
+        shape->addItem("From solid", "solid");
     shape->setCurrentIndex(qMax(0, shape->findData(feature.dims.value("shape", "plug"))));
     form->addRow("Shape", shape);
     connect(shape, &QComboBox::activated, this, [this, selected, shape](int) {
@@ -480,7 +482,9 @@ void Shell::addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &fea
     });
     auto host = new QComboBox;
     host->setObjectName("designShapeHost");
-    for (const auto &id : Fluid::tubeWallHosts(design)) host->addItem(design.feature(id)->name, id);
+    const auto hosts = feature.dims.value("shape") == "solid" ? Fluid::placeFluidHosts(design)
+                                                              : Fluid::tubeWallHosts(design);
+    for (const auto &id : hosts) host->addItem(design.feature(id)->name, id);
     host->setCurrentIndex(host->findData(feature.dims.value("host")));
     form->addRow("Host", host);
     connect(host, &QComboBox::activated, this, [this, selected, host](int) {
@@ -488,6 +492,20 @@ void Shell::addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &fea
         for (auto &f : after.features) if (f.id == selected) f.dims["host"] = host->currentData().toString();
         applyDesignEdit(after, "Set starting shape host");
     });
+    if (feature.dims.value("shape") == "solid") {
+        auto source = new QComboBox;
+        source->setObjectName("designShapeSource");
+        for (const auto &id : Fluid::solidSeedSources(design))
+            source->addItem(design.feature(id)->name, id);
+        source->setCurrentIndex(source->findData(feature.dims.value("source")));
+        form->addRow("Source solid", source);
+        connect(source, &QComboBox::activated, this, [this, selected, source](int) {
+            auto after = design;
+            for (auto &f : after.features)
+                if (f.id == selected) f.dims["source"] = source->currentData().toString();
+            applyDesignEdit(after, "Set seed source");
+        });
+    }
     auto mode = new QComboBox;
     mode->setObjectName("designShapeVolumeMode");
     mode->addItem("Design units", "physical");
@@ -505,10 +523,10 @@ void Shell::addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &fea
     const Fluid::Evaluator e(design);
     const auto profile = Fluid::fluidShapeHost(design, feature, &why);
     const double h = e.length(feature.meshLength.isEmpty() ? design.mesh.targetLength : feature.meshLength, &why).value_or(NAN);
-    if (profile && h > 0) {
+    if ((profile || feature.dims.value("shape") == "solid") && h > 0) {
         const auto mesh = Fluid::fluidShapeMesh(design, feature, e, h);
         if (mesh.errors.isEmpty())
-            seed = QString::number(Fluid::fromSI(Fluid::Quantity::Volume, Fluid::effectiveUnits(design.units).length, Fluid::shapeVolume(mesh, *profile)), 'g', 6);
+            seed = QString::number(Fluid::fromSI(Fluid::Quantity::Volume, Fluid::effectiveUnits(design.units).length, mesh.seedVolume), 'g', 6);
         else
             seed = mesh.errors.join("; ");
     } else if (!why.isEmpty())

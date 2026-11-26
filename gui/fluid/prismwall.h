@@ -21,6 +21,7 @@ struct PrismProfile {
     QVector<int> sharpCorners;
     bool infinite = true; double w0 = 0, w1 = 0;
     double inradius = 0;
+    bool closeCircularRim = false;  // Finite circular drop with a lifted rim closure.
 };
 enum PatchKind { PatchFlat = 0, PatchCap = 1, PatchEnd = 2, PatchSide = 3 };
 std::optional<PrismProfile> prismProfile(const Profile &, const PlaneFrame &, double unitLength, QStringList *errors);

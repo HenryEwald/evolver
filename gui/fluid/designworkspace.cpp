@@ -810,13 +810,12 @@ void Shell::buildDesignWorkspace()
             renderDesign();
         }
     };
-    // Task 37: P with a Tube wall selected opens Place fluid; Esc closes it.
+    // Open Place fluid for the selected host with P, and close it with Esc.
     viewport->designKey=[this](int key,Qt::KeyboardModifiers modifiers) {
         if(!designMode||modifiers!=Qt::NoModifier)return false;
         if(key==Qt::Key_Escape&&placeFluidPanel){placeFluidPanel->reject();return true;}
         if(key!=Qt::Key_P)return false;
-        const auto *f=design.feature(designSelection);
-        if(!f||f->kind!=Fluid::FeatureKind::Extrude||f->role!=Fluid::Role::Wall||f->dims.value("tube")!="inside")return false;
+        if(!Fluid::placeFluidHosts(design).contains(designSelection))return false;
         return showPlaceFluid();
     };
     auto place=edit->addAction("Place on face");

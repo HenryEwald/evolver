@@ -28,3 +28,31 @@ inline Fluid::FluidDesign polygonPinDesign() {
     Feature pin;pin.id=Authoring::newAuthorId();pin.name="Bottom lines";pin.kind=FeatureKind::Extrude;pin.role=Role::PinnedEdge;pin.sketch=sketch.id;
     auto top=pin;top.id=Authoring::newAuthorId();top.name="Top lines";top.origin.z="1";d.features.append(pin);d.features.append(top);d.study.refinements=1;return d;
 }
+
+inline Fluid::Id addScaleneSeedSource(Fluid::FluidDesign &d)
+{
+    using namespace Fluid;
+    Sketch sketch;
+    sketch.id = Authoring::newAuthorId();
+    sketch.name = "Scalene profile";
+    sketch.points = {{0,-.65,-.35}, {1,.65,-.25}, {2,-.25,.60}};
+    for (int i = 0; i < 3; ++i) {
+        SketchEntity edge;
+        edge.kind = EntityKind::Line;
+        edge.id = edge.a = i;
+        edge.b = (i + 1) % 3;
+        sketch.entities << edge;
+    }
+    d.sketches << sketch;
+    Feature source;
+    source.id = Authoring::newAuthorId();
+    source.name = "Scalene source";
+    source.kind = FeatureKind::Extrude;
+    source.role = Role::Ghost;
+    source.sketch = sketch.id;
+    source.distance = "1.2";
+    source.symmetric = true;
+    source.origin = {"0.25","0.3","0.2"};
+    d.features << source;
+    return source.id;
+}

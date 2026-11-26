@@ -38,7 +38,11 @@ UNIT_SUITE(clipmesh){
         u.check(exact,"all slot loop vertices on wall");audit(u,r,h);};
     testSlot({0,2,0},1,1);slot.r=0.5;testSlot({},1,2);
     slot.r=0.4;ClipInput sliver{sphere,[&](const Vec3 &p){return prismValue(slot,p);},[&](const Vec3 &p){return prismNormal(slot,p)*-1;},h};
-    const auto rejected=clipToLevelSet(sliver);u.check(rejected.minAngleDegrees<5&&rejected.errors.join(';').contains("grazing angle"),"sub5degree cut rejected without relaxing quality");
+    const auto rejected=clipToLevelSet(sliver);
+    const auto diagnostic=rejected.errors.join(';');
+    u.check(rejected.minAngleDegrees<5&&diagnostic.contains("minimum facet angle")&&
+            diagnostic.contains("edge length 0.1")&&!diagnostic.contains("grazing angle"),
+            "sub5degree cut reports mesh quality separately from tangency");
     plane.primitive=icosphere({0,0,-1},1,h);const auto tangent=clipToLevelSet(plane);
     u.check(tangent.errors.join(';').contains("grazing angle"),"tangent sphere reports grazing error");
     auto cylinder=openCylinder({1,2,3},{2,4,6},0.5,h);u.check(!cylinder.triangles.isEmpty(),"placed cylinder generated");

@@ -91,6 +91,12 @@ review pending. Next: the campaign (Tasks 47-51), stopping for the user's
 existence review after Task 49. The full regression batch, numerics and package
 run once in Task 52.
 
+Fluid statics free seeds (2026-11-26, isolated branch fluid-statics-solid-seed).
+Place fluid takes a convex construction extrusion as a reusable free seed.
+The real-window closed prism and finite circular Tube gates recover the
+unit-volume sphere and match fresh CLI replay. Attached placement remains
+open. [Validation](validation/fluid-statics-solid-seed/checks.txt)
+
 Earlier: capillary channels core through Task 18 (2026-10-31): prism
 walls/fields, five starting shapes, volume ramps and pure design health checks.
 D-236 fixes fillet sectors; D-237 marks explicit symmetry intent for advisory
