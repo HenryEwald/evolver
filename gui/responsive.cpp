@@ -42,6 +42,25 @@ QVector<int> Responsive::flowRows(const QVector<int> &widths, int available, int
 }
 
 namespace {
+// A form caption keeps its single-line width (QA-028), but never more than the
+// width source leaves it, so a dock narrower than a caption wraps it instead of
+// overflowing (QA-030). `width` < 0 means the room is unknown.
+void captionMinimums(QFormLayout *form,QWidget *source,int width)
+{
+    for(int row=0;row<form->rowCount();++row)
+        if(auto item=form->itemAt(row,QFormLayout::LabelRole))
+            if(auto label=qobject_cast<QLabel *>(item->widget()))
+                if(label->property("captionNatural").isValid()) {
+                    int wanted=label->property("captionNatural").toInt();
+                    if(source&&width>=0) {
+                        const int inset=source->isAncestorOf(label)?qMax(9,label->mapTo(source,QPoint(0,0)).x()):9;
+                        // 0 would mean "unset" and fall back to the wrapped minimum hint.
+                        wanted=qMin(wanted,qMax(1,width-2*inset));
+                    }
+                    if(label->minimumWidth()!=wanted)label->setMinimumWidth(wanted);
+                }
+}
+
 int captionWidth(QWidget *widget,QWidget *source)
 {
     int available=source?source->width():widget->width();
@@ -132,6 +151,7 @@ public:
     FormWidth(QFormLayout *watchedForm, QWidget *source) : QObject(watchedForm), form(watchedForm)
     {
         source->installEventFilter(this);
+        watched = source;
         apply(source->width());
     }
     bool eventFilter(QObject *object, QEvent *event) override
@@ -148,8 +168,10 @@ private:
         const auto policy = width < Responsive::StackWidth ? QFormLayout::WrapAllRows : QFormLayout::WrapLongRows;
         if (form->rowWrapPolicy() != policy)
             form->setRowWrapPolicy(policy);
+        captionMinimums(form, watched, width);
     }
     QPointer<QFormLayout> form;
+    QPointer<QWidget> watched;
 };
 }
 
@@ -270,8 +292,9 @@ void Responsive::tame(QWidget *page, QWidget *widthSource)
                     int natural=0;
                     for(const auto &line:label->text().split('\n'))
                         natural=qMax(natural,label->fontMetrics().horizontalAdvance(line));
-                    label->setMinimumWidth(qMin(int(LabelMax),natural+label->contentsMargins().left()+label->contentsMargins().right()+1));
+                    label->setProperty("captionNatural",qMin(int(LabelMax),natural+label->contentsMargins().left()+label->contentsMargins().right()+1));
                 }
+        captionMinimums(form, widthSource, widthSource ? widthSource->width() : -1);
         if (widthSource && !form->property("responsiveWatched").toBool()) {
             form->setProperty("responsiveWatched", true);
             new FormWidth(form, widthSource);

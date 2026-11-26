@@ -101,6 +101,7 @@ result.
 | QA-027 | S4 | Editor workspace with no document open: the minimap (View > Minimap, on by default) is drawn as an empty 62 px... | 12 | FIXED | archived | (this commit, s12) |
 | QA-028 | S4 | Short form captions wrap word by word in wide docks: Design Properties "Design name" and Inspector "Model type... | 12 | FIXED | archived | (this commit, s13) |
 | QA-029 | S4 | Light theme: unselected tabs of the Editor bottom QTabWidget (Problems, References, Engine output, Search, Con... | 12 | FIXED | archived | (s13) |
+| QA-030 | S1 | Campaign regression from QA-028: form captions kept a fixed single-line minimum width, so a dock wide enough for its values but narrower than a caption got a horizontal scroll bar (explore-s14 scale 2 Inspector; reproduced at 1280x800 scale 1). | 14 | FIXED: caption minimum = min(single-line width, room the width source leaves), recomputed on resize | visual-fixes "VF-24 Inspector at its value width has no form-level horizontal scroll" (evidence/QA-030) | (s14) |
 
 ## Sweeps
 

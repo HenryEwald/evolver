@@ -737,6 +737,36 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
             if(size.width()==1280)capture("VF24-"+entry.second);
         }
     }
+    {
+        // QA-030: a dock just wide enough for every value must not get a horizontal
+        // scroll bar from a form caption; the caption wraps instead. Measure the
+        // width the page needs with captions released, then size the dock to it.
+        shell.resetLayout();resizeTo(QSize(1280,800));
+        shell.inspectorDock->show();shell.inspectorDock->raise();QTest::qWait(100);
+        auto scroll=qobject_cast<QScrollArea *>(shell.inspectorDock->widget());
+        if(!scroll)scroll=shell.inspectorDock->findChild<QScrollArea *>();
+        int need=0,dockWidth=shell.inspectorDock->width();
+        if(scroll) {
+            QList<QPair<QLabel *,int>> captions;
+            for(auto form:scroll->widget()->findChildren<QFormLayout *>())
+                for(int row=0;row<form->rowCount();++row)
+                    if(auto item=form->itemAt(row,QFormLayout::LabelRole))
+                        if(auto label=qobject_cast<QLabel *>(item->widget())) {captions << qMakePair(label,label->minimumWidth());label->setMinimumWidth(1);}
+            if(scroll->widget()->layout())scroll->widget()->layout()->activate();
+            need=scroll->widget()->minimumSizeHint().width();
+            for(const auto &caption:captions)caption.first->setMinimumWidth(caption.second);
+            for(int step=0;step<8&&scroll->viewport()->width()!=need+2;++step) {
+                dockWidth+=need+2-scroll->viewport()->width();
+                shell.resizeDocks({shell.inspectorDock},{dockWidth},Qt::Horizontal);QTest::qWait(150);
+            }
+            log << "VF-24 Inspector value width " << need << " viewport " << scroll->viewport()->width()
+                << " page " << scroll->widget()->width() << " min " << scroll->widget()->minimumSizeHint().width() << '\n';
+        }
+        check(scroll&&need>0&&qAbs(scroll->viewport()->width()-need-2)<=2,"VF-24 Inspector dock sized to the width its values need");
+        noFormOverflow(scroll,"VF-24 Inspector at its value width");
+        capture("VF24-inspector-value-width");
+        shell.resetLayout();
+    }
     auto inspectorDetailsToggle=shell.inspectorDock->findChild<QToolButton *>("inspectorEngineDetailsToggle");
     auto revision=shell.inspectorDock->findChild<QLabel *>("stateRevision");
     check(inspectorDetailsToggle&&!inspectorDetailsToggle->isChecked()&&revision&&!revision->isVisible(),"VF-24 Inspector engine details collapsed by default");
