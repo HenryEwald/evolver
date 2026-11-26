@@ -1,0 +1,125 @@
+Fluid statics Task 6 seam and free-facet adjacency, 2026-11-25
+Baseline engine-2.70 at 6e4f5001db459f7ffdae0b5ff5d9af4d98f5d395.
+Surface Evolver 2.70a CLI SHA-256
+83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510.
+
+Replay from the repository root in PowerShell with a fresh output directory
+
+  python planning/gui/validation/fluid-statics-prism-seam-adjacency/check_adjacency.py build-native-270/bin/evolver.exe build-fluid-statics-prism-seam-adjacency/replay
+  cmake '-DEVOLVER_EXECUTABLE=build-native-270/bin/evolver.exe' -P scripts/smoke.cmake
+
+The hand panel along 2x = 3y shares its outside edge with one free
+triangle. Five host constraints are global. On the seam, x <= 3
+implies y <= 2, so that sixth wall is absent there. The complete input
+carries the +y wall constraint on the free vertex, the two free edges
+and the free facet. The edge-only input omits just the free-facet tag.
+
+PASS Load and two refinements matched the expected mesh counts
+5/7/3, 12/23/12 and 35/82/48. All seam descendants retained the equality
+and omitted only the redundant +y bound. Complete tagging propagated the
++y bound to every free descendant. Edge-only tagging left 3 free vertices,
+18 free edges and 16 free facets without it after two refinements.
+
+PASS Controlled projection of two distinct refined vertices. The selected
+seam midpoint started above the cap and past both side planes. It returned
+to (3,2,2) with x and z active in both inputs. The selected free interior
+midpoint started at (2.25,2.125,2.125). Complete tags projected it to
+(2.25,2,2) with y and z active. With the missing facet tag it stopped at
+(2.25,2.125,2) with only z active, placing incident facets outside the
+host. The probe checks every vertex against all six host planes by extrema
+and uses 1e-12 absolute tolerance in model units. The host is convex, so
+vertex containment covers the full linear facets. Both initial meshes and
+both unperturbed refined stages passed containment. The first driver read
+missed measurements printed on CLI prompt lines. The corrected reader
+matched those lines with identical inputs, commands and tolerances.
+
+  Commands SHA-256 681366ed96c1601874b8ea5ec0d2ce065e9f3ef948c2e6ef7bba2e6a1be8423a
+  complete.fe      0084e0338ed24386b74606b5461cd989d7819f35ff635b272888b8905adc5d83
+  edge-only.fe     fa9035b48eafe395ca590024c6de3b010dd3ca18dd918bc592c7d0bf7df611f3
+
+PASS In a fresh complete input, `edgeswap` refused the shared edge 2
+with the unequal edge and facet constraints diagnostic, keeping its
+endpoints (2,3). The same command flipped the internal seam diagonal
+from (1,3) to (4,2), retaining its seam tag and no +y tag.
+
+  Flip commands SHA-256 35beda036b58a141305ca71a2da667714c96aaae8d12863c4c91c6348548934f
+
+PASS CLI smoke 6 -> 4.90465376266204.
+OPEN Mapping host-plane constraints to production prism elements and
+scoring descendants after mesh maintenance and Solve. The hand probe
+tests projection, uniform refinement and two edge-flip requests.
+
+Task 2. Sketch identity after Delete and redraw
+
+  PASS The production SketchController consumed a Select click and Delete
+  key on the saved prism's highest-numbered source line, then two clicks
+  through the Line tool at its retained endpoints. The controller committed
+  two edits. The deleted and replacement lines both had entity ID 3 and
+  endpoint IDs 4 and 1. A binding based on both sets of integer IDs can
+  alias a replacement even if the endpoint check is enforced. This probe
+  uses the existing Qt unit archive and exercises the sketch controller.
+
+  Replay from the repository root after the adjacency probe:
+
+    $probe = (Resolve-Path planning/gui/validation/fluid-statics-prism-seam-adjacency/check_sketch_identity.cpp).Path
+    $out = "$PWD/build-fluid-statics-prism-seam-adjacency/check_sketch_identity.exe"
+    $env:PATH = 'C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;' + $env:PATH
+    $unit = 'CMakeFiles/evolver-gui-unit.dir'
+    Push-Location build-gui-270/gui
+    try {
+        & 'C:\Qt\Tools\mingw1310_64\bin\g++.exe' -std=c++17 -O2 -Wall -Wextra -Wpedantic "@$unit/includes_CXX.rsp" $probe "$unit/objects.a" "@$unit/linkLibs.rsp" -o $out
+        if ($LASTEXITCODE -ne 0) { throw 'Sketch identity probe compilation failed' }
+    } finally { Pop-Location }
+    & $out planning/gui/validation/fluid-statics-fs1/shared-prism.evfd
+
+Task 7. Continued relaxation of the shorter-sheet sphere
+
+  Restart each accepted hand sphere (see ../fluid-statics-prism-trace/checks.txt).
+  Take 300 plain gradient steps with no topology edits. Measure energy
+  at multiples of 100 steps and require abs(E_later/E_earlier - 1) <= 1e-6
+  for each of the three intervals. Audit every 20 steps and the initial
+  restart using the sphere reference's existing limits for energy, pressure,
+  volume, two windows, wall and tip clearance, and mesh quality. Compare
+  fresh CLI replay at every sampled step, with 1e-12 relative energy limit.
+
+  Replay from the repository root after rebuilding the accepted sphere dumps:
+
+    $probe = 'planning/gui/validation/fluid-statics-prism-seam-adjacency/check_sphere_convergence.py'
+    $cli = 'build-native-270/bin/evolver.exe'
+    $out = 'build-fluid-statics-prism-seam-adjacency'
+    python $probe $cli build-fluid-statics-prism-trace/sphere-60-plus5 "$out/sphere-replay"
+    python $probe $cli "$out/sphere-replay" "$out/sphere-coarse-replay" --mesh n8 --restart-step 300
+
+  Both invocations exit 1 for the coarse convergence result. The runner
+  saves its exact commands, snapshots, transcripts and results.json.
+
+  Resolution  Continued steps   Relative energy changes               State
+   3072 facets     0 to 300      4.154e-6  2.374e-6  1.846e-6         FAIL
+  12288 facets     0 to 300      2.496e-7  9.594e-8  7.722e-8         PASS
+   3072 facets   300 to 600      1.499e-6  1.257e-6  1.084e-6         FAIL
+
+  The largest analytic relative errors over all three runs were 5.255e-4
+  in energy and 9.013e-4 in pressure (limits 0.001 and 0.002). Largest
+  target residual was 5.33e-15, independent volume closure 1.78e-15
+  (limits 1e-8). All sampled states had one component, Euler 2, two closed
+  rims, zero free-facet/material intersections, positive wall and tip
+  clearances, and acceptable edge and area ratios. Every energy replay
+  matched exactly. The coarse result meets the analytic and mesh checks
+  but misses the convergence threshold even at 600 additional steps.
+  Integrating the signed volumes and moments from step-000.dmp and
+  step-300.dmp with the existing prism audit gave liquid centroid drifts
+  in each lateral component of -2.122e-5 (3072 facets) and -2.125e-6
+  (12288 facets). Translated-frame closure error was at most 4.44e-16
+  in length units. This checks the hand-mesh integrals. A native generated
+  run still needs its own comparison. The unit-tip fixture remains a
+  preparation and invalid-step test under the strictly interior model.
+
+  Commands SHA-256 ff040871f3c12e5f483eec8e833aa5662b59fa7b1c7d6fb74c35909f3acf1ae7
+  3072 initial     82a61d07822cef1747e4e16ded799c955f5bab9b49e595fbd368eadcc15566d0
+  12288 initial    c05c326b409d3057270db09c78bdf8915ce819dfc4c901a9e7dfc2e8dbe5e63a
+  3072 step 300    8604170f076264635ac9da3da5a6e6932262f008af2653b01310d670160be78f
+
+PASS Full frozen 2.70a GUI unit executable via CTest, 271 suites and
+9877 assertions. The unit binary SHA-256 matches the FS1 receipt.
+PASS Review's 141 local links and anchors, changed-file whitespace,
+and git diff --check.

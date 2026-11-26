@@ -1,0 +1,166 @@
+Fluid statics Task 5 finite-side hand controls, 2026-11-25
+Baseline engine-2.70 at 6e4f5001db459f7ffdae0b5ff5d9af4d98f5d395.
+Surface Evolver 2.70a CLI SHA-256
+83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510.
+
+From the repository root in PowerShell, with a new output directory
+
+  $env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+  python planning/gui/validation/fluid-statics-side-drop-reference/run_reference.py build-native-270/bin/evolver.exe build-fluid-statics-side-drop-reference/replay
+
+The runner records each datafile hash, exact commands, both CLI transcripts,
+and per-stage measurements in results.json. Evidence here is from
+build-fluid-statics-side-drop-reference/second. The unused wall surfaces
+are monitored with clearance to the shared prism's x and z trims and y=-2,
+or the circular tube's open ends at z=+/-2. Only the selected wall is tagged
+for contact. Volume target 1, unit tension and no imposed acceleration.
+Pressure is liquid minus gas.
+
+The scalene triangular footprint has area 0.87855 in the flat chart.
+Its upper face is shifted (0.1472,-0.1012) at depth 0.92. Rotate the
+entire seed 90 degrees about the local wall normal for the second pose.
+The circular fixture wraps that chart on the inside of the radius-2
+cylinder. Its rim chords are projected radially to the cylinder.
+The independent wall volume uses world-z flux, with an explicit ruled
+strip from each straight rim edge to its cylindrical projection. The
+cylindrical surface itself has zero z flux. The wetting integral uses
+the cylindrical wall area. CONVEX with gap constant 1 supplies gap
+energy in both the circular reference and the built-in comparison.
+
+PASS Six flat cap runs on the y=2 wall of the shared 6 x 4 x 4 prism.
+Both poses started at volume 0.808266 and prepared at target 1. The
+four relaxed mesh counts were 112, 448, 1792 and 7168 triangles. At
+the finest mesh the 96-edge footprint was one directed loop for each
+start. Pose 0 measurements follow. The last columns are signed relative
+errors against the flat cap solution. Pose 90 agreed within 1e-14
+relative energy and 3e-12 relative pressure.
+
+  theta  Energy        Pressure      dE/E       dp/p       dR/R
+   60    2.6049892398  1.7366826771  +1.116e-4  +1.250e-4  +1.213e-4
+   90    3.8387535455  2.5592818534  +1.138e-4  +1.579e-4  +1.803e-4
+  120    4.5702709197  3.0469729937  +1.226e-4  +1.638e-4  +4.410e-4
+  Limits                              0.001      0.002      0.01
+
+  theta  Minimum rim radius  Length-weighted mean  Maximum rim radius
+   60      0.9973668152           0.9975785595         0.9980003101
+   90      0.7815708617           0.7817335843         0.7820411395
+  120      0.5686734544           0.5687935076         0.5690112214
+
+PASS Both independent circular drop seeds reached the same measured
+branch at 60 degrees. Frozen volumes were 0.6380231527 and 0.6374797760.
+Each had a single oriented rim and cleared both ends at every stage.
+With 7168 facets, the two poses differed by -5.70e-8 relative energy and
++1.42e-5 relative pressure (limits 0.001 and 0.002). At the finest mesh
+the pose 0 developed footprint spanned about 2.20 circumferentially
+and 1.99 axially, with wall area 3.4389117012. The values below are a
+numerical reference for this curved wall.
+
+  Pose 0   Facets    Energy        Pressure      CONVEX energy
+  coarse     112     2.2498410069  1.3632204958  0.0475592041
+  refined    448     2.2350283960  1.3518500596  0.0116600478
+  fine      1792     2.2313669279  1.3490710331  0.0029004983
+  finest    7168     2.2304529300  1.3484053636  0.0007242526
+
+PASS All eight hand runs had positive minimum edge length, facet area
+and clearance to the other boundaries. Maximum post-preparation target
+residual was 5.76e-10 (limit 1e-8). Independent volume closure residual
+was at most 1.16e-10 (limit 1e-9); flat wall energy closure also passed.
+Identical-input fresh CLI replay had zero energy difference in all
+48 stage comparisons (relative limit 1e-12).
+
+The first hand run used a malformed nested Evolver minimum expression
+for the flat trim and exited with a syntax error on all six flat rows.
+The circular rows ran. The replay corrected the expression, rotated the
+upper-face shift with the footprint and added one uniform refinement.
+Raw first attempt under build-fluid-statics-side-drop-reference/first.
+
+Built-in circular drop on the same host, with the round Design seed
+
+  $repo = (Get-Location).Path
+  $env:PATH = 'C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;' + $env:PATH
+  $unit = 'CMakeFiles/evolver-gui-unit.dir'
+  $native = "$repo\build-fluid-statics-side-drop-reference\native-replay"
+  New-Item -ItemType Directory $native -ErrorAction Stop | Out-Null
+  Push-Location build-gui-270/gui
+  try {
+      & g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic "@$unit/includes_CXX.rsp" "$repo/planning/gui/validation/fluid-statics-side-drop-reference/emit_circle.cpp" "$unit/objects.a" "@$unit/linkLibs.rsp" -o "$native/emit-circle.exe"
+      if ($LASTEXITCODE -ne 0) { throw "Probe compilation failed" }
+  } finally { Pop-Location }
+  & "$native/emit-circle.exe" $native '0.12'
+  if ($LASTEXITCODE -ne 0) { throw "Fixture generation failed" }
+  $env:PYTHONDONTWRITEBYTECODE = '1'
+  $runner = 'planning/gui/validation/fluid-statics-side-drop-reference/compare_builtin.py'
+  $root = 'build-fluid-statics-side-drop-reference'
+  python $runner build-native-270/bin/evolver.exe "$native/circle-native.fe" "$root/replay/results.json" "$root/plain-replay"
+  python $runner build-native-270/bin/evolver.exe "$native/circle-native.fe" "$root/replay/results.json" "$root/cg-replay" --cg
+  python $runner build-native-270/bin/evolver.exe "$native/circle-native.fe" "$root/replay/results.json" "$root/lifted-replay" --cg --lifted-fields
+
+Qt 6.8.3 / GCC 13.1.0. The helper calls the frozen generator from the unit
+archive. Two emissions at h=0.12 produced byte-identical inputs.
+Design SHA-256 c1d9c50f7274b4706e7f4f266bbb683b4d2f13e9b04567203472f04195c6d812.
+Datafile SHA-256 346bd8198445117a0ffb3f979dddeb372cd528b971c612e1664a479862bf821f.
+Requested mesh lengths 0.24, 0.2, 0.18, 0.16 and 0.14 each failed
+generation with a grazing-angle diagnostic at this anchor. The h=0.12
+input emitted with centroid-unavailable and open-end warnings. Its
+initial volume was 0.996199766964. The replay sets the target to 1.
+The finite tube has a sliding rim and no axial pin. The generated
+interior guard remained inactive through either solve. Minimum end
+clearance in both schedules was greater than 1.
+
+PASS Built-in fine-mesh energy and pressure with conjugate-gradient
+approach, using 9608 facets and a final plain gradient step. Both
+predeclared limits (0.001 energy and 0.002 pressure relative) passed
+against the finest hand pose 0. These are scalar branch comparisons
+from CLI commands on the generated input. The time-bounded plain
+gradient run exceeded both tolerances. Same-input fresh CLI energy
+differences were zero at every measured stage of both schedules.
+
+  Schedule      Energy        Pressure      dE/E       dp/p
+  Plain         2.2350353107  1.3407069878  +2.054e-3  -5.709e-3
+  CG approach   2.2303685832  1.3483965537  -3.782e-5  -6.534e-6
+  Hand pose 0   2.2304529300  1.3484053636
+
+FAIL Exact finite-mesh wall closure in the baseline built-in fields.
+Both commands returned exit 1 for those measured residuals. With CG,
+the reported body volume matched the free facets' world-z flux to
+2.00e-15 throughout. Adding the independent chord-to-cylinder strip
+gives the physical closed volume. The table uses reported minus
+independent volume and wetted area. The absolute limits are 1e-9 for
+these same-mesh field checks. Reported target volume passed 1e-8 in
+both schedules. The signed field residuals declined by about a
+factor of four on uniform refinement.
+
+  CG stage   Facets   Rim edges    Volume residual    Area residual
+  Frozen      2402       134         -1.340682e-4     -6.703600e-5
+  Prepared    2402       134         -1.894827e-4     -9.474453e-5
+  Coarse      2402       134         -2.597329e-4     -1.298697e-4
+  Finest      9608       268         -6.429254e-5     -3.214647e-5
+
+PASS Same-mesh diagnostic with the cylindrical lift in the integrands.
+The runner copies the emitted input and sets c1 and c2 on constraint 1
+to -z*y*(2/(x^2+y^2)-1/6) and z*x*(2/(x^2+y^2)-1/6). This adds the
+strip in the input's symmetric-content gauge. For the wetted-area
+method use q1 = 2*z*y/(x^2+y^2) and q2 = -2*z*x/(x^2+y^2). Multiply
+these two terms by -tension_Water*cos(theta_Water_Tube*pi/180) for the wetting
+method. Keep component 3 zero throughout. Using the frozen stage
+commands, the body volume was 0.9963338351952894 and wetted area
+2.0278020620429613, with independently integrated residuals of
+9e-16 and 8e-15 respectively. The test changed the copied datafile
+only, with identical facet and rim coordinates. Its raw files are
+under native-lifted-frozen-corrected. The full `--cg --lifted-fields`
+replay under lifted-flux-cg kept the independent volume and area
+residuals within 1.26e-15 and 1.07e-14 respectively through preparation,
+relaxation and refinement. On 9608 facets, energy 2.2302624105 and
+pressure 1.3481849682 were within -8.55e-5 and -1.64e-4 relative to the
+finest hand pose 0. Four fresh CLI replay differences were zero.
+The first scripted copy used the wetting instance suffix on the angle
+parameter and failed to load. The replay used the emitted parameter name.
+
+Raw schedules and data are under builtin-flux and builtin-flux-cg.
+Earlier probes remain in builtin-first (rim orientation), builtin-replay
+and builtin-determinant (invalid free flux expressions), and builtin-cg
+(invalid toggle spelling). Their reads are excluded from the table.
+
+PASS CLI smoke energy 6 -> 4.90465376266204.
+OPEN Native custom-solid placement, production circular wall field
+closure, convergence certification and real-window acceptance.

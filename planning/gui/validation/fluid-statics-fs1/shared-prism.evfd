@@ -1,0 +1,207 @@
+{
+    "angles": [
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "profile_index": "0"
+            },
+            "distance": "4",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "176219c2-c14f-475f-9dd4-80df5bbe041f",
+            "kind": "extrude",
+            "mesh_length": "",
+            "name": "Shared prism",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "041b43bf-befd-42f5-9c66-5694fd206cbf",
+            "suppressed": false,
+            "symmetric": true,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "624c34d5-e0b6-4e35-882e-a4c7f1c9f10a",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "8a1a7dfc-c52c-4c52-9911-1f2c6704c026",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "bond": "0",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "31be401a-f26c-4217-b1a9-6eae2d2d118a",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Fluid statics shared prism",
+    "parameters": [
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "0,0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 1,
+                    "kind": "horizontal",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 2,
+                    "kind": "vertical",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 3,
+                    "kind": "horizontal",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 4,
+                    "kind": "vertical",
+                    "refs": [
+                        3
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 1,
+                    "b": 2,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 2,
+                    "b": 3,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 4,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 4,
+                    "b": 1,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 3,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "041b43bf-befd-42f5-9c66-5694fd206cbf",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "id": 1,
+                    "x": -3,
+                    "y": -2
+                },
+                {
+                    "id": 2,
+                    "x": 3,
+                    "y": -2
+                },
+                {
+                    "id": 3,
+                    "x": 3,
+                    "y": 2
+                },
+                {
+                    "id": 4,
+                    "x": -3,
+                    "y": 2
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 3,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "system": "dimensionless",
+        "tension": "mN/m"
+    }
+}

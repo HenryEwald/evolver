@@ -1,0 +1,121 @@
+Fluid statics Task 3 analytic controls, 2026-11-25
+Source geometry for the rectangle: ../fluid-statics-fs1/shared-prism.evfd.
+These are reference inputs and expected values for the native queries.
+
+Base frame
+
+  Rectangle: (-3,-2), (3,-2), (3,2), (-3,2) in counterclockwise
+  order, z in [-2,2]. Cross-sectional area 24, capacity 96, centroid
+  (0,0,0), first moment (0,0,0). The wall at y=2 has inward normal
+  (0,-1,0). The low and high cap normals into the vessel are +z and -z.
+
+  Triangle: (0,0), (6,0), (0,3), z in [-2,2]. Cross-sectional area 9,
+  capacity 36, centroid (2,1,0), first moment (72,36,0). The inward
+  normals are +y, (-1,-2,0)/sqrt(5), and +x in sketch-edge order.
+
+  Use the centroid as the axis point and +z as the axis direction. In
+  radial/axial coordinates, each section is the rectangle with corners
+  (0,-2), (reach,-2), (reach,2), (0,2), in that order.
+
+  Ray                  Rectangle reach/bound        Triangle reach/bound
+  (1,0,0)              3 / x=3                      2 / x+2y=6
+  (0,1,0)              2 / y=2                      1 / x+2y=6
+  (-1,0,0)             3 / x=-3                     2 / x=0
+  (0,-1,0)             2 / y=-2                     1 / y=0
+  (1,1,0)/sqrt(2)      2sqrt(2) / y=2               2sqrt(2)/3 / x+2y=6
+  (3,2,0)/sqrt(13)     sqrt(13) / x=3 and y=2       2sqrt(13)/7 / x+2y=6
+
+  Test a tied corner hit at the rectangle's (3,2) corner with both boundary
+  identities available. The near-side rectangle and triangle rays have
+  different bounding edges even when axial height is the same.
+
+  On the rectangle's +y patch, project (4.5,1,3) to its infinite plane
+  at (4.5,2,3). Signed inward plane distance is +1. The closest point of
+  the rectangular trim is (3,2,2) and Euclidean distance to it is
+  sqrt(17)/2. The query point is outside the vessel. At (1,1,0), the
+  plane projection is within the trim and both distances to that patch
+  are 1. The latter point is inside the vessel.
+
+Rigid placement
+
+  Rotate about (1,1,0) by 2*acos(1/3), then translate by (4,-3,2).
+  Enter the angle in degrees if using the Design rotation field.
+
+                 [ 1   8   4 ]
+       R = 1/9 * [ 8   1  -4 ]
+                 [-4   4  -7 ]
+
+  Rectangle centroid (4,-3,2), first moment (384,-288,192).
+  Triangle centroid (46/9,-10/9,14/9), first moment (184,-40,56).
+  The +y wall inward normal becomes (-8,-1,-4)/9 and the low cap
+  inward normal becomes (4,-4,-7)/9. The high cap normal is its
+  opposite. Rotate the rays and transform the probe points with the
+  vessel. Their local section coordinates and distances are invariant.
+
+  Reverse the axial direction on the same symmetric vessel by taking
+  the sketch basis (u,-v,-n), mapping the sketch ordinates to -y and
+  keeping the extrusion extent positive. The solids occupy the same
+  world region. The axial coordinates of the section endpoints swap
+  signs. Select each cap by its evaluated location for this check.
+  Separately reverse traversal while retaining sketch entity identities
+  and verify the same selected lateral face and inward normal.
+
+  Repeat the translated rectangle using 6 mm by 4 mm by 4 mm and its
+  equivalent 0.006 m by 0.004 m by 0.004 m. Use the same rotation and
+  a world translation of (4,-3,2) mm in both representations. Capacity
+  is 9.6e-8 m^3 and first moment is (3.84e-10,-2.88e-10,1.92e-10) m^4.
+
+Rejections and check limits
+
+  Delete the x=-3 edge from the rectangle and use the remaining open
+  chain as a lateral wall. A qualified planar patch has a contact-side
+  query. Capacity and fraction-based fill require a closed region.
+  For a closed concave case, indent the rectangle's y=2 side through
+  (0,1) and keep the others. For a hole, add the square [-1,1]^2.
+  These closed sketches have shape geometry and are outside the first
+  convex-vessel contract. For an invalid copy axis in the closed
+  rectangle, use (4,0,0) with direction +z and reject the section.
+
+  For frozen numerical comparisons use 1e-12 absolute per component in
+  dimensionless length, area, volume and moment at this fixture scale,
+  and 1e-12 absolute for components of unit normals. Scale the absolute
+  dimensional tolerance by the corresponding power of 1 mm for the
+  small equivalent fixture. Compare containment and face identity
+  exactly. The native query results and real-window selection checks
+  remain open under Tasks 2 and 3.
+
+PASS Exact arithmetic verified the rigid frame, both translated moments,
+all twelve ray reaches and the squared distance to the finite trim.
+PASS The baseline evaluator generated consistent oriented trims for the
+shared rectangle, rotated rectangle, same geometry with reversed axis and
+sketch traversal, and rotated triangle. Integrating those closed face trims
+gave maximum absolute volume error 1.42e-14 and moment component error
+1.14e-13 in the fixture's scaled coordinates. Both cap normals and the
+chosen lateral-wall normal passed 1e-12. The equivalent mm and m inputs
+gave the same trims, 9.6e-8 m^3 volume and the expected SI moments.
+Removing the x=-3 edge produced three planar lateral faces and zero
+evaluated volume. The picker and the capacity and half-section query
+contracts still need their native implementation and acceptance checks.
+
+The standalone evaluator probe links the existing unit archive with the
+Qt 6.8.3 / GCC 13.1.0 kit. From the repo root in PowerShell:
+
+  $repo = (Get-Location).Path
+  $env:PATH = 'C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;' + $env:PATH
+  $src = "$repo\planning\gui\validation\fluid-statics-geometry-reference\check_evaluated_prism.cpp"
+  $dest = "$repo\build-fluid-statics-prism-reference\check-evaluated-prism.exe"
+  $unit = 'CMakeFiles/evolver-gui-unit.dir'
+  New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+  Push-Location build-gui-270/gui
+  try {
+      & g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic "@$unit/includes_CXX.rsp" $src "$unit/objects.a" "@$unit/linkLibs.rsp" -o $dest
+      if ($LASTEXITCODE -ne 0) { throw "Evaluator probe compilation failed" }
+  } finally { Pop-Location }
+  & $dest planning/gui/validation/fluid-statics-fs1/shared-prism.evfd
+
+PASS Existing native unit suites on the frozen 2.70a GUI binary.
+  fluidGeometry 24/24, fluidDomedGeometry 160/160,
+  fluidVaneProfiles 21/21, fluidSeedMapGeometry 29/29.
+  Binary SHA-256
+  9767f772d55e15f2d8eaa765997e8d682ad1e7a5076d667b703ab23ddd6f6e7b
+  Raw unit output is under build-fluid-statics-prism-reference/.

@@ -1,0 +1,75 @@
+Fluid statics Task 5 hand controls, 2026-11-25
+Baseline engine-2.70 at 6e4f5001db459f7ffdae0b5ff5d9af4d98f5d395.
+Surface Evolver 2.70a headless CLI, TDM-GCC 10.3. Input SHA-256:
+
+  evolver.exe  83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510
+  cube.fe      38be679f33a49c4a28eae0ab71e7e4c8a48c8da85daa0e6cf6bfa40ef78d06c8
+  mound.fe     fc2cafb66be76af713b4c19675daa9ca53edd02ca5a270507528fb5a249ef869
+
+Replay from the repository root in PowerShell
+
+  $env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+  python planning/gui/validation/fluid-statics-drop-reference/run_reference.py build-native-270/bin/evolver.exe build-fluid-statics-prism-reference/drop-replay
+
+Use a new output directory. The runner starts a fresh CLI for each of ten
+cases and saves the exact commands, transcripts and results.json there.
+Final evidence is under build-fluid-statics-prism-reference/drop-world-z.
+
+PASS Off-center free sphere and all three hand cap controls. Unit target volume
+and surface tension, zero gravity. Positive pressure is liquid minus gas.
+The refined limits are 0.001 relative energy, 0.002 relative pressure, 0.01
+relative mean rim radius and 1e-8 absolute volume. The pressure errors below
+are signed and the cap radii use the footprint area centroid. The minimum is
+over the line segments, and the mean is weighted by segment length.
+
+  Case      Facets      Energy       Pressure     dE/E        dp/p
+  Sphere      1536      4.84135002   3.22110911   +1.1113e-3  -8.9169e-4
+  Sphere      6144      4.83737748   3.21826357   +2.8983e-4  -1.7743e-3
+  Cap 60       384      2.61022645   1.74071268   +2.1223e-3  +2.4458e-3
+  Cap 60      1536      2.60610509   1.73756390   +5.4001e-4  +6.3244e-4
+  Cap 90       384      3.84675890   2.56382238   +2.1995e-3  +1.9324e-3
+  Cap 90      1536      3.84045733   2.56020971   +5.5773e-4  +5.2054e-4
+  Cap 120      384      4.58265215   3.05372233   +2.8320e-3  +2.3793e-3
+  Cap 120     1536      4.57300259   3.04842067   +7.2034e-4  +6.3902e-4
+
+  Cap        Rim edges   Mean radius   Min radius  Max radius   dR/R
+  60 coarse      32      0.99851029    0.99184713  1.00721215   +1.0554e-3
+  60 refined     64      0.99773130    0.99544166  1.00020631   +2.7445e-4
+  90 coarse      32      0.78307409    0.77710661  0.79146489   +1.8954e-3
+  90 refined     64      0.78196043    0.78000724  0.78441763   +4.7057e-4
+  120 coarse     32      0.57182876    0.56499187  0.58229380   +5.7796e-3
+  120 refined    64      0.56934398    0.56713826  0.57278231   +1.4092e-3
+
+The cap facet counts exclude the fixed tabletop display. Each footprint was
+one oriented loop. The largest absolute volume residual was 1.68e-11.
+The sphere seed was a 2 by 0.625 by 0.8 cuboid centered at (0.7,-0.5,0.4)
+in the shared host frame, with no wall constraints. Four successive uniform
+refinements used gradient steps, equiangulation and vertex averaging. The
+earlier Hessian schedule (drop-first/sphere.txt) gave warning 1825 and missed
+the refined energy limit with 1536 facets. Neither the limits nor the cap
+schedule changed for the replay.
+
+PASS Independent polygon area versus omitted-wall wetting energy. The
+maximum absolute value of E_total - A_free + cos(theta)*A_polygon was
+1.29e-14 (limit 1e-10). A rigid in-plane shift moved the footprint center
+from (0.5,0.5) to (0.9,0.2), preserving unit area and total energy. Scaling
+y by 1.25 and z by 0.8 preserved volume and raised wall area to 1.25.
+In angle order 60, 90, 120 degrees, the wetting terms changed from
+(-0.5,0,+0.5) to (-0.625,0,+0.625).
+
+PASS Rigid placement of each cap on the rotated and translated hand plane.
+The frame is the one specified in ../fluid-statics-geometry-reference/checks.txt.
+The free facets use the default world z-prism volume. A content integral
+closes the omitted wall. Independently add the free facets' z flux to the
+wall polygon area times its world centroid height and outward normal z.
+The frozen wall flux was 14/9 and the maximum absolute volume closure
+residual across all stages was 1.60e-14 (limit 1e-10). Maximum absolute
+rotated-minus-flat differences were 2.67e-15 energy, 1.34e-15 pressure,
+1.00e-15 mean radius and 4.45e-16 volume. Corresponding limits were 2e-6,
+1e-5, 1e-5 and 1e-8. Rotated input SHA-256:
+2b7f944160c279ef7d8a7329fa430b72fb851abd6ccbf92d7da1949f0057ee4f.
+
+PASS CLI smoke energy 6 -> 4.90465376266204.
+OPEN Native custom seed placement and generated wall fields on the shared
+prism, two seed poses, rotated wall and curved-wall comparison. These runs
+qualify the hand controls used in Task 5.

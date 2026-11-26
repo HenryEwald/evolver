@@ -1,0 +1,97 @@
+Fluid statics Task 5, circular inner-wall first moments, 2026-11-26
+
+Start from the radius-2 circular drop in the prior same-mesh area and
+volume diagnostic (../fluid-statics-side-drop-reference/checks.txt).
+Both variants keep its lifted area and content fields. Compare the
+baseline generated gravity fields with a private axial-gauge copy on
+the same frozen mesh. Use Bond 0.05 and acceleration directions +x,
++y, +z and (2/3,-1/3,2/3). The physical potential is -Bond times the
+direction dotted with the first volume moment.
+
+Use the original mesh, axial shifts of +/-0.25, a 30-degree rigid axial
+rotation and one refinement of the rotated mesh. Also stretch the rotated
+mesh axially by 9/8 and restore it before refinement. The stretched volume
+and transverse first moments scale by 9/8, and the axial first moment by
+(9/8)^2. Require positive clearance to both ends, one oriented rim and
+wall and free-vertex level-set violations at most 1e-8 in radius squared.
+Measure the free triangles and oriented contact edges independently by coordinates.
+Close the gap between each rim chord and its radial lift. Integrate
+area-projected polynomial flux on the triangles and integrate the gap
+numerically in its radial and angular directions. Use absolute 1e-9
+limits for volume closure, gravity energy, load/zero-load difference
+and the axial translation and rotation identities. Compare fresh CLI
+energy at 1e-12 relative. All comparisons use the finite-mesh closed
+volume and first moments, with no equilibrium assertion under load.
+
+Replay from the repository root after the lifted-field circular comparison
+
+  $probe = 'planning/gui/validation/fluid-statics-cylinder-moments/check_moments.py'
+  $cli = 'build-native-270/bin/evolver.exe'
+  $model = 'build-fluid-statics-side-drop-reference/lifted-flux-cg/circle-lifted.fe'
+  $out = 'build-fluid-statics-cylinder-moments'
+  python $probe $cli $model "$out/baseline-replay"
+  python $probe $cli $model "$out/axial-replay" --axial-gauge
+
+The baseline's exit code is 1 for measured gravity closure. The axial
+copy exits 0. The measured raw outputs are in baseline-final and axial-final
+under $out. The previous harness attempts in baseline and axial stopped
+at a CLI syntax error on the long facet print line. Splitting it over
+continuation lines corrected the probe.
+
+Gravity and first moments
+
+  Start with local coordinates (x,y,z), radius 2 and axial direction z.
+  The free-surface flux is -B*z*(gx*x+gy*y+gz*z/2) along z. The flux
+  has zero normal component on the exact cylinder. Across the strip from
+  chord radius rho to cylinder radius R, integrate rho' d rho' at fixed
+  angular position and height. The resulting first-moment integrands
+  multiplying d phi on the free-boundary orientation are
+
+    Mx = z*(x/rho)*(R^3-rho^3)/3
+    My = z*(y/rho)*(R^3-rho^3)/3
+    Mz = z^2*(R^2-rho^2)/4
+
+  For the emitted edges, the boundary is reversed, so multiply the scalar
+  load by (y dx - x dy)/rho^2. The diagnostic changes both the free-facet
+  and the rim gravity methods and leaves the lifted area, volume and gap
+  terms in place. The oracle uses the oriented xy-projected area and
+  barycentric polynomial integration on each free triangle. It integrates
+  the radial strip with two Gauss points and 128 Simpson panels along the
+  chord, evaluating the original flux at each node.
+
+  Stage        Baseline +x       +y             +z          Mixed
+  Frozen         -1.67e-17   +1.765329e-5     -1.75e-21   -3.340974e-6
+  Up             -1.68e-17   +1.765329e-5     +1.675853e-6 -2.488505e-6
+  Down           -1.63e-17   +1.765329e-5     -1.675853e-6 -4.215368e-6
+  Turned         -3.988713e-6 +1.249502e-5    -8.31e-19   -8.447401e-6
+  Stretched      -4.487303e-6 +1.405690e-5    +4.61e-19   -9.515056e-6
+  Refined        -9.972456e-7 +3.123873e-6    -4.24e-19   -2.111934e-6
+
+  Residuals are engine free-plus-wall gravity minus -B*(g dot M).
+  The geometry was identical for both field variants. It had 2402 facets
+  and 134 rim edges up to refinement, then 9608 facets and 268 rim edges.
+  Minimum end clearance was 0.948126, maximum rim level-set residual
+  4.00e-14, and no free vertex crossed the cylinder. The largest volume
+  closure error in either input was 2.00e-15.
+
+  The axial-gauge gravity residual was at most 5.56e-17 over the 24 loads.
+  The total loaded energy minus the zero-load energy agreed with the same
+  oracle within 1e-15. For +z loading, translating up by 0.25 changed
+  energy by -0.0124541729399411. The same shift reversed gave the opposite
+  change. The largest independent volume or first moment error under
+  translation, rotation or axial stretch was 2.23e-16. Refinement changed
+  the baseline transverse and mixed gravity residuals by about a factor
+  of four and left them above tolerance. All fresh CLI energy comparisons
+  were exact, including those with baseline gravity closure errors.
+
+  CLI SHA-256      83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510
+  Baseline input   29d15848f38a68547c252a9612faa5b47787e148cf1008080d74f594949f30ac
+  Axial-gauge copy e56e6597d9143f7ba72f4e35005c6ce55749cfeb541e54f01fe393366a7ab0b5
+  Commands         a9f38f308a929e130ef65ad48f7b105b6c7c42cc4dfa31e27913d6466f3f56a0
+
+PASS CLI smoke 6 -> 4.90465376266204.
+PASS All 22556 logged triangle and rim coordinate rows agreed exactly
+between the two field variants. The review's 145 local links, changed
+file whitespace, Python syntax and git diff --check passed.
+OPEN Production gravity-field correction and raised-Bond equilibrium.
+The diagnostic covers frozen linear meshes in the radius-2 axial frame.

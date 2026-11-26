@@ -1,0 +1,117 @@
+Fluid statics Task 7 independent prism reference, 2026-11-25
+Baseline engine-2.70 at 6e4f5001db459f7ffdae0b5ff5d9af4d98f5d395.
+Surface Evolver 2.70a headless CLI, TDM-GCC 10.3, SHA-256:
+83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510
+
+Replay from the repository root in PowerShell with a fresh output path
+
+  $env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+  $runner = 'planning/gui/validation/fluid-statics-prism-reference/run_reference.py'
+  $cli = 'build-native-270/bin/evolver.exe'
+  python $runner $cli build-fluid-statics-prism-reference/fixed-replay
+  python $runner $cli build-fluid-statics-prism-reference/regularize-replay --regularize
+  python $runner $cli build-fluid-statics-prism-reference/maintain-replay --maintain
+  python $runner $cli build-fluid-statics-prism-reference/sealed-replay --maintain --sealed-components
+
+The first three commands run W2 and capped seeds with nominal rim lengths
+0.05 and 0.025. The sealed control runs only the capped seeds.
+The runner exits 1 when a stage fails a check. Transcripts, stage dumps,
+exact command streams, input hashes and row-by-row results.json are in
+build-fluid-statics-prism-reference/{first,regularize,maintain,sealed-maintain}.
+The first dump reader discarded facet attributes after inline comments. The repaired
+reader recovered cap provenance by reauditing the retained dumps.
+
+Controls
+
+  Seeds from ../fluid-statics-fs1/prism-reference.py. Unit tension and length
+  scale. Prepared full gas target 4.2139509555483707, liquid fill
+  0.956104677546371. The last stage raises the gas target by 1% to
+  4.2560904651038545. The uniform load uses E = A - 0.05*M_g,z, with +z
+  upward, downward liquid acceleration and constant host potential omitted.
+  Zero load, uniform load and the fill step each get ten blocks of 100
+  gradient iterations. The first retry adds equiangulation and averaging
+  every 20 iterations. The second retry also removes short edges and refines
+  long ones during the first seven blocks. It protects edges tagged as
+  window rims, edges between cap and free facets, and the local link count.
+
+  Limits for the probe were fixed before measurement. Absolute volume
+  residual <= 1e-12 at load/refinement and <= 1e-7 thereafter. Independent
+  signed volume, moment norm, energy and translated centroid closure <= 1e-8.
+  Zero unintended vane-plane/material intersections. Both expected branch
+  topologies, one closed rim for each open window, width >= 0.01, absolute
+  rim plane error <= 1e-8 and tip margin >= -1e-8. Final three 100-step
+  relative energy changes each <= 1e-6, edge ratio <= 10 and area ratio
+  <= 100. Also require positive signed volume of every component and flag
+  zero-area facets reported by the engine.
+
+PASS Seed, rim refinement and preparation for all four cases. Both initial
+  volumes were 3.1604632166612787. W2 retained two closed window loops,
+  one component and Euler 2. Capped retained one window loop, two components
+  and Euler 4. Both cases had one Evolver gas body. Every element loop,
+  paired edge incidence and vertex link closed, with zero free-facet/material
+  intersections.
+  The adversarial triangle with all three vertices outside the sheet detects
+  a material crossing along the interior of its plane section.
+
+  Seed      Rim size    Prepared volume      Signed residual    Opening width*
+  W2         0.05       4.213950967019192     +1.1471e-8          0.57766942
+  W2         0.025      4.213950956542612     +9.9424e-10         0.54472080
+  Capped     0.05       4.213951010660008     +5.5112e-8          0.59440022
+  Capped     0.025      4.213950961112154     +5.5638e-9          0.56065852
+
+  *Minimum across the open loops of the smaller radial and axial span,
+  in model length units. The polygonal loops span 0.5 at load/refinement.
+  At these three stages the declared six global walls plus two local tags
+  give eight carried constraints on every vertex. The explicit dump tags
+  give two local constraints on every edge and facet. Hit flags are
+  covered by the separate Task 6 panel probe.
+
+PASS Independent world-frame volume and moments. Oriented facet tetrahedra
+  agreed with the CLI to 5.33e-15 volume and 2.49e-14 moment norm across
+  prepared and later rows. The measured energy identity agreed to 2.67e-15.
+  Translating the mesh and its 96-unit host by (4,-3,2) gave a maximum
+  centroid closure error of 9.94e-16 length units. The remaining liquid volume
+  was positive in every row. These checks include rows with failed solves.
+
+FAIL No finite-resolution equilibrium is qualified by these schedules.
+  Every zero-load, loaded and post-fill row failed mesh quality. The first
+  schedule kept the measured connectivity and clear window loops, but
+  missed the final energy-window limit except at the coarse W2 fill step.
+  Even that row had edge ratio 6.61e7 and area ratio 3.49e9. Averaging and
+  equiangulation made several energy windows pass while producing
+  zero-area warnings in all four branches.
+
+  Edge maintenance introduced free-facet/material intersections in W2.
+  At rim length 0.05 the zero-load row had 18 intersections on the +x
+  vane and 17 on +y. For example, facet 74 includes points near
+  (0.800,0,-0.144) and (0.821,0,0.069), both inside the +x sheet.
+  Both vertices carry quadrant locks. Its open-window loop is still closed.
+  At rim length 0.025 the zero-load volume residual was -9.80e-5,
+  followed by 83 vane intersections at the loaded checkpoint and loss
+  of stamped cap facets. The full per-plane counts and first intersection
+  coordinates are in the JSON results.
+
+  In the capped case the coarse smaller component fell from 1.35356132
+  at preparation to signed volume -2.47e-8 after the maintained zero-load
+  stage. The finer case reached -5.64e-9 at the loaded stage. Euler was
+  still 4 in both rows and the total volume matched. One total volume
+  target permits volume to move between disconnected mesh components.
+
+  The sealed control gave each capped component a separate gas body,
+  with 2/3 and 1/3 of the original aggregate target. Both components
+  stayed positive through all stages, and the window and material audits
+  stayed clear. At nominal rim length 0.05, the loaded gas volumes were
+  2.809300637035789 and 1.404650318516111, and at 0.025 they were
+  2.809300632496019 and 1.404650318516119. The corresponding targets
+  are 2.809300637032247 and 1.404650318516124. The zero-load stages
+  missed total volume by -5.45e-5 and -1.85e-5. No relaxed row passed
+  mesh quality or the energy-window limit. The separate targets isolate
+  the component-volume failure and define a different physical model.
+
+OPEN Use prepared rows to compare the initial generated prism. A relaxed
+  comparison needs a maintenance schedule that preserves cap and sector
+  ownership and passes the whole-facet and mesh tests. Resolve the capped
+  branch with its intended volume ensemble documented. The observed loaded
+  centroid shifts remain unconverged and cannot qualify buoyancy response.
+  The generated engine/CLI comparison, restart and first-release native
+  evidence remain open.

@@ -1,0 +1,176 @@
+Fluid statics Task 1, 2026-11-25
+Generator revision 6e4f5001db459f7ffdae0b5ff5d9af4d98f5d395 (engine-2.70).
+Raw runs and copied executables are in build-gui-270/fs1/.
+
+Tools and template baselines
+
+  build-native-270/bin/evolver.exe, SHA-256
+  83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510
+  build-native-270/bin/evolver-engine.exe, SHA-256
+  ae2348d411ff5f64b6968c402e9ea8095ba2f88ffdac6139556e44a7aec039b4
+  Engine and CLI use TDM-GCC 10.3.0.
+  build-gui-270/gui/bin/evolver-gui.exe, SHA-256
+  0752db1ce14fe1a63d54521d8f9f602a3dea7ba2573f2b76fd475adef89e3687
+  build-gui-270/gui/bin/evolver-gui-unit.exe, SHA-256
+  9767f772d55e15f2d8eaa765997e8d682ad1e7a5076d667b703ab23ddd6f6e7b
+  GUI and GUI unit use Qt 6.8.3 / MinGW-w64 GCC 13.1.0.
+  The frozen GUI build has EVOLVER_BUILD_MCP=OFF. An existing stdio host
+  reports evolver-mcp 0.1.0, catalog 1.33.0, at build-mcp-gui/gui/bin/evolver-mcp.exe
+  (847a703d9610282d597d6dbf4471f82812e2924da38621df792526475c1763fb).
+  Headless initialize and tools/list returned 47 tools including design_get
+  and design_edit in an isolated project. A Design operation against the
+  paired engine and attached relay equivalence remain open.
+
+PASS CLI smoke energy 6 -> 4.90465376266204.
+PASS Full frozen GUI unit binary, 271 suites and 9877 assertions.
+PASS Template suites on the frozen unit binary: fluidTemplates 170/170,
+     channelTemplates 10/10, fluidSiEmissionCompatibility 64/64. The last
+     suite compared fourteen normalized historical SI emissions by byte
+     count and SHA-256. template-source-sha256.txt pins all 17 packaged inputs.
+PASS Regenerated all 17 embedded Designs twice with their stored identities
+     and got byte-identical output from the baseline generator. Exact output
+     hashes are in template-emission-sha256.txt. The local author harness used
+     readDesignFile, generate and emitDatafile. Log and outputs are in
+     fs1/template-emission/. All 17 emitted inputs loaded in fresh 2.70a CLI
+     processes (-p1 -x) and reported finite initial energies.
+PASS fluidZeroVaneEquivalence 133/133, including byte-identical finite-obstacle
+     and rectangular-window dome emissions for its frozen fixtures.
+
+Legacy controls
+
+PASS W2-Bo0-f0.80 pre-push on the paired 2.70a engine and fresh CLI.
+     Generated energy 5.58047704971, reference 5.58068,
+     relative error 3.637e-5 (limit 0.005).
+     Generated normalized liquid centroid z -0.0020946198, reference -0.0020,
+     absolute error 9.462e-5 in dome radii (limit 0.01).
+     Generated gas volume 1.17286125730 at target 1.17286125734,
+     signed residual -4.288e-11 (absolute limit 1e-7).
+     Engine/CLI relative energy difference 0 (limit 1e-12).
+     The generated row converged in 1010 iterations, 4690 facets, Euler 2,
+     edge and area ratios 4.67585 and 8.85061 (limits 10 and 100).
+     No bad or missing constraints, wall crossings or collapsed elements.
+     Fresh hand CLI energy 5.58068528496, normalized z -0.0019710125,
+     signed gas-volume residual -6.003e-8, Euler 2, 4782 facets.
+     Raw result fs1/w2-summary.txt. Generated and hand input SHA-256
+     d87b0d21c48a27620ad82c0878368969bd9f7764356073c75605f7bd941ea8fd
+     2857306b1b8d0da3852dfcc122b745052369940c680a17c0213652bb1f8dbf31
+
+PASS Scoped circular plug circle-40-add2 on 2.70a. Native Generate,
+     Preview, Apply and Solve passed. Solve reached the convergence
+     certificate in 462 iterations. Engine energy 0.096437259056767033
+     agreed with the circular oracle within 6.1596e-4 relative (limit 1e-3).
+     Final target-volume and positive edge and facet measures passed.
+     A fresh CLI exited cleanly and reproduced the energy exactly
+     (limit 1e-12 relative). Raw RESULT PASS and the printed convergence
+     read are in fs1/scoped-plug/channel-physics/checks.txt. The exact CLI
+     commands and output are in circle-solve-t40-add2.replay.cmd and
+     circle-solve-t40-add2.replay.stdout.txt in that directory.
+     Scoped Design SHA-256
+     ad414101252ee82a73d148287d839da092a79aa5005cbef0f0d1efe2d93ad7ec
+     Generated input SHA-256
+     2ec66c0eafece65431288d27e24beb5e8ca2728ee3b4491b383ae3dbc0b36ca2
+HISTORICAL Full channel-physics in ../cc-plug-rerun/checks.txt failed at the
+     Solve watchdog for circle-solve-t40-add2 with 119 CG steps remaining.
+     That record and its isolated 30/30 retry use their original engine.
+     The full 2.70a channel-physics route remains open.
+
+Shared source and independent fixtures
+
+PASS Authored shared-prism.evfd through the Design SketchController line
+     tool, the Extrude command model and Shell Design save. The off-desktop
+     real window saved and reopened with identical serialization, 14/14.
+     A local author harness reused --author-fluid-templates with four
+     sketch corners and the symmetric distance-4 extrusion. It used a
+     private settings store. Harness and log are in fs1/author/.
+     Author executable SHA-256
+     da78c3c6a1c90c5f854f2c1fa89bb903e7a39f3d058f0bf97dbe6b2bb83143fe
+     Saved document SHA-256
+     86446aac95fb431453a5de7446e1db3e67cc5e94fa62cfa13cfe7e520b8fe7e6
+     Design 31be401a-f26c-4217-b1a9-6eae2d2d118a
+     Extrusion 176219c2-c14f-475f-9dd4-80df5bbe041f
+     Sketch 041b43bf-befd-42f5-9c66-5694fd206cbf
+     +y edge entity 2, point IDs 3 -> 4. Both cap planes are at z = +/-2.
+     The saved wall has no active fluid.
+PASS A separate real-window reopen evaluated one closed wall solid,
+     volume 96 (absolute limit 1e-12), six planar four-point trims and
+     the expected cap and +y wall normals. The current +y face index is 4,
+     with inward normal (0,-1,0). Raw log fs1/prism-evaluation/checks.txt.
+     The geometry evaluator exposes these values. The Fill tank and contact
+     capability paths for this wall are future work.
+
+PASS Analytic cap worksheet covers 60, 90 and 120 degrees through the
+     liquid and a free sphere, all at volume 1 and surface tension 1.
+     The listed pressure convention is liquid minus gas. The frozen mound
+     column uses five free faces and the wetting energy of the omitted face.
+     Worksheet SHA-256
+     303ad7967642ea5a6d2ce1d2fdc4ace43d7fff09d7e88edd11c3558f80d19bfb
+PASS Fresh 2.70a CLI replay of the independent mound at 60, 90 and 120
+     degrees. Frozen energies 4.5, 5.0 and 5.5 (absolute limit 1e-12).
+     Refined relative energy errors 5.4001e-4, 5.5773e-4, 7.2034e-4
+     (limit 0.001). Refined relative pressure errors 6.3244e-4, 5.2054e-4,
+     6.3902e-4 (limit 0.002). Largest absolute volume residual over the
+     frozen, coarse and refined reads was 1.68e-11 (limit 1e-8).
+     Schedule: angle, recalc, measure, gogo, measure, r, g 10, hessian
+     twice, measure. Coarse/refined facet counts including display
+     geometry were 388/1540. Raw commands and output in fs1/mound/.
+
+PASS Independent prism input construction and one refinement in the 2.70a CLI.
+     Host volume 96. Zero load, unit tension and unit length scale.
+     Four half-sheets at azimuths 0, 90, 180 and 270 degrees cover radial
+     interval [0,1] through z in [-2,2]. The open radial widths are 2, 1,
+     2 and 1 in copy order. Polygon radii are 1.1 and 1.6, with one vertex
+     on each axis and caps initially at z = +/-0.5. The initial opening
+     loops clear the material tip by 0.1 and the nearest side wall by 0.4.
+     Select maximum rim edges 0.05 and 0.025 for the later mesh comparison.
+     The selective refinements achieved maximum rim edges 0.03125 and
+     0.015625 on both seeds while preserving volume to printed precision
+     and the 0.1 tip clearance. Measure clearance again during the solve.
+     Analytic full gas target 4.2139509555483707, liquid fill
+     0.95610467754637118. Initial gas target 3.1604632166612783.
+     Oriented surface audit: kept sectors 1101, W2 crossings 1100
+     (one connected component, Euler 2), capped crossings 1000 (two
+     connected components, Euler 4). Both represent one conserved gas body.
+     At load both observed volumes were 3.1604632166612787, residual
+     +4.44e-16 model volume units (absolute construction limit 1e-12).
+     One refinement preserved both volumes to printed precision and
+     changed V/E/F from 100/294/196 to 394/1176/784 for W2 and from
+     104/300/200 to 404/1200/800 for the capped seed. Euler was unchanged.
+     Global plane membership via on_constraint was 100/0/0 on W2 vertices,
+     edges and facets at load, then 394/0/0 after refinement. Capped counts
+     were 104/0/0 and 404/0/0. Task 6 must qualify active and explicit
+     element constraints for its representation.
+     The short preparation probe used the finer rim mesh, set the full
+     gas target and ran g 10. W2 volume 4.213950956542611 (residual
+     +9.9424e-10), energy 20.477579561142036. Capped volume 4.2139509611121539
+     (residual +5.5638e-9), energy 20.949611885377635. A converged branch
+     and matched generated solve remain open. First CLI probe failed with
+     error 2408 on one long diagnostic command. The first rim-mesh probe
+     failed with error 3605 on a single-letter argument name. Split the
+     diagnostic and renamed the argument before the reported runs.
+     Input SHA-256, generated by prism-reference.py
+     e3c766649e29ef27a2999cff06a9cba393d9e0f58c18d4e40dad8395a6269595 prism-w2.fe
+     e165f3c2ec57bd2fccb2230ce4d625f56e7a76d587a3a3bcd2c324e5dd6eb2ff prism-capped.fe
+
+Replay from repository root in PowerShell
+
+  $fs1 = 'build-gui-270/fs1-replay'
+  New-Item -ItemType Directory -Force "$fs1/w2-inputs" | Out-Null
+  $env:PATH = 'C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;' + $env:PATH
+  $env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+  $env:ZV_EMIT_DIR = (Resolve-Path "$fs1/w2-inputs").Path
+  & build-gui-270/gui/bin/evolver-gui-unit.exe fluidZeroVaneEquivalence
+  node planning/fluid/validation/PT2-ring-seeds.cjs "$fs1/w2-hand"
+  Copy-Item "$fs1/w2-hand/seed-W2.fe" "$fs1/w2-inputs/hand-seed-W2.fe"
+  node planning/fluid/validation/ZV-cli.cjs --exe build-native-270/bin/evolver.exe --models "$fs1/w2-inputs" --out "$fs1/w2" --summary "$fs1/w2-summary.txt" --cases W2-Bo0-f0.80
+  $env:EVOLVER_CC_GROUP = 'circle-40-add2'
+  planning/gui/validation/regressions.ps1 -Build build-gui-270 -Engine build-native-270/bin/evolver-engine.exe -Out "$fs1/scoped-plug" -Routes channel-physics -Parallel 1 -Retry 0
+  Remove-Item Env:EVOLVER_CC_GROUP
+  cmake '-DEVOLVER_EXECUTABLE=build-native-270/bin/evolver.exe' -P scripts/smoke.cmake
+  $fixtures = 'planning/gui/validation/fluid-statics-fs1'
+  python "$fixtures/prism-reference.py" "$fs1/prism"
+  foreach ($seed in 'prism-w2', 'prism-capped') {
+      Get-Content "$fixtures/prism-probe.cmd" | & build-native-270/bin/evolver.exe -p1 -x "$fs1/prism/$seed.fe"
+  }
+
+PASS Independent seeds and worksheet regenerated byte-for-byte. Git diff
+     whitespace checks passed for tracked changes and all new FS1 files.

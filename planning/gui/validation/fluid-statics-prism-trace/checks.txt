@@ -1,0 +1,235 @@
+Fluid statics Tasks 2, 4, 6 and 7, 2026-11-25
+Baseline engine-2.70 at 6e4f5001db459f7ffdae0b5ff5d9af4d98f5d395.
+Surface Evolver 2.70a CLI SHA-256
+83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510.
+The trace consumes the maintained W2 runs described in
+../fluid-statics-prism-reference/checks.txt. Raw outputs are isolated under
+build-fluid-statics-prism-trace.
+
+Native evaluator probe
+
+  The closed rectangle's y=2 wall has source entity 2 (points 3 -> 4).
+  Its face index was 4 at load and 3 after cyclic storage reorder, still
+  3 after reversing entity order and directions. The outward normal
+  was (0,1,0) within 1e-12 in all three cases. Removing entity 3 and
+  its sketch constraints left an open chain with three lateral faces.
+  Reversing the chain storage order alone changed the same physical
+  y=2 patch's outward normal from (0,1,0) to (0,-1,0). The evaluated
+  wall identity and open contact side need source-based bindings.
+  This probe calls the production evaluator from the existing Qt 6.8.3 /
+  GCC 13.1.0 unit archive. It exercises no new picker or serialization.
+
+Replay each probe from the repository root in PowerShell
+
+  $repo = (Get-Location).Path
+  $tool = 'planning/gui/validation/fluid-statics-prism-trace'
+  $old = 'build-fluid-statics-prism-reference/maintain'
+  $out = 'build-fluid-statics-prism-trace'
+  $cli = 'build-native-270/bin/evolver.exe'
+  foreach ($rim in '0.05','0.025') {
+      python "$tool/trace.py" $cli "$old/w2-$rim" "$out/zero-w2-$rim"
+      python "$tool/check_load.py" $cli "$old/w2-$rim/prepared.dmp" "$out/load-w2-$rim"
+  }
+  python "$tool/check_two_window_sphere.py" $cli "$old/w2-0.05/base.fe" "$out/sphere-60-plus5" --finish
+  python "$tool/check_corner.py" $cli "$out/corner-final"
+  python "$tool/probe_clipping.py" "$out/clip-verified"
+  $env:PATH = 'C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;' + $env:PATH
+  $unit = 'CMakeFiles/evolver-gui-unit.dir'
+  $probe = "$repo/$out/face-identity.exe"
+  Push-Location build-gui-270/gui
+  try {
+      & g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic "@$unit/includes_CXX.rsp" "$repo/$tool/face_identity.cpp" "$unit/objects.a" "@$unit/linkLibs.rsp" -o $probe
+      if ($LASTEXITCODE -ne 0) { throw 'Face probe compilation failed' }
+  } finally { Pop-Location }
+  & $probe planning/gui/validation/fluid-statics-fs1/shared-prism.evfd
+
+Zero-load operation trace
+
+  PASS Instrumented and original maintained zero-load endpoints agreed
+  exactly on all vertex coordinates, edge/facet incidences, carried tags,
+  cap labels and body ownership. Each trace audited 215 checkpoints after
+  individual commands or blocks of 20 descent steps. Both resolutions use
+  input SHA-256 c0eb0571dc434c41e6b282cda478c493d4dd7659733ebc4ce93d75c7488225ef.
+  Instrumented commands SHA-256 by nominal rim length:
+    0.05  dd40b9c3b18f03eac6132c7d3964f56b949b2a678818708439555e237c06372f
+    0.025 4a5672ef4e33eee1ed4a2475aefa0d2d1f7a3ebcfa8037d1157ec43fcdace055
+
+  FAIL The prepared edge ratios were 21.67 and 42.04 for 0.05 and 0.025.
+  The first equiangulation after the initial 20 descent steps moved the
+  area ratio from 36.49 to 537.12 and from 79.63 to 6498.99 respectively.
+  The relaxed limits were edge ratio <= 10 and area ratio <= 100.
+
+  FAIL Coarse W2 first made material contact during descent steps 441-460
+  after preparation, after four maintenance calls. The preceding check
+  102-average was clear. The next check 103-gradient counted 9 +x and
+  10 +y contacts, with no change to vertex, edge or facet count, both
+  window loops closed, Euler 2, and a gas-volume residual of +1.33e-10.
+  Facet 74 and all three of its vertices carry xpos and ypos. One corner
+  reached (0.822915, 0, 0.0678923), on the sheet inside radial tip 1.
+  The zero-load endpoint counted 18 +x and 17 +y contacts. The fine W2 run
+  first contacted the sheets during steps 841-860 (22 +x and 10 +y),
+  cleared them by step 880, made contact again by step 940, and cleared
+  them by step 980. Its clear zero-load endpoint still had edge ratio
+  2643.53, area ratio 14142.28 and volume residual -9.80e-5. Later loaded
+  and fill stages are covered by the prior receipt. An endpoint-only
+  material audit misses the fine row's transient contacts.
+
+  The first trace scripts omitted statement terminators on dump calls
+  inside the maintenance procedure and exited with error 2408.
+  Corrected replays retain the original operation order and row reads.
+  The first face probe omitted its vecmath include and failed to compile.
+  The measured probe compiled with the pinned kit.
+
+Frozen axial load sign
+
+  PASS At both rim sizes the upward and downward translations by 0.125
+  preserved positive clearance from the walls, Euler 2, the two open
+  loops, signed volume and area. The energy change agreed with
+  -0.05 * V_gas * delta_z within 6.25e-15 (limit 1e-8). Independent
+  gas-moment and liquid-centroid changes agreed to 1.12e-16 and
+  8.68e-19 respectively with V_gas * delta_z and
+  -V_gas * delta_z / V_liquid. All lengths and loads are model units.
+
+    Rim size    Downward dE          Upward dE
+    0.05        +0.026337193543871   -0.026337193543871
+    0.025       +0.026337193478398   -0.026337193478387
+
+  Restarted prepared dump SHA-256 by nominal rim length:
+    0.05  b537657316a6aaa90b8e76165f3f5ebb86d6c05520cf08ee52b47adb396083d7
+    0.025 8edaa97f69ab6a7c54cdfadbbcb7752e009275ce706b2e16dd20134da8f7d2df
+  Translation commands SHA-256
+  d6b3e69dcc1b290aeba2a80f7a2bdbe9067f55cc6d116117c161c752b74ff536.
+  In the loaded reference runs every mesh had over 1.00 axial clearance
+  to the end caps. With full-height sheets, the constraints in that
+  interior leave a uniform axial translation admissible. The derivative
+  of energy along it is -0.05 * V_gas, about -0.210698. An interior
+  loaded stationary state is therefore excluded by the specified load
+  and boundary constraints. Cap contact or a documented restraint is
+  required for an equilibrium comparison under axial load.
+
+Zero-load geometric bound
+
+  With gas target 4.21395095554837 the equal-volume sphere radius is
+  1.00199823333. Strict clearance in the y=0 and x=0 cross-sections
+  requires the sphere center x and y to exceed the tip radius 1.
+  Crossing both planes also requires both coordinates to be smaller
+  than the sphere radius. The sphere's y extent would exceed 2, so it
+  cannot fit the original W2 branch with both openings.
+  With shorter tips at 0.6, center (0.96,0.96,0) yields circular
+  intersection radius 0.28705480243 on both planes and clearance
+  0.07294519757 to the tips, 0.03800176667 to the nearest wall.
+  The two planar intersection circles are disjoint since the center
+  is more than one radius from the shared axis. This is a separate
+  analytic control geometry with the same host and gas target.
+
+Auxiliary two-window sphere on the shorter sheets
+
+  PASS Independent geometry and CLI values at both mesh sizes. A
+  projected cube grid with an explicit circle on each window plane
+  builds the initial surface. The final schedule uses 60 CG steps
+  and five plain steps. The bound values for the analytic sphere
+  are energy 12.616641872320686 and gas-minus-ambient pressure
+  1.9960115032835193 at unit tension and the original gas target.
+
+   Facets       Energy           Pressure       dE/E       dp/p
+     3072       12.623271136702   1.997810333337  +5.254e-4  +9.012e-4
+    12288       12.618439117452   1.996318002216  +1.425e-4  +1.536e-4
+   Limits                                        0.001      0.002
+
+   Facets     dV vs target     Edge ratio  Area ratio  Min tip  Min wall
+     3072     -5.33e-15        4.31        6.65        0.10249   0.02769
+    12288      0               4.04        7.09        0.07474   0.03683
+   Limits      1e-8 absolute  10        100           >0        >0
+
+  Both final surfaces had one gas component, Euler 2, two closed
+  window loops with minimum spans 0.52712 and 0.57249 respectively,
+  and zero free-facet/material intersections in the whole-facet
+  audit. The independent oriented-mesh volume agreed with the solver
+  within 8.89e-16 (limit 1e-8). Fresh CLI energy replay matched exactly
+  at each resolution (relative limit 1e-12). This checks an analytic
+  zero-load reference and its final mesh. Native generation and an
+  independent convergence certificate remain open.
+
+  Input SHA-256 by facet count:
+    3072  edfeece643a7b8da3bc6c52d4a8c857929b19271f70d0ada9601bf5fa90fbb77
+   12288  bbbb6aa2256cceb0d7d100ad4e7ac1fe59d2235ebf3106d47195762713db91f0
+  Commands SHA-256
+  9a5fa93cb855a4cbac52e9c997aad275d319357bc8fe17b3553f7d1cecdb9948.
+
+  The first emission failed to substitute the two window inequalities
+  from the base file. The corrected emitter asserts both replacements.
+  The next preview exposed triangles with all three vertices on a rim
+  at square-grid corners and the engine reported zero areas in the
+  solve. The corrected diagonal gives those triangles an interior
+  vertex. The first corrected solve ran 120 CG steps and passed the
+  coarse limits while fine edge and area ratios reached 192.52 and
+  261.04. The fine stage trace was clear at 60 CG steps. The 60-step
+  replay missed the coarse volume limit at +8.54e-8. Adding five plain
+  steps passed both meshes under the same tolerances. Older runs are
+  under sphere, sphere-replay, sphere-corner, sphere-verified,
+  sphere-stages and sphere-60 in the raw output directory.
+
+Circular clipping diagnostic
+
+  PASS Instrumentation reproduced the five rejected mesh sizes and
+  the accepted 0.12 emission. The Qt 6.8.3 / GCC 13.1.0 program
+  reused the earlier circular generator fixture and logged the
+  result immediately before the 5-degree triangle-angle guard.
+  Every trial had one wall loop.
+
+      h      Unique trial minimum angles (degrees)      Result
+     0.24     10.36494, 4.90587                         refused
+     0.20      4.48531                                   refused
+     0.18      4.48531                                   refused
+     0.16      4.48531                                   refused
+     0.14      4.48531                                   refused
+     0.12      8.31531, 7.83773, 10.06302                emitted
+
+  Repeated generator passes yielded the same sequences. The emitted
+  0.12 datafile SHA-256 is
+  346bd8198445117a0ffb3f979dddeb372cd528b971c612e1664a479862bf821f,
+  the same bytes as the baseline. Initial probe compilation selected
+  the wrong g++ from the parent environment and failed to find cc1plus.
+  The replay invoked the pinned compiler directly.
+
+Projection where a radial seam approaches the host corner and cap
+
+  PASS Two expected load rejections and two independently checked
+  projected panels on the same rectangular host. The previous panel
+  probe duplicated a side plane. Here the tied ray has two distinct
+  side-wall normals. The seam plane is 2x = 3y, and the loaded corner
+  (3.125, 2.083333333333333, 2.125) violates both side bounds and the
+  upper end cap. With the seam equality this gives four active
+  constraints on vertex 3, producing error 5883. The nearby ray
+  3x = 4y with x=3.125 also exceeds both sides and reaches error 5883
+  after warning 1792 on the uncapped panel corner. Its feasible
+  radial endpoint would lie on y=2, inside x=3.
+
+  With the nearby ray started at x=2.8, the side projection involves
+  only y=2. The projected corner is (8/3, 2, 2) and the 1-high panel
+  has area 25/12. For the isolated tied panel, the seam equality
+  makes y<=2 redundant given x<=3. In the variant omitting that one
+  global tag, the corner lands at (3,2,2) and area is 2*sqrt(13)/3.
+  Both successful variants matched those coordinates and areas
+  within 1e-12 through two refinements with final V/E/F 25/56/32.
+  These checks support the seam's reduced bounds on this panel.
+  A body-wide emission strategy still needs an adjacent free-facet
+  containment and tag-propagation check.
+
+  The first assertion run expected only error 5883 on the nearby
+  overstep. The accepted probe requires the additional warning 1792.
+  Input SHA-256:
+    tied-corner             e8fac767e0a1c54222657675bf503dc0780bb83c68bbd3c5430d106a63a8506a
+    near-corner-overstep    2f08ac13f7db9b07365918dda956d1dacc3b44987db41b185a9991995b20e580
+    near-corner-single-side a46036fddf1c2ca236565518bf71e274da1af3881f7812c308d0d4f668829888
+    tied-seam-reduced        8ed8c8b73b15f6f005599b01534adc81f4f9552750d1e264d356d9ca45462745
+  Commands SHA-256
+  4c8ec13813f6a9c8b67d29a2640be164d1f233125cfda95a4eb417db9e2fe789.
+
+PASS CLI smoke 6 -> 4.90465376266204.
+PASS Frozen native unit suites clipmesh 27/27, placefluid 25/25,
+fluidGeometry 24/24 and fluidZeroVaneEquivalence 120/120.
+PASS Extracted Tasks 2, 4 and 7 with the shared constraints using
+scripts/sdd/task-brief.ps1. Build and validation outputs remained isolated.
+OPEN Native picker and side persistence, production prism Prepare and
+Solve, and the relaxed original prism and loaded equilibrium comparisons.

@@ -1,0 +1,197 @@
+Fluid statics Task 5, circular wall gravity and transverse loading, 2026-11-26
+
+Fixture: radius 2, axial limits -2 and +2, unit liquid volume and
+surface tension, contact angle 60 degrees measured through the liquid.
+Pressure is liquid minus gas at the global origin. All models use a single
+mobile contact loop, linear free facets and CONVEX with gap constant 1.
+A positive Bond number with g=(0,1,0) accelerates liquid toward +y.
+At the tested load the surface can translate along z without changing its
+potential. Compare energy, pressure and transverse centroid in the fixed
+global frame and allow axial centroid drift provided the loop clears both ends.
+
+Frozen correction with the original generated free-facet method
+
+  Let w be distance along the cylinder axis a from its origin c. Write a
+  point on the radial strip as c+w*a+r*n(phi), with radius r between the rim
+  chord radius rho and 2. On the free-boundary orientation its area vector is
+  r*a dphi dr - e_phi dw dr, where e_phi = a cross n. For a flux F, the strip
+  therefore contributes integral(r*F dot a dr) dphi
+                           - integral(F dot e_phi dr) dw.
+  Add the cylinder's own flux integrated axially from w=0 to w, with the
+  wall element 2 dphi dw. Reverse both boundary terms for the generator's
+  wall-oriented rim. With F = -B*g*(g dot X)^2/2 the radial integrands have
+  degree at most three and two Gauss points suffice. The free facets retain
+  the original world-frame gravity gauge.
+
+  The comparison uses the earlier independent axial-flux oracle on the
+  actual coordinates, with the same lifted area and content on both inputs.
+  At Bond 0.05, four directions and six meshes/poses, the original-gauge
+  candidate matched total gravity within 8.33e-17 absolute. Closed volume
+  matched within 2.00e-15. Translation, rotation, axial stretch, refinement,
+  end clearance and rim orientation passed the earlier frozen limits.
+  Both CLI runs produced identical measured energies.
+
+  CLI SHA-256      83c5a49af5e3ffe7fe70c75740da785ac012fa56bb9fced5d95393c4d66d3510
+  Input SHA-256    d9968099ae1fd87eae2747b56995380dae9d7db3ea7257486bb936236167e1e7
+  Commands SHA-256 a9f38f308a929e130ef65ad48f7b105b6c7c42cc4dfa31e27913d6466f3f56a0
+
+  Reproduce from the repository root in PowerShell after the prior frozen
+  circular gravity comparison. Use a fresh output directory.
+
+  $cli = 'build-native-270/bin/evolver.exe'
+  $probe = 'planning/gui/validation/fluid-statics-loaded'
+  $baseline = 'build-fluid-statics-cylinder-moments/baseline-final/drop.fe'
+  $out = 'build-fluid-statics-loaded/replay'
+  python "$probe/check_native_gauge.py" $cli $baseline "$out/gauge"
+  python "$probe/run_loaded.py" $cli "$out/gauge/native-gauge.fe" "$out/load" --baseline $baseline
+
+Loaded comparison
+
+  The hand model uses Cartesian free-facet flux F_y=-B*y^2/2. Its
+  oriented rim includes the vector potential A_x=B*y^2*z/2 whose curl
+  converts the Cartesian flux to axial flux by Stokes' theorem, plus the
+  axial flux through the radial strip. The postprocessor independently
+  reconstructs volume and first moments from barycentric triangle flux
+  and numerical radial-strip integration. Two asymmetric prism poses
+  supply independent starts. The generated seed has a circular footprint.
+
+  Ramp Bond through 0.025 and 0.05. Compare convergence windows at both
+  resolutions, with relative limits 1e-6 on energy and 2e-4 on pressure.
+  The finest pair limits are 0.001 on relative energy, 0.002 on relative
+  pressure and centroid_y. Limits for independent volume and gravity
+  closure are 1e-9 absolute, target volume 1e-8 absolute and fresh CLI
+  energy replay 1e-12 relative. The revised schedule also requires each
+  triangle area to exceed 1e-4 times mean area and each edge length to
+  exceed 0.005 times the square root of mean facet area.
+
+  The first hand schedule used conjugate-gradient blocks on an early
+  refinement of the asymmetric seed. Pose 0 stalled with coarse minimum
+  edge 3.04e-7 and fine minimum area 1.86e-10 despite identical energies
+  over the final windows. Those meshes fail the strengthened quality
+  check. The second schedule first prepares the hand seeds with the
+  previously verified zero-load refinement and plain-gradient steps.
+  These receipts certify measured mesh and energy windows; axial drift
+  and second variation are outside the quoted convergence tolerances.
+
+CLI smoke PASS 6 -> 4.90465376266204.
+
+
+Production candidate in the isolated evolver-fluid-statics-review worktree
+  Branch fluid-statics-circular-rim, commit be555bc870e42ba9174e0d647ca38658cdaf5943.
+
+  The candidate evaluates the lifted wetted area, symmetric-content flux
+  and uniform gravity for finite circular drops. The two-dimensional
+  profile centre is included in the world-frame cylinder origin. Original
+  facet gravity remains the gauge throughout. Existing gradient/both
+  designs use the established fields. Finite noncircular walls, infinite
+  Tube designs and other starting shapes use their established field paths.
+
+  The production generator at mesh length 0.12 emitted the original
+  Design SHA-256 c1d9c50f7274b4706e7f4f266bbb683b4d2f13e9b04567203472f04195c6d812
+  with datafile SHA-256 e37f2c7299fd2c0805fa5277e3645a6719ded415a6b47e62c91905d89a384e4a.
+  The six poses and four loads passed with a maximum absolute residual of
+  7.78e-16 across volume, gravity and energy differences. After a 120-degree
+  rotation about (1,1,1), a feature translation, and a nonzero sketch
+  centre, the emitted world-frame fields matched the independently lifted
+  area, volume and four potentials within 1.16e-14. Both replays were exact.
+  Transformed datafile SHA-256 d59c39fe6741b4dd81848e6111735382d823c265148d9d068a71ec95e40eb17e.
+  Transformed command SHA-256 426b108ea1e3570e02d8b9c8bfc01c46647234999aa3e0be92ab5173dec1866d.
+  The transform uses feature origin (0.45,-0.25,0.2) and local sketch
+  circle centre (0.125,-0.25), giving world centre (0.45,-0.125,-0.05).
+
+  PASS TDM-GCC 10.3 CLI/engine build and unchanged CLI cube smoke.
+  PASS Qt 6.8.3 / GCC 13.1 GUI and unit build, CTest gui-unit 1/1.
+  PASS Off-desktop channel-physics scope circle-drop-rim, 454/454 at
+  Generate, Preview and Apply, including 134 contact vertices and exact CLI
+  energy replay. The separate loaded Solve run uses the same scope.
+  PASS Off-desktop channel-physics scope loads, 321/321 legacy comparisons.
+  Those are scoped route results.
+
+  Rebuild in the isolated worktree using the pinned commands in gui/README.md.
+  Run the reference emitter in ../fluid-statics-side-drop-reference, linked
+  to the isolated unit archive, then replay the emitted circle-native.fe
+  with check_moments.py and run_loaded.py. For the window use
+  EVOLVER_CC_GROUP=circle-drop-rim with the channel-physics regression route.
+  Raw receipts are under build-fluid-statics-loaded in the isolated worktree.
+
+  PASS Off-desktop loaded Solve scope circle-drop-rim, 1819/1819. The
+  generated Study ran through the native engine, reached volume 1,
+  returned final energy 2.1423840696543941 and matched a fresh CLI
+  replay exactly. Relative energy difference from hand pose 0 was
+  8.99e-5 (limit 0.001). The route paged all 5341 vertices, including
+  536 on the wall; maximum wall residual was 9.99e-13 model units.
+  The initial Solve relink was blocked while the preceding route held
+  the executable open. The relink and Solve passed after that route exited.
+
+  PASS Infinite circular drop emitted byte-identical datafiles before
+  and after the candidate, using the same fixture at h=0.12 with its
+  wall extent set to infinite. Both SHA-256 values were
+  d8b66f0631343dd75b9711f892411f95d51ce1a89a2cb7b4cb955a40f5363478.
+
+
+Azimuthal equilibrium check
+
+  In the second loaded schedule, both hand meshes passed the shape and
+  energy-window checks but retained x-centroids -0.04247 and +0.04713 on
+  their fine meshes. The resulting axial torques of about -0.00212 and
+  +0.00236 were resolvable. For +y acceleration dE/dphi=-B*Mx, so an energy
+  window alone was insufficient to certify this mode. In the next replay,
+  measure Mx and My by switching the direction on the frozen mesh. Apply
+  the analytic rigid rotation that maximizes My, then release every
+  coordinate for ten gradient steps. Require |B*Mx| <= 5e-5 in each audited
+  stage, using the independently integrated Mx. This keeps axial
+  translation free and preserves the wall and volume constraints.
+
+
+Transverse load comparison after the rigid-turn check
+
+  Final windows on each mesh, all at Bond 0.05 and target volume 1.
+  Pressures are liquid minus gas at the world origin.
+
+  Fixture          Facets    Energy         Pressure       Centroid y     B*Mx
+  Hand pose 0      1792      2.1434857059   1.2661102336   1.7577696982  -8.45e-8
+  Hand pose 90     1792      2.1434839731   1.2661227310   1.7577651574  -2.53e-8
+  Generated        2402      2.1427160647   1.2655589038   1.7577275902  +1.84e-13
+  Hand pose 0      7168      2.1425765967   1.2654248061   1.7577552935  -4.09e-9
+  Hand pose 90     7168      2.1425762662   1.2654318372   1.7577538489  -1.94e-9
+  Generated        9608      2.1423824762   1.2653068785   1.7577282460  +4.02e-11
+
+  The fine generated deltas relative to hand pose 0 were -9.06e-5 in
+  energy, -9.32e-5 in pressure and -1.54e-5 in centroid y. The largest
+  energy and pressure window changes across all six rows were 4.93e-7
+  and 7.49e-5 relative. All twelve stage records passed gravity and
+  closed-volume checks, torque, the mesh-quality thresholds and the
+  target volume limit. Each kept one positively oriented contact loop.
+  The minimum clearance to an open end was above 0.91. The largest
+  absolute gravity residual was 2.00e-15. All measured fresh CLI
+  energies reproduced exactly. The longer generated approach was needed
+  for the coarse energy window. A shorter generated run reached
+  1.40e-6 relative change against the unchanged 1e-6 limit.
+
+  Hand pose 0 input SHA-256 ba353656f525cb4cc30dbcc975e6ba0475fc48f37b69f82d507155ba13f67e28
+  Hand pose 90 input SHA-256 36ee993907a5b7cb17aa605bc757ba037b58586655c629f82caae55aeb8cb190
+  Hand command SHA-256 8cba3ef256fcc648c3c89f4763edc9222284fedf6f256adba92075cb6edf0a02
+  Generated command SHA-256 c42f5af4f00def0c3982d6e76fec74f3c9037e26e20cad7c7cc557e79689db75
+
+  The raw hand rows are in torque/pose0 and torque/pose90 and the
+  generated rows in production-loaded-longer. The earlier legacy-gravity
+  run, retaining the lifted area and volume, missed the fine loaded
+  potential by 8.92e-6. The tested loaded equilibrium applies to the
+  transverse case. A nonzero axial load needs an end-contact or
+  restraint rule. Full custom-solid placement remains a separate gate.
+
+Zero-load control on the same production generator
+
+  With compare_builtin.py --cg and the independent circular hand
+  reference, the generated fine energy was 2.2302624021 and pressure
+  1.3482303607. The relative differences were -8.55e-5 and -1.30e-4.
+  Maximum area and volume closure errors across preparation and both
+  resolutions were 1.83e-14 and 9.36e-16. Area, volume and fresh CLI
+  replay passed. Raw receipt in production-zero.
+
+PASS Loaded comparison reconciled twelve stage rows and twelve fresh
+CLI replays across both hand starts and the production generator.
+The compact machine-readable audit is loaded-comparison.json in the
+isolated build tree. Both native build outputs stayed in that tree.
+The review's 139 local links resolved, and Python syntax, changed-file
+whitespace, git diff --check and git show --check passed.
