@@ -1,0 +1,21 @@
+Task 5: D-242 Editor math view, preview overlay in FeEditor
+Date 2026-11-25, branch engine-2.70.
+
+Build: cmake --build build-math-gui --parallel 4 (Qt 6.8.3, MinGW 13.1.0), exit 0,
+no new warning in feeditor.cpp or festylerpalette.cpp (the warnings at lines
+87 and 134 of feeditor.cpp were there before this card).
+
+Card unit suite: none (widget card). The suites that cover the files it reads:
+  festyler 7/0, mathlayout 43/0, mathspans 43/0, mathtree 50/0, each exit 0.
+
+All suites: ctest --test-dir build-math-gui -R gui-unit --output-on-failure
+  100% tests passed, 0 tests failed out of 1 (303 s), exit 0.
+
+Regression route (real window, math view Off by default):
+  evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --engine
+  build-native/bin/evolver-engine.exe --model fe/mound.fe --directory .
+  --verify-ide-editor <scratch>
+  exit 0, 67 PASS, ROUTE PASS.
+
+Preview rendering evidence (spans painted, annotation lines, click to raw,
+no byte changed): NOT RUN here; the card assigns it to the Task 9 route.

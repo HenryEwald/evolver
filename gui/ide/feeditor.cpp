@@ -15,6 +15,7 @@
 #include <QPainterPath>
 
 #include <algorithm>
+#include <cmath>
 
 namespace Ide {
 namespace {
@@ -95,6 +96,13 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     changeTimer.setSingleShot(true); changeTimer.setInterval(300);
     connect(&changeTimer,&QTimer::timeout,this,[this] { updateChangeBar(); });
     connect(this,&QsciScintilla::textChanged,this,[this] { if(!secondary) changeTimer.start(); });
+    // D-242: the math cache and its annotation lines follow edits after a pause;
+    // a caret move turns its line raw and the line it left rendered again.
+    mathTimer.setSingleShot(true); mathTimer.setInterval(150);
+    connect(&mathTimer,&QTimer::timeout,this,[this] { refreshMath(); });
+    connect(this,&QsciScintilla::cursorPositionChanged,this,[this](int,int) {
+        if(math!=MathMode::Off) viewport()->update();
+    });
     // Task 14: snippet tab stops follow every edit; indicator 20 draws them.
     connect(this,&QsciScintillaBase::SCN_MODIFIED,this,[this](int position,int type,const char *,int length,int,int,int,int,int,int) {
         trackModification(position,type,length);
@@ -166,6 +174,9 @@ void FeEditor::applyTheme(Theme::Scheme s)
         draw(BreakpointInactiveMark,[&](QPainter &p) { p.setPen(QPen(bad,1.5)); p.setBrush(Qt::NoBrush); p.drawEllipse(QRectF(3,3,8,8)); });
     }
     recolor();
+    // Layouts depend on the font: rebuild them for the new theme.
+    mathLines.clear();
+    if(math!=MathMode::Off) refreshMath();
     viewport()->update();
 }
 
@@ -575,6 +586,33 @@ void FeEditor::keyPressEvent(QKeyEvent *e)
 void FeEditor::mousePressEvent(QMouseEvent *e)
 {
     const QPoint at=e->position().toPoint();
+    // D-242 Preview: a click on a rendered piece puts the caret at the source
+    // column under it, which turns that line raw (the next paint skips it).
+    if(math==MathMode::Preview && e->button()==Qt::LeftButton && e->modifiers()==Qt::NoModifier) {
+        for(const auto &h:mathHits) {
+            if(!h.rect.contains(e->position())) continue;
+            int column=h.column;
+            const auto it=mathLines.constFind(h.line);
+            if(it==mathLines.constEnd()) break;
+            if(h.span>=0) {
+                const int c=it->layouts[h.span].sourceColumnAt(e->position()-h.origin,it->trees[h.span]);
+                column=it->spans[h.span].begin+qMax(0,c);
+            } else {
+                const QFontMetricsF fm(h.font);
+                qreal x=h.rect.left();
+                for(int i=0;i<h.text.size();++i) {
+                    const qreal w=h.text[i]==u'\t'?fm.horizontalAdvance(QString(tabWidth(),u' ')):fm.horizontalAdvance(h.text[i]);
+                    if(e->position().x()<x+w/2) break;
+                    x+=w; ++column;
+                }
+            }
+            SendScintilla(SB::SCI_GOTOPOS,(unsigned long)bytePos(h.line,qBound(0,column,int(it->text.size()))));
+            setFocus(Qt::MouseFocusReason);
+            viewport()->update();
+            e->accept();
+            return;
+        }
+    }
     if(e->button()==Qt::LeftButton && (e->modifiers()&Qt::ControlModifier) && !(e->modifiers()&Qt::AltModifier)) {
         const long pos=SendScintilla(SB::SCI_POSITIONFROMPOINTCLOSE,(unsigned long)at.x(),long(at.y()));
         if(pos>=0 && definitionRequested) {
@@ -605,6 +643,9 @@ void FeEditor::mouseReleaseEvent(QMouseEvent *e)
 void FeEditor::paintEvent(QPaintEvent *e)
 {
     QsciScintilla::paintEvent(e);
+    QHash<int,qreal> tails;
+    if(math!=MathMode::Off) { QPainter overlay(viewport()); tails=paintMath(overlay); }
+    else mathHits.clear();
     if(inlay.isEmpty()) return;
     const auto &p=syntaxPalette(scheme);
     QPainter painter(viewport());
@@ -621,7 +662,9 @@ void FeEditor::paintEvent(QPaintEvent *e)
         const long display=SendScintilla(SB::SCI_VISIBLEFROMDOCLINE,long(h.line));
         if(display<first || display>first+shown) continue;
         const long end=SendScintilla(SB::SCI_GETLINEENDPOSITION,long(h.line));
-        const int x=int(SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,end))+10;
+        // A rendered line's hint follows its painted tail (D-242).
+        const auto tail=tails.constFind(h.line);
+        const int x=(tail!=tails.constEnd()?int(std::ceil(*tail)):int(SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,end)))+10;
         const int y=int(SendScintilla(SB::SCI_POINTYFROMPOSITION,0UL,end));
         // A chip with its own rim, so it never blends into the current-line band.
         const bool live=h.kind==InlayHint::Kind::Live, error=h.kind==InlayHint::Kind::Error;
@@ -634,6 +677,136 @@ void FeEditor::paintEvent(QPaintEvent *e)
         painter.setPen(QPen(rim,1)); painter.drawPath(path);
         painter.setPen(fg); painter.drawText(box,Qt::AlignCenter,h.text);
     }
+}
+
+void FeEditor::setMathMode(MathMode mode)
+{
+    if(mode==math) return;
+    math=mode;
+    if(mode==MathMode::Off) {
+        // Off leaves no overlay and no reserved line behind.
+        mathTimer.stop(); mathLines.clear(); mathHits.clear(); mathLineCount=0;
+        SendScintilla(SB::SCI_ANNOTATIONCLEARALL);
+    } else {
+        SendScintilla(SB::SCI_ANNOTATIONSETVISIBLE,(unsigned long)SB::ANNOTATION_STANDARD);
+        refreshMath();
+    }
+    viewport()->update();
+}
+
+// D-242: spans, trees and layouts of every line, reusing a cached line while
+// its text and start state are unchanged. A layout taller than the text line
+// reserves blank annotation lines in the editor background; they are set only
+// when the count changes, and never while painting.
+void FeEditor::refreshMath()
+{
+    if(math==MathMode::Off) return;
+    SendScintilla(SB::SCI_COLOURISE,0UL,-1L);       // line states for the whole document
+    const QFont base=lexerObject->font(int(Style::Default));
+    const qreal textHeight=qreal(SendScintilla(SB::SCI_TEXTHEIGHT,0UL));
+    const qreal textAscent=QFontMetricsF(base).ascent();
+    const int n=lines();
+    if(n!=mathLineCount) { mathLines.clear(); mathLineCount=n; }
+    for(int line=0;line<n;++line) {
+        const QString text=lineText(line);
+        const LineState begin=lexerObject->stateBefore(line);
+        auto it=mathLines.find(line);
+        if(it==mathLines.end() || it->text!=text || !(it->begin==begin)) {
+            LineMath m; m.text=text; m.begin=begin;
+            m.ascent=textAscent; m.descent=textHeight-textAscent;
+            for(const MathSpan &s:mathSpans(text,lexerObject->lexedLine(line),begin,line)) {
+                MathTree tree=MathTree::parse(QStringView(text).mid(s.begin,s.end-s.begin));
+                if(!tree.ok()) continue;
+                MathLayout layout=MathLayout::build(tree,base);
+                m.ascent=qMax(m.ascent,layout.ascent); m.descent=qMax(m.descent,layout.descent);
+                m.spans.append(s); m.trees.append(std::move(tree)); m.layouts.append(std::move(layout));
+            }
+            const qreal over=m.ascent+m.descent-textHeight;
+            m.reserve=over>0.5?int(std::ceil((over-0.5)/textHeight)):0;
+            it=mathLines.insert(line,m);
+        }
+        const int want=it->reserve;
+        if(int(SendScintilla(SB::SCI_ANNOTATIONGETLINES,(unsigned long)line))==want) continue;
+        if(want==0) SendScintilla(SB::SCI_ANNOTATIONSETTEXT,uintptr_t(line),static_cast<const char *>(nullptr));
+        else {
+            QByteArray blank(" ");
+            for(int k=1;k<want;++k) blank+="\n ";
+            SendScintilla(SB::SCI_ANNOTATIONSETTEXT,uintptr_t(line),blank.constData());
+            SendScintilla(SB::SCI_ANNOTATIONSETSTYLE,(unsigned long)line,long(Style::Default));
+        }
+    }
+    viewport()->update();
+}
+
+// Paints every visible rendered line but the caret line: the line background
+// from the first span to the right edge, each span's layout, and the text
+// between and after the spans in its own style colours, on one baseline.
+QHash<int,qreal> FeEditor::paintMath(QPainter &painter)
+{
+    QHash<int,qreal> tails;
+    mathHits.clear();
+    if(mathLines.isEmpty()) return tails;
+    const auto &p=syntaxPalette(scheme);
+    painter.setRenderHint(QPainter::Antialiasing); painter.setRenderHint(QPainter::TextAntialiasing);
+    long left=SendScintilla(SB::SCI_GETMARGINLEFT);
+    for(unsigned long m=0;m<5;++m) left+=SendScintilla(SB::SCI_GETMARGINWIDTHN,m);
+    painter.setClipRect(QRectF(left,0,viewport()->width()-left,viewport()->height()));
+    const long first=SendScintilla(SB::SCI_GETFIRSTVISIBLELINE), shown=SendScintilla(SB::SCI_LINESONSCREEN);
+    const qreal height=qreal(SendScintilla(SB::SCI_TEXTHEIGHT,0UL));
+    const qreal right=viewport()->width();
+    const int caret=caretLine();
+    const auto sel=selections();
+    for(auto it=mathLines.constBegin();it!=mathLines.constEnd();++it) {
+        const int line=it.key(); const LineMath &m=it.value();
+        if(m.spans.isEmpty() || line==caret || line>=lines() || !SendScintilla(SB::SCI_GETLINEVISIBLE,long(line))) continue;
+        const long display=SendScintilla(SB::SCI_VISIBLEFROMDOCLINE,long(line));
+        if(display<first || display>first+shown || lineText(line)!=m.text) continue;
+        const long start=SendScintilla(SB::SCI_POSITIONFROMLINE,long(line));
+        QVector<long> at(m.text.size()+1,start);    // byte position of each UTF-16 column
+        for(int c=0;c<m.text.size();++c) {
+            const QChar q=m.text[c];      // UTF-8 length; a surrogate pair counts 4 at its first half
+            at[c+1]=at[c]+(q.unicode()<0x80?1:q.unicode()<0x800?2:q.isHighSurrogate()?4:q.isLowSurrogate()?0:3);
+        }
+        const qreal x0=qreal(SendScintilla(SB::SCI_POINTXFROMPOSITION,0UL,at[m.spans[0].begin]));
+        const qreal y=qreal(SendScintilla(SB::SCI_POINTYFROMPOSITION,0UL,start));
+        // The line's background: the selection colour when a selection touches the painted part.
+        QColor background=p.background;
+        for(const auto &s:sel) {
+            const long a=qMin(s.first,s.second), b=qMax(s.first,s.second);
+            if(b>a && a<at.last() && b>at[m.spans[0].begin]) { background=p.selection; break; }
+        }
+        painter.fillRect(QRectF(x0,y,right-x0,height*(1+m.reserve)),background);
+        const qreal baseline=y+m.ascent;
+        qreal x=x0;
+        auto drawText=[&](int from,int to) {
+            int c=from;
+            while(c<to) {
+                const int style=int(SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)at[c]));
+                int e=c+1;
+                while(e<to && int(SendScintilla(SB::SCI_GETSTYLEAT,(unsigned long)at[e]))==style) ++e;
+                const QString run=m.text.mid(c,e-c);
+                QString visible=run; visible.replace(u'\t',QString(tabWidth(),u' '));
+                const QFont font=lexerObject->font(style);
+                const qreal w=QFontMetricsF(font).horizontalAdvance(visible);
+                painter.setFont(font); painter.setPen(lexerObject->color(style));
+                painter.drawText(QPointF(x,baseline),visible);
+                mathHits.append({line,-1,c,QRectF(x,y,w,height*(1+m.reserve)),QPointF(x,baseline),run,font});
+                x+=w; c=e;
+            }
+        };
+        int column=m.spans[0].begin;
+        for(int i=0;i<m.spans.size();++i) {
+            const MathSpan &s=m.spans[i]; const MathLayout &l=m.layouts[i];
+            drawText(column,s.begin);
+            const QPointF origin(x,baseline);
+            l.paint(painter,origin,p.mathInk,p.mathFaint);
+            mathHits.append({line,i,s.begin,QRectF(x,y,l.width,qMax(height*(1+m.reserve),m.ascent+l.descent)),origin,{},{}});
+            x+=l.width; column=s.end;
+        }
+        drawText(column,int(m.text.size()));
+        tails.insert(line,x);
+    }
+    return tails;
 }
 
 
@@ -719,8 +892,19 @@ QString FeEditor::currentStopText() const
 // being typed widens it; any other stop shifts when the text lands before it.
 void FeEditor::trackModification(int position,int type,int length)
 {
-    if(live.isEmpty() || length<=0) return;
     const bool insert=type & SB::SC_MOD_INSERTTEXT, remove=type & SB::SC_MOD_DELETETEXT;
+    // D-242: drop the math cache of the touched lines; a change in the line
+    // count renumbers every later line, so the whole cache goes.
+    if(math!=MathMode::Off && (insert || remove) && length>0) {
+        if(lines()!=mathLineCount) mathLines.clear();
+        else {
+            const int a=int(SendScintilla(SB::SCI_LINEFROMPOSITION,(unsigned long)position));
+            const int b=int(SendScintilla(SB::SCI_LINEFROMPOSITION,(unsigned long)(insert?position+length:position)));
+            for(int l=a;l<=b;++l) mathLines.remove(l);
+        }
+        mathTimer.start();
+    }
+    if(live.isEmpty() || length<=0) return;
     if(!insert && !remove) return;
     const int active=walkAt>=0 && walkAt<walk.size()?walk[walkAt]:-1;
     for(int i=0;i<live.size();++i) {

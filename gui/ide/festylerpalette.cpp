@@ -17,6 +17,7 @@ SyntaxPalette make(bool dark)
         p.hintText=QColor("#aab3bf"); p.hintBackground=QColor("#343b46"); p.hintBorder=QColor("#454e5b");
         p.errorHintText=QColor("#f3a19d"); p.errorHintBackground=QColor("#3b2526"); p.errorHintBorder=QColor("#5a3234");
         p.liveHintText=QColor("#8fd3a5"); p.liveHintBackground=QColor("#22352b"); p.liveHintBorder=QColor("#2f4a3a");
+        p.mathInk=QColor("#e6eaf0"); p.mathFaint=QColor("#8d97a3");
         const char *c[]={"#d5dae1","#7fae6b","#b9d79a","#ce9178","#d5dae1","#6aa9f0","#d98ee6","#4ec9b0",
                          "#e8a3c8","#dcdcaa","#e0c27a","#c8cdd4","#c8cdd4","#9aa3af","#f0605a",
                          "#8f99a6","#9cdcfe","#f2a66b","#53c7ff","#e0c27a","#e8a3c8"};
@@ -29,6 +30,7 @@ SyntaxPalette make(bool dark)
         p.hintText=QColor("#4f5866"); p.hintBackground=QColor("#e6eaf0"); p.hintBorder=QColor("#cfd5de");
         p.errorHintText=QColor("#a8322b"); p.errorHintBackground=QColor("#fbe0de"); p.errorHintBorder=QColor("#efbcb8");
         p.liveHintText=QColor("#1d6b37"); p.liveHintBackground=QColor("#e3f3e8"); p.liveHintBorder=QColor("#bfe0c8");
+        p.mathInk=QColor("#1f2328"); p.mathFaint=QColor("#5b6472");
         const char *c[]={"#1f2328","#3c7029","#2b6a12","#a1401a","#1f2328","#0b57b0","#8a2ea6","#08726a",
                          "#a3266b","#6e5900","#895700","#3a3f45","#3a3f45","#5b6472","#c62828",
                          "#57606a","#0550ae","#a54d00","#00639e","#895700","#a3266b"};

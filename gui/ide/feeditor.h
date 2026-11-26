@@ -5,6 +5,8 @@
 // definitions) is reported through callbacks; the editor only edits text.
 #include "ide/feindex.h"
 #include "ide/festyler.h"
+#include "ide/mathlayout.h"
+#include "ide/mathspans.h"
 #include "ide/snippets.h"
 #include "ide/textedit.h"
 #include "theme.h"
@@ -48,6 +50,12 @@ public:
     // end-of-line annotations, Task 3).
     void setHints(const QVector<InlayHint> &);
     const QVector<InlayHint> &hints() const { return inlay; }
+    // D-242 math view: Preview paints each expression span in place on every
+    // line but the caret line; Off removes every overlay and annotation. The
+    // view only paints and reserves annotation lines; it changes no byte (IDE-8).
+    enum class MathMode { Off, Preview, Edit };
+    void setMathMode(MathMode);
+    MathMode mathMode() const { return math; }
 
     QString lineText(int line) const;                 // without its newline
     void replaceLine(int line,const QString &text);   // one line's text, newline kept
@@ -110,6 +118,21 @@ private:
     bool secondary=false;
     QTimer changeTimer;
     QVector<InlayHint> inlay;
+    // Math view cache by line: valid while the line's text and start state match.
+    struct LineMath {
+        QString text; LineState begin;
+        QVector<MathSpan> spans; QVector<MathTree> trees; QVector<MathLayout> layouts;
+        qreal ascent=0, descent=0; int reserve=0;     // reserve: blank annotation lines
+    };
+    // One painted piece of a rendered line, for clicks (viewport coordinates).
+    struct MathHit { int line=0, span=-1, column=0; QRectF rect; QPointF origin; QString text; QFont font; };
+    MathMode math=MathMode::Off;
+    QHash<int,LineMath> mathLines;
+    QVector<MathHit> mathHits;
+    QTimer mathTimer;
+    int mathLineCount=0;
+    void refreshMath();
+    QHash<int,qreal> paintMath(QPainter &);   // line -> x of the painted tail's end
     QHash<int,QString> markerTips;      // Task 28: marker-column tooltips by line
     struct LiveStop { long begin=0, end=0; int number=0, repetition=0; bool mirror=false; };
     QVector<LiveStop> live;              // byte positions, kept in step with edits
