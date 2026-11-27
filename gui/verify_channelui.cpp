@@ -115,7 +115,10 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
         return true;
     };
     auto type = [&](const QString &name, const QString &text) {
-        auto edit = shell.findChild<QLineEdit *>(name);
+        // A Properties row is shown once the rebuilt panel has been laid
+        // out; under load that can take longer than select()'s 200 ms.
+        QPointer<QLineEdit> edit;
+        wait([&] { edit = shell.findChild<QLineEdit *>(name); return edit && edit->isVisible(); }, 3000);
         if (!check(edit && edit->isVisible(), "field " + name)) return false;
         edit->setFocus();
         edit->selectAll();

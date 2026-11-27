@@ -288,7 +288,7 @@ void Shell::renderDesign()
     refreshDatafileScene();
     setWindowTitle(designDisplayName()+" - Surface Evolver");
     if (ribbon) {
-        ribbon->setDocumentName(designDisplayName());
+        refreshWorkspaceBar();
         auto tabs = ribbon->findChild<QTabBar *>("designRibbonTabs");
         bool visible = false;
         for (int i = 0; tabs && i < tabs->count(); ++i)

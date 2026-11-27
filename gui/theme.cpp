@@ -116,7 +116,18 @@ void Theme::apply(QApplication &app)
         "QToolBar#evolveDrawer QToolButton:focus { border-color: %5; }")
         .arg(t.text.name()).arg(t.raised.name()).arg(t.border.name()).arg(t.mutedText.name())
         .arg(t.accent.name()).arg(t.finish.name()).arg(t.panel.name())
-        .arg(t.mutedText.red()).arg(t.mutedText.green()).arg(t.mutedText.blue()).arg(selectedFill(current()).name()));
+        .arg(t.mutedText.red()).arg(t.mutedText.green()).arg(t.mutedText.blue()).arg(selectedFill(current()).name())+
+        // D-244: Design's document strip. The name is prominent; its state is
+        // text in a chip, and a warning state keeps the text colour and marks
+        // the chip's edge, so the state reads without colour.
+        QString("QLabel[documentName=\"true\"] { color: %1; font-weight: 600; padding: 0px 2px; border: 1px solid transparent; border-radius: 3px; }"
+        "QLabel[documentName=\"true\"]:focus { border-color: %4; }"
+        "QLabel[documentState=\"true\"] { color: %2; border: 1px solid %3; border-radius: 3px; padding: 1px 6px; }"
+        "QLabel[documentState=\"true\"][tone=\"warning\"] { color: %1; border-color: %5; }"
+        "QLabel[documentState=\"true\"][tone=\"good\"] { color: %1; border-color: %4; }"
+        "QWidget#designDocumentStrip { border-bottom: 1px solid %3; }"
+        "QToolButton[finishSketch=\"true\"] { color: %6; font-weight: 600; }")
+        .arg(t.text.name(),t.mutedText.name(),t.border.name(),t.accent.name(),t.warning.name(),t.finish.name()));
     // Icons are rasterized with the current text colour; replace them on a live switch.
     for(auto widget:app.allWidgets()) {
         for(auto action:widget->findChildren<QAction *>()) {

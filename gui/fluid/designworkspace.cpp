@@ -493,7 +493,7 @@ void Shell::startUntitledDesign(WorkspaceReason reason)
     next.userText.clear();
     replaceDesignDocument(next, {});
     renderDesign();
-    ribbon->setDocumentName(designDisplayName());
+    refreshWorkspaceBar();
 }
 
 void Shell::buildDesignWorkspace()
@@ -514,9 +514,6 @@ void Shell::buildDesignWorkspace()
     };
     ribbon->triggered = [this](const QString &id) {
         runRibbonAction(id);
-    };
-    ribbon->workspaceChosen = [this](int index) {
-        selectWorkspace(Workspace(index), WorkspaceReason::User);
     };
     viewport->sketchChanged = [this] {
         const QStringList tools = Fluid::sketchToolNames();
@@ -985,7 +982,7 @@ void Shell::setDesignMode(bool on)
         }
     ribbonHost->setVisible(on);
     if (on)
-        ribbon->setDocumentName(designDisplayName());
+        refreshWorkspaceBar();
     browser->setVisible(on);
     historyBar->setVisible(on);
     historyBar->raise();

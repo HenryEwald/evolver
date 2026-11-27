@@ -56,11 +56,7 @@ inline Gesture userGesture(Shell &shell,int index)
 {
     if(auto button=barButton(shell,index); button && button->isVisible())
         return {1,"workspace bar > "+button->text().remove('&')};
-    if(shell.designMode) {
-        if(auto menuButton=shell.findChild<QToolButton *>("ribbonWorkspace"); menuButton && menuButton->isVisible())
-            return {2,"Design ribbon > "+menuButton->text()+" > "+QStringList{"Explore / Evolve","Editor","Design"}.value(index)};
-        return {-1,"no visible workspace control in Design"};
-    }
+    if(shell.designMode) return {-1,"no visible workspace control in Design"};
     if(auto mode=shell.findChild<QComboBox *>("workspaceMode"); mode && mode->isVisible())
         return {2,"workspace toolbar > workspace combo > "+mode->itemText(index)};
     return {-1,"no visible workspace control"};
@@ -68,21 +64,14 @@ inline Gesture userGesture(Shell &shell,int index)
 
 // The user's own switch, by the control a user would use: a click on the bar
 // button, or the combo's popup item (which emits activated, exactly as a
-// mouse choice does), or the Design ribbon's workspace menu item.
+// mouse choice does). Design has no selector of its own since D-244 Stage 4.
 inline bool userSwitch(Shell &shell,int index)
 {
     if(auto button=barButton(shell,index); button && button->isVisible()) {
         QTest::mouseClick(button,Qt::LeftButton);
         return settle(shell,index);
     }
-    if(shell.designMode) {
-        auto menuButton=shell.findChild<QToolButton *>("ribbonWorkspace");
-        if(!menuButton || !menuButton->menu()) return false;
-        const auto items=menuButton->menu()->actions();
-        if(index>=items.size()) return false;
-        items.at(index)->trigger();
-        return settle(shell,index);
-    }
+    if(shell.designMode) return false;
     auto mode=shell.findChild<QComboBox *>("workspaceMode");
     if(!mode || !mode->isVisible()) return false;
     // A mouse choice in the combo's popup emits currentIndexChanged, then

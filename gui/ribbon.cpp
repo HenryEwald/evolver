@@ -1,7 +1,9 @@
 #include "ribbon.h"
 #include <QScopedValueRollback>
 #include "theme.h"
+#include "workspacebar.h"
 #include <QAction>
+#include <QDir>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -22,26 +24,36 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     auto column = new QVBoxLayout(this);
     column->setContentsMargins(4, 0, 4, 2);
     column->setSpacing(0);
-    auto topWidget = new QWidget;
-    topWidget->setFixedHeight(30);
-    auto top = new QHBoxLayout(topWidget);
+    // Row 1: the document strip.
+    auto stripWidget = new QWidget;
+    stripWidget->setObjectName("designDocumentStrip");
+    stripWidget->setAccessibleName("Design document");
+    stripWidget->setAttribute(Qt::WA_StyledBackground);
+    stripWidget->setFixedHeight(30);
+    stripRow = stripWidget;
+    columnLayout = column;
+    auto strip = new QHBoxLayout(stripWidget);
+    strip->setContentsMargins(4, 0, 0, 0);
+    strip->setSpacing(4);
+    // The name elides in the middle before a strip control is clipped; its
+    // tooltip, keyboard focus and Ctrl+C give the full path (ElidedLabel).
+    documentLabel = new ElidedLabel;
+    documentLabel->setObjectName("ribbonDocument");
+    documentLabel->setProperty("documentName", true);
+    strip->addWidget(documentLabel);
+    stateLabel = new QLabel;
+    stateLabel->setObjectName("ribbonDocumentState");
+    stateLabel->setProperty("documentState", true);
+    strip->addWidget(stateLabel);
+    strip->addStretch(1);
+    // Row 2: the task row.
+    auto taskWidget = new QWidget;
+    taskWidget->setObjectName("designTaskRow");
+    taskWidget->setAccessibleName("Design tasks");
+    taskWidget->setFixedHeight(28);
+    auto top = new QHBoxLayout(taskWidget);
     top->setContentsMargins(0, 0, 0, 0);
     top->setSpacing(4);
-    auto workspace = new QToolButton;
-    workspace->setObjectName("ribbonWorkspace");
-    workspace->setText("Design workspace");
-    Theme::themed(workspace,"ev-document");
-    workspace->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    workspace->setPopupMode(QToolButton::InstantPopup);
-    auto menu = new QMenu(workspace);
-    const QStringList names = {"Explore / Evolve", "Editor", "Design"};
-    for (int i = 0; i < names.size(); ++i)
-        menu->addAction(names[i], this, [this, i] {
-            if (workspaceChosen)
-                workspaceChosen(i);
-        });
-    workspace->setMenu(menu);
-    top->addWidget(workspace);
     tabs = new QTabBar;
     tabs->setObjectName("designRibbonTabs");
     tabs->setDocumentMode(true);
@@ -72,11 +84,28 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
         if (user && tabActivated)
             tabActivated(name);
     });
+    tabs->setAccessibleName("Design tasks");
     top->addWidget(tabs);
     top->addStretch();
-    documentName = new QLabel;
-    documentName->setObjectName("ribbonDocument");
-    top->addWidget(documentName);
+    // D-244: Finish sketch stays one click away on every task while a
+    // sketch is open, not only on the SKETCH task's FINISH group.
+    if (const ActionSpec *finish = Actions::find("design.sketch_finish")) {
+        finishSketch = new QToolButton;
+        finishSketch->setObjectName("ribbonFinishSketch");
+        finishSketch->setText(finish->title);
+        finishSketch->setToolTip(finish->title);
+        finishSketch->setAccessibleName(finish->title);
+        finishSketch->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        finishSketch->setAutoRaise(true);
+        finishSketch->setProperty("finishSketch", true);
+        Theme::themed(finishSketch, finish->icon);
+        connect(finishSketch, &QToolButton::clicked, this, [this] {
+            if (triggered)
+                triggered("design.sketch_finish");
+        });
+        finishSketch->hide();
+        top->addWidget(finishSketch);
+    }
     const QStringList quickActions = {"save", "undo", "redo"};
     for (const QString &name : quickActions) {
         const QString id = "design." + name;
@@ -92,11 +121,13 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
                 triggered(id);
         });
         buttons.insert(id, control);
-        top->addWidget(control);
+        strip->addWidget(control);
     }
-    column->addWidget(topWidget);
+    stripLayout = strip;
+    column->addWidget(stripWidget);
+    column->addWidget(taskWidget);
     column->addWidget(pages);
-    setFixedHeight(96);
+    setFixedHeight(124);
     if (tabs->count() > 0)
         setCurrentTab(tabs->tabText(0));
 }
@@ -206,7 +237,7 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
     forms->addWidget(expanded);
     forms->addWidget(collapsed);
     collapsed->hide();
-    groups.append({tab, group.name, expanded, collapsed, row});
+    groups.append({tab, group.name, expanded, collapsed, row, label, grid != nullptr});
     return holder;
 }
 
@@ -253,13 +284,25 @@ void RibbonBar::setContextualVisible(const QString &name, bool visible)
         setCurrentTab("DESIGN");
     }
     tabs->setProperty("hasSketchTab",visible);
+    if (finishSketch && name == "SKETCH")
+        finishSketch->setVisible(visible);
     tabs->style()->unpolish(tabs);tabs->style()->polish(tabs);tabs->update();
 }
 
-void RibbonBar::setDocumentName(const QString &name)
+void RibbonBar::setDocument(const QString &name, const QString &path, const QString &state, const QString &tone)
 {
-    documentName->setText(name);
+    documentLabel->setFullText(name, path.isEmpty() ? QString() : QDir::toNativeSeparators(path));
+    stateLabel->setText(state);
+    stateLabel->setAccessibleName("Design document state " + state);
+    if (stateLabel->property("tone").toString() != tone) {
+        stateLabel->setProperty("tone", tone);
+        stateLabel->style()->unpolish(stateLabel);
+        stateLabel->style()->polish(stateLabel);
+    }
 }
+
+QString RibbonBar::documentName() const { return documentLabel->fullText(); }
+QString RibbonBar::documentState() const { return stateLabel->text(); }
 
 void RibbonBar::addGroupWidget(const QString &tab, const QString &group, QWidget *widget)
 {
@@ -305,6 +348,45 @@ void RibbonBar::resizeEvent(QResizeEvent *event)
     relayout();
 }
 
+bool RibbonBar::event(QEvent *event)
+{
+    // The ribbon follows its window's height; the window is known once the
+    // ribbon is shown in it.
+    if (event->type() == QEvent::Show && window() != watchedWindow) {
+        if (watchedWindow)
+            watchedWindow->removeEventFilter(this);
+        watchedWindow = window();
+        watchedWindow->installEventFilter(this);
+        setCompact(watchedWindow->height() < CompactHeight);
+    }
+    return QWidget::event(event);
+}
+
+bool RibbonBar::eventFilter(QObject *object, QEvent *event)
+{
+    if (object == watchedWindow && event->type() == QEvent::Resize)
+        setCompact(static_cast<QResizeEvent *>(event)->size().height() < CompactHeight);
+    return QWidget::eventFilter(object, event);
+}
+
+void RibbonBar::setCompact(bool on)
+{
+    if (on == compactRows)
+        return;
+    compactRows = on;
+    stripRow->setFixedHeight(on ? 28 : 30);
+    pages->setFixedHeight(on ? 40 : 64);
+    columnLayout->setContentsMargins(4, 0, 4, on ? 0 : 2);
+    for (const GroupView &view : groups) {
+        if (view.label)
+            view.label->setVisible(!on);
+        view.collapsed->setToolButtonStyle(on ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonTextUnderIcon);
+    }
+    setFixedHeight(on ? 96 : 124);
+    setProperty("compactRows", on);
+    relayout();
+}
+
 void RibbonBar::relayout()
 {
     QVector<int> expandedWidths;
@@ -315,7 +397,19 @@ void RibbonBar::relayout()
         expandedWidths.append(view.expanded->sizeHint().width());
         collapsedWidths.append(view.collapsed->sizeHint().width());
     }
-    const QVector<bool> collapsed = Ribbon::collapse(expandedWidths, collapsedWidths, pages->width());
+    QVector<bool> collapsed = Ribbon::collapse(expandedWidths, collapsedWidths, pages->width());
+    // A two-row grid group (SKETCH > CONSTRAINTS) needs the caption's height,
+    // so a compact row shows it folded into its menu.
+    if (compactRows) {
+        int at = 0;
+        for (const GroupView &view : groups) {
+            if (view.tab != currentTab())
+                continue;
+            if (view.grid)
+                collapsed[at] = true;
+            ++at;
+        }
+    }
     QStringList names;
     int index = 0;
     for (const GroupView &view : groups) {

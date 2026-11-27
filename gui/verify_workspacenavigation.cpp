@@ -43,6 +43,12 @@
 #include <QPlainTextEdit>
 #include <QToolBar>
 #include <QToolButton>
+#include <QTabWidget>
+#include "actions.h"
+#include "ribbon.h"
+#include "ribbonmodel.h"
+#include "fluid/commanddialog.h"
+#include "fluid/historybar.h"
 // D-244 stage 3: the Evolve rail and drawer. The same source builds on the
 // base revision, which has neither, and logs the section as skipped.
 #if __has_include("workspacechrome.h")
@@ -576,6 +582,192 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
 #else
     log<<"SKIP Evolve panel rail: this build has none\n";
 #endif
+
+    // ---- 7. Design document strip and task row (Stage 4) ------------------
+    WorkspaceEvidence::userSwitch(shell,2);
+    wait([&] { return shell.designMode && shell.ribbon; });
+    QTest::qWait(300);
+    if(auto ribbon=shell.ribbon; ribbon && ribbon->findChild<QWidget *>("designDocumentStrip")) {
+        const int historyBefore=int(shell.historyRecords.size());
+        auto strip=ribbon->findChild<QWidget *>("designDocumentStrip");
+        auto taskRow=ribbon->findChild<QWidget *>("designTaskRow");
+        auto taskTabs=ribbon->findChild<QTabBar *>("designRibbonTabs");
+        auto bar=shell.findChild<QWidget *>("workspaceBar");
+        auto at=[&](QWidget *w) { return w?QRect(w->mapTo(&shell,QPoint()),w->size()):QRect(); };
+        auto clickTask=[&](const QString &name) {
+            for(int i=0;taskTabs && i<taskTabs->count();++i)
+                if(taskTabs->tabText(i)==name && taskTabs->isTabVisible(i)) {
+                    QTest::mouseClick(taskTabs,Qt::LeftButton,Qt::NoModifier,taskTabs->tabRect(i).center());
+                    QTest::qWait(150);
+                    return true;
+                }
+            return false;
+        };
+        auto rectText=[](const QRect &r) { return QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); };
+        auto shown=[&](QWidget *w) { return w && w->isVisible() && !w->visibleRegion().isEmpty(); };
+        check(!shell.findChild<QToolButton *>("ribbonWorkspace"),"the Design ribbon has no workspace selector");
+        log<<"MEASURED header "<<rectText(at(bar))<<" strip "<<rectText(at(strip))
+           <<" task row "<<rectText(at(taskRow))<<'\n';
+        check(bar && strip && taskRow && at(bar).bottom()<at(strip).top() && at(strip).bottom()<at(taskRow).top(),
+              "the workspace bar, the document strip and the task row stack in that order");
+        // The strip: name, disk state and Save, Undo, Redo.
+        QStringList inStrip;
+        for(const QString id : {"design.save","design.undo","design.redo"})
+            if(auto b=ribbon->button(id); b && strip->isAncestorOf(b) && b->isVisible()) inStrip<<id.mid(7);
+        const QString expectedName=shell.designPath.isEmpty()?(shell.design.name.isEmpty()?QString("Untitled"):shell.design.name)
+                                                              :QFileInfo(shell.designPath).fileName();
+        const bool clean=!shell.designPath.isEmpty() && shell.designUndo.isClean();
+        check(ribbon->documentName()==expectedName && ribbon->documentState()==(clean?"Saved":"Unsaved") && inStrip.size()==3,
+              "the document strip shows "+ribbon->documentName()+", "+ribbon->documentState()+" and "+inStrip.join(", "));
+        auto nameLabel=ribbon->findChild<QLabel *>("ribbonDocument");
+        check(nameLabel && nameLabel->toolTip().contains(QFileInfo(shell.designPath).fileName()) && nameLabel->focusPolicy()!=Qt::NoFocus,
+              "the strip's name keeps the full path in its tooltip and takes keyboard focus");
+        // An edit marks the document Unsaved; the strip's Undo restores Saved.
+        {
+            const QString nameBefore=shell.design.name;
+            auto edited=shell.design; edited.name+=" (edited)";
+            shell.applyDesignEdit(edited,"rename design");
+            QTest::qWait(100);
+            const QString dirtyState=ribbon->documentState();
+            auto undo=ribbon->button("design.undo");
+            if(undo) QTest::mouseClick(undo,Qt::LeftButton);
+            QTest::qWait(150);
+            check(dirtyState=="Unsaved" && ribbon->documentState()==(clean?"Saved":"Unsaved") && shell.design.name==nameBefore,
+                  "an edit shows Unsaved and one click on the strip's Undo restores "+ribbon->documentState());
+        }
+        // The task row is Ribbon::build's tabs; SKETCH appears only while a sketch is open.
+        QStringList built,visible;
+        for(const auto &tab : Ribbon::build(Actions::all())) if(!tab.contextual) built<<tab.name;
+        for(int i=0;taskTabs && i<taskTabs->count();++i) if(taskTabs->isTabVisible(i)) visible<<taskTabs->tabText(i);
+        log<<"MEASURED task row: "<<visible.join(" | ")<<'\n';
+        check(visible==built && built.size()==6,"the task row is Ribbon::build's six tasks: "+visible.join(", "));
+        // One click on each task opens it and raises its panel.
+        const QList<QPair<QString,QDockWidget *>> tasks={{"DESIGN",shell.propertiesDock},{"FLUID",shell.designFluidDock},
+            {"MESH",shell.designMeshDock},{"STUDY",shell.designStudyDock},{"RESULTS",shell.designResultsDock},{"RESEARCH",shell.designResearchDock}};
+        QStringList missed;
+        for(const auto &task : tasks)
+            if(!clickTask(task.first) || ribbon->currentTab()!=task.first || !shown(task.second)) missed<<task.first;
+        check(missed.isEmpty(),"one click on each task opens it and raises its panel"+(missed.isEmpty()?QString():" (missed "+missed.join(", ")+")"));
+        // Raising a panel selects its task.
+        missed.clear();
+        for(const auto &task : tasks) {
+            clickTask(task.first=="DESIGN"?"FLUID":"DESIGN");
+            task.second->raise(); QTest::qWait(150);
+            if(ribbon->currentTab()!=task.first) missed<<task.first;
+        }
+        check(missed.isEmpty(),"raising each task's panel selects that task"+(missed.isEmpty()?QString():" (missed "+missed.join(", ")+")"));
+        // Research: its page and panel.
+        clickTask("RESEARCH");
+        int researchButtons=0;
+        for(auto b : ribbon->findChildren<QToolButton *>()) if(b->objectName().startsWith("ribbon_") && b->isVisible() && b->isEnabled() && !strip->isAncestorOf(b)) ++researchButtons;
+        check(ribbon->currentTab()=="RESEARCH" && shown(shell.designResearchDock) && researchButtons>0,
+              QString("Research shows its panel and %1 enabled commands").arg(researchButtons));
+        // Sketch entry and a direct Finish sketch from any task.
+        clickTask("DESIGN");
+        auto finish=ribbon->findChild<QToolButton *>("ribbonFinishSketch");
+        check(finish && !finish->isVisible(),"Finish sketch is hidden while no sketch is open");
+        const int undoBeforeSketch=shell.designUndo.index();
+        if(auto create=ribbon->button("design.sketch_new")) QTest::mouseClick(create,Qt::LeftButton);
+        QTest::qWait(200);
+        if(auto plane=shell.findChild<QPushButton *>("sketchPlaneXY"); plane && plane->isVisible()) QTest::mouseClick(plane,Qt::LeftButton);
+        wait([&] { return !shell.sketchEditing.isEmpty(); },5000);
+        QTest::qWait(200);
+        visible.clear();
+        for(int i=0;taskTabs && i<taskTabs->count();++i) if(taskTabs->isTabVisible(i)) visible<<taskTabs->tabText(i);
+        check(!shell.sketchEditing.isEmpty() && visible.contains("SKETCH") && ribbon->currentTab()=="SKETCH" && finish && finish->isVisible(),
+              "Create sketch on XY opens the SKETCH task and shows Finish sketch ("+visible.join(", ")+")");
+        missed.clear();
+        for(const auto &task : tasks) { clickTask(task.first); if(!finish || !finish->isVisible()) missed<<task.first; }
+        check(missed.isEmpty() && !shell.sketchEditing.isEmpty(),"Finish sketch stays one click away on every task while sketching"+(missed.isEmpty()?QString():" (missed "+missed.join(", ")+")"));
+        if(finish) QTest::mouseClick(finish,Qt::LeftButton);
+        QTest::qWait(200);
+        visible.clear();
+        for(int i=0;taskTabs && i<taskTabs->count();++i) if(taskTabs->isTabVisible(i)) visible<<taskTabs->tabText(i);
+        check(shell.sketchEditing.isEmpty() && !visible.contains("SKETCH") && finish && !finish->isVisible(),
+              "one click on Finish sketch closes the sketch and the SKETCH task");
+        while(shell.designUndo.index()>undoBeforeSketch) { shell.designUndo.undo(); QTest::qWait(50); }
+        // The feature history stays beside the viewport; a click edits a feature.
+        auto features=shell.historyBar;
+        const auto document=shell.design.serialize();
+        bool opened=false,cancelled=false;
+        if(features && features->count()>0) {
+            int index=0;
+            for(int i=0;i<features->count();++i) if(shell.design.feature(features->idAt(i))) { index=i; break; }
+            const QPoint c=features->itemRect(index).center();
+            QTest::mouseClick(features,Qt::LeftButton,Qt::NoModifier,c);
+            opened=wait([&] { return bool(shell.commandDialog); },3000);
+            if(auto dialog=shell.commandDialog) if(auto cancel=dialog->findChild<QPushButton *>("commandDialogCancel")) {
+                QTest::mouseClick(cancel,Qt::LeftButton);
+                cancelled=wait([&] { return !shell.commandDialog; },3000);
+            }
+        }
+        check(shown(features) && (!shell.historyDock || !shown(shell.historyDock)),
+              "the feature history is shown under the Design viewport and Evolve's command History is not");
+        check(opened && cancelled && shell.design.serialize()==document,
+              "one click on a feature in the feature history opens its edit dialog, and Cancel leaves the document unchanged");
+        // A detached panel: Float panel, the task raises it, Float panel docks it again.
+        clickTask("DESIGN");
+        QToolButton *floatButton=nullptr;
+        if(auto title=shell.propertiesDock->titleBarWidget())
+            for(auto b : title->findChildren<QToolButton *>()) if(b->accessibleName()=="Float panel") floatButton=b;
+        if(floatButton) QTest::mouseClick(floatButton,Qt::LeftButton);
+        QTest::qWait(300);
+        const bool detached=shell.propertiesDock->isFloating();
+        clickTask("FLUID"); clickTask("DESIGN");
+        const bool raised=shell.propertiesDock->isVisible() && ribbon->currentTab()=="DESIGN";
+        if(floatButton) QTest::mouseClick(floatButton,Qt::LeftButton);
+        QTest::qWait(300);
+        log<<"MEASURED Float panel button "<<(floatButton?"found":"missing")<<", detached "<<detached<<", raised "<<raised
+           <<", floating after "<<shell.propertiesDock->isFloating()<<", shown "<<shown(shell.propertiesDock)
+           <<", visible "<<shell.propertiesDock->isVisible()<<", area "<<int(shell.dockWidgetArea(shell.propertiesDock))
+           <<", at "<<rectText(at(shell.propertiesDock))<<", tabbed with "<<shell.tabifiedDockWidgets(shell.propertiesDock).size()<<'\n';
+        check(detached && raised && !shell.propertiesDock->isFloating() && shown(shell.propertiesDock),
+              "Properties detaches with Float panel, its task shows it while floating, and Float panel docks it again");
+        check(int(shell.historyRecords.size())==historyBefore,"the document strip, tasks, sketch and feature history send no engine command");
+        Verify::captureWindow(&shell,out,"design-strip-tasks");
+
+        // ---- Editor: groups under the common header, and the debug input --
+        WorkspaceEvidence::userSwitch(shell,1);
+        const QSize size=shell.size();
+        shell.resize(1280,800); QTest::qWait(400);
+        auto editorRibbon=shell.findChild<QWidget *>("editorRibbon");
+        // Each group is shown whole or, when the row is too narrow, folded
+        // into its menu button (QA-004), as at origin/main.
+        QStringList groups,folded,clipped;
+        for(auto g : shell.findChildren<QWidget *>()) {
+            const QString name=g->objectName();
+            const bool whole=name.startsWith("ribbonGroup_Editor_"),fold=name.startsWith("ribbonCollapsed_Editor_");
+            if(!(whole||fold) || !g->isVisible()) continue;
+            (whole?groups:folded)<<name.mid(whole?19:23);
+            if(at(g).right()>=shell.width()) clipped<<name;
+        }
+        log<<"MEASURED Editor ribbon "<<rectText(at(editorRibbon))<<" groups "<<groups.join(" | ")<<" folded "<<folded.join(" | ")<<'\n';
+        check(editorRibbon && editorRibbon->isVisible() && at(editorRibbon).top()-at(bar).bottom()<=2,
+              "the Editor's ribbon sits directly under the common header");
+        check(groups.size()+folded.size()==6 && clipped.isEmpty(),
+              "all six Editor groups are reachable at 1280x800, whole or folded into their menu: "+(groups+folded).join(", "));
+        shell.resize(size); QTest::qWait(300);
+        // The Debug prompt: the Editor's Console tab offers its replies.
+        const QString script=out.filePath("nav-debug.cmd");
+        { QFile f(script); if(f.open(QIODevice::WriteOnly|QIODevice::Text)) f.write("navproc := {\n  printf \"first\\n\";\n  printf \"second\\n\";\n}\n"); }
+        shell.dispatch("read \""+QDir::fromNativeSeparators(script)+"\"","Navigation script"); wait(settled);
+        shell.dispatch("breakpoint navproc 3","Navigation breakpoint"); wait(settled);
+        shell.dispatch("navproc","Navigation call");
+        const bool atDebug=wait([&] { return !engine.inputContext().isEmpty() && engine.promptFor().startsWith("Debug"); },15000);
+        QTest::qWait(300);
+        auto bottom=shell.findChild<QTabWidget *>("ideBottom");
+        if(bottom) for(int i=0;i<bottom->count();++i) if(bottom->tabText(i)=="Console") QTest::mouseClick(bottom->tabBar(),Qt::LeftButton,Qt::NoModifier,bottom->tabBar()->tabRect(i).center());
+        QTest::qWait(200);
+        auto debugBar=shell.findChild<QWidget *>("ideDebugBar");
+        auto cont=shell.findChild<QToolButton *>("ideDebugContinue");
+        const bool inputShown=shown(shell.input) && shell.input->isEnabled();
+        check(atDebug && shown(debugBar) && inputShown,"at the Debug prompt the Editor's Console tab shows the debug replies and the command input");
+        if(cont) QTest::mouseClick(cont,Qt::LeftButton);
+        check(wait(settled,15000) && engine.inputContext().isEmpty(),"one click on Continue (q) returns the engine to its main prompt");
+        WorkspaceEvidence::userSwitch(shell,0);
+    } else {
+        log<<"SKIP Design document strip: this build has none\n";
+    }
 
     log<<"summary "<<(passed?"passed":"failed")<<" "<<count<<" checks\n";
     log.flush();

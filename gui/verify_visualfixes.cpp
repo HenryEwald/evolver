@@ -592,7 +592,7 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         setTheme(scheme);
         const auto &tokens=Theme::tokens(Theme::current());
         for(const QString &name:{QString("ribbon_design_sketch_new"),QString("designCreateDomedTank"),QString("ribbon_save"),
-                QString("ribbon_undo"),QString("ribbonWorkspace"),QString("browserCollapse")}) {
+                QString("ribbon_undo"),QString("ribbon_redo"),QString("browserCollapse")}) {
             auto control=shell.findChild<QToolButton *>(name);
             QImage pixels=control?control->icon().pixmap(QSize(24,24),shell.devicePixelRatioF(),QIcon::Normal).toImage().convertToFormat(QImage::Format_ARGB32):QImage();
             qint64 red=0,green=0,blue=0,count=0;
@@ -640,10 +640,11 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     log << "BLOCK VF-21\n";
     check(shell.newDesignFromTemplate(":/fluid/templates/15-zero-vane-tank.fe",&why),"VF-21 open unsaved vane template: "+why);
     resizeTo(QSize(1000,768));shell.ribbon->setCurrentTab("DESIGN");QTest::qWait(100);
-    auto documentLabel=shell.findChild<QLabel *>("ribbonDocument");
-    check(documentLabel&&documentLabel->text()==QStringLiteral("Zero-thickness vane tank \u2014 unsaved"),"VF-21 ribbon names unsaved vane design");
-    auto workspaceButton=shell.findChild<QToolButton *>("ribbonWorkspace");
-    check(workspaceButton&&workspaceButton->text()=="Design workspace","VF-21 workspace button has explicit name");
+    // D-244: the document strip names the design and its disk state; the
+    // workspace selector is the shared bar's Design button.
+    check(shell.ribbon->documentName()=="Zero-thickness vane tank"&&shell.ribbon->documentState()=="Unsaved","VF-21 ribbon names unsaved vane design");
+    auto workspaceButton=shell.findChild<QToolButton *>("workspaceDesign");
+    check(workspaceButton&&workspaceButton->text().remove('&')=="Design"&&workspaceButton->isChecked(),"VF-21 workspace button has explicit name");
     for(const QString &group:{QString("INSPECT"),QString("STUDY")}) {
         auto control=shell.findChild<QToolButton *>("ribbonCollapsed_DESIGN_"+group);
         bool clear=control&&control->isVisible();

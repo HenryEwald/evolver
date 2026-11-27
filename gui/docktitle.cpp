@@ -6,6 +6,7 @@
 #include <QToolButton>
 #include <QAction>
 #include <QHash>
+#include <QTimer>
 
 DockTitle::DockTitle(QDockWidget *dock,const QString &icon) : QWidget(dock)
 {
@@ -22,7 +23,15 @@ DockTitle::DockTitle(QDockWidget *dock,const QString &icon) : QWidget(dock)
         Theme::themed(a,floating?"copy":"x");
         a->setToolTip(a->text());
         auto b=new QToolButton(this);b->setDefaultAction(a);b->setAccessibleName(a->text());row->addWidget(b);
-        connect(a,&QAction::triggered,dock,[dock,floating]{if(floating)dock->setFloating(!dock->isFloating());else dock->close();});
+        connect(a,&QAction::triggered,dock,[dock,floating]{
+            if(!floating){dock->close();return;}
+            const bool docking=dock->isFloating();
+            dock->setFloating(!docking);
+            // D-244: a panel docked back into a tab group comes back as the
+            // current tab, not hidden behind the panel that was shown while
+            // it floated.
+            if(docking)QTimer::singleShot(0,dock,[dock]{if(!dock->isFloating()&&dock->isVisible())dock->raise();});
+        });
     }
 }
 

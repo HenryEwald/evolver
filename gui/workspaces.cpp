@@ -9,6 +9,7 @@
 #include "shell.h"
 #include "engine.h"
 #include "workspacebar.h"
+#include "ribbon.h"
 #include "workspacechrome.h"
 #include <QApplication>
 #include <QDir>
@@ -92,6 +93,13 @@ void Shell::refreshWorkspaceBar()
     if(!workspaceBar) return;
     workspaceBar->setCurrent(int(workspace()));
     workspaceBar->setDesignDirty(browser && !designUndo.isClean());
+    if(ribbon) {
+        // The document strip: the Design document's name and disk state. An
+        // untitled design is unsaved until it has a file.
+        const bool saved=!designPath.isEmpty() && designUndo.isClean();
+        const QString name=designPath.isEmpty()?(design.name.isEmpty()?QStringLiteral("Untitled"):design.name):QFileInfo(designPath).fileName();
+        ribbon->setDocument(name,designPath,saved?QStringLiteral("Saved"):QStringLiteral("Unsaved"),saved?QString():QStringLiteral("warning"));
+    }
     QString name,detail;
     if(!engine || engine->failed || engine->finished) {
         name="No engine";

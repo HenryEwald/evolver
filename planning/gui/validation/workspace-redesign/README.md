@@ -336,3 +336,104 @@ fixes made during this stage were rerun on the final build.
   `presentation` renders the seven new icons, `ide-port-chrome` no longer
   meets dock tab bars in Evolve, and `design-save-follow` leaves Design
   through the Stage 2 workspace bar.
+
+
+## Stage 4: Design document strip, task row and the Editor under the header
+
+### What changed
+
+- The Design ribbon's workspace menu (`ribbonWorkspace`) is removed; the
+  header's workspace bar is the only workspace selector in every workspace.
+- The Design ribbon's first row is now a document strip
+  (`designDocumentStrip`, 30 px): the document's file name (or its design
+  name, or Untitled), elided in the middle with the full path in its tooltip,
+  keyboard focus and Ctrl+C; its disk state, Saved or Unsaved (warning tone);
+  and Save, Undo and Redo.
+- The second row is the task row (`designTaskRow`, 28 px): the task tabs
+  still come from `Ribbon::build` (DESIGN, FLUID, MESH, STUDY, RESULTS,
+  RESEARCH and the contextual SKETCH), and task/dock synchronization is
+  unchanged. While a sketch is open, Finish sketch stands at the row's right
+  on every task, not only on the SKETCH task's FINISH group.
+- The ribbon is 124 px tall (96 before); the Design viewport is 28 px
+  shorter at the same window size.
+- On a window under 650 px tall the command row is compact: group captions
+  are hidden (each group's buttons and its folded menu stay), the
+  two-row SKETCH > CONSTRAINTS grid folds into its menu, and the strip loses
+  2 px, so the ribbon is 96 px again. Without this the Stage 4 ribbon
+  raised Design's minimum height with the Console to 538 px, and a
+  1366x768 screen at 150% (911x512) no longer fit it (QA-023,
+  `design-layout`). With it the minimum is 510 px, as in Stage 3.
+- The Editor needed no product change: since Stage 2 its ribbon sits
+  directly under the header, and its groups, shortcuts and Console routing
+  are as before.
+- Fixed, reproduced on the base revision too: visit FLUID, return to
+  DESIGN, then press Float panel on Properties twice. Properties docked back
+  behind its tab group (no visible region; Qt parks the hidden tab at
+  -830,-1276), so the DESIGN task showed another panel. A panel that Float
+  panel docks back is now raised as the current tab (1270,190 here).
+
+### Navigation route (Stage 4 section)
+
+[checks](stage4/workspace-navigation-checks.txt): **141/141 PASS**
+([boundaries](stage4/workspace-navigation-boundaries.txt)). The Stage 2 and
+3 checks still pass; the 21 added here cover the Stage 4 gate.
+
+- The Design ribbon has no workspace selector. The workspace bar
+  (y 27, 31 px), the document strip (y 62, 30 px) and the task row (y 92,
+  28 px) stack in that order at 1600x960.
+- The strip shows Handoff drop, Unsaved, and Save, Undo and Redo. Its name
+  keeps the full path in its tooltip and takes keyboard focus. An edit
+  shows Unsaved, and one click on the strip's Undo restores it.
+- The task row is `Ribbon::build`'s six tasks. One click on each opens it
+  and raises its panel, and raising each task's panel selects that task.
+  Research shows its panel and 9 enabled commands.
+- Sketch: Finish sketch is hidden with no sketch open. Create sketch on XY
+  opens the SKETCH task and shows Finish sketch; it stays one click away on
+  every task, and one click closes the sketch and the SKETCH task.
+- The feature history sits under the Design viewport, and Evolve's command
+  History does not. One click on a feature opens its edit dialog; Cancel
+  leaves the document unchanged.
+- Properties detaches with Float panel, its task shows it while floating,
+  and Float panel docks it again as the raised tab.
+- The strip, the tasks, the sketch and the feature history send no engine
+  command.
+- The Editor's ribbon sits directly under the header (y 58), and all six
+  groups are reachable at 1280x800, whole or folded into their menu (Run
+  folds). At the Debug prompt the Editor's Console tab shows the debug
+  replies and the command input, and one click on Continue (q) returns the
+  engine to its main prompt.
+
+### Control ledger
+
+[checks](stage4/control-ledger-checks.txt): **38/38 PASS**;
+[summary](stage4/ledger-summary.txt). Over the 4,198 baseline-reachable
+identities ([totals](stage4/ledger-compare-totals.txt),
+[changed rows](stage4/ledger-changes.tsv)): 3,891 same, 302 cheaper,
+3 replaced, 2 other workspace, 0 costlier, 0 missing.
+
+- The third replaced row is new here: the Design ribbon's `ribbonWorkspace`
+  menu, now the header's workspace bar, like the two Evolve and Editor
+  `workspaceMode` combos replaced in Stage 2.
+- The 302 cheaper rows and the two "other workspace" rows (the Design tab
+  bar's scroll arrows) are the Stage 3 ones; no Design control got further
+  away.
+
+### Existing routes, base and candidate
+
+Each route ran on the base build (`a4986533`) and on this stage under
+Xvfb with llvmpipe at 1600x960 ([per-route table](stage4/route-comparison.tsv)).
+Routes touched by fixes made during this stage were rerun on the final build.
+
+- 83 routes: 24 pass on both builds and 52 fail the same checks on both.
+  `fluid-templates`, `fluid-vanes` and `regime-map` time out on both builds
+  with the same failures.
+- `control-ledger` (38/0) and `workspace-navigation` (141/0) are new.
+- `ide-port-references` and `usability` read as in Stage 3: hash order in
+  one message, and the llvmpipe frame-rate check.
+- `design-layout` fails the same five checks as base; its 911x512 Console
+  case fits again with the compact command row.
+- `qa-pairwise` fails the same six cases on both builds.
+- One route helper was migrated for robustness, not a product fix:
+  `channel-authoring`'s type helper waited 200 ms for a Properties field to
+  show, and under load the Stage 3 build failed it too (124/6). It now
+  waits up to 3 s for the rebuilt row.
