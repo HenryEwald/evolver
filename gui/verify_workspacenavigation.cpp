@@ -35,6 +35,20 @@
 #include <QTextStream>
 #include <QTimer>
 #include <QtTest/QTest>
+#include <QAbstractButton>
+#include <QDockWidget>
+#include <QListWidget>
+#include <QTabBar>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QToolBar>
+#include <QToolButton>
+// D-244 stage 3: the Evolve rail and drawer. The same source builds on the
+// base revision, which has neither, and logs the section as skipped.
+#if __has_include("workspacechrome.h")
+#include "workspacechrome.h"
+#define VERIFY_WORKSPACE_CHROME 1
+#endif
 
 namespace {
 Fluid::FluidDesign cleanDrop()
@@ -349,6 +363,219 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
               QString("Design keeps its document after an external load (%1 -> %2)").arg(before.designId,after.designId));
         WorkspaceEvidence::userSwitch(shell,0);
     }
+
+#ifdef VERIFY_WORKSPACE_CHROME
+    // ---- 6. Evolve panels and drawer (Stage 3) ----------------------------
+    if(auto chrome=shell.workspaceChrome; chrome && chrome->rail()) {
+        WorkspaceEvidence::quietSwitch(shell,0);
+        wait(settled);
+        QTest::qWait(300);
+        const int historyBefore=int(shell.historyRecords.size());
+        auto dockNamed=[&](const QString &name) { return shell.findChild<QDockWidget *>(name,Qt::FindDirectChildrenOnly); };
+        auto row=[&](const QString &name) { return chrome->selector(name); };
+        auto click=[&](QAbstractButton *b) {
+            if(!b || !b->isVisible() || !b->isEnabled()) return false;
+            QTest::mouseClick(b,Qt::LeftButton); QTest::qWait(120); return true;
+        };
+        auto openRows=[&] {
+            QStringList on;
+            for(const auto &name : WorkspaceChrome::primaryPanels()+WorkspaceChrome::secondaryPanels()+WorkspaceChrome::drawerPanes())
+                if(auto r=row(name); r && r->isChecked()) on<<name;
+            return on.join(",");
+        };
+        auto dockedOpen=[&](const QStringList &names) {
+            QStringList on;
+            for(const auto &name : names) if(auto d=dockNamed(name); d && !d->isFloating() && !d->isHidden()) on<<name;
+            return on;
+        };
+        const QStringList panels=WorkspaceChrome::primaryPanels()+WorkspaceChrome::secondaryPanels();
+        check(chrome->rail()->isVisible() && chrome->strip()->isVisible(),"Evolve shows the panel rail and the Console/History strip");
+        Verify::captureWindow(&shell,out,"evolve-rail-default");
+        {
+            QStringList labels; bool all=true;
+            for(const auto &name : panels) { auto r=row(name); all=all && r && r->isVisible(); labels<<(r?r->text():name+"?"); }
+            log<<"MEASURED rail rows: "<<labels.join(" | ")<<'\n';
+            check(all && labels.mid(0,4)==QStringList{"Inspector","Evolution","Mesh","Selection"},
+                  "the rail lists Inspector, Evolution, Mesh and Selection first, then "+labels.mid(4).join(", "));
+        }
+        check(dockedOpen(panels).size()==1 && dockedOpen(WorkspaceChrome::drawerPanes()).size()==1,
+              "one docked panel and one drawer pane are open ("+dockedOpen(panels).join(",")+" / "+dockedOpen(WorkspaceChrome::drawerPanes()).join(",")+")");
+        QStringList shownTabs;
+        for(auto bar : shell.findChildren<QTabBar *>(QString(),Qt::FindDirectChildrenOnly)) if(bar->isVisible() && shell.rect().intersects(bar->geometry()))
+            for(int i=0;i<bar->count();++i) shownTabs<<bar->tabText(i)+QString("@%1,%2 %3x%4").arg(bar->x()).arg(bar->y()).arg(bar->width()).arg(bar->height());
+        check(shownTabs.isEmpty(),"no Qt dock tab bar is shown in Evolve"+(shownTabs.isEmpty()?QString():" ("+shownTabs.join("|")+")"));
+        // One click opens each panel from the docked arrangement, and the
+        // rail's rows do not move.
+        QList<QRect> rowRects;
+        for(const auto &name : panels) if(auto r=row(name)) rowRects<<QRect(r->mapTo(&shell,QPoint()),r->size());
+        bool each=true,still=true; QStringList misses;
+        for(const auto &name : panels) {
+            auto d=dockNamed(name);
+            const bool clicked=click(row(name));
+            const bool open=clicked && d && d->isVisible() && !d->isHidden() && dockedOpen(panels)==QStringList{name} && row(name)->isChecked();
+            if(!open) { each=false; misses<<name+" ("+openRows()+")"; }
+            QList<QRect> now;
+            for(const auto &n : panels) if(auto r=row(n)) now<<QRect(r->mapTo(&shell,QPoint()),r->size());
+            still=still && now==rowRects;
+        }
+        check(each,"one click on each rail row opens that panel and replaces the open one"+(misses.isEmpty()?QString():" (missed "+misses.join(", ")+")"));
+        check(still,"the rail's rows keep their window coordinates while panels change");
+        auto panelToggle=shell.findChild<QToolButton *>("panelCollapse");
+        auto drawerToggle=shell.findChild<QToolButton *>("drawerCollapse");
+        {
+            // From a collapsed panel area and a collapsed drawer, one click
+            // opens each primary panel and either drawer pane.
+            QStringList missed;
+            for(const auto &name : WorkspaceChrome::primaryPanels()) {
+                if(!chrome->panelCollapsed()) click(panelToggle);
+                const bool collapsed=chrome->panelCollapsed();
+                if(!collapsed || !click(row(name)) || dockedOpen(panels)!=QStringList{name}) missed<<name;
+            }
+            for(const auto &name : WorkspaceChrome::drawerPanes()) {
+                if(!chrome->drawerCollapsed()) click(drawerToggle);
+                const bool collapsed=chrome->drawerCollapsed();
+                if(!collapsed || !click(row(name)) || dockedOpen(WorkspaceChrome::drawerPanes())!=QStringList{name}) missed<<name;
+            }
+            check(missed.isEmpty(),"from a collapsed panel area or drawer, one click opens each of Inspector, Evolution, Mesh, Selection, Console and History"+(missed.isEmpty()?QString():" (missed "+missed.join(",")+")"));
+        }
+        // The spec's first scenario: Mesh, collapse, Inspector; collapse the
+        // drawer, History.
+        click(row("mesh"));
+        Verify::captureWindow(&shell,out,"evolve-rail-mesh");
+        check(click(panelToggle) && chrome->panelCollapsed() && dockedOpen(panels).isEmpty() && row("mesh")->isVisible() && !row("mesh")->isChecked(),
+              "Collapse panel hides the panel and leaves the rail's selectors");
+        const int wideViewport=shell.viewport->width();
+        check(panelToggle && panelToggle->text()=="Show panel","the collapse control now reads Show panel");
+        check(click(row("inspector")) && dockNamed("inspector")->isVisible() && dockedOpen(panels)==QStringList{"inspector"},
+              "after collapse, one click on Inspector opens it");
+        log<<"MEASURED viewport width collapsed "<<wideViewport<<" with Inspector "<<shell.viewport->width()<<'\n';
+        check(click(drawerToggle) && chrome->drawerCollapsed() && row("console")->isVisible() && row("history")->isVisible(),
+              "Collapse drawer hides Console and History and keeps both selectors on the bottom edge");
+        Verify::captureWindow(&shell,out,"evolve-drawer-collapsed");
+        check(click(row("history")) && dockNamed("history")->isVisible() && dockNamed("console")->isHidden(),
+              "after collapse, one click on History opens it");
+        check(click(row("console")) && dockNamed("console")->isVisible() && dockNamed("history")->isHidden(),
+              "one click on Console replaces History");
+        // Show panel brings back the panel that was collapsed.
+        click(row("evolution"));
+        click(panelToggle);
+        check(click(panelToggle) && dockedOpen(panels)==QStringList{"evolution"},"Show panel reopens the collapsed Evolution panel");
+        // Ctrl+L opens Console and puts the caret in its input, from a
+        // collapsed drawer.
+        click(drawerToggle);
+        shell.viewport->setFocus(); QTest::qWait(50);
+        QTest::keyClick(&shell,Qt::Key_L,Qt::ControlModifier); QTest::qWait(200);
+        check(dockNamed("console")->isVisible() && shell.input->hasFocus(),"Ctrl+L opens the Console from a collapsed drawer and focuses its input");
+        // A closed panel clears its row.
+        click(row("selection"));
+        dockNamed("selection")->close(); QTest::qWait(150);
+        check(!row("selection")->isChecked(),"closing the Selection panel clears its row");
+        // A floating panel is raised in place and leaves the docked panel.
+        click(row("inspector"));
+        auto files=dockNamed("files");
+        files->setFloating(true); files->show(); QTest::qWait(200);
+        files->move(shell.geometry().center()-QPoint(150,100)); QTest::qWait(150);
+        const QRect floatAt=files->geometry();
+        files->hide(); QTest::qWait(100);
+        check(click(row("files")) && files->isVisible() && files->isFloating() && files->geometry()==floatAt &&
+              dockedOpen(panels)==QStringList{"inspector"} && row("files")->isChecked() && row("inspector")->isChecked(),
+              "a rail click shows a floating panel where it was and keeps the docked panel");
+        files->setFloating(false); QTest::qWait(150);
+        click(row("inspector"));
+        // Keyboard: Tab to a row, arrows move, Enter opens. The floating
+        // panel took the active window; give it back first.
+        shell.activateWindow(); QTest::qWait(100);
+        row("inspector")->setFocus(Qt::TabFocusReason); QTest::qWait(30);
+        auto focused=[&] { auto w=QApplication::focusWidget(); return w?w:static_cast<QWidget *>(row("inspector")); };
+        QTest::keyClick(focused(),Qt::Key_Down);
+        const bool down=QApplication::focusWidget()==row("evolution");
+        QTest::keyClick(focused(),Qt::Key_Down);
+        QTest::keyClick(focused(),Qt::Key_Return);
+        QTest::qWait(150);
+        check(down && dockedOpen(panels)==QStringList{"mesh"} && QApplication::focusWidget()==row("mesh"),
+              "Down moves between rail rows and Enter opens the focused panel");
+        check(int(shell.historyRecords.size())==historyBefore,"opening, collapsing and closing panels sends no command");
+        // A layout saved before the redesign: every panel open in one tab
+        // group, and a detached panel. Restoring it keeps the current tab.
+        {
+            const QByteArray now=shell.saveState();
+            for(const auto &name : panels) dockNamed(name)->show();
+            dockNamed("evolution")->raise();
+            dockNamed("history")->show();
+            dockNamed("checkpoints")->setFloating(true);
+            const QByteArray old=shell.saveState();   // before the deferred normalisation
+            QTest::qWait(200);
+            shell.restoreState(old);
+            chrome->restored();
+            QTest::qWait(200);
+            log<<"MEASURED restored old layout: docked open "<<dockedOpen(panels).join(",")<<", floating checkpoints "
+               <<dockNamed("checkpoints")->isFloating()<<'\n';
+            check(dockedOpen(panels).size()==1 && dockedOpen(WorkspaceChrome::drawerPanes()).size()==1,
+                  "an old all-tabs layout restores with one docked panel and one drawer pane");
+            check(click(row("mesh")) && dockedOpen(panels)==QStringList{"mesh"},"after the old layout, one click opens Mesh");
+            // Each primary panel and either drawer pane from the restored
+            // layout, restoring it again before each click.
+            QStringList missed;
+            for(const auto &name : WorkspaceChrome::primaryPanels()+WorkspaceChrome::drawerPanes()) {
+                shell.restoreState(old); chrome->restored(); QTest::qWait(150);
+                const auto group=WorkspaceChrome::drawerPanes().contains(name)?WorkspaceChrome::drawerPanes():panels;
+                if(!click(row(name)) || dockedOpen(group)!=QStringList{name}) missed<<name;
+            }
+            check(missed.isEmpty(),"from the restored old layout, one click opens each of Inspector, Evolution, Mesh, Selection, Console and History"+(missed.isEmpty()?QString():" (missed "+missed.join(",")+")"));
+            shell.restoreState(old); chrome->restored(); QTest::qWait(150);
+            check(click(row("checkpoints")) && dockNamed("checkpoints")->isVisible() && dockNamed("checkpoints")->isFloating(),
+                  "the detached Checkpoints panel opens where it floats");
+            dockNamed("checkpoints")->setFloating(false);
+            shell.restoreState(now); chrome->restored(); QTest::qWait(150);
+        }
+        // Reset layout restores the default arrangement and keeps history.
+        shell.resetLayout(); QTest::qWait(300);
+        check(dockedOpen(panels)==QStringList{"inspector"} && dockedOpen(WorkspaceChrome::drawerPanes())==QStringList{"console"} &&
+              int(shell.historyRecords.size())==historyBefore,"Reset layout opens Inspector and Console and keeps the command history");
+        check(click(row("advancedAnalysis")) && dockNamed("advancedAnalysis")->isVisible(),"after Reset layout, one click opens Advanced Analysis");
+        // History double-click replay sends exactly one recorded command.
+        click(row("history"));
+        wait(settled);
+        QTest::qWait(250);
+        auto list=shell.historyList;
+        const int records=int(shell.historyRecords.size());
+        QListWidgetItem *item=nullptr;
+        for(int i=list?list->count()-1:-1;i>=0;--i) if(list->item(i)->data(Qt::UserRole).toString().startsWith("g ")) { item=list->item(i); break; }
+        const QString replay=item?item->data(Qt::UserRole).toString():QString();
+        int doubleClicks=0;
+        if(list) QObject::connect(list,&QListWidget::itemDoubleClicked,&shell,[&doubleClicks](QListWidgetItem *) { ++doubleClicks; });
+        if(item) {
+            list->scrollToItem(item);
+            const QRect r=list->visualItemRect(item);
+            // The press/release/double-click/release sequence a real double
+            // click produces (as verify_modeltree sends it).
+            const QPoint c=r.center(),g=list->viewport()->mapToGlobal(c);
+            for(auto type:{QEvent::MouseButtonPress,QEvent::MouseButtonRelease,QEvent::MouseButtonDblClick,QEvent::MouseButtonRelease}) {
+                QMouseEvent e(type,c,g,Qt::LeftButton,type==QEvent::MouseButtonRelease?Qt::NoButton:Qt::LeftButton,Qt::NoModifier);
+                QApplication::sendEvent(list->viewport(),&e);
+            }
+        }
+        wait(settled);
+        QTest::qWait(300);
+        check(item && int(shell.historyRecords.size())==records+1 && shell.historyRecords.last().command==replay &&
+              shell.historyRecords.last().origin=="History",
+              "double-clicking "+replay+" in History sends that one command ("+QString::number(records)+" -> "+QString::number(shell.historyRecords.size())+
+              (doubleClicks!=1?QString(", %1 double clicks").arg(doubleClicks):QString())+")");
+        // Editor and Design have no rail or strip.
+        for(int target : {1,2}) {
+            WorkspaceEvidence::userSwitch(shell,target);
+            check(!chrome->rail()->isVisible() && !chrome->strip()->isVisible(),names().value(target)+" shows no Evolve rail or strip");
+        }
+        WorkspaceEvidence::userSwitch(shell,0);
+        check(chrome->rail()->isVisible() && chrome->strip()->isVisible() && dockedOpen(panels).size()==1,
+              "back in Evolve the rail, the strip and one panel return");
+        click(row("inspector")); click(row("console"));
+    } else {
+        log<<"SKIP Evolve panel rail: this build has none\n";
+    }
+#else
+    log<<"SKIP Evolve panel rail: this build has none\n";
+#endif
 
     log<<"summary "<<(passed?"passed":"failed")<<" "<<count<<" checks\n";
     log.flush();

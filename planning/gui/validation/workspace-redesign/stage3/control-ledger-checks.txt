@@ -1,0 +1,59 @@
+PASS real engine ready
+PASS real Qt window exposed
+MEASURED window 1600x960 dpr 1 platform xcb
+PASS engine at a prompt with no model
+PASS empty: entered Evolve
+MEASURED empty Evolve rows 1509
+PASS empty: entered Editor
+MEASURED empty Editor rows 1607
+PASS empty: entered Design
+MEASURED empty Design rows 1834
+PASS cube.fe sent through the Open route
+PASS cube.fe loaded and drawn
+PASS loaded: entered Evolve
+MEASURED loaded Evolve rows 1849
+PASS loaded: entered Editor
+MEASURED loaded Editor rows 1847
+PASS loaded: entered Design
+MEASURED loaded Design rows 1850
+PASS a facet under the viewport centre
+PASS the engine confirmed the picked element
+PASS selected: entered Evolve
+MEASURED selected Evolve rows 1862
+PASS selected: entered Editor
+MEASURED selected Editor rows 1860
+PASS selected: entered Design
+MEASURED selected Design rows 1863
+PASS an untitled design in Design
+PASS a new XY sketch
+PASS sketch: entered Design
+MEASURED sketch Design rows 1871
+PASS engine idle before the long run
+PASS a long run sent through the dispatcher
+PASS the engine is busy
+PASS busy: entered Evolve
+MEASURED busy Evolve rows 1869
+PASS busy: entered Editor
+MEASURED busy Editor rows 1867
+PASS busy: entered Design
+MEASURED busy Design rows 1870
+PASS Stop returned the engine to a prompt
+PASS the debug fixture was read
+PASS a breakpoint was set
+PASS the procedure was called
+PASS the engine waits at the Debug prompt: Debug ("ledgerproc" line 3):
+PASS debug: entered Editor
+MEASURED debug Editor rows 1867
+PASS debug: entered Evolve
+MEASURED debug Evolve rows 1869
+PASS Continue returned the engine to its main prompt
+PASS the engine process ended
+PASS disconnected: entered Evolve
+MEASURED disconnected Evolve rows 1869
+PASS disconnected: entered Editor
+MEASURED disconnected Editor rows 1867
+PASS disconnected: entered Design
+MEASURED disconnected Design rows 1870
+MEASURED ledger rows 32916
+PASS the ledger lists the window's controls (32916 rows)
+summary passed 38 checks

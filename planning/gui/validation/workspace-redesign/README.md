@@ -233,3 +233,106 @@ limitation, not a D-244 regression.
 10,057 pass, 32 fail. The 32 failing checks are exactly the baseline's
 (compared line by line); the suite has no shell or workspace tests, so it
 guards only against collateral breakage.
+
+
+## Stage 3: Evolve panel rail and drawer
+
+### What changed
+
+- Evolve's right-hand docks are chosen from a fixed panel rail
+  (`gui/workspacechrome.*`) at the right edge of the central area:
+  Inspector, Evolution, Mesh and Selection first, then Model, Display,
+  Advanced Analysis, Files and Checkpoints in a list that scrolls on its own.
+  Each row is labelled, has the panel's icon and keeps its window position
+  while panels change. Up and Down move between rows; Enter opens the
+  focused one.
+- A strip on the window's bottom edge (`evolveDrawer` toolbar) holds the
+  Console and History selectors and the two collapse controls (Collapse
+  panel / Show panel, Collapse drawer / Show drawer).
+- The rail and the strip drive the existing `QDockWidget`s and their
+  actions. One docked panel and one docked drawer pane are open at a time;
+  the others are parked (hidden by the rail, not closed by the user), so
+  Qt's dock tab bars and their scroll arrows no longer appear in Evolve.
+  `raise()` on a parked dock opens it, as `raise()` on a background tab did,
+  so every existing caller (Checkpoints, Files, analysis results) keeps
+  working.
+- Floating panels stay floating. A rail click on a floating panel shows it
+  where it floats and leaves the docked panel open. After a layout restore,
+  a floating panel that lies off every screen is moved back onto the
+  nearest one.
+- Layouts: `restoreState` is followed by `WorkspaceChrome::restored`. A
+  layout saved before the rail (every panel open in one tab group) restores
+  its current tab as the open panel. Workspace documents now also store
+  `evolve_panels` (the remembered panel and drawer choices); older readers
+  ignore the key. Reset layout opens Inspector and Console and keeps the
+  command history.
+- Ctrl+L (Focus console) opens the Console from a collapsed drawer, replaces
+  History and focuses the input.
+- The strip's four controls are actions, also listed under
+  Window > Drawer. Checking a panel or pane under Window > Panels (its
+  toggle view action) opens it through the rail or the strip, so it
+  replaces the open one instead of being parked behind it.
+- The rail and the strip are shown in Evolve only; the Editor and Design
+  are unchanged.
+- Dock icons: History uses `history`, Mesh `ev-mesh`, Selection `target`,
+  Evolution `step-forward` (seven lucide icons added).
+
+### Model continuity and the rail
+
+[checks](stage3/workspace-navigation-checks.txt): **120/120 PASS**
+([boundaries](stage3/workspace-navigation-boundaries.txt)).
+
+- From the default, collapsed-panel, collapsed-drawer and restored-old
+  layouts, one click opens each of Inspector, Evolution, Mesh, Selection,
+  Console and History.
+- Collapsing the panel area widens the viewport from 851 to 1,187 px at
+  1600x960.
+- An old all-tabs layout with Checkpoints floating restores with Evolution
+  docked open and Checkpoints still floating; one rail click shows the
+  floating Checkpoints panel where it is.
+- Double-clicking `g 3` in History sends that one command (history 5 -> 6).
+- Opening, collapsing and closing panels sends no command.
+
+### Control ledger
+
+[checks](stage3/control-ledger-checks.txt): **38/38 PASS**;
+[summary](stage3/ledger-summary.txt). Over the 4,198 baseline-reachable
+identities ([totals](stage3/ledger-compare-totals.txt),
+[changed rows](stage3/ledger-changes.tsv)): 3,892 same, 302 cheaper,
+2 replaced, 2 other workspace, 0 costlier, 0 missing.
+
+- Every Evolve panel is 1 click from the default arrangement (`Panels > X`),
+  and History is 1 click (`Drawer > History`). Before, panels behind the
+  tab bar's scroll arrows took up to 7 clicks (Selection; Checkpoints 6,
+  Files 5).
+- The two "other workspace" rows are Qt's dock tab-bar scroll arrows
+  (`ScrollLeftButton`, `ScrollRightButton`). Evolve no longer has a dock tab
+  bar, so they exist only on the Design ribbon's tab bar.
+
+### Existing routes, base and candidate
+
+Each route ran once on the base build (`a4986533`) and once on this stage,
+under Xvfb with llvmpipe at 1600x960
+([per-route table](stage3/route-comparison.tsv)). Routes touched by the
+fixes made during this stage were rerun on the final build.
+
+- 83 routes: 24 pass on both builds and 52 fail the same checks on both.
+  `fluid-templates`, `fluid-vanes` and `regime-map` time out on both builds
+  with the same failures.
+- `control-ledger` (38/0) and `workspace-navigation` (120/0) are new here.
+- `ide-port-references` fails the same five checks on both builds; one
+  check's text differs only in the order of an alias pair, which comes from
+  a hash.
+- `usability` reads 67/1 here and 66/2 on base. The extra pass is the
+  "orbit at 30 frames/s" timing check, which depends on llvmpipe speed;
+  it is not counted as a fix.
+- Two routes needed migrating, not product fixes. VF-23 in `visual-fixes`
+  expected Selection tabbed with Inspector; it now clicks the Selection row
+  and checks that Selection opens in the Inspector's place. `selection`
+  opened its dock by assuming it was a visible tab; it now opens it from
+  the rail first.
+- `qa-pairwise` fails the same six cases on both builds.
+- Pass counts differ where a route checks every icon or dock it finds:
+  `presentation` renders the seven new icons, `ide-port-chrome` no longer
+  meets dock tab bars in Evolve, and `design-save-follow` leaves Design
+  through the Stage 2 workspace bar.

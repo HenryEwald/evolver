@@ -97,7 +97,23 @@ void Theme::apply(QApplication &app)
         "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:focus { border: 1px solid %5; }"
         "QWidget#workspaceBar QLabel[mutedText=\"true\"] { color: %4; }"
         "QWidget#workspaceBar QLabel#workspaceLiveModel { border: 1px solid transparent; border-radius: 3px; padding: 0px 2px; }"
-        "QWidget#workspaceBar QLabel#workspaceLiveModel:focus { border-color: %5; }")
+        "QWidget#workspaceBar QLabel#workspaceLiveModel:focus { border-color: %5; }"
+        // D-244: Evolve's panel rail and its Console/History strip. Selected
+        // is a fill with an accent edge; keyboard focus is an accent border.
+        "QFrame#evolvePanelRail { background: %7; border-left: 1px solid %3; }"
+        "QFrame#evolvePanelRail QScrollArea, QWidget#evolveRailSecondaryList { background: transparent; }"
+        "QFrame#evolveRailDivider { color: %3; }"
+        "QPushButton[railRow=\"true\"] { text-align: left; padding: 5px 8px 5px 6px; color: %1; background: transparent;"
+        " border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 3px; }"
+        "QPushButton[railRow=\"true\"]:hover { background: %2; }"
+        "QPushButton[railRow=\"true\"]:checked { background: %11; border-left-color: %5; }"
+        "QPushButton[railRow=\"true\"]:focus { border-color: %5; }"
+        "QPushButton[railRow=\"true\"]:disabled { color: %4; }"
+        "QToolBar#evolveDrawer { background: %7; border-top: 1px solid %3; spacing: 4px; padding: 1px 4px; }"
+        "QToolBar#evolveDrawer QToolButton { padding: 3px 8px; color: %1; border: 1px solid transparent; border-top: 2px solid transparent; }"
+        "QToolBar#evolveDrawer QToolButton:hover { background: %2; }"
+        "QToolBar#evolveDrawer QToolButton:checked { background: %11; border-top-color: %5; }"
+        "QToolBar#evolveDrawer QToolButton:focus { border-color: %5; }")
         .arg(t.text.name()).arg(t.raised.name()).arg(t.border.name()).arg(t.mutedText.name())
         .arg(t.accent.name()).arg(t.finish.name()).arg(t.panel.name())
         .arg(t.mutedText.red()).arg(t.mutedText.green()).arg(t.mutedText.blue()).arg(selectedFill(current()).name()));

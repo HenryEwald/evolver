@@ -33,13 +33,13 @@ void DockTitle::install(QDockWidget *dock)
         {"declarations","Constraints"},{"expressions","Expressions"},{"quantities","Quantities"},
         {"modelSettings","Settings"},{"program","Program"},{"console","Console"}};
     const QHash<QString,QString> icons={{"model","list-tree"},{"modelPanel","box"},{"inspector","info"},
-        {"console","terminal"},{"history","list-tree"},{"author","pen-line"},{"declarations","pin"},
+        {"console","terminal"},{"history","history"},{"author","pen-line"},{"declarations","pin"},
         {"expressions","settings-2"},{"quantities","droplets"},{"modelSettings","sliders-horizontal"},
         {"program","play"},{"designBrowser","list-tree"},{"designProperties","settings-2"},
         {"designFluidDock","ev-fluids"},{"designMeshDock","ev-mesh"},
         {"designStudyDock","ev-run"},{"designResultsDock","ev-results"},
-        {"mesh","grid-2x2"},{"displayPanel","eye"},{"files","folder-open"},{"checkpoints","save"},
-        {"selection","focus"},{"evolution","play"},{"advancedAnalysis","search"},{"source","terminal"}};
+        {"mesh","ev-mesh"},{"displayPanel","eye"},{"files","folder-open"},{"checkpoints","save"},
+        {"selection","target"},{"evolution","step-forward"},{"advancedAnalysis","search"},{"source","terminal"}};
     dock->setToolTip(dock->windowTitle());
     if(names.contains(dock->objectName()))dock->setWindowTitle(names.value(dock->objectName()));
     const auto icon=icons.value(dock->objectName(),"box");

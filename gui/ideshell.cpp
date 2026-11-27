@@ -3,6 +3,7 @@
 // entering it hides the Explore docks the way Design does and restores them
 // on leaving.
 #include "shell.h"
+#include "workspacechrome.h"
 #include "ide/editorworkspace.h"
 #include "actions.h"
 #include "engine.h"
@@ -140,7 +141,7 @@ void Shell::setEditorMode(bool on)
     // D-244: the shared workspace header replaces the session toolbar's row;
     // like Design, the Editor shows only its own ribbon under the header, and
     // the session actions stay in the Window menu with their shortcuts.
-    for(const char *name:{"workflow","workspace"}) if(auto bar=findChild<QToolBar *>(name)) {
+    for(const char *name:{"workflow","workspace","evolveDrawer"}) if(auto bar=findChild<QToolBar *>(name)) {
         if(on) { bar->setProperty("beforeEditorVisible",bar->isVisible()); bar->hide(); }
         else if(bar->property("beforeEditorVisible").toBool()) bar->show();
     }
@@ -155,6 +156,7 @@ void Shell::setEditorMode(bool on)
     statusBar()->showMessage(on?"Editor workspace - edits change only the text; Apply loads it into the simulation":
                                 "Evolve workspace - Editor documents stay open");
     refreshWorkspaceBar();
+    if(workspaceChrome) workspaceChrome->sync();
 }
 
 bool Shell::applyEditorFile(const QString &path,QString *why)

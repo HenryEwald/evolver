@@ -24,6 +24,7 @@
 // A manifest whose dump is missing, the wrong size, the wrong hash, or not an
 // engine dump at all is rejected and named; it is never partially applied.
 #include "shell.h"
+#include "workspacechrome.h"
 #include "responsive.h"
 #include "actions.h"
 #include "engine.h"
@@ -920,7 +921,7 @@ void Shell::buildCheckpointsPanel()
         auto restoreAction=new QAction("&Restore checkpoint...",this);
         restoreAction->setObjectName("restoreCheckpointAction");
         connect(restoreAction,&QAction::triggered,this,[this] {
-            if(checkpointDock) checkpointDock->raise();
+            if(checkpointDock && workspaceChrome) workspaceChrome->openPanel(checkpointDock);
         });
         fileMenu->insertAction(before,restoreAction);
     }

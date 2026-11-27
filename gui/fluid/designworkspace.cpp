@@ -1,6 +1,7 @@
 #include "placefluid.h"
 #include "placefluidpanel.h"
 #include "../shell.h"
+#include "../workspacechrome.h"
 #include "../criticalpanel.h"
 #include "../actions.h"
 #include "../ribbon.h"
@@ -973,7 +974,7 @@ void Shell::setDesignMode(bool on)
             dock->hide();
         } else if(dock->property("beforeDesignVisible").toBool()) dock->show();
     }
-    for (const char *name : {"workflow", "workspace"})
+    for (const char *name : {"workflow", "workspace", "evolveDrawer"})
         if (auto bar = findChild<QToolBar *>(name)) {
             if (on) {
                 bar->setProperty("beforeDesignVisible", bar->isVisible());
@@ -1021,6 +1022,7 @@ void Shell::setDesignMode(bool on)
     refreshDesignStatus();
     layoutDesignOverlays();
     refreshWorkspaceBar();
+    if(workspaceChrome) workspaceChrome->sync();
 }
 
 bool Shell::runRibbonAction(const QString &id)

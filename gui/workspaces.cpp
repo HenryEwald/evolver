@@ -9,6 +9,7 @@
 #include "shell.h"
 #include "engine.h"
 #include "workspacebar.h"
+#include "workspacechrome.h"
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -66,12 +67,14 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
     if(focus && !fromBar && isAncestorOf(focus)) workspaceFocus[int(from)]=focus;
     // Mode entry and exit stay in setDesignMode and setEditorMode, in the
     // order the Task 33 selector used: leave the others, then enter.
+    if(workspaceChrome) workspaceChrome->prepare(target==Workspace::Evolve);
     if(target!=Workspace::Design) setDesignMode(false);
     if(target!=Workspace::Editor) setEditorMode(false);
     if(target==Workspace::Editor) setEditorMode(true);
     if(target==Workspace::Design) setDesignMode(true);
     lastWorkspaceReason=reason;
     refreshWorkspaceBar();
+    if(workspaceChrome) workspaceChrome->sync();
     if(reason==WorkspaceReason::User && !fromBar) {
         QPointer<QWidget> back=workspaceFocus[int(target)];
         if(back && back->isVisible() && back->isEnabled() && back->focusPolicy()!=Qt::NoFocus)

@@ -1,0 +1,574 @@
+// gui/workspacechrome.cpp
+// D-244: Evolve's panel rail and bottom drawer strip (workspacechrome.h).
+#include "workspacechrome.h"
+#include "shell.h"
+#include "theme.h"
+#include <QAccessible>
+#include <QDockWidget>
+#include <QEvent>
+#include <QFrame>
+#include <QGuiApplication>
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QSet>
+#include <QTabBar>
+#include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+namespace {
+struct Pane { const char *name, *title, *icon; };
+// Full panel titles (DockTitle keeps a dock's full title in its tooltip) and
+// one outline icon family: information, step, triangulation, target, clock.
+const Pane panes[]={
+    {"inspector","Inspector","info"},{"evolution","Evolution","step-forward"},
+    {"mesh","Mesh","ev-mesh"},{"selection","Selection","target"},
+    {"modelPanel","Model","box"},{"displayPanel","Display","eye"},
+    {"advancedAnalysis","Advanced Analysis","search"},{"files","Files","folder-open"},
+    {"checkpoints","Checkpoints","save"},
+    {"console","Console","terminal"},{"history","History","history"}};
+const Pane *pane(const QString &name)
+{
+    for(const auto &p:panes) if(name==QLatin1String(p.name)) return &p;
+    return nullptr;
+}
+}
+
+WorkspaceChrome::WorkspaceChrome(Shell &s)
+    : QObject(&s), shell(s)
+{
+}
+
+QStringList WorkspaceChrome::primaryPanels() { return {"inspector","evolution","mesh","selection"}; }
+QStringList WorkspaceChrome::secondaryPanels() { return {"modelPanel","displayPanel","advancedAnalysis","files","checkpoints"}; }
+QStringList WorkspaceChrome::drawerPanes() { return {"console","history"}; }
+
+QDockWidget *WorkspaceChrome::dock(const QString &name) const
+{
+    return shell.findChild<QDockWidget *>(name,Qt::FindDirectChildrenOnly);
+}
+
+bool WorkspaceChrome::evolve() const { return !shell.editorMode && !shell.designMode; }
+
+QPushButton *WorkspaceChrome::makeRow(const QString &name,const QString &title,const QString &icon,QWidget *parent)
+{
+    // A flat push button, so its icon and label sit at the left edge.
+    auto row=new QPushButton(parent);
+    row->setObjectName("panelSelector_"+name);
+    row->setProperty("workspaceDock",name);
+    row->setProperty("selectorGroup",QStringLiteral("Panels"));
+    row->setProperty("railRow",true);
+    row->setText(title);
+    row->setCheckable(true);
+    row->setFlat(true);
+    row->setAutoDefault(false);
+    row->setFocusPolicy(Qt::TabFocus);
+    row->setIconSize(QSize(16,16));
+    row->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+    row->setAccessibleName(title+" panel");
+    row->setToolTip(title+" panel");
+    Theme::themed(row,icon);
+    row->installEventFilter(this);
+    connect(row,&QPushButton::clicked,this,[this,name] {
+        if(auto d=dock(name)) openPanel(d); else refresh();
+    });
+    rows.insert(name,row);
+    return row;
+}
+
+QToolButton *WorkspaceChrome::makeStripButton(QAction *action,const QString &objectName,const QString &text,const QString &icon)
+{
+    // The toolbar makes the button for the action, so the chrome contract
+    // (every toolbar button is a command with a menu path) holds. Like Reset
+    // layout, these layout actions have no shortcut and no command name:
+    // Window > Drawer and the strip's own keyboard focus reach them, and
+    // Ctrl+L stays Focus console's.
+    action->setText(text);
+    action->setToolTip(text);
+    Theme::themed(action,icon);
+    drawerBar->addAction(action);
+    stripActions.append(action);
+    auto button=qobject_cast<QToolButton *>(drawerBar->widgetForAction(action));
+    button->setObjectName(objectName);
+    button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::TabFocus);
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setIconSize(QSize(16,16));
+    button->setAccessibleName(text);
+    button->setToolTip(text);
+    button->setProperty("stripButton",true);
+    Theme::themed(button,icon);
+    button->installEventFilter(this);
+    return button;
+}
+
+QWidget *WorkspaceChrome::wrap(QWidget *pages)
+{
+    auto centre=new QWidget(&shell);
+    centre->setObjectName("workspaceCentre");
+    auto layout=new QHBoxLayout(centre);
+    layout->setContentsMargins(0,0,0,0);
+    layout->setSpacing(0);
+    layout->addWidget(pages,1);
+
+    auto frame=new QFrame(centre);
+    frame->setObjectName("evolvePanelRail");
+    frame->setAttribute(Qt::WA_StyledBackground);
+    frame->setAccessibleName("Evolve panels");
+    auto column=new QVBoxLayout(frame);
+    column->setContentsMargins(6,8,6,8);
+    column->setSpacing(2);
+    for(const auto &name:primaryPanels()) {
+        const auto p=pane(name);
+        column->addWidget(makeRow(name,p->title,p->icon,frame));
+    }
+    auto divider=new QFrame(frame);
+    divider->setObjectName("evolveRailDivider");
+    divider->setFrameShape(QFrame::HLine);
+    divider->setFixedHeight(9);
+    column->addWidget(divider);
+    // The secondary list scrolls by itself on short windows, so the four
+    // primary rows above it stay in place.
+    secondary=new QScrollArea(frame);
+    secondary->setObjectName("evolveRailSecondary");
+    secondary->setFrameShape(QFrame::NoFrame);
+    secondary->setWidgetResizable(true);
+    secondary->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    secondary->setAccessibleName("More Evolve panels");
+    auto list=new QWidget;
+    list->setObjectName("evolveRailSecondaryList");
+    auto rowsLayout=new QVBoxLayout(list);
+    rowsLayout->setContentsMargins(0,0,0,0);
+    rowsLayout->setSpacing(2);
+    for(const auto &name:secondaryPanels()) {
+        const auto p=pane(name);
+        rowsLayout->addWidget(makeRow(name,p->title,p->icon,list));
+    }
+    rowsLayout->addStretch(1);
+    secondary->setWidget(list);
+    column->addWidget(secondary,1);
+    railFrame=frame;
+    layout->addWidget(frame);
+
+    // The strip on the bottom edge: its toolbar cannot be moved, floated or
+    // hidden from the toolbar menu, so the selectors stay where they are.
+    drawerBar=new QToolBar("Console and History",&shell);
+    drawerBar->setObjectName("evolveDrawer");
+    drawerBar->setMovable(false);
+    drawerBar->setFloatable(false);
+    drawerBar->setAccessibleName("Console and History");
+    drawerBar->toggleViewAction()->setVisible(false);
+    drawerBar->setContextMenuPolicy(Qt::PreventContextMenu);
+    drawerBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    if(auto overflow=drawerBar->findChild<QToolButton *>("qt_toolbar_ext_button")) {
+        overflow->setAccessibleName("More drawer controls");
+        overflow->setToolTip("More drawer controls");
+    }
+    for(const auto &name:drawerPanes()) {
+        const auto p=pane(name);
+        auto action=new QAction(this);
+        action->setCheckable(true);
+        auto button=makeStripButton(action,"drawerSelector_"+name,p->title,p->icon);
+        button->setProperty("workspaceDock",name);
+        button->setProperty("selectorGroup",QStringLiteral("Drawer"));
+        button->setAccessibleName(QString(p->title)+" drawer");
+        action->setToolTip(name=="console"?"Console (Ctrl+L)":"History - double-click a command to run it again");
+        connect(action,&QAction::triggered,this,[this,name] {
+            if(auto d=dock(name)) openDrawer(d); else refresh();
+        });
+        rows.insert(name,button);
+    }
+    auto spacer=new QWidget(drawerBar);
+    spacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
+    drawerBar->addWidget(spacer);
+    auto panelAction=new QAction(this);
+    panelToggle=makeStripButton(panelAction,"panelCollapse","Collapse panel","panel-right-close");
+    connect(panelAction,&QAction::triggered,this,[this] { setPanelCollapsed(!panelCollapsed()); });
+    auto drawerAction=new QAction(this);
+    drawerToggle=makeStripButton(drawerAction,"drawerCollapse","Collapse drawer","panel-bottom-close");
+    connect(drawerAction,&QAction::triggered,this,[this] { setDrawerCollapsed(!drawerCollapsed()); });
+    shell.addToolBar(Qt::BottomToolBarArea,drawerBar);
+    fitRail();
+    frame->installEventFilter(this);
+    refresh();
+    return centre;
+}
+
+// The rail is as wide as its widest label, so no label is clipped, plus room
+// for the secondary list's scroll bar when the window is short.
+void WorkspaceChrome::fitRail()
+{
+    if(!railFrame) return;
+    int width=0;
+    for(auto row:rows) if(row->property("railRow").toBool()) {
+        row->setMinimumWidth(0);
+        width=qMax(width,row->sizeHint().width());
+    }
+    for(auto row:rows) if(row->property("railRow").toBool()) row->setMinimumWidth(width);
+    const int bar=secondary->verticalScrollBar()->sizeHint().width();
+    secondary->setMinimumWidth(width+bar);
+    const auto m=railFrame->layout()->contentsMargins();
+    railFrame->setFixedWidth(width+bar+m.left()+m.right());
+}
+
+void WorkspaceChrome::bind()
+{
+    QStringList names=primaryPanels()+secondaryPanels()+drawerPanes();
+    for(const auto &name:names) {
+        auto d=dock(name);
+        if(!d || bound.contains(d)) continue;
+        bound.append(d);
+        connect(d,&QDockWidget::visibilityChanged,this,[this,d](bool visible) {
+            if(visible) parked.removeAll(d);
+            if(visible && !d->isFloating() && !normalizing) opened(d);
+            schedule();
+        });
+        d->installEventFilter(this);
+        connect(d,&QDockWidget::topLevelChanged,this,[this] { schedule(); });
+        // A Window menu toggle opens the pane as its selector does; Qt alone
+        // would show it as a background tab, which is parked again.
+        connect(d->toggleViewAction(),&QAction::triggered,this,[this,d](bool checked) {
+            if(!checked || !evolve() || d->isFloating()) return;
+            if(drawerPanes().contains(d->objectName())) openDrawer(d); else openPanel(d);
+        });
+        connect(d,&QDockWidget::dockLocationChanged,this,[this] { schedule(); });
+    }
+    fitRail();
+    schedule();
+}
+
+void WorkspaceChrome::opened(QDockWidget *d)
+{
+    openedAt.insert(d,++sequence);
+    const QString name=d->objectName();
+    if(drawerPanes().contains(name)) lastDrawer=name;
+    else lastPanel=name;
+}
+
+void WorkspaceChrome::park(QDockWidget *d)
+{
+    if(!isParked(d)) parked.append(d);
+    d->hide();
+}
+
+bool WorkspaceChrome::isParked(QDockWidget *d) const
+{
+    for(const auto &p:parked) if(p==d) return true;
+    return false;
+}
+
+void WorkspaceChrome::schedule()
+{
+    if(pending) return;
+    pending=true;
+    QTimer::singleShot(0,this,[this] {
+        pending=false;
+        if(evolve()) normalize(false);
+        refresh();
+    });
+}
+
+QTabBar *WorkspaceChrome::tabBarOf(QDockWidget *d,int *index) const
+{
+    if(!d || d->isFloating()) return nullptr;
+    const QString title=d->windowTitle();
+    for(auto bar:shell.findChildren<QTabBar *>(QString(),Qt::FindDirectChildrenOnly)) {
+        // Qt parks a tab bar it no longer needs outside the window.
+        if(!bar->isVisible() || !shell.rect().intersects(bar->geometry())) continue;
+        for(int i=0;i<bar->count();++i) if(bar->tabText(i)==title) { if(index) *index=i; return bar; }
+    }
+    return nullptr;
+}
+
+// A dock is on top when it is shown and not behind another tab.
+bool WorkspaceChrome::onTop(QDockWidget *d) const
+{
+    if(!d || !d->isVisible()) return false;
+    int index=-1;
+    auto bar=tabBarOf(d,&index);
+    return !bar || bar->currentIndex()==index;
+}
+
+void WorkspaceChrome::exclusive(const QStringList &names,QDockWidget *keep,bool preferCurrentTab)
+{
+    QHash<int,QList<QDockWidget *>> open;
+    for(const auto &name:names) if(auto d=dock(name))
+        if(!d->isFloating() && !d->isHidden()) open[int(shell.dockWidgetArea(d))].append(d);
+    for(auto it=open.cbegin();it!=open.cend();++it) {
+        const auto &list=it.value();
+        if(list.size()<2) continue;
+        QDockWidget *survivor=keep && list.contains(keep)?keep:nullptr;
+        if(!survivor && !preferCurrentTab) {
+            quint64 latest=0;
+            for(auto d:list) if(openedAt.value(d)>latest) { latest=openedAt.value(d); survivor=d; }
+        }
+        if(!survivor) for(auto d:list) if(onTop(d)) { survivor=d; break; }
+        if(!survivor) survivor=list.first();
+        for(auto d:list) if(d!=survivor) park(d);
+        survivor->raise();
+    }
+}
+
+void WorkspaceChrome::normalize(bool preferCurrentTab)
+{
+    if(normalizing) return;
+    normalizing=true;
+    exclusive(primaryPanels()+secondaryPanels(),nullptr,preferCurrentTab);
+    exclusive(drawerPanes(),nullptr,preferCurrentTab);
+    normalizing=false;
+}
+
+void WorkspaceChrome::restored(const QJsonObject &saved)
+{
+    openedAt.clear();
+    parked.clear();
+    normalize(true);
+    // A layout saved on another monitor arrangement can put a floating panel
+    // off every screen; bring it back to the window's screen.
+    auto screen=shell.screen()?shell.screen():QGuiApplication::primaryScreen();
+    for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly)) {
+        if(!d->isFloating() || !screen) continue;
+        bool visible=false;
+        for(auto s:QGuiApplication::screens()) visible|=s->availableGeometry().intersects(d->frameGeometry());
+        if(!visible) {
+            const QRect area=screen->availableGeometry();
+            QRect r=d->frameGeometry();
+            r.setSize(r.size().boundedTo(area.size()));
+            r.moveCenter(area.center());
+            d->setGeometry(r);
+        }
+    }
+    const auto panel=saved.value("panel").toString(), drawer=saved.value("drawer").toString();
+    if((primaryPanels()+secondaryPanels()).contains(panel)) lastPanel=panel;
+    if(drawerPanes().contains(drawer)) lastDrawer=drawer;
+    refresh();
+}
+
+QJsonObject WorkspaceChrome::state() const
+{
+    QJsonObject result;
+    result.insert("version",1);
+    result.insert("panel",activePanel()?activePanel()->objectName():lastPanel);
+    result.insert("drawer",activeDrawer()?activeDrawer()->objectName():lastDrawer);
+    result.insert("panel_collapsed",panelCollapsed());
+    result.insert("drawer_collapsed",drawerCollapsed());
+    return result;
+}
+
+void WorkspaceChrome::prepare(bool toEvolve)
+{
+    if(toEvolve || !railFrame) return;
+    railFrame->hide();
+    drawerBar->hide();
+}
+
+void WorkspaceChrome::sync()
+{
+    if(!railFrame) return;
+    const bool on=evolve();
+    railFrame->setVisible(on);
+    drawerBar->setVisible(on);
+    if(on) schedule(); else refresh();
+}
+
+void WorkspaceChrome::openPanel(QDockWidget *d)
+{
+    if(!d) return;
+    collapsedPanels.clear();
+    if(d->isFloating()) {
+        // A floating panel is raised where it is.
+        d->show(); d->raise(); d->activateWindow();
+    } else {
+        opened(d);
+        normalizing=true;
+        d->show(); d->raise();
+        normalizing=false;
+        exclusive(primaryPanels()+secondaryPanels(),d,false);
+    }
+    lastPanel=d->objectName();
+    refresh();
+}
+
+void WorkspaceChrome::openDrawer(QDockWidget *d)
+{
+    if(!d) return;
+    if(d->isFloating()) {
+        d->show(); d->raise(); d->activateWindow();
+    } else {
+        opened(d);
+        normalizing=true;
+        d->show(); d->raise();
+        normalizing=false;
+        exclusive(drawerPanes(),d,false);
+    }
+    lastDrawer=d->objectName();
+    refresh();
+}
+
+QDockWidget *WorkspaceChrome::activePanel() const
+{
+    for(const auto &name:primaryPanels()+secondaryPanels())
+        if(auto d=dock(name)) if(!d->isFloating() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea && onTop(d)) return d;
+    return nullptr;
+}
+
+QDockWidget *WorkspaceChrome::activeDrawer() const
+{
+    for(const auto &name:drawerPanes())
+        if(auto d=dock(name)) if(!d->isFloating() && onTop(d)) return d;
+    return nullptr;
+}
+
+// The panel area is the right dock area: collapsing it hides whatever is open
+// there, so the viewport gets the width back; showing it brings that back.
+bool WorkspaceChrome::panelCollapsed() const
+{
+    for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly))
+        if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea) return false;
+    return true;
+}
+
+bool WorkspaceChrome::drawerCollapsed() const
+{
+    for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) return false;
+    return true;
+}
+
+void WorkspaceChrome::setPanelCollapsed(bool collapsed)
+{
+    if(collapsed) {
+        collapsedPanels.clear();
+        if(auto active=activePanel()) lastPanel=active->objectName();
+        for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly))
+            if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea) {
+                collapsedPanels.append(d);
+                park(d);
+            }
+        refresh();
+        return;
+    }
+    const auto again=collapsedPanels;
+    QDockWidget *panel=dock(lastPanel);
+    for(const auto &d:again) if(d && d!=panel && !(primaryPanels()+secondaryPanels()).contains(d->objectName())) d->show();
+    openPanel(panel?panel:dock("inspector"));
+}
+
+void WorkspaceChrome::setDrawerCollapsed(bool collapsed)
+{
+    if(collapsed) {
+        if(auto active=activeDrawer()) lastDrawer=active->objectName();
+        for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) park(d);
+        refresh();
+        return;
+    }
+    auto pane=dock(lastDrawer);
+    openDrawer(pane?pane:dock("console"));
+}
+
+void WorkspaceChrome::refresh()
+{
+    // Watch the dock tab bars Qt creates, so a tab click updates the rail.
+    for(auto bar:shell.findChildren<QTabBar *>(QString(),Qt::FindDirectChildrenOnly)) {
+        bool known=false;
+        for(const auto &w:watchedTabs) known|=w==bar;
+        if(known) continue;
+        watchedTabs.append(bar);
+        connect(bar,&QTabBar::currentChanged,this,[this] { schedule(); });
+    }
+    for(auto it=rows.cbegin();it!=rows.cend();++it) {
+        auto row=it.value();
+        auto d=dock(it.key());
+        const bool on=d && onTop(d);
+        row->setEnabled(d!=nullptr);
+        auto action=qobject_cast<QToolButton *>(row)?static_cast<QToolButton *>(row)->defaultAction():nullptr;
+        if(action) action->setEnabled(d!=nullptr);
+        if(row->isChecked()!=on) {
+            if(action) action->setChecked(on); else row->setChecked(on);
+            if(on) { QAccessibleEvent event(row,QAccessible::Selection); QAccessible::updateAccessibility(&event); }
+        }
+        if(d) row->setProperty("floatingPanel",d->isFloating());
+    }
+    if(panelToggle) {
+        const bool c=panelCollapsed();
+        auto a=panelToggle->defaultAction();
+        a->setText(c?"Show panel":"Collapse panel");
+        panelToggle->setAccessibleName(a->text());
+        a->setToolTip(c?"Show the panel area":"Collapse the panel area to widen the viewport");
+        Theme::themed(a,c?"panel-right-open":"panel-right-close");
+    }
+    if(drawerToggle) {
+        const bool c=drawerCollapsed();
+        auto a=drawerToggle->defaultAction();
+        a->setText(c?"Show drawer":"Collapse drawer");
+        drawerToggle->setAccessibleName(a->text());
+        a->setToolTip(c?"Show the Console and History drawer":"Collapse the Console and History drawer");
+        Theme::themed(a,c?"panel-bottom-open":"panel-bottom-close");
+    }
+}
+
+void WorkspaceChrome::addToMenu(QMenu *window)
+{
+    if(!window || stripActions.isEmpty()) return;
+    auto drawer=window->addMenu("&Drawer");
+    drawer->setObjectName("windowDrawerMenu");
+    for(int i=0;i<stripActions.size();++i) {
+        if(i==drawerPanes().size()) drawer->addSeparator();
+        drawer->addAction(stripActions[i]);
+    }
+}
+
+QList<QAbstractButton *> WorkspaceChrome::siblings(QAbstractButton *button) const
+{
+    QList<QAbstractButton *> list;
+    if(button->property("railRow").toBool()) {
+        for(const auto &name:primaryPanels()+secondaryPanels()) if(auto r=rows.value(name)) list.append(r);
+    } else {
+        for(const auto &name:drawerPanes()) if(auto r=rows.value(name)) list.append(r);
+        list<<panelToggle<<drawerToggle;
+    }
+    return list;
+}
+
+// Tab enters a selector; the arrow keys, Home and End move between its
+// entries; Enter and Return open the focused one (Space is the button's own).
+bool WorkspaceChrome::eventFilter(QObject *object,QEvent *event)
+{
+    // raise() on a dock that only this class hid opens it again: code that
+    // brought a background tab forward (product actions and tests alike)
+    // keeps working now that background tabs are closed panes.
+    if(event->type()==QEvent::ZOrderChange && !raising && evolve()) {
+        auto d=qobject_cast<QDockWidget *>(object);
+        if(d && d->isHidden() && isParked(d)) {
+            raising=true;
+            if(drawerPanes().contains(d->objectName())) openDrawer(d); else openPanel(d);
+            raising=false;
+        }
+        return false;
+    }
+    if(object==railFrame && (event->type()==QEvent::FontChange || event->type()==QEvent::StyleChange)) fitRail();
+    auto button=qobject_cast<QAbstractButton *>(object);
+    if(!button || event->type()!=QEvent::KeyPress) return QObject::eventFilter(object,event);
+    auto key=static_cast<QKeyEvent *>(event);
+    if(key->modifiers()&~Qt::KeypadModifier) return QObject::eventFilter(object,event);
+    const auto list=siblings(button);
+    const int at=list.indexOf(button);
+    if(at<0) return QObject::eventFilter(object,event);
+    const bool vertical=button->property("railRow").toBool();
+    const int back=vertical?Qt::Key_Up:Qt::Key_Left, forward=vertical?Qt::Key_Down:Qt::Key_Right;
+    int next=-1;
+    if(key->key()==back) next=(at+list.size()-1)%list.size();
+    else if(key->key()==forward) next=(at+1)%list.size();
+    else if(key->key()==Qt::Key_Home) next=0;
+    else if(key->key()==Qt::Key_End) next=list.size()-1;
+    else if(key->key()==Qt::Key_Return || key->key()==Qt::Key_Enter) { button->click(); return true; }
+    if(next<0) return QObject::eventFilter(object,event);
+    list[next]->setFocus(Qt::TabFocusReason);
+    if(secondary && list[next]->parentWidget()==secondary->widget()) secondary->ensureWidgetVisible(list[next],0,4);
+    return true;
+}

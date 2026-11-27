@@ -1,0 +1,307 @@
+workspace	family	id	label	old_path	old_clicks	new_path	new_clicks	status
+Design	workspace	workspace.editor	to Editor	Design ribbon > Design workspace > Editor	2	workspace bar > Editor	1	cheaper
+Design	workspace	workspace.evolve	to Evolve	Design ribbon > Design workspace > Explore / Evolve	2	workspace bar > Evolve	1	cheaper
+Editor	control	actionSearchAction	Search actions	Workspace toolbar > Search actions	1	shortcut: keyboard Ctrl+Shift+A	0	cheaper
+Editor	control	refreshStateAction	Refresh state	Workspace toolbar > Refresh state	1	shortcut: keyboard Ctrl+Shift+R	0	cheaper
+Editor	control	restartEngineAction	Restart engine	Workspace toolbar > Restart engine	1	shortcut: keyboard Ctrl+Shift+N	0	cheaper
+Editor	control	startupOptionsAction	Startup options...	Workspace toolbar > Startup options...	1	shortcut: keyboard Ctrl+Shift+O	0	cheaper
+Editor	control	workspaceMode	QComboBox	Workspace toolbar > QComboBox	1	workspace bar (workspaceEvolve, workspaceEditor, workspaceDesign)		replaced
+Editor	control	~Focus console	Focus console	Workspace toolbar > Focus console	1	moved: shortcut: keyboard Ctrl+L	0	cheaper
+Editor	workspace	workspace.design	to Design	workspace toolbar > workspace combo > Design	2	workspace bar > Design	1	cheaper
+Editor	workspace	workspace.evolve	to Evolve	workspace toolbar > workspace combo > Explore / Evolve	2	workspace bar > Evolve	1	cheaper
+Evolve	control	ScrollLeftButton	Scroll Left	window	1	Design control		other workspace
+Evolve	control	ScrollRightButton	Scroll Right	window	1	Design control		other workspace
+Evolve	control	analysisConsistency	Consi stenc y check	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisHessian	Hessi an step	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisHistogram	Print histo gram	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisHistogramExpression		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisHistogramSelector		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisMethodApply	Apply meth od modu lus	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisMethodChoice		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisMethodValue		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisMetisFactor	Use METI S factor izatio n	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisQuantityApply	Apply quant ity settin g	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisQuantityAttribute		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisQuantityChoice		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisQuantityValue		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisSeek	Hessi an seek	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisSeekValue		dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_bunch_kaufman	Bun ch- Kau fma n piv otin g	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_finite_difference	Fini te- diff ere nce Hes sia n	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_force_positive_definite	For ce pos itiv e defi nite	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_function_quantity_sparse	Spa rse fun ctio n qua ntiti es	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_inverse_metric	Inv ers e met ric	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_linear_metric	Lin ear met ric	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_normal	Nor mal mot ion	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_normal_one	On e nor mal at jun ctio ns	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_normal_perp	Nor mal met ric	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_quantities_only	Na me d qua ntiti es onl y	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_quiet	Qui et Hes sia n dia gno stic s	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_sparse_constraints	Spa rse con stra ints	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	analysisToggle_squared_gradient	Min imi ze squ are d gra die nt	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	browseNext	Next	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	browsePrevious	Previous	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	browseType	Element type to browse	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	checkpointAutosaveEnabled	Aut osa ve a che ckp oint whi le the mo del cha nge s	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointAutosaveInterval	At most one autosave per this many seconds, and only when the engine's state revision has moved.	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointAutosaveKeep	Older autosaves are deleted when a new one is written. Checkpoints you labelled yourself are never rotated out.	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointCreate	Creat e check point	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointDelete	Delet e select ed	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointLabel		dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointRecoverDismiss	Conti nue witho ut recov ering	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointRecoverModel	Reloa d the recor ded mode l only	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointRecoverRestore	Resto re the newe st valid check point	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	checkpointRestore	Resto re select ed	dock tab Checkpoints (clipped: 5 scroll clicks)	7	Panels > Checkpoints	2	cheaper
+Evolve	control	constraintAutoBounds	Aut om atic sa mpl ing box	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintBox	Sa mpl ing box	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintClip		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintContacts	Hig hlig ht con stra int con tact s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintFill	Tra nsl uce nt surf ace s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintFit	Fit surfa ce and const raints	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintOpacity		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintOutline	Sur fac e outl ine s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintRefresh	Refre sh surfa ces	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintResolution		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintShow	Sho w con stra int surf ace s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	constraintWire	Sur fac e wir efra me	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	diagnosticControl_analysis.print_profiling	Print evalu ation profili ng	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_analysis.profiling_times	Profili ng times (T)	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_analysis.reset_profiling	Reset profili ng	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_diag.dump_memlist	List mem ory block s	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_diag.flush_counts	Print intern al count ers	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_diag.free_discards	Free delet ed elem ents	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_diag.renumber_all	Renu mber all elem ents	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_diag.reorder_storage	Reord er elem ent stora ge	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	diagnosticControl_diag.reset_counts	Reset intern al count ers	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	displayCentre	Centr e on the surfa ce	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayClipApply	Set clip coeffi cient	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayClipIndex		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayClipPlane		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayClipValue		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayColorApply	Set elem ent colou r	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayColorAttribute		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayColorSelector		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayColorValue		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.close_show	Close nativ e displa y (close _sho w)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.colorfile	Back end color file...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.navigate	Came ra zoom , fit or pan...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.open	Open engin e graph ics prom pt	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.rotate_C	Roll count ercloc kwise (grap hics C)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.rotate_c	Roll clock wise (grap hics c)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.rotate_d	Tip down (grap hics d)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.rotate_l	Rotat e left (grap hics l)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.rotate_r	Rotat e right (grap hics r)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.rotate_u	Tip up (grap hics u)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.show	Set show predi cate.. .	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.show_default	Resto re show defau lts...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.show_expr	Set show _expr predi cate.. .	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.show_expr_default	Resto re show _expr defau lts...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.show_off	Close nativ e displa y (show _off)	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.surface_zoom	Isolat e surfa ce aroun d verte x (zoo m / Z)...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.text_add	Add positi oned text...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.text_delete	Delet e positi oned text...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayControl_display.transform_color	Set trans form color swap. ..	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayCurveTolerance		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayCurveToleranceApply	Set curve d- edge tolera nce	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayFlip_boundary_facets	Toggl e showi ng facet s on a boun dary	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayFlip_bounding_box	Toggl e the outlin e box	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayFlip_edges_shown	Toggl e showi ng all edge s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayFlip_no_wall	Toggl e suppr essin g wall facet s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayFlip_ridge_colors	Toggl e ridge colou ring	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayFlip_triple_edges_shown	Toggl e showi ng triple edge s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayLabels		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayLabelsApply	Apply labels	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displaySliceApply	Set slice coeffi cient	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displaySliceIndex		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displaySliceValue		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayThickness		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayThicknessApply	Set back thick ness	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_backcull	Set bac kcu ll...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_bezier_basis	Set bez ier_ bas is...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_circular_arc_draw	Set circ ular _ar c_d raw ...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_clip_view	Clip vie w	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_colormap	Set col orm ap.. .	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_crossings	Set cro ssin gfla g...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_facet_colors	Set fac et_ col ors. ..	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_full_bounding_box	Set full _bo und ing _bo x...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_grid_lines	Set grid flag ...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_interp_normals	Set inte rp_ nor mal s...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_ps_colors	Set ps_ col orfl ag.. .	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_rgb_colors	Set rgb _col ors. ..	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_shading	Set sha din g...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_show_inner	Set sho w_i nne r...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_show_outer	Set sho w_o uter ...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_slice_view	Slic e vie w	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_smooth_graph	Set sm oot h_g rap h...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_thicken	Set thic ken ...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_transforms	Sho w vie w tra nsf orm s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_view_4d	Set vie w_4 d...	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayToggle_visibility_test	Set visi bilit y_t est. ..	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayTorusApply	Apply perio dic mode	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayTorusMode		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayTransformDepth		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayTransformDepthApply	Gene rate trans forms	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayTransformExpr		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	displayTransformExprApply	Gene rate from expre ssion	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	externalManual_display.gv_binary	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	externalManual_export.geomview_8	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	externalManual_export.geomview_9	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	externalManual_export.geomview_A	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	externalManual_export.geomview_B	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	externalManual_export.geomview_C	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	externalManual_session.shell	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	externalManual_session.system	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_display.gv_binary	Geom view binar y trans port	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_export.geomview_8	Start Geom view (P 8)	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_export.geomview_9	Stop Geom view (P 9)	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_export.geomview_A	Geom view name d pipe (P A)	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_export.geomview_B	Stop Geom view pipe (P B)	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_export.geomview_C	Geom view com mand pipe (P C)	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_session.shell	Intera ctive syste m shell	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	external_session.system	Run exter nal com mand ...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesExport	Expor t...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesExportFormat		dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesExportScript	Expor t histor y as a script ...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLegacyLogManual	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLegacyLogPath	Legacy command log filename (replaced)	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLegacyLogToggle	Start F log (new file)	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLoadWorkspace	Load works pace. ..	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogManual_keystrokes	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogManual_transcript	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogPath_keystrokes	Keystrokes log file	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogPath_transcript	Transcript log file	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogStart_keystrokes	Start	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogStart_transcript	Start	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogStop_keystrokes	Stop	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesLogStop_transcript	Stop	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesReadManual	Manu al	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesReadPath	File to read or load	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesReadRun	Read / Load	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesReadScope		dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesSaveSnapshot	Save snaps hot...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesSaveSource	Save sourc e...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesSaveWorkspace	Save works pace. ..	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesScreenshot	Save viewp ort scree nshot ...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	filesStartupOptions	Start up optio ns...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	control	geometryQuery_axial_point	Inspe ct elem ent axial_ point. ..	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	geometryQuery_dihedral	Inspe ct elem ent dihed ral...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	geometryQuery_mid_edge	Inspe ct elem ent mid_e dge...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	geometryQuery_mid_facet	Inspe ct elem ent mid_f acet.. .	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	geometryQuery_midv	Inspe ct elem ent midv. ..	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	geometryQuery_sqcurve	Inspe ct elem ent sqcur ve...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	geometryQuery_tetra_point	Inspe ct elem ent tetra _poin t...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	geometryQuery_triple_point	Inspe ct elem ent triple _poin t...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_area	Inspe ct elem ent area.. .	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_bottominfo	Defini tions and toggl e state s	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_datafilename	Curre nt datafi le name	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_date_and_time	Curre nt engin e date and time	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_history	Com mand histor y	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_length	Inspe ct elem ent lengt h...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_list_procedures	List proce dures	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_oid	Inspe ct elem ent oid...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_topinfo	Data file head er	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_total	Print name d quant ity total.. .	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	information_valence	Inspe ct elem ent valen ce...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	inspect_axial_point	Read axial_point...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_mean_curvature	Read mean_curvature...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_mid_edge	Read mid_edge...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_mid_facet	Read mid_facet...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_oid	Read oid...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_sqcurve	Read sqcurve...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_tetra_point	Read tetra_point...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_triple_point	Read triple_point...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_valence	Read valence...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	inspect_vertexnormal	Read vertexnormal...	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	modelBodyPressure_1	Body 1 pressure	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBodyPressure_1Apply	Apply	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBodyRelease_1	Relea se	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBodyTarget_1	Body 1 target volume	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBodyTarget_1Apply	Apply	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBodyVolconst_1	Body 1 volconst	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBodyVolconst_1Apply	Apply	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBoundarySet	Put select ion on this boun dary	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelBoundaryUnset	Take select ion off this boun dary	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelConstraintGlobal	Make this const raint globa l	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelConstraintSet	Put select ion on this const raint	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelConstraintUnglobal	Make this const raint local	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelConstraintUnset	Take select ion off this const raint	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelFix	Fix select ion	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelParameterApply_ideal_rad	Apply	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelParameter_ideal_rad	Parameter ideal_rad	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	modelUnfix	Unfix select ion	dock tab Model (clipped: 1 scroll clicks)	3	Panels > Model	2	cheaper
+Evolve	control	optionalControl_analysis.body_metis	Partiti on bodie s (METI S)	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_analysis.kmetis	KMET IS partiti on	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_analysis.metis	METI S partiti on	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_analysis.metis_readjust	Readj ust partiti on (METI S)	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_analysis.ometis	Hessi an orderi ng (OME TIS)	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_hessian.metis_factor	Use METI S Hessi an orderi ng	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_parallel.parallel_exec	Execu te on all tasks. ..	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_parallel.repartition	Repar tition MPI tasks	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	optionalControl_parallel.task_exec	Execu te on task 0...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_output.break_after_warning	break _after _warn ing...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_output.quiet	quiet. ..	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_output.quietgo	quiet go...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_output.quietload	quietl oad...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_output.show_all_quantities	show _all_q uantit ies...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_output.verbose	verbo se...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_output.warning_messages	Print warni ng mess ages	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_program.exec	Execu te com mand string ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_program.exec_sprintf	Execu te built com mand string ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	outputControl_program.subcommand	Start subco mma nd interp reter	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_assume_oriented	Assu me orient ed surfa ce...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_autorecalc	Auto matic recalc ulatio n...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_big_endian	Big- endia n binar y outpu t...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_debug	Parse r trace (debu g)...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_itdebug	Iterati on debu gging ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_little_endian	Little- endia n binar y outpu t...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_memdebug	Mem ory debu gging ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	platformControl_mpi_debug	MPI debu gging ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	presentationEdgeclasses	Edg e clas ses	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationGradientbackground	Gra die nt bac kgr oun d	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationGroundgrid	Gro und grid	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationLighting		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationOrientationtint	Ori ent atio n tint	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationPreset		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationShrink		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationStyle		dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationVertexmarkers	Ver tex mar ker s	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	presentationXray	X- ray	dock tab Display (clipped: 3 scroll clicks)	5	Panels > Display	2	cheaper
+Evolve	control	secondOrder_analysis.dirichlet	dirich let	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_analysis.dirichlet_seek	dirich let_se ek	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_analysis.lanczos	Lancz os eigen value s...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_analysis.lanczos_count	Lancz os eigen value s with count ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_analysis.saddle	Saddl e step	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_analysis.saddle_limit	Saddl e step with limit.. .	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_analysis.sobolev	sobol ev	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_analysis.sobolev_seek	sobol ev_se ek	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian.blas_flag	Set blas_ flag...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian.metric_convert	Switc h metri c conve rsion off	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.chebyshev_eigenvector	Hessi an menu : Cheb yshev eigen vecto r...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.chebyshev_solution	Hessi an menu : Cheb yshev soluti on...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.dump	Hessi an menu : Dum p Hessi an...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.eigenprobe	Hessi an menu : Eigen value probe ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.inverse_iteration	Hessi an menu : Probe with eigen vecto r...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.lanczos	Hessi an menu : Lancz os...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.lowest_eigenvalue	Hessi an menu : Lowe st eigen value ...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.newton	Hessi an menu : Newt on solve. ..	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.project_constraints	Hessi an menu : Toggl e const raint proje ction. ..	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.ritz	Hessi an menu : Ritz vecto r...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	secondOrder_hessian_menu.selective_lanczos	Hessi an menu : Selec tive Lancz os...	dock tab Analysis (clipped: 2 scroll clicks)	4	Panels > Advanced Analysis	2	cheaper
+Evolve	control	selectionCoordinate_x	x:	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	selectionCoordinate_y	y:	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	selectionCoordinate_z	z:	dock tab Selection (clipped: 6 scroll clicks)	8	Panels > Selection	2	cheaper
+Evolve	control	workspaceMode	QComboBox	Workspace toolbar > QComboBox	1	workspace bar (workspaceEvolve, workspaceEditor, workspaceDesign)		replaced
+Evolve	control	~Brow se...	Brow se...	dock tab Files (clipped: 4 scroll clicks)	6	Panels > Files	2	cheaper
+Evolve	dock	advancedAnalysis	Advanced Analysis	dock tab Analysis (clipped: 2 scroll clicks)	3	Panels > Advanced Analysis	1	cheaper
+Evolve	dock	checkpoints	Checkpoints	dock tab Checkpoints (clipped: 5 scroll clicks)	6	Panels > Checkpoints	1	cheaper
+Evolve	dock	displayPanel	Display	dock tab Display (clipped: 3 scroll clicks)	4	Panels > Display	1	cheaper
+Evolve	dock	files	Files	dock tab Files (clipped: 4 scroll clicks)	5	Panels > Files	1	cheaper
+Evolve	dock	modelPanel	Model	dock tab Model (clipped: 1 scroll clicks)	2	Panels > Model	1	cheaper
+Evolve	dock	selection	Selection	dock tab Selection (clipped: 6 scroll clicks)	7	Panels > Selection	1	cheaper
+Evolve	tab	dock tabs#Analysis	Analysis	window (clipped tab) > Analysis	2	moved: menu: Window > Analysis	1	cheaper
+Evolve	tab	dock tabs#Checkpoints	Checkpoints	window (clipped tab) > Checkpoints	2	moved: menu: Window > Checkpoints	1	cheaper
+Evolve	tab	dock tabs#Display	Display	window (clipped tab) > Display	2	moved: menu: Window > Display	1	cheaper
+Evolve	tab	dock tabs#Files	Files	window (clipped tab) > Files	2	moved: menu: Window > Files	1	cheaper
+Evolve	tab	dock tabs#Selection	Selection	window (clipped tab) > Selection	2	moved: menu: Window > Selection	1	cheaper
+Evolve	workspace	workspace.design	to Design	workspace toolbar > workspace combo > Design	2	workspace bar > Design	1	cheaper
+Evolve	workspace	workspace.editor	to Editor	workspace toolbar > workspace combo > Editor	2	workspace bar > Editor	1	cheaper

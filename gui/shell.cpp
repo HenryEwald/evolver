@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "workspacechrome.h"
 #include "criticalpanel.h"
 #include "ide/editorworkspace.h"
 #include "ide/programrunner.h"
@@ -123,7 +124,10 @@ Shell::Shell()
     centreStack=new QStackedWidget(this);
     centreStack->setObjectName("centreStack");
     centreStack->addWidget(viewportCentre);
-    setCentralWidget(centreStack);
+    // D-244: Evolve's panel rail sits at the centre's right edge, beside the
+    // stack, so the viewport's parent never changes after it is exposed.
+    workspaceChrome=new WorkspaceChrome(*this);
+    setCentralWidget(workspaceChrome->wrap(centreStack));
     auto dock = [this](const QString &title, const QString &name, QWidget *content,
                        Qt::DockWidgetArea area) {
         auto result = new QDockWidget(title,this);
@@ -215,7 +219,10 @@ Shell::Shell()
     // the dock is empty, so the console commands bring that tab forward.
     auto focusConsole = [this] {
         if (editorMode && editorWorkspace) { editorWorkspace->showConsole(); input->setFocus(); return; }
-        consoleDock->show(); consoleDock->raise(); input->setFocus();
+        // D-244: from a collapsed drawer too, and it replaces History.
+        if (workspaceChrome && !designMode) workspaceChrome->openDrawer(consoleDock);
+        else { consoleDock->show(); consoleDock->raise(); }
+        input->setFocus();
     };
     connect(consoleDock->toggleViewAction(),&QAction::triggered,this,[this](bool checked) {
         if (!checked || !editorMode || !editorWorkspace || consoleDock->widget()) return;
@@ -229,6 +236,8 @@ Shell::Shell()
         });
     });
     auto focusAction = window->addAction("Focus &console",QKeySequence("Ctrl+L"),this,focusConsole);
+    // D-244: the Evolve drawer's selectors and collapse controls.
+    workspaceChrome->addToMenu(window);
     auto tools = addToolBar("Workspace");
     tools->setObjectName("workspace");
     // QA-001: the toolbar shows the Window menu's own actions, so each
@@ -329,6 +338,7 @@ Shell::Shell()
     resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
     resizeDocks({consoleDock},{180},Qt::Vertical);
     setupConsoleAssist();
+    workspaceChrome->bind();
     initialLayout = saveState();
     input->setFocus();
 }
@@ -647,7 +657,12 @@ void Shell::resetLayout()
     }
     selectWorkspace(Workspace::Evolve);
     restoreState(initialLayout);
-    for(auto dock : {modelDock,inspectorDock,consoleDock}) { dock->show(); dock->raise(); }
+    // D-244: the default arrangement is Inspector and Console open; the rail
+    // and the strip select the rest. Documents, engine and history stay.
+    workspaceChrome->restored();
+    modelDock->show(); modelDock->raise();
+    workspaceChrome->openPanel(inspectorDock);
+    workspaceChrome->openDrawer(consoleDock);
     input->setFocus();
 }
 
@@ -1018,6 +1033,7 @@ void Shell::attachEngine(Engine *controller)
         QMenu *windowPath=nullptr;
         for(auto a:windowMenu)if(a->menu() && a->text().remove('&')=="Window")windowPath=a->menu();
         for(auto bar:findChildren<QToolBar *>()) {
+            if(bar==workspaceChrome->strip()) continue;   // D-244: labelled selectors
             bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
             if(auto overflow=bar->findChild<QToolButton *>("qt_toolbar_ext_button")) {
                 overflow->setAccessibleName("More toolbar actions");overflow->setToolTip("More toolbar actions");
@@ -1048,6 +1064,10 @@ void Shell::attachEngine(Engine *controller)
             resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
             resizeDocks({consoleDock},{180},Qt::Vertical);
             for(auto dock : {modelDock,inspectorDock,consoleDock}) dock->raise();
+            // D-244: one open panel and one drawer pane; the rail and the
+            // strip select the others.
+            workspaceChrome->bind();
+            workspaceChrome->restored();
             initialLayout=saveState();
         });
     }

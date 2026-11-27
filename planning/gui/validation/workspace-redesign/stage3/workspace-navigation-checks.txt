@@ -1,0 +1,134 @@
+PASS real engine ready with fe/cube.fe
+PASS real Qt window exposed
+MEASURED window 1600x960 platform xcb
+PASS the live model is cube.fe
+PASS cube.fe evolved five steps
+PASS Evolve to Editor: switched by workspace bar > Editor
+MEASURED Evolve to Editor gesture clicks 1
+PASS Evolve to Editor: sends no command (history 1 -> 1)
+PASS Evolve to Editor: live model, generation and revision unchanged
+PASS Evolve to Editor: the Design document is unchanged ( -> )
+PASS Evolve to Editor: the Editor's open documents are unchanged ( -> )
+PASS Evolve to Editor: one click (1: workspace bar > Editor)
+PASS Editor to Design: switched by workspace bar > Design
+MEASURED Editor to Design gesture clicks 1
+PASS Editor to Design: sends no command (history 1 -> 1)
+PASS Editor to Design: live model, generation and revision unchanged
+PASS Editor to Design: the Design document is unchanged ( -> )
+PASS Editor to Design: the Editor's open documents are unchanged ( -> )
+PASS Editor to Design: one click (1: workspace bar > Design)
+PASS Design to Evolve: switched by workspace bar > Evolve
+MEASURED Design to Evolve gesture clicks 1
+PASS Design to Evolve: sends no command (history 1 -> 1)
+PASS Design to Evolve: live model, generation and revision unchanged
+PASS Design to Evolve: the Design document is unchanged ( -> )
+PASS Design to Evolve: the Editor's open documents are unchanged ( -> )
+PASS Design to Evolve: one click (1: workspace bar > Evolve)
+PASS Evolve to Design: switched by workspace bar > Design
+MEASURED Evolve to Design gesture clicks 1
+PASS Evolve to Design: sends no command (history 1 -> 1)
+PASS Evolve to Design: live model, generation and revision unchanged
+PASS Evolve to Design: the Design document is unchanged ( -> )
+PASS Evolve to Design: the Editor's open documents are unchanged ( -> )
+PASS Evolve to Design: one click (1: workspace bar > Design)
+PASS Design to Editor: switched by workspace bar > Editor
+MEASURED Design to Editor gesture clicks 1
+PASS Design to Editor: sends no command (history 1 -> 1)
+PASS Design to Editor: live model, generation and revision unchanged
+PASS Design to Editor: the Design document is unchanged ( -> )
+PASS Design to Editor: the Editor's open documents are unchanged ( -> )
+PASS Design to Editor: one click (1: workspace bar > Editor)
+PASS Editor to Evolve: switched by workspace bar > Evolve
+MEASURED Editor to Evolve gesture clicks 1
+PASS Editor to Evolve: sends no command (history 1 -> 1)
+PASS Editor to Evolve: live model, generation and revision unchanged
+PASS Editor to Evolve: the Design document is unchanged ( -> )
+PASS Editor to Evolve: the Editor's open documents are unchanged ( -> )
+PASS Editor to Evolve: one click (1: workspace bar > Evolve)
+MEASURED workspace buttons in Evolve: 8,30 107x25 | 119,30 107x25 | 230,30 107x25
+MEASURED workspace buttons in Editor: 8,30 107x25 | 119,30 107x25 | 230,30 107x25
+MEASURED workspace buttons in Design: 8,30 107x25 | 119,30 107x25 | 230,30 107x25
+PASS the workspace buttons have identical window coordinates in Evolve, Editor and Design
+PASS the bar names the live model, with its full path in the tooltip (cube.fe / /home/claude/evolver/fe/cube.fe)
+PASS Evolve to Editor by keyboard: arrows reach the button and Enter switches
+PASS Evolve to Editor by keyboard: sends no command and keeps the documents
+PASS Evolve to Editor by keyboard: focus stays on the bar
+PASS Editor to Design by keyboard: arrows reach the button and Enter switches
+PASS Editor to Design by keyboard: sends no command and keeps the documents
+PASS Editor to Design by keyboard: focus stays on the bar
+PASS Design to Evolve by keyboard: arrows reach the button and Enter switches
+PASS Design to Evolve by keyboard: sends no command and keeps the documents
+PASS Design to Evolve by keyboard: focus stays on the bar
+PASS Evolve to Design by keyboard: arrows reach the button and Enter switches
+PASS Evolve to Design by keyboard: sends no command and keeps the documents
+PASS Evolve to Design by keyboard: focus stays on the bar
+PASS Design to Editor by keyboard: arrows reach the button and Enter switches
+PASS Design to Editor by keyboard: sends no command and keeps the documents
+PASS Design to Editor by keyboard: focus stays on the bar
+PASS Editor to Evolve by keyboard: arrows reach the button and Enter switches
+PASS Editor to Evolve by keyboard: sends no command and keeps the documents
+PASS Editor to Evolve by keyboard: focus stays on the bar
+PASS Left wraps, Home and End move, Space chooses
+PASS the Design document saved as handoff-design.fe
+PASS handoff-design.fe carries its design and the generated model
+PASS the Design document has unsaved changes
+PASS dirty Design to Evolve by the user's control
+PASS a switch from a dirty Design keeps the live model (cube.fe -> cube.fe, history 1 -> 1)
+PASS handoff-design.fe opened in Evolve
+PASS the engine holds handoff-design.fe
+PASS Evolve to Design by the user's control
+PASS entering Design with an embedded design sends no command
+PASS Design shows its own draft or the embedded design of the live file
+PASS the edited design saved
+PASS Design to Evolve after Save
+PASS a switch after Save keeps the evolved live model (generation 2 -> 2, history 3 -> 3)
+PASS cube.fe reopened
+PASS cube.fe open in the Editor
+PASS the Editor buffer has unsaved text
+PASS dirty Editor: switch to Evolve
+PASS dirty Editor: switch to Design
+PASS dirty Editor: switch to Editor
+PASS the dirty buffer keeps its unsaved text and stays current
+PASS the caret is kept (4:1 -> 4:1)
+PASS the round trip sends no command
+PASS Editor select in Explore shows Evolve
+PASS select in Explore sends no model command
+PASS Design's generated datafile sent to the Editor
+PASS the generated file opens as a new Editor document
+PASS the generated file is not loaded
+PASS another model opened in Evolve
+PASS Design after an external load sends no command
+PASS Design keeps its document after an external load (43dd7d55 -> 43dd7d55)
+PASS Evolve shows the panel rail and the Console/History strip
+MEASURED rail rows: Inspector | Evolution | Mesh | Selection | Model | Display | Advanced Analysis | Files | Checkpoints
+PASS the rail lists Inspector, Evolution, Mesh and Selection first, then Model, Display, Advanced Analysis, Files, Checkpoints
+PASS one docked panel and one drawer pane are open (inspector / console)
+PASS no Qt dock tab bar is shown in Evolve
+PASS one click on each rail row opens that panel and replaces the open one
+PASS the rail's rows keep their window coordinates while panels change
+PASS from a collapsed panel area or drawer, one click opens each of Inspector, Evolution, Mesh, Selection, Console and History
+PASS Collapse panel hides the panel and leaves the rail's selectors
+PASS the collapse control now reads Show panel
+PASS after collapse, one click on Inspector opens it
+MEASURED viewport width collapsed 1187 with Inspector 851
+PASS Collapse drawer hides Console and History and keeps both selectors on the bottom edge
+PASS after collapse, one click on History opens it
+PASS one click on Console replaces History
+PASS Show panel reopens the collapsed Evolution panel
+PASS Ctrl+L opens the Console from a collapsed drawer and focuses its input
+PASS closing the Selection panel clears its row
+PASS a rail click shows a floating panel where it was and keeps the docked panel
+PASS Down moves between rail rows and Enter opens the focused panel
+PASS opening, collapsing and closing panels sends no command
+MEASURED restored old layout: docked open evolution, floating checkpoints 1
+PASS an old all-tabs layout restores with one docked panel and one drawer pane
+PASS after the old layout, one click opens Mesh
+PASS from the restored old layout, one click opens each of Inspector, Evolution, Mesh, Selection, Console and History
+PASS the detached Checkpoints panel opens where it floats
+PASS Reset layout opens Inspector and Console and keeps the command history
+PASS after Reset layout, one click opens Advanced Analysis
+PASS double-clicking g 3 in History sends that one command (5 -> 6)
+PASS Editor shows no Evolve rail or strip
+PASS Design shows no Evolve rail or strip
+PASS back in Evolve the rail, the strip and one panel return
+summary passed 120 checks

@@ -15,6 +15,7 @@
 // (D-031), from the shared action registry (D-038); the workspace, the
 // screenshot and the history script are client documents.
 #include "shell.h"
+#include "workspacechrome.h"
 #include "responsive.h"
 #include "actions.h"
 #include "engine.h"
@@ -478,6 +479,9 @@ QJsonObject Shell::workspaceDocument() const
     files.insert("last_source_save",lastSourceSavePath);
     document.insert("files",files);
     document.insert("layout",QString::fromLatin1(saveState().toBase64()));
+    // D-244: which panel and drawer pane the selectors reopen. Older readers
+    // ignore the key; a layout without it restores with the defaults.
+    if(workspaceChrome) document.insert("evolve_panels",workspaceChrome->state());
     document.insert("presentation",viewport->presentation.toJson());
     return document;
 }
@@ -538,7 +542,12 @@ bool Shell::loadWorkspace(const QString &path)
     for(const auto &entry : recent) recentModels.append(entry.toString());
     rebuildRecent();
     const auto layout=QByteArray::fromBase64(document.value("layout").toString().toLatin1());
-    if(!layout.isEmpty()) restoreState(layout);
+    if(!layout.isEmpty()) {
+        restoreState(layout);
+        // D-244: a layout saved before the rail keeps every panel open in one
+        // tab group; restore its current tab as the open panel.
+        if(workspaceChrome && !designMode && !editorMode) workspaceChrome->restored(document.value("evolve_panels").toObject());
+    }
     for(const auto &entry : document.value("documents").toArray()) {
         const auto document=entry.toObject().value("path").toString();
         if(QFileInfo(document).isFile()) { buildEditorWorkspace(); editorWorkspace->openFile(document); }

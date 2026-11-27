@@ -708,7 +708,17 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     setTheme(1);
     log << "BLOCK VF-23\n";
     mode->setCurrentIndex(0);shell.resetLayout();QTest::qWait(150);
-    check(shell.tabifiedDockWidgets(shell.inspectorDock).contains(shell.selectionDock),"VF-23 Selection tabified with Inspector");
+    // D-244: with the panel rail, Evolve opens one docked panel at a time and
+    // shows no dock tab bar; Selection still shares the Inspector's area and
+    // its rail row opens it there.
+    if(auto row=shell.findChild<QAbstractButton *>("panelSelector_selection")) {
+        QTest::mouseClick(row,Qt::LeftButton);QTest::qWait(150);
+        check(shell.dockWidgetArea(shell.selectionDock)==shell.dockWidgetArea(shell.inspectorDock)&&shell.selectionDock->isVisible()&&!shell.inspectorDock->isVisible(),
+              "VF-23 Selection opens in the Inspector's place");
+        if(auto inspector=shell.findChild<QAbstractButton *>("panelSelector_inspector"))QTest::mouseClick(inspector,Qt::LeftButton);
+        QTest::qWait(150);
+    } else
+        check(shell.tabifiedDockWidgets(shell.inspectorDock).contains(shell.selectionDock),"VF-23 Selection tabified with Inspector");
     for(const QSize size:{QSize(1280,800),QSize(1600,960)}) {
         resizeTo(size);
         for(const auto &task:QList<QPair<QDockWidget *,QString>>{{shell.evolutionDock,"solver_runAction"},{shell.meshDock,"meshRefineWhole"}}) {

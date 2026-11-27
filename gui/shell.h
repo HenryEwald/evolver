@@ -81,6 +81,9 @@ public:
     QMenuBar *menuBar() const;
     class WorkspaceBar *workspaceBar=nullptr;
     void refreshWorkspaceBar();
+    // D-244: the Evolve panel rail and drawer, the Design document strip and
+    // the Apply-and-open-Evolve handoff (workspacechrome.h).
+    class WorkspaceChrome *workspaceChrome=nullptr;
     void resetLayout();
     void attachEngine(Engine *);
     // Rebuilds the inspector from the engine's last published snapshot. Engine
