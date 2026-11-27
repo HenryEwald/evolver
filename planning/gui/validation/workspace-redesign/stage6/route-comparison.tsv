@@ -1,136 +1,136 @@
 route	base pass/fail	candidate pass/fail	status	candidate-only failures
-acceleration-ui	25/1	25/1	same failures	
-actions	68/2	68/2	same failures	
-agent	38/3	38/3	same failures	
-agent-attach	1/1	1/1	same failures (timeout base cand)	
-analysis	40/0	40/0	pass both	
-automation	27/3	27/3	same failures	
-bridge	46/2	46/2	same failures	
-camera-commands	180/0	180/0	pass both	
-channel-physics	3/1	3/1	same failures	
-checkpoints	107/6	107/6	same failures	
-console	30/2	30/2	same failures	
-constraint-surfaces	49/5	49/5	same failures	
-control-ledger	-	38/0	only one side	
-critical-fill	36/1	36/1	same failures	
-critical-point	64/5	64/5	same failures	
-curvature-settings	403/0	403/0	pass both	
-delete-dissolve	156/0	156/0	pass both	
-design-commands	301/4	301/4	same failures	
-design-datafile	69/1	69/1	same failures	
-design-interaction	118/2	118/2	same failures	
-design-layout	165/5	165/5	same failures	
-design-save-follow	29/0	33/0	pass both	
-design-start	8/2	8/2	same failures	
-design-workspace	125/2	125/2	same failures	
-display	74/0	74/0	pass both	
-display-backend	67/0	67/0	pass both	
-display-entry	91/0	91/0	pass both	
-display-text	82/0	82/0	pass both	
-element-creation	219/0	219/0	pass both	
-element-orientation	306/0	306/0	pass both	
-element-reports	187/0	187/0	pass both	
-energy-force	167/0	167/0	pass both	
-evolution	95/2	95/2	same failures	
-external-io	46/4	46/4	same failures	
-files	85/0	85/0	pass both	
-flow-models	269/0	269/0	pass both	
-fluid-core	102/0	102/0	pass both	
-fluid-gg	107/2	107/2	same failures	
-fluid-multiphase	71/0	71/0	pass both	
-fluid-physics	170/0	170/0	pass both	
-fluid-results	206/0	206/0	pass both	
-fluid-sweep	49/0	49/0	pass both	
-fluid-templates	270/2	287/2	same failures (timeout base cand)	
-fluid-vanes	132/2	132/2	same failures (timeout base cand)	
-fluid-walls	34/1	34/1	same failures	
-geometry	26/2	26/2	same failures	
-geometry-queries	330/0	330/0	pass both	
-gravity	272/0	272/0	pass both	
-ide-diagnostics	54/0	54/0	pass both	
-ide-editor	80/1	80/1	same failures	
-ide-math	61/1	61/1	same failures	
-ide-navigation	58/0	58/0	pass both	
-ide-port-aliases	58/1	58/1	same failures	
-ide-port-arrays	21/3	21/3	same failures	
-ide-port-attributes	16/2	16/2	same failures	
-ide-port-chrome	152/1	157/1	same failures	
-ide-port-debugger	89/3	89/3	same failures	
-ide-port-definitions	20/0	20/0	pass both	
-ide-port-element-flags	19/1	19/1	same failures	
-ide-port-element-ops	24/2	24/2	same failures	
-ide-port-element-values	19/1	19/1	same failures	
-ide-port-evolution-settings	16/0	16/0	pass both	
-ide-port-file-commands	24/3	24/3	same failures	
-ide-port-geometry-calls	27/0	27/0	pass both	
-ide-port-integrands	24/1	24/1	same failures	
-ide-port-internals	15/3	15/3	same failures	
-ide-port-legacy-energies	52/2	52/2	same failures	
-ide-port-lexical	51/1	51/1	same failures	
-ide-port-macros	38/2	38/2	same failures	
-ide-port-metric-view	38/1	38/1	same failures	
-ide-port-output	26/2	26/2	same failures	
-ide-port-periodic	67/1	67/1	same failures	
-ide-port-physical-settings	28/0	28/0	pass both	
-ide-port-quantities	46/0	46/0	pass both	
-ide-port-quantity-methods	18/2	18/2	same failures	
+acceleration-ui	25/1	25/1	same failures	none
+actions	68/2	68/2	same failures	none
+agent	38/3	38/3	same failures	none
+agent-attach	1/1	1/1	same failures (timeout base cand)	none
+analysis	40/0	40/0	pass both	none
+automation	27/3	27/3	same failures	none
+bridge	46/2	46/2	same failures	none
+camera-commands	180/0	180/0	pass both	none
+channel-physics	3/1	3/1	same failures	none
+checkpoints	107/6	107/6	same failures	none
+console	30/2	30/2	same failures	none
+constraint-surfaces	49/5	49/5	same failures	none
+control-ledger	-	38/0	only one side	none
+critical-fill	36/1	36/1	same failures	none
+critical-point	64/5	64/5	same failures	none
+curvature-settings	403/0	403/0	pass both	none
+delete-dissolve	156/0	156/0	pass both	none
+design-commands	301/4	301/4	same failures	none
+design-datafile	69/1	69/1	same failures	none
+design-interaction	118/2	118/2	same failures	none
+design-layout	165/5	165/5	same failures	none
+design-save-follow	29/0	33/0	pass both	none
+design-start	8/2	8/2	same failures	none
+design-workspace	125/2	125/2	same failures	none
+display	74/0	74/0	pass both	none
+display-backend	67/0	67/0	pass both	none
+display-entry	91/0	91/0	pass both	none
+display-text	82/0	82/0	pass both	none
+element-creation	219/0	219/0	pass both	none
+element-orientation	306/0	306/0	pass both	none
+element-reports	187/0	187/0	pass both	none
+energy-force	167/0	167/0	pass both	none
+evolution	95/2	95/2	same failures	none
+external-io	46/4	46/4	same failures	none
+files	85/0	85/0	pass both	none
+flow-models	269/0	269/0	pass both	none
+fluid-core	102/0	102/0	pass both	none
+fluid-gg	107/2	107/2	same failures	none
+fluid-multiphase	71/0	71/0	pass both	none
+fluid-physics	170/0	170/0	pass both	none
+fluid-results	206/0	206/0	pass both	none
+fluid-sweep	49/0	49/0	pass both	none
+fluid-templates	270/2	287/2	same failures (timeout base cand)	none
+fluid-vanes	132/2	132/2	same failures (timeout base cand)	none
+fluid-walls	34/1	34/1	same failures	none
+geometry	26/2	26/2	same failures	none
+geometry-queries	330/0	330/0	pass both	none
+gravity	272/0	272/0	pass both	none
+ide-diagnostics	54/0	54/0	pass both	none
+ide-editor	80/1	80/1	same failures	none
+ide-math	61/1	61/1	same failures	none
+ide-navigation	58/0	58/0	pass both	none
+ide-port-aliases	58/1	58/1	same failures	none
+ide-port-arrays	21/3	21/3	same failures	none
+ide-port-attributes	16/2	16/2	same failures	none
+ide-port-chrome	152/1	157/1	same failures	none
+ide-port-debugger	89/3	89/3	same failures	none
+ide-port-definitions	20/0	20/0	pass both	none
+ide-port-element-flags	19/1	19/1	same failures	none
+ide-port-element-ops	24/2	24/2	same failures	none
+ide-port-element-values	19/1	19/1	same failures	none
+ide-port-evolution-settings	16/0	16/0	pass both	none
+ide-port-file-commands	24/3	24/3	same failures	none
+ide-port-geometry-calls	27/0	27/0	pass both	none
+ide-port-integrands	24/1	24/1	same failures	none
+ide-port-internals	15/3	15/3	same failures	none
+ide-port-legacy-energies	52/2	52/2	same failures	none
+ide-port-lexical	51/1	51/1	same failures	none
+ide-port-macros	38/2	38/2	same failures	none
+ide-port-metric-view	38/1	38/1	same failures	none
+ide-port-output	26/2	26/2	same failures	none
+ide-port-periodic	67/1	67/1	same failures	none
+ide-port-physical-settings	28/0	28/0	pass both	none
+ide-port-quantities	46/0	46/0	pass both	none
+ide-port-quantity-methods	18/2	18/2	same failures	none
 ide-port-references	15/5	15/5	DIFFERS	the attribute catalog is every src/command.yac getattrib rule with its src/datafile.lex spellings (48 attributes, 46 grammar tokens; coordinates, boundary parameters, quantities and extra attributes separately; STAR_ has no spelling so no text reads it): LENGTH_TOK spellings  vs lexer length; AREA_T
-ide-port-runtime-commands	22/0	22/0	pass both	
-ide-port-selectors	28/1	28/1	same failures	
-ide-port-simplex	39/0	39/0	pass both	
-ide-port-special	19/1	19/1	same failures	
-ide-port-strings	12/6	12/6	same failures	
-ide-port-targets	14/2	14/2	same failures	
-ide-port-tolerances	15/0	15/0	pass both	
-ide-port-torus-display	47/1	47/1	same failures	
-ide-port-transform-definitions	18/1	18/1	same failures	
-ide-port-variables	11/0	11/0	pass both	
-ide-port-view-transforms	24/2	24/2	same failures	
-ide-session	59/0	59/0	pass both	
-ide-writing	35/0	35/0	pass both	
-info-queries	291/0	291/0	pass both	
-jiggle	135/0	135/0	pass both	
-live-geometry	22/2	22/2	same failures	
-mcp-capture	1/1	1/1	same failures (timeout base cand)	
-memory-diagnostics	109/0	109/0	pass both	
-merge-rebody	185/0	185/0	pass both	
-mesh	99/2	99/2	same failures	
-model	98/2	98/2	same failures	
-model-order	329/0	329/0	pass both	
-model-tree	59/2	59/2	same failures	
-navigation	138/4	138/4	same failures	
-numeric-settings	218/0	218/0	pass both	
-optimization	230/0	230/0	pass both	
-optional-builds	58/0	58/0	pass both	
-output-settings	193/4	193/4	same failures	
-platform-toggles	144/0	144/0	pass both	
-presentation	1029/4	1071/4	same failures	
-qa-forms	11/0	11/0	pass both	
-qa-inventory	21/0	21/0	pass both	
-qa-pairwise	6/1	6/1	same failures	
-quantity-tools	161/0	161/0	pass both	
-regime-map	32/1	32/1	same failures (timeout base cand)	
-research-ui	24/3	24/3	same failures	
-runtime-attributes	231/0	231/0	pass both	
-second-order	344/0	344/0	pass both	
-section	60/0	60/0	pass both	
-selection	82/2	82/2	same failures	
-session	52/25	52/25	same failures	
-session-files	70/0	70/0	pass both	
-shell	23/2	23/2	same failures	
-sketch	457/4	458/4	same failures	
-sketch-tools	176/4	176/4	same failures	
-startup	141/2	141/2	same failures	
-state	34/2	34/2	same failures	
-tank-reference	29/2	29/2	same failures	
-topology-settings	275/0	275/0	pass both	
-topology-toggles	770/0	770/0	pass both	
-torus-duplicate	137/0	137/0	pass both	
-usability	66/2	67/1	candidate fixes	
-vane-profiles	72/2	72/2	same failures	
-viewport	58/4	58/4	same failures	
-visual-fixes	507/4	507/4	same failures	
-visual-styles	94/13	94/13	same failures	
-workflow	61/2	61/2	same failures	
-workspace-navigation	-	177/0	only one side	
-workspace-visual	-	231/0	only one side	
+ide-port-runtime-commands	22/0	22/0	pass both	none
+ide-port-selectors	28/1	28/1	same failures	none
+ide-port-simplex	39/0	39/0	pass both	none
+ide-port-special	19/1	19/1	same failures	none
+ide-port-strings	12/6	12/6	same failures	none
+ide-port-targets	14/2	14/2	same failures	none
+ide-port-tolerances	15/0	15/0	pass both	none
+ide-port-torus-display	47/1	47/1	same failures	none
+ide-port-transform-definitions	18/1	18/1	same failures	none
+ide-port-variables	11/0	11/0	pass both	none
+ide-port-view-transforms	24/2	24/2	same failures	none
+ide-session	59/0	59/0	pass both	none
+ide-writing	35/0	35/0	pass both	none
+info-queries	291/0	291/0	pass both	none
+jiggle	135/0	135/0	pass both	none
+live-geometry	22/2	22/2	same failures	none
+mcp-capture	1/1	1/1	same failures (timeout base cand)	none
+memory-diagnostics	109/0	109/0	pass both	none
+merge-rebody	185/0	185/0	pass both	none
+mesh	99/2	99/2	same failures	none
+model	98/2	98/2	same failures	none
+model-order	329/0	329/0	pass both	none
+model-tree	59/2	59/2	same failures	none
+navigation	138/4	138/4	same failures	none
+numeric-settings	218/0	218/0	pass both	none
+optimization	230/0	230/0	pass both	none
+optional-builds	58/0	58/0	pass both	none
+output-settings	193/4	193/4	same failures	none
+platform-toggles	144/0	144/0	pass both	none
+presentation	1029/4	1071/4	same failures	none
+qa-forms	11/0	11/0	pass both	none
+qa-inventory	21/0	21/0	pass both	none
+qa-pairwise	6/1	6/1	same failures	none
+quantity-tools	161/0	161/0	pass both	none
+regime-map	32/1	32/1	same failures (timeout base cand)	none
+research-ui	24/3	24/3	same failures	none
+runtime-attributes	231/0	231/0	pass both	none
+second-order	344/0	344/0	pass both	none
+section	60/0	60/0	pass both	none
+selection	82/2	82/2	same failures	none
+session	52/25	52/25	same failures	none
+session-files	70/0	70/0	pass both	none
+shell	23/2	23/2	same failures	none
+sketch	457/4	458/4	same failures	none
+sketch-tools	176/4	176/4	same failures	none
+startup	141/2	141/2	same failures	none
+state	34/2	34/2	same failures	none
+tank-reference	29/2	29/2	same failures	none
+topology-settings	275/0	275/0	pass both	none
+topology-toggles	770/0	770/0	pass both	none
+torus-duplicate	137/0	137/0	pass both	none
+usability	66/2	67/1	candidate fixes	none
+vane-profiles	72/2	72/2	same failures	none
+viewport	58/4	58/4	same failures	none
+visual-fixes	507/4	507/4	same failures	none
+visual-styles	94/13	94/13	same failures	none
+workflow	61/2	61/2	same failures	none
+workspace-navigation	-	177/0	only one side	none
+workspace-visual	-	231/0	only one side	none

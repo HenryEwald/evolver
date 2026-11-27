@@ -25,6 +25,7 @@
 #include "sketchgeom.h"
 #include "profiles.h"
 #include <QQuaternion>
+#include <QCryptographicHash>
 #include "../theme.h"
 #include "../responsive.h"
 #include "fieldlabels.h"
@@ -1019,7 +1020,7 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
                     loadedDesignHash=QString::fromUtf8(hash);
                     studyStatus="Applied design document. Solve runs the Program document.";
                     if(handoffId)
-                        handoff.loadSent(handoffId,modelLoadSha.toHex(),modelLoadRecord);
+                        handoff.loadSent(handoffId,QCryptographicHash::hash(source,QCryptographicHash::Sha256).toHex(),modelLoadRecord);
                 } else {
                     studyStatus="Apply could not write or load the datafile.";
                     if(!why.isEmpty())

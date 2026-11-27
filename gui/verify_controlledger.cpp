@@ -76,7 +76,7 @@ QString scopeName(Qt::ShortcutContext c)
 
 bool shown(const QWidget *w)
 {
-    return w && w->isVisible() && w->window() && w->window()->isVisible();
+    return w && w->isVisible() && !w->visibleRegion().isEmpty();
 }
 
 struct Reach { int clicks=-1; QString path; };

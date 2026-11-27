@@ -168,6 +168,7 @@ Shell::Shell()
     inspectorDock = dock("Inspector","inspector",inspector,Qt::RightDockWidgetArea);
     auto console = new QWidget;
     auto layout = new QVBoxLayout(console);
+    layout->setContentsMargins(6,4,6,4);
     transcript = new QPlainTextEdit;
     transcript->setReadOnly(true);
     transcript->setMaximumBlockCount(2000);

@@ -391,6 +391,7 @@ public:
     // (an embedded design block or a generated file's marker line), if any.
     QByteArray modelLoadSha;
     QString liveDesignId,liveDesignHash;
+    bool liveDesignEmbedded=false;
     QString modelOriginText() const;
     QString modelLoadDescription;   // 21aa: the load block of a Program origin
     void noteModelLoaded(const QString &path,int record);

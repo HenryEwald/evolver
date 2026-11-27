@@ -28,6 +28,7 @@ bool Shell::runFileScope(const QString &scope,const QString &path)
         // A combined surface has no single saved generator (D-076).
         modelOrigin=ModelOrigin::Program; modelLoadDescription=lastDispatched;
         loadedModelPath.clear(); modelLoadBytes.clear();
+        noteLiveDesign();
         modelLoadRecord=int(historyRecords.size())-1;
     }
     return true;

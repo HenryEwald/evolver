@@ -772,10 +772,14 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
 
     // ---- The other scales, each a child run of this route -----------------
     if (!child && !qEnvironmentVariableIsSet("EVOLVER_VISUAL_NO_SCALES")) {   // the variable is a debugging aid
-        for (const QString &factor : {QString("1.25"), QString("1.5"), QString("2")}) {
+        bool hasMultiplier = false;
+        const double multiplier = qEnvironmentVariable("QT_SCALE_FACTOR").toDouble(&hasMultiplier);
+        const double nativeScale = hasMultiplier && multiplier > 0 ? scale / multiplier : scale;
+        for (const QString &factor : {QString("1"), QString("1.25"), QString("1.5"), QString("2")}) {
+            if (qAbs(factor.toDouble() - scale) < 0.01) continue;
             QProcess run;
             auto environment = QProcessEnvironment::systemEnvironment();
-            environment.insert("QT_SCALE_FACTOR", factor);
+            environment.insert("QT_SCALE_FACTOR", QString::number(factor.toDouble() / nativeScale));
             environment.insert("EVOLVER_VISUAL_CHILD", "1");
             run.setProcessEnvironment(environment);
             run.setWorkingDirectory(QDir::currentPath());

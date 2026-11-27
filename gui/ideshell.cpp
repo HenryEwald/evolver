@@ -28,7 +28,7 @@
 void Shell::buildEditorWorkspace()
 {
     if(editorWorkspace) return;
-    editorWorkspace=new Ide::EditorWorkspace;
+    editorWorkspace=new Ide::EditorWorkspace(this);
     editorWorkspace->statusMessage=[this](const QString &text) { statusBar()->showMessage(text,8000); };
     // Task 19: ">" in Go to anything lists the registry and opens its form,
     // which sends through Shell::dispatch like every other action.

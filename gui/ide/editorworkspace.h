@@ -180,7 +180,7 @@ public:
     RunState runStateAt(int index,int line=-1) const;
     RunAvailability availability(int index,RunAction,const QString &procedure={},int line=-1) const;
     bool inSync(int index) const;
-    bool applyDocument(int index,QString *why=nullptr);                         // F5
+    bool applyDocument(int index,QString *why=nullptr,QByteArray *submittedSha=nullptr);                         // F5
     // D-244 stage 5: the tab row states how the current document stands
     // against the live model ("Applied source", "Changed since apply",
     // "Different live model: cube.fe", or why the live source cannot be

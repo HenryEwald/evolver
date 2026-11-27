@@ -279,6 +279,7 @@ void ProgramRunner::noteRunLoad(const ProgramRun &run)
         shell->modelOrigin=Shell::ModelOrigin::Program;
         shell->loadedModelPath.clear();
         shell->modelLoadBytes.clear();
+        shell->noteLiveDesign();
         shell->modelLoadRecord=run.record;
         shell->modelLoadDescription=described.isEmpty()?QString("a load in command text"):described.join("; ");
         status="The program loaded another model: the simulation now holds "+shell->modelOriginText()+".";

@@ -175,7 +175,7 @@ MEASURED strip after an edit: Unsaved / Changed since apply; after Save: Saved /
 PASS an edit reads Unsaved and Changed since apply; after Save it reads Saved and still Changed since apply
 PASS a design with an invalid datafile line saved as apply-broken.fe
 PASS the rejected Apply resolves
-MEASURED rejected Apply: Apply of apply-broken.fe failed: Preview rejected: The disposable engine exited before accepting the candidate | study Preview rejected: The disposable engine exited before accepting the candidate | sent 
+MEASURED rejected Apply: Apply of apply-broken.fe failed: Preview rejected: The disposable engine exited before accepting the candidate | study Preview rejected: The disposable engine exited before accepting the candidate | sent
 PASS a design the disposable engine rejects loads nothing: Design stays with its document and apply-drop.fe stays live
 PASS after the failure the strip offers the live datafile's own design, and Apply is offered again
 PASS one click on Open its design opens apply-drop.fe's design, and it reads Changed since apply

@@ -102,12 +102,16 @@ void Shell::noteLiveDesign()
 {
     modelLoadSha=modelLoadBytes.isEmpty()?QByteArray():QCryptographicHash::hash(modelLoadBytes,QCryptographicHash::Sha256);
     liveDesignId.clear(); liveDesignHash.clear();
+    liveDesignEmbedded=false;
     if(modelLoadBytes.isEmpty()) return;
     // A datafile written by Save design carries the design itself; a file
     // generated from a .evfd design starts with the generator's marker line.
-    if(const auto read=Fluid::readDesignFile(modelLoadBytes); read.design) {
-        liveDesignId=read.design->id; liveDesignHash=read.design->sha256Hex();
-        return;
+    if(modelLoadBytes.contains("/* evolver-design 1")) {
+        if(const auto read=Fluid::readDesignFile(modelLoadBytes); read.design) {
+            liveDesignEmbedded=true;
+            liveDesignId=read.design->id; liveDesignHash=read.design->sha256Hex();
+            return;
+        }
     }
     static const QRegularExpression marker(QStringLiteral("^// evolver-fluid-design (\\S+) sha256 ([0-9a-f]+)$"));
     const auto match=marker.match(QString::fromUtf8(modelLoadBytes.left(512).split('\n').value(0)).trimmed());
@@ -177,8 +181,9 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
         QString problem;
         // The Editor's own Apply: its save prompt, its availability rules and
         // its load through applyEditorFile and openModel.
-        const bool sent=editorWorkspace->applyDocument(index,&problem) && modelLoadRecord>=before;
-        if(!sent || !handoff.loadSent(id,modelLoadSha.toHex(),modelLoadRecord)) {
+        QByteArray submittedSha;
+        const bool sent=editorWorkspace->applyDocument(index,&problem,&submittedSha) && modelLoadRecord>=before;
+        if(!sent || !handoff.loadSent(id,submittedSha.toHex(),modelLoadRecord)) {
             if(handoff.pending() && handoff.current().id==id)
                 resolveHandoff(handoff.fail(id,problem.isEmpty()?QStringLiteral("the load was not sent"):problem));
             if(why) *why=handoffMessage;
@@ -288,7 +293,7 @@ void Shell::refreshWorkspaceBar()
             offerFiles=true;
             // A datafile that carries its own design opens through the
             // ordinary Open design path (openDesign), dirty check included.
-            offerEmbedded=!liveDesignId.isEmpty() && liveDesignId!=design.id && QFileInfo(loadedModelPath).isReadable();
+            offerEmbedded=liveDesignEmbedded && liveDesignId!=design.id && QFileInfo(loadedModelPath).isReadable();
         }
         ribbon->setLiveRelation(relation,detail,offerFiles,offerEmbedded);
         QString blocked;
