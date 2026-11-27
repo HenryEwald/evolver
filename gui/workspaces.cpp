@@ -10,6 +10,14 @@
 #include "engine.h"
 #include "workspacebar.h"
 #include "ribbon.h"
+#include "fluid/fluiddesign.h"
+#include "fluid/datafiledoc.h"
+#include "authoring/validation.h"
+#include "ide/editorworkspace.h"
+#include <QCryptographicHash>
+#include <QPlainTextEdit>
+#include <QRegularExpression>
+#include <QStatusBar>
 #include "workspacechrome.h"
 #include <QApplication>
 #include <QDir>
@@ -74,6 +82,9 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
     if(target==Workspace::Editor) setEditorMode(true);
     if(target==Workspace::Design) setDesignMode(true);
     lastWorkspaceReason=reason;
+    // D-244 stage 5: a choice of the user's own outranks a pending Apply and
+    // open Evolve; the request then applies and stays where the user went.
+    if(reason==WorkspaceReason::User) ++navigationEpoch;
     refreshWorkspaceBar();
     if(workspaceChrome) workspaceChrome->sync();
     if(reason==WorkspaceReason::User && !fromBar) {
@@ -82,6 +93,153 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
             back->setFocus(Qt::OtherFocusReason);
     }
     return workspace()==target;
+}
+
+// D-244 stage 5 ------------------------------------------------------------
+
+void Shell::noteLiveDesign()
+{
+    modelLoadSha=modelLoadBytes.isEmpty()?QByteArray():QCryptographicHash::hash(modelLoadBytes,QCryptographicHash::Sha256);
+    liveDesignId.clear(); liveDesignHash.clear();
+    if(modelLoadBytes.isEmpty()) return;
+    // A datafile written by Save design carries the design itself; a file
+    // generated from a .evfd design starts with the generator's marker line.
+    if(const auto read=Fluid::readDesignFile(modelLoadBytes); read.design) {
+        liveDesignId=read.design->id; liveDesignHash=read.design->sha256Hex();
+        return;
+    }
+    static const QRegularExpression marker(QStringLiteral("^// evolver-fluid-design (\\S+) sha256 ([0-9a-f]+)$"));
+    const auto match=marker.match(QString::fromUtf8(modelLoadBytes.left(512).split('\n').value(0)).trimmed());
+    if(match.hasMatch()) { liveDesignId=match.captured(1); liveDesignHash=match.captured(2); }
+}
+
+QString Shell::designApplyState() const
+{
+    const bool live=engine && !engine->failed && !engine->finished && engine->haveState &&
+                    engine->stateValues.value("model_present").toBool();
+    if(!live || liveDesignId.isEmpty() || liveDesignId!=design.id) return QStringLiteral("Not applied");
+    return liveDesignHash==design.sha256Hex()?QStringLiteral("Applied"):QStringLiteral("Changed since apply");
+}
+
+Handoff::EngineFacts Shell::handoffFacts() const
+{
+    Handoff::EngineFacts facts;
+    if(!engine) { facts.failed=true; return facts; }
+    // The engine instance: a restart replaces the Engine (attachEngine).
+    facts.session=QString::number(quintptr(engine),16);
+    facts.generation=engine->stateGeneration;
+    facts.ready=engine->ready && !engine->busy() && engine->haveState;
+    facts.failed=engine->failed || engine->finished;
+    facts.loadedPath=loadedModelPath;
+    facts.modelLoadRecord=modelLoadRecord;
+    if(modelLoadRecord>=0 && modelLoadRecord<historyRecords.size())
+        facts.loadOutcome=historyRecords[modelLoadRecord].outcome;
+    facts.loadedHash=modelLoadSha.toHex();
+    facts.modelPresent=engine->haveState && engine->stateValues.value("model_present").toBool(true) &&
+                       engine->inputContext()!=QLatin1String("file_name");
+    return facts;
+}
+
+bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
+{
+    auto refuse=[&](const QString &text) {
+        if(why) *why=text;
+        statusBar()->showMessage("Apply and open Evolve: "+text,8000);
+        return false;
+    };
+    // One click submits one load: a second request waits for the first.
+    if(handoff.pending()) return refuse(QStringLiteral("an Apply is already running"));
+    if(!engine || engine->failed || engine->finished)
+        return refuse(QStringLiteral("the engine has stopped; restart it, then Apply"));
+    const QString engineId=QString::number(quintptr(engine),16);
+    if(origin==QLatin1String("Design")) {
+        if(!sketchEditing.isEmpty()) return refuse(QStringLiteral("finish the sketch first"));
+        if(designPath.isEmpty()) return refuse(QStringLiteral("save the design before Apply"));
+        const quint64 id=handoff.begin(origin,designPath,engineId,engine->stateGeneration,modelLoadRecord,navigationEpoch);
+        handoffMessage=QStringLiteral("Validating %1 before Apply...").arg(QFileInfo(designPath).fileName());
+        if(!previewDesignStudy(true,id)) {
+            if(handoff.pending() && handoff.current().id==id) resolveHandoff(handoff.fail(id,studyStatus));
+            if(why) *why=handoffMessage;
+            return false;
+        }
+        refreshWorkspaceBar();
+        return true;
+    }
+    if(origin==QLatin1String("Editor") && editorWorkspace) {
+        const int index=editorWorkspace->currentIndex();
+        if(index<0) return refuse(QStringLiteral("open a datafile first"));
+        if(editorWorkspace->runStateAt(index).script)
+            return refuse(QStringLiteral("a script runs with Run script; Apply and open Evolve loads a datafile"));
+        const QString path=editorWorkspace->pathAt(index);
+        const int before=int(historyRecords.size());
+        const quint64 id=handoff.begin(origin,path,engineId,engine->stateGeneration,modelLoadRecord,navigationEpoch);
+        QString problem;
+        // The Editor's own Apply: its save prompt, its availability rules and
+        // its load through applyEditorFile and openModel.
+        const bool sent=editorWorkspace->applyDocument(index,&problem) && modelLoadRecord>=before;
+        if(!sent || !handoff.loadSent(id,modelLoadSha.toHex(),modelLoadRecord)) {
+            if(handoff.pending() && handoff.current().id==id)
+                resolveHandoff(handoff.fail(id,problem.isEmpty()?QStringLiteral("the load was not sent"):problem));
+            if(why) *why=handoffMessage;
+            return false;
+        }
+        handoffMessage=QStringLiteral("Loading %1...").arg(QFileInfo(path).fileName());
+        refreshWorkspaceBar();
+        observeHandoff();
+        return true;
+    }
+    return refuse(QStringLiteral("nothing to apply here"));
+}
+
+bool Shell::cancelHandoff(const QString &reason)
+{
+    if(!handoff.pending()) return false;
+    // Validation runs in a disposable engine; dropping it loads nothing.
+    if(handoff.currentPhase()==Handoff::Phase::Validating && studyValidation) {
+        studyValidation->completed=nullptr;
+        studyValidation->deleteLater();
+        studyValidation=nullptr;
+        studyStatus=QStringLiteral("Apply cancelled; nothing was loaded.");
+        renderDesignPanels();
+    }
+    resolveHandoff(handoff.cancel(reason));
+    return true;
+}
+
+void Shell::observeHandoff()
+{
+    if(handoff.pending()) resolveHandoff(handoff.observe(handoffFacts(),navigationEpoch));
+}
+
+void Shell::resolveHandoff(Handoff::Outcome outcome)
+{
+    using Handoff::Outcome;
+    if(outcome==Outcome::None) return;
+    const auto &request=handoff.last();
+    const QString name=QFileInfo(request.path).fileName();
+    switch(outcome) {
+    case Outcome::Applied:
+        handoffMessage=QStringLiteral("Applied %1.").arg(name);
+        break;
+    case Outcome::AppliedStay:
+        handoffMessage=QStringLiteral("Applied %1; you chose another workspace, so Evolve was not opened.").arg(name);
+        break;
+    case Outcome::Failed:
+        handoffMessage=QStringLiteral("Apply of %1 failed: %2").arg(name,handoff.reason());
+        break;
+    case Outcome::Cancelled:
+        handoffMessage=QStringLiteral("Apply of %1 cancelled: %2").arg(name,handoff.reason());
+        break;
+    case Outcome::Superseded:
+        handoffMessage=QStringLiteral("Apply of %1 superseded: %2").arg(name,handoff.reason());
+        break;
+    case Outcome::None:
+        break;
+    }
+    if(transcript) transcript->appendPlainText("[Apply and open Evolve: "+handoffMessage+"]");
+    statusBar()->showMessage(handoffMessage,outcome==Outcome::Applied?5000:0);
+    if(outcome==Outcome::Applied) selectWorkspace(Workspace::Evolve,WorkspaceReason::Programmatic);
+    refreshWorkspaceBar();
 }
 
 // The bar follows the shell: the current workspace, Design's unsaved marker
@@ -99,7 +257,41 @@ void Shell::refreshWorkspaceBar()
         const bool saved=!designPath.isEmpty() && designUndo.isClean();
         const QString name=designPath.isEmpty()?(design.name.isEmpty()?QStringLiteral("Untitled"):design.name):QFileInfo(designPath).fileName();
         ribbon->setDocument(name,designPath,saved?QStringLiteral("Saved"):QStringLiteral("Unsaved"),saved?QString():QStringLiteral("warning"));
+        // D-244 stage 5: the source binding, beside the disk state. Applied
+        // stays Applied after evolution; an edit is Changed since apply.
+        const QString state=designApplyState();
+        ribbon->setApplyState(state,state==QLatin1String("Applied")?QStringLiteral("good"):
+                              state==QLatin1String("Changed since apply")?QStringLiteral("warning"):QString());
+        const bool live=engine && !engine->failed && !engine->finished && engine->haveState &&
+                        engine->stateValues.value("model_present").toBool();
+        const QString liveName=QFileInfo(loadedModelPath).fileName();
+        QString relation,detail;
+        bool offerFiles=false,offerEmbedded=false;
+        if(!live) {
+            relation=QStringLiteral("No live model");
+            detail=QStringLiteral("The engine holds no model; Apply and open Evolve loads this design.");
+        } else if(state!=QLatin1String("Not applied")) {
+            relation=state==QLatin1String("Applied")?QStringLiteral("Live model %1 is this design").arg(liveName)
+                                                    :QStringLiteral("Live model %1 holds an earlier version").arg(liveName);
+            detail=QDir::toNativeSeparators(loadedModelPath);
+        } else if(modelOrigin==ModelOrigin::Snapshot) {
+            relation=QStringLiteral("Live model %1 is an evolved surface").arg(liveName);
+            detail=QStringLiteral("An evolved surface has no editable design history. Open design or New design starts one.");
+            offerFiles=true;
+        } else {
+            relation=liveName.isEmpty()?QStringLiteral("The live model has no file"):QStringLiteral("Live model %1 is another file").arg(liveName);
+            detail=QDir::toNativeSeparators(loadedModelPath);
+            offerFiles=true;
+            // A datafile that carries its own design opens through the
+            // ordinary Open design path (openDesign), dirty check included.
+            offerEmbedded=!liveDesignId.isEmpty() && liveDesignId!=design.id && QFileInfo(loadedModelPath).isReadable();
+        }
+        ribbon->setLiveRelation(relation,detail,offerFiles,offerEmbedded);
+        QString blocked;
+        if(designPath.isEmpty()) blocked=QStringLiteral("Save the design before Apply.");
+        ribbon->setHandoff(handoff.pending(),!sketchEditing.isEmpty(),blocked.isEmpty()?handoffMessage:blocked,blocked.isEmpty());
     }
+    if(editorWorkspace) editorWorkspace->setHandoff(handoff.pending(),handoffMessage);
     QString name,detail;
     if(!engine || engine->failed || engine->finished) {
         name="No engine";

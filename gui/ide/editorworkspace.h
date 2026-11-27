@@ -26,6 +26,7 @@
 #include <memory>
 
 class QFileSystemModel;
+class ElidedLabel;
 class QLabel;
 class QSplitter;
 class QStackedWidget;
@@ -166,6 +167,7 @@ public:
         bool busy=false, haveState=false, modelPresent=false;
         quint64 engineId=0, generation=0, revision=0;
         QString loadedPath;
+        QByteArray loadedSha;       // D-244 stage 5: SHA-256 of the bytes the live model was loaded from
         QJsonArray breakpoints;     // Task 28: values.breakpoints as published
         QString prompt;             // the engine's prompt text ("Debug (...)" at a breakpoint)
         QJsonArray parameters, bodies;   // Task 29: values.parameters and values.bodies as published
@@ -179,6 +181,16 @@ public:
     RunAvailability availability(int index,RunAction,const QString &procedure={},int line=-1) const;
     bool inSync(int index) const;
     bool applyDocument(int index,QString *why=nullptr);                         // F5
+    // D-244 stage 5: the tab row states how the current document stands
+    // against the live model ("Applied source", "Changed since apply",
+    // "Different live model: cube.fe", or why the live source cannot be
+    // opened), offers Open live source, and for a datafile Apply and open
+    // Evolve, which Shell runs through applyDocument.
+    std::function<bool(QString *why)> applyAndOpen;
+    void setHandoff(bool pending,const QString &message);
+    QString liveRelationText() const;
+    bool openLiveSource(QString *why=nullptr);
+    void refreshLiveRelation();
     bool runProcedure(int index,const QString &name,QString *why=nullptr);     // Ctrl+F5, ▶
     bool runSelection(int index,QString *why=nullptr);                         // Ctrl+Enter
     bool runScript(int index,QString *why=nullptr);
@@ -268,6 +280,11 @@ private:
     QTabBar *tabs=nullptr;
     QStackedWidget *pages=nullptr;
     BreadcrumbBar *crumbBar=nullptr;
+    ::ElidedLabel *liveRelation=nullptr;
+    QToolButton *openLiveButton=nullptr,*applyOpenButton=nullptr;
+    QTimer *liveTimer=nullptr;
+    bool handoffPending=false;
+    QString handoffNote;
     QTreeView *projectTree=nullptr;
     QFileSystemModel *projectModel=nullptr;
     OutlinePanel *outline=nullptr;

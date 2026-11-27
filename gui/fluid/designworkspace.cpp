@@ -513,6 +513,27 @@ void Shell::buildDesignWorkspace()
         }
     };
     ribbon->triggered = [this](const QString &id) {
+        // D-244 stage 5: the document strip's own actions.
+        if (id == "workspace.apply_open_evolve") {
+            applyAndOpenEvolve("Design");
+            return;
+        }
+        if (id == "workspace.cancel_apply") {
+            cancelHandoff("Cancelled.");
+            return;
+        }
+        if (id == "design.open_embedded") {
+            QString why;
+            if (!openDesign(loadedModelPath, &why) && !why.isEmpty())
+                statusBar()->showMessage(why);
+            refreshWorkspaceBar();
+            return;
+        }
+        if (id == "design.open" || id == "design.new") {
+            runDesignAction(id);
+            refreshWorkspaceBar();
+            return;
+        }
         runRibbonAction(id);
     };
     viewport->sketchChanged = [this] {

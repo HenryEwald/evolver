@@ -57,6 +57,7 @@ void Shell::buildEditorWorkspace()
         s.engineId=quint64(quintptr(engine));
         s.generation=engine->stateGeneration; s.revision=engine->stateRevision;
         s.loadedPath=loadedModelPath;
+        s.loadedSha=modelLoadSha;                                       // D-244 stage 5
         s.breakpoints=engine->stateValues.value("breakpoints").toArray();   // Task 28
         s.prompt=engine->promptFor();
         s.parameters=engine->stateValues.value("parameters").toArray();   // Task 29
@@ -64,6 +65,8 @@ void Shell::buildEditorWorkspace()
         return s;
     };
     editorWorkspace->applyPath=[this](const QString &path,QString *why) { return applyEditorFile(path,why); };
+    // D-244 stage 5: the combined destination, through the same Apply.
+    editorWorkspace->applyAndOpen=[this](QString *why) { return applyAndOpenEvolve("Editor",why); };
     editorWorkspace->runCommand=[this](const QString &text) { return dispatch(text,"editor"); };
     editorWorkspace->stopRun=[this] { requestStop(); };
     // Task 28: the Debug prompt replies are the registry's debug.* actions.

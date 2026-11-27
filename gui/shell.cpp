@@ -672,6 +672,8 @@ void Shell::attachEngine(Engine *controller)
     QTimer::singleShot(0,this,[this] { configureAutomation(); });
     finishFluidSweep("engine replaced");
     Critical::engineFinished(*this,"engine replaced");   // D-243
+    // D-244 stage 5: a request made on the old engine ends here.
+    if(handoff.pending()) cancelHandoff(QStringLiteral("The engine restarted before the load finished."));
     // Generation numbers are local to a process. An equal number in the new
     // session cannot establish that the configured sweep's model is loaded.
     loadedDesignHash.clear();loadedDesignGeneration=0;
@@ -792,6 +794,7 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished) Critical::engineFinished(*this,"error");   // D-243
         updateWorkflow();
         if(ribbon||findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
+        observeHandoff();   // D-244 stage 5
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         if(agentCommandActive) *agentCommandActive=false;
@@ -806,6 +809,7 @@ void Shell::attachEngine(Engine *controller)
         if(programRunner) programRunner->commandFinished(outcome,at);   // D-238 Task 30
         // D-238 Task 27: an Editor Apply or script read may be waiting for this end.
         if(editorWorkspace) editorWorkspace->sessionChanged();
+        observeHandoff();   // D-244 stage 5: the load's own outcome
         // A boundary snapshot arrives before the engine is ready again, so a
         // query queued while it was busy gets its turn here.
         QTimer::singleShot(0,this,[this] { pumpElementQueries();refreshConstraintView(*this); });
@@ -852,6 +856,7 @@ void Shell::attachEngine(Engine *controller)
         refreshDesignGhosts();
         updateWorkflow();
         if(editorWorkspace) editorWorkspace->sessionChanged();   // D-238 Task 27 (IDE-6)
+        observeHandoff();   // D-244 stage 5: the state the load published
         if(agentStateChanged) agentStateChanged();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };

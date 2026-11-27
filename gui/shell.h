@@ -9,6 +9,7 @@
 #include "fluid/results.h"
 #include "fluid/lifecycle.h"
 #include "fluid/sweep.h"
+#include "handoff.h"
 #include <QUndoStack>
 #include <QDateTime>
 #include <QHash>
@@ -72,6 +73,20 @@ public:
     // model command and opens, imports or loads no file.
     enum class Workspace { Evolve=0, Editor=1, Design=2 };
     enum class WorkspaceReason { User, FileOpen, Selection, Startup, Programmatic };
+    // D-244 stage 5: Apply and open Evolve. One request at a time; each
+    // asynchronous completion is resolved against its identity (handoff.h),
+    // so a failed, cancelled, superseded or stale one never shows Evolve.
+    Handoff::Tracker handoff;
+    int navigationEpoch=0;              // counts the user's own workspace choices
+    QString handoffMessage;             // the last request's result
+    bool applyAndOpenEvolve(const QString &origin,QString *why=nullptr);   // "Design" or "Editor"
+    bool cancelHandoff(const QString &reason);
+    Handoff::EngineFacts handoffFacts() const;
+    void observeHandoff();
+    void resolveHandoff(Handoff::Outcome);
+    // The Design document against the live model: "Applied", "Changed since
+    // apply" or "Not applied".
+    QString designApplyState() const;
     bool selectWorkspace(Workspace, WorkspaceReason=WorkspaceReason::Programmatic);
     Workspace workspace() const;
     WorkspaceReason lastWorkspaceReason=WorkspaceReason::Startup;
@@ -257,7 +272,9 @@ public:
     QString ghostCandidatePath;
     QPointer<Authoring::DisposableValidation> studyValidation;
     bool generateDesignStudy();
-    void previewDesignStudy(bool apply=false);
+    // handoffId: the Apply and open Evolve request this Apply serves (0: the
+    // Study Apply). False when nothing was started; studyStatus says why.
+    bool previewDesignStudy(bool apply=false,quint64 handoffId=0);
     bool solveDesignStudy();
     bool detachDesignStudy();
     void refreshDesignGhosts();
@@ -370,9 +387,14 @@ public:
     // at launch) and the exact bytes that were loaded.
     int modelLoadRecord=-1;
     QByteArray modelLoadBytes;
+    // D-244 stage 5: their SHA-256, and the design they were generated from
+    // (an embedded design block or a generated file's marker line), if any.
+    QByteArray modelLoadSha;
+    QString liveDesignId,liveDesignHash;
     QString modelOriginText() const;
     QString modelLoadDescription;   // 21aa: the load block of a Program origin
     void noteModelLoaded(const QString &path,int record);
+    void noteLiveDesign();          // modelLoadSha, liveDesignId and liveDesignHash from modelLoadBytes
     // The toolbar's Stop, shared by the Program dock.
     void requestStop();
     QString lastCheckpointManifest;

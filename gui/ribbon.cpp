@@ -45,7 +45,35 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     stateLabel->setObjectName("ribbonDocumentState");
     stateLabel->setProperty("documentState", true);
     strip->addWidget(stateLabel);
-    strip->addStretch(1);
+    // D-244 stage 5: the source binding and the live model's relation.
+    applyStateLabel = new QLabel;
+    applyStateLabel->setObjectName("ribbonApplyState");
+    applyStateLabel->setProperty("documentState", true);
+    strip->addWidget(applyStateLabel);
+    relationLabel = new ElidedLabel;
+    relationLabel->setObjectName("ribbonLiveRelation");
+    relationLabel->setProperty("mutedText", true);
+    strip->addWidget(relationLabel, 1);
+    auto textButton = [this, strip](const char *name, const QString &text, const QString &id, const QString &tip) {
+        auto b = new QToolButton;
+        b->setObjectName(name);
+        b->setText(text);
+        b->setToolTip(tip);
+        b->setAccessibleName(text);
+        b->setAutoRaise(true);
+        connect(b, &QToolButton::clicked, this, [this, id] {
+            if (triggered)
+                triggered(id);
+        });
+        b->hide();
+        strip->addWidget(b);
+        return b;
+    };
+    openDesign = textButton("ribbonOpenDesign", "Open design...", "design.open", "Open a design or a datafile that carries one");
+    newDesign = textButton("ribbonNewDesign", "New design", "design.new", "Start a new, untitled design");
+    openEmbedded = textButton("ribbonOpenEmbeddedDesign", "Open its design", "design.open_embedded",
+                              "Open the design carried by the live model's datafile");
+    strip->addStretch(0);
     // Row 2: the task row.
     auto taskWidget = new QWidget;
     taskWidget->setObjectName("designTaskRow");
@@ -123,6 +151,37 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
         buttons.insert(id, control);
         strip->addWidget(control);
     }
+    // The combined action. While it runs it is disabled and Cancel stands to
+    // its left, so a second click of a double click lands on nothing.
+    cancelApply = new QToolButton;
+    cancelApply->setObjectName("ribbonCancelApply");
+    cancelApply->setText("Cancel");
+    cancelApply->setToolTip("Cancel Apply and open Evolve");
+    cancelApply->setAccessibleName("Cancel Apply and open Evolve");
+    cancelApply->setAutoRaise(true);
+    cancelApply->hide();
+    connect(cancelApply, &QToolButton::clicked, this, [this] {
+        if (triggered)
+            triggered("workspace.cancel_apply");
+    });
+    strip->addWidget(cancelApply);
+    finishHint = new QLabel("Finish sketch to apply");
+    finishHint->setObjectName("ribbonFinishToApply");
+    finishHint->setProperty("mutedText", true);
+    finishHint->hide();
+    strip->addWidget(finishHint);
+    applyOpen = new QToolButton;
+    applyOpen->setObjectName("ribbonApplyOpenEvolve");
+    applyOpen->setText("Apply and open Evolve");
+    applyOpen->setAccessibleName("Apply and open Evolve");
+    applyOpen->setProperty("primaryAction", true);
+    Theme::themed(applyOpen, "ev-apply");
+    applyOpen->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    connect(applyOpen, &QToolButton::clicked, this, [this] {
+        if (triggered)
+            triggered("workspace.apply_open_evolve");
+    });
+    strip->addWidget(applyOpen);
     stripLayout = strip;
     column->addWidget(stripWidget);
     column->addWidget(taskWidget);
@@ -302,6 +361,40 @@ void RibbonBar::setDocument(const QString &name, const QString &path, const QStr
 }
 
 QString RibbonBar::documentName() const { return documentLabel->fullText(); }
+
+void RibbonBar::setApplyState(const QString &state, const QString &tone)
+{
+    applyStateLabel->setText(state);
+    applyStateLabel->setAccessibleName("Design source binding " + state);
+    if (applyStateLabel->property("tone").toString() != tone) {
+        applyStateLabel->setProperty("tone", tone);
+        applyStateLabel->style()->unpolish(applyStateLabel);
+        applyStateLabel->style()->polish(applyStateLabel);
+    }
+}
+
+QString RibbonBar::applyState() const { return applyStateLabel->text(); }
+
+void RibbonBar::setLiveRelation(const QString &text, const QString &detail, bool offerDesignFiles, bool offerEmbedded)
+{
+    relationLabel->setFullText(text, detail);
+    openDesign->setVisible(offerDesignFiles);
+    newDesign->setVisible(offerDesignFiles);
+    openEmbedded->setVisible(offerEmbedded);
+}
+
+QString RibbonBar::liveRelation() const { return relationLabel->fullText(); }
+
+void RibbonBar::setHandoff(bool pending, bool sketching, const QString &message, bool allowed)
+{
+    applyOpen->setVisible(!sketching);
+    finishHint->setVisible(sketching);
+    applyOpen->setEnabled(allowed && !pending);
+    applyOpen->setText(pending ? "Applying..." : "Apply and open Evolve");
+    applyOpen->setToolTip(message.isEmpty() ? QString("Validate and apply this design, then show Evolve once the engine holds it")
+                                            : message);
+    cancelApply->setVisible(pending);
+}
 QString RibbonBar::documentState() const { return stateLabel->text(); }
 
 void RibbonBar::addGroupWidget(const QString &tab, const QString &group, QWidget *widget)

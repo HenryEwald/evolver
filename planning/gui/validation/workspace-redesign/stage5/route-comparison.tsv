@@ -1,0 +1,84 @@
+route	base pass/fail	candidate pass/fail	status	candidate-only failures
+actions	68/2	68/2	same failures	
+analysis	40/0	40/0	pass both	
+channel-authoring	129/1	129/1	same failures	
+channel-physics	3/1	3/1	same failures	
+checkpoints	107/6	107/6	same failures	
+console	30/2	30/2	same failures	
+control-ledger	-	38/0	only one side	
+critical-point	64/5	64/5	same failures	
+design-commands	301/4	301/4	same failures	
+design-datafile	69/1	69/1	same failures	
+design-interaction	118/2	118/2	same failures	
+design-layout	165/5	165/5	same failures	
+design-save-follow	29/0	33/0	pass both	
+design-start	8/2	8/2	same failures	
+design-workspace	125/2	125/2	same failures	
+display	74/0	74/0	pass both	
+evolution	95/2	95/2	same failures	
+files	85/0	85/0	pass both	
+fluid-multiphase	71/0	71/0	pass both	
+fluid-physics	170/0	170/0	pass both	
+fluid-results	206/0	206/0	pass both	
+fluid-sweep	49/0	49/0	pass both	
+fluid-templates	270/2	287/2	same failures (timeout base cand)	
+fluid-vanes	132/2	132/2	same failures (timeout base cand)	
+fluid-walls	34/1	34/1	same failures	
+ide-diagnostics	54/0	54/0	pass both	
+ide-editor	80/1	80/1	same failures	
+ide-math	61/1	61/1	same failures	
+ide-navigation	58/0	58/0	pass both	
+ide-port-aliases	58/1	58/1	same failures	
+ide-port-arrays	21/3	21/3	same failures	
+ide-port-attributes	16/2	16/2	same failures	
+ide-port-chrome	152/1	157/1	same failures	
+ide-port-debugger	89/3	89/3	same failures	
+ide-port-definitions	20/0	20/0	pass both	
+ide-port-element-flags	19/1	19/1	same failures	
+ide-port-element-ops	24/2	24/2	same failures	
+ide-port-element-values	19/1	19/1	same failures	
+ide-port-evolution-settings	16/0	16/0	pass both	
+ide-port-file-commands	24/3	24/3	same failures	
+ide-port-geometry-calls	27/0	27/0	pass both	
+ide-port-integrands	24/1	24/1	same failures	
+ide-port-internals	15/3	15/3	same failures	
+ide-port-legacy-energies	52/2	52/2	same failures	
+ide-port-lexical	51/1	51/1	same failures	
+ide-port-macros	38/2	38/2	same failures	
+ide-port-metric-view	38/1	38/1	same failures	
+ide-port-output	26/2	26/2	same failures	
+ide-port-periodic	67/1	67/1	same failures	
+ide-port-physical-settings	28/0	28/0	pass both	
+ide-port-quantities	46/0	46/0	pass both	
+ide-port-quantity-methods	18/2	18/2	same failures	
+ide-port-references	15/5	15/5	DIFFERS	the attribute catalog is every src/command.yac getattrib rule with its src/datafile.lex spellings (48 attributes, 46 grammar tokens; coordinates, boundary parameters, quantities and extra attributes separately; STAR_ has no spelling so no text reads it): COLOR_TOK spellings  vs lexer color; AXIAL_PO
+ide-port-runtime-commands	22/0	22/0	pass both	
+ide-port-selectors	28/1	28/1	same failures	
+ide-port-simplex	39/0	39/0	pass both	
+ide-port-special	19/1	19/1	same failures	
+ide-port-strings	12/6	12/6	same failures	
+ide-port-targets	14/2	14/2	same failures	
+ide-port-tolerances	15/0	15/0	pass both	
+ide-port-torus-display	47/1	47/1	same failures	
+ide-port-transform-definitions	18/1	18/1	same failures	
+ide-port-variables	11/0	11/0	pass both	
+ide-port-view-transforms	24/2	24/2	same failures	
+ide-session	59/0	59/0	pass both	
+ide-writing	35/0	35/0	pass both	
+layout	13/0	13/0	pass both	
+mesh	99/2	99/2	same failures	
+model	98/2	98/2	same failures	
+model-tree	59/2	59/2	same failures	
+navigation	138/4	138/4	same failures	
+presentation	1029/4	1071/4	same failures	
+qa-explore	10/0	10/0	pass both	
+qa-inventory	21/0	21/0	pass both	
+qa-pairwise	6/1	6/1	same failures	
+regime-map	32/1	32/1	same failures (timeout base cand)	
+selection	82/2	82/2	same failures	
+sketch	457/4	458/4	same failures	
+sketch-tools	176/4	176/4	same failures	
+usability	66/2	67/1	candidate fixes	
+visual-fixes	507/4	507/4	same failures	
+workflow	61/2	61/2	same failures	
+workspace-navigation	-	177/0	only one side	

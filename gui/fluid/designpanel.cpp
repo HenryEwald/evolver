@@ -942,37 +942,53 @@ bool Shell::generateDesignStudy()
     renderDesignPanels();return ok;
 }
 
-void Shell::previewDesignStudy(bool apply)
+bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
 {
     if(apply&&seedSweepRunning()) {
-        studyStatus="Stop the seed sweep before Apply.";renderDesignPanels();return;
+        studyStatus="Stop the seed sweep before Apply.";renderDesignPanels();return false;
     }
-    if(studyValidation||!engine)
-        return;
+    if(!engine)
+        return false;
+    if(studyValidation) {
+        if(handoffId)
+            studyStatus="A validation is already running; wait for it, then Apply again.";
+        return false;
+    }
     if(apply&&designPath.isEmpty()) {
         studyStatus="Save the design before Apply.";
         renderDesignPanels();
-        return;
+        return false;
     }
     if(design.features.isEmpty()&&design.sketches.isEmpty()&&design.userText.isEmpty()) {
         studyStatus="Nothing to validate yet";
         renderDesignPanels();
-        return;
+        return false;
     }
     QStringList problems;
     const auto source=designFileBytes(&problems);
     if(!problems.isEmpty()) {
         studyStatus=problems.join("\n");
         renderDesignPanels();
-        return;
+        return false;
     }
     const auto hash=design.sha256Hex().toUtf8();
     const auto path=designPath;
     auto validation=new Authoring::DisposableValidation(this);
     studyValidation=validation;
-    validation->completed=[this,validation,apply,source,hash,path](const Authoring::ValidationResult &result){
+    validation->completed=[this,validation,apply,source,hash,path,handoffId](const Authoring::ValidationResult &result){
         studyValidation=nullptr;
-        if(!result.accepted)studyStatus="Preview rejected: "+result.failure;
+        // D-244 stage 5: a request that ended while this validated (Stop, a
+        // restart, another model opened) loads nothing. Resolve it against
+        // the engine first, so another model opened meanwhile supersedes it
+        // even when this completion arrives before the engine's next state.
+        if(handoffId)observeHandoff();
+        const bool current=!handoffId||(handoff.pending()&&handoff.current().id==handoffId);
+        const auto refused=[this,handoffId] {
+            if(handoffId&&handoff.pending()&&handoff.current().id==handoffId)
+                resolveHandoff(handoff.fail(handoffId,studyStatus));
+        };
+        if(!current)studyStatus="Apply and open Evolve ended before validation finished; nothing was loaded.";
+        else if(!result.accepted)studyStatus="Preview rejected: "+result.failure;
         else if(!apply)studyStatus="Preview accepted. Active simulation unchanged.";
         else if(design.sha256Hex().toUtf8()!=hash||designPath!=path||designFileBytes(nullptr)!=source)
             studyStatus="Design changed during validation; Preview and Apply again.";
@@ -1002,6 +1018,8 @@ void Shell::previewDesignStudy(bool apply)
                     loadedDesignPath=path;
                     loadedDesignHash=QString::fromUtf8(hash);
                     studyStatus="Applied design document. Solve runs the Program document.";
+                    if(handoffId)
+                        handoff.loadSent(handoffId,modelLoadSha.toHex(),modelLoadRecord);
                 } else {
                     studyStatus="Apply could not write or load the datafile.";
                     if(!why.isEmpty())
@@ -1009,12 +1027,17 @@ void Shell::previewDesignStudy(bool apply)
                 }
             }
         }
+        if(current&&handoffId&&handoff.pending()&&handoff.current().id==handoffId&&
+           handoff.currentPhase()==Handoff::Phase::Validating)
+            refused();
         validation->deleteLater();
         renderDesignPanels();
+        observeHandoff();
     };
     studyStatus=apply?"Validating before Apply...":"Validating in a disposable engine...";
     renderDesignPanels();
     validation->startDatafile(source,engine->executablePath(),engine->workingDirectory());
+    return true;
 }
 
 bool Shell::solveDesignStudy()

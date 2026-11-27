@@ -220,6 +220,13 @@ void Shell::buildWorkflow()
 void Shell::requestStop()
 {
     if(seedSweepRunning()){cancelSeedSweep();return;}
+    // D-244 stage 5: Stop releases an Apply and open Evolve request. During
+    // validation nothing reaches the session, so there is nothing else to stop.
+    if(handoff.pending()) {
+        const bool validating=handoff.currentPhase()==Handoff::Phase::Validating;
+        cancelHandoff(QStringLiteral("Stopped."));
+        if(validating) return;
+    }
     if(!engine) return;
     // An input line that is submitted but whose execution the engine has
     // not started yet is already the user's "running command". Hold the
@@ -327,6 +334,7 @@ void Shell::noteModelLoaded(const QString &path,int record)
         fileKind(loadedModelPath)==FileKind::Snapshot?ModelOrigin::Snapshot:ModelOrigin::Datafile;
     QFile file(loadedModelPath);
     modelLoadBytes=!loadedModelPath.isEmpty() && file.open(QIODevice::ReadOnly)?file.readAll():QByteArray();
+    noteLiveDesign();
     // A design saved while Generate failed holds the design block alone, so
     // the engine loads an empty surface. Say why nothing is drawn.
     if(viewport) viewport->emptyModelNote.clear();

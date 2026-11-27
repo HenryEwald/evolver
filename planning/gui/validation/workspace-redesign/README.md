@@ -337,7 +337,6 @@ fixes made during this stage were rerun on the final build.
   meets dock tab bars in Evolve, and `design-save-follow` leaves Design
   through the Stage 2 workspace bar.
 
-
 ## Stage 4: Design document strip, task row and the Editor under the header
 
 ### What changed
@@ -437,3 +436,139 @@ Routes touched by fixes made during this stage were rerun on the final build.
   `channel-authoring`'s type helper waited 200 ms for a Properties field to
   show, and under load the Stage 3 build failed it too (124/6). It now
   waits up to 3 s for the rebuilt row.
+
+## Stage 5: Apply and open Evolve
+
+### What changed
+
+- Design's document strip and the Editor's tab row offer **Apply and open
+  Evolve**. It runs the existing Apply route unchanged: Design validates the
+  saved design in the disposable engine (`previewDesignStudy`), writes the
+  datafile and loads it through the shared dispatcher; the Editor uses its
+  own Apply (save prompt, availability rules, `applyEditorFile`). Evolve is
+  shown only once that load has produced a new engine generation.
+- `gui/handoff.*` holds the request logic, with its own unit test
+  (`gui/tests/test_handoff.cpp`, 25 checks). A request carries its id, the
+  engine instance, the generation and live load at the click, the user's
+  workspace choices at the click, the bytes it validated and the History
+  record of its load. Every asynchronous completion (validation, the load's
+  History record, a published state) is resolved against that identity, at
+  most once:
+  - **Applied:** the load's record finished ok, the engine published a new
+    generation and holds the applied bytes: Evolve is shown.
+  - **Applied, stay:** the same, but the user chose a workspace while it
+    ran; the user's choice is kept and the message says Evolve was not
+    opened.
+  - **Failed:** validation refused, the write failed, or the load failed;
+    nothing else changes and the draft stays open.
+  - **Cancelled:** Cancel, Stop, an engine restart or exit. During
+    validation the disposable engine is dropped and nothing is loaded.
+  - **Superseded:** another model was loaded while the request ran. A late
+    validation then loads nothing.
+- While a request runs, Apply is disabled and Cancel is shown; a second click
+  submits nothing ("an Apply is already running"). The outcome goes to the
+  status bar and the transcript.
+- The strip separates the disk state (**Saved** / **Unsaved**) from the
+  source binding: **Not applied**, **Applied**, or **Changed since apply**,
+  read from the design id and hash carried by the live datafile. Evolving
+  the applied model keeps it Applied. Beside it the strip names the live
+  model's relation: this design, an earlier version of it, another file, an
+  evolved surface, or no live model.
+- When the live model is another file, the strip offers **Open design...**
+  and **New design**, and **Open its design** when that datafile carries a
+  design of its own (the ordinary `openDesign` path, dirty check included).
+  New design leaves Apply disabled until the design is saved. While a sketch
+  is open, Finish sketch stands in Apply's place.
+- The Editor's row names a different live model and offers **Open live
+  source**, which opens the live datafile, or shows its buffer if it is
+  already open. It reads **Applied source**, **Unsaved, changed since
+  apply** or **Changed since apply** for the current buffer.
+
+### Navigation route (Stage 5 section)
+
+`--verify-workspace-navigation` keeps its Stage 2 to 4 sections and adds
+Stage 5's ([checks](stage5/workspace-navigation-checks.txt)); 177 of 177
+pass on the final Stage 5 build, 36 of them in the new section. It drives
+the real engine through each outcome with real clicks:
+
+- **Applied:** from Saved / Not applied with `cube.fe` live, a double click
+  on Apply and open Evolve starts one request (Apply disabled, Cancel shown,
+  the second request refused), loads `apply-drop.fe` once and shows Evolve
+  with it live. Back in Design the strip reads Saved / Applied and names the
+  live model as this design; evolving keeps it Applied; an edit reads
+  Unsaved / Changed since apply, and after Save, Saved / Changed since apply.
+- **Failed:** a design whose datafile the disposable engine rejects loads
+  nothing; Design keeps its document, `apply-drop.fe` stays live and the
+  strip offers Open its design and Apply again.
+- **Cancelled:** Cancel and Stop during validation end the request at once,
+  send nothing and leave Design shown.
+- **Superseded:** opening `cube.fe` while the design validates leaves
+  Design shown and `cube.fe` live; the late validation loads nothing.
+- **Applied, stay:** choosing the Editor while it validates keeps the
+  Editor; the design is applied once and the message says Evolve was not
+  opened.
+- **Editor:** the row names the different live model; Open live source
+  opens it, or shows it if it is already open; one double click on the
+  Editor's Apply and open Evolve loads the file once and shows Evolve; the
+  row reads Applied source, Unsaved, changed since apply, then Changed since
+  apply after Save.
+- New design starts Untitled with Apply waiting for Save, and Finish sketch
+  stands in Apply's place while a sketch is open.
+
+The stale-callback cases the route cannot time by hand are in
+`gui/tests/test_handoff.cpp` (25 checks): a failure for another request id
+is ignored; the load is sent once; a state published after the request has
+resolved does nothing, and a late load notice for it is refused; a load that
+has not produced a new generation resolves nothing; other bytes in the
+engine than the applied document fail the request; a restarted or ended
+engine cancels it; a later model load supersedes it, during validation or
+during its load.
+Captures: `apply-open-evolve-applied.png`, `design-applied.png` and
+`design-changed-since-apply.png` (raw run directory, copied to the project
+files).
+
+None of these scenarios exists on base: base has no Apply and open Evolve,
+so this section is new behaviour, not a base defect fixed.
+
+### Control ledger
+
+Over the 4,198 baseline-reachable identities
+([totals](stage5/ledger-compare-totals.txt),
+[changed rows](stage5/ledger-changes.tsv),
+[summary](stage5/ledger-summary.txt)): 3,891 same, 302 cheaper, 3 replaced,
+2 other workspace, 0 costlier, 0 missing; the route itself passes 38 of 38
+([checks](stage5/control-ledger-checks.txt)). The counts are Stage 4's. The
+two "other workspace" rows are base Evolve's dock-tab scroll arrows: Stage 3
+replaced that tab bar with the rail, and on this build Design's own dock
+tabs fit, so no copy of the arrows is shown anywhere. Apply and open Evolve,
+Open live source, Open its design and the strip's Cancel are new controls,
+so they have no baseline row.
+
+### Existing routes, base and candidate
+
+Each route ran on the base build (`a4986533`) and on this stage under Xvfb
+with llvmpipe at 1600x960 ([per-route table](stage5/route-comparison.tsv)).
+
+- 83 routes: 24 pass on both builds and 55 fail the same checks on both
+  (`fluid-templates`, `fluid-vanes` and `regime-map` time out on both with
+  the same failures).
+- `control-ledger` (38/0) and `workspace-navigation` (177/0) are new.
+- `ide-port-references` differs only by hash order in one message, as in
+  Stages 3 and 4; `usability` passes its frame-rate check here and fails
+  only `large_long_solve` (base fails both on llvmpipe).
+- `qa-pairwise` fails the same 6 of 262 cases as base (PW-evolve-005,
+  PW-file-005, -008, -038, -041, -046).
+
+### Found and not fixed
+
+- **The engine crashes loading a datafile while a breakpoint is listed.**
+  After the Stage 4 debug check (`break` at a procedure, then `q`), a
+  `load` ends the bridge engine with signal 11. The plain CLI is not
+  affected. `src/` is unchanged on this branch, so main's engine does the
+  same; the state the engine publishes after the load most likely still
+  reads the replaced procedure's breakpoint (`src/bridge.c`,
+  `add_breakpoints`). The route clears breakpoints (`unset breakpoints`)
+  before its Stage 5 section.
+- The Study panel's own Apply button keeps its base behaviour: if another
+  model is opened while it validates, the design still loads afterwards.
+  Only the combined action is superseded in that case.

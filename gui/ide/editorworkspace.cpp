@@ -49,6 +49,7 @@
 #include <QStandardPaths>
 #include <QLabel>
 #include <QLineEdit>
+#include "workspacebar.h"
 #include <QListWidget>
 #include <QMessageBox>
 #include <QSaveFile>
@@ -368,7 +369,31 @@ QWidget *EditorWorkspace::buildCentre()
     auto editors=new QWidget; auto el=new QVBoxLayout(editors); el->setContentsMargins(0,0,0,0); el->setSpacing(0);
     tabs=new QTabBar; tabs->setObjectName("ideTabs"); tabs->setDocumentMode(true); tabs->setTabsClosable(true);
     tabs->setMovable(false); tabs->setExpanding(false);
-    el->addWidget(tabs);
+    // D-244 stage 5: the tab row also carries the live-model relation, Open
+    // live source and Apply and open Evolve, so it adds no height.
+    auto tabRow=new QWidget; tabRow->setObjectName("ideTabRow");
+    auto tl=new QHBoxLayout(tabRow); tl->setContentsMargins(0,0,4,0); tl->setSpacing(6);
+    tl->addWidget(tabs,1);
+    liveRelation=new ElidedLabel; liveRelation->setObjectName("ideLiveRelation"); liveRelation->setProperty("mutedText",true);
+    tl->addWidget(liveRelation,0);
+    openLiveButton=new QToolButton; openLiveButton->setObjectName("ideOpenLiveSource"); openLiveButton->setText("Open live source");
+    openLiveButton->setAccessibleName("Open live source"); openLiveButton->setAutoRaise(true); openLiveButton->hide();
+    openLiveButton->setToolTip("Open the live model's source file, or show it if it is already open");
+    connect(openLiveButton,&QToolButton::clicked,this,[this] {
+        QString why;
+        if(!openLiveSource(&why) && statusMessage) statusMessage("Open live source: "+why);
+    });
+    tl->addWidget(openLiveButton);
+    applyOpenButton=new QToolButton; applyOpenButton->setObjectName("ideApplyOpenEvolve"); applyOpenButton->setText("Apply and open Evolve");
+    applyOpenButton->setAccessibleName("Apply and open Evolve"); applyOpenButton->setProperty("primaryAction",true); applyOpenButton->hide();
+    connect(applyOpenButton,&QToolButton::clicked,this,[this] {
+        QString why;
+        if(applyAndOpen && !applyAndOpen(&why) && !why.isEmpty() && statusMessage) statusMessage("Apply and open Evolve: "+why);
+    });
+    tl->addWidget(applyOpenButton);
+    liveTimer=new QTimer(this); liveTimer->setSingleShot(true); liveTimer->setInterval(150);
+    connect(liveTimer,&QTimer::timeout,this,[this] { refreshLiveRelation(); });
+    el->addWidget(tabRow);
     crumbBar=new BreadcrumbBar;
     crumbBar->jump=[this](int line,int column) { moveCaret(line,column); };
     crumbBar->fileChosen=[this](int index) { setCurrent(index); };
@@ -753,6 +778,7 @@ void EditorWorkspace::applyTheme(Theme::Scheme s)
 
 void EditorWorkspace::refreshStatus()
 {
+    if(liveTimer) liveTimer->start();   // D-244 stage 5: the live-model relation, coalesced
     const int index=currentIndex();
     auto set=[&](const QString &name,const QString &text) { if(auto l=status.value(name)) l->setText(text); };
     if(index<0) {
@@ -2284,10 +2310,88 @@ void EditorWorkspace::finishPending(int index,const SessionView &s)
     if(loaded && !next.isEmpty() && s.canRun && runCommand) runCommand(next);
 }
 
+void EditorWorkspace::setHandoff(bool pending,const QString &message)
+{
+    if(handoffPending==pending && handoffNote==message) return;
+    handoffPending=pending; handoffNote=message;
+    refreshLiveRelation();
+}
+
+QString EditorWorkspace::liveRelationText() const { return liveRelation?liveRelation->fullText():QString(); }
+
+bool EditorWorkspace::openLiveSource(QString *why)
+{
+    const SessionView s=sessionNow();
+    if(s.loadedPath.isEmpty()) { if(why) *why=QStringLiteral("the live model has no source file"); return false; }
+    const QString live=QFileInfo(s.loadedPath).absoluteFilePath();
+    // An open buffer for the file keeps its unsaved text; it is only shown.
+    if(const int open=indexOfPath(live); open>=0) { setCurrent(open); return true; }
+    const QFileInfo info(live);
+    if(!info.exists()) { if(why) *why=QDir::toNativeSeparators(live)+" no longer exists"; return false; }
+    if(!info.isReadable()) { if(why) *why=QDir::toNativeSeparators(live)+" cannot be read"; return false; }
+    return openFile(live,why);
+}
+
+void EditorWorkspace::refreshLiveRelation()
+{
+    if(!liveRelation) return;
+    const SessionView s=sessionNow();
+    const int index=currentIndex();
+    const QString live=s.loadedPath.isEmpty()?QString():QFileInfo(s.loadedPath).absoluteFilePath();
+    const QString name=QFileInfo(live).fileName();
+    const bool script=index>=0 && docs[index].editor->styler()->isScript();
+    const bool same=index>=0 && !live.isEmpty() &&
+        QFileInfo(docs[index].state.path).absoluteFilePath().compare(live,Qt::CaseInsensitive)==0;
+    QString text,detail;
+    bool offerOpen=false;
+    if(!s.engine) text=QStringLiteral("No engine");
+    else if(!s.modelPresent) text=QStringLiteral("No live model");
+    else if(live.isEmpty()) text=QStringLiteral("The live model has no source file");
+    else if(same) {
+        const auto &d=docs[index];
+        const QString body=d.editor->text();
+        const bool applied=!s.loadedSha.isEmpty() && DocumentState::sha256(d.state.toBytes(body))==s.loadedSha;
+        const bool unsaved=d.untitled || d.state.dirty(body);
+        text=applied?QStringLiteral("Applied source"):unsaved?QStringLiteral("Unsaved, changed since apply"):QStringLiteral("Changed since apply");
+        detail=applied?QStringLiteral("The live model was loaded from these bytes. Its geometry can differ from the source after evolution.")
+                      :QStringLiteral("The live model was loaded from other bytes of this file; Apply loads this text.");
+    } else {
+        const QFileInfo info(live);
+        const QString temp=QDir(QDir::tempPath()).absolutePath()+u'/';
+        if(!info.exists()) {
+            text=QStringLiteral("Live model %1: its source file no longer exists").arg(name);
+            detail=QDir::toNativeSeparators(live);
+        } else if(!info.isReadable()) {
+            text=QStringLiteral("Live model %1: its source cannot be read").arg(name);
+            detail=QDir::toNativeSeparators(live);
+        } else {
+            offerOpen=true;
+            text=(index<0?QStringLiteral("Live model %1"):QStringLiteral("Different live model: %1")).arg(name);
+            detail=QDir::toNativeSeparators(live);
+            if(live.startsWith(temp,Qt::CaseInsensitive))
+                detail+=QStringLiteral("\nA temporary file: save a copy to keep it.");
+            if(indexOfPath(live)>=0)
+                detail+=QStringLiteral("\nAlready open; Open live source shows it with its unsaved text.");
+        }
+    }
+    liveRelation->setFullText(text,detail);
+    openLiveButton->setVisible(offerOpen);
+    const bool eligible=index>=0 && !script && bool(applyAndOpen);
+    applyOpenButton->setVisible(eligible);
+    if(eligible) {
+        const RunAvailability a=availability(index,RunAction::Apply);
+        applyOpenButton->setEnabled(!handoffPending && a.enabled);
+        applyOpenButton->setText(handoffPending?QStringLiteral("Applying..."):QStringLiteral("Apply and open Evolve"));
+        applyOpenButton->setToolTip(handoffPending||!handoffNote.isEmpty()?handoffNote:
+            a.enabled?QStringLiteral("Apply this datafile, then show Evolve once the engine holds it"):a.reason);
+    }
+}
+
 void EditorWorkspace::sessionChanged()
 {
     const SessionView s=sessionNow();
     for(int i=0;i<docs.size();++i) finishPending(i,s);
+    refreshLiveRelation();
     refreshBreakpoints();
     refreshSessionHints(currentIndex());
     refreshInspector();

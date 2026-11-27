@@ -126,7 +126,12 @@ void Theme::apply(QApplication &app)
         "QLabel[documentState=\"true\"][tone=\"warning\"] { color: %1; border-color: %5; }"
         "QLabel[documentState=\"true\"][tone=\"good\"] { color: %1; border-color: %4; }"
         "QWidget#designDocumentStrip { border-bottom: 1px solid %3; }"
-        "QToolButton[finishSketch=\"true\"] { color: %6; font-weight: 600; }")
+        "QToolButton[finishSketch=\"true\"] { color: %6; font-weight: 600; }"
+        // D-244 stage 5: Apply and open Evolve is the strip's one filled action.
+        "QToolButton[primaryAction=\"true\"] { color: white; background: %4; border: 1px solid %4; border-radius: 4px; padding: 3px 10px; font-weight: 600; }"
+        "QToolButton[primaryAction=\"true\"]:hover { background: %4; border-color: %1; }"
+        "QToolButton[primaryAction=\"true\"]:focus { border: 2px solid %1; }"
+        "QToolButton[primaryAction=\"true\"]:disabled { color: %2; background: transparent; border-color: %3; }")
         .arg(t.text.name(),t.mutedText.name(),t.border.name(),t.accent.name(),t.warning.name(),t.finish.name()));
     // Icons are rasterized with the current text colour; replace them on a live switch.
     for(auto widget:app.allWidgets()) {

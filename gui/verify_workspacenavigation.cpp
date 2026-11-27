@@ -46,6 +46,7 @@
 #include <QTabWidget>
 #include "actions.h"
 #include "ribbon.h"
+#include "authoring/validation.h"
 #include "ribbonmodel.h"
 #include "fluid/commanddialog.h"
 #include "fluid/historybar.h"
@@ -130,6 +131,7 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
     log<<"MEASURED window "<<shell.width()<<"x"<<shell.height()<<" platform "<<QGuiApplication::platformName()<<'\n';
     const QString cube=QFileInfo(shell.loadedModelPath).fileName();
     check(cube=="cube.fe","the live model is cube.fe");
+    const QString cubePath=QFileInfo(shell.loadedModelPath).absoluteFilePath();
 
     // ---- 1. Six directed switches with an evolved ordinary datafile --------
     check(shell.dispatch("g 5","Run") && wait(settled),"cube.fe evolved five steps");
@@ -767,6 +769,260 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         WorkspaceEvidence::userSwitch(shell,0);
     } else {
         log<<"SKIP Design document strip: this build has none\n";
+    }
+
+
+    // ---- 8. Apply and open Evolve (Stage 5) -------------------------------
+    WorkspaceEvidence::userSwitch(shell,2);
+    wait([&] { return shell.designMode && shell.ribbon; });
+    if(auto ribbon=shell.ribbon; ribbon && ribbon->findChild<QToolButton *>("ribbonApplyOpenEvolve")) {
+        auto button=[&](const char *name) { return ribbon->findChild<QToolButton *>(name); };
+        auto applyOpen=button("ribbonApplyOpenEvolve");
+        auto cancelApply=button("ribbonCancelApply");
+        auto shown=[&](QWidget *w) { return w && w->isVisible() && !w->visibleRegion().isEmpty(); };
+        // The history records sent since `from` that name `file`.
+        auto loadsOf=[&](int from,const QString &file) {
+            int n=0;
+            for(int i=from;i<shell.historyRecords.size();++i) if(shell.historyRecords[i].command.contains(file)) ++n;
+            return n;
+        };
+        auto sentSince=[&](int from) {
+            QStringList sent;
+            for(int i=from;i<shell.historyRecords.size();++i) sent<<shell.historyRecords[i].command.left(60);
+            return sent.join(" | ");
+        };
+        auto resolved=[&] { return !shell.handoff.pending(); };
+        auto quiet=[&] { return resolved() && settled() && !shell.studyValidation; };
+        auto toDesign=[&] { WorkspaceEvidence::userSwitch(shell,2); wait([&] { return shell.designMode; }); QTest::qWait(150); shell.refreshWorkspaceBar(); };
+        auto saveAs=[&](Fluid::FluidDesign d,const QString &path) {
+            QFile::remove(path);
+            shell.design=d; shell.designPath=path; shell.designUndo.clear(); shell.renderDesign();
+            const bool saved=shell.runDesignAction("design.save") && QFile::exists(path);
+            shell.refreshWorkspaceBar();
+            return saved;
+        };
+        auto same=[](const QString &a,const QString &b) { return !a.isEmpty() && QFileInfo(a)==QFileInfo(b); };
+        auto strip=[&] {
+            return ribbon->documentState()+" / "+ribbon->applyState()+" / "+ribbon->liveRelation();
+        };
+
+        // A. Success: one double click submits one load and shows Evolve.
+        WorkspaceEvidence::userSwitch(shell,0); wait(settled);
+        // The engine segfaults (signal 11) when a datafile is loaded while a
+        // breakpoint set by the debug check above is still listed; the state
+        // it publishes after the load most likely reads the replaced
+        // procedure (src/bridge.c add_breakpoints). src/ is unchanged on this
+        // branch, so main's engine does the same. Clear the breakpoints first.
+        shell.dispatch("unset breakpoints","Navigation breakpoints cleared"); wait(settled);
+        check(shell.openModel(cubePath,"Open") && wait([&] { return settled() && same(shell.loadedModelPath,cubePath); },60000),
+              "Stage 5: cube.fe is the live model");
+        toDesign();
+        const QString applied=out.filePath("apply-drop.fe");
+        auto drop=cleanDrop(); drop.name="Apply drop";
+        check(saveAs(drop,applied),"the Design document saved as apply-drop.fe");
+        log<<"MEASURED strip before Apply: "<<strip()<<'\n';
+        check(ribbon->documentState()=="Saved" && ribbon->applyState()=="Not applied" &&
+              ribbon->liveRelation()=="Live model cube.fe is another file",
+              "before Apply the strip reads Saved and Not applied, and names cube.fe as another file");
+        check(shown(button("ribbonOpenDesign")) && shown(button("ribbonNewDesign")) && !shown(button("ribbonOpenEmbeddedDesign")),
+              "with another file live, the strip offers Open design and New design");
+        check(shown(applyOpen) && applyOpen->isEnabled() && !shown(cancelApply),"Apply and open Evolve is offered for the saved design");
+        int before=int(shell.historyRecords.size());
+        quint64 generation=engine.stateGeneration;
+        // A real double click through the window (press, release, press,
+        // release); the widget overload sends no releases, so no click.
+        QTest::mouseDClick(shell.windowHandle(),Qt::LeftButton,Qt::NoModifier,applyOpen->mapTo(&shell,applyOpen->rect().center()));
+        // The ribbon's click reaches the shell through its action route; the
+        // request is pending once that has run.
+        wait([&] { return shell.handoff.pending(); },2000);
+        const bool running=shell.handoff.pending() && !applyOpen->isEnabled() && shown(cancelApply);
+        QString why;
+        const bool second=shell.applyAndOpenEvolve("Design",&why);
+        check(running && !second && why.contains("already running"),
+              "a double click starts one request: Apply is disabled and Cancel shown while it runs, and a second request is refused ("+why+")");
+        check(wait(quiet,90000),"the Apply request resolves");
+        log<<"MEASURED Apply sent: "<<sentSince(before)<<"; message "<<shell.handoffMessage<<'\n';
+        check(shell.workspace()==Shell::Workspace::Evolve && same(shell.loadedModelPath,applied) && engine.stateGeneration>generation,
+              "Apply and open Evolve applies apply-drop.fe and then shows Evolve with it live");
+        check(loadsOf(before,"apply-drop.fe")==1,QString("one click submitted one load of apply-drop.fe (%1)").arg(loadsOf(before,"apply-drop.fe")));
+        check(shell.handoffMessage=="Applied apply-drop.fe." && shell.transcript->toPlainText().contains("[Apply and open Evolve: Applied apply-drop.fe.]"),
+              "the transcript and the status bar say Applied apply-drop.fe.");
+        Verify::captureWindow(&shell,out,"apply-open-evolve-applied");
+
+        // A stale completion cannot move the user: evolving the applied model
+        // from Design keeps Design, and the binding stays Applied.
+        toDesign();
+        log<<"MEASURED strip after Apply: "<<strip()<<'\n';
+        check(ribbon->documentState()=="Saved" && ribbon->applyState()=="Applied" &&
+              ribbon->liveRelation()=="Live model apply-drop.fe is this design" && !shown(button("ribbonNewDesign")),
+              "back in Design the strip reads Saved and Applied, and the live model is this design");
+        Verify::captureWindow(&shell,out,"design-applied");
+        generation=engine.stateGeneration;
+        // Evolving changes the model's revision; its generation changes only
+        // when a model is loaded.
+        const quint64 revision=engine.stateRevision;
+        shell.dispatch("g 2","Stage 5 evolve"); wait(settled);
+        QTest::qWait(300); shell.refreshWorkspaceBar();
+        check(shell.designMode && engine.stateGeneration==generation && engine.stateRevision>revision && ribbon->applyState()=="Applied",
+              "evolving after Apply keeps Design shown and the binding Applied");
+
+        // Unsaved and Changed since apply are separate facts.
+        {   auto edited=shell.design; edited.features[0].dims["width"]="1.2";
+            shell.applyDesignEdit(edited,"Widen"); QTest::qWait(100); shell.refreshWorkspaceBar(); }
+        const QString editedState=ribbon->documentState(),editedApply=ribbon->applyState();
+        shell.runDesignAction("design.save"); QTest::qWait(100); shell.refreshWorkspaceBar();
+        log<<"MEASURED strip after an edit: "<<editedState<<" / "<<editedApply<<"; after Save: "<<strip()<<'\n';
+        check(editedState=="Unsaved" && editedApply=="Changed since apply" &&
+              ribbon->documentState()=="Saved" && ribbon->applyState()=="Changed since apply" &&
+              ribbon->liveRelation()=="Live model apply-drop.fe holds an earlier version",
+              "an edit reads Unsaved and Changed since apply; after Save it reads Saved and still Changed since apply");
+        Verify::captureWindow(&shell,out,"design-changed-since-apply");
+
+        // B. Failure: the disposable engine rejects the design; nothing loads.
+        const QString broken=out.filePath("apply-broken.fe");
+        auto bad=cleanDrop(); bad.name="Apply broken"; bad.userText="stage5_not_a_keyword 1\n";
+        check(saveAs(bad,broken),"a design with an invalid datafile line saved as apply-broken.fe");
+        before=int(shell.historyRecords.size());
+        const QString liveBefore=shell.loadedModelPath; const QString brokenId=shell.design.id;
+        QTest::mouseClick(applyOpen,Qt::LeftButton);
+        check(wait(quiet,90000),"the rejected Apply resolves");
+        log<<"MEASURED rejected Apply: "<<shell.handoffMessage<<" | study "<<shell.studyStatus.left(160)<<" | sent "<<sentSince(before)<<'\n';
+        check(shell.designMode && shell.loadedModelPath==liveBefore && loadsOf(before,"apply-broken.fe")==0 &&
+              shell.design.id==brokenId && shell.handoffMessage.startsWith("Apply of apply-broken.fe failed"),
+              "a design the disposable engine rejects loads nothing: Design stays with its document and apply-drop.fe stays live");
+        check(ribbon->applyState()=="Not applied" && ribbon->liveRelation()=="Live model apply-drop.fe is another file" &&
+              shown(button("ribbonOpenEmbeddedDesign")) && shown(applyOpen) && applyOpen->isEnabled(),
+              "after the failure the strip offers the live datafile's own design, and Apply is offered again");
+        // Open its design: the ordinary Open design path for the live file.
+        QTest::mouseClick(button("ribbonOpenEmbeddedDesign"),Qt::LeftButton);
+        QTest::qWait(300); shell.refreshWorkspaceBar();
+        check(same(shell.designPath,applied) && shell.design.id==shell.liveDesignId && shell.designUndo.isClean() &&
+              ribbon->applyState()=="Changed since apply",
+              "one click on Open its design opens apply-drop.fe's design, and it reads Changed since apply");
+
+        // C. Cancel and Stop while it validates: nothing loads.
+        before=int(shell.historyRecords.size());
+        QTest::mouseClick(applyOpen,Qt::LeftButton);
+        const bool cancelValidating=shell.handoff.pending() && shell.handoff.currentPhase()==Handoff::Phase::Validating;
+        QTest::mouseClick(cancelApply,Qt::LeftButton);
+        const bool cancelled=resolved() && !shell.studyValidation && shell.handoffMessage.contains("cancelled");
+        QTest::qWait(2500);
+        check(cancelValidating && cancelled && shell.designMode && shell.loadedModelPath==liveBefore && loadsOf(before,"apply-drop.fe")==0,
+              "Cancel while it validates ends the request at once; Design stays and nothing is loaded ("+shell.handoffMessage+")");
+        before=int(shell.historyRecords.size());
+        QTest::mouseClick(applyOpen,Qt::LeftButton);
+        const bool stopValidating=shell.handoff.pending();
+        shell.requestStop();
+        const bool stopped=resolved() && shell.handoffMessage.contains("Stopped");
+        QTest::qWait(2500);
+        check(stopValidating && stopped && shell.designMode && shell.loadedModelPath==liveBefore && loadsOf(before,"apply-drop.fe")==0 &&
+              int(shell.historyRecords.size())==before,
+              "Stop while it validates cancels the request and sends nothing ("+shell.handoffMessage+")");
+
+        // D. Superseded: another model opened while the design validates.
+        before=int(shell.historyRecords.size());
+        QTest::mouseClick(applyOpen,Qt::LeftButton);
+        const bool supersedeValidating=shell.handoff.pending() && shell.handoff.currentPhase()==Handoff::Phase::Validating;
+        shell.openModel(cubePath,"Open");
+        check(wait(quiet,90000),"the superseded Apply resolves");
+        QTest::qWait(500);
+        log<<"MEASURED superseded: "<<shell.handoffMessage<<" | sent "<<sentSince(before)<<'\n';
+        check(supersedeValidating && shell.designMode && same(shell.loadedModelPath,cubePath) &&
+              loadsOf(before,"apply-drop.fe")==0 && loadsOf(before,"cube.fe")==1 && shell.handoffMessage.contains("superseded"),
+              "opening cube.fe while the design validates supersedes the Apply: Design stays, cube.fe stays live and the late validation loads nothing");
+        shell.refreshWorkspaceBar();
+        check(ribbon->applyState()=="Not applied" && ribbon->liveRelation()=="Live model cube.fe is another file",
+              "the strip then names cube.fe as the live model");
+
+        // E. The user's own choice outranks the request: applied, stays put.
+        before=int(shell.historyRecords.size());
+        QTest::mouseClick(applyOpen,Qt::LeftButton);
+        WorkspaceEvidence::userSwitch(shell,1);
+        check(wait(quiet,90000),"the Apply resolves after the user chose the Editor");
+        log<<"MEASURED applied while away: "<<shell.handoffMessage<<" | sent "<<sentSince(before)<<'\n';
+        check(shell.editorMode && same(shell.loadedModelPath,applied) && loadsOf(before,"apply-drop.fe")==1 &&
+              shell.handoffMessage.contains("you chose another workspace"),
+              "choosing the Editor while it validates keeps the Editor; apply-drop.fe is applied once and the message says Evolve was not opened");
+
+        // F. The Editor: the live model's source, and Apply and open Evolve.
+        auto ws=shell.editorWorkspace;
+        auto openLive=shell.findChild<QToolButton *>("ideOpenLiveSource");
+        auto applyEditor=shell.findChild<QToolButton *>("ideApplyOpenEvolve");
+        if(ws && openLive && applyEditor) {
+            const QString editorFile=out.filePath("editor-apply.fe");
+            QFile::remove(editorFile); QFile::copy(cubePath,editorFile);
+            QString problem;
+            ws->openFile(editorFile,&problem); QTest::qWait(400);
+            log<<"MEASURED Editor row: "<<ws->liveRelationText()<<'\n';
+            check(ws->liveRelationText()=="Different live model: apply-drop.fe" && shown(openLive) && shown(applyEditor) && applyEditor->isEnabled(),
+                  "in the Editor, editor-apply.fe names the different live model and offers Open live source and Apply and open Evolve");
+            const int documents=ws->documentCount();
+            QTest::mouseClick(openLive,Qt::LeftButton); QTest::qWait(400);
+            const bool openedLive=ws->currentIndex()>=0 && same(ws->pathAt(ws->currentIndex()),applied);
+            check(openedLive && ws->documentCount()==documents+1 && ws->liveRelationText()=="Applied source",
+                  "one click on Open live source opens apply-drop.fe, and it reads Applied source");
+            ws->setCurrent(ws->indexOfPath(QFileInfo(editorFile).absoluteFilePath())); QTest::qWait(300);
+            QTest::mouseClick(openLive,Qt::LeftButton); QTest::qWait(300);
+            check(ws->documentCount()==documents+1 && same(ws->pathAt(ws->currentIndex()),applied),
+                  "with apply-drop.fe already open, Open live source shows that buffer and opens nothing new");
+            // Apply and open Evolve from the Editor.
+            ws->setCurrent(ws->indexOfPath(QFileInfo(editorFile).absoluteFilePath())); QTest::qWait(300);
+            before=int(shell.historyRecords.size()); generation=engine.stateGeneration;
+            QTest::mouseDClick(shell.windowHandle(),Qt::LeftButton,Qt::NoModifier,applyEditor->mapTo(&shell,applyEditor->rect().center()));
+            const bool editorRunning=shell.handoff.pending() || shell.workspace()==Shell::Workspace::Evolve;
+            check(wait(quiet,90000),"the Editor's Apply resolves");
+            log<<"MEASURED Editor Apply: "<<shell.handoffMessage<<" | sent "<<sentSince(before)<<'\n';
+            check(editorRunning && shell.workspace()==Shell::Workspace::Evolve && same(shell.loadedModelPath,editorFile) &&
+                  loadsOf(before,"editor-apply.fe")==1 && engine.stateGeneration>generation,
+                  "one double click on the Editor's Apply and open Evolve loads editor-apply.fe once and shows Evolve");
+            WorkspaceEvidence::userSwitch(shell,1); QTest::qWait(400);
+            const QString appliedRow=ws->liveRelationText();
+            if(auto ed=ws->currentEditor()) { ed->append("\n// stage 5 route edit\n"); QTest::qWait(400); }
+            const QString unsavedRow=ws->liveRelationText();
+            ws->save(ws->currentIndex(),&problem); QTest::qWait(400);
+            const QString savedRow=ws->liveRelationText();
+            log<<"MEASURED Editor rows: "<<appliedRow<<" | "<<unsavedRow<<" | "<<savedRow<<'\n';
+            check(appliedRow=="Applied source" && unsavedRow=="Unsaved, changed since apply" && savedRow=="Changed since apply",
+                  "the Editor row reads Applied source, then Unsaved, changed since apply, then Changed since apply after Save");
+            Verify::captureWindow(&shell,out,"editor-live-row");
+            // A script is not a datafile: Apply and open Evolve is not offered.
+            const int script=ws->indexOfPath(QFileInfo(out.filePath("nav-debug.cmd")).absoluteFilePath());
+            if(script>=0) {
+                ws->setCurrent(script); QTest::qWait(300);
+                check(!applyEditor->isVisible(),"a command script is not offered Apply and open Evolve");
+            }
+        } else {
+            check(false,"the Editor's live-model row exists");
+        }
+
+        // G. New design from the strip, and a sketch blocks Apply.
+        toDesign();
+        check(ribbon->liveRelation()=="Live model editor-apply.fe is another file" && shown(button("ribbonNewDesign")),
+              "in Design the strip names editor-apply.fe as another file and offers New design");
+        QTest::mouseClick(button("ribbonNewDesign"),Qt::LeftButton);
+        QTest::qWait(300); shell.refreshWorkspaceBar();
+        log<<"MEASURED New design: path '"<<shell.designPath<<"' name '"<<ribbon->documentName()<<"' state "<<ribbon->documentState()<<" apply enabled "<<applyOpen->isEnabled()<<" tip '"<<applyOpen->toolTip()<<"'\n";
+        check(shell.designPath.isEmpty() && ribbon->documentName()=="Untitled design" && ribbon->documentState()=="Unsaved" &&
+              !applyOpen->isEnabled() && applyOpen->toolTip()=="Save the design before Apply.",
+              "one click on New design starts an untitled design, and Apply waits for Save");
+        check(saveAs(cleanDrop(),out.filePath("apply-sketch.fe")),"a design saved for the sketch check");
+        if(auto create=ribbon->button("design.sketch_new")) QTest::mouseClick(create,Qt::LeftButton);
+        QTest::qWait(200);
+        if(auto plane=shell.findChild<QPushButton *>("sketchPlaneXY"); plane && plane->isVisible()) QTest::mouseClick(plane,Qt::LeftButton);
+        wait([&] { return !shell.sketchEditing.isEmpty(); },5000);
+        QTest::qWait(200);
+        auto hint=ribbon->findChild<QLabel *>("ribbonFinishToApply");
+        QString sketchWhy;
+        const bool refused=!shell.applyAndOpenEvolve("Design",&sketchWhy);
+        check(!shell.sketchEditing.isEmpty() && !applyOpen->isVisible() && hint && hint->isVisible() && refused && sketchWhy.contains("finish the sketch"),
+              "while sketching, the strip shows Finish sketch to apply in place of Apply and open Evolve");
+        if(auto finish=ribbon->findChild<QToolButton *>("ribbonFinishSketch")) QTest::mouseClick(finish,Qt::LeftButton);
+        QTest::qWait(200);
+        check(shell.sketchEditing.isEmpty() && applyOpen->isVisible() && !(hint && hint->isVisible()),
+              "after Finish sketch, Apply and open Evolve returns");
+        WorkspaceEvidence::userSwitch(shell,0);
+    } else {
+        log<<"SKIP Apply and open Evolve: this build has none\n";
     }
 
     log<<"summary "<<(passed?"passed":"failed")<<" "<<count<<" checks\n";

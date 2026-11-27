@@ -233,6 +233,9 @@ target_sources(evolver-gui PRIVATE verify_designsavefollow.cpp)
 target_sources(evolver-gui PRIVATE verify_controlledger.cpp verify_workspacenavigation.cpp)
 # D-244: the fixed workspace bar and the workspace-selection entry point.
 target_sources(evolver-gui PRIVATE workspacebar.cpp workspacechrome.cpp workspaces.cpp)
+# D-244 stage 5: the Apply and open Evolve request tracker and its unit suite.
+target_sources(evolver-gui PRIVATE handoff.cpp)
+target_sources(evolver-gui-unit PRIVATE handoff.cpp tests/test_handoff.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 

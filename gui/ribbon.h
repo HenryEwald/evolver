@@ -31,6 +31,16 @@ public:
     void setDocument(const QString &name, const QString &path, const QString &state, const QString &tone = QString());
     QString documentName() const;
     QString documentState() const;
+    // D-244 stage 5: the source binding ("Applied", "Changed since apply",
+    // "Not applied"), how the live model relates to this design, and the
+    // combined Apply. Buttons report through triggered():
+    // workspace.apply_open_evolve, workspace.cancel_apply, design.open,
+    // design.new and design.open_embedded.
+    void setApplyState(const QString &state, const QString &tone);
+    QString applyState() const;
+    void setLiveRelation(const QString &text, const QString &detail, bool offerDesignFiles, bool offerEmbedded);
+    QString liveRelation() const;
+    void setHandoff(bool pending, bool sketching, const QString &message, bool allowed);
     void addGroupWidget(const QString &tab, const QString &group, QWidget *widget);
     QToolButton *button(const QString &actionId) const;
     void setActionEnabled(const QString &actionId, bool enabled, const QString &tooltip);
@@ -69,6 +79,11 @@ private:
     QLabel *stateLabel = nullptr;
     QToolButton *finishSketch = nullptr;
     QHBoxLayout *stripLayout = nullptr;
+    QLabel *applyStateLabel = nullptr;
+    ElidedLabel *relationLabel = nullptr;
+    QToolButton *openDesign = nullptr, *newDesign = nullptr, *openEmbedded = nullptr;
+    QToolButton *applyOpen = nullptr, *cancelApply = nullptr;
+    QLabel *finishHint = nullptr;
     QList<GroupView> groups;
     QHash<QString, QToolButton *> buttons;
     QWidget *buildGroup(const QString &tab, const RibbonGroup &group);
