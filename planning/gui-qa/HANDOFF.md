@@ -8,57 +8,53 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 15 (2026-11-26). Finished sweep-1. par12 was tallied against baseline-s3
-(no new FAIL). ser12a and ser12b ran on the 693bf2df exe (only known
-engine-2.70 FAILs). explore-s15 full product was clean, and so was the visual
-review. Sweep-1 is recorded in LEDGER Sweeps with no new S1-S3 defect.
-Then qa-pairwise ran at 1.25, 1.5 and 2 (pw-s15). The one real FAIL, PW-editor-034,
-was a gap in the route's check, fixed in 7defb7d9 (decision s15). The editor
-family passes at all scales.
+Session 16 (2026-11-26). Started sweep-2 on the 7defb7d9 exe (copied to
+build-qa-snap/gui/bin). Unit tests PASS (1/1, 277 s). par13a: 52 routes, 20 PASS,
+32 known, 0 new. par13b: 51 routes, 44 PASS, 7 known, 0 new. explore-s16 full
+product had the same detector counts as fp11. qa-pairwise at 1.25/1.5/2: 0 failed.
+Visual review found nothing. New tool: planning/gui-qa/tools/tally.ps1. New finding
+(decision 16): channel-physics has never finished in any batch, because its
+Solve runs up to 3 h and outlives the 2 h background limit. Earlier tallies counted
+it PASS on partial evidence. Evidence: planning/gui-qa/evidence/sweep-2/.
 
 ## Where things stand
-- build-qa-gui exe = 7defb7d9 (adds the qa-pairwise route fix; product
-  code is the same as 693bf2df). build-qa-snap exe = 693bf2df. Copy
-  build-qa-gui's exe to build-qa-snap before the sweep-2 batch.
-- Sweep-1 is done (sessions 14-15). The Definition of done needs a second
-  consecutive clean full sweep in a different session: sweep-2 is the main
-  remaining work.
-- Matrix rows: the PW-* rows passed qa-pairwise at scale 1 in s15 (the batch
-  runs scale 1 only; scales 1.25-2 were last run s8-s11). FP-layout, INV-*
-  and DLG-forms passed in s15.
-- Known batch FAILs (accepted; engine-2.70, decision in charter migration
-  rule): QA-010 fluid-gg, fluid-physics 115/119, fluid-templates 310/332;
-  QA-011 27 ide-port-* routes; QA-012 group (incl. constraint-surfaces 51/54);
-  QA-013 selection 75/84; QA-014 visual-styles 103/110; QA-015 fluid-vanes
-  261/266. Expected per-route counts: evidence/baseline/refail-s3.txt.
+- Both build-qa-gui and build-qa-snap exes = 7defb7d9 (hash 8C40352E00E9).
+  The exe path is `<build>/gui/bin/evolver-gui.exe`.
+- Sweep-2 is in progress (LEDGER Sweeps row "sweep-2"). Done: unit, par13a,
+  par13b, explore, pairwise, visual review. Left: ser13a (launched at about 20:25
+  in s16, background; it may have been killed when s16 ended), ser13b, and
+  channel-physics alone.
+- Known batch FAILs (accepted; engine-2.70): QA-010 fluid-gg, fluid-physics
+  115/119, fluid-templates 310/332; QA-011 27 ide-port-* routes; QA-012 group
+  (incl. constraint-surfaces 51/54); QA-013 selection 75/84; QA-014
+  visual-styles 103/110; QA-015 fluid-vanes 261/266. Counts: refail-s3.txt.
 
 ## Next
-1. Sweep-2 (must be this new session). Run it on the current exe (693bf2df code):
-   a. Unit tests (about 285 s; see gui/AGENTS.md).
-   b. Parallel batch split in two halves so each fits the 2 h background limit:
-      build-qa-snap/par13a.txt (52 routes) and par13b.txt (51), already
-      split from par12.txt in s15. Launch from the repository root. In s15 one launch ran
-      with build-qa-snap as cwd, so its -Out landed in
-      build-qa-snap/build-qa-snap/. Then run ser12a.txt and ser12b.txt (ser12a
-      took 71 min and ser12b 99 min). Run nothing with windows while the serial
-      halves run.
-   c. To compare, tally each route's checks.txt against refail-s3.txt counts.
-      A FAIL that is not in that file gets a rerun alone on build-qa-gui
-      before you call it a defect.
-   d. explore.ps1 full product (about 90 s; -Out build-qa-gui/qa/explore-s16).
-      Expected: only the size and warning detectors, with the counts in
-      explore-fp11.log.
-   e. `planning/gui-qa/tools/pairwise.ps1 -Scales 1.25,1.5,2 -Out
-      build-qa-gui/qa/pw-s16` (about 17 min, keyboard focus, run alone). In
-      s15, 1.25 ran 124 cases, 1.5 ran 109 and 2 ran 108. Rerun any failing
-      case alone with -Cases before calling it a defect.
-   f. Visual review of states not sampled in s15, for example Design and
-      Editor in Light Studio at 1.5 and 2, and Legacy at 1024x640 scale 1.
-2. If sweep-2 finds no new S1-S3 defect and every matrix row passed, check
-   the Definition of done. Open S4: none GUI-side. The engine-2.70 rows
-   QA-010..015 are migration-owned and accepted as known failures under the
-   charter's migration rule. Then set STATUS: DONE, citing both sweeps.
-3. If anything new turns up, fix it (failing check first) and the sweep count
+1. Check ser13a: `build-qa-snap/ser13a-sum.txt` exists means it finished.
+   Otherwise check `build-qa-snap/ser13a/` and rerun whatever is missing (if no
+   evolver-gui process is running, rerun the whole list with the command below,
+   -Out build-qa-snap/ser13a2). Tally with
+   `planning/gui-qa/tools/tally.ps1 -Out build-qa-snap/ser13a`. Expected: FAIL only
+   constraint-surfaces, fluid-physics, fluid-templates and visual-styles, with s15 counts.
+2. ser13b: same command with ser12b.txt, -Out build-qa-snap/ser13b, -Parallel 1
+   (about 99 min). Expected: qa-pairwise PASS, fluid-vanes 261/266.
+3. channel-physics alone (decision 16). Launch it detached so the 2 h background
+   limit does not apply, for example
+   `Start-Process powershell -ArgumentList '-NoProfile','-Command',"Set-Location <repo>; & planning/gui/validation/regressions.ps1 -Build build-qa-gui -Engine build-qa-native/bin/evolver-engine.exe -Routes channel-physics -Out build-qa-gui/qa/chphys-s17 -Summary build-qa-gui/qa/chphys-s17-sum.txt -Retry 0"`
+   and poll the sum file (up to about 3 h 10 min). Run nothing with windows
+   while it runs, or run it after the serial halves. Physics FAILs
+   (G-CC2/G-CC3 energy, convergence) belong to the capillary-channels campaign
+   (planning/gui/STATUS.md Task 34.7): record them, do not fix them here. A
+   GUI-side FAIL (Solve ready never true while the engine is idle, or a crash)
+   is a defect and is triaged as usual. If it hits the 3 h runTimeout, record
+   it as a FAIL owned by capillary-channels physics, with the iteration count
+   from the solve-progress file.
+4. If nothing new: complete the sweep-2 row, then check the Definition of done
+   (every matrix row passed; open S4: none GUI-side; QA-010..015 engine-2.70
+   accepted under the migration rule). Then set STATUS: DONE, citing sweep-1 and
+   sweep-2. The sweep-2 half done in s16 and the half done in s17 are both in
+   sessions after sweep-1, so they count as one later sweep.
+5. If anything new turns up, fix it (failing check first) and the sweep count
    restarts.
 
 ## Open defects (top by severity)
@@ -69,25 +65,25 @@ family passes at all scales.
 ## Facts the next session needs
 - Start each PowerShell command with
   `Set-Location C:/Users/Henry/Documents/Research/evolver-gui-qa`.
-- Relink: `$env:PATH="C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;$env:PATH";
-  cmake --build build-qa-gui --target evolver-gui --parallel 8` (about 1 min).
 - Batch: `& planning/gui/validation/regressions.ps1 -Build build-qa-snap -Engine
   build-qa-native/bin/evolver-engine.exe -Routes (Get-Content build-qa-snap/<list>.txt).Split(',')
-  -Out build-qa-snap/<dir> -Summary build-qa-snap/<sum>.txt` (background, 2 h limit).
-  The summary file is written only at the end (after retries).
-- To wait on a batch without ending the turn, use a foreground PowerShell loop
-  (`while(-not (Test-Path sum.txt) -and $t -lt 590){Start-Sleep 20;$t+=20}`,
-  timeout 600000). Ending the turn burns a stop-hook continuation.
-- One route: same with `-Build build-qa-gui -Routes <a,b> -Out build-qa-gui/qa/<dir>`;
-  add `-Retry 0` for a before-fix run.
-- Inspector rows stack (caption above value) below Responsive::StackWidth;
-  that is by design, not a finding.
-- Qt: QWidget::setMinimumWidth(0) means "unset"; use 1 to release a minimum.
+  -Out build-qa-snap/<dir> -Summary build-qa-snap/<sum>.txt [-Parallel 1]`
+  (background, 2 h limit). The summary is written only at the end.
+- Tally: `planning/gui-qa/tools/tally.ps1 -Out <dir>[,<dir>]`. It skips
+  `-attempt-N` dirs and reads checks.txt only, so it cannot tell a killed route from
+  a finished one. Also check the summary file or the route's exit.
+- Wait without ending the turn: a foreground loop
+  `while(-not (Test-Path sum.txt) -and $t -lt 540){Start-Sleep 20;$t+=20}`,
+  timeout 600000. Use 540 s rather than 590 s, so the tool does not time out first.
+- To time the CLI, feed commands from a file through cmd (`cmd /c "evolver.exe x.fe < cmds"`).
+  A PowerShell pipe adds a BOM and nothing runs.
+- Inspector rows stack below Responsive::StackWidth by design. Size findings:
+  decision 3 / decision 9 (below 900x500 logical is unsupported).
 - Git Bash heredocs drop backslashes; use the Edit tool for such lines.
-- Size findings: classify by physical size (display 1709x1047 logical at
-  DPR 1.5; decision 3); below 900x500 logical is unsupported (decision 9).
 
 ## Warnings
 - Soft wind-down at about 34% context (hook threshold).
 - Do not replace the snap exe while a batch is running on it.
-- Do not fix QA-010..015 here (charter migration rule).
+- Do not fix QA-010..015 or channel-physics physics here.
+- LEDGER.md is about 20k chars (target 15k). Next session: move closed
+  defect rows to the archive.
