@@ -1,0 +1,75 @@
+PASS real engine ready with fe/cube.fe
+PASS real Qt window exposed
+MEASURED window 1600x960 platform xcb
+PASS the live model is cube.fe
+PASS cube.fe evolved five steps
+PASS Evolve to Editor: switched by workspace toolbar > workspace combo > Editor
+MEASURED Evolve to Editor gesture clicks 2
+PASS Evolve to Editor: sends no command (history 1 -> 1)
+PASS Evolve to Editor: live model, generation and revision unchanged
+PASS Evolve to Editor: the Design document is unchanged ( -> )
+FAIL Evolve to Editor: the Editor's open documents are unchanged ( -> cube.fe)
+PASS Editor to Design: switched by workspace toolbar > workspace combo > Design
+MEASURED Editor to Design gesture clicks 2
+PASS Editor to Design: sends no command (history 1 -> 1)
+PASS Editor to Design: live model, generation and revision unchanged
+FAIL Editor to Design: the Design document is unchanged ( -> cube.fe)
+PASS Editor to Design: the Editor's open documents are unchanged (cube.fe -> cube.fe)
+PASS Design to Evolve: switched by Design ribbon > Design workspace > Explore / Evolve
+MEASURED Design to Evolve gesture clicks 2
+PASS Design to Evolve: sends no command (history 1 -> 1)
+PASS Design to Evolve: live model, generation and revision unchanged
+PASS Design to Evolve: the Design document is unchanged (cube.fe -> cube.fe)
+PASS Design to Evolve: the Editor's open documents are unchanged (cube.fe -> cube.fe)
+PASS Evolve to Design: switched by workspace toolbar > workspace combo > Design
+MEASURED Evolve to Design gesture clicks 2
+PASS Evolve to Design: sends no command (history 1 -> 1)
+PASS Evolve to Design: live model, generation and revision unchanged
+PASS Evolve to Design: the Design document is unchanged (cube.fe -> cube.fe)
+PASS Evolve to Design: the Editor's open documents are unchanged (cube.fe -> cube.fe)
+PASS Design to Editor: switched by Design ribbon > Design workspace > Editor
+MEASURED Design to Editor gesture clicks 2
+PASS Design to Editor: sends no command (history 1 -> 1)
+PASS Design to Editor: live model, generation and revision unchanged
+PASS Design to Editor: the Design document is unchanged (cube.fe -> cube.fe)
+PASS Design to Editor: the Editor's open documents are unchanged (cube.fe -> cube.fe)
+PASS Editor to Evolve: switched by workspace toolbar > workspace combo > Explore / Evolve
+MEASURED Editor to Evolve gesture clicks 2
+PASS Editor to Evolve: sends no command (history 1 -> 1)
+PASS Editor to Evolve: live model, generation and revision unchanged
+PASS Editor to Evolve: the Design document is unchanged (cube.fe -> cube.fe)
+PASS Editor to Evolve: the Editor's open documents are unchanged (cube.fe -> cube.fe)
+PASS the Design document saved as handoff-design.fe
+PASS handoff-design.fe carries its design and the generated model
+PASS the Design document has unsaved changes
+PASS dirty Design to Evolve by the user's control
+FAIL a switch from a dirty Design keeps the live model (cube.fe -> handoff-design.fe, history 1 -> 2)
+CLASSIFIED incorrect model load: the switch loaded handoff-design.fe (generation 1 -> 2); command: load "/home/claude/runs/base/workspace-navigation/handoff-design.fe"
+PASS reopened cube.fe for the next scenario
+PASS handoff-design.fe opened in Evolve
+PASS the engine holds handoff-design.fe
+PASS Evolve to Design by the user's control
+PASS entering Design with an embedded design sends no command
+PASS Design shows its own draft or the embedded design of the live file
+PASS the edited design saved
+PASS Design to Evolve after Save
+FAIL a switch after Save keeps the evolved live model (generation 4 -> 5, history 6 -> 7)
+CLASSIFIED implicit apply: the switch loaded the saved file; command: load "/home/claude/runs/base/workspace-navigation/handoff-design.fe"
+PASS cube.fe reopened
+PASS cube.fe open in the Editor
+PASS the Editor buffer has unsaved text
+PASS dirty Editor: switch to Evolve
+PASS dirty Editor: switch to Design
+PASS dirty Editor: switch to Editor
+FAIL the dirty buffer keeps its unsaved text and stays current
+PASS the caret is kept (4:1 -> 4:1)
+FAIL the round trip sends no command
+PASS Editor select in Explore shows Evolve
+PASS select in Explore sends no model command
+PASS Design's generated datafile sent to the Editor
+PASS the generated file opens as a new Editor document
+PASS the generated file is not loaded
+PASS another model opened in Evolve
+PASS Design after an external load sends no command
+FAIL Design keeps its document after an external load (21014e5b -> 6807b115)
+summary failed 65 checks

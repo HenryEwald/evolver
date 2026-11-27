@@ -1,0 +1,35 @@
+# gui-unit on the baseline build (a4986533), Linux conda-forge Qt 6.8.3, GCC 13
+# command: ctest --test-dir build-base-gui -R gui-unit --output-on-failure (QT_QPA_PLATFORM=offscreen; pure-logic suite)
+279 suites, 10057 passed, 32 failed
+FAIL fluidSiEmissionCompatibility: Sessile drop on a plate matches the SI emission baseline (288042 bytes, SHA-256 b2b0eee056c34e17e692703fd4343e3a199b1f5dcf2af6d659556b09b9bde816)
+FAIL fluidSiEmissionCompatibility: Pendant drop under a plate matches the SI emission baseline (249808 bytes, SHA-256 c240b5de02e4ddebc9947a35734faf52e0d98d2192723b4ee34687f1491988d9)
+FAIL fluidSiEmissionCompatibility: Drop on an inclined plate matches the SI emission baseline (217285 bytes, SHA-256 f17dc657b243d22b1f17b81271b28b59bf8fa56694fb79df59ed771538d7b0c5)
+FAIL fluidSiEmissionCompatibility: Liquid bridge between parallel plates matches the SI emission baseline (444391 bytes, SHA-256 a6f4fbfa7899c2f049fbfd8d303a9abebe8e538e62f7ed645a1295ef488149c2)
+FAIL fluidSiEmissionCompatibility: Liquid bridge between a rod end and a plate matches the SI emission baseline (251705 bytes, SHA-256 5e7fec56416a4edb8591e48679b25496ef27940f770e03e27f5cc9c48e331a7f)
+FAIL fluidSiEmissionCompatibility: Liquid bridge between two spheres matches the SI emission baseline (449035 bytes, SHA-256 f920c44f138f5b5492bebf264b1d1d9ef169dc047d06c552dfae3f2b9006ae65)
+FAIL fluidSiEmissionCompatibility: Solder column between pinned rings matches the SI emission baseline (177155 bytes, SHA-256 88ed46c9d16d586c0b19ef2b4f894a98a26254cb7c9f7f519e0d0ad00d07844d)
+FAIL fluidSiEmissionCompatibility: Liquid ring in a cylindrical tank matches the SI emission baseline (317763 bytes, SHA-256 556b13948029af52b1848ba5855db60ec01a17dd4cffd520f2ab978dc3746a45)
+FAIL fluidSiEmissionCompatibility: Two-layer liquid in a box tank matches the SI emission baseline (830377 bytes, SHA-256 54a4c08f5c51de8204fbd262118c40b2cb9d86f4d2a9d9caf678d25e6d4f2035)
+FAIL fluidSiEmissionCompatibility: Gas bubble in a liquid drop matches the SI emission baseline (1613077 bytes, SHA-256 02f959628a25e3aa801aa95d91214af6714601ea1114ce3a96e363a8930aca61)
+FAIL fluidSiEmissionCompatibility: Double bubble matches the SI emission baseline (257055 bytes, SHA-256 04f397ae3c0ddf9ca573d79cf8b74951ff783e0d87237fc703fc1f6087056a0f)
+FAIL fluidSiEmissionCompatibility: Spline tank matches the SI emission baseline (476364 bytes, SHA-256 889ea0c481e34195df956ef11a4607459a2045ab8936796bae1530190f313342)
+FAIL fluidSiEmissionCompatibility: Catenoid film matches the SI emission baseline (66012 bytes, SHA-256 a9ea318c56561688c9bb60bc7330fb7d9bb4f7194f3098313055303e77c7bee4)
+FAIL fluidCubeSeed: read actual hand reference seed
+FAIL fluidRingSeed: read actual hand reference seed
+FAIL fluidZeroVaneEquivalence: repository root with the hand reference
+FAIL fluidZeroVaneEquivalence: hand ring imports through the Authoring importer: cannot read /fe/vanetank-zero-thickness.fe
+FAIL fluidZeroVaneEquivalence: PT2-ring-seeds.cjs ran with node: /opt/node22/bin/node node:internal/modules/cjs/loader:1433
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/01-sessile-drop.fe 604f8f397007b520878099d2dfc0a1c66cc28258867d6dfb4f1ba9703f06a792
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/02-pendant-drop.fe ecf6d1011e0b6a071894e29f44da04e8ff9d9b0ec4aa87511301f5a84fc80fb9
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/03-inclined-drop.fe 3e6e81d950f5462490e29382f532bd7335f7f8e43f7477960bddb6ee9973d66d
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/05-plate-bridge.fe a4f4621bd001b8c14ea2af33acb3bbd0195ae4cc774d55d2b51e4367d0ed9836
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/06-rod-bridge.fe 6a8df194d3587ea05d368dbc06541e90e0b9f48a1eddf9be877ef8b88ea2d2bb
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/07-sphere-bridge.fe 1de005c25aa20513c51f9ecb6454e986b9bc836ee5269e966d448afbfa9780b0
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/08-solder-column.fe 786e6589689a9b0f04cda92f5371b94b4adc6a31d317750a6f706d8950be1b25
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/09-tank-ring.fe d127af80e54b39735da69c76982c995fdfbdfc316627d999dd4b1679efadbcf9
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/10-two-layer.fe 22983d3e4b64b13b940d22f27f66cc30c7bfa661ab6c20f060d6084a06ade6e0
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/11-bubble-in-drop.fe ccee59ce1eb46022bcba3440450362b9e50cdbc71062f7a0c1c2aa54a6c44db1
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/12-double-bubble.fe 2a30efa1ca21feadf0a338024d0f67e5e05fa47ed4833a015eee1beb0a52d9cd
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/13-spline-tank.fe 7badd1b36a8ff66bfe905ed4554280165bfa1ec21e66df5c348b73f69b907e5d
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/14-catenoid-film.fe 9cc6c5b540ebfcff1da5c20dfb5971a7829e15687e9e0940afeeaa0e5dae63e3
+FAIL generatorGradient: exact template SHA256: :/fluid/templates/15-zero-vane-tank.fe d6e8df89ca7549d284d11e34f7afe59d1b90137602da1e22d5168c5e2a930d16

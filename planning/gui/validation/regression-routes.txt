@@ -135,3 +135,5 @@ critical-point
 qa-inventory
 qa-forms
 qa-pairwise
+control-ledger
+workspace-navigation

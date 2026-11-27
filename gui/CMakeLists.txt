@@ -229,6 +229,8 @@ target_sources(evolver-gui-unit PRIVATE fluid/savereview.cpp tests/test_saverevi
 target_sources(evolver-gui PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp viewporthandles.cpp)
 target_sources(evolver-gui PRIVATE verify_designinteraction.cpp)
 target_sources(evolver-gui PRIVATE verify_designsavefollow.cpp)
+# D-244: workspace redesign control ledger and navigation/handoff route.
+target_sources(evolver-gui PRIVATE verify_controlledger.cpp verify_workspacenavigation.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 
