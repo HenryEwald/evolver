@@ -11,6 +11,9 @@
 #include <QAbstractButton>
 #include <QLabel>
 #include <QDockWidget>
+#include <QPointer>
+#include <QToolBar>
+#include <QToolButton>
 #include <cmath>
 
 namespace {
@@ -37,8 +40,63 @@ Theme::Scheme Theme::current()
 
 void Theme::setOverride(std::optional<Scheme> scheme) { overrideScheme = scheme; }
 
+namespace {
+// D-244 stage 6: Fusion draws no focus frame on a tool button, and an
+// auto-raised one is flat, so keyboard focus on the strip, the HUD, the
+// Browser header or the Editor's activity bar was invisible. Once the window
+// has seen keyboard navigation (WA_KeyboardFocusChange, as Qt's own focus
+// frames), the focused tool button gets a 1.5 px accent ring, painted after
+// the button paints itself. Buttons with a :focus rule in the style sheet
+// keep theirs. Nothing is added to the widget tree, so sizes, layouts and
+// the accessibility tree are unchanged.
+class FocusRing : public QObject {
+public:
+    using QObject::QObject;
+    QPointer<QToolButton> target;
+    bool painting = false;
+    static bool styledElsewhere(const QToolButton *b)
+    {
+        if (b->property("workspaceButton").toBool() || b->property("primaryAction").toBool()) return true;
+        const auto bar = qobject_cast<const QToolBar *>(b->parentWidget());
+        return bar && bar->objectName() == QLatin1String("evolveDrawer");
+    }
+    void focusChanged(QWidget *, QWidget *now)
+    {
+        if (target) { target->removeEventFilter(this); target->update(); }
+        target = nullptr;
+        auto b = qobject_cast<QToolButton *>(now);
+        if (!b || styledElsewhere(b)) return;
+        target = b;
+        b->installEventFilter(this);
+        b->update();
+    }
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (event->type() != QEvent::Paint || painting || object != target) return false;
+        auto b = target.data();
+        if (!b->hasFocus() || !b->window()->testAttribute(Qt::WA_KeyboardFocusChange)) return false;
+        painting = true;
+        b->removeEventFilter(this);
+        QCoreApplication::sendEvent(b, event);   // the button's own paint
+        b->installEventFilter(this);
+        painting = false;
+        QPainter p(b);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(Theme::tokens(Theme::current()).accent, 1.5));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(QRectF(b->rect()).adjusted(1, 1, -1, -1), 3, 3);
+        return true;
+    }
+};
+}
+
 void Theme::apply(QApplication &app)
 {
+    if (!app.property("focusRingInstalled").toBool()) {
+        app.setProperty("focusRingInstalled", true);
+        auto ring = new FocusRing(&app);
+        QObject::connect(&app, &QApplication::focusChanged, ring, [ring](QWidget *old, QWidget *now) { ring->focusChanged(old, now); });
+    }
     if(!app.style() || app.style()->objectName().compare("fusion",Qt::CaseInsensitive)!=0)app.setStyle("Fusion");
     const auto &t = tokens(current());
     QPalette palette;
@@ -105,6 +163,7 @@ void Theme::apply(QApplication &app)
         "QFrame#evolveRailDivider { color: %3; }"
         "QPushButton[railRow=\"true\"] { text-align: left; padding: 5px 8px 5px 6px; color: %1; background: transparent;"
         " border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 3px; }"
+        "QFrame#evolvePanelRail[compact=\"true\"] QPushButton[railRow=\"true\"] { padding-top: 3px; padding-bottom: 3px; }"
         "QPushButton[railRow=\"true\"]:hover { background: %2; }"
         "QPushButton[railRow=\"true\"]:checked { background: %11; border-left-color: %5; }"
         "QPushButton[railRow=\"true\"]:focus { border-color: %5; }"

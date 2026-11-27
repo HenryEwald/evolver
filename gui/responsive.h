@@ -33,6 +33,12 @@ void tame(QWidget *page, QWidget *widthSource);
 void exactText(QLabel *label, const QString &text);
 // Pixels by which the page is wider than the visible viewport (0 = fits).
 int overflow(const QScrollArea *scroll);
+// D-244 / QA-023: chrome goes compact on a window, or a screen, shorter than
+// this (1366x768 at 150% is 911x512 logical px). Deciding from the screen too
+// means a window that a taller non-compact minimum held above the screen's
+// height still gets the compact rows.
+constexpr int CompactHeight = 650;
+bool shortWindow(const QWidget *window, int height);
 }
 
 // Lays out items left to right and wraps them like words (VA-08 button rows).

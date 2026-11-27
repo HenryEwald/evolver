@@ -126,6 +126,7 @@ int verifyCameraCommands(Shell &,Engine &,const QString &,const QString &);
 // D-244: the workspace redesign's control ledger and navigation/handoff route.
 int verifyControlLedger(Shell &,Engine &,const QString &);
 int verifyWorkspaceNavigation(Shell &,Engine &,const QString &);
+int verifyWorkspaceVisual(Shell &,Engine &,const QString &);   // D-244 stage 6
 
 int main(int argc, char **argv)
 {
@@ -148,7 +149,7 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     // This route exercises persistent controls in a private settings store.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -240,7 +241,7 @@ int main(int argc, char **argv)
         QString verifyDesignCommandsDir;
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
-        QString verifyControlLedgerDir,verifyWorkspaceNavigationDir;
+        QString verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidWallsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -297,6 +298,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-design-save-follow") verifyDesignSaveFollowDir = value;
             else if (option == "--verify-control-ledger") verifyControlLedgerDir = value;
             else if (option == "--verify-workspace-navigation") verifyWorkspaceNavigationDir = value;
+            else if (option == "--verify-workspace-visual") verifyWorkspaceVisualDir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-visual-fixes") verifyVisualFixesDir=value;
             else if(option=="--verify-design-datafile") verifyDesignDatafileDir=value;
@@ -510,6 +512,9 @@ int main(int argc, char **argv)
         });
         if (!verifyWorkspaceNavigationDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyWorkspaceNavigationDir] {
             app.exit(verifyWorkspaceNavigation(shell, *engine, verifyWorkspaceNavigationDir));
+        });
+        if (!verifyWorkspaceVisualDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyWorkspaceVisualDir] {
+            app.exit(verifyWorkspaceVisual(shell, *engine, verifyWorkspaceVisualDir));
         });
         if (!verifyDesignDatafileDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignDatafileDir] {
             app.exit(verifyDesignDatafile(shell, *engine, verifyDesignDatafileDir));

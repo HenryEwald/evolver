@@ -1,0 +1,364 @@
+PASS real engine ready with fe/cube.fe
+MEASURED scale 100% (device pixel ratio 1, QT_SCALE_FACTOR unset) screen 0,0 1920x1200 logical px, platform xcb
+PASS 100%: the live model is cube.fe
+MEASURED 100% Dark 1600x960: window 1600x960 logical, 1600x960 device px
+MEASURED 100% Dark 1600x960 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 1093,109 165x28; evolution row 1093,139 165x28; mesh row 1093,169 165x28; selection row 1093,199 165x28; console selector 4,893 105x36; history selector 113,893 100x36; clipped none
+PASS 100% Dark 1600x960 Evolve: one click shows it and every permanent target is whole
+PASS 100% Dark 1600x960 Evolve: Ctrl+L focuses the visible command input
+MEASURED 100% Dark 1600x960 Editor: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonGroup_Editor_Run 1037,64 267x56; ribbonGroup_Editor_View 1307,64 249x56; clipped none
+PASS 100% Dark 1600x960 Editor: one click shows it and every permanent target is whole
+PASS 100% Dark 1600x960 Editor: Ctrl+L focuses the visible command input
+MEASURED 100% Dark 1600x960 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1385,62 207x27; clipped none
+PASS 100% Dark 1600x960 Design: one click shows it and every permanent target is whole
+PASS 100% Dark 1600x960 Design: Ctrl+L focuses the visible command input
+PASS 100% Dark 1600x960: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED 100% Dark 1600x960: window 1600x960 after the panels, Console and Inspector open
+PASS 100% Dark 1600x960: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED 100% Dark 1280x720: window 1280x720 logical, 1280x720 device px
+MEASURED 100% Dark 1280x720 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 773,109 165x28; evolution row 773,139 165x28; mesh row 773,169 165x28; selection row 773,199 165x28; console selector 4,653 105x36; history selector 113,653 100x36; clipped none
+PASS 100% Dark 1280x720 Evolve: one click shows it and every permanent target is whole
+PASS 100% Dark 1280x720 Evolve: Ctrl+L focuses the visible command input
+MEASURED 100% Dark 1280x720 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonCollapsed_Editor_Run 1037,70 51x44; ribbonCollapsed_Editor_View 1091,70 56x44; clipped none
+PASS 100% Dark 1280x720 Editor: one click shows it and every permanent target is whole
+PASS 100% Dark 1280x720 Editor: Ctrl+L focuses the visible command input
+MEASURED 100% Dark 1280x720 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1065,62 207x27; clipped none
+PASS 100% Dark 1280x720 Design: one click shows it and every permanent target is whole
+PASS 100% Dark 1280x720 Design: Ctrl+L focuses the visible command input
+PASS 100% Dark 1280x720: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED 100% Dark 1280x720: window 1280x720 after the panels, Console and Inspector open
+PASS 100% Dark 1280x720: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED 100% Light 1600x960: window 1600x960 logical, 1600x960 device px
+MEASURED 100% Light 1600x960 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 1093,109 165x28; evolution row 1093,139 165x28; mesh row 1093,169 165x28; selection row 1093,199 165x28; console selector 4,893 105x36; history selector 113,893 100x36; clipped none
+PASS 100% Light 1600x960 Evolve: one click shows it and every permanent target is whole
+PASS 100% Light 1600x960 Evolve: Ctrl+L focuses the visible command input
+MEASURED 100% Light 1600x960 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonGroup_Editor_Run 1037,64 267x56; ribbonGroup_Editor_View 1307,64 249x56; clipped none
+PASS 100% Light 1600x960 Editor: one click shows it and every permanent target is whole
+PASS 100% Light 1600x960 Editor: Ctrl+L focuses the visible command input
+MEASURED 100% Light 1600x960 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1385,62 207x27; clipped none
+PASS 100% Light 1600x960 Design: one click shows it and every permanent target is whole
+PASS 100% Light 1600x960 Design: Ctrl+L focuses the visible command input
+PASS 100% Light 1600x960: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED 100% Light 1600x960: window 1600x960 after the panels, Console and Inspector open
+PASS 100% Light 1600x960: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED 100% Light 1280x720: window 1280x720 logical, 1280x720 device px
+MEASURED 100% Light 1280x720 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 773,109 165x28; evolution row 773,139 165x28; mesh row 773,169 165x28; selection row 773,199 165x28; console selector 4,653 105x36; history selector 113,653 100x36; clipped none
+PASS 100% Light 1280x720 Evolve: one click shows it and every permanent target is whole
+PASS 100% Light 1280x720 Evolve: Ctrl+L focuses the visible command input
+MEASURED 100% Light 1280x720 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonCollapsed_Editor_Run 1037,70 51x44; ribbonCollapsed_Editor_View 1091,70 56x44; clipped none
+PASS 100% Light 1280x720 Editor: one click shows it and every permanent target is whole
+PASS 100% Light 1280x720 Editor: Ctrl+L focuses the visible command input
+MEASURED 100% Light 1280x720 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1065,62 207x27; clipped none
+PASS 100% Light 1280x720 Design: one click shows it and every permanent target is whole
+PASS 100% Light 1280x720 Design: Ctrl+L focuses the visible command input
+PASS 100% Light 1280x720: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED 100% Light 1280x720: window 1280x720 after the panels, Console and Inspector open
+PASS 100% Light 1280x720: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED icon sizes: inspector selector 16; evolution selector 16; mesh selector 16; selection selector 16; modelPanel selector 16; displayPanel selector 16; advancedAnalysis selector 16; files selector 16; checkpoints selector 16; console selector 16; history selector 16; hud_viewport.home 20; hud_fitViewAction 20; hud_viewport.selection 20; hud_ 20; hud_viewport.perspective 20; hud_ 20; hud_ 20; hud_action_display.constraints 20; sectionHudButton 20; hud_viewport.xray 20; hud_viewport.grid 20; hud_ 20; hud_viewport.collapse 20; ribbon_design_sketch_new 22; ribbon_design_create_9 22; ribbon_design_create_10 22; ribbon_design_create_0 22; ribbon_design_create_1 22; ribbon_design_create_2 22; ribbon_design_create_4 22; ribbon_design_create_7 22; ribbon_design_move 22; ribbon_design_rotate 22; ribbon_design_place 22; ribbon_design_duplicate 22; ribbon_design_delete 22; ribbon_design_add_parameter 22; ribbon_design_role_liquid 22; ribbon_design_role_gas 22; ribbon_design_role_wall 22; ribbon_design_role_pinned 22; ribbon_design_role_constraint 22; ribbon_design_role_film 22; ribbon_design_role_boundary_curve 22; ribbon_design_offset_plane 22; ribbon_design_axis 22; ribbon_design_measure 22; ribbon_design_preview_mesh 22; ribbon_design_checks 22; ribbon_design_study_generate 22; designTree 16; ideActivity_Files 16; ideActivity_Search 16; ideActivity_Outline 16; ideActivity_Bookmarks 16; ideActivity_Settings 16; ribbon_editor_new 22; ribbon_editor_open 22; ribbon_editor_save 22; ribbon_editor_save_all 22; ribbon_editor_undo 22; ribbon_editor_redo 22; ribbon_editor_format 22; ribbon_editor_renumber 22; ribbon_editor_comment 22; ribbon_editor_find 22; ribbon_editor_replace 22; ribbon_editor_symbol 22; ribbon_editor_element 22; ribbon_editor_back 22; ribbon_editor_forward 22; ribbon_editor_snippet 22; ribbon_editor_constraint 22; ribbon_editor_quantity 22; ribbon_editor_elements 22; ribbon_editor_validate 22; ribbon_editor_apply 22; ribbon_editor_run_procedure 22; ribbon_editor_run_selection 22; ribbon_editor_stop 22; ribbon_editor_split 22; ribbon_editor_minimap 22; ribbon_editor_math 22; ribbon_editor_hints 22; ribbon_editor_settings 22
+PASS icons are 16 px on selectors and Browser items, 20 on the HUD and 22 on ribbon actions
+MEASURED panel icons: inspector=info, evolution=step-forward, mesh=ev-mesh, selection=target, history=history
+PASS Inspector, Evolution, Mesh, Selection and History have distinct icons
+MEASURED icon-only controls checked: 84
+PASS every visible icon-only control has a tooltip and an accessible name (84 checked)
+MEASURED keyboard focus mode after a Tab press: 1
+MEASURED focus drawn for: Evolve button, inspector selector, evolution selector, mesh selector, selection selector, console selector, history selector, Collapse panel, designRibbonTabs, ribbonDocument, ribbon_save, ribbon_undo, ribbon_redo, ribbonOpenDesign, ribbonNewDesign, browserCollapse, hud_viewport.home, ideActivity_Files, ideActivity_Search, ideOpenLiveSource; disabled here: ribbonApplyOpenEvolve
+PASS keyboard focus is drawn on every chrome control that takes it (20 checked)
+MEASURED Evolve Tab order: workspace bar after 0 Tab, panel rail after 25 Tab, drawer selectors after 35 Tab
+PASS in Evolve, Tab reaches the workspace bar, the panel rail and the Console/History selectors
+PASS Right moves from Console to History and Enter opens History
+PASS in Design, Tab reaches the task row and Right selects FLUID
+PASS the selected task is announced (FLUID task)
+MEASURED transient menu hud_ opened 1 closed 1 focus back 1
+PASS Space opens a viewport menu, Escape closes it and focus returns to its button
+PASS letters typed in the command input stay in the input and send nothing
+PASS the F10 shortcut (Step) is still bound
+PASS the F5 shortcut (Run) is still bound
+PASS the Shift+F5 shortcut (Stop) is still bound
+PASS the Ctrl+R shortcut (Refine) is still bound
+MEASURED shortcuts: F10 present (Step), F5 present (Run), Shift+F5 present (Stop), Ctrl+R present (Refine)
+MEASURED forms: inspector at 300 (dock 300): overflow 0; inspector at 340 (dock 340): overflow 0; evolution at 300 (dock 300): overflow 0; evolution at 340 (dock 340): overflow 0; mesh at 300 (dock 300): overflow 0; mesh at 340 (dock 340): overflow 0; selection at 300 (dock 300): overflow 0; selection at 340 (dock 340): overflow 0
+PASS the four primary panels have no form-level horizontal scroll at 300 px and stack labels above fields below 360 px
+MEASURED large text at 15.75 pt, window 1280x720: task lines 1, strip lines 1, ribbon height 137, Apply 943,82 329x36; tasks DESIGN 8,118 93x35; FLUID 101,118 73x35; MESH 174,118 73x35; STUDY 247,118 82x35; RESULTS 329,118 104x35; RESEARCH 433,118 125x35
+PASS with 15.75 pt text at 1280x720 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 1 strip lines)
+MEASURED large, narrowest text at 15.75 pt, window 1198x720: task lines 1, strip lines 2, ribbon height 173, Apply 861,118 329x36; tasks DESIGN 8,154 93x35; FLUID 101,154 73x35; MESH 174,154 73x35; STUDY 247,154 82x35; RESULTS 329,154 104x35; RESEARCH 433,154 125x35
+PASS with 15.75 pt text at 1198x720 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 2 strip lines)
+PASS at the narrowest window the row wraps (1 task lines, 2 strip lines) and never shows scroll arrows
+PASS at the task row's own minimum width it wraps onto 6 lines
+PASS with the usual text at the desktop size the task row and the strip take one line each and the ribbon is 124 px
+MEASURED detached Checkpoints saved at -4600,-4599 100x101 (off every screen 1); restored() moved it to 0,0 then -3920,-3920 then 910,549; screen 0,0 1920x1200
+PASS restoring a layout whose detached panel lies off every screen moves the panel onto the window's screen, still floating
+PASS after that layout Reset layout and the workspace bar stay reachable
+PASS saving under a new name announces the active document (Design document visual-drop.fe)
+PASS keyboard focus is drawn on the enabled Apply and open Evolve
+PASS Apply and open Evolve announces its outcome (Applied visual-drop.fe.)
+PASS after it Evolve shows visual-drop.fe live
+PASS [child 1.25] real engine ready with fe/cube.fe
+MEASURED [child 1.25] scale 125% (device pixel ratio 1.25, QT_SCALE_FACTOR 1.25) screen 0,0 1536x960 logical px, platform xcb
+PASS [child 1.25] 125%: the live model is cube.fe
+MEASURED [child 1.25] 125% Dark 1536x960: window 1536x960 logical, 1920x1200 device px
+MEASURED [child 1.25] 125% Dark 1536x960 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 1029,109 165x28; evolution row 1029,139 165x28; mesh row 1029,169 165x28; selection row 1029,199 165x28; console selector 4,893 105x36; history selector 113,893 100x36; clipped none
+PASS [child 1.25] 125% Dark 1536x960 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Dark 1536x960 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Dark 1536x960 Editor: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonGroup_Editor_Run 1037,64 267x56; ribbonCollapsed_Editor_View 1307,70 56x44; clipped none
+PASS [child 1.25] 125% Dark 1536x960 Editor: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Dark 1536x960 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Dark 1536x960 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1321,62 207x27; clipped none
+PASS [child 1.25] 125% Dark 1536x960 Design: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Dark 1536x960 Design: Ctrl+L focuses the visible command input
+PASS [child 1.25] 125% Dark 1536x960: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.25] 125% Dark 1536x960: window 1536x960 after the panels, Console and Inspector open
+PASS [child 1.25] 125% Dark 1536x960: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.25] 125% Dark 1024x576: window 1024x576 logical, 1280x720 device px
+MEASURED [child 1.25] 125% Dark 1024x576 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 517,105 165x24; evolution row 517,131 165x24; mesh row 517,157 165x24; selection row 517,183 165x24; console selector 4,509 105x36; history selector 113,509 100x36; clipped none
+PASS [child 1.25] 125% Dark 1024x576 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Dark 1024x576 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Dark 1024x576 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonCollapsed_Editor_Insert 774,70 62x44; ribbonCollapsed_Editor_Run 839,70 51x44; ribbonCollapsed_Editor_View 893,70 56x44; clipped none
+PASS [child 1.25] 125% Dark 1024x576 Editor: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Dark 1024x576 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Dark 1024x576 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 809,62 207x27; clipped none
+PASS [child 1.25] 125% Dark 1024x576 Design: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Dark 1024x576 Design: Ctrl+L focuses the visible command input
+PASS [child 1.25] 125% Dark 1024x576: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.25] 125% Dark 1024x576: window 1024x576 after the panels, Console and Inspector open
+PASS [child 1.25] 125% Dark 1024x576: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.25] 125% Light 1536x960: window 1536x960 logical, 1920x1200 device px
+MEASURED [child 1.25] 125% Light 1536x960 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 1029,109 165x28; evolution row 1029,139 165x28; mesh row 1029,169 165x28; selection row 1029,199 165x28; console selector 4,893 105x36; history selector 113,893 100x36; clipped none
+PASS [child 1.25] 125% Light 1536x960 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Light 1536x960 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Light 1536x960 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonGroup_Editor_Run 1037,64 267x56; ribbonCollapsed_Editor_View 1307,70 56x44; clipped none
+PASS [child 1.25] 125% Light 1536x960 Editor: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Light 1536x960 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Light 1536x960 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1321,62 207x27; clipped none
+PASS [child 1.25] 125% Light 1536x960 Design: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Light 1536x960 Design: Ctrl+L focuses the visible command input
+PASS [child 1.25] 125% Light 1536x960: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.25] 125% Light 1536x960: window 1536x960 after the panels, Console and Inspector open
+PASS [child 1.25] 125% Light 1536x960: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.25] 125% Light 1024x576: window 1024x576 logical, 1280x720 device px
+MEASURED [child 1.25] 125% Light 1024x576 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 517,105 165x24; evolution row 517,131 165x24; mesh row 517,157 165x24; selection row 517,183 165x24; console selector 4,509 105x36; history selector 113,509 100x36; clipped none
+PASS [child 1.25] 125% Light 1024x576 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Light 1024x576 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Light 1024x576 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonCollapsed_Editor_Insert 774,70 62x44; ribbonCollapsed_Editor_Run 839,70 51x44; ribbonCollapsed_Editor_View 893,70 56x44; clipped none
+PASS [child 1.25] 125% Light 1024x576 Editor: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Light 1024x576 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.25] 125% Light 1024x576 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 809,62 207x27; clipped none
+PASS [child 1.25] 125% Light 1024x576 Design: one click shows it and every permanent target is whole
+PASS [child 1.25] 125% Light 1024x576 Design: Ctrl+L focuses the visible command input
+PASS [child 1.25] 125% Light 1024x576: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.25] 125% Light 1024x576: window 1024x576 after the panels, Console and Inspector open
+PASS [child 1.25] 125% Light 1024x576: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.25] icon sizes: inspector selector 16; evolution selector 16; mesh selector 16; selection selector 16; modelPanel selector 16; displayPanel selector 16; advancedAnalysis selector 16; files selector 16; checkpoints selector 16; console selector 16; history selector 16; hud_viewport.home 20; hud_fitViewAction 20; hud_viewport.selection 20; hud_ 20; hud_viewport.perspective 20; hud_ 20; hud_ 20; hud_action_display.constraints 20; sectionHudButton 20; hud_viewport.xray 20; hud_viewport.grid 20; hud_ 20; hud_viewport.collapse 20; ribbon_design_sketch_new 22; ribbon_design_create_9 22; ribbon_design_create_10 22; ribbon_design_create_0 22; ribbon_design_create_1 22; ribbon_design_create_2 22; ribbon_design_create_4 22; ribbon_design_create_7 22; ribbon_design_move 22; ribbon_design_rotate 22; ribbon_design_place 22; ribbon_design_duplicate 22; ribbon_design_delete 22; ribbon_design_add_parameter 22; ribbon_design_role_liquid 22; ribbon_design_role_gas 22; ribbon_design_role_wall 22; ribbon_design_role_pinned 22; ribbon_design_role_constraint 22; ribbon_design_role_film 22; ribbon_design_role_boundary_curve 22; ribbon_design_offset_plane 22; ribbon_design_axis 22; ribbon_design_measure 22; ribbon_design_preview_mesh 22; ribbon_design_checks 22; ribbon_design_study_generate 22; designTree 16; ideActivity_Files 16; ideActivity_Search 16; ideActivity_Outline 16; ideActivity_Bookmarks 16; ideActivity_Settings 16; ribbon_editor_new 22; ribbon_editor_open 22; ribbon_editor_save 22; ribbon_editor_save_all 22; ribbon_editor_undo 22; ribbon_editor_redo 22; ribbon_editor_format 22; ribbon_editor_renumber 22; ribbon_editor_comment 22; ribbon_editor_find 22; ribbon_editor_replace 22; ribbon_editor_symbol 22; ribbon_editor_element 22; ribbon_editor_back 22; ribbon_editor_forward 22; ribbon_editor_snippet 22; ribbon_editor_constraint 22; ribbon_editor_quantity 22; ribbon_editor_elements 22; ribbon_editor_validate 22; ribbon_editor_apply 22; ribbon_editor_run_procedure 22; ribbon_editor_run_selection 22; ribbon_editor_stop 22; ribbonCollapsed_Editor_View 22
+PASS [child 1.25] icons are 16 px on selectors and Browser items, 20 on the HUD and 22 on ribbon actions
+MEASURED [child 1.25] panel icons: inspector=info, evolution=step-forward, mesh=ev-mesh, selection=target, history=history
+PASS [child 1.25] Inspector, Evolution, Mesh, Selection and History have distinct icons
+MEASURED [child 1.25] icon-only controls checked: 84
+PASS [child 1.25] every visible icon-only control has a tooltip and an accessible name (84 checked)
+MEASURED [child 1.25] keyboard focus mode after a Tab press: 1
+MEASURED [child 1.25] focus drawn for: Evolve button, inspector selector, evolution selector, mesh selector, selection selector, console selector, history selector, Collapse panel, designRibbonTabs, ribbonDocument, ribbon_save, ribbon_undo, ribbon_redo, ribbonOpenDesign, ribbonNewDesign, browserCollapse, hud_viewport.home, ideActivity_Files, ideActivity_Search, ideOpenLiveSource; disabled here: ribbonApplyOpenEvolve
+PASS [child 1.25] keyboard focus is drawn on every chrome control that takes it (20 checked)
+MEASURED [child 1.25] Evolve Tab order: workspace bar after 0 Tab, panel rail after 25 Tab, drawer selectors after 35 Tab
+PASS [child 1.25] in Evolve, Tab reaches the workspace bar, the panel rail and the Console/History selectors
+PASS [child 1.25] Right moves from Console to History and Enter opens History
+PASS [child 1.25] in Design, Tab reaches the task row and Right selects FLUID
+PASS [child 1.25] the selected task is announced (FLUID task)
+MEASURED [child 1.25] transient menu hud_ opened 1 closed 1 focus back 1
+PASS [child 1.25] Space opens a viewport menu, Escape closes it and focus returns to its button
+PASS [child 1.25] letters typed in the command input stay in the input and send nothing
+PASS [child 1.25] the F10 shortcut (Step) is still bound
+PASS [child 1.25] the F5 shortcut (Run) is still bound
+PASS [child 1.25] the Shift+F5 shortcut (Stop) is still bound
+PASS [child 1.25] the Ctrl+R shortcut (Refine) is still bound
+MEASURED [child 1.25] shortcuts: F10 present (Step), F5 present (Run), Shift+F5 present (Stop), Ctrl+R present (Refine)
+MEASURED [child 1.25] forms: inspector at 300 (dock 300): overflow 0; inspector at 340 (dock 340): overflow 0; evolution at 300 (dock 300): overflow 0; evolution at 340 (dock 340): overflow 0; mesh at 300 (dock 300): overflow 0; mesh at 340 (dock 340): overflow 0; selection at 300 (dock 300): overflow 0; selection at 340 (dock 340): overflow 0
+PASS [child 1.25] the four primary panels have no form-level horizontal scroll at 300 px and stack labels above fields below 360 px
+MEASURED [child 1.25] large text at 15.75 pt, window 1197x576: task lines 1, strip lines 2, ribbon height 147, Apply 860,118 329x36; tasks DESIGN 8,154 93x35; FLUID 101,154 73x35; MESH 174,154 73x35; STUDY 247,154 82x35; RESULTS 329,154 104x35; RESEARCH 433,154 125x35
+PASS [child 1.25] with 15.75 pt text at 1197x576 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 2 strip lines)
+MEASURED [child 1.25] large, narrowest text at 15.75 pt, window 776x576: task lines 1, strip lines 2, ribbon height 147, Apply 439,118 329x36; tasks DESIGN 8,154 93x35; FLUID 101,154 73x35; MESH 174,154 73x35; STUDY 247,154 82x35; RESULTS 329,154 104x35; RESEARCH 433,154 125x35
+PASS [child 1.25] with 15.75 pt text at 776x576 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 2 strip lines)
+PASS [child 1.25] at the narrowest window the row wraps (1 task lines, 2 strip lines) and never shows scroll arrows
+PASS [child 1.25] at the task row's own minimum width it wraps onto 6 lines
+PASS [child 1.25] with the usual text at the desktop size the task row and the strip take one line each and the ribbon is 124 px
+MEASURED [child 1.25] detached Checkpoints saved at -4600,-4599 100x101 (off every screen 1); restored() moved it to 0,0 then -3920,-3920 then 718,429; screen 0,0 1536x960
+PASS [child 1.25] restoring a layout whose detached panel lies off every screen moves the panel onto the window's screen, still floating
+PASS [child 1.25] after that layout Reset layout and the workspace bar stay reachable
+PASS the child run at QT_SCALE_FACTOR 1.25 finished (56 checks)
+PASS [child 1.5] real engine ready with fe/cube.fe
+MEASURED [child 1.5] scale 150% (device pixel ratio 1.5, QT_SCALE_FACTOR 1.5) screen 0,0 1280x800 logical px, platform xcb
+PASS [child 1.5] 150%: the live model is cube.fe
+MEASURED [child 1.5] 150% Dark 1280x800: window 1280x800 logical, 1920x1200 device px
+MEASURED [child 1.5] 150% Dark 1280x800 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 773,109 165x28; evolution row 773,139 165x28; mesh row 773,169 165x28; selection row 773,199 165x28; console selector 4,733 105x36; history selector 113,733 100x36; clipped none
+PASS [child 1.5] 150% Dark 1280x800 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Dark 1280x800 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Dark 1280x800 Editor: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonCollapsed_Editor_Run 1037,70 51x44; ribbonCollapsed_Editor_View 1091,70 56x44; clipped none
+PASS [child 1.5] 150% Dark 1280x800 Editor: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Dark 1280x800 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Dark 1280x800 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1065,62 207x27; clipped none
+PASS [child 1.5] 150% Dark 1280x800 Design: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Dark 1280x800 Design: Ctrl+L focuses the visible command input
+PASS [child 1.5] 150% Dark 1280x800: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.5] 150% Dark 1280x800: window 1280x800 after the panels, Console and Inspector open
+PASS [child 1.5] 150% Dark 1280x800: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.5] 150% Dark 911x512: window 911x518 logical, 1366.5x777 device px
+MEASURED [child 1.5] 150% Dark 911x512 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 443,105 165x24; evolution row 443,131 165x24; mesh row 443,157 165x24; selection row 443,183 165x24; console selector 4,445 105x36; history selector 113,445 100x36; clipped none
+PASS [child 1.5] 150% Dark 911x512 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Dark 911x512 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Dark 911x512 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonCollapsed_Editor_Navigate 478,70 79x44; ribbonCollapsed_Editor_Insert 560,70 62x44; ribbonCollapsed_Editor_Run 625,70 51x44; ribbonCollapsed_Editor_View 679,70 56x44; clipped none
+PASS [child 1.5] 150% Dark 911x512 Editor: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Dark 911x512 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Dark 911x512 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 696,62 207x27; clipped none
+PASS [child 1.5] 150% Dark 911x512 Design: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Dark 911x512 Design: Ctrl+L focuses the visible command input
+PASS [child 1.5] 150% Dark 911x512: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.5] 150% Dark 911x512: window 911x512 after the panels, Console and Inspector open
+PASS [child 1.5] 150% Dark 911x512: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.5] 150% Light 1280x800: window 1280x800 logical, 1920x1200 device px
+MEASURED [child 1.5] 150% Light 1280x800 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 812,109 165x28; evolution row 812,139 165x28; mesh row 812,169 165x28; selection row 812,199 165x28; console selector 4,733 105x36; history selector 113,733 100x36; clipped none
+PASS [child 1.5] 150% Light 1280x800 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Light 1280x800 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Light 1280x800 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonGroup_Editor_Insert 774,64 260x56; ribbonCollapsed_Editor_Run 1037,70 51x44; ribbonCollapsed_Editor_View 1091,70 56x44; clipped none
+PASS [child 1.5] 150% Light 1280x800 Editor: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Light 1280x800 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Light 1280x800 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,94 59x24; FLUID task 67,94 47x24; MESH task 114,94 47x24; STUDY task 161,94 53x24; RESULTS task 214,94 65x24; RESEARCH task 279,94 77x24; Apply and open Evolve 1065,62 207x27; clipped none
+PASS [child 1.5] 150% Light 1280x800 Design: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Light 1280x800 Design: Ctrl+L focuses the visible command input
+PASS [child 1.5] 150% Light 1280x800: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.5] 150% Light 1280x800: window 1280x800 after the panels, Console and Inspector open
+PASS [child 1.5] 150% Light 1280x800: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.5] 150% Light 911x512: window 911x518 logical, 1366.5x777 device px
+MEASURED [child 1.5] 150% Light 911x512 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 443,105 165x24; evolution row 443,131 165x24; mesh row 443,157 165x24; selection row 443,183 165x24; console selector 4,445 105x36; history selector 113,445 100x36; clipped none
+PASS [child 1.5] 150% Light 911x512 Evolve: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Light 911x512 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Light 911x512 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonCollapsed_Editor_Navigate 478,70 79x44; ribbonCollapsed_Editor_Insert 560,70 62x44; ribbonCollapsed_Editor_Run 625,70 51x44; ribbonCollapsed_Editor_View 679,70 56x44; clipped none
+PASS [child 1.5] 150% Light 911x512 Editor: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Light 911x512 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 1.5] 150% Light 911x512 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 696,62 207x27; clipped none
+PASS [child 1.5] 150% Light 911x512 Design: one click shows it and every permanent target is whole
+PASS [child 1.5] 150% Light 911x512 Design: Ctrl+L focuses the visible command input
+PASS [child 1.5] 150% Light 911x512: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 1.5] 150% Light 911x512: window 911x512 after the panels, Console and Inspector open
+PASS [child 1.5] 150% Light 911x512: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 1.5] icon sizes: inspector selector 16; evolution selector 16; mesh selector 16; selection selector 16; modelPanel selector 16; displayPanel selector 16; advancedAnalysis selector 16; files selector 16; checkpoints selector 16; console selector 16; history selector 16; hud_viewport.home 20; hud_fitViewAction 20; hud_viewport.selection 20; hud_ 20; hud_viewport.perspective 20; hud_ 20; hud_ 20; hud_action_display.constraints 20; sectionHudButton 20; hud_viewport.xray 20; hud_viewport.grid 20; hud_ 20; hud_viewport.collapse 20; ribbon_design_sketch_new 22; ribbon_design_create_9 22; ribbon_design_create_10 22; ribbon_design_create_0 22; ribbon_design_create_1 22; ribbon_design_create_2 22; ribbon_design_create_4 22; ribbon_design_create_7 22; ribbon_design_move 22; ribbon_design_rotate 22; ribbon_design_place 22; ribbon_design_duplicate 22; ribbon_design_delete 22; ribbon_design_add_parameter 22; designTree 16; ideActivity_Files 16; ideActivity_Search 16; ideActivity_Outline 16; ideActivity_Bookmarks 16; ideActivity_Settings 16; ribbon_editor_new 22; ribbon_editor_open 22; ribbon_editor_save 22; ribbon_editor_save_all 22; ribbon_editor_undo 22; ribbon_editor_redo 22; ribbon_editor_format 22; ribbon_editor_renumber 22; ribbon_editor_comment 22; ribbon_editor_find 22; ribbon_editor_replace 22; ribbon_editor_symbol 22; ribbon_editor_element 22; ribbon_editor_back 22; ribbon_editor_forward 22; ribbon_editor_snippet 22; ribbon_editor_constraint 22; ribbon_editor_quantity 22; ribbon_editor_elements 22; ribbonCollapsed_Editor_Run 22; ribbonCollapsed_Editor_View 22
+PASS [child 1.5] icons are 16 px on selectors and Browser items, 20 on the HUD and 22 on ribbon actions
+MEASURED [child 1.5] panel icons: inspector=info, evolution=step-forward, mesh=ev-mesh, selection=target, history=history
+PASS [child 1.5] Inspector, Evolution, Mesh, Selection and History have distinct icons
+MEASURED [child 1.5] icon-only controls checked: 70
+PASS [child 1.5] every visible icon-only control has a tooltip and an accessible name (70 checked)
+MEASURED [child 1.5] keyboard focus mode after a Tab press: 1
+MEASURED [child 1.5] focus drawn for: Evolve button, inspector selector, evolution selector, mesh selector, selection selector, console selector, history selector, Collapse panel, designRibbonTabs, ribbonDocument, ribbon_save, ribbon_undo, ribbon_redo, ribbonOpenDesign, ribbonNewDesign, browserCollapse, hud_viewport.home, ideActivity_Files, ideActivity_Search, ideOpenLiveSource; disabled here: ribbonApplyOpenEvolve
+PASS [child 1.5] keyboard focus is drawn on every chrome control that takes it (20 checked)
+MEASURED [child 1.5] Evolve Tab order: workspace bar after 0 Tab, panel rail after 25 Tab, drawer selectors after 35 Tab
+PASS [child 1.5] in Evolve, Tab reaches the workspace bar, the panel rail and the Console/History selectors
+PASS [child 1.5] Right moves from Console to History and Enter opens History
+PASS [child 1.5] in Design, Tab reaches the task row and Right selects FLUID
+PASS [child 1.5] the selected task is announced (FLUID task)
+MEASURED [child 1.5] transient menu hud_ opened 1 closed 1 focus back 1
+PASS [child 1.5] Space opens a viewport menu, Escape closes it and focus returns to its button
+PASS [child 1.5] letters typed in the command input stay in the input and send nothing
+PASS [child 1.5] the F10 shortcut (Step) is still bound
+PASS [child 1.5] the F5 shortcut (Run) is still bound
+PASS [child 1.5] the Shift+F5 shortcut (Stop) is still bound
+PASS [child 1.5] the Ctrl+R shortcut (Refine) is still bound
+MEASURED [child 1.5] shortcuts: F10 present (Step), F5 present (Run), Shift+F5 present (Stop), Ctrl+R present (Refine)
+MEASURED [child 1.5] forms: inspector at 300 (dock 300): overflow 0; inspector at 340 (dock 340): overflow 0; evolution at 300 (dock 300): overflow 0; evolution at 340 (dock 340): overflow 0; mesh at 300 (dock 300): overflow 0; mesh at 340 (dock 340): overflow 0; selection at 300 (dock 300): overflow 0; selection at 340 (dock 340): overflow 0
+PASS [child 1.5] the four primary panels have no form-level horizontal scroll at 300 px and stack labels above fields below 360 px
+MEASURED [child 1.5] large text at 15.75 pt, window 1198x512: task lines 1, strip lines 2, ribbon height 147, Apply 861,118 329x36; tasks DESIGN 8,154 93x35; FLUID 101,154 73x35; MESH 174,154 73x35; STUDY 247,154 82x35; RESULTS 329,154 104x35; RESEARCH 433,154 125x35
+PASS [child 1.5] with 15.75 pt text at 1198x512 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 2 strip lines)
+MEASURED [child 1.5] large, narrowest text at 15.75 pt, window 776x512: task lines 1, strip lines 2, ribbon height 147, Apply 439,118 329x36; tasks DESIGN 8,154 93x35; FLUID 101,154 73x35; MESH 174,154 73x35; STUDY 247,154 82x35; RESULTS 329,154 104x35; RESEARCH 433,154 125x35
+PASS [child 1.5] with 15.75 pt text at 776x512 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 2 strip lines)
+PASS [child 1.5] at the narrowest window the row wraps (1 task lines, 2 strip lines) and never shows scroll arrows
+PASS [child 1.5] at the task row's own minimum width it wraps onto 6 lines
+PASS [child 1.5] with the usual text at the desktop size the task row and the strip take one line each and the ribbon is 124 px
+MEASURED [child 1.5] detached Checkpoints saved at -4600,-4599 100x101 (off every screen 1); restored() moved it to 0,0 then -3920,-3920 then 590,349; screen 0,0 1280x800
+PASS [child 1.5] restoring a layout whose detached panel lies off every screen moves the panel onto the window's screen, still floating
+PASS [child 1.5] after that layout Reset layout and the workspace bar stay reachable
+PASS the child run at QT_SCALE_FACTOR 1.5 finished (56 checks)
+PASS [child 2] real engine ready with fe/cube.fe
+MEASURED [child 2] scale 200% (device pixel ratio 2, QT_SCALE_FACTOR 2) screen 0,0 960x600 logical px, platform xcb
+PASS [child 2] 200%: the live model is cube.fe
+MEASURED [child 2] 200% Dark 960x600: window 960x600 logical, 1920x1200 device px
+MEASURED [child 2] 200% Dark 960x600 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 462,105 165x24; evolution row 462,131 165x24; mesh row 462,157 165x24; selection row 462,183 165x24; console selector 4,533 105x36; history selector 113,533 100x36; clipped none
+PASS [child 2] 200% Dark 960x600 Evolve: one click shows it and every permanent target is whole
+PASS [child 2] 200% Dark 960x600 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Dark 960x600 Editor: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonCollapsed_Editor_Insert 774,70 62x44; ribbonCollapsed_Editor_Run 839,70 51x44; ribbonCollapsed_Editor_View 893,70 56x44; clipped none
+PASS [child 2] 200% Dark 960x600 Editor: one click shows it and every permanent target is whole
+PASS [child 2] 200% Dark 960x600 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Dark 960x600 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 745,62 207x27; clipped none
+PASS [child 2] 200% Dark 960x600 Design: one click shows it and every permanent target is whole
+PASS [child 2] 200% Dark 960x600 Design: Ctrl+L focuses the visible command input
+PASS [child 2] 200% Dark 960x600: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 2] 200% Dark 960x600: window 960x600 after the panels, Console and Inspector open
+PASS [child 2] 200% Dark 960x600: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 2] 200% Dark 960x540: window 960x540 logical, 1920x1080 device px
+MEASURED [child 2] 200% Dark 960x540 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 462,105 165x24; evolution row 462,131 165x24; mesh row 462,157 165x24; selection row 462,183 165x24; console selector 4,473 105x36; history selector 113,473 100x36; clipped none
+PASS [child 2] 200% Dark 960x540 Evolve: one click shows it and every permanent target is whole
+PASS [child 2] 200% Dark 960x540 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Dark 960x540 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonCollapsed_Editor_Insert 774,70 62x44; ribbonCollapsed_Editor_Run 839,70 51x44; ribbonCollapsed_Editor_View 893,70 56x44; clipped none
+PASS [child 2] 200% Dark 960x540 Editor: one click shows it and every permanent target is whole
+PASS [child 2] 200% Dark 960x540 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Dark 960x540 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 745,62 207x27; clipped none
+PASS [child 2] 200% Dark 960x540 Design: one click shows it and every permanent target is whole
+PASS [child 2] 200% Dark 960x540 Design: Ctrl+L focuses the visible command input
+PASS [child 2] 200% Dark 960x540: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 2] 200% Dark 960x540: window 960x540 after the panels, Console and Inspector open
+PASS [child 2] 200% Dark 960x540: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 2] 200% Light 960x600: window 960x600 logical, 1920x1200 device px
+MEASURED [child 2] 200% Light 960x600 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 462,105 165x24; evolution row 462,131 165x24; mesh row 462,157 165x24; selection row 462,183 165x24; console selector 4,533 105x36; history selector 113,533 100x36; clipped none
+PASS [child 2] 200% Light 960x600 Evolve: one click shows it and every permanent target is whole
+PASS [child 2] 200% Light 960x600 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Light 960x600 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonCollapsed_Editor_Insert 774,70 62x44; ribbonCollapsed_Editor_Run 839,70 51x44; ribbonCollapsed_Editor_View 893,70 56x44; clipped none
+PASS [child 2] 200% Light 960x600 Editor: one click shows it and every permanent target is whole
+PASS [child 2] 200% Light 960x600 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Light 960x600 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 745,62 207x27; clipped none
+PASS [child 2] 200% Light 960x600 Design: one click shows it and every permanent target is whole
+PASS [child 2] 200% Light 960x600 Design: Ctrl+L focuses the visible command input
+PASS [child 2] 200% Light 960x600: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 2] 200% Light 960x600: window 960x600 after the panels, Console and Inspector open
+PASS [child 2] 200% Light 960x600: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 2] 200% Light 960x540: window 960x540 logical, 1920x1080 device px
+MEASURED [child 2] 200% Light 960x540 Evolve: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; inspector row 462,105 165x24; evolution row 462,131 165x24; mesh row 462,157 165x24; selection row 462,183 165x24; console selector 4,473 105x36; history selector 113,473 100x36; clipped none
+PASS [child 2] 200% Light 960x540 Evolve: one click shows it and every permanent target is whole
+PASS [child 2] 200% Light 960x540 Evolve: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Light 960x540 Editor: focus consoleInput (QLineEdit); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; ribbonGroup_Editor_File 6,64 184x56; ribbonGroup_Editor_Edit 193,64 282x56; ribbonGroup_Editor_Navigate 478,64 293x56; ribbonCollapsed_Editor_Insert 774,70 62x44; ribbonCollapsed_Editor_Run 839,70 51x44; ribbonCollapsed_Editor_View 893,70 56x44; clipped none
+PASS [child 2] 200% Light 960x540 Editor: one click shows it and every permanent target is whole
+PASS [child 2] 200% Light 960x540 Editor: Ctrl+L focuses the visible command input
+MEASURED [child 2] 200% Light 960x540 Design: focus workspaceEvolve (QToolButton); targets Evolve button 8,30 107x25; Editor button 119,30 107x25; Design button 230,30 107x25; DESIGN task 8,92 59x24; FLUID task 67,92 47x24; MESH task 114,92 47x24; STUDY task 161,92 53x24; RESULTS task 214,92 65x24; RESEARCH task 279,92 77x24; Apply and open Evolve 745,62 207x27; clipped none
+PASS [child 2] 200% Light 960x540 Design: one click shows it and every permanent target is whole
+PASS [child 2] 200% Light 960x540 Design: Ctrl+L focuses the visible command input
+PASS [child 2] 200% Light 960x540: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size
+MEASURED [child 2] 200% Light 960x540: window 960x540 after the panels, Console and Inspector open
+PASS [child 2] 200% Light 960x540: after each primary panel has been opened, Inspector is open and no dock tab bar shows
+MEASURED [child 2] icon sizes: inspector selector 16; evolution selector 16; mesh selector 16; selection selector 16; modelPanel selector 16; displayPanel selector 16; advancedAnalysis selector 16; files selector 16; checkpoints selector 16; console selector 16; history selector 16; hud_viewport.home 20; hud_fitViewAction 20; hud_viewport.selection 20; hud_ 20; hud_viewport.perspective 20; hud_ 20; hud_ 20; hud_action_display.constraints 20; sectionHudButton 20; hud_viewport.xray 20; hud_viewport.grid 20; hud_ 20; hud_viewport.collapse 20; designTree 16; ideActivity_Files 16; ideActivity_Search 16; ideActivity_Outline 16; ideActivity_Bookmarks 16; ideActivity_Settings 16; ribbon_editor_new 22; ribbon_editor_open 22; ribbon_editor_save 22; ribbon_editor_save_all 22; ribbon_editor_undo 22; ribbon_editor_redo 22; ribbon_editor_format 22; ribbon_editor_renumber 22; ribbon_editor_comment 22; ribbon_editor_find 22; ribbon_editor_replace 22; ribbon_editor_symbol 22; ribbon_editor_element 22; ribbon_editor_back 22; ribbon_editor_forward 22; ribbonCollapsed_Editor_Insert 22; ribbonCollapsed_Editor_Run 22; ribbonCollapsed_Editor_View 22
+PASS [child 2] icons are 16 px on selectors and Browser items, 20 on the HUD and 22 on ribbon actions
+MEASURED [child 2] panel icons: inspector=info, evolution=step-forward, mesh=ev-mesh, selection=target, history=history
+PASS [child 2] Inspector, Evolution, Mesh, Selection and History have distinct icons
+MEASURED [child 2] icon-only controls checked: 51
+PASS [child 2] every visible icon-only control has a tooltip and an accessible name (51 checked)
+MEASURED [child 2] keyboard focus mode after a Tab press: 1
+MEASURED [child 2] focus drawn for: Evolve button, inspector selector, evolution selector, mesh selector, selection selector, console selector, history selector, Collapse panel, designRibbonTabs, ribbonDocument, ribbon_save, ribbon_undo, ribbon_redo, ribbonOpenDesign, ribbonNewDesign, browserCollapse, hud_viewport.home, ideActivity_Files, ideActivity_Search, ideOpenLiveSource; disabled here: ribbonApplyOpenEvolve
+PASS [child 2] keyboard focus is drawn on every chrome control that takes it (20 checked)
+MEASURED [child 2] Evolve Tab order: workspace bar after 0 Tab, panel rail after 20 Tab, drawer selectors after 30 Tab
+PASS [child 2] in Evolve, Tab reaches the workspace bar, the panel rail and the Console/History selectors
+PASS [child 2] Right moves from Console to History and Enter opens History
+PASS [child 2] in Design, Tab reaches the task row and Right selects FLUID
+PASS [child 2] the selected task is announced (FLUID task)
+MEASURED [child 2] transient menu hud_ opened 1 closed 1 focus back 1
+PASS [child 2] Space opens a viewport menu, Escape closes it and focus returns to its button
+PASS [child 2] letters typed in the command input stay in the input and send nothing
+PASS [child 2] the F10 shortcut (Step) is still bound
+PASS [child 2] the F5 shortcut (Run) is still bound
+PASS [child 2] the Shift+F5 shortcut (Stop) is still bound
+PASS [child 2] the Ctrl+R shortcut (Refine) is still bound
+MEASURED [child 2] shortcuts: F10 present (Step), F5 present (Run), Shift+F5 present (Stop), Ctrl+R present (Refine)
+MEASURED [child 2] forms: inspector at 300 (dock 300): overflow 0; inspector at 340 (dock 340): overflow 0; evolution at 300 (dock 300): overflow 0; evolution at 340 (dock 340): overflow 0; mesh at 300 (dock 300): overflow 0; mesh at 340 (dock 340): overflow 0; selection at 300 (dock 300): overflow 0; selection at 340 (dock 340): overflow 0
+PASS [child 2] the four primary panels have no form-level horizontal scroll at 300 px and stack labels above fields below 360 px
+MEASURED [child 2] large text at 15.75 pt, window 960x540: task lines 1, strip lines 2, ribbon height 147, Apply 623,118 329x36; tasks DESIGN 8,154 93x35; FLUID 101,154 73x35; MESH 174,154 73x35; STUDY 247,154 82x35; RESULTS 329,154 104x35; RESEARCH 433,154 125x35
+PASS [child 2] with 15.75 pt text at 960x540 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 2 strip lines)
+MEASURED [child 2] large, narrowest text at 15.75 pt, window 776x540: task lines 1, strip lines 2, ribbon height 147, Apply 439,118 329x36; tasks DESIGN 8,154 93x35; FLUID 101,154 73x35; MESH 174,154 73x35; STUDY 247,154 82x35; RESULTS 329,154 104x35; RESEARCH 433,154 125x35
+PASS [child 2] with 15.75 pt text at 776x540 every Design task is whole and one click selects it, and Apply is whole (1 task lines, 2 strip lines)
+PASS [child 2] at the narrowest window the row wraps (1 task lines, 2 strip lines) and never shows scroll arrows
+PASS [child 2] at the task row's own minimum width it wraps onto 6 lines
+PASS [child 2] with the usual text at the desktop size the task row and the strip take one line each and the ribbon is 96 px
+MEASURED [child 2] detached Checkpoints saved at -4600,-4599 100x101 (off every screen 1); restored() moved it to 0,0 then -3920,-3920 then 430,249; screen 0,0 960x600
+PASS [child 2] restoring a layout whose detached panel lies off every screen moves the panel onto the window's screen, still floating
+PASS [child 2] after that layout Reset layout and the workspace bar stay reachable
+PASS the child run at QT_SCALE_FACTOR 2 finished (56 checks)
+summary passed

@@ -95,6 +95,7 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     Theme::themed(collapse,"ev-collapse");
     collapse->setAutoRaise(true);
     collapse->setToolTip("Collapse Browser");
+    collapse->setAccessibleName("Collapse Browser");   // D-244 stage 6: icon-only
     chipLayout->addWidget(collapse);
     headerLayout->addWidget(chip);
     auto modeChip = new QWidget(header);
@@ -181,6 +182,7 @@ void BrowserOverlay::setCollapsed(bool on)
     if(auto collapse=findChild<QToolButton *>("browserCollapse")) {
         Theme::themed(collapse,folded?"chevron-right":"ev-collapse");
         collapse->setToolTip(folded?"Expand Browser":"Collapse Browser");
+        collapse->setAccessibleName(collapse->toolTip());
     }
     updateMask();
 }

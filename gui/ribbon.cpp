@@ -1,5 +1,11 @@
 #include "ribbon.h"
+#include <QTimer>
+#include "announce.h"
+#include "responsive.h"
+#include <QMouseEvent>
 #include <QScopedValueRollback>
+#include <QStylePainter>
+#include <QToolTip>
 #include "theme.h"
 #include "workspacebar.h"
 #include <QAction>
@@ -32,9 +38,23 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     stripWidget->setFixedHeight(30);
     stripRow = stripWidget;
     columnLayout = column;
-    auto strip = new QHBoxLayout(stripWidget);
-    strip->setContentsMargins(4, 0, 0, 0);
+    auto stripColumn = new QVBoxLayout(stripWidget);
+    stripColumn->setContentsMargins(4, 0, 0, 0);
+    stripColumn->setSpacing(0);
+    auto strip = new QHBoxLayout;
     strip->setSpacing(4);
+    stripColumn->addLayout(strip, 1);
+    // D-244 stage 6: the strip's actions sit in one box at the end of the
+    // first line, or on a second line of their own when the first is too
+    // narrow for them (wrapStrip), so Apply is never clipped.
+    stripActions = new QWidget;
+    stripActions->setObjectName("designDocumentActions");
+    auto acts = new QHBoxLayout(stripActions);
+    acts->setContentsMargins(0, 0, 0, 0);
+    acts->setSpacing(4);
+    stripSecondLine = new QHBoxLayout;
+    stripSecondLine->setSpacing(4);
+    stripColumn->addLayout(stripSecondLine, 1);
     // The name elides in the middle before a strip control is clipped; its
     // tooltip, keyboard focus and Ctrl+C give the full path (ElidedLabel).
     documentLabel = new ElidedLabel;
@@ -54,7 +74,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     relationLabel->setObjectName("ribbonLiveRelation");
     relationLabel->setProperty("mutedText", true);
     strip->addWidget(relationLabel, 1);
-    auto textButton = [this, strip](const char *name, const QString &text, const QString &id, const QString &tip) {
+    auto textButton = [this, acts](const char *name, const QString &text, const QString &id, const QString &tip) {
         auto b = new QToolButton;
         b->setObjectName(name);
         b->setText(text);
@@ -66,23 +86,24 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
                 triggered(id);
         });
         b->hide();
-        strip->addWidget(b);
+        acts->addWidget(b);
         return b;
     };
     openDesign = textButton("ribbonOpenDesign", "Open design...", "design.open", "Open a design or a datafile that carries one");
     newDesign = textButton("ribbonNewDesign", "New design", "design.new", "Start a new, untitled design");
     openEmbedded = textButton("ribbonOpenEmbeddedDesign", "Open its design", "design.open_embedded",
                               "Open the design carried by the live model's datafile");
-    strip->addStretch(0);
+    acts->addStretch(0);
     // Row 2: the task row.
     auto taskWidget = new QWidget;
     taskWidget->setObjectName("designTaskRow");
     taskWidget->setAccessibleName("Design tasks");
     taskWidget->setFixedHeight(28);
+    taskRow = taskWidget;
     auto top = new QHBoxLayout(taskWidget);
     top->setContentsMargins(0, 0, 0, 0);
     top->setSpacing(4);
-    tabs = new QTabBar;
+    tabs = new TaskTabBar;
     tabs->setObjectName("designRibbonTabs");
     tabs->setDocumentMode(true);
     tabs->setExpanding(false);
@@ -109,12 +130,15 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
         const bool user = !settingTab;
         const auto name = tabs->tabText(index);
         setCurrentTab(name);
+        if (user)
+            Announce::say(tabs, name + " task");
         if (user && tabActivated)
             tabActivated(name);
     });
     tabs->setAccessibleName("Design tasks");
     top->addWidget(tabs);
     top->addStretch();
+    tabs->linesChanged = [this] { updateHeights(); };
     // D-244: Finish sketch stays one click away on every task while a
     // sketch is open, not only on the SKETCH task's FINISH group.
     if (const ActionSpec *finish = Actions::find("design.sketch_finish")) {
@@ -149,7 +173,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
                 triggered(id);
         });
         buttons.insert(id, control);
-        strip->addWidget(control);
+        acts->addWidget(control);
     }
     // The combined action. While it runs it is disabled and Cancel stands to
     // its left, so a second click of a double click lands on nothing.
@@ -164,12 +188,12 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
         if (triggered)
             triggered("workspace.cancel_apply");
     });
-    strip->addWidget(cancelApply);
+    acts->addWidget(cancelApply);
     finishHint = new QLabel("Finish sketch to apply");
     finishHint->setObjectName("ribbonFinishToApply");
     finishHint->setProperty("mutedText", true);
     finishHint->hide();
-    strip->addWidget(finishHint);
+    acts->addWidget(finishHint);
     applyOpen = new QToolButton;
     applyOpen->setObjectName("ribbonApplyOpenEvolve");
     applyOpen->setText("Apply and open Evolve");
@@ -181,7 +205,8 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
         if (triggered)
             triggered("workspace.apply_open_evolve");
     });
-    strip->addWidget(applyOpen);
+    acts->addWidget(applyOpen);
+    strip->addWidget(stripActions);
     stripLayout = strip;
     column->addWidget(stripWidget);
     column->addWidget(taskWidget);
@@ -350,6 +375,9 @@ void RibbonBar::setContextualVisible(const QString &name, bool visible)
 
 void RibbonBar::setDocument(const QString &name, const QString &path, const QString &state, const QString &tone)
 {
+    // D-244 stage 6: a new active document is announced once.
+    if (!documentLabel->fullText().isEmpty() && documentLabel->fullText() != name && isVisible())
+        Announce::say(documentLabel, "Design document " + name);
     documentLabel->setFullText(name, path.isEmpty() ? QString() : QDir::toNativeSeparators(path));
     stateLabel->setText(state);
     stateLabel->setAccessibleName("Design document state " + state);
@@ -371,6 +399,7 @@ void RibbonBar::setApplyState(const QString &state, const QString &tone)
         applyStateLabel->style()->unpolish(applyStateLabel);
         applyStateLabel->style()->polish(applyStateLabel);
     }
+    wrapStrip();
 }
 
 QString RibbonBar::applyState() const { return applyStateLabel->text(); }
@@ -381,6 +410,7 @@ void RibbonBar::setLiveRelation(const QString &text, const QString &detail, bool
     openDesign->setVisible(offerDesignFiles);
     newDesign->setVisible(offerDesignFiles);
     openEmbedded->setVisible(offerEmbedded);
+    wrapStrip();
 }
 
 QString RibbonBar::liveRelation() const { return relationLabel->fullText(); }
@@ -394,6 +424,7 @@ void RibbonBar::setHandoff(bool pending, bool sketching, const QString &message,
     applyOpen->setToolTip(message.isEmpty() ? QString("Validate and apply this design, then show Evolve once the engine holds it")
                                             : message);
     cancelApply->setVisible(pending);
+    wrapStrip();
 }
 QString RibbonBar::documentState() const { return stateLabel->text(); }
 
@@ -445,12 +476,22 @@ bool RibbonBar::event(QEvent *event)
 {
     // The ribbon follows its window's height; the window is known once the
     // ribbon is shown in it.
+    // Text size changes (a style sheet font rule, a font change) resize the
+    // strip and the tasks; measure again once the children have theirs.
+    if ((event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange) && !heightsPending) {
+        heightsPending = true;
+        QTimer::singleShot(0, this, [this] {
+            heightsPending = false;
+            wrapStrip();
+            updateHeights();
+        });
+    }
     if (event->type() == QEvent::Show && window() != watchedWindow) {
         if (watchedWindow)
             watchedWindow->removeEventFilter(this);
         watchedWindow = window();
         watchedWindow->installEventFilter(this);
-        setCompact(watchedWindow->height() < CompactHeight);
+        setCompact(Responsive::shortWindow(watchedWindow, watchedWindow->height()));
     }
     return QWidget::event(event);
 }
@@ -458,7 +499,7 @@ bool RibbonBar::event(QEvent *event)
 bool RibbonBar::eventFilter(QObject *object, QEvent *event)
 {
     if (object == watchedWindow && event->type() == QEvent::Resize)
-        setCompact(static_cast<QResizeEvent *>(event)->size().height() < CompactHeight);
+        setCompact(Responsive::shortWindow(watchedWindow, static_cast<QResizeEvent *>(event)->size().height()));
     return QWidget::eventFilter(object, event);
 }
 
@@ -467,7 +508,6 @@ void RibbonBar::setCompact(bool on)
     if (on == compactRows)
         return;
     compactRows = on;
-    stripRow->setFixedHeight(on ? 28 : 30);
     pages->setFixedHeight(on ? 40 : 64);
     columnLayout->setContentsMargins(4, 0, 4, on ? 0 : 2);
     for (const GroupView &view : groups) {
@@ -475,13 +515,70 @@ void RibbonBar::setCompact(bool on)
             view.label->setVisible(!on);
         view.collapsed->setToolButtonStyle(on ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonTextUnderIcon);
     }
-    setFixedHeight(on ? 96 : 124);
     setProperty("compactRows", on);
+    updateHeights();
     relayout();
+}
+
+int RibbonBar::taskLines() const { return tabs->lines(); }
+
+void RibbonBar::updateHeights()
+{
+    // At the usual text size the rows keep their D-244 heights (strip 30, or
+    // 28 compact; task row 28; command row 64, or 40 compact), so the ribbon
+    // is 124 or 96 px. Larger text makes the strip's lines and the task
+    // lines as tall as what they show; nothing is clipped vertically.
+    int content = 0;
+    for (QWidget *w : {static_cast<QWidget *>(documentLabel), static_cast<QWidget *>(stateLabel),
+                       static_cast<QWidget *>(applyStateLabel), stripActions})
+        if (w && !w->isHidden())
+            content = qMax(content, w->sizeHint().height());
+    const int stripLine = qMax(compactRows ? 28 : 30, content);
+    const int stripLines = stripTwoLines ? 2 : 1;
+    const int lines = tabs->lines();
+    const int taskLine = qMax(28, tabs->lineHeight());
+    stripRow->setFixedHeight(stripLine * stripLines);
+    taskRow->setFixedHeight(taskLine * lines);
+    if (lines > 1)
+        tabs->setFixedHeight(tabs->lineHeight() * lines);
+    else {
+        tabs->setMinimumHeight(0);
+        tabs->setMaximumHeight(QWIDGETSIZE_MAX);
+    }
+    setFixedHeight(stripLine * stripLines + taskLine * lines + (compactRows ? 40 + 0 : 64 + 2));
+    setProperty("taskLines", lines);
+    setProperty("stripLines", stripLines);
+}
+
+void RibbonBar::wrapStrip()
+{
+    // The first line needs the state chips, a few letters of the name and of
+    // the live model's relation (both elide), and the actions box whole.
+    auto shown = [](QWidget *w) { return w && !w->isHidden() ? w->sizeHint().width() : 0; };
+    const int spacing = stripLayout->spacing();
+    const int reserve = qMin(documentLabel->sizeHint().width(), 120) + (relationLabel->fullText().isEmpty() ? 0 : 48);
+    const int needed = reserve + shown(stateLabel) + shown(applyStateLabel) + stripActions->sizeHint().width() + 4 * spacing;
+    const int available = stripRow->width() - stripRow->contentsMargins().left() - 4;
+    const bool wrap = available > 0 && needed > available;
+    if (wrap == stripTwoLines)
+        return;
+    stripTwoLines = wrap;
+    if (wrap) {
+        stripLayout->removeWidget(stripActions);
+        stripSecondLine->addStretch(1);
+        stripSecondLine->addWidget(stripActions);
+    } else {
+        stripSecondLine->removeWidget(stripActions);
+        while (QLayoutItem *item = stripSecondLine->takeAt(0))
+            delete item;
+        stripLayout->addWidget(stripActions);
+    }
+    updateHeights();
 }
 
 void RibbonBar::relayout()
 {
+    wrapStrip();
     QVector<int> expandedWidths;
     QVector<int> collapsedWidths;
     for (const GroupView &view : groups) {
@@ -515,4 +612,189 @@ void RibbonBar::relayout()
         ++index;
     }
     setProperty("collapsedGroups", names);
+}
+
+// D-244 stage 6 ------------------------------------------------------------
+
+TaskTabBar::TaskTabBar(QWidget *parent) : QTabBar(parent)
+{
+    // No scroll arrows and no elision: a task is either whole on its line
+    // or on the next one.
+    setUsesScrollButtons(false);
+    setElideMode(Qt::ElideNone);
+    setMouseTracking(true);
+}
+
+int TaskTabBar::lineHeight() const
+{
+    int height = 0;
+    for (int i = 0; i < count(); ++i)
+        height = qMax(height, tabSizeHint(i).height());
+    return height > 0 ? height : QTabBar::sizeHint().height();
+}
+
+QVector<QRect> TaskTabBar::layoutFor(int width, int *lines) const
+{
+    QVector<int> widths;
+    for (int i = 0; i < count(); ++i)
+        widths.append(tabSizeHint(i).width());
+    const QVector<int> rows = Responsive::flowRows(widths, width, 0);
+    const int height = lineHeight();
+    QVector<QRect> out;
+    int x = 0, row = 0;
+    for (int i = 0; i < widths.size(); ++i) {
+        if (rows[i] != row) {
+            row = rows[i];
+            x = 0;
+        }
+        out.append(QRect(x, row * height, widths[i], height));
+        x += widths[i];
+    }
+    if (lines)
+        *lines = rows.isEmpty() ? 1 : rows.last() + 1;
+    return out;
+}
+
+int TaskTabBar::linesFor(int width) const
+{
+    int lines = 1;
+    layoutFor(width, &lines);
+    return lines;
+}
+
+QRect TaskTabBar::taskRect(int index) const
+{
+    if (index < 0 || index >= count())
+        return {};
+    return rects.isEmpty() ? tabRect(index) : rects.value(index);
+}
+
+int TaskTabBar::taskAt(const QPoint &pos) const
+{
+    if (rects.isEmpty())
+        return tabAt(pos);
+    for (int i = 0; i < rects.size(); ++i)
+        if (rects[i].contains(pos))
+            return i;
+    return -1;
+}
+
+QSize TaskTabBar::minimumSizeHint() const
+{
+    // The widest task; narrower rows wrap the rest.
+    int width = 0;
+    for (int i = 0; i < count(); ++i)
+        width = qMax(width, tabSizeHint(i).width());
+    return QSize(width, lineHeight());
+}
+
+void TaskTabBar::rewrap()
+{
+    int lines = 1;
+    const QVector<QRect> next = layoutFor(width(), &lines);
+    const int before = lineCount, beforeHeight = measuredHeight;
+    if (lines > 1)
+        rects = next;
+    else
+        rects.clear();
+    lineCount = lines;
+    measuredHeight = lineHeight();
+    update();
+    if ((lines != before || measuredHeight != beforeHeight) && linesChanged)
+        linesChanged();
+}
+
+void TaskTabBar::resizeEvent(QResizeEvent *event)
+{
+    QTabBar::resizeEvent(event);
+    rewrap();
+}
+
+void TaskTabBar::tabLayoutChange()
+{
+    QTabBar::tabLayoutChange();
+    rewrap();
+}
+
+void TaskTabBar::paintEvent(QPaintEvent *event)
+{
+    if (rects.isEmpty()) {
+        QTabBar::paintEvent(event);
+        return;
+    }
+    QStylePainter painter(this);
+    auto draw = [&](int i) {
+        QStyleOptionTab option;
+        initStyleOption(&option, i);
+        option.rect = rects.value(i);
+        option.state &= ~QStyle::State_MouseOver;
+        if (i == hovered)
+            option.state |= QStyle::State_MouseOver;
+        painter.drawControl(QStyle::CE_TabBarTab, option);
+    };
+    for (int i = 0; i < count(); ++i)
+        if (i != currentIndex())
+            draw(i);
+    if (currentIndex() >= 0)
+        draw(currentIndex());
+}
+
+void TaskTabBar::mousePressEvent(QMouseEvent *event)
+{
+    if (rects.isEmpty()) {
+        QTabBar::mousePressEvent(event);
+        return;
+    }
+    if (event->button() != Qt::LeftButton) {
+        event->ignore();
+        return;
+    }
+    const int index = taskAt(event->position().toPoint());
+    if (index >= 0 && isTabEnabled(index)) {
+        setCurrentIndex(index);
+        emit tabBarClicked(index);
+    }
+    event->accept();
+}
+
+void TaskTabBar::mouseMoveEvent(QMouseEvent *event)
+{
+    if (rects.isEmpty()) {
+        QTabBar::mouseMoveEvent(event);
+        return;
+    }
+    const int index = taskAt(event->position().toPoint());
+    if (index != hovered) {
+        hovered = index;
+        update();
+    }
+    event->accept();
+}
+
+void TaskTabBar::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (rects.isEmpty())
+        QTabBar::mouseReleaseEvent(event);
+    else
+        event->accept();
+}
+
+bool TaskTabBar::event(QEvent *event)
+{
+    if (!rects.isEmpty()) {
+        if (event->type() == QEvent::Leave && hovered >= 0) {
+            hovered = -1;
+            update();
+        }
+        if (event->type() == QEvent::ToolTip) {
+            const auto help = static_cast<QHelpEvent *>(event);
+            const int index = taskAt(help->pos());
+            if (index >= 0 && !tabToolTip(index).isEmpty())
+                QToolTip::showText(help->globalPos(), tabToolTip(index), this);
+            else
+                QToolTip::hideText();
+            return true;
+        }
+    }
+    return QTabBar::event(event);
 }

@@ -572,3 +572,221 @@ with llvmpipe at 1600x960 ([per-route table](stage5/route-comparison.tsv)).
 - The Study panel's own Apply button keeps its base behaviour: if another
   model is opened while it validates, the design still loads afterwards.
   Only the combined action is superseded in that case.
+
+
+## Stage 6: visual pass, keyboard, scaling and documentation
+
+### What changed
+
+- **Icons:** 16 px on selectors (rail rows, drawer selectors, Browser rows,
+  the Editor's activity bar), 20 px on the viewport HUD, 22 px on ribbon
+  actions in Design and the Editor. Inspector, Evolution, Mesh, Selection and
+  History have distinct icons.
+- **Names:** every icon-only control has a tooltip and an accessible name.
+  Two had a tooltip but no accessible name: the Properties and Browser
+  collapse buttons in Design (now `Collapse Properties` and `Collapse
+  Browser`; the Browser's name follows its tooltip when it expands again). The Editor's activity bar buttons are
+  named after their views.
+- **Focus:** a tool button that has keyboard focus draws a 1.5 px accent
+  border (`FocusRing` in `gui/theme.cpp`); before, nothing showed focus on
+  the flat tool buttons of the header, the strip and the HUD. Rail rows and drawer
+  selectors keep the style sheet's focus border. Controls with their own
+  focus style (the workspace bar, primary actions, the Evolve drawer) are
+  left alone.
+- **Task row and strip:** the task row (`TaskTabBar`) wraps onto further
+  lines at the tabs' measured widths and never shows scroll arrows; the
+  document strip moves its buttons onto a second line before Apply would be
+  clipped. Row heights are measured from what they show, so larger text makes
+  the lines taller instead of clipping them; at the usual text size the
+  ribbon stays 124 px, or 96 px compact.
+- **Short windows:** on a window or screen under 650 px tall
+  (`Responsive::shortWindow`) Design's command row is compact as before, and
+  now Evolve's rail rows tighten (24 px rows, 4 px margins) and its secondary
+  list may shrink to one whole row. See the first fixed defect below.
+- **Announcements:** `gui/announce.*` sends Qt's accessibility announcement
+  for the selected task, the active document (Save as, Open design) and the
+  outcome of Apply and open Evolve. A refusal is assertive, the rest polite.
+- **Documentation:** D-244 in `planning/gui/DECISIONS.md`; the chrome
+  specification (rows, states, icon sizes, focus, form widths, announcements);
+  the user guide (a Workspaces and keyboard section, the rail, the strip, the
+  task row and Apply and open Evolve); `gui/README.md`; `STATUS.md`; six
+  `gui/shell-coverage.csv` rows with their evidence. The new route is in
+  `regression-routes.txt` and in the serial lists of `regressions.ps1`.
+
+### Visual, keyboard and scaling route
+
+`--verify-workspace-visual` ([checks](stage6/workspace-visual-checks.txt))
+passes 231 of 231 on the final build. The parent run is at 100% (device
+pixel ratio 1, 63 checks); it starts three child runs of the same build with
+`QT_SCALE_FACTOR` 1.25, 1.5 and 2 (56 checks each). Each run, in dark and
+light:
+
+- At a desktop size (1600x960, or the screen bounded: 1536x960, 1280x800,
+  960x600) and at a laptop size (1280x720 at 100%, 1024x576 = 1280x720 at
+  125%, 911x512 = 1366x768 at 150%, 960x540 = 1920x1080 at 200%), each
+  workspace keeps the window's size, is shown by one click, and every
+  permanent target is whole: the bar's three buttons, the four rail rows and
+  the Console and History selectors in Evolve, the six Editor ribbon groups
+  (whole or folded), the six Design tasks and Apply and open Evolve. Ctrl+L
+  focuses the visible command input in all three workspaces. In Evolve one
+  click opens each primary panel, and History after the drawer is collapsed,
+  and the window keeps its size; then no dock tab bar shows.
+- Icon sizes (16/20/22 px), every visible icon-only control with a tooltip
+  and an accessible name (84 at 100%, fewer where less fits), keyboard focus drawn on 20 chrome controls and on Apply
+  once it is enabled, and the four primary panels with no form-level
+  horizontal scroll at 300 px, labels stacked below 360 px.
+- With 15.75 pt text (1.75 times the usual), every Design task stays whole
+  and one click selects it, and Apply stays whole, at the laptop size and at
+  the narrowest window. There the strip takes two lines and the task row
+  one, with no scroll arrows; at the task row's own minimum width it wraps
+  onto 6 lines. With the usual text at the desktop size the strip and the
+  task row take one line each and the ribbon is 124 px (96 px compact at
+  200%, whose 600 px screen is short).
+- A saved layout whose detached Checkpoints panel lies off every screen
+  restores with the panel moved onto the window's screen, still floating;
+  Reset layout and the workspace bar stay reachable.
+
+The parent run also drives the keyboard: Tab reaches the workspace bar, the
+panel rail and the Console/History selectors in Evolve; Right moves from
+Console to History and Enter opens it; in Design, Tab reaches the task row
+and Right selects FLUID, which is announced; Space opens a viewport menu,
+Escape closes it and focus returns to its button; letters typed in the
+command input stay there and send nothing; F10 (Step), F5 (Run), Shift+F5
+(Stop) and Ctrl+R (Refine) are still bound. Saving the design under a new
+name announces the active document, and Apply and open Evolve announces
+"Applied visual-drop.fe." and shows it live.
+
+Captures: `evolve-*` and `design-*` at each size and scheme, and
+`design-large-text-*`, in the run directory and in each `scale-*` child
+directory (copied to the project files).
+
+This route needs the D-244 chrome, so it cannot run on the base build. Its
+findings below are therefore candidate defects found and fixed during this
+stage, or base defects identified by reading the base code; none is paired
+with a base run.
+
+### Found and fixed in this stage
+
+- **Evolve did not fit 1366x768 at 150%.** Since Stage 3 Evolve with the
+  Console needed 558 px of window height where the base build fits 512: the
+  rail's minimum (215 px: four 28 px rows, the divider and the scroll area's
+  own 68 px minimum) set the height of the dock row, 58 px more than the
+  Inspector beside it. The route's 911x512 cases found it once they checked
+  that the window keeps its size; a probe at 911x512 on a 150% screen
+  measured base 512 px and Stage 5 558 px. Now the secondary list may shrink
+  to one row and the rows tighten on short windows, so Evolve's minimum is
+  500 px and every workspace keeps 911x512 and 960x540.
+- **Opening a panel grew a short window.** The rail showed the new panel
+  and then closed the old one. Showing a dock lays the window out at once,
+  and for that moment both panels shared the dock area, so at 911x512
+  (150%) opening Evolution grew the window to 526 px and it stayed that
+  tall (measured with a probe build of the route). The rail now closes the
+  panel or drawer pane it replaces first, and the route checks the window's
+  size after every click. Base has no rail (its panels are dock tabs), so
+  this was introduced in Stage 3; base was not measured for it.
+- **The strip was 1 px too tall at 200%.** With measured heights the strip
+  took its tallest control plus 2 px, 29 px where the compact line is 28, so
+  the ribbon was 97 px. It now takes the tallest control.
+- **Larger text clipped the Design tasks.** With 15.75 pt text the task row
+  kept its fixed 28 px lines and the bottom of every task was cut off at the
+  narrowest window. The strip and task lines now grow to what they show.
+- **No visible keyboard focus on flat tool buttons** (header, strip, HUD,
+  Browser), found by the route's focus check. Base's style sheet has no
+  focus rule for tool buttons either, so base has the same gap (read from
+  the base code, not run). `FocusRing` draws one.
+- **Two icon-only controls without an accessible name** (the Design
+  Properties and Browser collapse buttons); base has only their tooltips.
+
+### Found and not fixed
+
+- The command row's buttons are 36 px tall, so with very large text a
+  caption can be cut at its bottom edge; the route checks the tasks and
+  Apply, not every command caption.
+- In wrapped mode assistive technology still receives `QTabBar`'s own
+  single-line tab rectangles for the task row; clicks and the keyboard use
+  the wrapped ones.
+- A window first shown at 911x512 on a screen taller than 650 px opens at
+  518 px (the non-compact minimum) and then accepts 512 px once resized. On
+  a real 1366x768 screen at 150% the screen itself is short, so the rows are
+  compact before the window is shown.
+
+### Unit suite, CLI smoke and whitespace
+
+`QT_QPA_PLATFORM=offscreen ctest -R gui-unit` on the final build: 280
+suites, 10,082 pass, 32 fail; the 32 failing checks are exactly the
+baseline's, compared line by line ([list](stage6/gui-unit-failures.txt)).
+The CLI smoke test (`cmake -DEVOLVER_EXECUTABLE=<engine build>/bin/evolver -P
+scripts/smoke.cmake`) passes, and `git diff --check` is clean. `src/` is
+unchanged on this branch.
+
+### Control ledger
+
+Over the 4,198 baseline-reachable identities
+([totals](stage6/ledger-compare-totals.txt),
+[changed rows](stage6/ledger-changes.tsv),
+[summary](stage6/ledger-summary.txt)): 3,891 same, 302 cheaper, 3 replaced,
+2 other workspace, 0 costlier, 0 missing, as in Stages 4 and 5; the route
+passes 38 of 38 ([checks](stage6/control-ledger-checks.txt)). One row
+changed its reading: base Evolve's two dock-tab scroll arrows, which the
+rail replaced in Stage 3, are now matched to a Design control instead of
+nothing. A probe build of the route showed where: Qt parks an unused
+one-tab dock bar at -600,-530 (100x30), outside the 1600x960 window, and
+the Properties tab on it is now 105 px wide, so Qt enables that hidden
+bar's scroll buttons. The route counts a widget as shown when it and its
+window are visible and does not test whether it lies inside the window, so
+it counts them. Nothing is on screen (`sketch-design.png` in the run).
+
+### Production verification matrix
+
+All 135 routes in `regression-routes.txt` ran on the final build under
+Xvfb with llvmpipe at 1600x960, one route per process with the serial routes
+alone, and on the base build (`a4986533`) where the route exists there
+([per-route table](stage6/route-comparison.tsv)):
+
+- 54 pass on both builds.
+- 76 fail the same checks on both. `agent-attach`, `fluid-templates`,
+  `fluid-vanes`, `mcp-capture` and `regime-map` reach the 15-minute timeout
+  on both with the same failures; `qa-pairwise` fails the same 6 of 262
+  cases.
+- `usability`: the candidate passes the orbit frame-rate check that base
+  fails on llvmpipe; both fail `large_long_solve`. This is timing on a
+  software renderer, not a fix.
+- `ide-port-references` differs only by hash order in one message, as in
+  Stages 3 to 5.
+- `control-ledger` (38/0), `workspace-navigation` (177/0) and
+  `workspace-visual` (231/0) are this branch's routes. The control ledger
+  also passes 38 of 38 on base with only its source added (Stage 1).
+
+No route fails a check on this build that passes on base.
+
+## Blocked: Windows-native gates
+
+None of these can run in this container (Linux, no Windows kits, no desktop
+OpenGL, no installer tooling). Each needs a Windows 11 machine with the
+pinned kits (D-139) and is reported as blocked, not passed:
+
+- **Native builds with the pinned kits.** Diagnostic: no MinGW-w64 GCC 13.1.0
+  or TDM-GCC 10.3.0 here; the GUI and engine were built with GCC on Linux
+  against conda-forge Qt 6.8.3. Rerun (PowerShell, repository root): the
+  `build-native-270` and `build-gui` commands in `gui/README.md` (engine and
+  CLI with TDM-GCC 10.3, `-G 'MinGW Makefiles'`; GUI with
+  `C:/Qt/Tools/mingw1310_64` and `C:/Qt/6.8.3/mingw_64`).
+- **Real desktop OpenGL.** Diagnostic: Mesa llvmpipe on Xvfb only, so the
+  `real hardware OpenGL` and `real window exposed off desktop` checks fail on
+  both builds (`design-layout` and others). Rerun: the regression runner
+  below on a desktop with a hardware GL driver.
+- **Native regression runner.** Diagnostic: `regressions.ps1` needs Windows
+  PowerShell and `evolver-gui.exe`; the matrix above ran the same route list
+  through an equivalent Linux script (one route per process, serial routes
+  alone). Rerun: `planning/gui/validation/regressions.ps1 -Build build-gui
+  -Engine build-native-270/bin/evolver-engine.exe -Parallel 4 -Summary
+  planning/gui/validation/workspace-redesign/stage6/regressions-native.txt`.
+- **Native DPI and multi-monitor.** Diagnostic: scaling was emulated with
+  `QT_SCALE_FACTOR` on one X screen; Windows per-monitor DPI and moves
+  between screens were not exercised. Rerun: the route above at desktop
+  scale 100, 125, 150 and 200% (`-Routes workspace-visual,design-layout`).
+- **Package and installed self-test.** Diagnostic: no Inno Setup or
+  windeployqt here. Rerun: `cmake --build build-native --parallel 8`,
+  `cmake --build build-gui --parallel 8`, `packaging\windows\stage.ps1`, then
+  `powershell -ExecutionPolicy Bypass -File packaging\windows\selftest.ps1
+  -Installer <out>\SurfaceEvolver-<version>-win64-setup.exe`.

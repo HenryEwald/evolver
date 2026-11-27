@@ -19,6 +19,7 @@
 #include <QRegularExpression>
 #include <QStatusBar>
 #include "workspacechrome.h"
+#include "announce.h"
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -237,6 +238,9 @@ void Shell::resolveHandoff(Handoff::Outcome outcome)
         break;
     }
     if(transcript) transcript->appendPlainText("[Apply and open Evolve: "+handoffMessage+"]");
+    // D-244 stage 6: the outcome reaches assistive technology too; a refusal
+    // interrupts, a success waits its turn.
+    Announce::say(this,handoffMessage,outcome==Outcome::Failed||outcome==Outcome::Superseded);
     statusBar()->showMessage(handoffMessage,outcome==Outcome::Applied?5000:0);
     if(outcome==Outcome::Applied) selectWorkspace(Workspace::Evolve,WorkspaceReason::Programmatic);
     refreshWorkspaceBar();

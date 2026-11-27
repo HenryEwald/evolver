@@ -22,11 +22,20 @@ content. Dismiss hides it for the current application session. In a short
 viewport the card drops its one-line descriptions, and hides when even that
 does not fit. The empty History strip explains where new features will appear.
 
-In Explore / Evolve, Selection shares the right-hand task tabs with Inspector
-and the other panels. The selected task gets the column's full height, above
-the Console. If you already have a saved layout, choose **Window > Reset
-layout** once in Explore / Evolve to adopt these defaults. Forms wrap at a
-300 px dock width; tables can scroll within their own frames. Compact paths
+The window header holds the native menu bar and a fixed workspace bar
+(`gui/workspacebar.*`, `Shell::selectWorkspace`, D-244): Evolve, Editor and
+Design, then the live model's file name, elided in the middle with the full
+path in its tooltip and accessible description. A switch sends no model
+command. In Evolve the right-hand docks are chosen from a labelled panel
+rail (`gui/workspacechrome.*`): Inspector, Evolution, Mesh and Selection,
+then Model, Display, Advanced Analysis, Files and Checkpoints in their own
+scrolling list; one docked panel is open at a time and the rest are parked,
+so no dock tab bar appears. The `evolveDrawer` strip on the bottom edge
+holds the Console and History selectors and the two collapse controls
+(also under Window > Drawer). Old layouts restore their current tab as the
+open panel; Reset layout opens Inspector and Console. Forms wrap at a
+300 px dock width and stack labels under 360 px; tables can scroll within
+their own frames. Compact paths
 and expressions retain their full tooltip and exact Copy text.
 
 In Design, the footer's **Applied:** label identifies the engine's model,
@@ -34,10 +43,16 @@ which can differ from the open document. The stage chip shows Empty, Not
 saved, Not applied, Changed since Apply, Applied, Running or Reported.
 Energy tooltips keep the exact published value and identify a foreign model.
 
-In Design a two-row ribbon replaces the engine toolbars (D-174, RD-1). Row 1
-holds the workspace switch, the tabs DESIGN, FLUID, MESH, STUDY and RESULTS,
-the document name and Save/Undo/Redo; the SKETCH tab appears only while a
-sketch is being edited. Row 2 holds the current tab's groups: DESIGN has
+In Design a ribbon replaces the engine toolbars (D-174, RD-1, D-244). Row 1
+is the document strip (`designDocumentStrip`): the file name, Saved or
+Unsaved, Save/Undo/Redo, the source binding (Not applied, Applied, Changed
+since apply), the live model's relation and **Apply and open Evolve**
+(`Shell::applyAndOpenEvolve`, tracked by `gui/handoff.*`). Row 2 is the task
+row (`TaskTabBar`, `designRibbonTabs`): DESIGN, FLUID, MESH, STUDY, RESULTS
+and RESEARCH, with SKETCH only while a sketch is being edited and Finish
+sketch at the row's right. The task row wraps at measured tab widths and the
+strip moves its buttons to a second line before Apply would clip; both grow
+the ribbon. Row 3 holds the current tab's groups: DESIGN has
 CREATE, MODIFY, ASSIGN, CONSTRUCT, INSPECT and STUDY; STUDY > RUN has Apply,
 Solve, the iteration count, Run and Stop. Every button is an `ActionSpec` in
 `actions.cpp` (fields `ribbonTab`, `ribbonGroup`, `ribbonOrder`,
@@ -139,7 +154,7 @@ viewed along its axis keeps a screen arrow with the local camera's length
 scale. `--verify-design-interaction DIR` checks these gestures, face support,
 retained sketch curves, Undo/Redo and authoring isolation with real input.
 
-Select **Design** in the workspace selector to build a fluid design. Browser
+Select **Design** in the workspace bar to build a fluid design. Browser
 visibility is display-only; Suppress and feature order are document edits.
 Properties accepts dimension and placement expressions and shows evaluation
 errors. Create inserts primitives; Modify offers move/rotate gizmos, Place on
@@ -769,7 +784,7 @@ real-window gate with `--verify-checkpoints <directory>`.
 
 ## Editor workspace (D-238)
 
-The Editor workspace (workspace selector entry 2) is a text editor for `.fe`
+The Editor workspace (the workspace bar's second button) is a text editor for `.fe`
 datafiles and `.cmd` programs. It replaced the Author workspace, its tables,
 builders and declaration docks, the Program dock and the phase-18 Source dock
 (decision D-238, plan `planning/ide/2026-11-04-fe-ide-plan.md`). The text is

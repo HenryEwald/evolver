@@ -7,6 +7,7 @@
 #include <QFrame>
 #include <QLabel>
 #include <QPointer>
+#include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTimer>
@@ -300,6 +301,14 @@ void Responsive::tame(QWidget *page, QWidget *widthSource)
             new FormWidth(form, widthSource);
         }
     }
+}
+
+bool Responsive::shortWindow(const QWidget *window, int height)
+{
+    if (height < CompactHeight)
+        return true;
+    const QScreen *screen = window ? window->screen() : nullptr;
+    return screen && screen->availableGeometry().height() < CompactHeight;
 }
 
 int Responsive::overflow(const QScrollArea *scroll)

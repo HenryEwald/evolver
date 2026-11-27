@@ -618,6 +618,7 @@ void Shell::buildDesignWorkspace()
     collapse->setObjectName("propertiesCollapse");
     Theme::themed(collapse,"ev-collapse");
     collapse->setToolTip("Collapse Properties");
+    collapse->setAccessibleName("Collapse Properties");   // D-244 stage 6: icon-only
     propertiesDock->titleBarWidget()->layout()->addWidget(collapse);
     propertiesRail = new QWidget(this);
     propertiesRail->setFixedWidth(24);

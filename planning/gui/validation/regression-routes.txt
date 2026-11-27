@@ -137,3 +137,4 @@ qa-forms
 qa-pairwise
 control-ledger
 workspace-navigation
+workspace-visual

@@ -74,6 +74,7 @@ private:
     bool onTop(QDockWidget *dock) const;
     QTabBar *tabBarOf(QDockWidget *dock,int *index=nullptr) const;
     void exclusive(const QStringList &names,QDockWidget *keep,bool preferCurrentTab);
+    void clearArea(const QStringList &names,QDockWidget *keep);
     QPushButton *makeRow(const QString &name,const QString &title,const QString &icon,QWidget *parent);
     QToolButton *makeStripButton(class QAction *action,const QString &objectName,const QString &text,const QString &icon);
     void opened(QDockWidget *dock);
@@ -82,6 +83,11 @@ private:
     void schedule();
     void refresh();
     void fitRail();
+    // On a short window or screen (Responsive::shortWindow, the threshold of
+    // Design's compact ribbon) the rail's rows and margins tighten, so Evolve
+    // with the Console still fits a 1366x768 screen at 150% (911x512 px).
+    void setCompactRail(bool on);
+    bool compactRail=false;
     QList<QAbstractButton *> siblings(QAbstractButton *button) const;
 
     Shell &shell;

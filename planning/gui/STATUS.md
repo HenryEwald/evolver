@@ -7,6 +7,18 @@ and variables. Windows terminal checks use the 2.70a CLI. The full regression
 matrix remains open, including Editor checks that depend on 2.30c syntax or
 diagnostics. See [engine validation](validation/engine-270/checks.txt).
 
+Workspace redesign (2026-11-27, D-244, branch `feat/desktop-workspace-redesign`,
+six stages): a shared workspace bar under the menu bar, the Evolve panel rail
+and drawer, Design's document strip and wrapping task row, Apply and open
+Evolve with a tracked request, then icons, focus, short-window and large-text
+layout, announcements and documentation. On Linux (Xvfb, llvmpipe) the
+control ledger keeps every baseline control (302 cheaper, none costlier or
+missing), the new navigation and visual routes pass 177/177 and 231/231 at
+100-200% scale, and none of the 135 regression routes fails a check that
+passes on base. The native Windows builds, desktop OpenGL, per-monitor DPI,
+the package and the installed self-test have not run and are open.
+[Evidence](validation/workspace-redesign/README.md).
+
 Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): Tasks 1-37
 done; checkpoint F recorded and taken as approved on 2026-11-19, with the
 ribbon labels refitted at 1600 px. The Editor replaced the Author workspace,

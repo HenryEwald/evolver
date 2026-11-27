@@ -1,6 +1,7 @@
 // gui/workspacechrome.cpp
 // D-244: Evolve's panel rail and bottom drawer strip (workspacechrome.h).
 #include "workspacechrome.h"
+#include "responsive.h"
 #include "shell.h"
 #include "theme.h"
 #include <QAccessible>
@@ -12,9 +13,11 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStyle>
 #include <QSet>
 #include <QTabBar>
 #include <QTimer>
@@ -195,7 +198,11 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     connect(drawerAction,&QAction::triggered,this,[this] { setDrawerCollapsed(!drawerCollapsed()); });
     shell.addToolBar(Qt::BottomToolBarArea,drawerBar);
     fitRail();
+    // Decide before the first show, so a window opened on a short screen is
+    // not held above it by the non-compact minimum.
+    setCompactRail(Responsive::shortWindow(&shell,shell.height()));
     frame->installEventFilter(this);
+    shell.installEventFilter(this);
     refresh();
     return centre;
 }
@@ -215,6 +222,24 @@ void WorkspaceChrome::fitRail()
     secondary->setMinimumWidth(width+bar);
     const auto m=railFrame->layout()->contentsMargins();
     railFrame->setFixedWidth(width+bar+m.left()+m.right());
+    // The secondary list may shrink to one whole row (it scrolls), so the
+    // rail never sets a taller minimum than the docks beside it.
+    const int row=rows.value(secondaryPanels().first())->sizeHint().height();
+    secondary->setMinimumHeight(row+2*secondary->frameWidth());
+}
+
+void WorkspaceChrome::setCompactRail(bool on)
+{
+    if(!railFrame || on==compactRail) return;
+    compactRail=on;
+    railFrame->setProperty("compact",on);
+    railFrame->layout()->setContentsMargins(6,on?4:8,6,on?4:8);
+    for(auto row:rows) if(row->property("railRow").toBool()) {
+        row->style()->unpolish(row);
+        row->style()->polish(row);
+        row->updateGeometry();
+    }
+    fitRail();
 }
 
 void WorkspaceChrome::bind()
@@ -315,6 +340,17 @@ void WorkspaceChrome::exclusive(const QStringList &names,QDockWidget *keep,bool 
     }
 }
 
+// Parks the other open panes in keep's dock area before keep is shown.
+// Showing a dock activates the window's layout at once; with both panes in
+// the area for that moment its minimum can exceed a short window, which
+// then grows (911x512 at 150%: 526 px) and does not shrink back.
+void WorkspaceChrome::clearArea(const QStringList &names,QDockWidget *keep)
+{
+    const auto area=shell.dockWidgetArea(keep);
+    for(const auto &name:names) if(auto d=dock(name))
+        if(d!=keep && !d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==area) park(d);
+}
+
 void WorkspaceChrome::normalize(bool preferCurrentTab)
 {
     if(normalizing) return;
@@ -386,6 +422,7 @@ void WorkspaceChrome::openPanel(QDockWidget *d)
         d->show(); d->raise(); d->activateWindow();
     } else {
         opened(d);
+        clearArea(primaryPanels()+secondaryPanels(),d);
         normalizing=true;
         d->show(); d->raise();
         normalizing=false;
@@ -402,6 +439,7 @@ void WorkspaceChrome::openDrawer(QDockWidget *d)
         d->show(); d->raise(); d->activateWindow();
     } else {
         opened(d);
+        clearArea(drawerPanes(),d);
         normalizing=true;
         d->show(); d->raise();
         normalizing=false;
@@ -552,6 +590,8 @@ bool WorkspaceChrome::eventFilter(QObject *object,QEvent *event)
         return false;
     }
     if(object==railFrame && (event->type()==QEvent::FontChange || event->type()==QEvent::StyleChange)) fitRail();
+    if(object==&shell && event->type()==QEvent::Resize)
+        setCompactRail(Responsive::shortWindow(&shell,static_cast<QResizeEvent *>(event)->size().height()));
     auto button=qobject_cast<QAbstractButton *>(object);
     if(!button || event->type()!=QEvent::KeyPress) return QObject::eventFilter(object,event);
     auto key=static_cast<QKeyEvent *>(event);

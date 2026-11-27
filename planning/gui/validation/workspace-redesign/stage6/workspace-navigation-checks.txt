@@ -1,0 +1,206 @@
+PASS real engine ready with fe/cube.fe
+PASS real Qt window exposed
+MEASURED window 1600x960 platform xcb
+PASS the live model is cube.fe
+PASS cube.fe evolved five steps
+PASS Evolve to Editor: switched by workspace bar > Editor
+MEASURED Evolve to Editor gesture clicks 1
+PASS Evolve to Editor: sends no command (history 1 -> 1)
+PASS Evolve to Editor: live model, generation and revision unchanged
+PASS Evolve to Editor: the Design document is unchanged ( -> )
+PASS Evolve to Editor: the Editor's open documents are unchanged ( -> )
+PASS Evolve to Editor: one click (1: workspace bar > Editor)
+PASS Editor to Design: switched by workspace bar > Design
+MEASURED Editor to Design gesture clicks 1
+PASS Editor to Design: sends no command (history 1 -> 1)
+PASS Editor to Design: live model, generation and revision unchanged
+PASS Editor to Design: the Design document is unchanged ( -> )
+PASS Editor to Design: the Editor's open documents are unchanged ( -> )
+PASS Editor to Design: one click (1: workspace bar > Design)
+PASS Design to Evolve: switched by workspace bar > Evolve
+MEASURED Design to Evolve gesture clicks 1
+PASS Design to Evolve: sends no command (history 1 -> 1)
+PASS Design to Evolve: live model, generation and revision unchanged
+PASS Design to Evolve: the Design document is unchanged ( -> )
+PASS Design to Evolve: the Editor's open documents are unchanged ( -> )
+PASS Design to Evolve: one click (1: workspace bar > Evolve)
+PASS Evolve to Design: switched by workspace bar > Design
+MEASURED Evolve to Design gesture clicks 1
+PASS Evolve to Design: sends no command (history 1 -> 1)
+PASS Evolve to Design: live model, generation and revision unchanged
+PASS Evolve to Design: the Design document is unchanged ( -> )
+PASS Evolve to Design: the Editor's open documents are unchanged ( -> )
+PASS Evolve to Design: one click (1: workspace bar > Design)
+PASS Design to Editor: switched by workspace bar > Editor
+MEASURED Design to Editor gesture clicks 1
+PASS Design to Editor: sends no command (history 1 -> 1)
+PASS Design to Editor: live model, generation and revision unchanged
+PASS Design to Editor: the Design document is unchanged ( -> )
+PASS Design to Editor: the Editor's open documents are unchanged ( -> )
+PASS Design to Editor: one click (1: workspace bar > Editor)
+PASS Editor to Evolve: switched by workspace bar > Evolve
+MEASURED Editor to Evolve gesture clicks 1
+PASS Editor to Evolve: sends no command (history 1 -> 1)
+PASS Editor to Evolve: live model, generation and revision unchanged
+PASS Editor to Evolve: the Design document is unchanged ( -> )
+PASS Editor to Evolve: the Editor's open documents are unchanged ( -> )
+PASS Editor to Evolve: one click (1: workspace bar > Evolve)
+MEASURED workspace buttons in Evolve: 8,30 107x25 | 119,30 107x25 | 230,30 107x25
+MEASURED workspace buttons in Editor: 8,30 107x25 | 119,30 107x25 | 230,30 107x25
+MEASURED workspace buttons in Design: 8,30 107x25 | 119,30 107x25 | 230,30 107x25
+PASS the workspace buttons have identical window coordinates in Evolve, Editor and Design
+PASS the bar names the live model, with its full path in the tooltip (cube.fe / /home/claude/evolver/fe/cube.fe)
+PASS Evolve to Editor by keyboard: arrows reach the button and Enter switches
+PASS Evolve to Editor by keyboard: sends no command and keeps the documents
+PASS Evolve to Editor by keyboard: focus stays on the bar
+PASS Editor to Design by keyboard: arrows reach the button and Enter switches
+PASS Editor to Design by keyboard: sends no command and keeps the documents
+PASS Editor to Design by keyboard: focus stays on the bar
+PASS Design to Evolve by keyboard: arrows reach the button and Enter switches
+PASS Design to Evolve by keyboard: sends no command and keeps the documents
+PASS Design to Evolve by keyboard: focus stays on the bar
+PASS Evolve to Design by keyboard: arrows reach the button and Enter switches
+PASS Evolve to Design by keyboard: sends no command and keeps the documents
+PASS Evolve to Design by keyboard: focus stays on the bar
+PASS Design to Editor by keyboard: arrows reach the button and Enter switches
+PASS Design to Editor by keyboard: sends no command and keeps the documents
+PASS Design to Editor by keyboard: focus stays on the bar
+PASS Editor to Evolve by keyboard: arrows reach the button and Enter switches
+PASS Editor to Evolve by keyboard: sends no command and keeps the documents
+PASS Editor to Evolve by keyboard: focus stays on the bar
+PASS Left wraps, Home and End move, Space chooses
+PASS the Design document saved as handoff-design.fe
+PASS handoff-design.fe carries its design and the generated model
+PASS the Design document has unsaved changes
+PASS dirty Design to Evolve by the user's control
+PASS a switch from a dirty Design keeps the live model (cube.fe -> cube.fe, history 1 -> 1)
+PASS handoff-design.fe opened in Evolve
+PASS the engine holds handoff-design.fe
+PASS Evolve to Design by the user's control
+PASS entering Design with an embedded design sends no command
+PASS Design shows its own draft or the embedded design of the live file
+PASS the edited design saved
+PASS Design to Evolve after Save
+PASS a switch after Save keeps the evolved live model (generation 2 -> 2, history 3 -> 3)
+PASS cube.fe reopened
+PASS cube.fe open in the Editor
+PASS the Editor buffer has unsaved text
+PASS dirty Editor: switch to Evolve
+PASS dirty Editor: switch to Design
+PASS dirty Editor: switch to Editor
+PASS the dirty buffer keeps its unsaved text and stays current
+PASS the caret is kept (4:1 -> 4:1)
+PASS the round trip sends no command
+PASS Editor select in Explore shows Evolve
+PASS select in Explore sends no model command
+PASS Design's generated datafile sent to the Editor
+PASS the generated file opens as a new Editor document
+PASS the generated file is not loaded
+PASS another model opened in Evolve
+PASS Design after an external load sends no command
+PASS Design keeps its document after an external load (7f49a8dd -> 7f49a8dd)
+PASS Evolve shows the panel rail and the Console/History strip
+MEASURED rail rows: Inspector | Evolution | Mesh | Selection | Model | Display | Advanced Analysis | Files | Checkpoints
+PASS the rail lists Inspector, Evolution, Mesh and Selection first, then Model, Display, Advanced Analysis, Files, Checkpoints
+PASS one docked panel and one drawer pane are open (inspector / console)
+PASS no Qt dock tab bar is shown in Evolve
+PASS one click on each rail row opens that panel and replaces the open one
+PASS the rail's rows keep their window coordinates while panels change
+PASS from a collapsed panel area or drawer, one click opens each of Inspector, Evolution, Mesh, Selection, Console and History
+PASS Collapse panel hides the panel and leaves the rail's selectors
+PASS the collapse control now reads Show panel
+PASS after collapse, one click on Inspector opens it
+MEASURED viewport width collapsed 1187 with Inspector 851
+PASS Collapse drawer hides Console and History and keeps both selectors on the bottom edge
+PASS after collapse, one click on History opens it
+PASS one click on Console replaces History
+PASS Show panel reopens the collapsed Evolution panel
+PASS Ctrl+L opens the Console from a collapsed drawer and focuses its input
+PASS closing the Selection panel clears its row
+PASS a rail click shows a floating panel where it was and keeps the docked panel
+PASS Down moves between rail rows and Enter opens the focused panel
+PASS opening, collapsing and closing panels sends no command
+MEASURED restored old layout: docked open evolution, floating checkpoints 1
+PASS an old all-tabs layout restores with one docked panel and one drawer pane
+PASS after the old layout, one click opens Mesh
+PASS from the restored old layout, one click opens each of Inspector, Evolution, Mesh, Selection, Console and History
+PASS the detached Checkpoints panel opens where it floats
+PASS Reset layout opens Inspector and Console and keeps the command history
+PASS after Reset layout, one click opens Advanced Analysis
+PASS double-clicking g 3 in History sends that one command (5 -> 6)
+PASS Editor shows no Evolve rail or strip
+PASS Design shows no Evolve rail or strip
+PASS back in Evolve the rail, the strip and one panel return
+PASS the Design ribbon has no workspace selector
+MEASURED header 0,27 1600x31 strip 8,62 1584x30 task row 8,92 1584x28
+PASS the workspace bar, the document strip and the task row stack in that order
+PASS the document strip shows Handoff drop, Unsaved and save, undo, redo
+PASS the strip's name keeps the full path in its tooltip and takes keyboard focus
+PASS an edit shows Unsaved and one click on the strip's Undo restores Unsaved
+MEASURED task row: DESIGN | FLUID | MESH | STUDY | RESULTS | RESEARCH
+PASS the task row is Ribbon::build's six tasks: DESIGN, FLUID, MESH, STUDY, RESULTS, RESEARCH
+PASS one click on each task opens it and raises its panel
+PASS raising each task's panel selects that task
+PASS Research shows its panel and 9 enabled commands
+PASS Finish sketch is hidden while no sketch is open
+PASS Create sketch on XY opens the SKETCH task and shows Finish sketch (DESIGN, FLUID, MESH, STUDY, RESULTS, RESEARCH, SKETCH)
+PASS Finish sketch stays one click away on every task while sketching
+PASS one click on Finish sketch closes the sketch and the SKETCH task
+PASS the feature history is shown under the Design viewport and Evolve's command History is not
+PASS one click on a feature in the feature history opens its edit dialog, and Cancel leaves the document unchanged
+MEASURED Float panel button found, detached 1, raised 1, floating after 0, shown 1, visible 1, area 2, at 1270,190 330x717, tabbed with 5
+PASS Properties detaches with Float panel, its task shows it while floating, and Float panel docks it again
+PASS the document strip, tasks, sketch and feature history send no engine command
+MEASURED Editor ribbon 0,58 1280x68 groups File | Edit | Navigate | Insert folded Run | View
+PASS the Editor's ribbon sits directly under the common header
+PASS all six Editor groups are reachable at 1280x800, whole or folded into their menu: File, Edit, Navigate, Insert, Run, View
+PASS at the Debug prompt the Editor's Console tab shows the debug replies and the command input
+PASS one click on Continue (q) returns the engine to its main prompt
+PASS Stage 5: cube.fe is the live model
+PASS the Design document saved as apply-drop.fe
+MEASURED strip before Apply: Saved / Not applied / Live model cube.fe is another file
+PASS before Apply the strip reads Saved and Not applied, and names cube.fe as another file
+PASS with another file live, the strip offers Open design and New design
+PASS Apply and open Evolve is offered for the saved design
+PASS a double click starts one request: Apply is disabled and Cancel shown while it runs, and a second request is refused (an Apply is already running)
+PASS the Apply request resolves
+MEASURED Apply sent: load "/home/claude/runs/cand-s6n/workspace-navigation/apply-; message Applied apply-drop.fe.
+PASS Apply and open Evolve applies apply-drop.fe and then shows Evolve with it live
+PASS one click submitted one load of apply-drop.fe (1)
+PASS the transcript and the status bar say Applied apply-drop.fe.
+MEASURED strip after Apply: Saved / Applied / Live model apply-drop.fe is this design
+PASS back in Design the strip reads Saved and Applied, and the live model is this design
+PASS evolving after Apply keeps Design shown and the binding Applied
+MEASURED strip after an edit: Unsaved / Changed since apply; after Save: Saved / Changed since apply / Live model apply-drop.fe holds an earlier version
+PASS an edit reads Unsaved and Changed since apply; after Save it reads Saved and still Changed since apply
+PASS a design with an invalid datafile line saved as apply-broken.fe
+PASS the rejected Apply resolves
+MEASURED rejected Apply: Apply of apply-broken.fe failed: Preview rejected: The disposable engine exited before accepting the candidate | study Preview rejected: The disposable engine exited before accepting the candidate | sent 
+PASS a design the disposable engine rejects loads nothing: Design stays with its document and apply-drop.fe stays live
+PASS after the failure the strip offers the live datafile's own design, and Apply is offered again
+PASS one click on Open its design opens apply-drop.fe's design, and it reads Changed since apply
+PASS Cancel while it validates ends the request at once; Design stays and nothing is loaded (Apply of apply-drop.fe cancelled: Cancelled.)
+PASS Stop while it validates cancels the request and sends nothing (Apply of apply-drop.fe cancelled: Stopped.)
+PASS the superseded Apply resolves
+MEASURED superseded: Apply of apply-drop.fe superseded: Another model was opened while the document was validated. | sent load "/home/claude/evolver/fe/cube.fe"
+PASS opening cube.fe while the design validates supersedes the Apply: Design stays, cube.fe stays live and the late validation loads nothing
+PASS the strip then names cube.fe as the live model
+PASS the Apply resolves after the user chose the Editor
+MEASURED applied while away: Applied apply-drop.fe; you chose another workspace, so Evolve was not opened. | sent load "/home/claude/runs/cand-s6n/workspace-navigation/apply-
+PASS choosing the Editor while it validates keeps the Editor; apply-drop.fe is applied once and the message says Evolve was not opened
+MEASURED Editor row: Different live model: apply-drop.fe
+PASS in the Editor, editor-apply.fe names the different live model and offers Open live source and Apply and open Evolve
+PASS one click on Open live source opens apply-drop.fe, and it reads Applied source
+PASS with apply-drop.fe already open, Open live source shows that buffer and opens nothing new
+PASS the Editor's Apply resolves
+MEASURED Editor Apply: Applied editor-apply.fe. | sent load "/home/claude/runs/cand-s6n/workspace-navigation/editor
+PASS one double click on the Editor's Apply and open Evolve loads editor-apply.fe once and shows Evolve
+MEASURED Editor rows: Applied source | Unsaved, changed since apply | Changed since apply
+PASS the Editor row reads Applied source, then Unsaved, changed since apply, then Changed since apply after Save
+PASS in Design the strip names editor-apply.fe as another file and offers New design
+MEASURED New design: path '' name 'Untitled design' state Unsaved apply enabled 0 tip 'Save the design before Apply.'
+PASS one click on New design starts an untitled design, and Apply waits for Save
+PASS a design saved for the sketch check
+PASS while sketching, the strip shows Finish sketch to apply in place of Apply and open Evolve
+PASS after Finish sketch, Apply and open Evolve returns
+summary passed 177 checks

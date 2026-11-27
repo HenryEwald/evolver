@@ -5319,3 +5319,77 @@ by the pure functions in `gui/criticalpoint.cpp`.
 
 Evidence: `planning/gui/validation/critical-point/checks.txt` and
 `planning/gui/validation/critical-point/route/`.
+
+## D-244 - One workspace bar; Evolve panel rail; Design document strip and Apply and open Evolve (2026-11-27)
+
+The window had three workspace switches in three places (a combo in the
+Evolve and Editor toolbars, a menu at the left of the Design ribbon), and a
+switch could load, import or open a file as a side effect. Evolve's nine
+right-hand panels shared one dock-tab bar whose tabs clipped behind scroll
+arrows at ordinary widths. Design's tasks shared a row with the workspace
+menu and the document name. Applying a design and seeing it in Evolve took
+two actions, and nothing tied the second to the load the first started.
+
+Accepted delta to the chrome specification (chrome-spec.md, the shared-switch
+and dock-tab portions) and to D-174, D-211 and D-238:
+
+- A fixed workspace bar in the window header, under the native menu bar:
+  Evolve, Editor and Design in that order, then the live model's file name
+  at the opposite end. The current workspace is text plus a fill. The bar is
+  not a toolbar: saved state cannot move, hide or reorder it.
+  `Shell::selectWorkspace` is the one entry point, and a switch sends no
+  model command: `followWorkspaceFile` is gone. Files move between
+  workspaces only through explicit actions.
+- Evolve's right-hand docks are chosen from a labelled panel rail
+  (Inspector, Evolution, Mesh and Selection, then Model, Display, Advanced
+  Analysis, Files and Checkpoints in an independently scrolling list). One
+  docked panel is open at a time; the others are parked, so Qt's dock tab
+  bars no longer appear in Evolve. Console and History are two selectors on
+  the window's bottom edge that stay visible when the drawer is collapsed.
+  The docks, their object names and their toggle actions are unchanged; old
+  layouts restore their current tab as the open panel.
+- Design's ribbon rows are the document strip (name, Saved or Unsaved, Save,
+  Undo, Redo, the source binding and Apply and open Evolve) and the task row
+  from `Ribbon::build`. D-174's action-backed ribbon and D-211's task/dock
+  coupling are kept. Finish sketch stays at the task row's right while a
+  sketch is open.
+- Disk state and source binding are separate: Saved/Unsaved is the file;
+  Not applied/Applied/Changed since apply is the design id and hash carried
+  by the live datafile. Evolving the applied model keeps it Applied.
+- **Apply and open Evolve** (Design's strip and the Editor's tab row) reuses
+  each workspace's Apply route unchanged and shows Evolve only once the load
+  it started has produced a new engine generation holding the applied bytes.
+  `gui/handoff.*` tracks the request: id, engine instance, generation and
+  live load at the click, the user's workspace choice, the validated bytes
+  and the History record of the load. Each completion resolves against that
+  identity at most once: Applied, Applied but stay (the user chose a
+  workspace while it ran), Failed, Cancelled or Superseded (another model was
+  loaded). One click submits one load; a stale completion cannot navigate.
+  The Study panel's Apply stays for users who stay in Design.
+- The Editor's tab row names a different live model and offers Open live
+  source; for the live file it reads Applied source, Changed since apply or
+  Unsaved, changed since apply. The Editor's ribbon sits directly under the
+  header; its groups, shortcuts and Console routing are D-238's.
+- Visual pass: 16 px icons for selectors (rail rows, drawer selectors,
+  Browser rows, the Editor activity bar), 20 px for the HUD, 22 px for
+  ribbon actions in Design and the Editor. Every icon-only control has a
+  tooltip and an accessible name, and every focusable selector shows an
+  accent focus border. The task row wraps onto further lines at measured tab
+  widths instead of showing scroll arrows, and the document strip moves its
+  buttons to a second line before Apply would clip. The selected task, a
+  changed design name and the Apply outcome are sent to assistive technology
+  as announcements (`gui/announce.*`); a refusal is assertive, the rest
+  polite. On a window or screen under 650 px tall the Design command row
+  is compact (captions hidden) and Evolve's rail rows tighten (its
+  secondary list keeps one whole row), so Evolve and Design with the
+  Console still fit 911x512, a 1366x768 screen at 150%.
+
+Rejected: making the task row a scrolling QTabBar with arrows (the clipped
+Evolve tabs were the reason for this change); a modal "switching workspace
+will load X" prompt (a switch should not load anything); keeping a workspace
+menu inside Design's ribbon beside the bar (two selectors for one choice).
+
+Evidence: `planning/gui/validation/workspace-redesign/README.md`, with the
+control ledger (`--verify-control-ledger`), the navigation and handoff route
+(`--verify-workspace-navigation`) and the visual, DPI and keyboard route
+(`--verify-workspace-visual`).

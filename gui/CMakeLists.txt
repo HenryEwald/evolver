@@ -236,6 +236,8 @@ target_sources(evolver-gui PRIVATE workspacebar.cpp workspacechrome.cpp workspac
 # D-244 stage 5: the Apply and open Evolve request tracker and its unit suite.
 target_sources(evolver-gui PRIVATE handoff.cpp)
 target_sources(evolver-gui-unit PRIVATE handoff.cpp tests/test_handoff.cpp)
+# D-244 stage 6: announcements and the visual, DPI and keyboard route.
+target_sources(evolver-gui PRIVATE announce.cpp verify_workspacevisual.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 

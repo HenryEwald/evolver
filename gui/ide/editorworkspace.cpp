@@ -196,7 +196,9 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
                                              {"Bookmarks","pin"},{"Settings","settings-2"}};
     for(const auto &[name,icon]:acts) {
         auto b=new QToolButton; b->setObjectName("ideActivity_"+name); b->setToolTip(name);
-        Theme::themed(b,icon); b->setIconSize(QSize(20,20)); b->setAutoRaise(true); b->setCheckable(name=="Files");
+        // D-244 stage 6: 16 px, as every selector; the ribbon's actions are 22.
+        Theme::themed(b,icon); b->setIconSize(QSize(16,16)); b->setAutoRaise(true); b->setCheckable(name=="Files");
+        b->setAccessibleName(name);
         b->setChecked(name=="Files"); bar->addWidget(b);
         if(name=="Outline")                     // IDE-9: the Outline button indexes a large file
             connect(b,&QToolButton::clicked,this,[this] { if(largeFile(currentIndex())) refreshOutline(currentIndex()); });
@@ -247,7 +249,7 @@ void EditorWorkspace::buildRibbon()
         for(const auto &item:group.items) {
             auto b=new QToolButton; const QString id=QString("editor.")+item.id;
             QString name=id; name.replace('.','_'); b->setObjectName("ribbon_"+name);
-            b->setText(item.title); Theme::themed(b,item.icon); b->setIconSize(QSize(20,20));
+            b->setText(item.title); Theme::themed(b,item.icon); b->setIconSize(QSize(22,22));
             b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); b->setAutoRaise(true);
             b->setStyleSheet("QToolButton { font-size: 11px; padding: 1px 2px; }"); b->ensurePolished();
             // Checkpoint F: tight enough that all six groups fit a 1280 px (logical) window.
@@ -278,7 +280,7 @@ void EditorWorkspace::buildRibbon()
         row->addWidget(box);
         auto folded=new QToolButton; folded->setObjectName(QString("ribbonCollapsed_Editor_")+group.name);
         folded->setText(group.name); folded->setToolTip(group.name); folded->setAutoRaise(true);
-        folded->setIconSize(QSize(20,20)); folded->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+        folded->setIconSize(QSize(22,22)); folded->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
         folded->setPopupMode(QToolButton::InstantPopup);
         {   // Reserve room for the menu arrow, as Ribbon's folded groups do;
             // otherwise the arrow is painted over the label.

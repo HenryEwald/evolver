@@ -16,6 +16,7 @@ application offers controls, an Editor for datafiles and programs, and the
 usual command language. The isolated Evolver engine owns the simulation
 and its numerical results.</p>
 <nav aria-label="Contents"><a href="#start">Open and evolve</a> &middot;
+<a href="#workspaces">Workspaces and the keyboard</a> &middot;
 <a href="#inspect">Inspect and change a model</a> &middot;
 <a href="#editor">Edit a datafile</a> &middot;
 <a href="#program">Run a program</a> &middot;
@@ -64,13 +65,42 @@ wait for the engine's ready boundary. Stop is cooperative: cancellation may
 take longer than the GUI's acknowledgment. If a command needs a reply, use its
 displayed prompt; an unrelated model action cannot answer it.</p>
 
+<h2 id="workspaces">Workspaces: Evolve, Editor and Design</h2>
+<p>The bar under the menu bar chooses the workspace: <strong>Evolve</strong>,
+<strong>Editor</strong> or <strong>Design</strong>. At its other end is the
+name of the model the engine holds, in every workspace. Hover over the name,
+or give it keyboard focus, for its full path; <kbd>Ctrl+C</kbd> copies it.
+Choosing a workspace only changes what you see. It never loads, saves or
+imports a file: a file moves between workspaces only when you choose Apply,
+Open source, Show datafile or Open live source. The Design button shows a
+marker while the design has unsaved changes.</p>
+<p>Everything works from the keyboard. <kbd>Tab</kbd> reaches the workspace
+bar, Evolve's panel rail, the drawer's Console and History selectors and
+Design's task row. The arrow keys move between the entries of each (Up and
+Down in the rail; in the task row an arrow selects the next task), and
+<kbd>Enter</kbd> opens the focused one. In a menu, <kbd>Esc</kbd> closes it
+and returns focus to its button. <kbd>F5</kbd> Run, <kbd>Shift+F5</kbd> Stop,
+<kbd>F10</kbd> Step, <kbd>Ctrl+R</kbd> Refine and <kbd>Ctrl+L</kbd> Focus
+console keep their usual scopes; what you type at the console prompt is
+sent only when you press <kbd>Enter</kbd>. A screen reader hears the
+selected Design task, the open design's name when it changes, and the outcome
+of Apply and open Evolve.</p>
+
 <h2 id="inspect">Inspect elements and use guided operations</h2>
-<p>In Explore / Evolve, Selection shares the right-hand task tabs with
-Inspector and the other panels. The active task uses the full column height
-above the Console. If you have a saved layout, choose <strong>Window &gt;
-Reset layout</strong> once in Explore / Evolve to adopt the new arrangement.
-Forms wrap as the dock narrows; tables keep their own scroll bars. Hover over
-a compact path or expression for its full text; Copy retains the exact text.</p>
+<p>In Evolve the panel rail at the right edge chooses the right-hand panel:
+Inspector, Evolution, Mesh and Selection, then Model, Display, Advanced
+Analysis, Files and Checkpoints in a list that scrolls on its own (on a
+short window the rows are tighter and the list keeps at least one row). One
+panel is open at a time and uses the full column height. The strip on the bottom
+edge chooses Console or History and collapses the panel or the drawer; the
+two selectors stay there when the drawer is collapsed, and one click opens
+either. Window &gt; Drawer lists the same actions. A floating panel stays
+where it floats. A layout saved by an earlier version opens its current tab;
+<strong>Window &gt; Reset layout</strong> opens Inspector and Console and
+keeps the command history. Forms wrap as the panel narrows, and below
+360 px their labels sit above the fields; tables keep their own scroll bars.
+Hover over a compact path or expression for its full text; Copy retains the
+exact text.</p>
 <p>The view cube and axis triad show orientation. View &gt; Standard views
 offers the six faces and four isometric views. With viewport focus, 1/3/7
 select Front/Right/Top; Ctrl selects their opposites; 0 selects isometric.
@@ -117,7 +147,7 @@ use the reported coordinates and quantities for numerical work.</p>
 <h2 id="editor">Edit a datafile in Editor</h2>
 <p>Editor is the workspace for writing <code>.fe</code> datafiles and
 <code>.cmd</code> programs as text. Switch to <strong>Editor</strong> in the
-workspace selector. The text is the model: Editor never keeps a second copy,
+workspace bar. The text is the model: Editor never keeps a second copy,
 and every button that changes the file (a quick fix, Format, Rename, Reverse
 orientation) makes an ordinary text edit that one Undo removes. Files keep
 their encoding and newline style byte for byte. Editor Undo/Redo is the
@@ -158,6 +188,16 @@ is a warning here too.</li>
 into the session. Then run iterations from the ribbon or type
 <code>g 10</code> in the console.</li>
 </ol>
+<p><strong>Apply and open Evolve</strong>, at the right of the document tabs,
+does the same Apply for a datafile and then shows Evolve once the engine
+holds this text. If the Apply fails or you choose another workspace while it
+runs, you stay where you are, and the status bar says why. When the engine
+holds another file, the tab row names it and offers <strong>Open live
+source</strong>, which opens that file, or shows it with its unsaved text if
+it is already open. For the file the engine loaded, the row reads
+<em>Applied source</em>, <em>Changed since apply</em> or <em>Unsaved, changed
+since apply</em>. An applied source can describe a surface that has since
+been evolved.</p>
 <p><strong>Text and session.</strong> After Apply the document is <em>in
 sync</em>: its bytes are the ones the session loaded, and the session has not
 loaded another model since. While in sync, parameter lines show the session's
@@ -326,15 +366,22 @@ Start from a template opens the library. Adding content hides the card.
 Dismiss hides it for this application session. In a short view the card
 leaves out its descriptions, and hides when it still does not fit. New sketches and features
 appear in the History strip in build order.</p>
-<p>In Design the toolbars give way to a ribbon. Its top row has the workspace
-switch, the tabs DESIGN, FLUID, MESH, STUDY and RESULTS, the document name,
-and Save, Undo and Redo. The SKETCH tab appears while you edit a sketch and
-goes away when you click Finish. The second row shows the current tab's
-groups: on DESIGN these are Create, Modify, Assign (liquid, gas bubble, wall,
+<p>In Design the toolbars give way to a ribbon under the workspace bar. Its
+first row is the document strip: the design's file name, <em>Saved</em> or
+<em>Unsaved</em>, and Save, Undo and Redo; then whether the engine holds this
+design (<em>Not applied</em>, <em>Applied</em> or <em>Changed since
+apply</em>), what the engine holds otherwise, and <strong>Apply and open
+Evolve</strong>. The second row has the tasks DESIGN, FLUID, MESH, STUDY,
+RESULTS and RESEARCH. The SKETCH task appears while you edit a sketch, and
+Finish sketch stays at the row's right on every task until you click it.
+When the window is narrow the task row wraps onto another line and the
+strip's buttons move to a line of their own, so no task and not Apply is
+hidden. The third row shows the current task's groups: on DESIGN these are Create, Modify, Assign (liquid, gas bubble, wall,
 pinned edge), Construct, Inspect and Study. On STUDY, the Run group holds
 Apply, Solve, the iteration count, Run and Stop. When the window is too
 narrow, groups on the right fold into drop-down buttons. Hover over a button
-for its name. Offset plane, Axis and Measure open command dialogs
+for its name. On a window or screen less than 650 px tall the groups hide
+their captions. Offset plane, Axis and Measure open command dialogs
 (<a href="#fluid-commands">Command dialogs</a>); the ASSIGN group also holds the
 Film, Boundary curve and Constraint surface roles
 (<a href="#fluid-roles">Roles and wall representations</a>).</p>
@@ -358,6 +405,17 @@ names the model held by the engine, which can differ from the open design.
 The stage chip shows Empty, Not saved, Not applied, Changed since Apply,
 Applied, Running or Reported. Hover over compact energy values for the exact
 published text. When the engine holds another model, the tooltip says so.</p>
+<p><strong>Apply and open Evolve</strong> checks the saved design in a
+separate engine, loads it, and shows Evolve once the engine holds it. While
+it runs the button reads <em>Applying...</em> and <strong>Cancel</strong>
+stops it; a second click starts nothing. If the check or the load fails you
+stay in Design, the design stays open, and the status bar gives the reason.
+If you choose another workspace while it runs, the design still loads but
+Evolve does not open. If another model is loaded first, nothing loads. When
+the engine holds another file, the strip offers <strong>Open
+design...</strong> and <strong>New design</strong>, and <strong>Open its
+design</strong> when that file carries a design. STUDY &gt; Apply is still
+there for staying in Design.</p>
 <p>The world-origin axes show arrowheads and +X, +Y and +Z labels at their
 positive ends as you orbit and zoom. Create Sketch offers blue XY, green XZ
 and orange YZ translucent planes with labels. Hover highlights a plane; click
@@ -368,7 +426,7 @@ face, to start a sketch there. Solid faces take priority over origin guides.
 Finish Sketch keeps the flat sketch curves visible in the 3D view. Click a
 curve to select its sketch, or select it in the Browser; Browser visibility
 also hides sketch curves.</p>
-<p>Choose Design in the workspace selector. Create inserts parametric primitives;
+<p>Choose Design in the workspace bar. Create inserts parametric primitives;
 select one in Browser or the viewport and edit its dimensions, origin, rotation,
 role and fluid in Properties. Expressions show their evaluation errors.
 Visibility checkboxes affect only the picture; Suppress removes a feature from

@@ -1,0 +1,71 @@
+state	workspace	registry (reach/unreach)	menu (reach/unreach)	toolbar (reach/unreach)	control (reach/unreach)	tab (reach/unreach)	dock (reach/unreach)	shortcut (reach/unreach)	context (reach/unreach)	workspace (reach/unreach)
+busy	Design	386/123	493/0	0/0	580/219	7/5	20/0	42/0	0/0	2/0
+busy	Editor	376/133	491/0	0/0	457/342	5/6	13/7	42/0	0/0	2/0
+busy	Evolve	376/133	491/0	0/0	463/336	2/11	13/7	42/0	0/0	2/0
+debug	Editor	376/133	491/0	0/0	461/338	5/6	13/7	42/0	0/0	2/0
+debug	Evolve	376/133	491/0	0/0	463/336	2/11	13/7	42/0	0/0	2/0
+disconnected	Design	386/123	493/0	0/0	583/216	7/5	20/0	42/0	0/0	2/0
+disconnected	Editor	376/133	491/0	0/0	459/340	5/6	13/7	42/0	0/0	2/0
+disconnected	Evolve	376/133	491/0	0/0	466/333	2/11	13/7	42/0	0/0	2/0
+empty	Design	386/123	492/0	0/0	570/194	7/5	20/0	42/0	0/0	2/0
+empty	Editor	376/133	484/0	0/0	445/117	5/0	13/0	34/0	0/0	2/0
+empty	Evolve	376/133	484/0	0/0	439/37	2/0	13/0	23/0	0/0	2/0
+loaded	Design	386/123	493/0	0/0	583/196	7/5	20/0	42/0	0/0	2/0
+loaded	Editor	376/133	491/0	0/0	457/322	5/6	13/7	42/0	0/0	2/0
+loaded	Evolve	376/133	491/0	0/0	463/316	2/11	13/7	42/0	10/0	2/0
+selected	Design	386/123	493/0	0/0	598/194	7/5	20/0	42/0	0/0	2/0
+selected	Editor	376/133	491/0	0/0	470/322	5/6	13/7	42/0	0/0	2/0
+selected	Evolve	376/133	491/0	0/0	476/316	2/11	13/7	42/0	6/0	2/0
+sketch	Design	386/123	493/0	0/0	599/200	8/5	20/0	42/0	0/0	2/0
+
+unique identities 5398, reachable in some state 4226
+
+Evolve and Design docks in the loaded state (clicks from the default arrangement):
+  Evolve	selection	Selection	1	Panels > Selection
+  Evolve	checkpoints	Checkpoints	1	Panels > Checkpoints
+  Evolve	files	Files	1	Panels > Files
+  Evolve	displayPanel	Display	1	Panels > Display
+  Evolve	advancedAnalysis	Advanced Analysis	1	Panels > Advanced Analysis
+  Evolve	modelPanel	Model	1	Panels > Model
+  Evolve	mesh	Mesh	1	Panels > Mesh
+  Evolve	evolution	Evolution	1	Panels > Evolution
+  Evolve	history	History	1	Drawer > History
+  Evolve	agentDock	Agent	1	Agent chip
+  Evolve	model	Model tree	0	shown
+  Evolve	inspector	Inspector	0	shown
+  Evolve	console	Console - real engine	0	shown
+  Evolve	designProperties	Properties	-1	no entry point for closed dock Properties
+  Evolve	designFluidDock	Fluid setup	-1	no entry point for closed dock Fluid setup
+  Evolve	designMeshDock	Mesh	-1	no entry point for closed dock Mesh
+  Evolve	designStudyDock	Study	-1	no entry point for closed dock Study
+  Evolve	designResultsDock	Results	-1	no entry point for closed dock Results
+  Evolve	designResearchDock	Research	-1	no entry point for closed dock Research
+  Evolve	designDatafileDock	Datafile	-1	no entry point for closed dock Datafile
+  Design	selection	Selection	2	Window > Selection
+  Design	checkpoints	Checkpoints	2	Window > Checkpoints
+  Design	files	Files	2	Window > Files
+  Design	displayPanel	Display	2	Window > Display
+  Design	advancedAnalysis	Advanced Analysis	2	Window > Analysis
+  Design	modelPanel	Model	2	Window > Model
+  Design	mesh	Mesh	2	Window > Mesh
+  Design	evolution	Evolution	2	Window > Evolution
+  Design	history	History	2	Window > History
+  Design	agentDock	Agent	1	Agent chip
+  Design	model	Model tree	2	Window > Tree
+  Design	inspector	Inspector	2	Window > Inspector
+  Design	console	Console - real engine	2	Window > Console
+  Design	designProperties	Properties	0	shown
+  Design	designFluidDock	Fluid setup	1	Design task FLUID
+  Design	designMeshDock	Mesh	1	Design task MESH
+  Design	designStudyDock	Study	1	Design task STUDY
+  Design	designResultsDock	Results	1	Design task RESULTS
+  Design	designResearchDock	Research	1	Design task RESEARCH
+  Design	designDatafileDock	Datafile	2	Design ribbon toolbar > task STUDY (Show datafile)
+
+Workspace switch gestures (loaded):
+  from Evolve	to Editor	1	workspace bar > Editor
+  from Evolve	to Design	1	workspace bar > Design
+  from Editor	to Evolve	1	workspace bar > Evolve
+  from Editor	to Design	1	workspace bar > Design
+  from Design	to Evolve	1	workspace bar > Evolve
+  from Design	to Editor	1	workspace bar > Editor

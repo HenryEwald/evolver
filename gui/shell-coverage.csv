@@ -8,3 +8,9 @@ shell.dpi,100 150 225 percent work-area fitting,pass,planning/gui/validation/03-
 shell.layout,review screenshot captured,pass,planning/gui/validation/03-native/window.png,user layout approval pending
 shell.multimonitor,physical mixed-DPI transitions,unavailable,planning/gui/sessions/03.md,not established by controlled scaling
 shell.cli,CLI build and smoke without Qt,pass,planning/gui/validation.md,native headless and supported WSL CLI
+shell.workspace_bar,fixed Evolve Editor Design bar with the live model name; a switch sends no model command,pass,planning/gui/validation/workspace-redesign/stage2/workspace-navigation-checks.txt,D-244 Xvfb llvmpipe real engine
+shell.panel_rail,Evolve panel rail and drawer; one docked panel open; Console and History selectors; old layouts restore,pass,planning/gui/validation/workspace-redesign/stage3/workspace-navigation-checks.txt,D-244 Xvfb llvmpipe real engine
+shell.design_strip,Design document strip and task row; the row wraps at measured widths and the strip before Apply clips,pass,planning/gui/validation/workspace-redesign/stage6/workspace-visual-checks.txt,D-244 Xvfb llvmpipe real engine
+shell.handoff,Apply and open Evolve: applied stay failed cancelled superseded; one click one load; stale completions ignored,pass,planning/gui/validation/workspace-redesign/stage5/workspace-navigation-checks.txt,D-244 real engine plus gui/tests/test_handoff.cpp
+shell.keyboard,Tab arrows Enter Escape F10 F5 Shift+F5 Ctrl+R Ctrl+L; visible focus; announcements,pass,planning/gui/validation/workspace-redesign/stage6/workspace-visual-checks.txt,D-244 Xvfb xcb; no screen reader run
+shell.workspace_dpi,100 125 150 200 percent at 1280x720 1366x768 1600x960 dark and light; off-screen detached panel restored,pass,planning/gui/validation/workspace-redesign/stage6/workspace-visual-checks.txt,QT_SCALE_FACTOR on Xvfb; native Windows DPI not run
