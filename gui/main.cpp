@@ -185,6 +185,7 @@ int main(int argc, char **argv)
         QString verifyJiggleDir,verifyResearchUiDir,verifyAgentAttachDir;
         QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir,verifyChannelPhysicsDir,verifyChannelAuthoringDir,verifyRegimeMapDir,verifyIdeSpikeDir,verifyIdeEditorDir,verifyIdeWritingDir,verifyIdeNavigationDir,verifyIdeDiagnosticsDir,verifyIdeSessionDir,verifyIdeMathDir;
         QString verifyIdePortSelectorsDir;
+        QString verifyCriticalPointDir;
         QString verifyIdePortTransformDefinitionsDir;
         QString verifyIdePortTolerancesDir;
         QString verifyIdePortViewTransformsDir;
@@ -362,6 +363,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-mesh") verifyMeshDir=value;
             else if(option=="--verify-model") verifyModelDir=value;
             else if(option=="--verify-analysis") verifyAnalysisDir=value;
+            else if(option=="--verify-critical-point") verifyCriticalPointDir=value;
             else if(option=="--verify-display") verifyDisplayDir=value;
             else if(option=="--verify-files") verifyFilesDir=value;
             // Phase 20: the checkpoint store lives inside the run's own
@@ -629,6 +631,9 @@ int main(int argc, char **argv)
         });
         if(!verifyModelDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelDir] {
             app.exit(verifyModel(shell,*engine,verifyModelDir));
+        });
+        if(!verifyCriticalPointDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCriticalPointDir] {
+            app.exit(verifyCriticalPoint(shell,*engine,verifyCriticalPointDir));
         });
         if(!verifyAnalysisDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAnalysisDir] {
             app.exit(verifyAnalysis(shell,*engine,verifyAnalysisDir));

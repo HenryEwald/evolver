@@ -1,6 +1,7 @@
 #include "placefluid.h"
 #include "placefluidpanel.h"
 #include "../shell.h"
+#include "../criticalpanel.h"
 #include "../actions.h"
 #include "../ribbon.h"
 #include "../researchpanel.h"
@@ -986,6 +987,7 @@ void Shell::setDesignMode(bool on)
 bool Shell::runRibbonAction(const QString &id)
 {
     if (runResearchAction(*this,id)) return true;
+    if (Critical::runAction(*this,id)) return true;   // D-243
     if (id == "agent.dock") {
         if (auto dock=findChild<QDockWidget *>("agentDock")) { dock->show(); dock->raise(); }
         return true;

@@ -874,6 +874,7 @@ int verifyEvolution(Shell &,Engine &,const QString &);
 int verifyMesh(Shell &,Engine &,const QString &);
 int verifyModel(Shell &,Engine &,const QString &);
 int verifyAnalysis(Shell &,Engine &,const QString &);
+int verifyCriticalPoint(Shell &,Engine &,const QString &);
 int verifyDisplay(Shell &,Engine &,const QString &);
 int verifyFiles(Shell &,Engine &,const QString &);
 int verifyCheckpoints(Shell &,Engine &,const QString &);

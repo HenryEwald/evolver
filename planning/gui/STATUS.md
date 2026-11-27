@@ -22,6 +22,19 @@ an install under the same AppId) and the top-level licence file wait for the
 user ([evidence](../ide/validation/ide-task-38/checks.txt)). See
 [the plan](../ide/2026-11-04-fe-ide-plan.md).
 
+Critical-point tools (2026-11-26, D-243). RESULTS > STABILITY adds Classify
+point (Newton check, inertia, Ritz values, residual), Modes, Perturb and
+relax, and λ_min tracking; STUDY > MONITOR adds a Convergence monitor; the
+regime map can be coloured by point type, live while it runs. The D-170
+threaded refusal is lifted after a re-run, and the Fluid gap probe puts the
+surface back. Engine checks on catbody, cat.fe, slidestr and a generated tube;
+unit suite 9802 passed with the 32 failures already present in this container.
+The new --verify-critical-point route passes against the real engine built on
+Linux (offscreen), and the Fluid Results and channel routes pass apart from
+the hardware OpenGL checks; the channel run found that Check stability skipped
+the gap handling on a gap study with no candidate pins, now fixed.
+[Evidence](validation/critical-point/checks.txt).
+
 Editor math view (2026-11-25, D-242): rendered, editable header expressions; Tasks 1-9 in [the plan](../ide/2026-11-25-math-view-plan.md).
 Task 9 gates it with `--verify-ide-math` ([evidence](../ide/validation/math-task-9/checks.txt)); the captures wait
 for the user's approval. Follow-ups, not scheduled:

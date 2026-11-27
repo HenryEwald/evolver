@@ -7,3 +7,7 @@ class Shell;
 QWidget *regimePanel(Shell &);
 bool runRegimeMap(Shell &);          // design.study_run_regime
 QString regimeResultsFolder(Shell &); // last finished or stopped output, empty before a run
+// D-243: read-only views of the private stack; neither creates it.
+QString regimeWorkRoot(Shell &);     // the stack's project root (workers' runs/mcp-*/transcript.txt), empty before one exists
+QString regimeLiveFolder(Shell &);   // the output folder of the running or last run, empty before a run
+bool regimeMapRunning(Shell &);

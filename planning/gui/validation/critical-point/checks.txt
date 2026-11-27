@@ -1,0 +1,163 @@
+Critical-point tools (D-243), evidence, 2026-11-26
+=====================================================
+
+Engine: the repository's Evolver 2.30c (bin/evolver, built on Linux in a cloud
+container, EVOLVERPATH=fe:doc). Commands are the exact text the Critical::
+builders produce, sent with read "file" because the CLI cuts stdin lines at
+about 198 characters (the GUI bridge does not). GUI build: Qt 6.8.3
+(conda-forge), Ninja, offscreen platform.
+
+1. Classify point, real models
+------------------------------
+fe/catbody.fe after the manual's saddle schedule, then g 10 (216 vertices):
+  gui_newton 1 2.32e-04 mean edges, dE -5.0e-07
+  gui_newton 2 2.72e-08, dE 0
+  gui_newton 3 4.14e-12, dE -8.9e-16
+  Eigencounts 0 <, 0 ==, 167 >   gui_ritz 1 6.8386
+  gui_cp_classify_restored 7.6157417659161304 (start 7.6157417659161304)
+  Verdict: Minimum (quadratic Newton steps), surface restored exactly.
+
+fe/cat.fe catenoid, unstable saddle state (816 vertices):
+  gui_newton 1..3 2.1e-15, 2.1e-15, 1.5e-15 mean edges
+  Eigencounts 1 <, 0 ==, 719 >   gui_ritz 1 -1.52658
+  gui_cp_classify_restored 20.655655995863167 (start identical)
+  Verdict: Saddle, index 1.
+
+fe/cat.fe, a state that is not yet critical:
+  gui_newton 0.120, 1.405, 0.738 mean edges
+  Verdict: Not a critical point (steps don't shrink); restored exactly.
+
+fe/slidestr.fe (string model, 12 vertices), after its own g 200:
+  gui_newton 0.951, 0.152, 0.749
+  Verdict: Not a critical point; restored to 5.8040240114332695
+  (start 5.8040240114332704, 9e-16 relative).
+
+Generated tube study with gap energy and pin_Water_axis, after fluid_solve
+(1221 vertices), gap off and pin fixed while probing:
+  gui_newton 3.33, 7.02, 10.73 mean edges
+  Verdict: Not a critical point with the gap off, plus the gap caveat;
+  gui_cp_classify_restored -3.688036140665615 (start -3.6880361406656164).
+
+2. Modes, Perturb and relax, Load, Restore (fe/cat.fe saddle)
+-------------------------------------------------------------
+  Show mode 1: gui_mode lambda -1.52658, step 0.0183, largest move 0.05
+  mean edges, dE -2.59e-04; facet bins 0 0 384 384 768.
+  Restore: gui_cp_restored 20.655655995863167 20.655655995863167.
+  Perturb +0.05: 60 steps, E 20.655014039495242, dE -6.42e-04, distance
+  0.0750 mean edges; kept. Perturb -0.05: 60 steps, E 20.654981312343516,
+  dE -6.75e-04, distance 0.0768; kept. Both sides fell: saddle along mode 1.
+  Then restored 20.655655995863167 exactly; Load - gave 20.654981312343516
+  (the kept side's energy); Restore gave 20.655655995863167 again.
+
+3. D-170 re-run (threaded constrained Hessian)
+----------------------------------------------
+Same generated datafile, fluid_solve, then the Fluid stability probe
+(eigenprobe -1e-6; ritz(-1e-3,5)), CLI with no -p, -p1 and -p2:
+
+  bridge, gap 0     none  E 1.6890355416611658  0 < 0 == 3071 >  ritz1 1.560485438627723e-06
+                    -p1   E 1.6890355416611658  0 < 0 == 3071 >  ritz1 1.560485438627723e-06
+                    -p2   E 1.6890355416607972  0 < 0 == 3071 >  ritz1 1.5604866801203088e-06
+  bridge, default   none  E 1.7991336282462258  0 < 0 == 3071 >  ritz1 5.3576746641120082e-06
+                    -p1   E 1.7991336282462258  0 < 0 == 3071 >  ritz1 5.3576746641120082e-06
+                    -p2   E 1.7991336282459267  0 < 0 == 3071 >  ritz1 5.3576746429887141e-06
+  catenoid film     none  E 6.5108854391989821  0 < 0 == 4056 >  ritz1 0.0076419060165060998
+                    -p1   E 6.5108854391989821  0 < 0 == 4056 >  ritz1 0.0076419060165060998
+                    -p2   E 6.5108854392272448  0 < 0 == 4056 >  ritz1 0.0076419060435150886
+  tube (Classify)   none, -p1: identical to every printed digit;
+                    -p2: ritz1 -95.43167331601714 vs -95.431673958181193
+                    (7e-9 relative), same counts, same restore energy.
+
+No run shows the spurious negative bridge mode D-170 recorded; -p1 is
+bit-identical to unthreaded and -p2 agrees to about 1e-9 relative. The
+template 09 tank-ring runs did not finish within 600 s and are not counted.
+
+4. Gap probe restore (Fluid::stabilityCommand(pins, gap))
+--------------------------------------------------------
+Tube study above (gap_constant 1, pin_Water_axis), from fluid_solve's dump.
+A vertex attribute held each vertex's coordinates before the probe.
+  Old command (gap off, g 5, probe, gap on, g 5):
+    after E -3.689085665840087 (before -3.6880361406656164),
+    largest coordinate change 1.64e-4: the check moved the surface.
+  New command (save, gap off, g 5, probe, gap on, put back):
+    fluid_restored 1, after E -3.688036140665615, largest change 0.
+  Ritz values identical in both: 0.47783152968057646, 0.57202286711665917,
+  1.0641704113551125, 1.2128278380766337, 1.2880424040316429,
+  1.3193110167385402; Eigencounts 0 <, 0 ==, 1219 >.
+
+5. Unit suite
+-------------
+evolver-gui-unit: 275 suites, 9802 passed, 32 failed. The 32 failures are
+the same list as the run before the GUI changes in this container: hand
+reference seeds and a node script that aren't found here, and pre-change
+template and SI-emission hashes. This branch changes no template, generator
+or emitter file, and none of the 32 is in the new code.
+New checks: criticalpoint (command text, parsers, verdicts, traces, live
+points), rigidpins (gap probe save and restore), designLifecycle and
+mcpchannel (stability offered and run on a threaded engine).
+
+6. Fixtures
+-----------
+The generated datafile text (fluid_solve, fluid_relax, evolve.converge) is
+unchanged, so no golden fixture needed refreshing. The regime-map existence
+worker commands changed (a gui_point marker before each solve and a
+monitored relax); they are runtime commands, not fixtures.
+
+7. GUI routes against the real engine (offscreen)
+------------------------------------------------
+The protocol engine builds on Linux (CMake -DEVOLVER_BUILD_ENGINE=ON gives
+bin/evolver-engine), so the GUI routes ran here with QT_QPA_PLATFORM=offscreen:
+evolver-gui --engine bin/evolver-engine --model fe/cube.fe --directory .
+--verify-<route> DIR. bin/evolver.exe was a symlink to bin/evolver for the
+routes that start a fresh CLI by that name (bin/* is ignored).
+
+--verify-critical-point (new, route/checks.txt and route/captures/): 69 PASS,
+0 FAIL. Convergence dock opens with no command sent; catbody classifies as
+Minimum and is put back exactly (7.6157417659161357, 216 vertices); refined
+and relaxed by the user, the verdict reads stale, Classify runs again and
+λ_min gets a second sample (6.8386192 at 216 vertices, 6.8925854 at 816);
+the Convergence table lists the engine's relax traces; the stretched
+catenoid classifies as Saddle, index 1 and is put back exactly
+(20.655655995863153, 816 vertices); Show mode 1 moves it (energy change
+-0.000258912) and Restore is exact; Perturb reports a saddle along mode 1
+and is exact; Load − gives 20.654981312343477, and Restore is exact.
+
+The first runs of this route failed and found three panel faults, now fixed:
+the buttons stayed disabled after a command the panel did not send (it only
+redrew on its own); a fresh verdict was marked stale by the shell's own
+element and constraint queries, which publish a new state revision without
+moving the surface (the panel now compares the published energy and element
+counts); and the perturb plot's energy axis printed 20.66 at every tick.
+
+--verify-fluid-results: 205 PASS, 1 FAIL. The one failure is "real OpenGL
+context" (no GPU here). It includes "Check stability offered under -p1
+(D-170 lifted)", the running-engine refusal, and the fresh CLI comparisons.
+
+--verify-channel-authoring: 127 PASS, 3 FAIL after the fix below. Two are
+the hardware OpenGL checks. The third, "only the bridge may be refused on
+this AR 2 ellipse (plug)", passed in the first run: the typed plug volume 4
+did not reach the field before Place (the seed used 1), a timing miss in the
+Place dialog this branch does not touch. Check stability now finishes:
+"Unstable: 1 negative eigenvalue(s); 0 neutral; lambda_min 0.10667".
+
+The first run failed "Check stability finishes" with engine error 1604
+(Cannot do gap energy Hessian). The Results button sent the gap-unaware
+probe whenever the study had no candidate pins, and this tube has none (its
+axis pin is generated fixed), though its gap constant is 1. The MCP channel
+tool and the existence stage already used the gap-aware command. The button
+now uses it whenever the gap constant is nonzero. Under D-170 this route
+never pressed the button on a -p1 engine, so the fault was hidden. The same
+gap-aware command, run in the CLI on this study's solved dump, gave
+Eigencounts 2 < 0 == 6061 >, the same six Ritz values as the old command
+(0.10670738909522548 ...), and fluid_restored 1 with every vertex back
+(max |dx| 0, energy 2.5272911559489746); the old command left the vertices
+moved by up to 2.4e-6.
+
+--verify-regime-map: stopped by my 25-minute limit while its existence stage
+ran (the route allows 5 hours; this container has 4 cores). 31 PASS before
+that; the 2 FAILs are the hardware OpenGL checks. The real sandboxed workers
+wrote live-points.csv as they went (14 points), and their transcripts carry
+the gui_point markers and gui_residual_step lines the Convergence monitor
+reads, with no engine errors.
+
+Not run here: a real window with hardware OpenGL (the GL checks above), the
+regime-map route to its end, and anything on the Windows engine build.

@@ -35,6 +35,11 @@ public:
     void setData(const QVector<RegimePoint> &, const QVector<RegimeBoundary> &, const QVector<RegimeWinner> &, const QString &geometry);
     void setFamilyNames(const QMap<QString, QString> &id2name);
     void setOverlay(const QVector<QVector<QPointF>> &polylines, const QString &label);   // trace polylines in data coordinates (Task 43)
+    // D-243: colour cells (and, in the existence stage, each accepted point) by the
+    // Hessian type the point's own record gives: negative count, neutral count, lambda_min.
+    enum class Colouring { Class, PointType };
+    void setColouring(Colouring);
+    Colouring colouring() const { return colourBy; }
     const RegimePlotModel &model() const { return plot; }
     int overlayLines() const { return overlay.size(); }
     RegimeHit selected() const { return chosen; }
@@ -51,5 +56,7 @@ private:
     QString familyName(const QString &) const;
     RegimePlotModel plot; QVector<RegimePoint> points; QMap<QString, QString> names;
     QVector<QVector<QPointF>> overlay; QString overlayLabel; RegimeHit chosen; QPointF clicked;
+    Colouring colourBy = Colouring::Class;
+    const RegimePoint *cellPoint(const RegimeCell &) const;
 };
 }

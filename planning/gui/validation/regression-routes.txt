@@ -131,3 +131,4 @@ ide-session
 ide-port-legacy-energies
 ide-port-physical-settings
 ide-math
+critical-point

@@ -24,7 +24,7 @@ std::optional<QByteArray> readFile(SessionManager &s,const QString &path,QString
     QFile f(path); if(!s.policy.canRead(path,why)) return {}; if(!f.open(QIODevice::ReadOnly)) { *why="Cannot read "+path; return {}; } return f.readAll();
 }
 struct Driver:std::enable_shared_from_this<Driver> {
-    QPointer<JobManager> manager; JobHandle &job; QVector<RegimeJob> jobs; int engines=1,next=0,running=0,retries=0; RegimeStep step; std::function<void(RegimeOutcome)> done; RegimeOutcome outcome; QVector<std::function<void()>> cancels; bool finished=false;
+    QPointer<JobManager> manager; JobHandle &job; QVector<RegimeJob> jobs; int engines=1,next=0,running=0,retries=0; RegimeStep step; std::function<void(RegimeOutcome)> done; std::function<void(const RegimeOutcome &)> partial; RegimeOutcome outcome; QVector<std::function<void()>> cancels; bool finished=false;
     explicit Driver(JobHandle &h):job(h) {}
     void pump() {
         if(!manager || finished) return;
@@ -41,6 +41,7 @@ struct Driver:std::enable_shared_from_this<Driver> {
                 self->job.setProgress(self->outcome.finished+1,total,label+" done points "+QString::number(self->outcome.points.size()-points)+" boundaries "+QString::number(self->outcome.boundaries.size()-boundaries));
                 if(!why.isEmpty()) { self->outcome.complete=false; self->outcome.failures.append(QJsonObject{{"geometry",item.geometry},{"family",item.family},{"theta",item.theta},{"error",why}}); }
                 ++self->outcome.finished; --self->running;
+                if(self->partial) self->partial(self->outcome);
                 QTimer::singleShot(0,self->manager.data(),[self] { self->pump(); });
             }));
         }
@@ -92,9 +93,9 @@ void addExistenceResult(const RegimeJob &job,const QJsonObject &result,RegimeOut
         }
     }
 }
-void driveRegimeMap(JobManager &manager,JobHandle &job,QVector<RegimeJob> jobs,int engines,RegimeStep step,std::function<void(RegimeOutcome)> done)
+void driveRegimeMap(JobManager &manager,JobHandle &job,QVector<RegimeJob> jobs,int engines,RegimeStep step,std::function<void(RegimeOutcome)> done,std::function<void(const RegimeOutcome &)> partial)
 {
-    auto d=std::make_shared<Driver>(job); d->manager=&manager; d->jobs=std::move(jobs); d->engines=std::max(1,engines); d->step=std::move(step); d->done=std::move(done);
+    auto d=std::make_shared<Driver>(job); d->manager=&manager; d->jobs=std::move(jobs); d->engines=std::max(1,engines); d->step=std::move(step); d->done=std::move(done); d->partial=std::move(partial);
     std::weak_ptr<Driver> weak=d; job.setCancelHandler([weak] { if(const auto d=weak.lock()) for(const auto &cancel:d->cancels) if(cancel) cancel(); });
     d->pump();
 }
@@ -181,8 +182,13 @@ void runRegimeMap(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,
             return runExistenceJob(tools,sessions,pool,jobs,h,job,ctx,done);
         },[&sessions,&h,settings,source,folder](RegimeOutcome outcome) {
             QString why; if(!writeRegimeExistence(sessions,folder,source,settings,outcome,&why)) { h.fail(why,failure(why).structured); return; }
+            QFile::remove(folder+"/live-points.csv");   // D-243: points.csv replaces the live copy
             auto summary=regimeSummary(outcome.points,outcome.boundaries,folder,{"points.csv","boundaries.csv"}); summary["complete"]=outcome.complete; summary["failures"]=outcome.failures;
             if(h.cancelled()) h.fail("Cancelled",summary); else h.finish(summary);
+        },[&sessions,folder](const RegimeOutcome &outcome) {
+            // D-243: the points so far, for the map's live point-type view. Not a result table:
+            // no sidecar, and points.csv (written when the run ends) is the only record.
+            QString why; writeStudyFile(sessions,folder+"/live-points.csv",regimePointsCsv(outcome.points),true,&why);
         });
     });
     reply({jobJson(*jobs.status(id),true),"Regime map queued",{},false});

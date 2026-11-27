@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "shell.h"
 #include "researchpanel.h"
+#include "criticalpanel.h"
 #include "constraintview.h"
 #include "viewport.h"
 #include <QAction>
@@ -274,6 +275,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
                       const QString &origin,bool useLetterDefinition)
 {
     if(runResearchAction(*this,action.id)) return true;
+    if(Critical::runAction(*this,action.id)) return true;   // D-243: stability.* open their docks
     if(action.id.startsWith("agent.")) { if(auto control=registryActions.value(action.id)) { control->trigger(); return true; } return false; }
     if(action.id=="automation.preferences") { showAutomationPreferences();return true; }
     if(action.id.startsWith("design."))return runDesignAction(action.id);
@@ -423,6 +425,7 @@ bool Shell::runAction(const QString &id,const QMap<QString,QString> &values,
 ActionForm *Shell::openActionForm(const QString &id)
 {
     if(runResearchAction(*this,id)) return nullptr;
+    if(Critical::runAction(*this,id)) return nullptr;
     if(id.startsWith("agent.")) { runAction(id,{},"Agent"); return nullptr; }
     if(id=="display.constraints"){showConstraintView(*this);return nullptr;}
     if(id.startsWith("design.")) {runDesignAction(id);return nullptr;}
@@ -550,6 +553,8 @@ void Shell::refreshActionAvailability()
         }
         QString tip=status.usable()?commandTip.toString():status.explanation;
         if(action->id.startsWith("design."))tip="Edits the local Design document; no engine command";
+        if(action->id.startsWith("stability."))tip="Opens the Stability tools; their buttons send engine commands through History";
+        if(action->id=="stability.convergence")tip="Opens the Convergence monitor; it only reads output and sends no command";
         const auto disclosure=Actions::letterDisclosure(*action,values,have);
         if(!disclosure.isEmpty()) tip+="\n"+disclosure;
         entry.value()->setToolTip(tip);

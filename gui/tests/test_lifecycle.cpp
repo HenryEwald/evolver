@@ -20,8 +20,7 @@ UNIT_SUITE(designLifecycle)
     u.check(virtualWorkPrerequisite(f).contains("variable offset"), "virtual work explains missing movable wall");
     f.movableWalls = true;
     u.check(virtualWorkPrerequisite(f).isEmpty(), "virtual work usable with a movable wall");
-    f.threaded = true;
-    u.check(stabilityPrerequisite(f).contains("-p"), "stability explains the threaded refusal");
+    u.check(stabilityPrerequisite(f).isEmpty(), "stability usable once the report is, under -p too (D-170 lifted, D-243)");
     f.running = true;
     u.check(stageOf(f) == DesignStage::Running && nextStep(f).actionId == "design.study_stop", "running offers Stop");
     u.check(reportPrerequisite(f).startsWith("Wait"), "report waits for the run");
