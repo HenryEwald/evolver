@@ -132,15 +132,24 @@ void LinePlot::paintEvent(QPaintEvent *)
     if (offsets) p.drawText(QRectF(a.left() + 4, a.top() + 2, a.width() - 8, 14), Qt::AlignLeft | Qt::AlignTop, "offsets from " + QString::number(yt.first(), 'g', 15));
     p.drawText(QRectF(a.left(), a.bottom() + 16, a.width(), 14), Qt::AlignHCenter, xLabel);
     if (!yLabel.isEmpty()) { p.save(); p.translate(10, a.center().y()); p.rotate(-90); p.drawText(QRectF(-a.height() / 2, -8, a.height(), 16), Qt::AlignCenter, yLabel); p.restore(); }
+    // The legend's box, top right inside the plot area. Marker labels keep
+    // clear of it, and it has a backing so a line through it stays readable.
+    int legendWidth = 0, legendRows = 0;
+    for (const auto &s : lines) if (!s.name.isEmpty()) { legendWidth = std::max(legendWidth, fontMetrics().horizontalAdvance(s.name)); ++legendRows; }
+    const QRectF legendBox = legendRows ? QRectF(a.right() - legendWidth - 30, a.top() + 4, legendWidth + 26, std::min<double>(legendRows * 15, a.height() - 8)) : QRectF();
     if (zeroLine && !logY && r.top() < 0 && r.bottom() > 0) { p.setPen(QPen(t.mutedText, 1)); p.drawLine(at(r.left(), 0), at(r.right(), 0)); }
     if (std::isfinite(markerY) && (!logY || markerY > 0)) {
         const double y = logY ? std::log10(markerY) : markerY;
         p.setPen(QPen(t.mutedText, 1, Qt::DashLine)); p.drawLine(at(r.left(), y), at(r.right(), y));
-        p.setPen(t.mutedText); p.drawText(QRectF(a.left() + 4, at(r.left(), y).y() - 15, a.width() - 8, 14), Qt::AlignRight | Qt::AlignVCenter, markerYLabel);
+        QRectF text(a.left() + 4, at(r.left(), y).y() - 15, a.width() - 8, 14);
+        if (text.intersects(legendBox)) text.setRight(legendBox.left() - 6);
+        p.setPen(t.mutedText); p.drawText(text, Qt::AlignRight | Qt::AlignVCenter, markerYLabel);
     }
     if (std::isfinite(markerX) && markerX >= r.left() && markerX <= r.right()) {
         p.setPen(QPen(t.warning, 1.5, Qt::DashLine)); p.drawLine(at(markerX, r.top()), at(markerX, r.bottom()));
-        p.setPen(t.text); p.drawText(QRectF(at(markerX, r.bottom()).x() + 4, a.top() + 2, 160, 14), Qt::AlignLeft | Qt::AlignVCenter, markerLabel);
+        QRectF text(at(markerX, r.bottom()).x() + 4, a.top() + 2, 160, 14);
+        if (text.intersects(legendBox)) text.moveTop(legendBox.bottom() + 2);
+        p.setPen(t.text); p.drawText(text, Qt::AlignLeft | Qt::AlignVCenter, markerLabel);
     }
     p.save();
     p.setClipRect(a.adjusted(-6, -6, 6, 6));
@@ -161,6 +170,7 @@ void LinePlot::paintEvent(QPaintEvent *)
     }
     p.restore();
     // Legend, top right inside the plot area: text in text ink, the swatch carries the series.
+    if (legendRows) { QColor backing = palette().base().color(); backing.setAlphaF(0.85); p.fillRect(legendBox.adjusted(-2, -1, 2, 1), backing); }
     double y = a.top() + 4;
     for (const auto &s : lines) {
         if (s.name.isEmpty()) continue;

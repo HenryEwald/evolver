@@ -114,7 +114,9 @@ void RegimePlot::paintEvent(QPaintEvent *)
     }
     // D-241: in the existence stage, each accepted point as a dot of its type.
     if(byType&&plot.cells.isEmpty()) for(const auto &q:points) {
-        const auto type=pointType(q); const auto at=plot.toScreen({q.v,q.theta});
+        // The dot sits in its family's lane of the theta row, not on the row's centre line.
+        double lane=q.theta; for(const auto &b:plot.bands) if(b.family==q.family&&b.theta==q.theta) { lane=b.rect.center().y(); break; }
+        const auto type=pointType(q); const auto at=plot.toScreen({q.v,lane});
         if(!a.adjusted(-6,-6,6,6).contains(at)) continue;
         p.setPen(QPen(t.text,1)); p.setBrush(Critical::typeColor(type,dark)); p.drawEllipse(at,4.5,4.5);
         if(type==Critical::PointType::Saddle) { p.setPen(QPen(Theme::readableOn(Critical::typeColor(type,dark)),1.4)); p.drawLine(at+QPointF(-2.5,0),at+QPointF(2.5,0)); }
