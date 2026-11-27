@@ -79,7 +79,9 @@ void Shell::buildEditorWorkspace()
     // the caret to the element's row through the binding.
     editorPreview=new Viewport;
     editorPreview->setObjectName("idePreviewView");
-    editorPreview->setMinimumHeight(160);
+    // QA-021, QA-022: small enough that the Editor with a bottom dock fits
+    // 576 px (1280x720 at 125%) and 512 px (1366x768 at 150%).
+    editorPreview->setMinimumHeight(56);
     editorPreview->picked=[this](const Viewport::Pick &pick) {
         if(!pick.hit || !pick.id) return;
         const QString key=editorKeyFor(pick.type,pick.id);
@@ -118,6 +120,20 @@ void Shell::setEditorMode(bool on)
     if(!editorWorkspace || editorMode==on) return;
     editorMode=on;
     if(on) setProperty("beforeEditorLayout",saveState());
+    // QA-003: a stack is as wide as its widest page, so the hidden Editor
+    // page would keep the Design and Explore windows about 1000 px wide.
+    // Only the page being shown sets the minimum size; set it before the
+    // docks come back, or the window grows for good on the way.
+    QWidget *target=on?static_cast<QWidget *>(editorWorkspace):viewportCentre;
+    for(int i=0;i<centreStack->count();++i) {
+        auto page=centreStack->widget(i);
+        const auto policy=page==target?QSizePolicy::Preferred:QSizePolicy::Ignored;
+        page->setSizePolicy(policy,policy);
+    }
+    centreStack->updateGeometry();
+    // QA-007: hide the Editor ribbon before the Explore toolbar and docks
+    // come back; with both shown the window grows taller and stays so.
+    if(!on) editorRibbonHost->hide();
     for(auto dock:findChildren<QDockWidget *>()) {
         if(on) { dock->setProperty("beforeEditorVisible",dock->isVisible()); dock->hide(); }
         else if(dock->property("beforeEditorVisible").toBool()) dock->show();

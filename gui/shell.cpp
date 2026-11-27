@@ -54,6 +54,56 @@
 #include <QScreen>
 #include <QPushButton>
 
+namespace {
+// QA-019: the menu-bar corner (engine chip, Agent chip, action search) must
+// not push menus into the overflow extension. When the menus and the full
+// corner do not fit, the search button drops its shortcut hint, then its
+// label (icon only; the tooltip and accessible name keep both).
+class MenuBarFit : public QObject {
+public:
+    MenuBarFit(QMenuBar *bar,QWidget *corner,QToolButton *search,QLabel *text,QLabel *hint)
+        : QObject(bar),bar(bar),corner(corner),search(search),text(text),hint(hint) {
+            bar->installEventFilter(this);
+            // When even the icon-only corner leaves too little room (a very small
+            // window), Qt's overflow button stays; give it a themed, readable icon.
+            if(auto more=bar->findChild<QToolButton *>("qt_menubar_ext_button")) Theme::themed(more,"chevron-right");
+        }
+    void fit() {
+        int menus=0;
+        for(auto a : bar->actions()) if(a->isVisible()) menus=qMax(menus,bar->actionGeometry(a).right()+1);
+        // Corner width with every part shown, measured from the current layout.
+        const int saved=search->width();
+        const int full=corner->sizeHint().width()-saved+Full;
+        const int room=bar->width()-menus-8;
+        int level=0;
+        if(full>room) level=1;
+        if(full-hint->sizeHint().width()-8>room) level=2;
+        if(level==applied) return;
+        applied=level;
+        hint->setVisible(level==0);
+        text->setVisible(level<2);
+        search->setFixedWidth(level==0?Full:level==1?Full-hint->sizeHint().width()-8:IconOnly);
+        // QMenuBar places its corner widget only when the layout is redone.
+        bar->setCornerWidget(corner,Qt::TopRightCorner);
+    }
+protected:
+    bool eventFilter(QObject *object,QEvent *event) override {
+        switch(event->type()) {
+        case QEvent::Resize: case QEvent::Show: case QEvent::ActionAdded: case QEvent::ActionChanged:
+        case QEvent::ActionRemoved: case QEvent::FontChange:
+            if(!queued) { queued=true; QTimer::singleShot(0,this,[this] { queued=false; fit(); }); }
+            break;
+        default: break;
+        }
+        return QObject::eventFilter(object,event);
+    }
+private:
+    enum { Full=270, IconOnly=36 };
+    QMenuBar *bar; QWidget *corner; QToolButton *search; QLabel *text,*hint;
+    bool queued=false; int applied=0;
+};
+}
+
 Shell::Shell()
 {
     setWindowTitle("Surface Evolver — provisional desktop feasibility shell");
@@ -117,6 +167,9 @@ Shell::Shell()
     transcript = new QPlainTextEdit;
     transcript->setReadOnly(true);
     transcript->setMaximumBlockCount(2000);
+    // QA-022: the transcript scrolls; a short window may give it less than the
+    // default scroll-area minimum height.
+    transcript->setMinimumHeight(48);
     transcript->setAccessibleName("Fixture console transcript");
     transcript->setPlainText("Desktop feasibility shell. Input is echoed locally.\n"
         "Commands are NOT executed; engine integration starts in later phases.");
@@ -124,7 +177,7 @@ Shell::Shell()
     input = consoleInput;
     input->setAccessibleName("Fixture console command input");
     input->setPlaceholderText("Type a command to test input — local echo only");
-    auto label = new QLabel("&Enter command (fixture):");
+    auto label = new QLabel("E&nter command (fixture):");
     label->setObjectName("commandLabel");
     label->setBuddy(input);
     layout->addWidget(transcript);
@@ -145,7 +198,10 @@ Shell::Shell()
     });
     auto file = menuBar()->addMenu("&File");
     file->addAction("E&xit",QKeySequence::Quit,this,&QWidget::close);
-    for (const auto &name : {"&Model","&Evolve","M&esh","&View","&Analysis","&Scripts"}) {
+    // QA-016: each menu-bar mnemonic is unique (Alt+E Evolve, Alt+S Mesh,
+    // Alt+R Scripts; Alt+C is Run count, Alt+N the command input); a shared
+    // letter makes Alt+key open no menu.
+    for (const auto &name : {"&Model","&Evolve","Me&sh","&View","&Analysis","Sc&ripts"}) {
         auto menu = menuBar()->addMenu(name);
         auto action = menu->addAction("Provisional shell — available in later phases");
         action->setEnabled(false);
@@ -154,13 +210,31 @@ Shell::Shell()
     for (auto panel : {modelDock,inspectorDock,consoleDock})
         window->addAction(panel->toggleViewAction());
     window->addSeparator();
-    window->addAction("&Reset layout",this,&Shell::resetLayout);
-    auto focusConsole = [this] { consoleDock->show(); consoleDock->raise(); input->setFocus(); };
-    window->addAction("Focus &console",QKeySequence("Ctrl+L"),this,focusConsole);
+    auto resetAction = window->addAction("&Reset layout",this,&Shell::resetLayout);
+    // QA-022: in the Editor the console lives in the Editor's Console tab and
+    // the dock is empty, so the console commands bring that tab forward.
+    auto focusConsole = [this] {
+        if (editorMode && editorWorkspace) { editorWorkspace->showConsole(); input->setFocus(); return; }
+        consoleDock->show(); consoleDock->raise(); input->setFocus();
+    };
+    connect(consoleDock->toggleViewAction(),&QAction::triggered,this,[this](bool checked) {
+        if (!checked || !editorMode || !editorWorkspace || consoleDock->widget()) return;
+        consoleDock->hide(); editorWorkspace->showConsole(); input->setFocus();
+    });
+    connect(consoleDock,&QDockWidget::visibilityChanged,this,[this](bool visible) {
+        if (!visible || !editorMode || !editorWorkspace || consoleDock->widget()) return;
+        QTimer::singleShot(0,this,[this] {
+            if (!editorMode || consoleDock->widget()) return;
+            consoleDock->hide(); editorWorkspace->showConsole(); input->setFocus();
+        });
+    });
+    auto focusAction = window->addAction("Focus &console",QKeySequence("Ctrl+L"),this,focusConsole);
     auto tools = addToolBar("Workspace");
     tools->setObjectName("workspace");
-    tools->addAction("Reset layout",this,&Shell::resetLayout);
-    tools->addAction("Focus console",this,focusConsole);
+    // QA-001: the toolbar shows the Window menu's own actions, so each
+    // operation is one action with one shortcut and one menu item.
+    tools->addAction(resetAction);
+    tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
@@ -208,6 +282,7 @@ Shell::Shell()
     connect(ribbonSearch, &QToolButton::clicked, this, &Shell::openActionSearch);
     cornerLayout->addWidget(ribbonSearch);
     menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
+    new MenuBarFit(menuBar(),corner,ribbonSearch,searchText,searchHint);
     statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
     refreshEngineChip();
     // VP4/VD-6: all committed sections use the ordinary shared dispatcher.
@@ -599,7 +674,7 @@ void Shell::attachEngine(Engine *controller)
     }
     engine=controller;
     refreshEngineChip();
-    findChild<QLabel *>("commandLabel")->setText("&Enter command:");
+    findChild<QLabel *>("commandLabel")->setText("E&nter command:");
     findChild<QLabel *>("engineLabel")->setText(
         "Live console; authoritative state published at safe boundaries");
     setWindowTitle("Surface Evolver - real engine console");
@@ -789,6 +864,8 @@ void Shell::attachEngine(Engine *controller)
         connect(refresh,&QAction::triggered,this,[this] {
             if(!engine->queryState()) transcript->appendPlainText(
                 "[State query needs a ready boundary; the engine is busy or prompting]");
+            // QA-017: an accepted query otherwise gives no sign that it ran.
+            else statusBar()->showMessage("Engine state refreshed",5000);
         });
         buildActionMenus();
         buildSelectionPanel();
@@ -956,7 +1033,11 @@ void Shell::attachEngine(Engine *controller)
                 a->setToolTip(title+(a->shortcut().isEmpty()?" (Window menu)":" ("+a->shortcut().toString()+")"));
                 button->setAccessibleName(title);
                 if(a->objectName()=="runAction")button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-                if(windowPath)windowPath->addAction(a);
+                // The Window menu already has its own Reset layout and Focus
+                // console items; list each operation there once only.
+                bool listed=false;
+                if(windowPath)for(auto item:windowPath->actions())listed|=item->text().remove('&')==title;
+                if(windowPath && !listed)windowPath->addAction(a);
             }
         }
         // Capture the complete default workspace, after every panel and

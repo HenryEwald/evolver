@@ -1,0 +1,22 @@
+QA-026 Design HUD wider than the viewport after a shrink (session 11).
+
+Found: explore.ps1 -Scales 1.5 -Sizes 1024x640,1366x768 -Workspaces 2 (build-qa-gui/qa/explore-QA009):
+1024x640@1.5-system-studio-ws2	clipped	QMainWindow/centreStack/QWidget/QOpenGLWidget/viewportHud/hud_ "Lighting"	visible 21x31 of 31x31
+1024x640@1.5-system-legacy-ws2	clipped	QMainWindow/centreStack/QWidget/QOpenGLWidget/viewportHud/hud_ "Lighting"	visible 21x31 of 31x31
+Reproduced with Dark only (explore-hud1): first Design visit after the resize, not the theme.
+
+Before the fix, design-layout child 'shrink' (build-qa-gui/qa/hud-before4):
+shrunk window 683x489 viewport 347x329 HUD 122,224 439x39
+FAIL shrunk window: every Design HUD control lies inside the HUD and the viewport
+PASS full window capture shrunk window
+RESULT FAIL
+FAIL Design layout after shrinking to 683x427 at QT_SCALE_FACTOR 1.5
+Trace: the later Design layout passes saw the HUD hidden (request empty, not placed); it was shown again at 439 px with size()==sizeHint(), so sync() did not reposition.
+
+After the fix (ViewportHud::showEvent requests a deferred Design layout), build-qa-gui/qa/hud-after:
+shrunk window 683x489 viewport 347x329 HUD 152,224 43x39
+PASS shrunk window: every Design HUD control lies inside the HUD and the viewport
+PASS full window capture shrunk window
+RESULT PASS
+design-layout PASS 170/170; design-workspace 127/127; design-start 10/10; viewport 62/62; visual-fixes 486/486; design-interaction 120/120
+explore-QA026 (1024x640 and 1366x768 at 1.5, ws2, 12 states): 0 findings except the 683x427 -> 683x489 size growth (below the 900x500 minimum, decision 9).

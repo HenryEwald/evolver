@@ -1,0 +1,19 @@
+QA-003 Design window grows to 1229 px after the Editor workspace (session 2)
+before fix: explore.ps1 -Scales 1 -Sizes 1024x640 -Themes 0 -Presentations studio -Workspaces 1,2
+state	detector	widget	detail
+1024x640@1-system-studio-ws1	clipped	QMainWindow/editorRibbon/ribbonPage_Editor/ribbonGroup_Editor_Edit/ribbon_editor_comment "Comment"	visible 34x44 of 54x44
+1024x640@1-system-studio-ws1	clipped	QMainWindow/editorRibbon/ribbonPage_Editor/ribbonGroup_Editor_Navigate/ribbon_editor_forward "Fwd"	visible 28x44 of 34x44
+1024x640@1-system-studio-ws1	clipped	QMainWindow/editorRibbon/ribbonPage_Editor/ribbonGroup_Editor_Insert/ribbon_editor_elements "Elements"	visible 42x44 of 50x44
+1024x640@1-system-studio-ws2	size	QMainWindow	window 1229x735, set to 1024x640 (minimum 1125x501)
+minimum 1024x640@1-system-studio-ws2 central 998x341 at 0,131 998x575
+minimum 1024x640@1-system-studio-ws2 wide QMainWindow/centreStack/QWidget/QOpenGLWidget/viewportHud 439x39 at 280,470 439x39
+after fix: same command, workspaces 1,2 and 1,0: no size finding
+after fix: explore 1024x640 full theme/presentation/workspace product: no width growth; height growth remains (QA-007):
+1024x640@1-system-legacy-ws0	window 1024x698, set to 1024x640 (minimum 471x511)
+1024x640@1-system-legacy-ws1	window 1024x698, set to 1024x640 (minimum 998x510)
+1024x640@1-system-legacy-ws2	window 1024x698, set to 1024x640 (minimum 523x340)
+1024x640@1-dark-studio-ws0	window 1024x720, set to 1024x640 (minimum 471x511)
+1024x640@1-dark-studio-ws1	window 1024x720, set to 1024x640 (minimum 998x510)
+1024x640@1-dark-studio-ws2	window 1024x720, set to 1024x640 (minimum 523x340)
+routes after fix (build-qa-gui/rs3): ide-port-chrome PASS 153/153, qa-inventory PASS 15/15, ide-editor PASS 67/67, qa-forms PASS 11/11
+rs2 (QA-003 build): ide-writing, ide-navigation, ide-diagnostics, ide-session, design-start, design-save-follow, channel-physics: same PASS counts as the frozen baseline exe

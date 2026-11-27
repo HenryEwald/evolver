@@ -1,0 +1,22 @@
+QA-005 Viewport HUD collapse button clipped at 1024x640 (session 4)
+
+Check: viewport route, "at 1024x640 the HUD and its collapse button fit
+inside the viewport" and "the HUD shows every control again after the
+window widens".
+
+Before the fix (build-qa-gui/qa/viewport-s4pre):
+MEASURED 1024x640: window 1024x640, viewport 422, HUD 0+439, collapse 402+31, shown HUD buttons 12
+FAIL at 1024x640 the HUD and its collapse button fit inside the viewport
+
+After the fix (build-qa-gui/qa/viewport-s4c):
+MEASURED 1024x640: window 1024x640, viewport 422, HUD 24+373, collapse 360+31, shown HUD buttons 10
+PASS at 1024x640 the HUD and its collapse button fit inside the viewport
+MEASURED wide again: viewport 998, shown HUD buttons 12 of 12
+PASS the HUD shows every control again after the window widens
+RESULT PASS
+
+Cause: the expanded HUD (439 px) was wider than the 422 px viewport and
+reposition() clamps x to 0, so the right end with the collapse button was
+cut off. Fix: in Explore, reposition() hides trailing controls that do not
+fit (24 px margin); they stay in the View menu. Design keeps its own overlay
+layout (designLayout path, unchanged).

@@ -1,0 +1,23 @@
+QA-030 (S1: campaign regression from QA-028, S3 symptom). Session 14.
+Found: explore-s14 scale 2, 1024x640@2-system-studio-ws0: overflow "page 7 px wider than
+viewport in dock inspector; widest QLabel "Body 1 volume residual:" (min 127)".
+Cause: QA-028 gave every form caption a fixed minimum of its single-line width (cap 150),
+so a dock wide enough for every value but narrower than a caption got a horizontal scroll bar.
+Reproduced at a supported size: 1280x800 scale 1, Inspector dock narrowed.
+
+Check: visual-fixes "VF-24 Inspector at its value width has no form-level horizontal scroll"
+(measures the page minimum with captions released to 1 px, sizes the dock to it + 2).
+Before fix (build of committed responsive.cpp, qa030-before3):
+  VF-24 Inspector value width 144 viewport 146 page 168 min 168
+  FAIL VF-24 Inspector at its value width has no form-level horizontal scroll
+After fix (qa030-after4): visual-fixes PASS 511/511
+  VF-24 Inspector value width 144 viewport 146 page 146 min 146
+  PASS VF-24 Inspector at its value width has no form-level horizontal scroll
+  (VF-12/VF-24 "short form captions stay on one line" still PASS.)
+First fix attempt (minimum 0 when rows stack) failed QA-028's own checks: docks are
+usually under StackWidth, so stacked captions wrapped again (qa030-after). Note: a
+minimum width of 0 means unset, so Qt falls back to the wrapped minimumSizeHint (150).
+Neighbor routes (qa030-nb): ide-editor 81/81, design-layout 170/170, usability 68/68,
+design-workspace 127/127 PASS.
+Harness: explore.ps1 -Scales 2 (explore-s14b): 0 overflow findings; only size (73) and
+warning (2), the display clamp and below-900x500 states (decisions 3, 9).

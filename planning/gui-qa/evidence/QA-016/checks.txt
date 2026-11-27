@@ -1,0 +1,31 @@
+QA-016 Alt+E opens no menu: menu-bar and label mnemonics collide (session 6)
+
+Found by qa-pairwise at scale 1 (build-qa-gui/pw1, real keyboard input):
+PW-evolve-006/018/039/047 keyboard: "menu Evolve did not open" (Alt+E)
+PW-mesh-007/030/041 keyboard: "menu Mesh did not open" (M&esh is also Alt+E)
+Alt+E was shared by the Evolve menu, the Mesh menu, the console label
+"&Enter command:" and, in Design, the Edit menu. Qt treats an ambiguous
+Alt+key as a focus cycle and opens no menu.
+
+Check: qa-inventory "workspace <ws> menu-bar mnemonics are unique" (menu-bar
+titles plus visible label buddies in the main window).
+
+Before the fix (check added, menu titles unchanged):
+FAIL workspace Explore / Evolve menu-bar mnemonics are unique (Alt+E: Evolve, Mesh)
+FAIL workspace Editor menu-bar mnemonics are unique (Alt+E: Evolve, Mesh)
+FAIL workspace Design menu-bar mnemonics are unique (Alt+E: Evolve, Mesh, Edit)
+After extending the check to label buddies (first fix, Scripts on Alt+C):
+FAIL workspace Explore / Evolve menu-bar mnemonics are unique (Alt+C: Scripts, label " Run count "; Alt+E: Evolve, label "Enter command:")
+
+After the fix (Mesh Alt+S, Scripts Alt+R, Design Edit Alt+I, console
+label Alt+N):
+qa-inventory PASS 18/18; usability PASS 68/68 ("every menu has an Alt mnemonic").
+
+Real-input confirmation (qa-pairwise, scale 1, build-qa-gui/pw2, 119 cases
+of evolve, mesh, view, console, editor): evolve 25/25, mesh 23/23 PASS
+(every keyboard case opens its menu with Alt+E / Alt+S); view 29/29,
+console 20/20 PASS. editor 13/22: the 9 FAILs are QA-018.
+
+QA-017 (Refresh state feedback): before, pw1 PW-editor-038
+"Ctrl+Shift+R | FAIL enabled control did nothing visible"; after, pw2
+PW-editor-038 outcome "status" PASS.

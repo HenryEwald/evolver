@@ -4,11 +4,13 @@
 #include "verifycapture.h"
 #include "theme.h"
 #include "viewport.h"
+#include "viewporthud.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/originplanes.h"
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -69,6 +71,39 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     check(mode != nullptr, "workspace switch exists");
     if (!mode)
         return 1;
+    if (qEnvironmentVariableIsSet("EVOLVER_LAYOUT_SHRINK")) {
+        // Session 11: qa-explore found the full Design HUD wider than a
+        // 683x489 viewport (1024x640 at 150%) on the first Design visit.
+        // As qa-explore does: shrink a large Explore window, then enter Design.
+        shell.showNormal();
+        shell.resize(683, 427);
+        QTest::qWait(400);
+        if (auto dark = shell.findChild<QAction *>("themeScheme1"))
+            dark->trigger();
+        QCoreApplication::processEvents();
+        shell.viewport->setPresentation(ViewPresentation::studio());
+        QCoreApplication::processEvents();
+        mode->setCurrentIndex(2);
+        QTest::qWait(500);
+        auto hud = shell.viewportCentre->findChild<QWidget *>("viewportHud");
+        const QRect area(QPoint(), shell.viewport->size());
+        bool whole = hud && hud->isVisible() && area.contains(hud->geometry());
+        int shown = 0;
+        if (hud)
+            for (auto button : hud->findChildren<QToolButton *>()) {
+                if (!button->isVisible())
+                    continue;
+                ++shown;
+                log << "HUD " << button->objectName() << " at " << button->x() << ',' << button->y() << ' ' << button->width() << 'x' << button->height() << '\n';
+                whole &= hud->rect().contains(button->geometry());
+            }
+        log << "shrunk window " << shell.width() << 'x' << shell.height() << " viewport " << area.width() << 'x' << area.height()
+            << " HUD " << (hud ? hud->x() : -1) << ',' << (hud ? hud->y() : -1) << ' ' << (hud ? hud->width() : -1) << 'x' << (hud ? hud->height() : -1) << '\n';
+        check(shown > 0 && whole, "shrunk window: every Design HUD control lies inside the HUD and the viewport");
+        check(Verify::captureWindow(&shell, out, "shrink"), "full window capture shrunk window");
+        log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
+        return passed ? 0 : 1;
+    }
     shell.viewport->setPresentation(ViewPresentation::legacy());
     mode->setCurrentIndex(2);
     QTest::qWait(300);
@@ -229,6 +264,67 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     responsive("constrained width");
     check(!shell.ribbon->property("collapsedGroups").toStringList().isEmpty(), "ribbon groups collapsed at constrained width");
     check(Verify::captureWindow(&shell, out, "layout-constrained"), "full window capture constrained width");
+    if (auto console = shell.findChild<QDockWidget *>("console")) {
+        // QA-023: a 1366x768 screen at 150% gives 911x512 logical px, the
+        // supported minimum (ledger decision 9). Showing the Console dock in
+        // Design, as Window > Console or Ctrl+L does, must not grow the window.
+        const QSize small(911, 512);
+        const bool consoleHidden = !console->isVisible();
+        shell.resize(small);
+        wait([&] { return shell.size() == small; }, 2000);
+        if (consoleHidden)
+            console->toggleViewAction()->trigger();
+        wait([&] { return console->isVisible(); }, 2000);
+        QTest::qWait(80);
+        shell.resize(small);
+        wait([&] { return shell.size() == small; }, 1000);
+        QCoreApplication::processEvents();
+        log << "NOTE Design with Console at 911x512: window " << shell.width() << 'x' << shell.height()
+            << ", minimum hint " << shell.minimumSizeHint().height() << ", central " << shell.centralWidget()->minimumSizeHint().height()
+            << ", viewport minimum " << shell.viewport->minimumSizeHint().height() << '/' << shell.viewport->minimumHeight()
+            << ", console dock " << console->height() << " (min " << console->minimumSizeHint().height() << ")\n";
+        check(console->isVisible() && shell.width() <= small.width() && shell.height() <= small.height() && shell.minimumSizeHint().height() <= small.height(),
+              "Design with the Console dock fits a 911x512 window");
+        check(Verify::captureWindow(&shell, out, "layout-911x512-console"), "full window capture 911x512 with Console");
+        {   // QA-024: in that short viewport no Design overlay may be squeezed
+            // below its own minimum: the expanded Browser keeps its header and
+            // at least one row, and the start card shows whole or not at all.
+            auto tree = shell.browser->tree();
+            const QRect header = shell.browser->headerRect();
+            const bool browserWhole = shell.browser->collapsed() || (tree && tree->isVisible() && tree->geometry().top() >= header.bottom()
+                && tree->geometry().bottom() < shell.browser->height() && tree->height() >= tree->sizeHintForRow(0));
+            auto card = shell.viewportCentre->findChild<QWidget *>("designStartCard");
+            const bool cardWhole = !card || !card->isVisible() || card->height() >= card->minimumSizeHint().height();
+            log << "NOTE short Design viewport " << shell.viewportCentre->width() << 'x' << shell.viewportCentre->height()
+                << ": Browser " << shell.browser->width() << 'x' << shell.browser->height() << " collapsed " << shell.browser->collapsed()
+                << " header bottom " << header.bottom() << " tree " << (tree ? tree->geometry().top() : -1) << '+' << (tree ? tree->height() : -1)
+                << "; start card " << (card && card->isVisible() ? QString("%1 (min %2)").arg(card->height()).arg(card->minimumSizeHint().height()) : QString("hidden"))
+                << '\n';
+            auto rectText = [](QWidget *w) { return w && w->isVisible() ? QString("%1,%2 %3x%4").arg(w->x()).arg(w->y()).arg(w->width()).arg(w->height()) : QString("hidden"); };
+            log << "NOTE short Design overlays: hud " << rectText(shell.viewportCentre->findChild<QWidget *>("viewportHud"))
+                << ", history " << rectText(shell.viewportCentre->findChild<QWidget *>("designHistory"))
+                << ", browser " << rectText(shell.browser) << ", card " << rectText(card) << '\n';
+            check(browserWhole, "short Design viewport: the Browser shows its header and whole rows, or folds");
+            check(cardWhole, "short Design viewport: the start card shows at full height or hides");
+            // QA-025: the folded Browser's expand button must draw its chevron.
+            auto expand = shell.browser->findChild<QToolButton *>("browserCollapse");
+            check(!shell.browser->collapsed() || (expand && expand->isVisible() && !expand->icon().isNull() && expand->toolTip() == "Expand Browser"),
+                  "the folded Browser shows a visible Expand Browser button icon");
+        }
+        if (consoleHidden)
+            console->toggleViewAction()->trigger();
+        QTest::qWait(80);
+        if (consoleHidden) {
+            // QA-024: with the Console hidden again the room returns, so the
+            // Browser folded for height unfolds and the start card comes back.
+            auto card = shell.viewportCentre->findChild<QWidget *>("designStartCard");
+            wait([&] { return !shell.browser->collapsed(); }, 2000);
+            log << "NOTE after hiding the Console: centre " << shell.viewportCentre->width() << 'x' << shell.viewportCentre->height()
+                << ", Browser collapsed " << shell.browser->collapsed() << ", start card " << (card && card->isVisible()) << '\n';
+            check(!console->isVisible() && !shell.browser->collapsed() && card && card->isVisible() && card->height() >= card->minimumSizeHint().height(),
+                  "with room again the Browser unfolds and the start card shows");
+        }
+    }
     const QSize minimum = shell.minimumSize();
     shell.setMinimumSize(1920, 1080);
     shell.resize(1920, 1080);
@@ -529,6 +625,21 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
             }
             check(done && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, "Design layout at QT_SCALE_FACTOR " + scale);
         }
+        // 1024x640 at 150%: below the 900x500 minimum, but a charter size.
+        QProcess child;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert("QT_SCALE_FACTOR", "1.5");
+        environment.insert("EVOLVER_LAYOUT_CHILD", "1");
+        environment.insert("EVOLVER_LAYOUT_SHRINK", "1");
+        child.setProcessEnvironment(environment);
+        child.setWorkingDirectory(QDir::currentPath());
+        child.start(QCoreApplication::applicationFilePath(), {"--engine", engine.executablePath(), "--model", "fe/cube.fe", "--directory", ".", "--verify-design-layout", out.filePath("shrink"), "-qwindowgeometry", "1600x960+-4000+-4000"});
+        const bool done = child.waitForStarted(10000) && child.waitForFinished(120000);
+        if (!done) {
+            child.kill();
+            child.waitForFinished(5000);
+        }
+        check(done && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, "Design layout after shrinking to 683x427 at QT_SCALE_FACTOR 1.5");
     }
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
     return passed ? 0 : 1;

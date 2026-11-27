@@ -25,6 +25,8 @@ public:
     DesignTree *tree() const { return items; }
     void setCollapsed(bool);
     bool collapsed() const { return folded; }
+    int foldedHeight() const;            // QA-024: header only
+    int expandedMinimumHeight() const;   // QA-024: header and one row
     void updateMask();
     void setBottomInset(int pixels);    // rows the panel leaves free at the bottom of the viewport (the History bar)
     QRect panelRect() const;

@@ -1,0 +1,9 @@
+KNOWN element-reports 186/187 (baseline fails: 1)
+KNOWN fluid-gg 73/81 (baseline fails: 8)
+KNOWN gravity 270/272 (baseline fails: 2)
+KNOWN ide-port-debugger 89/92 (baseline fails: 3)
+KNOWN model-order 328/329 (baseline fails: 1)
+KNOWN output-settings 195/197 (baseline fails: 2)
+KNOWN quantity-tools 158/161 (baseline fails: 3)
+routes pass=44 known=7 new=0
+NOTE batch killed at the 2 h background limit (20:04) while channel-physics was still in its circle-solve-t20-add1 Solve (route runTimeout 3 h). Its checks.txt (424 lines, 0 FAIL) equals s15; the route did not finish in s3 or s15 either, so it is INCOMPLETE, not PASS. Retries of known FAIL routes may not have run.

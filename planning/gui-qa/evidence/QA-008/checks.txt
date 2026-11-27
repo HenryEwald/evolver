@@ -1,0 +1,19 @@
+QA-008 Editor minimum width (session 4)
+
+Check: ide-editor "the Editor workspace fits a 900 px wide window"
+(resizes the shell to 900 px in the Editor workspace and requires the
+window width and its minimum size hint to be at most 900).
+
+Before the fix (searchpanel.cpp reverted, build-qa-gui/qa/ide-editor-s4pre):
+MEASURED Editor at 900 px request: window 998, minimum hint 998
+FAIL the Editor workspace fits a 900 px wide window
+
+After the fix (build-qa-gui/qa/ide-editor-s4b):
+MEASURED Editor at 900 px request: window 900, minimum hint 834
+PASS the Editor workspace fits a 900 px wide window
+
+Cause: the Search page put the Files filter (fixed 120 px) and the result
+summary on the scope-chip row, which set the page's minimum width; a stack
+is as wide as its widest hidden page, so the Editor bottom panel forced the
+window to 998 px. Fix: the Files filter moves to the shorter Replace row and
+the summary label uses an Ignored horizontal policy with a tooltip.

@@ -1,0 +1,21 @@
+﻿before: MEASURED Editor minimum 998x341, ribbon 62
+before: PASS Editor workspace and its ribbon are shown
+before: MEASURED Editor ribbon 1592 px of 1600, minimum 1224
+before: PASS every Editor ribbon label fits its button at 1600 px 
+before: PASS no Editor ribbon group folds at 1600 px
+before: MEASURED narrow window 1024x960, ribbon 1016
+before: MEASURED Editor ribbon 1016 px of 1024, minimum 1224
+before: FAIL every Editor ribbon label fits its button at 1024 px Format (width 40, text 34, left 225, previous right 226), Renumber (width 56, text 50, left 258, previous right 265), Comment (width 54, text 48, left 291, previous right 314), Find 
+before: FAIL some Editor ribbon groups fold into menu buttons at 1024 px
+before: MEASURED Editor ribbon 1592 px of 1600, minimum 1224
+before: PASS every Editor ribbon label fits its button at 1600 px after the narrow window 
+before: ROUTE FAIL
+after (ide-editor 72/72 PASS):
+PASS every Editor ribbon label fits its button at 1600 px
+PASS no Editor ribbon group folds at 1600 px
+MEASURED narrow window 1024x960, ribbon 1016; Editor ribbon minimum 912 (was 1224)
+PASS every Editor ribbon label fits its button at 1024 px
+PASS some Editor ribbon groups fold into menu buttons at 1024 px
+PASS every Editor ribbon label fits its button at 1600 px after the narrow window
+qa-explore 1024x640 scale 1 ws1: 0 findings (was 3 clipped). Screenshot reviewed: Insert, Run, View fold; menu arrow clear of the label.
+Check change: the 1600 px check now skips hidden buttons. A hidden, never-shown QToolButton reports width 640, and hidden buttons are not on screen, so measuring them was wrong.

@@ -187,6 +187,7 @@ public:
     void openRunMenu(int index,int line);                   // ▶ click (card J)
     void setConsoleWidget(QWidget *);                       // the session console, borrowed from Shell
     QWidget *takeConsoleWidget();                           // gives it back
+    void showConsole();                                     // QA-022: brings the Console tab forward
     // Task 28 (plan 5.8, protocol 21ax): F9 and Ctrl+click in the marker
     // column toggle the engine's `breakpoint <procedure> <line>`; markers
     // come from values.breakpoints. At the Debug prompt the Console takes
@@ -274,6 +275,9 @@ private:
     QTabWidget *bottom=nullptr;
     QHash<QString,QLabel *> status;
     QHash<QString,QToolButton *> ribbonButtons;
+    struct RibbonView { QWidget *expanded; QToolButton *folded; };
+    QVector<RibbonView> ribbonViews;            // QA-004: a group and its folded menu button
+    void relayoutRibbon();
     int untitledCount=0;
     Theme::Scheme scheme;
     QVector<QPointer<QThread>> indexThreads;
@@ -337,6 +341,7 @@ private:
     void refreshBreakpoints();
     bool largeFile(int index) const;               // IDE-9 thresholds
     Minimap *minimap=nullptr;                      // Task 32
+    bool minimapWanted=true;                       // QA-027: the View > Minimap choice
     FeEditor *splitView=nullptr;                   // created on the first Split
     QWidget *splitHost=nullptr;
     QString mathKey;                               // D-242 Task 6: the current math view mode

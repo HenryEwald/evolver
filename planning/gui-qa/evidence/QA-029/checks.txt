@@ -1,0 +1,31 @@
+QA-029: Light theme, unselected Editor bottom tabs (Problems, References, Engine output,
+Search) drew a pure black right edge. Fusion draws that bevel with QPalette::Shadow, and
+Theme::apply left Shadow/Dark/Mid/Midlight/Light at the default (Shadow = black).
+Seen: explore-fp11 1600x960_1-light-studio-ws1.png, pixels (652..654, 1076..1104) = (0,0,0)
+and (30,30,30) on the #f3f4f6 window.
+
+Check: ide-editor, in the dark/light capture loop. For every unselected tab of
+QTabWidget#ideBottom it scans the columns tabRect.right()-2 .. right()+1 over the middle
+half of the tab height and fails when more than half of a column is darker than
+gray(theme border) - 40 (Light 165, Dark 23).
+
+First attempt (absolute threshold gray < 60; build-qa-gui/qa/qa029-before/ide-editor):
+91:FAIL dark: unselected bottom tabs have no near-black edge (darkest edge column gray 0 at Problems 2)
+94:FAIL light: unselected bottom tabs have no near-black edge (darkest edge column gray 0 at Problems 2)
+The absolute threshold is wrong for Dark (the Dark window itself is gray 30), so the check
+was changed to be relative to the theme border before the fix was built.
+
+Fix: Theme::apply sets Light = panel, Midlight = raised, Mid = border,
+Dark = border.darker(110), Shadow = border.darker(120).
+
+After (build-qa-gui/qa/qa029-after*/ide-editor): see the lines below.
+
+Final check before the fix (theme.cpp reverted; build-qa-gui/qa/qa028-029-before/ide-editor):
+91:FAIL dark: unselected bottom tabs have no edge far darker than the theme border (gray below 23; darkest 0 at Problems 2)
+94:FAIL light: unselected bottom tabs have no edge far darker than the theme border (gray below 165; darkest 0 at Problems 2)
+After the fix (build-qa-gui/qa/qa028-029-after/ide-editor): ide-editor PASS 81/81.
+Visual: the tab edges are now the theme border gray in Light and Dark (qa029-after crops).
+Routes that switch themes, run on the QA-029 exe (build-qa-gui/qa/qa029-nbr):
+ide-navigation 58/58, ide-diagnostics 54/54, ide-session 59/59, presentation 1003/1003,
+visual-fixes 486/486, design-layout 170/170, console 32/32 PASS; visual-styles 103/110,
+the 7 known QA-014 FAILs (engine-2.70), same as baseline-s3.

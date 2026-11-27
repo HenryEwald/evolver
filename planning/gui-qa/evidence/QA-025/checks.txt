@@ -1,0 +1,13 @@
+QA-025 evidence (session 10). design-layout, real window, off-desktop.
+
+## Before (build-qa-gui/qa/s10-q25-before)
+FAIL the folded Browser shows a visible Expand Browser button icon
+(source scan: "chevron-right" is the only Theme icon name used in gui/*.cpp
+with no file under gui/resources/icons/{lucide,evolver}; it themes the
+Browser expand button and the menu-bar overflow button, shell.cpp:68)
+
+## After: gui/resources/icons/evolver/chevron-right.svg, mirror of
+## ev-collapse.svg (build-qa-gui reconfigured: the icon list is a glob)
+PASS the folded Browser shows a visible Expand Browser button icon
+design-layout PASS 169/169 (scale 1, 1.5, 2); qa-inventory PASS 21/21
+(s10-q25-after). Capture layout-911x512-console.png shows "BROWSER >".

@@ -688,10 +688,11 @@ void Shell::buildDesignWorkspace()
                 after.features<<*f;
         QTimer::singleShot(0,this,[this,after]{applyDesignEdit(after,"Reorder features");});
     };
+    // QA-016: Alt+E belongs to Evolve, so Edit uses Alt+I.
     QMenu *edit=nullptr;
     for(auto a:menuBar()->actions())
         if(a->menu() && QString(a->text()).remove('&')=="Edit") edit=a->menu();
-    if(!edit) edit=menuBar()->addMenu("&Edit");
+    if(!edit) edit=menuBar()->addMenu("Ed&it");
     // Like QUndoStack::createUndoAction, but a pending datafile typing burst
     // is applied before the step.
     for (bool back : {true, false}) {
@@ -863,6 +864,12 @@ void Shell::layoutDesignOverlays()
         sketchPalette->sizeHint().boundedTo(QSize(sketchPalette->maximumWidth(),QWIDGETSIZE_MAX)):QSize();
     request.hint=requested(hint);request.status=requested(status);
     request.startCard=requested(designStartCard);request.field=requested(field);
+    request.startCardMinimum=request.startCard.isEmpty()?0:designStartCard->minimumSizeHint().width();
+    if(!request.startCard.isEmpty()) {
+        request.startCard=designStartCard->formSizeHint(false).boundedTo(designStartCard->maximumSize());
+        request.startCardMinimumHeight=designStartCard->formMinimumHeight(false);
+    }
+    request.browserMinimumHeight=browser->foldedHeight();
     Fluid::OverlayPlacement placement;
     for(int pass=0;pass<2;++pass) {
         placement=Fluid::placeOverlays(request);
@@ -879,6 +886,33 @@ void Shell::layoutDesignOverlays()
         };
         wrap(hint,request.hint,placement.hint);wrap(status,request.status,placement.status);
         if(!again)break;
+    }
+    // QA-024: a viewport too short for the Browser's header and one row folds
+    // the Browser, and unfolds it again when room returns, unless the user
+    // chose with the collapse button.
+    if(!designBrowserChoice&&browser->isVisible()) {
+        const bool roomy=placement.browserRoom>=browser->expandedMinimumHeight();
+        const bool fold=!browser->collapsed()&&!roomy, unfold=browser->collapsed()&&designBrowserFoldedForHeight&&roomy;
+        if(fold||unfold) {
+            browser->setCollapsed(fold);
+            designBrowserFoldedForHeight=fold;
+            request.browser=requested(browser);
+            placement=Fluid::placeOverlays(request);
+        }
+    }
+    // QA-024: the start card shows whole or not at all. When the full card
+    // does not fit, its compact form (no descriptions) may.
+    if(designStartCard&&designStartCard->isVisible()) {
+        bool compact=false;
+        if(placement.startCard.isEmpty()) {
+            auto shorter=request;
+            shorter.startCard=designStartCard->formSizeHint(true).boundedTo(designStartCard->maximumSize());
+            shorter.startCardMinimumHeight=designStartCard->formMinimumHeight(true);
+            const auto fitted=Fluid::placeOverlays(shorter);
+            if(!fitted.startCard.isEmpty()){compact=true;request=shorter;placement=fitted;}
+        }
+        designStartCard->setCompact(compact);
+        if(placement.startCard.isEmpty())designStartCard->hide();
     }
     auto place=[&](QWidget *widget,const QRect &rect) {
         if(!widget||!widget->isVisible())return;
@@ -912,7 +946,7 @@ void Shell::setDesignMode(bool on)
         viewport->hud->setDesignCompact(false);
     }
     if(on) {
-        designBrowserChoice=false;
+        designBrowserChoice=false;designBrowserFoldedForHeight=false;
         QTimer::singleShot(0,this,[this] {
             if(designMode&&!designBrowserChoice)browser->setCollapsed(viewportCentre->width()<760);
             layoutDesignOverlays();
@@ -925,6 +959,16 @@ void Shell::setDesignMode(bool on)
     if (!on)
         finishSketch();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
+    // QA-007: on the way out, hide the Design ribbon and docks before the
+    // Explore toolbars and docks come back. While both sets are shown the
+    // window's minimum height passes 640 px, the window grows, and it does
+    // not shrink again.
+    if (!on) {
+        ribbonHost->hide();
+        propertiesDock->hide();
+        for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock, designResearchDock})
+            dock->hide();
+    }
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||

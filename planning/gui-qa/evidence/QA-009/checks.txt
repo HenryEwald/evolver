@@ -1,0 +1,24 @@
+QA-009 Design start card squeezed at 1024x640, QT_SCALE_FACTOR 1.5 (session 4)
+
+Check: unit suite overlayPlacement (gui/tests/test_overlaylayout.cpp),
+"start card keeps its minimum width" and "Browser narrows to make room",
+with a 392x330 viewport centre, a 260 px Browser and a 190 px card minimum.
+
+Before the fix (placement change reverted):
+FAIL overlayPlacement: start card keeps its minimum width (116)
+FAIL overlayPlacement: Browser narrows to make room (260)
+1 suites, 31 passed, 2 failed
+
+After the fix:
+PASS overlayPlacement: start card keeps its minimum width (190)
+PASS overlayPlacement: start card and narrowed Browser do not collide
+PASS overlayPlacement: Browser narrows to make room (186)
+PASS overlayPlacement: a wide view leaves the Browser and the card at full size
+1 suites, 33 passed, 0 failed
+
+Cause: placeOverlays centred the card in the area right of the Browser and
+bounded it to that area, so a small centre squeezed the card's buttons
+below their labels. Fix: when the card's minimum width (its
+minimumSizeHint, the widest button) does not fit beside the Browser, the
+Browser narrows, down to BrowserMinimum (120 px). The card shows only for
+an empty design.

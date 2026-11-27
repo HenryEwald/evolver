@@ -43,7 +43,8 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
 {
     setFocusPolicy(Qt::StrongFocus);
     setAccessibleName("Model viewport");
-    setMinimumSize(240, 180);
+    // QA-023: 150 px lets Design with the Console dock fit 911x512 (1366x768 at 150%).
+    setMinimumSize(240, 150);
     setMouseTracking(true);
     QSettings preferences("SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
     QStringList warnings;

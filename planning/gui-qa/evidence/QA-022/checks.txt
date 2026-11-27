@@ -1,0 +1,42 @@
+QA-022 evidence (session 9). Real windows, off-desktop, scale 1 route and QT_SCALE_FACTOR 1.5 pairwise.
+
+## Before the fix: ide-editor (build-qa-gui/qa/qa022-before)
+MEASURED Editor with History at 1024x576 request: window 1024x576, minimum hint 563, central 261
+MEASURED Editor with History at 911x512 request: window 911x563, minimum hint 563, central 261
+FAIL the Editor workspace with the History and Console docks fits a 911x512 window
+
+## Before: qa-pairwise scale 1.5 (build-qa-gui/pw150)
+PW-docks-024	FAIL	Window > History | FAIL window 911x517 -> 911x537
+
+## After: ide-editor (build-qa-gui/qa/qa022-a8)
+PASS in the Editor, showing the Console dock brings the Editor Console tab forward instead of an empty dock
+MEASURED Editor with History at 1024x576 request: window 1024x576, minimum hint 509, central 255
+MEASURED Editor with History at 911x512 request: window 911x512, minimum hint 509, central 255
+PASS the Editor workspace with the History and Console docks fits a 911x512 window
+ROUTE PASS
+
+## After: qa-pairwise scale 1.5 rerun (build-qa-gui/pw150r)
+case	result	detail
+PW-evolve-044	PASS	F10
+PW-evolve-051	PASS	typed "g 1"
+PW-mesh-003	FAIL	typed "u" | FAIL window 683x489 -> 683x517
+PW-design-025	PASS	Design > Preview design mesh | no model: engine cannot be busy, idle instead
+PW-design-032	PASS	no shortcut | no model: error at the file prompt
+PW-docks-003	FAIL	Window > History | FAIL window 683x517 -> 683x543
+PW-docks-011	PASS	Window > History
+PW-docks-013	PASS	right click toolbar workspace | no model: error at the file prompt
+PW-docks-019	FAIL	Ctrl+L | FAIL window 911x512 -> 911x517
+PW-docks-024	PASS	Window > History
+PW-docks-045	PASS	Window > History
+PW-preferences-003	PASS	search "Theme"
+PW-preferences-011	FAIL	menu Preferences did not open | FAIL path: menu Preferences did not open
+
+## Affected routes after the fix (build-qa-gui/qa/qa022-aff)
+console: RESULT PASS 32 checks
+ide-diagnostics: ROUTE PASS
+ide-navigation: ROUTE PASS
+ide-session: ROUTE PASS
+ide-writing: ROUTE PASS
+shell: RESULT PASS
+usability: RESULT PASS
+workflow: RESULT PASS

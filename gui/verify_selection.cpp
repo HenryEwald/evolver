@@ -563,13 +563,26 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
             if (f.transformIndex >= 0) ++copied;
         }
         check(copied > 0, QString("%1 primitives come from a copy").arg(copied));
+        {   // Diagnostics for QA-013: how many copies, and how big a copy facet is on screen.
+            QSet<int> transforms; QList<double> spans;
+            for (const auto &f : copies.facets) {
+                transforms.insert(f.transformIndex);
+                QPointF q[3]; bool on = true;
+                for (int i = 0; i < 3 && on; ++i) on = shell.viewport->projectPoint(f.point[i], &q[i]);
+                if (on) spans << qMax(QLineF(q[0], q[1]).length(), qMax(QLineF(q[1], q[2]).length(), QLineF(q[2], q[0]).length()));
+            }
+            std::sort(spans.begin(), spans.end());
+            log << "copy diagnostics: " << copies.facets.size() << " facets, " << transforms.size()
+                << " transform indices, viewport " << shell.viewport->width() << "x" << shell.viewport->height()
+                << ", median longest side " << (spans.isEmpty() ? 0.0 : spans[spans.size() / 2]) << " px\n";
+        }
         quint64 shared = 0;
         for (auto it = perId.constBegin(); it != perId.constEnd(); ++it)
             if (it.value() > 1 && it.key()) { shared = it.key(); break; }
         check(shared != 0, "one source facet appears as several overlapping copies");
         // Pick on the copy, not on the original.
         bool sourceResolved = false, reportedCopy = false, nearestWon = false;
-        int overlapping = 0;
+        int overlapping = 0, tried = 0, missed = 0, finer = 0, original = 0, offscreen = 0;
         for (const auto &f : copies.facets) {
             if (f.transformIndex < 0) continue;
             double centroid[3];
@@ -578,10 +591,12 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
             QPointF at;
             if (!shell.viewport->projectPoint(centroid, &at)) continue;
             const auto pick = shell.viewport->pickAt(at.toPoint());
-            if (!pick.hit || pick.type != ElementKey::Facet) continue;
+            ++tried;
+            if (!pick.hit) { ++missed; continue; }
+            if (pick.type != ElementKey::Facet) { ++finer; continue; }
             // Keep looking until the visible primitive at that pixel is itself
             // a copy: the point of the check is picking on a copy.
-            if (pick.transformIndex < 0) continue;
+            if (pick.transformIndex < 0) { ++original; continue; }
             // Every primitive whose projected triangle covers that pixel is a
             // candidate. What is in front has to win, or overlapping copies
             // would let a click select something the user cannot see.
@@ -602,6 +617,8 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
                            shell.selection.transformIndex == pick.transformIndex;
             break;
         }
+        log << "copy centroid picks: tried " << tried << ", off screen " << offscreen << ", no hit " << missed
+            << ", vertex or edge " << finer << ", original facet " << original << '\n';
         check(overlapping > 1, QString("%1 copies cover the picked pixel")
                                    .arg(overlapping));
         check(sourceResolved,

@@ -1,5 +1,6 @@
 #include "browseroverlay.h"
 #include "../theme.h"
+#include <algorithm>
 #include <QDropEvent>
 #include <QEvent>
 #include <QHBoxLayout>
@@ -182,6 +183,17 @@ void BrowserOverlay::setCollapsed(bool on)
         collapse->setToolTip(folded?"Expand Browser":"Collapse Browser");
     }
     updateMask();
+}
+
+int BrowserOverlay::foldedHeight() const
+{
+    return header->height()+12;
+}
+
+int BrowserOverlay::expandedMinimumHeight() const
+{
+    const int row=items->topLevelItemCount()>0?items->sizeHintForRow(0):0;
+    return foldedHeight()+4+std::max({row,items->fontMetrics().height()+4,items->minimumSizeHint().height()});
 }
 
 QRect BrowserOverlay::headerRect() const

@@ -49,6 +49,13 @@ void Theme::apply(QApplication &app)
     palette.setColor(QPalette::Text, t.text);
     palette.setColor(QPalette::Button, t.raised);
     palette.setColor(QPalette::ButtonText, t.text);
+    // Bevel roles follow the theme border; the default Shadow is black, which Fusion
+    // draws as a heavy edge on unselected tabs in Light (QA-029).
+    palette.setColor(QPalette::Light, t.panel);
+    palette.setColor(QPalette::Midlight, t.raised);
+    palette.setColor(QPalette::Mid, t.border);
+    palette.setColor(QPalette::Dark, t.border.darker(110));
+    palette.setColor(QPalette::Shadow, t.border.darker(120));
     palette.setColor(QPalette::ToolTipBase, t.raised);
     palette.setColor(QPalette::ToolTipText, t.text);
     palette.setColor(QPalette::Highlight, t.accent);

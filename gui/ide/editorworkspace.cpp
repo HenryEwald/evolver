@@ -30,6 +30,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QSet>
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -64,6 +65,10 @@
 #include <QVBoxLayout>
 #include <QRegularExpression>
 #include <QWidgetAction>
+#include "ribbonmodel.h"
+#include <QStyleFactory>
+#include <QStyleOptionToolButton>
+#include <memory>
 
 #include <tuple>
 
@@ -228,8 +233,11 @@ EditorWorkspace::~EditorWorkspace()
 void EditorWorkspace::buildRibbon()
 {
     ribbonWidget=new QWidget; ribbonWidget->setObjectName("ribbonPage_Editor");
-    // The ribbon never sets the window width: narrow windows clip its right end.
+    // The ribbon never sets the window width. When the row is too narrow
+    // the groups fold, last first, into one menu button each (QA-004), as
+    // the Design ribbon's groups do (Ribbon::collapse).
     ribbonWidget->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+    ribbonWidget->installEventFilter(this);
     auto row=new QHBoxLayout(ribbonWidget); row->setContentsMargins(2,2,2,2); row->setSpacing(0);
     for(const auto &group:ribbonGroups()) {
         auto box=new QWidget; box->setObjectName(QString("ribbonGroup_Editor_")+group.name);
@@ -267,6 +275,38 @@ void EditorWorkspace::buildRibbon()
         label->setStyleSheet("QLabel { font-size: 10px; font-weight: 600; }"); label->setEnabled(false);
         column->addWidget(label);
         row->addWidget(box);
+        auto folded=new QToolButton; folded->setObjectName(QString("ribbonCollapsed_Editor_")+group.name);
+        folded->setText(group.name); folded->setToolTip(group.name); folded->setAutoRaise(true);
+        folded->setIconSize(QSize(20,20)); folded->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+        folded->setPopupMode(QToolButton::InstantPopup);
+        {   // Reserve room for the menu arrow, as Ribbon's folded groups do;
+            // otherwise the arrow is painted over the label.
+            QStyleOptionToolButton option; option.initFrom(folded); option.features=QStyleOptionToolButton::HasMenu;
+            const std::unique_ptr<QStyle> metrics(QStyleFactory::create("Fusion"));
+            const int indicator=metrics->pixelMetric(QStyle::PM_MenuButtonIndicator,&option,folded);
+            folded->setStyleSheet(QString("QToolButton { font-size: 11px; padding: 1px 2px; padding-right: %1px; }"
+                "QToolButton::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; width: %2px; height: %2px; }")
+                .arg(indicator+6).arg(indicator));
+        }
+        if(!group.items.isEmpty()) Theme::themed(folded,group.items.first().icon);
+        auto menu=new QMenu(folded);
+        for(const auto &item:group.items) {
+            const QString id=QString("editor.")+item.id;
+            auto a=menu->addAction(item.title); Theme::themed(a,item.icon);
+            connect(a,&QAction::triggered,this,[this,id] { ribbonAction(id); });
+        }
+        // The menu copies each button's state when it opens.
+        connect(menu,&QMenu::aboutToShow,this,[this,menu,group] {
+            for(int i=0;i<group.items.size() && i<menu->actions().size();++i) {
+                auto b=ribbonButtons.value(QString("editor.")+group.items[i].id); auto a=menu->actions()[i];
+                if(!b) continue;
+                a->setEnabled(b->isEnabled()); a->setCheckable(b->isCheckable()); a->setChecked(b->isChecked());
+                a->setToolTip(b->toolTip());
+            }
+        });
+        folded->setMenu(menu); folded->hide();
+        row->addWidget(folded);
+        ribbonViews.append({box,folded});
         if(&group!=&ribbonGroups().last()) {
             auto line=new QFrame; line->setFrameShape(QFrame::VLine); line->setFrameShadow(QFrame::Plain);
             line->setEnabled(false); row->addWidget(line);
@@ -313,6 +353,10 @@ QWidget *EditorWorkspace::buildSide()
     bookmarks->addAction(remove);
     ml->addWidget(bookmarks);
     side->addWidget(marks);
+    // QA-021: the three lists scroll, so a short window may give each less
+    // than a scroll area's default minimum (68 px at 125%).
+    for(QAbstractItemView *view : {static_cast<QAbstractItemView *>(projectTree),static_cast<QAbstractItemView *>(outline),static_cast<QAbstractItemView *>(bookmarks)})
+        if(view) view->setMinimumHeight(48);
     side->setSizes({220,420,120});
     setProjectRoot(QDir::currentPath());
     return side;
@@ -338,7 +382,7 @@ QWidget *EditorWorkspace::buildCentre()
     auto mainView=new QWidget; auto ml=new QHBoxLayout(mainView); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
     ml->addWidget(pages,1);
     minimap=new Minimap; ml->addWidget(minimap);
-    { const bool shown=QSettings().value("ide/minimap",true).toBool(); minimap->setVisible(shown);
+    { const bool shown=QSettings().value("ide/minimap",true).toBool(); minimapWanted=shown; minimap->setVisible(false);   // QA-027: shown with a document
       if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(shown); }
     editorRow->addWidget(mainView);
     splitHost=new QWidget; splitHost->setObjectName("ideSplitHost"); auto sl=new QHBoxLayout(splitHost); sl->setContentsMargins(0,0,0,0);
@@ -385,9 +429,13 @@ QWidget *EditorWorkspace::buildCentre()
       l->addWidget(placeholder("ideConsoleEmpty","The session console shows here while the Editor is open.")); }
     bottom->addTab(consolePage,"Console");
     centre->addWidget(bottom);
+    // QA-021: the panel lists scroll, so a short window may give them less
+    // than a scroll area's default minimum (68 px at 125%).
+    for(auto area : bottom->findChildren<QAbstractScrollArea *>()) area->setMinimumHeight(48);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
-        pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index)); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
+        pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index));
+        minimap->setVisible(index>=0 && minimapWanted); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
         if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
@@ -1123,8 +1171,22 @@ const ManualIndex &EditorWorkspace::manualIndex()
 
 // Plan 5.3: a card opens after the pointer rests 450 ms on a token, stays
 // while the pointer is on it and closes 300 ms after the pointer leaves.
+void EditorWorkspace::relayoutRibbon()
+{
+    QVector<int> expanded,folded;
+    for(const auto &v:ribbonViews) { expanded << v.expanded->sizeHint().width(); folded << v.folded->sizeHint().width(); }
+    const QMargins m=ribbonWidget->contentsMargins();
+    const int lines=int(ribbonViews.size()-1)*3;   // the 1 px separators and their spacing
+    const QVector<bool> fold=Ribbon::collapse(expanded,folded,ribbonWidget->width()-m.left()-m.right()-4-lines);
+    for(int i=0;i<ribbonViews.size();++i) {
+        ribbonViews[i].expanded->setVisible(!fold[i]);
+        ribbonViews[i].folded->setVisible(fold[i]);
+    }
+}
+
 bool EditorWorkspace::eventFilter(QObject *watched,QEvent *event)
 {
+    if(watched==ribbonWidget && event->type()==QEvent::Resize) relayoutRibbon();
     if(event->type()==QEvent::MouseMove || event->type()==QEvent::Leave) {
         for(const auto &d:docs) {
             if(watched!=d.editor->viewport()) continue;
@@ -1207,7 +1269,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.find") openFind(false);
     else if(id=="editor.replace") openFind(true);
     else if(id=="editor.split") setSplit(!splitShown());              // Task 32
-    else if(id=="editor.minimap") setMinimapShown(!minimap->isVisible());
+    else if(id=="editor.minimap") setMinimapShown(!minimapWanted);
     // D-242 Task 6: Ctrl+Alt+M turns the math view off, or back on in the last mode.
     else if(id=="editor.math_toggle") {
         const auto s=mathStore();
@@ -1796,7 +1858,10 @@ void EditorWorkspace::attachSplit()
 
 void EditorWorkspace::setMinimapShown(bool on)
 {
-    minimap->setVisible(on);
+    // QA-027: with no document the minimap would be an empty strip beside
+    // the empty-state text, so it shows only while a document is open.
+    minimapWanted=on;
+    minimap->setVisible(on && currentIndex()>=0);
     QSettings().setValue("ide/minimap",on);
     if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
 }
@@ -2238,6 +2303,19 @@ void EditorWorkspace::refreshRunButtons()
     auto enable=[&](const QString &id,const RunAvailability &a) {
         if(auto b=ribbonButtons.value(id)) { b->setEnabled(a.enabled); b->setToolTip(a.enabled?a.label:a.reason); }
     };
+    // QA-018: the buttons that act on the current document are disabled,
+    // with the reason, while no document is open (ribbonAction returns
+    // without an editor). Buttons of a later task stay as buildRibbon set them.
+    static const QSet<QString> needDocument{
+        "editor.save","editor.undo","editor.redo","editor.format","editor.renumber","editor.comment",
+        "editor.find","editor.replace","editor.snippet","editor.constraint","editor.quantity",
+        "editor.elements","editor.validate","editor.split"};
+    for(const auto &group:ribbonGroups()) for(const auto &item:group.items) {
+        const QString id=QString("editor.")+item.id;
+        if(item.task || !needDocument.contains(id)) continue;
+        enable(id,{i>=0,item.title,QStringLiteral("no document")});
+    }
+    enable("editor.save_all",{!docs.isEmpty(),QStringLiteral("Save all"),QStringLiteral("no document")});
     if(i>=0) {
         const bool script=docs[i].editor->styler()->isScript();
         enable("editor.apply",availability(i,script?RunAction::RunScript:RunAction::Apply));
@@ -2287,7 +2365,15 @@ void EditorWorkspace::setConsoleWidget(QWidget *w)
     if(!w || borrowedConsole==w) return;
     if(auto empty=consolePage->findChild<QLabel *>("ideConsoleEmpty")) empty->hide();
     borrowedConsole=w;
+    // QA-021: as the other panel lists, the transcript may shrink below a
+    // scroll area's default minimum in a short window.
+    for(auto area : w->findChildren<QAbstractScrollArea *>()) if(area->minimumHeight()==0) area->setMinimumHeight(48);
     consolePage->layout()->addWidget(w); w->show();
+}
+
+void EditorWorkspace::showConsole()
+{
+    if(bottom && consolePage) bottom->setCurrentWidget(consolePage);
 }
 
 QWidget *EditorWorkspace::takeConsoleWidget()

@@ -1,0 +1,39 @@
+QA-024 evidence (session 10). Real windows, off-desktop; design-layout at
+scale 1 with children at QT_SCALE_FACTOR 1.5 and 2 (same logical numbers).
+
+## Before the fix (build-qa-gui/qa/s10-q24-before2)
+NOTE short Design viewport 575x150: Browser 227x29 collapsed 0 header bottom 43 tree 17+6; start card 37 (min 264)
+NOTE short Design overlays: hud 68,45 439x39, history 8,106 559x36, browser 8,8 227x29, card 243,0 332x37
+FAIL short Design viewport: the Browser shows its header and whole rows, or folds
+FAIL short Design viewport: the start card shows at full height or hides
+(the full HUD spans the Browser column and leaves it 29 px, less than its
+43 px header; the card is squeezed from 264 to 37 px)
+
+## Intermediate (s10-q24-after): Browser 227x76 unfolded, tree 40+30 over
+the header bottom 43: the tree's own minimum height was not counted. Fixed
+by using the tree minimum in expandedMinimumHeight.
+## Intermediate (s10-q24-after3): with the Console hidden (575x352) the
+full card (min 264) no longer fit the 239 px clear area, so it hid; added
+the compact card form (descriptions hidden) before hiding.
+
+## After (build-qa-gui/qa/s10-q24-after4, design-layout PASS)
+NOTE short Design viewport 575x150: Browser 227x50 collapsed 1 header bottom 43 tree 48+102; start card hidden
+NOTE short Design overlays: hud 266,45 43x39, history 8,106 559x36, browser 8,8 227x50, card hidden
+PASS short Design viewport: the Browser shows its header and whole rows, or folds
+PASS short Design viewport: the start card shows at full height or hides
+NOTE after hiding the Console: centre 575x352, Browser collapsed 0, start card 1
+PASS with room again the Browser unfolds and the start card shows
+(compact HUD at 575x150; at 575x352 the card shows in its compact form,
+inferred from the full minimum 264 > clear 239)
+Unit: test_overlaylayout QA-024 cases (card hides, HUD goes compact,
+compact HUD frees the Browser column, tall centre shows the whole card);
+gui-unit 1/1 PASS (268.9 s).
+Related routes (s10-q24-after3/after4): design-workspace 127/127,
+design-start 10/10, viewport 62/62, ide-editor 78/78 PASS. qa-explore 8/10:
+only the known display-size findings (ledger decision 3: 1920x1080 and
+2560x1440 clamped on a 1709x1047 logical display).
+
+## Visual
+layout-911x512-console.png after: folded Browser header, compact HUD
+button, History strip; no overlap. Found QA-025: the folded Browser's
+expand button draws no icon.

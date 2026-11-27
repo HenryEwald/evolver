@@ -1,0 +1,125 @@
+# GUI quality campaign: ledger
+
+The durable record of the campaign. Sessions append to it and correct it;
+they never delete history. Keep rows short and link evidence by path.
+
+## Environment
+
+Exact commands, toolchain paths and durations that a cold session needs.
+
+| Item | Value |
+|---|---|
+| Engine build | PowerShell at repo root: `$env:PATH="C:/TDM-GCC-64/bin;$env:PATH"; cmake -S . -B build-qa-native -G "MinGW Makefiles" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DEVOLVER_HEADLESS=ON" "-DEVOLVER_BUILD_ENGINE=ON" "-DEVOLVER_BUILD_GUI=OFF" "-DEVOLVER_OUTPUT_DIRECTORY=<worktree>/build-qa-native/bin" "-DCMAKE_C_COMPILER=C:/TDM-GCC-64/bin/gcc.exe" "-DCMAKE_MAKE_PROGRAM=C:/TDM-GCC-64/bin/mingw32-make.exe"; cmake --build build-qa-native --parallel 8`. 27 s clean (20 cores). Engine is the merged 2.70a (commit ad8af94f). Smoke: `cmake -DEVOLVER_EXECUTABLE=$PWD/build-qa-native/bin/evolver.exe -P scripts/smoke.cmake` (Git Bash) passes, energy 6 -> 4.90465376266204. |
+| GUI build | PowerShell at repo root (set location explicitly; the PowerShell tool's cwd drifts): `$env:PATH="C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;$env:PATH"`, configure exactly as gui/README.md "Pinned Windows kit" with `-B build-qa-gui`, then `cmake --build build-qa-gui --parallel 12`. 427 s clean. Never relink while a regression batch runs (it uses the exe). To compile one object only: in `build-qa-gui/gui`, `mingw32-make <file>.cpp.obj`. |
+| Unit tests | `cmake --build build-qa-gui --target evolver-gui-unit --parallel 12; ctest --test-dir build-qa-gui -R gui-unit --output-on-failure`: 1/1 passed, 260 s (session 1). |
+| Full regression batch | PowerShell at repo root: `planning/gui/validation/regressions.ps1 -Build build-qa-gui -Engine build-qa-native/bin/evolver-engine.exe -Out build-qa-gui/regressions -Summary build-qa-gui/regressions-baseline.txt *> build-qa-gui/regressions-baseline.log` (run in background; 132 routes, well over 60 min with the retries). Session 1 baseline started 02:52 before the `bin`/`build-native` junctions existed, so its first pass failed about 50 routes, most on a missing plain CLI; the junctions were added at about 03:20, so failed routes were retried with the CLI present. Read the summary file for the result. |
+| Exploration harness | Routes `--verify-qa-inventory`, `--verify-qa-explore`, `--verify-qa-forms` (gui/verify_qa*.cpp) and driver `planning/gui-qa/tools/explore.ps1`. Committed in c4abc2e0. They compile but have NOT been linked or run yet. They are not in regression-routes.txt yet. |
+| Pairwise runner | (Session 6: runs; scale 1 takes about 15 min for 262 cases.) Route `--verify-qa-pairwise <dir>` (gui/verify_qapairwise.cpp) and driver `planning/gui-qa/tools/pairwise.ps1 [-Scales 1] [-Families file] [-Cases PW-file-001] [-Limit n]`. One process per scale, serial (it drives the keyboard). Per case: size, theme, presentation, model (production Open; quadratic = mound.fe + `M 2`; fluid = 01-sessile-drop template), workspace, engine state, then one family control through the case's input path; results.tsv per scale. Session 5: compiled and linked (exe before the last context-menu edit, which only compiled); NOT run yet. Not in regression-routes.txt yet. |
+
+## Decisions
+
+Choices a session made that the charter leaves open, cited by session number
+("decision 9"). Full text and reasons: LEDGER-ARCHIVE.md.
+
+| Session | Decision (full text in LEDGER-ARCHIVE.md) |
+|---|---|
+| 1 | Worktree has two ignored directory junctions: |
+| 2 | Regression batches run against a frozen copy of the GUI exe: |
+| 2 | Batch split: |
+| 3 | The 42 routes with FAIL lines in the killed baseline were rerun with -Parallel 2 -Retry 0 on a fresh snap copy (post QA-003 exe): |
+| 3 | agent-attach, mcp-capture and research-ui need the evolver-mcp executable; |
+| 3 | The harness cannot test window sizes larger than the display: |
+| 3 | QA-010 (`--` token) is not fixed here: |
+| 4 | Engine-vs-GUI triage uses a 2.30c engine built from `main` source: |
+| 5 | Pairwise matrix rows are checked by one runner route (qa-pairwise) with one representative control per family and input path (table in verify_qapairwise.cpp `operate`), not by a route per family. |
+| 6 | QA-016 mnemonics: |
+| 7 | qa-pairwise harness fixes: |
+| 7 | visual-fixes VF-22 now resizes to 1280x800 before measuring the search label/hint gap. |
+| 8 | qa-pairwise is a regression route: |
+| 8 | qa-pairwise harness fixes at scale 1.25: |
+| 9 | PW-evolve-027 and PW-selection-008 (pw125z "menu Evolve/Window did not open") are focus flakes: |
+| 9 | Smallest supported logical window: |
+| 11 | qa-pairwise harness fix: |
+| 15 | qa-pairwise route fix (7defb7d9): Editor menu Window > Console now starts from no focus. After an engine error the console input already had focus, so PW-editor-034 saw no effect (route oracle, not a product defect; evidence/pw-editor-034). |
+| 1 | Pairwise cases live in `planning/gui-qa/pairwise.tsv` (generated by `tools/pairwise.py`, 603 cases over 12 control families); |
+| 16 | channel-physics counts INCOMPLETE when a batch is killed in its 3 h Solve; run it alone, detached, to get its result. |
+
+## Scenario matrix
+
+One row per scenario or pairwise combination. Result is PASS, FAIL (defect
+id), BLOCKED (reason) or TODO. "Sweep" is the sweep or session of the last
+result.
+
+| ID | Area | Scenario | Dimensions | Check (route or test) | Result | Sweep |
+|---|---|---|---|---|---|---|
+| PW-file | File | Pairwise cases PW-file-001..052 (pairwise.tsv) | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-evolve | Evolve | PW-evolve-001..055 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-mesh | Mesh | PW-mesh-001..052 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-view | View | PW-view-001..060 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-selection | Selection | PW-selection-001..042 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-console | Console | PW-console-001..050 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-editor | Editor | PW-editor-001..051 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-design | Design | PW-design-001..036 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-docks | Docks/layout | PW-docks-001..051 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-preferences | Preferences | PW-preferences-001..051 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-dialogs | Dialogs | PW-dialogs-001..051 | all pairs | qa-pairwise; qa-forms covers the Esc path | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| PW-analysis | Analysis docks | PW-analysis-001..052 | all pairs | qa-pairwise | PASS at scales 1, 1.25, 1.5, 2 (s8-s11; detail in LEDGER-ARCHIVE.md) | s11; s15 scale 1 (ser12b, 262 cases, 0 failed) |
+| FP-layout | Layout | Full product: 6 sizes x 4 scales x 3 themes x 2 presentations x 3 workspaces (432 states) | size, scale, theme, presentation, workspace | `planning/gui-qa/tools/explore.ps1` (--verify-qa-explore) | PASS s11 (explore-fp11, 432 states: 0 outside, clipped, text, overlap, overflow or menubar findings; warning and size findings are only the display clamp, decision 3, and sizes below 900x500, decision 9; evidence/fp-layout) | s11; s15 (explore-s15 on 693bf2df: same detector counts as explore-fp11, 0 overflow) |
+| INV-shortcuts | Shortcuts | No ambiguous live shortcut per workspace | workspace | --verify-qa-inventory | PASS (96 sequences; the repeats are WidgetShortcut viewport keys and per-subtree Design Ctrl+Z/Ctrl+Y, which cannot collide) | s2; s15 (par12: qa-inventory 21/21, qa-forms 11/11) |
+| INV-menus | Menus | No menu lists the same item twice, per workspace | workspace | --verify-qa-inventory | PASS after QA-001 | s2; s15 (par12: qa-inventory 21/21, qa-forms 11/11) |
+| INV-registry | Registry | Inventory: 505 actions, 3 workspaces (Explore / Evolve, Editor, Design), 3 themes (System, Dark, Light), 13 docks in Explore/Editor, 3 in Design | - | --verify-qa-inventory TSVs (build-qa-gui/qa/inventory) | PASS | s2; s15 (par12: qa-inventory 21/21, qa-forms 11/11) |
+| DLG-forms | Dialogs | Every registry form opens from its menu item, lays out, closes on Esc, sends nothing | input=menu,keyboard | --verify-qa-forms | PASS at 1600x960 scale 1 (218 dialogs + 1 dock form; 38 disabled with cube.fe; 28 registry ids have no menu item) | s2; s15 (par12: qa-inventory 21/21, qa-forms 11/11) |
+
+## Defects
+
+| ID | Sev | Title | Found (session) | Status | Check | Fix commit |
+|---|---|---|---|---|---|---|
+| QA-001 | S4 | Window menu lists "Reset layout" and "Focus console" twice: the VP5 loop in `Shell` (shell.cpp) copies every t... | 2 | FIXED | archived | 89cc7264 (message says D-001) |
+| QA-002 | S3 | Window cannot be shorter than 775 logical px, so 1024x640 is impossible: the Selection dock (tabbed behind Ins... | 2 | FIXED | archived | 90d8d1f4 |
+| QA-003 | S3 | Design workspace needs about 1229 logical px of width (Design ribbon), so at 1024 wide the window grows past t... | 2 | FIXED | archived | 85ea4bc2 |
+| QA-004 | S3 | Editor ribbon at 1024 px: button labels overlap (Format/Renumber/Comment, Symbol/Elements/Back, Constraint/Qua... | 2 | FIXED | archived | (this commit, s3) |
+| QA-005 | S3 | Viewport HUD "Collapse viewport controls" button is cut off at the right edge (20 of 31 px visible) at 1024x64... | 2 | FIXED | archived | (this commit, s4) |
+| QA-007 | S3 | Window height grows 58-80 px over workspace round trips at 1024x640: leaving Design showed the Explore toolbar... | 2 | FIXED | archived | (this commit, s3) |
+| QA-006 | S3 | Inspector dock page is 22 px wider than its scroll viewport at every size (a horizontal scroll bar appears); w... | 2 | CLOSED | archived | (s2) |
+| QA-008 | S3 | Editor workspace has a 998 logical px minimum width (panels, not the ribbon, after QA-004). At 150% Windows sc... | 3 | FIXED | archived | (this commit, s4) |
+| QA-009 | S3 | Design start card buttons truncate their labels at 1024x640 with QT_SCALE_FACTOR 1.5: "Sketch on a plane" (wid... | 3 | FIXED | archived | (this commit, s4) |
+| QA-010 | S2 | engine-2.70: 2.70a reads `--` as one token, so `2--1` is a syntax error (`print 2--1` at the cube.fe prompt prints "syntax error"; 2.30c read it as 2-(-1)). The fluid generator writes such text (for example wallfields.cpp:92 `a*y-b*x` with a negative b), so GG1/GG2 designs no longer load: fluid-gg 8 FAIL, `SYNTAX ERROR 2407` at GG1-sphere-open.fe line 32. Session 4: also explains fluid-physics 4 FAIL (curved-2-x, `0*(z-...)--4.0e-18*(y-(0))` at line 20) and fluid-templates 22 FAIL (tank-ring CLI stderr shows 2407; 04-sphere-drop, 07-sphere-bridge and 09-tank-ring validation never finishes). | 3 | OPEN engine-2.70 (migration owns the integration; GUI fix would touch every generator emission site) | fluid-gg | |
+| QA-011 | - | engine-2.70 group: 27 ide-port-* routes fail deterministically. Their catalogs and CLI parity checks were measured against 2.30c tables (src/datafile.lex keywords and internal_variables, src/command.yac rules, src/quantity.c basic_gen_methods[], 2.30c CLI errors) and 2.70a differs. Route list and first FAIL lines: evidence/baseline/refail-s3.txt. | 3 | OPEN engine-2.70 | ide-port-* | |
+| QA-012 | - | engine-2.70 group: engine-parity routes gravity, session-files, quantity-tools, output-settings, element-reports, model-order, startup, ide-port-debugger, display-text, display-entry, files fail on 2.70a and PASS with the 2.30c engine and CLI (s4, s11). constraint-surfaces: gomesh on fe/vanetank.fe takes about 460 s on 2.30c, 2.70a and the VF6 engine (route allows 90 s); fe/vanetank.fe refines to FMAX although its header says 3072 facets. | 3 | OPEN engine-2.70; constraint-surfaces BLOCKED for the fe/ owner, route budget not raised (s13) | evidence/QA-012, evidence/baseline/refail-s3.txt | |
+| QA-014 | - | engine-2.70: visual-styles 7 FAIL. 2.70 removed `web.hide_flag` and the `H` toggle, so the merged bridge publishes `hidden_surface` as constant true (src/bridge.c add_display); the route checks "explicit local fill rule with hidden_surface off" and the override notice cannot pass. "show predicate publishes UNSHOWN facet" also fails (2.70a show_expr publication, same family as display-entry in QA-012). | 4 | OPEN engine-2.70 (the GUI Display action toggles a flag the engine no longer has; whether to retire the action or the checks is a migration decision) | visual-styles | |
+| QA-013 | - | engine-2.70: selection "0 copies cover the picked pixel" and 8 follow-on FAILs. On fe/phelanc.fe with `transform_depth 2` 2.70a publishes 25 transform copies (2.30c: 10 on screen), so after Fit a copy facet is about 18 px across (2.30c: 28 px) and every copy-centroid pick lands within the 6 px edge tier (6900 of 6900 picks hit a vertex or edge). The same GUI exe passes selection 84/84 with a 2.30c engine built from main (build-qa-230). Picking itself is unchanged; the route fixture needs a closer camera or depth 1 on 2.70a. | 2 | OPEN engine-2.70 (route fixture follows the migration) | selection (diagnostic lines "copy diagnostics", "copy centroid picks") | |
+| QA-015 | - | engine-2.70: fluid-vanes 261/266 (ZV3 cancellation and stdout-drain checks): the first W4 ring vane seed child exits with the 2.70a-only diagnostic "Vertex 3 hits more constraints than dimension of space." (src/cnstrnt.c:365), so the cancel lands on the second seed. Repro: the ZV3 W4 ring seed datafile in the 2.70a engine. | 5 | OPEN engine-2.70 | fluid-vanes | |
+| QA-016 | S2 | Alt+E opens no menu: the Evolve menu, M&esh, the console label "&Enter command:" and (Design) &Edit all used A... | 6 | FIXED | archived | (this commit, s6) |
+| QA-017 | S4 | Refresh state (Ctrl+Shift+R) gives no sign it ran when the engine accepts the query and nothing changed (qa-pa... | 6 | FIXED | archived | (this commit, s6) |
+| QA-018 | S2 | Editor workspace with no document open: Find (and probably Replace, Undo, Redo, Format, Comment, Renumber, Val... | 6 | FIXED | archived | (this commit, s7) |
+| QA-019 | S3 | At 1024 px the menu-bar corner (engine chip, Agent chip, 270 px action search) pushed Preferences (and Design'... | 7 | FIXED | archived | (this commit, s7) |
+| QA-020 | S2 | Design command panel (Create > Box etc.) opened without keyboard focus: focus stayed in the Browser or the men... | 7 | FIXED | archived | (this commit, s7) |
+| QA-021 | S3 | Editor workspace minimum height too large: with the History (and Console) dock shown it needs 617 px, so a 128... | 8 | FIXED | archived | (this commit, s8) |
+| QA-022 | S3 | At 911x512 logical (1366x768 at 150%) the Editor with the History dock grows the window to 537 px (qa-pairwise... | 9 | FIXED | archived | (this commit, s9) |
+| QA-023 | S3 | Design workspace at 911x512 logical: Ctrl+L shows the Console dock and the window grows 512 -> 517 px (qa-pair... | 9 | FIXED | archived | (this commit, s10) |
+| QA-024 | S3 | Design workspace with a short viewport (911x512 logical with the Console dock, viewport 150-200 px): the overl... | 10 | FIXED | archived | (this commit, s10) |
+| QA-025 | S2 | The folded Design Browser's expand button shows no icon: setCollapsed themes it "chevron-right", which is not... | 10 | FIXED | archived | (this commit, s10) |
+| QA-026 | S3 | Design workspace after the window shrinks (1600x960 to 1024x640 at 150%, 683x489 logical): the full viewport H... | 11 | FIXED | archived | (this commit, s11) |
+| QA-027 | S4 | Editor workspace with no document open: the minimap (View > Minimap, on by default) is drawn as an empty 62 px... | 12 | FIXED | archived | (this commit, s12) |
+| QA-028 | S4 | Short form captions wrap word by word in wide docks: Design Properties "Design name" and Inspector "Model type... | 12 | FIXED | archived | (this commit, s13) |
+| QA-029 | S4 | Light theme: unselected tabs of the Editor bottom QTabWidget (Problems, References, Engine output, Search, Con... | 12 | FIXED | archived | (s13) |
+| QA-030 | S1 | Campaign regression from QA-028: caption minimum forced a horizontal scroll bar in narrow docks | 14 | FIXED | archived | 693bf2df |
+
+## Sweeps
+
+| Sweep | Session | Date | Unit tests | Regressions | Harness | Visual review | New S1-S3 |
+|---|---|---|---|---|---|---|---|
+| baseline | 1 | 2026-11-25 | PASS | INCOMPLETE (killed at 2 h; full text in LEDGER-ARCHIVE.md) | not run | not run | none |
+| baseline-s3 | 3-4 | 2026-11-25 | PASS (s1) | Parallel half: 42 routes FAIL deterministically on rerun (refail-s3.txt); 3 of them were the missing evolver-mcp build and now PASS; the rest are QA-010, QA-011, QA-012. Serial half (serial-s3.txt): 21 of 26 PASS; constraint-surfaces (QA-012), fluid-physics and fluid-templates (QA-010), visual-styles (QA-014), fluid-vanes (rerun pending). No GUI-side regression found. | partial (sessions 2-3) | not run | QA-013 only GUI-side candidate |
+| sweep-1 | 14-15 | 2026-11-26 | PASS (s14 on 693bf2df, 1/1, 284 s) | par12 (103 routes, 415c07a0 exe): 39 FAIL routes, all in refail-s3.txt with the same or fewer FAIL lines. ser12a+b (27 routes, 693bf2df exe): 22 PASS; FAIL only constraint-surfaces (QA-012), fluid-physics, fluid-templates (QA-010), visual-styles (QA-014), fluid-vanes (QA-015). 415c07a0 differs from 693bf2df only in gui/responsive.cpp caption minimums (QA-030), and visual-fixes, design-layout, design-workspace, usability and ide-editor PASS on 693bf2df, so par12 on the older exe stands for the other routes. | explore-s15 full product (432 states) on 693bf2df: only display-clamp size and warning findings (decision 3, decision 9), same counts as explore-fp11 | s15: 1920x1080@2 dark studio and 1600x960@1.5 light studio Explore, Inspector crop compared fp11/s14/s15; stacked Inspector rows are Responsive::StackWidth by design | none. QA-030 was found by the s14 harness run on 415c07a0 before this sweep and is fixed in it |
+| sweep-2 | 16- | 2026-11-26 | PASS (1/1, 277 s, 7defb7d9 build) | par13a 52 routes: 20 PASS, 32 known, 0 new. par13b 51 routes: 44 PASS, 7 known, 0 new; batch killed at 2 h during channel-physics (INCOMPLETE, decision 16). ser13a 25 routes (5646 s): 21 PASS, FAIL only constraint-surfaces 51/54, fluid-physics 115/119, fluid-templates 310/332, visual-styles 103/110 (same as s15). ser13b and channel-physics alone not run yet. Evidence: evidence/sweep-2/. | explore-s16 full product (432 states): same detector counts as explore-fp11. qa-pairwise 1.25/1.5/2: 124/109/108, 0 failed | s16: Design+Editor Light Studio 1600x960@1.5 and 1920x1080@2 (clamped below 900x500 logical, decision 9), Legacy 1024x640@1 light and dark: no finding | none so far |
+
+## Session log
+
+One line per session: what it did, in a sentence or two.
+
+Sessions 0-15 are in LEDGER-ARCHIVE.md.
+
+| Session | Date | Summary |
+|---|---|---|
+| 16 | 2026-11-26 | Sweep-2 started on 7defb7d9 exe: unit PASS, par13a/par13b no new FAIL, explore-s16 and pw-s16 clean, visual review no finding. Found channel-physics never finished in any batch (3 h Solve vs 2 h limit; decision 16). Added tools/tally.ps1. ser13a launched; ser13b and channel-physics alone remain. |

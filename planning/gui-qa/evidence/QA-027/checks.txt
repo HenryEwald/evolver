@@ -1,0 +1,23 @@
+QA-027: Editor with no document drew an empty 62 px minimap strip beside the empty-state text.
+Seen: explore-fp11 1600x960_1-light-studio-ws1.png, 1024x640_1-light-legacy-ws1.png (white strip right of 'Open a datafile ...').
+
+Before fix (build-qa-gui/qa/qa027-before/ide-editor):
+31:FAIL with no document the empty minimap is hidden
+67:PASS the 62 px minimap follows the current editor
+68:PASS one minimap bar per line (80 of 80)
+72:PASS View › Minimap hides the minimap
+94:ROUTE FAIL
+
+First fix attempt (QSettings as source of truth; build-qa-gui/qa/qa027-after):
+31:PASS with no document the empty minimap is hidden
+67:PASS the 62 px minimap follows the current editor
+68:PASS one minimap bar per line (80 of 80)
+72:PASS View › Minimap hides the minimap
+94:ROUTE FAIL
+
+Final fix (member minimapWanted; build-qa-gui/qa/qa027-after2):
+31:PASS with no document the empty minimap is hidden
+67:PASS the 62 px minimap follows the current editor
+68:PASS one minimap bar per line (80 of 80)
+72:PASS View › Minimap hides the minimap
+94:ROUTE PASS

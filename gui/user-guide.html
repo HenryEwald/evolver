@@ -101,7 +101,8 @@ An ID includes its element type and orientation.</li>
 <li>Read its coordinates, constraints or properties from the published state.
 For a calculated report, choose an explicit Analysis or Selection read.
 The engine prints the result; refreshing state alone does not recalculate it.</li>
-<li>Press <kbd>Ctrl+Shift+A</kbd> for action search. Search for the operation,
+<li>Press <kbd>Ctrl+Shift+A</kbd> for action search (in a narrow window the search
+button at the top right shows only its icon). Search for the operation,
 open its form, supply named inputs and inspect the exact command preview
 before sending. Use the form's Manual link for the operation's local help.</li>
 <li>For a scoped operation, choose the intended element type and generator
@@ -120,7 +121,12 @@ workspace selector. The text is the model: Editor never keeps a second copy,
 and every button that changes the file (a quick fix, Format, Rename, Reverse
 orientation) makes an ordinary text edit that one Undo removes. Files keep
 their encoding and newline style byte for byte. Editor Undo/Redo is the
-document's own; it does not undo the simulation or the Design workspace.</p>
+document's own; it does not undo the simulation or the Design workspace.
+When the window is too narrow for the whole Editor ribbon, its last groups
+fold into one menu button each (Run, View); the menu holds the same
+commands. While no document is open, the buttons that act on one (Save, Undo,
+Find, Insert, Validate, Split and the like) are disabled and their tooltip
+says "no document".</p>
 <p id="author">This walkthrough writes the unit cube that
 <code>fe/cube.fe</code> describes.</p>
 <ol>
@@ -250,7 +256,7 @@ editor documents. Uninstall keeps your working files.</p>
 <tr><td>Selected-element edits</td><td>Confirmed Selection plus scoped forms</td></tr>
 <tr><td>Write a new <code>.fe</code></td><td>Editor: New, completion and structure help; Validate; F5 Apply</td></tr>
 <tr><td>Write a new <code>.cmd</code></td><td>Editor: New, completion; Ctrl+Enter runs a selection, Ctrl+F5 a procedure</td></tr>
-<tr><td>Type a command directly</td><td>Focus console, Ctrl+L; Enter submits at the current input context; Tab accepts the gray suggestion (see <a href="#console">Console aids</a>)</td></tr>
+<tr><td>Type a command directly</td><td>Focus console, Ctrl+L (in the Editor it brings the Editor's Console tab forward); Enter submits at the current input context; Tab accepts the gray suggestion (see <a href="#console">Console aids</a>)</td></tr>
 <tr><td>Choose launch flags</td><td>Startup options, Ctrl+Shift+O; apply through an engine restart</td></tr>
 <tr><td>Query current published state</td><td>Refresh state, Ctrl+Shift+R; this does not run recalc</td></tr>
 </tbody></table>
@@ -317,7 +323,8 @@ a model from the command line always starts in Explore / Evolve.</p>
 <p>The empty view offers <strong>Start a design</strong>: Sketch on a plane
 opens the plane chooser, Create a solid opens the domed-tank command, and
 Start from a template opens the library. Adding content hides the card.
-Dismiss hides it for this application session. New sketches and features
+Dismiss hides it for this application session. In a short view the card
+leaves out its descriptions, and hides when it still does not fit. New sketches and features
 appear in the History strip in build order.</p>
 <p>In Design the toolbars give way to a ribbon. Its top row has the workspace
 switch, the tabs DESIGN, FLUID, MESH, STUDY and RESULTS, the document name,
@@ -335,6 +342,8 @@ Film, Boundary curve and Constraint surface roles
 over the viewport's left edge on one translucent rectangular panel. The whole
 panel takes Browser input; outside it you can pick and orbit. The panel fits
 its visible contents, and the button in its header folds it down to the header.
+When the view is too short for the header and a row, the Browser folds by itself
+and unfolds when there is room again, unless you used that button.
 The mode chip shows the local-camera fact and current display-triangle count
 on separate lines, including when the Browser is folded. Properties is docked on the right; its collapse button shrinks
 it to a narrow rail, and the rail's button opens it again. Fluid setup, Mesh,
@@ -661,7 +670,8 @@ and are unavailable while the engine is running.</p>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
 Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,
 Axis and Measure open a command dialog: a frame over the viewport, below the view
-cube, with one row per field. Fields are design expressions, choices, checks or
+cube, with one row per field. It opens with the keyboard focus in its first field, so
+<kbd>Esc</kbd> cancels and <kbd>Enter</kbd> accepts at once. Fields are design expressions, choices, checks or
 selection boxes; a selection box is filled by the next pick in the viewport. Every
 change previews the proposed design in the viewport without changing the document.
 OK (or Enter) commits the command as exactly one Design Undo entry; Cancel (or Esc)

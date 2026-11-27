@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QSettings>
 #include <QFileDialog>
+#include <QTimer>
 
 ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
 {
@@ -141,9 +142,29 @@ void ViewportHud::setDesignCompact(bool compact)
 void ViewportHud::reposition()
 {
     if(designLayout&&layoutRequested){layoutRequested();return;}
+    // QA-005: a narrow viewport hides the trailing controls that do not fit, so
+    // the collapse button stays on screen; every hidden one is also in the View menu.
+    if(collapse&&!collapsed&&!designCompact) {
+        const int room=viewport->width()-24;int width=expandedSizeHint().width();
+        for(int i=int(controls.size())-1;i>=0;--i) {
+            const bool fits=width<=room||i==0;
+            controls[i]->setVisible(fits);
+            if(!fits)width-=controls[i]->sizeHint().expandedTo(controls[i]->minimumSize()).width()+layout()->spacing();
+        }
+    }
     if(layout())layout()->activate();
     adjustSize();
     move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12-bottomInset));
+}
+
+void ViewportHud::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    // Design skips hidden overlays when it places them, so a HUD shown again
+    // (or whose viewport is shown again) after the viewport changed size kept
+    // a stale full width: 439 px in a 347 px viewport at 1024x640 and 150%.
+    // Deferred: the show may happen inside a Design layout pass.
+    QTimer::singleShot(0,this,[this]{if(designLayout&&layoutRequested&&isVisible())layoutRequested();});
 }
 
 void ViewportHud::paintEvent(QPaintEvent *)

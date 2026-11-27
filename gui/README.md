@@ -18,8 +18,9 @@ Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
 An empty Design shows a centred **Start a design** card. Sketch on a plane
 opens the plane chooser; Create a solid opens the domed-tank command; Start
 from a template opens the library. The card disappears when the design has
-content. Dismiss hides it for the current application session. The empty
-History strip explains where new features will appear.
+content. Dismiss hides it for the current application session. In a short
+viewport the card drops its one-line descriptions, and hides when even that
+does not fit. The empty History strip explains where new features will appear.
 
 In Explore / Evolve, Selection shares the right-hand task tabs with Inspector
 and the other panels. The selected task gets the column's full height, above
@@ -52,7 +53,9 @@ The centre holds only the viewport. The Browser overlays its left edge
 its header, local-camera chip and visible tree (D-176). The whole panel takes
 Browser input; clicks outside it reach the viewport. Expanding, collapsing,
 resizing and scrolling update its bounds. Its header button folds it down to
-the header. The mode chip also shows the current display-triangle count.
+the header. A viewport too short for the header and one row folds the Browser
+(and shows the compact view controls if the full bar would cover it); it
+unfolds when room returns, unless you used the header button. The mode chip also shows the current display-triangle count.
 World-origin axes have arrowheads and +X/+Y/+Z labels at their positive ends.
 Create Sketch displays distinct translucent XY (blue), XZ (green) and YZ
 (orange) planes with readable labels; hover brightens the plane and its border,
@@ -111,7 +114,8 @@ rectangular and circular pattern, project. After every edit tool
 
 Command dialogs (`fluid/commanddialog.cpp`, pure model in `designcommandmodel.cpp`
 and `commandsession.cpp`) cover the create, modify, Fill tank, Offset plane, Axis
-and Measure commands: every field change previews through `Shell::previewDesign`
+and Measure commands: the dialog takes the keyboard focus (its first field) when it
+opens, so Esc cancels and Enter accepts (QA-020); every field change previews through `Shell::previewDesign`
 without touching `Shell::design`, and OK commits exactly one
 `applyDesignEdit`. The History bar (`fluid/historybar.cpp`) is 40 px high,
 or 36 px when empty, at the bottom of `viewportCentre`. It lists sketches and
@@ -433,7 +437,8 @@ Every operation the GUI offers is described once, in [actions.cpp](actions.cpp):
 title, menu, summary, search keywords, manual page and anchor, capability key,
 whether it needs a model, its single letter, its parameter schema and the
 command template it sends. The menus, the phase-10 toolbar controls, the action
-search (Ctrl+Shift+A) and the generated forms all build from that one
+search (Ctrl+Shift+A; in a narrow window its button drops the shortcut hint,
+then its label, so every menu stays on the menu bar, QA-019) and the generated forms all build from that one
 description, and all of them still go out through `Shell::dispatch`.
 
 A form is generated from the parameter schema: a repeat count (a spin box
@@ -772,6 +777,10 @@ the only model: there is no second document and no structured editing state.
 Every button that changes a file (quick fixes, Format, Rename, Renumber,
 Reverse orientation) applies one `Ide::TextEdit` list as one undo step.
 
+While no document is open, the ribbon buttons that act on one (Save, Save all,
+Undo, Redo, Format, Renumber, Comment, Find, Replace, the Insert group,
+Validate, Split) are disabled with the tooltip "no document" (QA-018).
+
 - **Files.** `DocumentState` (`gui/ide/documentstate.cpp`) keeps each file's
   encoding (UTF-8, or the local 8-bit code page when the bytes are not valid
   UTF-8), its newline style and a trailing newline, so open, edit and save
@@ -883,8 +892,10 @@ no Qt search occurs in that configuration. Use the phase-02 engine commands in
 ## Interaction and real-window verification
 
 Drag a dock title to move it, double-click to float, close/reopen via Window,
-and use Window > Reset layout. Ctrl+L focuses console; Alt+E focuses its buddy
-input; Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
+and use Window > Reset layout. Ctrl+L focuses console (in the Editor, Ctrl+L and
+Window > Console bring the Editor's Console tab forward, since the console lives
+there while the Editor is open); Alt+N focuses its buddy
+input (Alt+E opens the Evolve menu; each menu-bar Alt key is unique); Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
 rotate the fixture. Output must preserve typing focus. There is no persistent
 workspace file yet. Qt supplies system font and per-monitor DPI scaling.
 

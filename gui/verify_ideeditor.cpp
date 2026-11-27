@@ -19,7 +19,12 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QTabBar>
+#include <QTabWidget>
+#include <QMenuBar>
+#include <QStatusBar>
+#include <QToolBar>
 #include <QToolButton>
 #include <QTreeView>
 #include <QTemporaryDir>
@@ -67,9 +72,17 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         if(!ws->findChild<QWidget *>(name)) check(false,QString("object %1 exists").arg(name));
     check(!shell.modelDock->isVisible(),"Explore docks are hidden in the Editor");
     check(shell.width()<=1600,QString("the Editor fits the 1600 px route window (%1x%2)").arg(shell.width()).arg(shell.height()));
-    {   // Checkpoint F: at 1600 px every ribbon label fits its button and no two buttons overlap.
+    // Checkpoint F: every shown ribbon label fits its button and no two
+    // shown buttons overlap. Buttons hidden inside a folded group (QA-004)
+    // are not on screen, so they are not measured; a group folds into one
+    // menu button only when the row is too narrow, never at 1600 px.
+    auto ribbonFits=[&](const QString &at) {
         QStringList squeezed; int previous=-1;
         auto buttons=ws->ribbon()->findChildren<QToolButton *>();
+        int foldedShown=0;
+        for(auto *b:buttons) if(b->objectName().startsWith("ribbonCollapsed_Editor_") && b->isVisibleTo(ws->ribbon())) ++foldedShown;
+        buttons.erase(std::remove_if(buttons.begin(),buttons.end(),[&](QToolButton *b) {
+            return !b->isVisibleTo(ws->ribbon()); }),buttons.end());
         std::sort(buttons.begin(),buttons.end(),[&](QToolButton *a,QToolButton *b) {
             return a->mapTo(ws->ribbon(),QPoint()).x()<b->mapTo(ws->ribbon(),QPoint()).x(); });
         for(auto *b:buttons) {
@@ -82,12 +95,105 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         note(QString("Editor ribbon %1 px of %2, minimum %3").arg(ws->ribbon()->width()).arg(shell.width())
              .arg(ws->ribbon()->minimumSizeHint().width()));
         check(!buttons.isEmpty() && squeezed.isEmpty() && previous<=ws->ribbon()->width(),
-              "every Editor ribbon label fits its button at 1600 px "+squeezed.join(", "));
+              "every Editor ribbon label fits its button at "+at+" "+squeezed.join(", "));
+        return foldedShown;
+    };
+    check(ribbonFits("1600 px")==0,"no Editor ribbon group folds at 1600 px");
+    {   // QA-004: at 1024 px the groups fold into menu buttons instead of overlapping.
+        const QSize wide=shell.size();
+        shell.resize(1024,shell.height());
+        for(int i=0;i<20 && shell.width()!=1024;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        note(QString("narrow window %1x%2, ribbon %3").arg(shell.width()).arg(shell.height()).arg(ws->ribbon()->width()));
+        check(ribbonFits("1024 px")>0,"some Editor ribbon groups fold into menu buttons at 1024 px");
+        shell.resize(wide);
+        for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        check(ribbonFits("1600 px after the narrow window")==0,"the folded groups expand again at 1600 px");
     }
+    {   // QA-008: a 1366x768 screen at 150% gives 911 logical px; the Editor must fit it.
+        const QSize wide=shell.size();
+        shell.resize(900,shell.height());
+        for(int i=0;i<20 && shell.width()!=900;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        note(QString("Editor at 900 px request: window %1, minimum hint %2").arg(shell.width()).arg(shell.minimumSizeHint().width()));
+        check(shell.width()<=900 && shell.minimumSizeHint().width()<=900,"the Editor workspace fits a 900 px wide window");
+        shell.resize(wide);
+        for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+    }
+    // QA-021: a 1280x720 screen at 125% gives 1024x576 logical px; QA-022: a
+    // 1366x768 screen at 150% gives 911x512. The Editor with the History and
+    // Console docks shown must fit both without growing the window.
+    for(const QSize small : {QSize(1024,576),QSize(911,512)}) {
+        const QSize wide=shell.size();
+        auto history=shell.findChild<QDockWidget *>("history");
+        auto console=shell.findChild<QDockWidget *>("console");
+        const bool hidden=history && !history->isVisible(), consoleHidden=console && !console->isVisible();
+        if(hidden) history->show();
+        // As a person does: Window > Console.
+        if(consoleHidden) console->toggleViewAction()->trigger();
+        for(int i=0;i<50 && console && console->isVisible();++i) QTest::qWait(10);
+        QTest::qWait(50);   // let the main-window layout settle its new minimum
+        // QA-022: the Console dock is empty while the Editor borrows its
+        // widget, so showing it brings the Editor's Console tab forward instead.
+        auto bottomTabs=shell.findChild<QTabWidget *>("ideBottom");
+        const bool consoleTab=console && !console->isVisible() && bottomTabs && bottomTabs->currentWidget()
+                              && bottomTabs->currentWidget()->objectName()=="ideConsole" && bottomTabs->currentWidget()->isAncestorOf(shell.transcript);
+        note(QString("console dock: was hidden %1, visible %2, widget %3, editor mode %4, bottom tab %5")
+             .arg(consoleHidden).arg(console && console->isVisible()).arg(console && console->widget()?"set":"none").arg(shell.editorMode)
+             .arg(bottomTabs && bottomTabs->currentWidget()?bottomTabs->currentWidget()->objectName():QString("-")));
+        if(small.height()==576) check(consoleTab,"in the Editor, showing the Console dock brings the Editor Console tab forward instead of an empty dock");
+        shell.resize(small);
+        for(int i=0;i<20 && shell.size()!=small;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+        note(QString("Editor with History at %5x%6 request: window %1x%2, minimum hint %3, central %4")
+             .arg(shell.width()).arg(shell.height()).arg(shell.minimumSizeHint().height())
+             .arg(shell.centralWidget()->minimumSizeHint().height()).arg(small.width()).arg(small.height()));
+        {   QStringList parts;
+            parts << QString("menu bar %1").arg(shell.menuBar()->minimumSizeHint().height());
+            for(auto bar : shell.findChildren<QToolBar *>()) if(bar->isVisible())
+                parts << QString("toolbar %1 %2 (hint %3)").arg(bar->objectName()).arg(bar->height()).arg(bar->minimumSizeHint().height());
+            for(auto dock : shell.findChildren<QDockWidget *>()) if(dock->isVisible())
+                parts << QString("dock %1 %2 (min %3)").arg(dock->objectName()).arg(dock->height()).arg(dock->minimumSizeHint().height());
+            parts << QString("status bar %1").arg(shell.statusBar()->minimumSizeHint().height());
+            note("heights: "+parts.join(", ")); }
+        check(history && history->isVisible() && consoleTab && shell.width()<=small.width() && shell.height()<=small.height()
+              && shell.minimumSizeHint().height()<=small.height(),
+              small.height()==576 ? QString("the Editor workspace with the History and Console docks fits a 576 px high window")
+                                  : QString("the Editor workspace with the History and Console docks fits a 911x512 window"));
+        if(hidden) history->hide();
+        shell.resize(wide);
+        for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
+        QCoreApplication::processEvents();
+    }
+
+    // QA-018: with no document the buttons that act on one are disabled and
+    // say why; opening a document enables them.
+    const QStringList documentButtons{"save","save_all","undo","redo","format","renumber","comment","find","replace",
+        "snippet","constraint","quantity","elements","validate","split"};
+    auto documentButtonState=[&](bool wantEnabled) {
+        QStringList wrong;
+        for(const auto &id:documentButtons) {
+            auto b=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_"+id);
+            if(!b || b->isEnabled()!=wantEnabled || (!wantEnabled && b->toolTip()!="no document")) wrong<<id;
+        }
+        return wrong;
+    };
+    if(ws->currentIndex()<0) {
+        const QStringList wrong=documentButtonState(false);
+        check(wrong.isEmpty(),"with no document the document buttons are disabled with \"no document\" "+wrong.join(","));
+        // QA-027: an empty minimap strip is not drawn beside the empty-state text.
+        check(ws->minimapWidget() && !ws->minimapWidget()->isVisibleTo(ws),"with no document the empty minimap is hidden");
+    } else check(false,"the Editor starts with no document open");
 
     QElapsedTimer opened; opened.start();
     QString why;
     check(ws->openFile(copy,&why),"opens a copy of fe/mound.fe "+why);
+    {
+        const QStringList wrong=documentButtonState(true);
+        check(wrong.isEmpty(),"after Open the document buttons are enabled "+wrong.join(","));
+    }
     note(QString("open to editor %1 ms").arg(opened.elapsed()));
     FeEditor *ed=ws->currentEditor();
     if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
@@ -305,6 +411,23 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         const QString name=scheme==Theme::Scheme::Dark?"dark":"light";
         check(shell.grab().save(out.filePath("editor-"+name+".png")),"capture editor-"+name+".png");
         check(ed->grab().save(out.filePath("editor-detail-"+name+".png")),"capture editor-detail-"+name+".png");
+        // QA-029: unselected bottom tabs must not draw a near-black frame edge (Fusion Shadow role).
+        if(auto bottomTabs=shell.findChild<QTabWidget *>("ideBottom")) {
+            auto bar=bottomTabs->tabBar(); const QImage img=bar->grab().toImage();
+            const qreal dpr=img.devicePixelRatio(); int worst=255; QString worstTab;
+            const auto &tk=Theme::tokens(scheme); const int limit=qGray(tk.border.rgb())-40;
+            for(int i=0;i<bar->count();++i) {
+                if(i==bar->currentIndex()) continue;
+                const QRect r=bar->tabRect(i);
+                for(int x=qRound((r.right()-2)*dpr);x<=qRound((r.right()+1)*dpr) && x<img.width();++x) {
+                    int dark=0,rows=0;
+                    for(int y=qRound((r.top()+r.height()/4)*dpr);y<qRound((r.bottom()-r.height()/4)*dpr) && y<img.height();++y,++rows)
+                        if(qGray(img.pixel(qMax(0,x),y))<limit) ++dark;
+                    if(rows && dark*2>rows) { const int g=qGray(img.pixel(qMax(0,x),qRound(r.center().y()*dpr))); if(g<worst){worst=g;worstTab=bar->tabText(i);} }
+                }
+            }
+            check(worstTab.isEmpty(),QString("%1: unselected bottom tabs have no edge far darker than the theme border (gray below %4; darkest %2 at %3)").arg(name).arg(worst).arg(worstTab).arg(limit));
+        } else check(false,"Editor bottom tab widget found");
     }
     Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
     if(mode) mode->setCurrentIndex(0);

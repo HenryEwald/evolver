@@ -1,0 +1,17 @@
+qa-pairwise below-minimum notes (session 10, ledger decision 9). QT_SCALE_FACTOR 1.5, build-qa-gui/pw150min, 12 cases (each listed FAIL case with its 2 predecessors): 12 PASS.
+
+case	result	detail
+PW-mesh-001	PASS	Mesh > Equiangulate whole mesh
+PW-mesh-002	PASS	search "Equiangulate whole mesh"
+PW-mesh-003	PASS	typed "u" | NOTE below supported minimum 683x427: window 683x427 -> 683x487
+PW-docks-001	PASS	menu Window did not open | NOTE below supported minimum 683x489: path: menu Window did not open
+PW-docks-002	PASS	right click toolbar workspace
+PW-docks-003	PASS	Window > History
+PW-docks-008	PASS	right click title of history | reload of the model path: model fluid
+PW-docks-009	PASS	Window > History
+PW-docks-010	PASS	Window > History | NOTE below supported minimum 853x489: window 853x489 -> 853x509
+PW-preferences-009	PASS	search "Theme"
+PW-preferences-010	PASS	menu Preferences did not open | NOTE below supported minimum 853x489: path: menu Preferences did not open
+PW-preferences-011	PASS	menu Preferences did not open | NOTE below supported minimum 853x489: path: menu Preferences did not open
+
+Before (pw150, pw150r, pw150s10): PW-mesh-003, PW-docks-003, PW-preferences-011, PW-docks-009, PW-docks-010 FAIL only for growth or a folded menu at 683x427 / 853x480.

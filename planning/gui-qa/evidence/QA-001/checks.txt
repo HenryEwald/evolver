@@ -1,0 +1,34 @@
+QA-001 Window menu duplicates (session 2)
+before fix (build-qa-gui/qa/inventory-fail/checks.txt):
+duplicate menu item Explore / Evolve: Window > Focus console
+duplicate menu item Explore / Evolve: Window > Reset layout
+FAIL workspace Explore / Evolve menus list no item twice (2 duplicates)
+duplicate menu item Editor: Window > Focus console
+duplicate menu item Editor: Window > Reset layout
+FAIL workspace Editor menus list no item twice (2 duplicates)
+duplicate menu item Design: Window > Focus console
+duplicate menu item Design: Window > Reset layout
+FAIL workspace Design menus list no item twice (2 duplicates)
+after fix (build-qa-gui/qa/inventory/checks.txt):
+PASS real engine ready
+PASS real Qt window exposed
+registry actions 505
+PASS workspace selector exists
+workspaces Explore / Evolve | Editor | Design
+PASS workspace Explore / Evolve entered through the selector
+PASS workspace Explore / Evolve menus list no item twice (0 duplicates)
+PASS workspace Explore / Evolve shows controls (365)
+PASS workspace Editor entered through the selector
+PASS workspace Editor menus list no item twice (0 duplicates)
+PASS workspace Editor shows controls (48)
+PASS workspace Design entered through the selector
+PASS workspace Design menus list no item twice (0 duplicates)
+PASS workspace Design shows controls (59)
+PASS no two live window shortcuts share a key sequence in one workspace (0 conflicts)
+PASS returned to the first workspace
+themes System | Dark | Light
+PASS theme choices exist
+elapsed 2868 ms
+summary passed 15 checks
+
+Follow-up (session 2): the first fix skipped the toolbar copies, which failed ide-port-chrome 'keyboard or menu path: Reset layout / Focus console' (build-qa-gui/rs2). The toolbar now shows the Window menu's own QActions; ide-port-chrome PASS 153/153 and qa-inventory PASS 15/15 (build-qa-gui/rs3).

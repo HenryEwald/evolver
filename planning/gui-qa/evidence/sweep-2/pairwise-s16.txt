@@ -1,0 +1,3 @@
+﻿scale 1.25 PASS 399s cases run 124 failed 0
+scale 1.5 PASS 306s cases run 109 failed 0
+scale 2 PASS 327s cases run 108 failed 0
