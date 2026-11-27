@@ -21,8 +21,7 @@ it PASS on partial evidence. Evidence: planning/gui-qa/evidence/sweep-2/.
 - Both build-qa-gui and build-qa-snap exes = 7defb7d9 (hash 8C40352E00E9).
   The exe path is `<build>/gui/bin/evolver-gui.exe`.
 - Sweep-2 is in progress (LEDGER Sweeps row "sweep-2"). Done: unit, par13a,
-  par13b, explore, pairwise, visual review. Left: ser13a (launched at about 20:25
-  in s16, background; it may have been killed when s16 ended), ser13b, and
+  par13b, ser13a, explore, pairwise, visual review. Left: ser13b and
   channel-physics alone.
 - Known batch FAILs (accepted; engine-2.70): QA-010 fluid-gg, fluid-physics
   115/119, fluid-templates 310/332; QA-011 27 ide-port-* routes; QA-012 group
@@ -30,12 +29,9 @@ it PASS on partial evidence. Evidence: planning/gui-qa/evidence/sweep-2/.
   visual-styles 103/110; QA-015 fluid-vanes 261/266. Counts: refail-s3.txt.
 
 ## Next
-1. Check ser13a: `build-qa-snap/ser13a-sum.txt` exists means it finished.
-   Otherwise check `build-qa-snap/ser13a/` and rerun whatever is missing (if no
-   evolver-gui process is running, rerun the whole list with the command below,
-   -Out build-qa-snap/ser13a2). Tally with
-   `planning/gui-qa/tools/tally.ps1 -Out build-qa-snap/ser13a`. Expected: FAIL only
-   constraint-surfaces, fluid-physics, fluid-templates and visual-styles, with s15 counts.
+1. ser13a is DONE (finished in s16, 5646 s): 21 PASS, FAIL only the known
+   constraint-surfaces 51/54, fluid-physics 115/119, fluid-templates 310/332 and
+   visual-styles 103/110, the same as s15. Evidence: evidence/sweep-2/ser13a-tally.txt.
 2. ser13b: same command with ser12b.txt, -Out build-qa-snap/ser13b, -Parallel 1
    (about 99 min). Expected: qa-pairwise PASS, fluid-vanes 261/266.
 3. channel-physics alone (decision 16). Launch it detached so the 2 h background
