@@ -13,6 +13,10 @@ The repository skill is `.claude/skills/evolver-research/SKILL.md`; `.mcp.json`
 registers the local development build. GUI attachment requires enabled Automation
 preferences and user consent; the engine remains the numerical authority.
 
+## Builds must land in `bin/`
+
+Every build you run (GUI `evolver-gui.exe`, `evolver-gui-unit.exe`, engine `evolver-engine.exe`, CLI `evolver.exe`) must also be copied into the repo-root `bin/` folder before you report done, so the user can always test the newest build there. Copy only the changed executables; `bin/` already holds the matching Qt and MinGW runtime DLLs and plugin folders. Verify each copy with `cmp`. Rebuild and recopy after any later source change. Say in the final report which `bin/` files were updated. If a build fails or is skipped, say so; never leave a stale exe in `bin/` unmentioned.
+
 ## What this is
 
 Ken Brakke's **Surface Evolver** 2.70a (merged from 2.30c on branch engine-2.70): an interactive program that minimizes the energy of surfaces (soap films, strings, higher-dimensional simplices) under constraints. It is roughly 180k lines of pre-ANSI-era C in `src/`. Users load a datafile (`fe/*.fe`) that describes the geometry, then drive it with a small command language at the `Enter command:` prompt.
