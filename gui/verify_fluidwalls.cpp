@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "ide/programrunner.h"
 #include "engine.h"
@@ -166,7 +167,7 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
         {"catenoid", "planning/fluid/validation/R6-films/fix-round1/catenoid.evfd", "Film", Role::Film},
         {"constraint-drop", "planning/fluid/validation/R6-constraint/constraint-drop.evfd", "Plate", Role::Constraint},
     };
-    if (auto mode = shell.findChild<QComboBox *>("workspaceMode"))
+    if (auto mode = WorkspaceEvidence::selector(shell))
         mode->setCurrentIndex(2);
     for (const auto &c : cases) {
         log << "== " << c.name << '\n';

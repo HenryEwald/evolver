@@ -10,6 +10,7 @@
 // production Apply and compares an independent typed engine and a fresh CLI at
 // one identical schedule; children at QT_SCALE_FACTOR 1.5 and 2 repeat the
 // Design and capture steps only (Task 9 owns the reference numerics).
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -189,7 +190,7 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
     const auto revisionBefore = engine.stateRevision;
     const auto generationBefore = engine.stateGeneration;
     const auto energyBefore = engine.stateValues.value("total_energy").toVariant().toString();
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(mode != nullptr, "workspace switch exists");
     if (!mode)
         return 1;

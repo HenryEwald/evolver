@@ -59,6 +59,7 @@ class DatafilePanel;
 class QThread;
 class QTimer;
 class QToolBar;
+class QMenuBar;
 
 class Shell : public QMainWindow
 {
@@ -66,6 +67,20 @@ class Shell : public QMainWindow
 public:
     Shell();
     ~Shell() override;
+    // D-244: the three workspaces and the one entry point that changes them.
+    // A switch changes which tools and documents are shown; it sends no
+    // model command and opens, imports or loads no file.
+    enum class Workspace { Evolve=0, Editor=1, Design=2 };
+    enum class WorkspaceReason { User, FileOpen, Selection, Startup, Programmatic };
+    bool selectWorkspace(Workspace, WorkspaceReason=WorkspaceReason::Programmatic);
+    Workspace workspace() const;
+    WorkspaceReason lastWorkspaceReason=WorkspaceReason::Startup;
+    // The native menu bar sits in a fixed header with the workspace bar
+    // (setMenuWidget); this hides QMainWindow::menuBar(), which would replace
+    // a header that is not itself a QMenuBar.
+    QMenuBar *menuBar() const;
+    class WorkspaceBar *workspaceBar=nullptr;
+    void refreshWorkspaceBar();
     void resetLayout();
     void attachEngine(Engine *);
     // Rebuilds the inspector from the engine's last published snapshot. Engine
@@ -157,13 +172,13 @@ public:
     bool editorMode=false;
     void buildEditorWorkspace();
     void setEditorMode(bool on);
-    void buildWorkspaceSelector();      // Task 33: Explore / Evolve, Editor, Design
+    void buildWorkspaceSelector();      // Task 33, D-244: the fixed Evolve / Editor / Design bar
     bool showProcedureInEditor(const QString &name);   // Task 33: the Model tree's "Open source"
     Fluid::Id designSelection;
     QSet<Fluid::Id> designHidden;
     QString designPath;
     void buildDesignWorkspace();
-    void startUntitledDesign();
+    void startUntitledDesign(WorkspaceReason reason=WorkspaceReason::Programmatic);
     QString designDisplayName() const;
     QByteArray designFileBytes(QStringList *problems) const;
     void setDesignMode(bool on);
@@ -230,7 +245,6 @@ public:
     bool runDesignAction(const QString &);
     bool saveDesign(const QString &,QString *why);
     bool reviewDesignSave(const QString &path);   // the pre-save review of Generate problems; false cancels
-    void followWorkspaceFile(int workspace);      // a user's workspace switch keeps one .fe open
     bool openDesign(const QString &,QString *why);
     bool newDesignFromTemplate(const QString &resource,QString *why);
     bool designMeshPreview=false;
@@ -844,6 +858,12 @@ private:
     QString lastSnapshotPath;
     bool closingEngine=false;
     QByteArray initialLayout;
+    // D-244: the header (menu bar, workspace bar) and each workspace's last
+    // keyboard focus, restored when the user returns to it.
+    QMenuBar *shellMenuBar=nullptr;
+    void buildHeader();
+    bool workspaceSwitching=false;
+    QPointer<QWidget> workspaceFocus[3];
     QFormLayout *inspectorForm=nullptr,*selectionForm=nullptr;
     quint64 elementPagesApplied=0;
     QMap<QString,QString> publishedParameters,pendingEdits;

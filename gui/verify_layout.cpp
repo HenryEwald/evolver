@@ -1,6 +1,7 @@
 // Phase 22: DPI and layout. Run by the usability route in child processes
 // with QT_SCALE_FACTOR set; checks that visible controls are not clipped and
 // that the console stays usable, and saves a screenshot per scale.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "shell.h"
 #include "viewport.h"
@@ -47,7 +48,7 @@ int verifyLayout(Shell &shell,Engine &active,const QString &,const QString &dire
         originalTabs.insert(dock,shell.tabifiedDockWidgets(dock));
         hidden.insert(dock,dock->isHidden());
     }
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     if(mode) mode->setCurrentIndex(1);
     shell.consoleDock->setFloating(true);
     shell.consoleDock->hide();

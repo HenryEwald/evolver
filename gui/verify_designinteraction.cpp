@@ -1,5 +1,6 @@
 // D-179: finished sketches, direct solid-face support and dimension handles.
 // Real window input; authoring previews must never dispatch an engine command.
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -58,7 +59,7 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))
         autosave->setChecked(false);
     const int history = shell.historyRecords.size();
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(mode != nullptr, "workspace selector");
     if (!mode)
         return 1;

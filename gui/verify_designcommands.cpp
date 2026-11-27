@@ -10,6 +10,7 @@
 // separation of two boxes. The route runs itself again at QT_SCALE_FACTOR 1.5
 // and 2 and captures the whole window at each scale, one with the local
 // Design section on so the fragment discard is seen.
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -173,7 +174,7 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
     shell.setMinimumSize(1600, 960);
     shell.resize(1600, 960);
     const int engineHistory = shell.historyRecords.size();
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(mode != nullptr, "workspace switch exists");
     if (!mode)
         return 1;

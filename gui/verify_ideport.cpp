@@ -1,4 +1,5 @@
 // D-238 Task 34: steps shared by the ide-port-* routes (verify_ideport.h).
+#include "verify_workspacecommon.h"
 #include "verify_ideport.h"
 #include "engine.h"
 #include "shell.h"
@@ -16,7 +17,7 @@ namespace IdePort {
 
 Ide::EditorWorkspace *enter(Shell &shell)
 {
-    if(auto mode=shell.findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(1);
+    if(auto mode=WorkspaceEvidence::selector(shell)) mode->setCurrentIndex(1);
     QTest::qWait(50);
     if(!shell.editorWorkspace) return nullptr;
     // A route answers the Editor's own questions (save before a run).
@@ -26,7 +27,7 @@ Ide::EditorWorkspace *enter(Shell &shell)
 
 void leave(Shell &shell)
 {
-    if(auto mode=shell.findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
+    if(auto mode=WorkspaceEvidence::selector(shell)) mode->setCurrentIndex(0);
     QTest::qWait(50);
 }
 

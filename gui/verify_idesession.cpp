@@ -5,6 +5,7 @@
 // Detach. Every number is compared with a fresh evolver.exe run of the same
 // bytes.
 // Checkpoint E captures are written beside checks.txt.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -87,7 +88,7 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     const QString copy=QDir(temp.path()).filePath("mound.fe");
     const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
     check(writeAll(copy,original),"a temporary copy of fe/mound.fe");
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     if(mode) mode->setCurrentIndex(1);
     QTest::qWait(200);
     auto *ws=shell.editorWorkspace;

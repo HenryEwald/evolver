@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "ribbon.h"
 #include "engine.h"
@@ -73,7 +74,7 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     auto fixture=shell.design;fixture.units.system="si";fixture.gravity.bond.clear();
     shell.applyDesignEdit(fixture,"SI millimetre verification fixture");shell.designUndo.clear();shell.designUndo.setClean();
     const auto empty=shell.design.serialize();const auto initial=shell.design;
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");check(mode&&mode->count()==3,"three workspace modes");if(!mode)return 1;
+    auto mode=WorkspaceEvidence::selector(shell);check(mode&&mode->count()==3,"three workspace modes");if(!mode)return 1;
     mode->setCurrentIndex(2);QTest::qWait(100);
     const auto browser = shell.findChild<QWidget *>("designBrowser");
     check(shell.designMode&&v.cameraMode==CameraMode::Local&&browser&&browser->isVisible()&&shell.propertiesDock->isVisible(),"Design Browser and Properties with local camera");

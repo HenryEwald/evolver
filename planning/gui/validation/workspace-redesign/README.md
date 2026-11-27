@@ -41,7 +41,7 @@ needed to bring a clipped tab into view. The raw `ledger.tsv` (32,538 rows)
 and the paired screenshots stay outside the repository.
 
 [Summary](baseline/ledger-summary.txt) from
-`compare_ledger.py summary ledger.tsv`: 5,320 unique identities, 4,182 of
+`compare_ledger.py summary ledger.tsv`: 5,320 unique identities, 4,198 of
 them reachable in at least one state. Measured access costs in the loaded
 Evolve arrangement (default layout at 1600x960):
 
@@ -113,3 +113,123 @@ SHA-256 of generated templates and SI emissions (formatting differs from the
 pinned MinGW build), and three hand-reference tests that look for the
 repository root and Node relative to the Windows checkout. They are the
 known baseline failures for comparison with the candidate.
+
+## Stage 2: shared workspace bar
+
+### What changed
+
+- The window header (`setMenuWidget`) holds the native menu bar and a fixed
+  workspace bar (`gui/workspacebar.*`, `gui/workspaces.cpp`): Evolve, Editor
+  and Design buttons in that order, then the live model's file name. The
+  name elides in the middle; its tooltip and accessible description carry
+  the full path, and Ctrl+C copies it. Saved dock and toolbar state cannot
+  move, hide or reorder the bar.
+- Keyboard: Tab reaches the bar; Left and Right (wrapping), Home and End
+  move between the buttons; Enter, Return or Space chooses, and focus stays
+  on the bar. Returning to a workspace by mouse restores the keyboard focus
+  it had when it was left.
+- `Shell::selectWorkspace(Workspace, WorkspaceReason)` is the one entry
+  point for a workspace change. It only changes which tools and documents
+  are shown. `Shell::followWorkspaceFile` is removed, so a switch no longer
+  loads the Design file into the engine, imports the live datafile into
+  Design or opens it in the Editor. Documents move between workspaces only
+  through explicit actions (Open source, Show datafile, Apply).
+- The `workspaceMode` combo is gone from the Evolve and Editor toolbars.
+  Design's unsaved marker moves from the combo item ("Design *") to the
+  bar's Design button. The Design ribbon's workspace menu stays until
+  Stage 4 and now calls `selectWorkspace`.
+- The Editor hides the session toolbar under the header, as Design already
+  did. With the header row added, the Editor's minimum-size check (911x512
+  window) needed 528 px of height where 497 px were available. The
+  toolbar's five actions stay in the Window menu with their shortcuts
+  (Search actions Ctrl+Shift+A, Refresh state Ctrl+Shift+R, Restart engine
+  Ctrl+Shift+N, Startup options Ctrl+Shift+O, Focus console Ctrl+L), and the
+  Editor ribbon keeps its Search actions button.
+
+### Model continuity
+
+[checks](stage2/workspace-navigation-checks.txt): **91/91 PASS**
+([boundaries](stage2/workspace-navigation-boundaries.txt)). The route now
+also drives the bar by keyboard and measures it.
+
+- All six directed switches pass by mouse (one click each) and by keyboard
+  (arrows and Enter). Each sends no command (history unchanged), keeps the
+  live model, generation and revision, the Design document and the Editor's
+  open documents.
+- The three buttons have identical window coordinates in Evolve, Editor and
+  Design: `8,30 107x25 | 119,30 107x25 | 230,30 107x25`.
+- The bar names `cube.fe`, with its full path in the tooltip.
+
+The six base-revision defects above are fixed:
+
+1. Evolve to Editor leaves the Editor's open documents unchanged.
+2. Editor or Evolve to Design keeps the Design document (same ID).
+3. Dirty Design to Evolve keeps `cube.fe` loaded (history 1 -> 1).
+4. Saved design to Evolve keeps the evolved model (generation 2 -> 2,
+   history 3 -> 3).
+5. The dirty Editor buffer keeps its text, caret (4:1) and current
+   document across Evolve -> Design -> Editor, and the trip sends no
+   command.
+6. After an external load, entering Design keeps its document
+   (`e4f4004b -> e4f4004b`).
+
+### Control ledger
+
+[checks](stage2/control-ledger-checks.txt): **38/38 PASS**;
+[summary](stage2/ledger-summary.txt). `compare_ledger.py compare` over the
+4,198 baseline-reachable identities ([totals](stage2/ledger-compare-totals.txt),
+[changed rows](stage2/ledger-changes.tsv)): 4,185 same, 11 cheaper,
+2 replaced, 0 costlier, 0 missing.
+
+- Every workspace switch costs 1 click from every workspace (2 before).
+- The `workspaceMode` combo in the Evolve and Editor toolbars is replaced
+  by the bar.
+- In the Editor, the five session toolbar actions are reached by their
+  shortcuts (0 clicks) or the Window menu instead of the hidden toolbar.
+
+The comparison script now matches a control that moved within the same
+workspace by its label (marked `moved:`), and counts a pre-redesign
+selector as replaced only once the candidate no longer has it.
+
+### Existing routes, base and candidate
+
+Every real-window route that touches the shell, Design, the Editor or the
+fluid workflow ran on both builds in the same container
+([comparison](stage2/route-comparison.tsv)): 66 routes, 4,665 candidate
+passes. Of the 64 routes that also exist on the base revision, 21 pass on
+both and 43 fail the same checks on both (89 failing checks each side, none
+new). The shared failures are environmental: pixel and font measurements
+under Xvfb and llvmpipe, Windows paths, the MinGW-built CLI's formatting,
+and three routes (fluid-templates, fluid-vanes, regime-map) that reach the
+900 s timeout on both builds. The `ide-port-references` messages differ
+only in the hash order of one alias pair.
+
+Routes changed for D-244 (the test expectations, not the product):
+
+- Twenty-eight route sources chose a workspace with the removed `workspaceMode`
+  combo. They now use `WorkspaceEvidence::selector`, which drives the bar's
+  buttons and still accepts the old "Explore / Evolve" label in route data.
+- `design-save-follow` asserted the removed follow behaviour. It now checks
+  that a switch after Save sends no command and that an explicit Open loads
+  the saved file with exactly one load.
+- `sketch` clicked canvas points that the 31 px shorter Design viewport put
+  under the grid HUD (a crash on null dimensions, then lost focus). The
+  points moved, the click helper now checks that the click reaches the
+  viewport, and a missing dimension is a failed check instead of a crash.
+- `channel-authoring` grows the window by the added chrome
+  (`WorkspaceEvidence::addedDesignChrome`) so its calibrated blob pick lands
+  on the same Design-viewport pixel.
+
+Found and not fixed: with the Design viewport 31 px shorter, that blob pick
+lands one pixel lower, and the clip mesher refuses the radius-0.4 blob at
+(0.6278, 0.8585, 0.9886) on the AR 2 tube ("minimum facet angle 4.674
+degrees is below 5"). The base revision refuses the same blob when its
+window is 31 px shorter (1600x929), so this is an existing mesher
+limitation, not a D-244 regression.
+
+### GUI unit suite
+
+`QT_QPA_PLATFORM=offscreen ctest -R gui-unit` on the candidate: 279 suites,
+10,057 pass, 32 fail. The 32 failing checks are exactly the baseline's
+(compared line by line); the suite has no shell or workspace tests, so it
+guards only against collateral breakage.

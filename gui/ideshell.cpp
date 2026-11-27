@@ -98,8 +98,7 @@ void Shell::buildEditorWorkspace()
     };
     editorWorkspace->sessionDetail=[this](const QString &key) { return editorBindingDetail(key); };
     editorWorkspace->selectInExplore=[this](const QString &key) {
-        if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
-        else setEditorMode(false);
+        selectWorkspace(Workspace::Evolve,WorkspaceReason::Selection);
         QString message;
         selectAuthorElement(key,&message);
         statusBar()->showMessage(message,8000);
@@ -138,7 +137,10 @@ void Shell::setEditorMode(bool on)
         if(on) { dock->setProperty("beforeEditorVisible",dock->isVisible()); dock->hide(); }
         else if(dock->property("beforeEditorVisible").toBool()) dock->show();
     }
-    if(auto bar=findChild<QToolBar *>("workflow")) {
+    // D-244: the shared workspace header replaces the session toolbar's row;
+    // like Design, the Editor shows only its own ribbon under the header, and
+    // the session actions stay in the Window menu with their shortcuts.
+    for(const char *name:{"workflow","workspace"}) if(auto bar=findChild<QToolBar *>(name)) {
         if(on) { bar->setProperty("beforeEditorVisible",bar->isVisible()); bar->hide(); }
         else if(bar->property("beforeEditorVisible").toBool()) bar->show();
     }
@@ -151,7 +153,8 @@ void Shell::setEditorMode(bool on)
     if(!on) restoreState(property("beforeEditorLayout").toByteArray());
     if(on) editorWorkspace->sessionChanged();
     statusBar()->showMessage(on?"Editor workspace - edits change only the text; Apply loads it into the simulation":
-                                "Explore / Evolve workspace - Editor documents stay open");
+                                "Evolve workspace - Editor documents stay open");
+    refreshWorkspaceBar();
 }
 
 bool Shell::applyEditorFile(const QString &path,QString *why)
@@ -246,30 +249,11 @@ QString Shell::editorKeyFor(int type,quint64 packedId) const
     return {};
 }
 
-// Task 33: the workspace selector, formerly built with the Author dock.
-// Workspace 1 is the Editor (D-238).
-void Shell::buildWorkspaceSelector()
-{
-    auto mode=new QComboBox;
-    mode->setObjectName("workspaceMode"); mode->addItems({"Explore / Evolve","Editor","Design"});
-    findChild<QToolBar *>("workspace")->addWidget(mode);
-    connect(mode,&QComboBox::currentIndexChanged,this,[this](int index) {
-        if(index!=2) setDesignMode(false);
-        if(index!=1) setEditorMode(false);
-        if(index==1) setEditorMode(true);
-        if(index==2) setDesignMode(true);
-    });
-    // Only a user's choice carries the open .fe across; programmatic switches
-    // (templates, Detach, verification routes) keep their own documents.
-    connect(mode,&QComboBox::activated,this,[this](int index) { followWorkspaceFile(index); });
-}
-
 // Task 33: a procedure of the Model tree opens at its definition in the
 // Editor (formerly the Source dock's procedure list).
 bool Shell::showProcedureInEditor(const QString &name)
 {
-    if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(1);
-    else setEditorMode(true);
+    selectWorkspace(Workspace::Editor,WorkspaceReason::Selection);
     if(!editorWorkspace || loadedModelPath.isEmpty()) return false;
     int index=editorWorkspace->indexOfPath(loadedModelPath);
     if(index<0) {

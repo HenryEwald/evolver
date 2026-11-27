@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "viewport.h"
@@ -168,11 +169,14 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
     const auto renderer = shell.viewport->renderer.toLower();
     check(QGuiApplication::platformName() == "windows" && !renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe"), "native hardware graphics");
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled")) autosave->setChecked(false);
-    if (auto mode = shell.findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(2);
+    if (auto mode = WorkspaceEvidence::selector(shell)) mode->setCurrentIndex(2);
     QTest::qWait(300);
     shell.designUndo.setClean();
     check(shell.runDesignAction("design.new"), "new design");
-    shell.resize(1600, 960);
+    // The blob's pick pixel is calibrated to this Design viewport; one pixel
+    // lower, the clip mesher refuses a radius-0.4 blob (4.67 degrees < 5),
+    // which main reproduces with a 31 px shorter window.
+    shell.resize(1600, 960 + WorkspaceEvidence::addedDesignChrome(shell));
     QTest::qWait(300);
 
     // 1. Ellipse sketch through the Ellipse tool (AR 2: a = 2, b = 1).
@@ -486,7 +490,7 @@ int verifyRegimeMap(Shell &shell, Engine &active, const QString &directory)
     const auto renderer = shell.viewport->renderer.toLower();
     check(QGuiApplication::platformName() == "windows" && !renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe"), "native hardware graphics");
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled")) autosave->setChecked(false);
-    if (auto mode = shell.findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(2);
+    if (auto mode = WorkspaceEvidence::selector(shell)) mode->setCurrentIndex(2);
     QTest::qWait(300);
     shell.designUndo.setClean();
     check(shell.runDesignAction("design.new"), "new design");

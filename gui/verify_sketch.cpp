@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "ribbon.h"
 #include "engine.h"
@@ -104,7 +105,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         autosave->setChecked(false);
     shell.setMinimumSize(1600, 960);
     shell.resize(1600, 960);
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(mode != nullptr, "workspace control exists");
     if (!mode)
         return 1;
@@ -235,7 +236,10 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     };
     auto windowClick = [&](QPointF p, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
         const auto pixel = shell.viewport->sketchPixel(p).toPoint();
-        check(shell.viewport->rect().contains(pixel), "natural sketch click inside viewport");
+        // D-244: the click must reach the viewport, not a HUD or strip drawn
+        // over it; the shared workspace bar left the viewport shorter.
+        const auto target = shell.childAt(shell.viewport->mapTo(&shell, pixel));
+        check(shell.viewport->rect().contains(pixel) && (target == shell.viewport || shell.viewport->isAncestorOf(target)), "natural sketch click inside viewport");
         QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, modifiers, shell.viewport->mapTo(&shell, pixel));
         ++clicks;
         QTest::qWait(50);
@@ -334,7 +338,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         menuAction("DIMENSION", "design.sketch_tool_dimension");
         selectedTool(SketchTool::Dimension, "dimension menu");
         windowClick({35, 10});
-        windowClick({42, 20});
+        windowClick({36, 22});
         check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0"), "dimension placement immediately focuses value for typing");
         if (qobject_cast<QLineEdit *>(QApplication::focusWidget())) {
             type("2*8");
@@ -351,7 +355,9 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         check(shell.viewport->grabFramebuffer().save(out.filePath("usability-diameter-viewport.png")), "diameter framebuffer capture");
         const auto diameterBytes = shell.design.serialize();
         const int diameterUndo = shell.designUndo.index();
-        const auto label = shell.sketchController->view().dimensions.first().label;
+        const auto dimensions = shell.sketchController->view().dimensions;
+        check(!dimensions.isEmpty(), "placed diameter is drawn on the canvas");
+        const auto label = dimensions.isEmpty() ? QPointF(36, 22) : dimensions.first().label;
         windowClick(label);
         check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0"), "canvas dimension click focuses its expression");
         if (qobject_cast<QLineEdit *>(QApplication::focusWidget())) {
@@ -486,11 +492,11 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         windowClick({35, 10});
         visibleAction("design.sketch_tool_dimension");
         windowClick({35, 10});
-        windowClick({42, 20});
+        windowClick({36, 22});
         type("10");
         key(Qt::Key_Return);
         windowClick({35, 10});
-        windowClick({42, -5});
+        windowClick({36, -5});
         auto makeDriven = shell.findChild<QPushButton *>("sketchMakeDriven");
         const auto beforeInvalid = shell.design.serialize();
         const int invalidUndo = shell.designUndo.index();
@@ -531,7 +537,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         visibleAction("design.undo");
         check(shell.design.serialize() == beforeInvalid, "reference conversion Undo restores exact pre-offer document");
         windowClick({35, 10});
-        windowClick({42, -5});
+        windowClick({36, -5});
         type("pending_diameter = 20");
         key(Qt::Key_Return);
         key(Qt::Key_A, Qt::ControlModifier);

@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "ide/programrunner.h"
 #include "ribbon.h"
@@ -52,7 +53,7 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     check(wait([&]{return engine.ready&&!engine.busy();}),"real engine ready");
     check(shell.isVisible()&&shell.windowHandle()->isExposed(),"real window exposed");
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
-    shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QTest::qWait(100);
+    WorkspaceEvidence::selector(shell)->setCurrentIndex(2);QTest::qWait(100);
     auto tab = [&](QString name) {
         if (name == "Create" || name == "Modify") {
             shell.ribbon->setCurrentTab("DESIGN");
@@ -627,7 +628,7 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
     log<<"renderer "<<shell.viewport->renderer<<" GL "<<shell.viewport->version<<'\n';
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
     shell.programRunner->checkpointFirst=false;
-    shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QTest::qWait(100);
+    WorkspaceEvidence::selector(shell)->setCurrentIndex(2);QTest::qWait(100);
     auto tab = [&](QString name) {
         if (name == "Create" || name == "Modify") {
             shell.ribbon->setCurrentTab("DESIGN");

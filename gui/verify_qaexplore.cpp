@@ -21,6 +21,7 @@
 // Environment: QA_EXPLORE_SIZES ("1024x640,1280x720"), QA_EXPLORE_THEMES
 // ("0,1,2"), QA_EXPLORE_PRESENTATIONS ("studio,legacy"), QA_EXPLORE_WORKSPACES
 // ("0,1,2") restrict the product; the default is the full product.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "presentation.h"
 #include "responsive.h"
@@ -129,7 +130,7 @@ int verifyQaExplore(Shell &shell,Engine &active,const QString &,const QString &d
     const QStringList sizes=listEnv("QA_EXPLORE_SIZES",{"1024x640","1280x720","1366x768","1600x960","1920x1080","2560x1440"});
     const QStringList themes=listEnv("QA_EXPLORE_THEMES",{"0","1","2"});
     const QStringList presentations=listEnv("QA_EXPLORE_PRESENTATIONS",{"studio","legacy"});
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     QStringList workspaceDefault; for(int i=0;i<(mode?mode->count():1);++i) workspaceDefault << QString::number(i);
     const QStringList workspaces=listEnv("QA_EXPLORE_WORKSPACES",workspaceDefault);
     const QStringList themeNames={"system","dark","light"};

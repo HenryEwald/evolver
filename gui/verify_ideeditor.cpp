@@ -1,6 +1,7 @@
 // Editor workspace Task 9 (D-238): the Editor core in the real window,
 // through the production workspace selector and editor. Checkpoint A
 // captures (dark and light) are written beside checks.txt.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -54,7 +55,7 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     { QFile f(copy); f.open(QIODevice::WriteOnly); f.write(original); }
     check(!original.isEmpty(),"fe/mound.fe read from the repository");
 
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     check(mode && mode->itemText(1)=="Editor","the workspace selector names Editor in place of Author");
     note(QString("Explore window %1x%2").arg(shell.width()).arg(shell.height()));
     if(mode) mode->setCurrentIndex(1);

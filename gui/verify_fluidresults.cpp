@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "ide/programrunner.h"
 #include "ribbon.h"
@@ -69,7 +70,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
             if(!settle()){check(false,name+" fresh real session ready");return false;}
             check(true,name+" fresh real session ready");
         }
-        shell.design=d;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QString why;
+        shell.design=d;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);QString why;
         check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" design saved "+why);
         tab("Study");
         click("designStudy_generate");

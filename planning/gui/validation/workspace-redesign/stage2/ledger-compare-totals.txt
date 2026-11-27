@@ -1,0 +1,4 @@
+baseline-reachable identities: 4198
+  cheaper: 11
+  replaced: 2
+  same: 4185

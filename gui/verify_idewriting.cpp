@@ -2,6 +2,7 @@
 // the production editor, popups and keys: cards A, B, C, I and L and the
 // hover card of the main window. Checkpoint B captures are written beside
 // checks.txt, each with the mockup region it covers.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/completionpopup.h"
@@ -70,7 +71,7 @@ int verifyIdeWriting(Shell &shell,Engine &active,const QString &directory)
     QTemporaryDir temp; const QString copy=QDir(temp.path()).filePath("mound.fe");
     const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
     { QFile f(copy); f.open(QIODevice::WriteOnly); f.write(original); }
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     if(mode) mode->setCurrentIndex(1);
     QTest::qWait(200);
     auto *ws=shell.editorWorkspace;

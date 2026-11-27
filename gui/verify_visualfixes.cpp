@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "responsive.h"
@@ -136,7 +137,7 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     const QString renderer = shell.viewport->renderer.toLower();
     check(!renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe") && !renderer.contains("gdi generic"), "real hardware OpenGL");
     log << "INFO renderer " << shell.viewport->renderer << " GL " << shell.viewport->version << '\n';
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(mode != nullptr, "workspace switch exists");
     if (!mode)
         return 1;

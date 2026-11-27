@@ -103,6 +103,51 @@ inline bool quietSwitch(Shell &shell,int index)
     return settle(shell,index);
 }
 
+// D-244: routes that set the pre-redesign "workspaceMode" combo drive the
+// visible workspace bar through this adapter. Each switch is a click on a
+// shown, enabled button, and each name is that button's own label, so a
+// route cannot pass through a hidden compatibility widget.
+class Selector {
+public:
+    explicit Selector(Shell &shell) : shell(shell) {}
+    int count() const { int n=0; for(int i=0;i<3;++i) if(barButton(shell,i)) ++n; return n; }
+    QString itemText(int index) const { auto b=barButton(shell,index); return b?b->text():QString(); }
+    int findText(const QString &text) const
+    {
+        for(int i=0;i<3;++i) if(itemText(i)==text) return i;
+        // The pre-redesign combo named the Evolve workspace "Explore / Evolve";
+        // route data written against it still uses that label.
+        return text==QLatin1String("Explore / Evolve") && itemText(0)==QLatin1String("Evolve")?0:-1;
+    }
+    int currentIndex() const { return current(shell); }
+    bool isVisible() const { for(int i=0;i<3;++i) { auto b=barButton(shell,i); if(!b || !b->isVisible()) return false; } return true; }
+    void setCurrentIndex(int index)
+    {
+        auto b=barButton(shell,index);
+        if(b && b->isVisible() && b->isEnabled()) b->click();
+    }
+private:
+    Shell &shell;
+};
+
+inline Selector *selector(Shell &shell)
+{
+    static Selector instance(shell);
+    return barButton(shell,0)?&instance:nullptr;
+}
+
+// D-244 added rows above the Design viewport: the workspace bar and, from
+// the document strip on, Design ribbon rows beyond its former 96 px. A route
+// whose canvas picks were calibrated in a 1600x960 window grows the window by
+// this much to keep that Design viewport.
+inline int addedDesignChrome(Shell &shell)
+{
+    int extra=0;
+    if(auto bar=shell.findChild<QWidget *>("workspaceBar")) extra+=bar->height();
+    if(auto ribbon=shell.findChild<QWidget *>("designRibbon")) extra+=qMax(0,ribbon->maximumHeight()-96);
+    return extra;
+}
+
 // The model-continuity facts compared at each boundary.
 struct Boundary {
     QString workspace,modelPath,designPath,designId,editorDocument,viewportOwner;

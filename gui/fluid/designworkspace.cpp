@@ -483,12 +483,11 @@ void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString 
     }
 }
 
-void Shell::startUntitledDesign()
+void Shell::startUntitledDesign(WorkspaceReason reason)
 {
     if (!browser)
         buildDesignWorkspace();
-    if (auto mode = findChild<QComboBox *>("workspaceMode"))
-        mode->setCurrentIndex(2);
+    selectWorkspace(Workspace::Design, reason);
     auto next = Fluid::FluidDesign::empty();
     next.userText.clear();
     replaceDesignDocument(next, {});
@@ -516,11 +515,7 @@ void Shell::buildDesignWorkspace()
         runRibbonAction(id);
     };
     ribbon->workspaceChosen = [this](int index) {
-        if (auto mode = findChild<QComboBox *>("workspaceMode"))
-            mode->setCurrentIndex(index);
-        // The ribbon's workspace menu is the user's choice in Design, where
-        // the workspace selector is hidden.
-        followWorkspaceFile(index);
+        selectWorkspace(Workspace(index), WorkspaceReason::User);
     };
     viewport->sketchChanged = [this] {
         const QStringList tools = Fluid::sketchToolNames();
@@ -569,9 +564,8 @@ void Shell::buildDesignWorkspace()
     addToolBarBreak(Qt::TopToolBarArea);
     addToolBar(Qt::TopToolBarArea, ribbonHost);
     ribbonHost->hide();
-    connect(&designUndo,&QUndoStack::cleanChanged,this,[this](bool clean){
-        if(auto mode=findChild<QComboBox *>("workspaceMode"))
-            mode->setItemText(2,clean?"Design":"Design *");
+    connect(&designUndo,&QUndoStack::cleanChanged,this,[this](bool){
+        refreshWorkspaceBar();
         renderFiles();
     });
     browser = new BrowserOverlay(viewportCentre);
@@ -1026,6 +1020,7 @@ void Shell::setDesignMode(bool on)
     statusBar()->showMessage(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
     refreshDesignStatus();
     layoutDesignOverlays();
+    refreshWorkspaceBar();
 }
 
 bool Shell::runRibbonAction(const QString &id)

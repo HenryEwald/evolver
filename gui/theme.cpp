@@ -88,7 +88,16 @@ void Theme::apply(QApplication &app)
         "QMainWindow > QTabBar::tab:selected { color: %1; background: %7; border-top-color: %5; }"
         "QWidget#viewportHud QToolButton { icon-size: 20px; }"
         "QWidget#viewportHud QToolButton:hover { background: %2; }"
-        "QWidget#viewportHud QToolButton:checked { background: %11; }")
+        "QWidget#viewportHud QToolButton:checked { background: %11; }"
+        // D-244: the fixed workspace bar; the current workspace is text plus a fill.
+        "QWidget#workspaceBar { background: %7; border-bottom: 1px solid %3; }"
+        "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"] { padding: 3px 10px; font-weight: 600; color: %4; border: 1px solid transparent; }"
+        "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:hover { color: %1; background: %2; }"
+        "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:checked { color: %1; background: %11; }"
+        "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:focus { border: 1px solid %5; }"
+        "QWidget#workspaceBar QLabel[mutedText=\"true\"] { color: %4; }"
+        "QWidget#workspaceBar QLabel#workspaceLiveModel { border: 1px solid transparent; border-radius: 3px; padding: 0px 2px; }"
+        "QWidget#workspaceBar QLabel#workspaceLiveModel:focus { border-color: %5; }")
         .arg(t.text.name()).arg(t.raised.name()).arg(t.border.name()).arg(t.mutedText.name())
         .arg(t.accent.name()).arg(t.finish.name()).arg(t.panel.name())
         .arg(t.mutedText.red()).arg(t.mutedText.green()).arg(t.mutedText.blue()).arg(selectedFill(current()).name()));

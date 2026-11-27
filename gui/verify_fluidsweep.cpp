@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "fluid/sweepplot.h"
@@ -41,7 +42,7 @@ int verifyFluidSweep(Shell &shell,Engine &engine,const QString &directory)
     bubble.dims={{"width","0.2"},{"depth","0.2"},{"height","0.2"}};
     d.features={tank,bubble};d.angles={{bubble.fluid,tank.id,"0"}};
     d.parameters.append({Authoring::newAuthorId(),"probe","0",true});
-    shell.design=d;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);shell.showDesignPanel("Study");
+    shell.design=d;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.showDesignPanel("Study");
     const auto energy=engine.stateValues["total_energy"];
     const auto revision=engine.stateRevision;
     click("designStudySweep");auto dialog=shell.findChild<QDialog *>("designSweepDialog");

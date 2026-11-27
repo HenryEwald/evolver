@@ -349,6 +349,7 @@ void Shell::refreshEngineChip()
     chip->setAccessibleName(text);
     if (auto dot = chip->findChild<QLabel *>("engineDot"))
         dot->setStyleSheet("background-color: " + color + "; border-radius: 3px;");
+    refreshWorkspaceBar();   // D-244: the live model's name follows the engine
 }
 
 Shell::~Shell()
@@ -644,7 +645,7 @@ void Shell::resetLayout()
         resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
         return;
     }
-    if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
+    selectWorkspace(Workspace::Evolve);
     restoreState(initialLayout);
     for(auto dock : {modelDock,inspectorDock,consoleDock}) { dock->show(); dock->raise(); }
     input->setFocus();

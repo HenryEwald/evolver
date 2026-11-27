@@ -547,7 +547,7 @@ void Shell::renderDesign()
     Responsive::restoreView(scroll,view);
     viewport->update();
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setObjectName("designPropertiesDiagnostics");diagnostic->setWordWrap(true);form->addRow(diagnostic);
-    if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");
+    refreshWorkspaceBar();
     if(designMode) {
         QStringList errors;
         const auto scene=designViewScene(design,&errors);
@@ -659,9 +659,7 @@ bool Shell::runDesignAction(const QString &id)
         return showDatafileDock();
     if(id.startsWith("design.sketch_")) {
         if(!browser)buildDesignWorkspace();
-        if(!designMode)
-            if(auto mode=findChild<QComboBox *>("workspaceMode"))
-                mode->setCurrentIndex(2);
+        selectWorkspace(Workspace::Design);
         return runSketchAction(id);
     }
     if(Fluid::commandForAction(id))
@@ -687,7 +685,7 @@ bool Shell::runDesignAction(const QString &id)
     }
 
     if(!browser) buildDesignWorkspace();
-    if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
+    selectWorkspace(Workspace::Design);
     const auto operation=id.section('.',1);
     if (operation.startsWith("role_")) {
         static const QHash<QString, Fluid::Role> roles = {
@@ -894,57 +892,6 @@ bool Shell::reviewDesignSave(const QString &path)
         QSettings().setValue("design/skipSaveWarnings",true);
     return accepted;
 }
-void Shell::followWorkspaceFile(int workspace)
-{
-    auto datafile=[](const QString &p){return !p.isEmpty()&&QFileInfo(p).suffix().toLower()=="fe"&&QFileInfo(p).isFile();};
-    auto same=[](const QString &a,const QString &b){return !a.isEmpty()&&QFileInfo(a).canonicalFilePath()==QFileInfo(b).canonicalFilePath();};
-    if(workspace==2) {
-        // Explore / Evolve's datafile becomes the Design document.
-        if(modelOrigin!=ModelOrigin::Datafile||!datafile(loadedModelPath)||same(designPath,loadedModelPath))
-            return;
-        const auto name=QFileInfo(loadedModelPath).fileName();
-        if(!designUndo.isClean()) {
-            statusBar()->showMessage("Design keeps its unsaved document; "+name+" stays open in Explore / Evolve");
-            return;
-        }
-        QString why;
-        if(openDesign(loadedModelPath,&why))
-            statusBar()->showMessage("Design opened "+name+" from Explore / Evolve");
-        else if(!why.isEmpty())
-            statusBar()->showMessage(why);
-        return;
-    }
-    if(workspace==1) {
-        // D-238: Explore / Evolve's datafile opens in the Editor.
-        buildEditorWorkspace();
-        if(modelOrigin==ModelOrigin::Datafile&&datafile(loadedModelPath)) {
-            QString why;
-            if(editorWorkspace->openFile(loadedModelPath,&why))
-                statusBar()->showMessage("Editor opened "+QFileInfo(loadedModelPath).fileName()+" from Explore / Evolve");
-            else statusBar()->showMessage(why);
-        }
-        return;
-    }
-    if(workspace!=0||!datafile(designPath)||!engine)
-        return;
-    // The saved Design file is loaded unless the engine already holds exactly
-    // those bytes, so evolving in Explore / Evolve survives a look at Design.
-    QFile file(designPath);
-    const auto bytes=file.open(QIODevice::ReadOnly)?file.readAll():QByteArray();
-    const auto name=QFileInfo(designPath).fileName();
-    if(same(designPath,loadedModelPath)&&bytes==modelLoadBytes)
-        return;
-    if(engine->busy()||(!engine->ready&&engine->inputContext()!="file_name")) {
-        statusBar()->showMessage("Explore / Evolve is busy; open "+name+" when the engine is ready");
-        return;
-    }
-    if(!openModel(designPath))
-        return;
-    if(!designUndo.isClean())
-        statusBar()->showMessage("Explore / Evolve opened the last saved "+name+"; save the design to include newer changes");
-    else
-        statusBar()->showMessage("Explore / Evolve opened "+name+" from Design");
-}
 bool Shell::openDesign(const QString &path,QString *why)
 {
     QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>8*1024*1024){if(why)*why="Cannot read design (limit 8 MiB): "+file.errorString();return false;}
@@ -974,7 +921,7 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
     auto loaded=Fluid::loadTemplate(resource,why);if(!loaded)return false;
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
     if(!browser)buildDesignWorkspace();
-    if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
+    selectWorkspace(Workspace::Design,WorkspaceReason::FileOpen);
     // A template is a new, unsaved design: Save As names it before Apply.
     replaceDesignDocument(*loaded, {});
     renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();statusBar()->showMessage("New design from template "+design.name+"; save it before Apply");return true;
@@ -1107,7 +1054,7 @@ bool Shell::detachDesignStudy()
     editorWorkspace->newDocument(Ide::DocumentState::fromBytes(source).text(),false,title);
     loadedDesignHash.clear();loadedDesignPath.clear();loadedDesignGeneration=0;
     ghostCandidatePath.clear();ghostCandidateGeneration=0;viewport->setGhostScene({});
-    if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(1);return true;
+    selectWorkspace(Workspace::Editor);return true;
 }
 
 Fluid::LifecycleFacts Shell::designFacts() const
@@ -1185,9 +1132,7 @@ bool Shell::openCommandDialog(const QString &actionId)
     const auto kind=Fluid::commandForAction(actionId);
     if(!kind)return false;
     if(!browser)buildDesignWorkspace();
-    if(!designMode)
-        if(auto mode=findChild<QComboBox *>("workspaceMode"))
-            mode->setCurrentIndex(2);
+    selectWorkspace(Workspace::Design);
     if(commandDialog)
         commandDialog->reject();
     if(*kind==Fluid::CommandKind::Move||*kind==Fluid::CommandKind::Rotate){

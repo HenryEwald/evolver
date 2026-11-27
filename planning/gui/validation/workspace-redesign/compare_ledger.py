@@ -12,7 +12,7 @@ identity in the same workspace. Replaced selector widgets are matched through
 REPLACED below; everything else matches by stable identity (registry action
 ID or object name). Standard library only.
 """
-import csv, sys
+import csv, re, sys
 from collections import defaultdict
 
 FAMILIES = ("registry", "menu", "toolbar", "control", "tab", "dock", "shortcut", "context", "workspace")
@@ -31,10 +31,15 @@ def load(path):
     with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
 
+def portable(label):
+    # Recent-file entries carry the checkout's absolute path; compare by file name.
+    head, sep, tail = label.partition("Open recent > ")
+    return head + sep + re.split(r"[\\/]", tail)[-1] if sep else label
+
 def key(r):
     ident = r["id"]
     if not ident or ident.startswith("~"):
-        ident = "~" + r["label"]
+        ident = "~" + portable(r["label"])
     if family(r["kind"]) in ("tab",):
         ident = r["id"]
     return (r["workspace"], family(r["kind"]), ident)
@@ -74,13 +79,24 @@ def compare(base_path, cand_path, out_path=None):
     cand_by_id = defaultdict(list)
     for (w, f, i), v in cand.items():
         cand_by_id[i].append((w, f, v))
+    # A control that moved to another container in the same workspace (a
+    # toolbar button now reached through its menu entry or shortcut) is found
+    # by its visible label: the last segment of a menu path, or the label.
+    cand_by_label = {}
+    for (w, f, i), v in cand.items():
+        if v[0] < 0:
+            continue
+        label = v[3].split(" > ")[-1].strip()
+        k = (w, label)
+        if k not in cand_by_label or v[0] < cand_by_label[k][0]:
+            cand_by_label[k] = (v[0], f"{f}: {v[1]}")
     result = []
     counts = defaultdict(int)
     for (w, f, i), (c, path, state, label) in sorted(base.items()):
         if c < 0:
             continue
         status, new_path, new_c = "", "", ""
-        if i in REPLACED:
+        if i in REPLACED and not ((w, f, i) in cand and cand[(w, f, i)][0] >= 0):
             status, new_path = "replaced", REPLACED[i]
         elif (w, f, i) in cand and cand[(w, f, i)][0] >= 0:
             nc, npath = cand[(w, f, i)][0], cand[(w, f, i)][1]
@@ -92,6 +108,10 @@ def compare(base_path, cand_path, out_path=None):
                 cw, cf, v = min(elsewhere, key=lambda e: e[2][0])
                 new_path, new_c = f"{cf}: {v[1]}", str(v[0])
                 status = "same" if v[0] == c else ("cheaper" if v[0] < c else "costlier")
+            elif (w, label.split(" > ")[-1].strip()) in cand_by_label:
+                nc, npath = cand_by_label[(w, label.split(" > ")[-1].strip())]
+                new_path, new_c = "moved: " + npath, str(nc)
+                status = "same" if nc == c else ("cheaper" if nc < c else "costlier")
             elif cand_by_id.get(i):
                 status, new_path = "other workspace", "; ".join(f"{cw} {cf}" for cw, cf, v in cand_by_id[i] if v[0] >= 0) or "unreachable"
             else:

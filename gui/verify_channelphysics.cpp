@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "ide/programrunner.h"
 #include "engine.h"
@@ -99,7 +100,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     const auto renderer=shell.viewport->renderer.toLower();log<<"renderer "<<renderer<<" GL "<<shell.viewport->version<<'\n';
     if(!check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!renderer.isEmpty()&&!renderer.contains("software")&&!renderer.contains("llvmpipe")&&!renderer.contains("gdi generic"),"native hardware graphics"))return 1;
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
-    if(auto mode=shell.findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
+    if(auto mode=WorkspaceEvidence::selector(shell))mode->setCurrentIndex(2);
     log<<"Fixed tolerances: G-CC1 polygon energy1e-3 relative; G-CC2 energy/slope1e-3 relative; G-CC7 replay1e-12 relative.\n";
     log<<"Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000. Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.\n";log.flush();
     log<<"Starting shapes: G-CC3 energy1e-3/contact radius1e-2 relative; contact level-set1e-8 absolute model units (L0=1); volume1e-8 relative; replay1e-12. New fixtures CG100/1refinement, flat drops CG100/3refinements; same plain40/1e-10/cap4000. Gap1 throughout.\n";log.flush();

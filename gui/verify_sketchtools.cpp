@@ -2,6 +2,7 @@
 // the R4 create and edit tools from the SKETCH ribbon, the canvas value boxes
 // and the viewport, then check geometry to 1e-12, Design Undo byte for byte
 // and whole-window captures at scale 1.
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -89,7 +90,7 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
     shell.viewport->setPresentation(ViewPresentation::legacy());
     shell.setMinimumSize(1600, 960);
     shell.resize(1600, 960);
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(mode != nullptr, "workspace control exists");
     if (!mode)
         return 1;

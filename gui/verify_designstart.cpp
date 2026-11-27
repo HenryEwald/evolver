@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "verifycapture.h"
@@ -32,7 +33,7 @@ int verifyDesignStart(Shell &shell, Engine &engine, const QString &directory)
             QTest::qWait(20);
         return predicate();
     };
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(wait([&] { return mode && mode->currentIndex() == 2; }), "Design workspace selected within 5 seconds");
     auto document = shell.findChild<QLabel *>("ribbonDocument");
     check(document && document->text() == (shell.design.name.isEmpty()?QString("Untitled"):shell.design.name)+QStringLiteral(" \u2014 unsaved"), "ribbon document names the unsaved design");

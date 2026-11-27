@@ -5,6 +5,7 @@
 // preview-*.png and edit-*.png (dark and light) are written beside checks.txt.
 // The math keys go to an INI file under DIR (setMathSettingsFile), never the
 // user's store: a verification route neither reads nor writes it.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -98,7 +99,7 @@ int verifyIdeMath(Shell &shell,Engine &active,const QString &directory)
     { QFile f(copy); f.open(QIODevice::WriteOnly); f.write(fixture); }
     check(!fixture.isEmpty(),"gui/tests/data/math-view.fe read from the repository");
 
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     if(mode) mode->setCurrentIndex(1);
     QTest::qWait(200);
     auto *ws=shell.editorWorkspace;

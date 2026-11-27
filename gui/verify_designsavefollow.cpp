@@ -1,6 +1,9 @@
 // gui/verify_designsavefollow.cpp
-// The Design save review and the open .fe following a user's workspace switch,
-// in the real window against the real engine.
+// The Design save review, and (D-244) that a user's workspace switch after a
+// Save sends no command and replaces no document, in the real window against
+// the real engine. Before D-244 the switch made the engine follow the saved
+// Design file and Design follow the engine's datafile.
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "verifycapture.h"
@@ -77,24 +80,22 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
     };
     auto settled = [&] { return engine.ready && !engine.busy() && engine.haveState; };
     check(wait([&] { return !engine.busy() && engine.haveState && (engine.ready || engine.inputContext() == "file_name"); }), "real engine ready");
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
-    check(mode != nullptr, "workspace selector present");
+    // D-244: the fixed workspace bar is the user's switch in every workspace.
+    auto mode = WorkspaceEvidence::selector(shell);
+    check(mode != nullptr && mode->isVisible(), "workspace bar present");
     if (!mode) {
         log << "RESULT FAIL\n";
         return 1;
     }
     mode->setCurrentIndex(2);
     check(wait([&] { return shell.designMode; }), "Design workspace");
-    // In Design the selector is hidden: the user leaves through the ribbon's
-    // workspace menu.
+    // In Design the bar stays visible: the user leaves with one click on Evolve.
     auto toExplore = [&] {
-        auto button = shell.findChild<QToolButton *>("ribbonWorkspace");
-        const auto actions = button && button->menu() ? button->menu()->actions() : QList<QAction *>();
-        check(shell.designMode && !mode->isVisible() && !actions.isEmpty() && actions[0]->text() == "Explore / Evolve",
-              "Design leaves through the ribbon workspace menu");
-        if (!actions.isEmpty())
-            actions[0]->trigger();
-        check(!shell.designMode, "Explore / Evolve workspace after the ribbon choice");
+        auto evolve = WorkspaceEvidence::barButton(shell, 0);
+        check(shell.designMode && evolve && evolve->isVisible() && evolve->text() == "Evolve",
+              "Design leaves through the workspace bar's Evolve button");
+        WorkspaceEvidence::userSwitch(shell, 0);
+        check(!shell.designMode && !shell.editorMode, "Evolve workspace after the bar click");
     };
 
     // The review is modal: answer it from a timer while exec() runs.
@@ -189,27 +190,34 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
     check(quietSaved && !quiet.shown, "a design without problems saves without a review");
     QTest::qWait(200);
 
-    // 4. Design -> Explore / Evolve: the saved file opens in the engine.
+    // 4. D-244: Design -> Evolve after Save sends no command; the engine
+    // keeps its model until the user opens or applies the file.
     const int recordsBefore = int(shell.historyRecords.size());
     const auto generationBefore = engine.stateGeneration;
+    const auto modelBefore = shell.loadedModelPath;
     toExplore();
-    check(wait([&] { return settled() && QFileInfo(shell.loadedModelPath) == QFileInfo(restingPath) && engine.stateGeneration > generationBefore && !shell.viewport->notice.startsWith("0 facets"); }, 60000),
-          "Explore / Evolve opens the Design file: " + shell.loadedModelPath + " / " + shell.viewport->notice.section('\n', 0, 0));
-    QTest::qWait(400);
-    check(Verify::captureWindow(&shell, out, "explore-follows-design"), "capture Explore after the switch");
+    QTest::qWait(500);
+    check(int(shell.historyRecords.size()) == recordsBefore && engine.stateGeneration == generationBefore &&
+          shell.loadedModelPath == modelBefore,
+          QString("the switch sends no command and keeps the live model (history %1 -> %2, generation %3 -> %4)")
+              .arg(recordsBefore).arg(shell.historyRecords.size()).arg(generationBefore).arg(engine.stateGeneration));
+    check(Verify::captureWindow(&shell, out, "explore-after-design-save"), "capture Evolve after the switch");
+    check(wait(settled) && shell.openModel(restingPath) &&
+          wait([&] { return settled() && QFileInfo(shell.loadedModelPath) == QFileInfo(restingPath) && engine.stateGeneration > generationBefore && !shell.viewport->notice.startsWith("0 facets"); }, 60000),
+          "an explicit Open loads the saved Design file: " + shell.loadedModelPath + " / " + shell.viewport->notice.section('\n', 0, 0));
     const int recordsLoaded = int(shell.historyRecords.size());
-    check(recordsLoaded > recordsBefore, "the switch sent one load");
+    check(recordsLoaded == recordsBefore + 1, "the Open sent one load");
 
     // 5. Back and forth without changes reloads nothing.
-    mode->setCurrentIndex(2);
-    emit mode->activated(2);
+    WorkspaceEvidence::userSwitch(shell, 2);
     QTest::qWait(300);
     check(QFileInfo(shell.designPath) == QFileInfo(restingPath) && shell.design.features.size() == 2, "Design keeps the same file");
     toExplore();
     QTest::qWait(500);
     check(int(shell.historyRecords.size()) == recordsLoaded, "an unchanged file is not loaded again");
 
-    // 6. Explore / Evolve -> Design: the engine's datafile becomes the document.
+    // 6. D-244: Evolve -> Design keeps Design's own document; the engine's
+    // datafile is not imported by a switch.
     mode->setCurrentIndex(2);
     shell.design = Fluid::FluidDesign::empty();
     shell.designPath.clear();
@@ -219,16 +227,16 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
     toExplore();
     QTest::qWait(300);
     check(int(shell.historyRecords.size()) == recordsLoaded, "an untitled design leaves the engine model alone");
-    mode->setCurrentIndex(2);
-    emit mode->activated(2);
-    check(wait([&] { return QFileInfo(shell.designPath) == QFileInfo(restingPath) && shell.design.features.size() == 2; }, 5000),
-          "Design opens the file Explore / Evolve holds");
-    QTest::qWait(300);
-    check(Verify::captureWindow(&shell, out, "design-follows-explore"), "capture Design after the switch");
+    WorkspaceEvidence::userSwitch(shell, 2);
+    QTest::qWait(400);
+    check(shell.designMode && shell.designPath.isEmpty() && shell.design.features.isEmpty() &&
+          int(shell.historyRecords.size()) == recordsLoaded,
+          "Design keeps its untitled document; the live datafile is not imported");
+    check(Verify::captureWindow(&shell, out, "design-keeps-document"), "capture Design after the switch");
 
     // 7. The design-only file loads empty, and the viewport says why.
     mode->setCurrentIndex(0);
-    check(wait(settled) && shell.openModel(loosePath), "open the design-only file in Explore / Evolve");
+    check(wait(settled) && shell.openModel(loosePath), "open the design-only file in Evolve");
     check(wait([&] { return settled() && shell.viewport->notice.contains("no support under gravity"); }, 60000),
           "the empty model names the Generate refusal");
     QTest::qWait(300);
@@ -236,14 +244,18 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
 
     // 8. An unsaved Design document is never replaced by a switch.
     mode->setCurrentIndex(2);
+    QString why;
+    check(shell.openDesign(restingPath, &why), "the resting drop reopened in Design " + why);
     auto edited = shell.design;
     edited.name = "Edited";
     shell.applyDesignEdit(edited, "Rename");
-    mode->setCurrentIndex(2);
-    emit mode->activated(2);
+    const int recordsDirty = int(shell.historyRecords.size());
+    toExplore();
+    WorkspaceEvidence::userSwitch(shell, 2);
     QTest::qWait(300);
-    check(QFileInfo(shell.designPath) == QFileInfo(restingPath) && shell.design.name == "Edited" && !shell.designUndo.isClean(),
-          "a dirty Design document stays open");
+    check(QFileInfo(shell.designPath) == QFileInfo(restingPath) && shell.design.name == "Edited" && !shell.designUndo.isClean() &&
+          int(shell.historyRecords.size()) == recordsDirty,
+          "a dirty Design document stays open and the round trip sends no command");
     mode->setCurrentIndex(0);
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
     return passed ? 0 : 1;

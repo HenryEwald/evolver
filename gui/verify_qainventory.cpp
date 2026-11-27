@@ -10,6 +10,7 @@
 // least one control, and no two live shortcuts share a key sequence inside
 // one workspace (Qt would report "Ambiguous shortcut overload" and run
 // neither).
+#include "verify_workspacecommon.h"
 #include "actions.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -146,7 +147,7 @@ int verifyQaInventory(Shell &shell,Engine &active,const QString &,const QString 
     }
 
     // 2. Workspaces, per workspace: docks, toolbars, menus, buttons, shortcuts.
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     check(mode!=nullptr,"workspace selector exists");
     QStringList workspaces;
     if(mode) for(int i=0;i<mode->count();++i) workspaces << mode->itemText(i);

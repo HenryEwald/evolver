@@ -3,6 +3,7 @@
 // Alt+F12, Back, bookmarks, Go to anything (card H), the find bar, project
 // search with its replace preview (card G) and the F2 rename preview with
 // Apply and Undo. Checkpoint C captures are written beside checks.txt.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -75,7 +76,7 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
     const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
     const QByteArray sweep="// Sweep the contact angle.\r\nangle := 60; gogo\r\nprint angle\r\n";
     check(writeAll(copy,original) && writeAll(script,sweep),"a project folder with mound.fe and mound_sweep.cmd");
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     if(mode) mode->setCurrentIndex(1);
     QTest::qWait(200);
     auto *ws=shell.editorWorkspace;

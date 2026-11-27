@@ -21,6 +21,7 @@
 //
 // Environment: QA_PAIRWISE_FAMILIES ("file,view") and QA_PAIRWISE_CASES
 // ("PW-file-001,...") restrict the cases; QA_PAIRWISE_LIMIT caps the count.
+#include "verify_workspacecommon.h"
 #include "actions.h"
 #include "engine.h"
 #include "presentation.h"
@@ -207,7 +208,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         }
     });
 
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     auto setWorkspace=[&](const QString &name) {
         if(!mode) return false;
         // A changed design shows as "Design *" in the selector.

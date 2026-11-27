@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -67,7 +68,7 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     log << "renderer " << shell.viewport->renderer << " GL " << shell.viewport->version << '\n';
     log << "scale " << qEnvironmentVariable("QT_SCALE_FACTOR", "1") << '\n';
     const auto history = shell.historyRecords.size();
-    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    auto mode = WorkspaceEvidence::selector(shell);
     check(mode != nullptr, "workspace switch exists");
     if (!mode)
         return 1;

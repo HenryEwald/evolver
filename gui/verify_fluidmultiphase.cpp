@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
 #include "viewport.h"
@@ -64,7 +65,7 @@ int verifyFluidMultiphase(Shell &shell,Engine &engine,const QString &directory) 
     auto printed=[&](QString commandText,QString marker)->QString{QString text;const auto previous=engine.printed;engine.printed=[&text,previous](const QString &chunk){text+=chunk;if(previous)previous(chunk);};
         check(command(commandText),marker+" explicit engine print");check(wait([&]{return text.contains(marker);}),marker+" print complete");QTest::qWait(150);engine.printed=previous;save(marker+".txt",text.toUtf8());return text;};
     auto install=[&](const FluidDesign &d,QString name)->std::optional<GeneratedStudy>{
-        shell.design=d;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);shell.renderDesign();QString why;
+        shell.design=d;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.renderDesign();QString why;
         check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" design saved: "+why);
         const bool generated=shell.generateDesignStudy();check(generated,name+" production Generate: "+(shell.generatedStudy?shell.generatedStudy->errors.join("; "):shell.studyStatus));
         if(!shell.generatedStudy||!shell.generatedStudy->errors.isEmpty())return {};
@@ -82,7 +83,7 @@ int verifyFluidMultiphase(Shell &shell,Engine &engine,const QString &directory) 
         return s;
     };
     auto tank=baseDesign();Feature wall;wall.id=Authoring::newAuthorId();wall.name="Tank";wall.role=Role::Wall;wall.kind=FeatureKind::CylinderTank;wall.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};tank.features={wall};
-    shell.design=tank;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);shell.renderDesign();
+    shell.design=tank;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.renderDesign();
     shell.showDesignPanel("Fluid setup");
     shell.renderDesignPanels();
     auto height=shell.findChild<QLineEdit *>("designFillHeight");auto fraction=shell.findChild<QCheckBox *>("designFillFraction");auto fill=shell.findChild<QPushButton *>("designFillTankButton");
@@ -149,6 +150,6 @@ int verifyFluidMultiphase(Shell &shell,Engine &engine,const QString &directory) 
     check(settle(gasProbe),"ideal gas accepted by real engine");const auto gasBodies=gasProbe.stateValues["bodies"].toArray();
     check(gasBodies.size()==2&&gasBodies[1].toObject()["prescribed_pressure"].toBool()&&!gasBodies[1].toObject()["fixed_volume"].toBool(),"ideal gas body has prescribed pressure and no fixed-volume flag");
     gasProbe.stop();wait([&]{return gasProbe.finished;});save("ideal-gas-stdout.txt",gasProbe.stdoutBytes);save("ideal-gas-stderr.txt",gasProbe.stderrBytes);
-    save("engine-stdout.txt",engine.stdoutBytes);save("engine-stderr.txt",engine.stderrBytes);shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(0);QTest::qWait(200);shell.viewport->grabFramebuffer().save(out.filePath("multiphase.png"));
+    save("engine-stdout.txt",engine.stdoutBytes);save("engine-stderr.txt",engine.stderrBytes);WorkspaceEvidence::selector(shell)->setCurrentIndex(0);QTest::qWait(200);shell.viewport->grabFramebuffer().save(out.filePath("multiphase.png"));
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

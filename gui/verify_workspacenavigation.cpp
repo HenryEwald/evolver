@@ -25,6 +25,7 @@
 #include "ide/feeditor.h"
 #include <QApplication>
 #include <QDialog>
+#include <QLabel>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -115,6 +116,15 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
     QTest::qWait(300);
     record("start",snapshot());
     const QList<int> order{1,2,0,2,1,0};   // E>Ed, Ed>D, D>E, E>D, D>Ed, Ed>E
+    auto barGeometry=[&] {
+        QList<QRect> rects;
+        for(int i=0;i<3;++i)
+            if(auto b=WorkspaceEvidence::barButton(shell,i); b && b->isVisible())
+                rects<<QRect(b->mapTo(&shell,QPoint(0,0)),b->size());
+        return rects;
+    };
+    QList<QRect> barRects[3];
+    barRects[0]=barGeometry();
     for(int target : order) {
         const int from=WorkspaceEvidence::current(shell);
         const auto gesture=WorkspaceEvidence::userGesture(shell,target);
@@ -133,6 +143,60 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
               name+": the Design document is unchanged ("+QFileInfo(before.designPath).fileName()+" -> "+QFileInfo(after.designPath).fileName()+")");
         check(editorDocs()==docsBefore,name+": the Editor's open documents are unchanged ("+docsBefore.join(",")+" -> "+editorDocs().join(",")+")");
         if(target==0) Verify::captureWindow(&shell,out,QString("switch-%1-to-evolve").arg(names().value(from).toLower()));
+        check(gesture.clicks==1,name+": one click ("+QString::number(gesture.clicks)+": "+gesture.control+")");
+        barRects[WorkspaceEvidence::current(shell)]=barGeometry();
+    }
+    {
+        // Stage 2 gate: the bar's buttons are measured at the same window
+        // coordinates on every page.
+        bool same=!barRects[0].isEmpty() && barRects[0].size()==3;
+        for(int w=0;w<3;++w) {
+            QStringList text;
+            for(const auto &r : barRects[w]) text<<QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+            log<<"MEASURED workspace buttons in "<<names().value(w)<<": "<<(text.isEmpty()?QString("none"):text.join(" | "))<<'\n';
+            same=same && barRects[w]==barRects[0];
+        }
+        check(same,"the workspace buttons have identical window coordinates in Evolve, Editor and Design");
+        auto live=shell.findChild<QLabel *>("workspaceLiveModel");
+        check(live && live->isVisible() && live->accessibleName()==cube && QFileInfo(live->toolTip())==QFileInfo(shell.loadedModelPath),
+              "the bar names the live model, with its full path in the tooltip ("+(live?live->accessibleName()+" / "+live->toolTip():QString("none"))+")");
+    }
+    // The same six switches by keyboard: Tab onto the bar, arrow keys to the
+    // destination, Enter. Focus stays on the bar.
+    if(WorkspaceEvidence::barButton(shell,0)) {
+        for(int target : order) {
+            const int from=WorkspaceEvidence::current(shell);
+            const QString name=names().value(from)+" to "+names().value(target)+" by keyboard";
+            const auto before=snapshot();
+            auto start=WorkspaceEvidence::barButton(shell,from);
+            start->setFocus(Qt::TabFocusReason);
+            QTest::qWait(50);
+            const int steps=(target-from+3)%3;
+            for(int i=0;i<steps;++i) QTest::keyClick(QApplication::focusWidget(),Qt::Key_Right);
+            const bool onTarget=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,target);
+            QTest::keyClick(QApplication::focusWidget(),Qt::Key_Return);
+            const bool switched=WorkspaceEvidence::settle(shell,target);
+            const auto after=snapshot();
+            record(name,after);
+            check(onTarget && switched,name+": arrows reach the button and Enter switches");
+            check(after.history==before.history && after.generation==before.generation && after.designId==before.designId,
+                  name+": sends no command and keeps the documents");
+            check(QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,target),name+": focus stays on the bar");
+        }
+        // Left, Home and End move too; Space chooses.
+        WorkspaceEvidence::barButton(shell,0)->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(QApplication::focusWidget(),Qt::Key_Left);
+        const bool wrapped=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,2);
+        QTest::keyClick(QApplication::focusWidget(),Qt::Key_Home);
+        const bool home=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,0);
+        QTest::keyClick(QApplication::focusWidget(),Qt::Key_End);
+        const bool end=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,2);
+        QTest::keyClick(QApplication::focusWidget(),Qt::Key_Space);
+        const bool spaced=WorkspaceEvidence::settle(shell,2);
+        check(wrapped && home && end && spaced,"Left wraps, Home and End move, Space chooses");
+        WorkspaceEvidence::userSwitch(shell,0);
+    } else {
+        log<<"SKIP keyboard switches: this build has no workspace bar\n";
     }
 
     // ---- 2. A dirty Design document whose saved file is not the live model --

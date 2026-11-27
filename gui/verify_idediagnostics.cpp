@@ -5,6 +5,7 @@
 // broken face loop, card F's format with its token guard, and #define after
 // read. The misspelling and #define are warnings, as in the engine.
 // Checkpoint D captures are written beside checks.txt.
+#include "verify_workspacecommon.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -100,7 +101,7 @@ int verifyIdeDiagnostics(Shell &shell,Engine &active,const QString &directory)
     const QString copy=QDir(temp.path()).filePath("mound.fe");
     const QByteArray original=readAll(QDir::current().filePath("fe/mound.fe"));
     check(writeAll(copy,original),"a temporary copy of fe/mound.fe");
-    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    auto mode=WorkspaceEvidence::selector(shell);
     if(mode) mode->setCurrentIndex(1);
     QTest::qWait(200);
     auto *ws=shell.editorWorkspace;

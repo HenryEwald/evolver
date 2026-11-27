@@ -1,3 +1,4 @@
+#include "verify_workspacecommon.h"
 #include "shell.h"
 #include "ide/programrunner.h"
 #include "ide/editorworkspace.h"
@@ -148,7 +149,7 @@ int verifyFluidPhysics(Shell &shell,Engine &active,const QString &directory) {
     wait([&]{return probe.stdoutBytes.mid(marker).contains("FM3_RESIDUAL");});auto match=QRegularExpression("FM3_RESIDUAL ([-+0-9.eE]+)").match(QString::fromUtf8(probe.stdoutBytes.mid(marker)));
     check(match.hasMatch()&&match.captured(1).toDouble()<=1e-10,"sphere contact residual <= 1e-10");
     probe.stop();wait([&]{return probe.finished;});save("engine-stdout.txt",probe.stdoutBytes);save("engine-stderr.txt",probe.stderrBytes);
-    shell.design=sessileDesign(60,false);shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QString why;
+    shell.design=sessileDesign(60,false);shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);QString why;
     check(shell.saveDesign(out.filePath("study.evfd"),&why),"design saved: "+why);
     auto tab = [&](QString name) {
         if (name == "Create" || name == "Modify") {
@@ -167,7 +168,7 @@ int verifyFluidPhysics(Shell &shell,Engine &active,const QString &directory) {
     click("apply");check(wait([&]{return !shell.studyValidation;})&&settle(active),"Apply finishes");shell.refreshDesignGhosts();
     check(shell.loadedDesignHash==shell.design.sha256Hex(),"applied provenance matches open design");
     check(shell.viewport->ghostTriangles()>0,"simulation ghost walls present");
-    if(auto mode=shell.findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(0);
+    if(auto mode=WorkspaceEvidence::selector(shell))mode->setCurrentIndex(0);
     QTest::qWait(200);auto withGhost=shell.viewport->grabFramebuffer();withGhost.save(out.filePath("ghost.png"));
     shell.viewport->setGhostScene({});QTest::qWait(100);auto without=shell.viewport->grabFramebuffer();check(withGhost!=without,"ghost wall framebuffer differs");shell.refreshDesignGhosts();
     shell.programRunner->checkpointFirst=false;

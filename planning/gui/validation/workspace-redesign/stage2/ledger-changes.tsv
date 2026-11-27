@@ -1,0 +1,14 @@
+workspace	family	id	label	old_path	old_clicks	new_path	new_clicks	status
+Design	workspace	workspace.editor	to Editor	Design ribbon > Design workspace > Editor	2	workspace bar > Editor	1	cheaper
+Design	workspace	workspace.evolve	to Evolve	Design ribbon > Design workspace > Explore / Evolve	2	workspace bar > Evolve	1	cheaper
+Editor	control	actionSearchAction	Search actions	Workspace toolbar > Search actions	1	shortcut: keyboard Ctrl+Shift+A	0	cheaper
+Editor	control	refreshStateAction	Refresh state	Workspace toolbar > Refresh state	1	shortcut: keyboard Ctrl+Shift+R	0	cheaper
+Editor	control	restartEngineAction	Restart engine	Workspace toolbar > Restart engine	1	shortcut: keyboard Ctrl+Shift+N	0	cheaper
+Editor	control	startupOptionsAction	Startup options...	Workspace toolbar > Startup options...	1	shortcut: keyboard Ctrl+Shift+O	0	cheaper
+Editor	control	workspaceMode	QComboBox	Workspace toolbar > QComboBox	1	workspace bar (workspaceEvolve, workspaceEditor, workspaceDesign)		replaced
+Editor	control	~Focus console	Focus console	Workspace toolbar > Focus console	1	moved: shortcut: keyboard Ctrl+L	0	cheaper
+Editor	workspace	workspace.design	to Design	workspace toolbar > workspace combo > Design	2	workspace bar > Design	1	cheaper
+Editor	workspace	workspace.evolve	to Evolve	workspace toolbar > workspace combo > Explore / Evolve	2	workspace bar > Evolve	1	cheaper
+Evolve	control	workspaceMode	QComboBox	Workspace toolbar > QComboBox	1	workspace bar (workspaceEvolve, workspaceEditor, workspaceDesign)		replaced
+Evolve	workspace	workspace.design	to Design	workspace toolbar > workspace combo > Design	2	workspace bar > Design	1	cheaper
+Evolve	workspace	workspace.editor	to Editor	workspace toolbar > workspace combo > Editor	2	workspace bar > Editor	1	cheaper
