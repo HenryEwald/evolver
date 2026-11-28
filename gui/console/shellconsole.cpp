@@ -72,7 +72,7 @@ void Shell::setupConsoleAssist()
     consoleInput->describe=[this](const QString &word) { return describeConsoleWord(word); };
     consoleInput->hintChanged=[this](const QString &text,int severity) {
         if(!consoleHint) return;
-        consoleHint->setText(text.isEmpty()?QString("Tab completes; Up/Down history; help <topic> or help <question>"):text);
+        consoleHint->setText(text.isEmpty()?QString("Ctrl+Space lists matches; Tab completes; Up/Down history; help <topic> or help <question>"):text);
         consoleHint->setProperty("severity",severity);
         const auto &tokens=Theme::tokens(Theme::current());
         const QColor colour=severity==1?tokens.error:severity==0?tokens.warning:tokens.mutedText;
@@ -111,6 +111,8 @@ void Shell::refreshConsoleVocabulary()
                 if(!name.isEmpty() && !names.contains(name)) names<<name;
             }
         };
+        for(const auto &letter:engine->stateValues.value("redefined_letters").toArray())
+            names<<letter.toString();
         add("symbols"); add("parameters"); add("quantities"); add("constraints"); add("boundaries");
     }
     const bool changed=consoleInput->vocabulary.setUserNames(names);
@@ -144,10 +146,11 @@ void Shell::showConsoleTips()
 {
     const QStringList tips={
         "[Console] Console aids (local to this window; the engine sees only the lines you send):",
+        "[Console]   Ctrl+Space       list matching commands and names; arrows select, Tab or Enter inserts",
         "[Console]   Tab or Right     accept the gray suggestion (newest matching history, then keywords and model names)",
         "[Console]   Up / Down        browse earlier commands; text already typed filters them",
         "[Console]   Esc              dismiss a suggestion, then clear the line",
-        "[Console]   red underline    unknown command word or unmatched bracket/quote; orange: the engine will wait for more input",
+        "[Console]   red underline    unmatched bracket or quote; orange: unrecognized name or incomplete statement",
         "[Console]   help <topic>     the engine's help entry, then its manual anchor and related topics",
         "[Console]   help <question>  ask the AI assistant in words, e.g. help how do I refine only long edges?",
         "[Console]   Errors and warnings the engine prints are shown in red and orange.",
@@ -262,7 +265,7 @@ void Shell::askConsoleAi(const QString &question)
         // empty command line; Tab inserts it, Enter then sends it as usual.
         for(const auto &span:Console::codeSpans(answer)) {
             if(span.startsWith("help",Qt::CaseInsensitive)) continue;
-            if(Console::hasError(Console::lint(span,consoleInput->vocabulary))) continue;
+            if(!Console::lint(span,consoleInput->vocabulary).isEmpty()) continue;
             if(input->text().isEmpty()) consoleInput->setSuggestion(span);
             break;
         }

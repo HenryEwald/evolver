@@ -1,5 +1,6 @@
 #include "consoleinput.h"
 #include "../theme.h"
+#include "../ide/completionpopup.h"
 
 #include <QCoreApplication>
 #include <QInputMethodEvent>
@@ -41,9 +42,48 @@ void ConsoleInput::refresh()
     const auto line=text();
     ghostText=assist && browsing<0?Console::suggestion(line,entries,vocabulary):QString();
     found=assist?Console::lint(line,vocabulary,cursorPosition()):QVector<Console::Issue>();
+    if(completions && completions->isVisible()) showCompletions();
     applyFormats();
     updateHint();
     update();
+}
+
+void ConsoleInput::showCompletions()
+{
+    const QString line=text();
+    const int cursor=cursorPosition();
+    if(!assist || !Console::inCommandText(line,cursor)) {
+        if(completions) completions->hide();
+        return;
+    }
+    int start;
+    const QString prefix=Console::wordBefore(line,cursor,&start);
+    if(prefix.isEmpty() && start<cursor) {
+        if(completions) completions->hide();
+        return;
+    }
+    if(!completions) {
+        completions=new Ide::CompletionPopup(window());
+        connect(this,&QObject::destroyed,completions,&QObject::deleteLater);
+        completions->setAccessibleName("Console completions");
+        completions->accepted=[this](const Ide::CompletionItem &item) {
+            const QString command=text();
+            int begin;
+            Console::wordBefore(command,cursorPosition(),&begin);
+            int end=cursorPosition();
+            while(end<command.size() && (command[end].isLetterOrNumber() || command[end]==u'_')) ++end;
+            completions->hide();
+            setSelection(begin,end-begin);
+            insert(item.insertText);
+        };
+    }
+    if(completions->parentWidget()!=window()) completions->setParent(window());
+    const auto names=vocabulary.complete(prefix,Console::atStatementStart(line,start),-1,true);
+    QVector<Ide::CompletionItem> items;
+    items.reserve(names.size());
+    for(const auto &name:names)
+        items.append({name,name,vocabulary.category(name),{},{},0});
+    completions->showItems(items,{},mapTo(window(),cursorRect().bottomLeft()),Theme::current()==Theme::Scheme::Dark);
 }
 
 bool ConsoleInput::acceptGhost()
@@ -111,6 +151,11 @@ bool ConsoleInput::event(QEvent *e)
     // Tab normally moves focus before keyPressEvent sees it.
     if(e->type()==QEvent::KeyPress) {
         auto key=static_cast<QKeyEvent *>(e);
+        if(key->key()==Qt::Key_Space && key->modifiers()==Qt::ControlModifier && assist) {
+            showCompletions();
+            return true;
+        }
+        if(completions && completions->handleKey(key)) return true;
         if(key->key()==Qt::Key_Tab && !(key->modifiers()&(Qt::ControlModifier|Qt::AltModifier)) && acceptGhost())
             return true;
     }
@@ -138,6 +183,7 @@ void ConsoleInput::keyPressEvent(QKeyEvent *e)
 
 void ConsoleInput::focusOutEvent(QFocusEvent *e)
 {
+    if(completions) completions->hide();
     QLineEdit::focusOutEvent(e);
     update();
 }

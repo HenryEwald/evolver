@@ -274,15 +274,21 @@ void Vocabulary::rebuild()
     if(help) for(const auto &t:help->topics()) if(plainIdentifier(t)) add(t,"topic");
     for(const auto &u:user) add(u,"user");
     QSet<QString> seen;
-    auto collect=[&](const QHash<QString,QString> &map) {
-        for(auto i=map.cbegin();i!=map.cend();++i)
-            if(i.key().size()>1 && plainIdentifier(i.key()) && !seen.contains(i.key().toLower())) {
-                seen.insert(i.key().toLower()); ordered<<i.key();
+    auto collect=[&](const QStringList &names) {
+        for(const auto &name:names) {
+            const QString key=name.size()==1?name:name.toLower();
+            if(plainIdentifier(name) && !seen.contains(key)) {
+                seen.insert(key); ordered<<name;
             }
+        }
     };
-    // User names keep their spelling; keywords are lower case in the tables.
-    QHash<QString,QString> users; for(const auto &u:user) users[u]="user";
-    collect(users); collect(exact);
+    // Keep the model's spelling first and break keyword ties consistently.
+    auto names=exact.keys();
+    names.sort();
+    collect(user);
+    QStringList builtins;
+    for(const auto &keyword:builtinKeywords()) builtins<<keyword.name;
+    collect(builtins); collect(names);
     std::sort(ordered.begin(),ordered.end());
 }
 
@@ -295,16 +301,16 @@ QString Vocabulary::category(const QString &word) const
     return {};
 }
 
-QStringList Vocabulary::complete(const QString &prefix,bool statementStart,int count) const
+QStringList Vocabulary::complete(const QString &prefix,bool statementStart,int count,bool includeExact) const
 {
-    if(prefix.isEmpty()) return {};
     QVector<QPair<int,QString>> scored;
     for(const auto &name:ordered)
-        if(name.size()>prefix.size() && name.startsWith(prefix,Qt::CaseInsensitive))
+        if((includeExact || name.size()>prefix.size()) &&
+           name.startsWith(prefix,name.size()==1?Qt::CaseSensitive:Qt::CaseInsensitive))
             scored<<qMakePair(rank(category(name),statementStart)*1000+name.size(),name);
     std::stable_sort(scored.begin(),scored.end(),[](const auto &a,const auto &b){return a.first<b.first;});
     QStringList result;
-    for(const auto &item:scored) { if(result.size()>=count) break; result<<item.second; }
+    for(const auto &item:scored) { if(count>=0 && result.size()>=count) break; result<<item.second; }
     return result;
 }
 
@@ -341,6 +347,23 @@ QString wordBefore(const QString &text,int cursor,int *start)
     return !word.isEmpty() && identifierStart(word[0])?word:QString();
 }
 
+bool inCommandText(const QString &line,int cursor)
+{
+    bool quoted=false, block=false;
+    for(int i=0;i<cursor;++i) {
+        const QChar c=line[i], next=i+1<cursor?line[i+1]:QChar();
+        if(block) {
+            if(c==u'*' && next==u'/') { block=false; ++i; }
+        } else if(quoted) {
+            if(c==u'\\') ++i;
+            else if(c==u'"') quoted=false;
+        } else if(c==u'"') quoted=true;
+        else if(c==u'/' && next==u'/') return false;
+        else if(c==u'/' && next==u'*') { block=true; ++i; }
+    }
+    return !quoted && !block;
+}
+
 bool atStatementStart(const QString &text,int wordStart)
 {
     int at=wordStart-1;
@@ -353,8 +376,7 @@ QString suggestion(const QString &text,const QStringList &history,const Vocabula
     if(text.trimmed().isEmpty()) return {};
     for(int i=history.size()-1;i>=0;--i)
         if(history[i].size()>text.size() && history[i].startsWith(text)) return history[i].mid(text.size());
-    if(text.count(QLatin1Char('"'))%2) return {};
-    if(text.contains("//")) return {};
+    if(!inCommandText(text,text.size())) return {};
     int start=0;
     const auto word=wordBefore(text,text.size(),&start);
     // A finished word is left alone: "edges" is not the start of edgeswap_count.
@@ -423,9 +445,9 @@ QVector<Issue> lint(const QString &text,const Vocabulary &vocabulary,int cursor)
                     rest.startsWith("-=") || rest.startsWith("*=") || rest.startsWith("/=");
                 if(!assignment) {
                     const auto nearest=vocabulary.closest(word);
-                    QString message="Unknown command or name '"+word+"'";
+                    QString message="Unrecognized command or name '"+word+"'";
                     if(!nearest.isEmpty()) message+="; did you mean "+nearest+"?";
-                    issues<<Issue{i,int(word.size()),Issue::Error,message};
+                    issues<<Issue{i,int(word.size()),Issue::Warning,message};
                 }
             }
             statementStart=false; i=j; continue;

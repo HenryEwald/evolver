@@ -308,12 +308,13 @@ to the engine; Enter still sends exactly the line you see.</p>
 <li><b>Suggestions.</b> Gray text after the caret completes the line: first
 the newest earlier command that starts with what you typed, then a command,
 keyword, toggle, function or name defined by the loaded model. Press Tab or
-Right to accept it, or Esc to dismiss it.</li>
+Right to accept it, or Esc to dismiss it. Ctrl+Space lists all matches for
+the word at the caret. On an empty line it lists the full vocabulary. Use
+the arrow keys to select a match and Tab or Enter to insert it.</li>
 <li><b>History.</b> Up and Down browse earlier commands. Text you have
 already typed filters them. History is kept between sessions.</li>
-<li><b>Checks.</b> A red wavy underline marks a word at the start of a
-statement that is not a known command or name, an unmatched bracket or an
-unterminated string. An orange underline marks an unclosed bracket, which
+<li><b>Checks.</b> An orange spelling hint appears for an unrecognized command or name.
+A red wavy underline marks an unmatched bracket or an unterminated string. An orange underline marks an unclosed bracket, which
 makes the engine wait for more input. The line under the input explains the
 problem, or describes the word at the caret. A flagged line is still sent if
 you press Enter, because the engine decides what it accepts.</li>

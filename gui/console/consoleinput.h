@@ -5,10 +5,12 @@
 #include "assist.h"
 
 #include <QLineEdit>
+#include <QPointer>
 #include <QSyntaxHighlighter>
 #include <functional>
 
 class QLabel;
+namespace Ide { class CompletionPopup; }
 
 class ConsoleInput : public QLineEdit
 {
@@ -49,6 +51,8 @@ private:
     void applyFormats();
     void updateHint();
     void browse(int step);
+    void showCompletions();
+    QPointer<Ide::CompletionPopup> completions;
 
     bool assist=true;
     QString ghostText, offered;

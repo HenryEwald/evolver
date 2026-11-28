@@ -57,6 +57,10 @@ UNIT_SUITE(consoleVocabulary)
     u.check(v.category("my_proc")=="user","published model names are known");
     u.check(v.complete("refi",true).value(0)=="refine","statement start completes a command");
     u.check(v.complete("my_",false).value(0)=="my_proc","model names complete inside expressions");
+    const auto all=v.complete({},true,-1,true);
+    u.check(all.contains("replace_load") && all.contains("detorus") && all.contains("r") && all.contains("R"),
+            "the compiled 2.70a catalog includes current commands and both cases of single letters");
+    u.check(v.complete("replace_load",true,-1,true).contains("replace_load"),"explicit completion includes an exact match");
     u.check(v.closest("refien")=="refine","a transposition finds the nearest word");
 }
 
@@ -89,9 +93,9 @@ UNIT_SUITE(consoleLint)
     u.check(Console::lint("g 5 // trailing ) comment",v).isEmpty(),"a // comment ends the check");
     u.check(Console::lint("help how don't I (refine?",v).isEmpty(),"help text is free text");
     auto issues=Console::lint("refien edges",v);
-    u.check(issues.size()==1 && issues[0].severity==Console::Issue::Error && issues[0].start==0 &&
+    u.check(issues.size()==1 && issues[0].severity==Console::Issue::Warning && issues[0].start==0 &&
             issues[0].length==6 && issues[0].message.contains("did you mean refine"),
-            "an unknown command is an error with a suggestion");
+            "an unrecognized name gets an advisory spelling suggestion");
     issues=Console::lint("print (1+2]",v);
     u.check(Console::hasError(issues) && issues[0].start==10,"a mismatched bracket is an error at its column");
     issues=Console::lint("print 3)",v);
@@ -177,8 +181,8 @@ UNIT_SUITE(consoleLintWhileTyping)
     Console::HelpIndex index; index.loadText(sampleHelp);
     Console::Vocabulary v; v.setHelp(&index);
     u.check(Console::lint("equi",v,4).isEmpty(),"a known word's prefix at the caret is not reported yet");
-    u.check(Console::hasError(Console::lint("equi",v)),"the same prefix away from the caret is unknown");
-    u.check(Console::hasError(Console::lint("zzzq",v,4)),"a word that begins nothing known is reported at once");
+    u.check(!Console::lint("equi",v).isEmpty(),"the same prefix away from the caret is unknown");
+    u.check(!Console::lint("zzzq",v,4).isEmpty(),"a word that begins nothing known is reported at once");
 }
 
 UNIT_SUITE(consoleSearchReal)

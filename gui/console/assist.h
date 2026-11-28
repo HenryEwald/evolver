@@ -47,7 +47,7 @@ public:
     bool known(const QString &word) const;
     QString category(const QString &word) const;    // "command", "toggle", "user", "topic"... or empty
     // Completions for a word prefix; statement-start puts commands first.
-    QStringList complete(const QString &prefix,bool statementStart,int count=8) const;
+    QStringList complete(const QString &prefix,bool statementStart,int count=8,bool includeExact=false) const;
     // The nearest known word to a misspelling, or empty.
     QString closest(const QString &word) const;
     const QStringList &userNames() const { return user; }
@@ -62,6 +62,7 @@ private:
 
 // The identifier that ends at the cursor; start receives its first index.
 QString wordBefore(const QString &text,int cursor,int *start=nullptr);
+bool inCommandText(const QString &line,int cursor);
 bool atStatementStart(const QString &text,int wordStart);
 
 // The text that would complete the line: a newer history entry that extends

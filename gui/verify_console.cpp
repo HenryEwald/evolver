@@ -1,6 +1,6 @@
 // D-221: console aids in the real window against the real engine.  Typed
 // keys drive the production command line: a keyword ghost and Tab, history
-// with Up and the history ghost, the red check of an unknown command (which
+// with Up and the history ghost, the spelling hint for an unknown command (which
 // is still sent, so the engine's own error shows red in the transcript),
 // help <topic> with its local manual note, a misspelt topic's suggestion, and
 // help <question> answered by a local stand-in for the Gemini endpoint whose
@@ -11,6 +11,7 @@
 #include "theme.h"
 #include "console/aihelp.h"
 #include "console/consoleinput.h"
+#include "ide/completionpopup.h"
 
 #include <QAction>
 #include <QApplication>
@@ -117,6 +118,31 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
     QTest::keyClick(input,Qt::Key_Tab);
     check(!input->hasFocus(),"Tab on an empty line still moves focus");
 
+    type("print 1; repl");
+    const auto historyBefore=shell.historyRecords.size();
+    QTest::keyClick(input,Qt::Key_Space,Qt::ControlModifier);
+    Ide::CompletionPopup *choices=nullptr;
+    for(auto frame:shell.findChildren<QFrame *>("ideCompletion"))
+        if(frame->isVisible()) choices=dynamic_cast<Ide::CompletionPopup *>(frame);
+    check(choices && choices->isVisible() && !choices->items().isEmpty() &&
+          choices->items().first().label=="replace_load","Ctrl+Space offers replace_load inside a command line");
+    QTest::keyClick(input,Qt::Key_Tab);
+    check(input->text()=="print 1; replace_load" && shell.historyRecords.size()==historyBefore &&
+          input->issues().isEmpty(),"accepting a 2.70a command preserves the preceding statement and sends nothing");
+    type("print 1; detXXXX; print 2");
+    input->setCursorPosition(12);
+    QTest::keyClick(input,Qt::Key_Space,Qt::ControlModifier);
+    QTest::keyClick(input,Qt::Key_Return);
+    check(input->text()=="print 1; detorus; print 2" && shell.historyRecords.size()==historyBefore,
+          "Enter on a completion replaces the whole identifier and preserves the rest of the line");
+    type("console_review_proc := { print 12345 }"); enter();
+    check(settled() && input->vocabulary.known("console_review_proc"),
+          "a procedure defined at the prompt enters the live vocabulary");
+    type("console_review_");
+    QTest::keyClick(input,Qt::Key_Space,Qt::ControlModifier);
+    QTest::keyClick(input,Qt::Key_Return);
+    check(input->text()=="console_review_proc" && input->issues().isEmpty(),
+          "the list completes the live procedure without a spelling warning");
     // ---- history ----------------------------------------------------------------
     type("g 2"); enter();
     check(input->text().isEmpty() && settled(),"g 2 is sent and finishes");
@@ -132,10 +158,10 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
     // ---- check of the typed line -----------------------------------------------
     type("refien edges");
     const auto issues=input->issues();
-    check(issues.size()==1 && issues[0].severity==Console::Issue::Error && issues[0].length==6,
-          "an unknown command word is flagged as an error");
-    check(hint->property("severity").toInt()==1 && hint->text().contains("did you mean refine"),
-          "the hint is red and suggests refine ("+hint->text()+")");
+    check(issues.size()==1 && issues[0].severity==Console::Issue::Warning && issues[0].length==6,
+          "an unrecognized command word gets a warning");
+    check(hint->property("severity").toInt()==0 && hint->text().contains("did you mean refine"),
+          "the warning suggests refine ("+hint->text()+")");
     input->grab().save(QDir(directory).filePath("lint.png"));
     type("print (1+2]");
     check(Console::hasError(input->issues()),"a mismatched bracket is flagged");
