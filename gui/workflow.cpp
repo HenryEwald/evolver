@@ -166,7 +166,7 @@ void Shell::buildWorkflow()
     });
     // QA-022: the list scrolls, so a short window (911x512 at 150%) may give
     // it less than a scroll area's default minimum height.
-    historyList->setMinimumHeight(48);
+    historyList->setMinimumHeight(historyList->fontMetrics().lineSpacing()+2*historyList->frameWidth()+4);
     historyDock=new QDockWidget("History",this);
     historyDock->setObjectName("history");
     historyDock->setWidget(historyList);

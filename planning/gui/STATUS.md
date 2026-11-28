@@ -15,8 +15,9 @@ layout, announcements and documentation. On Linux (Xvfb, llvmpipe) the
 control ledger keeps every baseline control (302 cheaper, none costlier or
 missing), the new navigation and visual routes pass 177/177 and 231/231 at
 100-200% scale, and none of the 135 regression routes fails a check that
-passes on base. The native Windows builds, desktop OpenGL, per-monitor DPI,
-the package and the installed self-test have not run and are open.
+passes on base. Native Windows review passed the pinned builds, GUI units, CLI smoke and
+the seven workspace regression routes. See the [native checks](validation/workspace-redesign/native-review.txt).
+Physical moves between monitors remain unverified.
 [Evidence](validation/workspace-redesign/README.md).
 
 Editor workspace (D-238, branch `fe-ide` in worktree `evolver-ide`): Tasks 1-37

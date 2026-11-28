@@ -1,0 +1,16 @@
+Windows native review, 2026-11-27
+Qt 6.8.3, MinGW-w64 13.1.0, TDM-GCC 10.3, Surface Evolver 2.70a
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU, OpenGL 4.6
+CLI smoke PASS energy 6 -> 4.90465376266204
+ctest -R gui-unit PASS
+control-ledger 38/38
+workspace-navigation 177/177
+workspace-visual 231/231, effective Qt scales 100%, 125%, 150%, 200%
+design-save-follow 33/33
+layout 13/13
+design-layout 170/170
+ide-editor 81/81
+First native runs exceeded 512 px in Evolve, Design and Editor. Tighter Console
+margins and a one-row History minimum let the window resize. Editor measured
+911x512 with History and Console and a 502 px minimum height. One intermediate
+Design child missed Escape and focus; its isolated rerun passed.

@@ -3,7 +3,6 @@
 // show a one-line placeholder and their ribbon buttons are disabled with the
 // card that delivers them.
 #include "ide/editorworkspace.h"
-#include "responsive.h"
 #include "ide/feeditor.h"
 #include "ide/breadcrumbbar.h"
 #include "ide/popupstyle.h"
@@ -188,7 +187,6 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
         if(last!=u"off") mathLast=last;
     } else mathKey=QStringLiteral("off");
     buildRibbon();
-    if(parent) parent->window()->installEventFilter(this);
     auto outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); outer->setSpacing(0);
     auto row=new QHBoxLayout; row->setContentsMargins(0,0,0,0); row->setSpacing(0);
     // Activity bar.
@@ -1216,15 +1214,6 @@ void EditorWorkspace::relayoutRibbon()
 
 bool EditorWorkspace::eventFilter(QObject *watched,QEvent *event)
 {
-    if((watched==window() && event->type()==QEvent::Resize) ||
-       (watched==ribbonWidget && event->type()==QEvent::Show)) {
-        const bool compact=Responsive::shortWindow(window(),window()->height());
-        for(auto button:ribbonButtons)
-            button->setToolButtonStyle(compact?Qt::ToolButtonIconOnly:Qt::ToolButtonTextUnderIcon);
-        for(const auto &group:ribbonViews)
-            group.folded->setToolButtonStyle(compact?Qt::ToolButtonTextBesideIcon:Qt::ToolButtonTextUnderIcon);
-        relayoutRibbon();
-    }
     if(watched==ribbonWidget && event->type()==QEvent::Resize) relayoutRibbon();
     if(event->type()==QEvent::MouseMove || event->type()==QEvent::Leave) {
         for(const auto &d:docs) {
