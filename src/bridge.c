@@ -1244,8 +1244,11 @@ static void add_parameters(cJSON *values,struct bridge_budget *budget)
 /* Source assistance reads the interpreter's symbol tables.  It is deliberately
    metadata only: the GUI neither tokenizes declarations nor infers callable
    signatures from source text. */
+/* A complete signature costs many JSON tokens. Keep omitted identifiers
+   together in one string so the console can still complete their names. */
+struct symbol_names { char text[EVG_TEXT_MAX+1]; size_t used; };
 static void add_one_symbol(cJSON *list,struct global *g,int permanent,
-    struct bridge_budget *budget,long *listed)
+    struct bridge_budget *budget,long *listed,struct symbol_names *extra)
 {
   cJSON *entry,*args; struct locallist_t *locals; int i,n;
   const char *kind="variable",*type="unknown";
@@ -1259,7 +1262,15 @@ static void add_one_symbol(cJSON *list,struct global *g,int permanent,
   else if(g->flags & BOUNDARY_NAME) kind="boundary";
   else if(g->flags & STRINGVAL) kind="string";
   n=((g->flags & (FUNCTION_NAME|PROCEDURE_NAME))?g->attr.procstuff.argcount:0);
-  if(!bridge_spend(budget,14+8*(long)n,(long)strlen(g->name)+180+80*(long)n)) return;
+  if(!bridge_spend(budget,14+8*(long)n,(long)strlen(g->name)+180+80*(long)n)) {
+    size_t len=strlen(g->name), needed=len+(extra->used?1:0);
+    if(extra->used+needed<=EVG_TEXT_MAX && budget->bytes>=(long)needed) {
+      if(extra->used) extra->text[extra->used++]=' ';
+      memcpy(extra->text+extra->used,g->name,len+1);
+      extra->used+=len; budget->bytes-=(long)needed;
+    }
+    return;
+  }
   if(g->type>0 && g->type<NUMDATATYPES) type=datatype_name[g->type];
   entry=cJSON_CreateObject();
   cJSON_AddStringToObject(entry,"name",g->name);
@@ -1287,10 +1298,12 @@ static void add_one_symbol(cJSON *list,struct global *g,int permanent,
 static void add_symbols(cJSON *values,struct bridge_budget *budget)
 {
   cJSON *list=cJSON_AddArrayToObject(values,"symbols"); int i; long listed=0;
+  struct symbol_names extra; extra.used=0;
   for(i=0;i<web.global_count;i++)
-    add_one_symbol(list,globals(i),0,budget,&listed);
+    add_one_symbol(list,globals(i),0,budget,&listed,&extra);
   for(i=0;i<web.perm_global_count;i++)
-    add_one_symbol(list,perm_globals(i),1,budget,&listed);
+    add_one_symbol(list,perm_globals(i),1,budget,&listed,&extra);
+  if(extra.used) cJSON_AddStringToObject(values,"extra_symbol_names",extra.text);
   add_count(values,"symbols_listed",listed);
 }
 /* ---- Constraint and boundary declarations (phase 15) ---------------------

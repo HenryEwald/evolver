@@ -923,6 +923,10 @@
                     "additionalProperties": true
                   }
                 },
+                "extra_symbol_names": {
+                  "type": "string",
+                  "$comment": "Space-separated live identifiers omitted from detailed symbol rows, bounded by remaining frame bytes and EVG_TEXT_MAX."
+                },
                 "symbols_listed": {
                   "type": "string",
                   "pattern": "^(0|[1-9][0-9]{0,19})$"

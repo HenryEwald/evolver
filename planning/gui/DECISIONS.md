@@ -5393,3 +5393,10 @@ Evidence: `planning/gui/validation/workspace-redesign/README.md`, with the
 control ledger (`--verify-control-ledger`), the navigation and handoff route
 (`--verify-workspace-navigation`) and the visual, DPI and keyboard route
 (`--verify-workspace-visual`).
+
+## D-245 - Complete live names when detailed symbol rows are truncated (2026-11-28)
+
+The engine publishes omitted identifiers in an optional compact string alongside
+the existing detailed rows. This preserves the frame limits and lets the console
+find procedures defined by a datafile or a script it reads. Each boundary
+replaces the previous vocabulary, including after a reload.

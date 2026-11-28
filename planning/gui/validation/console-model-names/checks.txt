@@ -1,0 +1,10 @@
+Windows native, 2026-11-28. Qt 6.8.3, MinGW-w64 13.1.0, TDM-GCC 10.3.
+Before: fe/vanetank.fe published 41 detailed symbol rows without sweep.
+The Veal capsule simple-vanes datafile published 36 without fluid_sweep.
+After: the same detailed rows plus 6 and 46 additional names respectively,
+including both sweeps. fe/cube.fe still has 3 detailed rows and no overflow.
+PASS console 41/41, including discovery, clean input and removal after reload.
+PASS bridge 48/48.
+PASS protocol C codec and adversarial fixtures, 2/2 CTest tests.
+PASS gui/protocol/test_real_engine.py against the rebuilt engine.
+PASS CLI smoke, energy 6 -> 4.90465376266204.

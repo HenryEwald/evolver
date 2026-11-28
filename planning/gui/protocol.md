@@ -432,7 +432,10 @@ rows actually published under the control-frame budget. A row carries
 engine's own `procstuff` locals; an argument the interpreter does not name
 is published as `argN` with type `real` rather than omitted. Internal and
 unused symbols are not published. This is metadata only: nothing here is
-evaluated, and a client builds completion and procedure forms from it
+evaluated. If a row exceeds the detail budget, its name alone may appear in
+the optional space-separated `extra_symbol_names` string (D-245). This string
+is limited to the remaining byte budget and 16384 bytes. `symbols_listed`
+still counts detailed rows only. A client builds completion and procedure forms from the metadata
 instead of parsing declarations itself.
 
 A `diagnostic` may additionally carry `source_file`, `line` and

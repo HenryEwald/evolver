@@ -2066,7 +2066,8 @@ one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
   `constraints`, `boundaries`). Tab or Right accepts; Esc dismisses. Tab on a
   line with no ghost still moves focus. Ctrl+Space lists all matching names,
   including single-letter commands. Arrow keys select a match. Tab or Enter
-  inserts it at the caret.
+  inserts it at the caret. Loaded datafiles contribute their predefined commands
+  even when the detailed symbol table is truncated, through `extra_symbol_names`.
 - History: Up/Down, filtered by the typed prefix, 500 entries kept in the user
   settings (`console/history`); verification runs neither read nor write it.
 - Check (`console/assist.cpp` `lint`): unrecognized statement-start words have an orange spelling hint.

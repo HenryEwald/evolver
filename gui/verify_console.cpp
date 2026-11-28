@@ -19,6 +19,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QLabel>
 #include <QPlainTextEdit>
@@ -242,6 +243,24 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
             check(!input->suggestionLine().isEmpty(),"live: the answer offers a command ("+input->suggestionLine()+")");
         }
     } else log<<"SKIP live AI help: set EVOLVER_VERIFY_LIVE_AI=1 to ask the real service\n";
+    const auto beforeSweep=engine.stateGeneration;
+    check(shell.openModel(QFileInfo("fe/vanetank.fe").absoluteFilePath()) &&
+          wait([&] { return engine.stateGeneration>beforeSweep && idle(); }),
+          "loaded the vane tank with its predefined sweep");
+    type("swee");
+    QTest::keyClick(input,Qt::Key_Space,Qt::ControlModifier);
+    bool offeredSweep=false;
+    if(choices && choices->isVisible())
+        for(const auto &item:choices->items()) offeredSweep|=item.label=="sweep";
+    check(offeredSweep && input->vocabulary.known("sweep"),"Ctrl+Space offers the vane tank's sweep procedure");
+    QTest::keyClick(input,Qt::Key_Escape);
+    type("sweep(0.8,0.6,0.1)");
+    check(input->issues().isEmpty(),"a call to the loaded file's sweep has no spelling warning");
+    const auto tankGeneration=engine.stateGeneration;
+    check(shell.openModel(QFileInfo("fe/cube.fe").absoluteFilePath()) &&
+          wait([&] { return engine.stateGeneration>tankGeneration && idle(); }) &&
+          !input->vocabulary.userNames().contains("sweep") && input->vocabulary.known("gogo"),
+          "reloading cube replaces the vane tank's names with the cube commands");
     shell.consoleDock->grab().save(QDir(directory).filePath("console.png"));
     QFile out(QDir(directory).filePath("transcript.txt"));
     if(out.open(QIODevice::WriteOnly|QIODevice::Text)) out.write(transcript().toUtf8());

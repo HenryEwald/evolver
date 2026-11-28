@@ -7,6 +7,9 @@ and variables. Windows terminal checks use the 2.70a CLI. The full regression
 matrix remains open, including Editor checks that depend on 2.30c syntax or
 diagnostics. See [engine validation](validation/engine-270/checks.txt).
 
+Console completion (2026-11-28, D-245) also receives live model names that
+exceed the detailed symbol budget. [Native checks](validation/console-model-names/checks.txt).
+
 Workspace redesign (2026-11-27, D-244, branch `feat/desktop-workspace-redesign`,
 six stages): a shared workspace bar under the menu bar, the Evolve panel rail
 and drawer, Design's document strip and wrapping task row, Apply and open

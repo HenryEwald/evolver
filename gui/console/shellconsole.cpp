@@ -114,6 +114,8 @@ void Shell::refreshConsoleVocabulary()
         for(const auto &letter:engine->stateValues.value("redefined_letters").toArray())
             names<<letter.toString();
         add("symbols"); add("parameters"); add("quantities"); add("constraints"); add("boundaries");
+        names.append(engine->stateValues.value("extra_symbol_names").toString().split(u' ',Qt::SkipEmptyParts));
+        names.removeDuplicates();
     }
     const bool changed=consoleInput->vocabulary.setUserNames(names);
     const bool main=!engine || engine->inputContext().isEmpty();
