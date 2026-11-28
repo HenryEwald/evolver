@@ -37,6 +37,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QFile>
+#include <QTimer>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -724,6 +725,11 @@ void Shell::scanForRecovery()
     // This session is live from here until the window closes cleanly.
     writeRecoveryRecord(false);
     renderCheckpoints();
+    // Startup finishes arranging the default docks on the next event turn.
+    if(recoveryPending) QTimer::singleShot(0,this,[this] {
+        if(recoveryPending && workspaceChrome && !designMode && !editorMode)
+            workspaceChrome->openPanel(checkpointDock);
+    });
 }
 
 // ---------------------------------------------------------------------------

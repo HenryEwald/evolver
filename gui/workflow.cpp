@@ -7,6 +7,7 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "workspacechrome.h"
 #include "ide/editorworkspace.h"
 #include "ide/programrunner.h"
 #include "actions.h"
@@ -531,6 +532,7 @@ void Shell::updateWorkflow()
             "surface; it does not undo anything this session wrote.";
         transcript->appendPlainText("["+recoveryNote+"]");
         renderCheckpoints();
+        if(workspaceChrome && !designMode && !editorMode) workspaceChrome->openPanel(checkpointDock);
     }
     if(engine && engine->ready && crashNoted && !recoveryPending) crashNoted=false;
     renderCheckpoints();
