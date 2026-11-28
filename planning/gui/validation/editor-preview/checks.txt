@@ -1,0 +1,40 @@
+Editor model preview and shared datafile opens
+2026-11-28, Windows native hardware OpenGL
+
+PASS Pinned Qt 6.8.3 and MinGW-w64 13.1.0 GUI and MCP builds.
+PASS TDM-GCC 10.3 engine and CLI builds.
+PASS CLI smoke. Cube energy 6 -> 4.90465376266204.
+PASS GUI units. 280 suites, 10239 checks.
+PASS ide-preview 34/34. Open through Evolve, Editor and Design in a real
+     window with the real engine. Covers sparse source labels, vertex and edge
+     highlights, all triangles of a split facet, body facets, constraint and
+     boundary assignments, edits, switching buffers, topology invalidation,
+     rejected loads, and preservation of unsaved Design work.
+PASS ide-editor 82/82, ide-writing 35/35, ide-session 59/59, ide-navigation 58/58,
+     and ide-diagnostics 54/54. Editor fits 911x512 with an open source tab.
+PASS geometry 28/28, viewport 62/62, display 74/74, selection 84/84,
+     model-tree 61/61, design-workspace 128/128, design-start 10/10,
+     workflow 63/63, bridge 48/48, workspace-navigation 178/178,
+     and workspace-visual 231/231.
+
+Baseline comparison against the packaged GUI at e444db20 with the same engine.
+- ide-math 60/62 on both builds. The fixture byte comparison and the
+  1280x800 ribbon-label fit check fail.
+- files 83/85 on both builds. The Softimage prompt and its two exported
+  files fail their checks.
+
+First attempts preserved under build-gui. The declaration highlight missed a
+caret update. Background binding pages also caused a workspace navigation
+failure on a larger generated mesh. The final route checks the binding pages
+by request ID and verifies they stay out of the bounded event history. The
+short-window check passed after setting a smaller minimum for the text pane.
+
+PASS Staged Windows installer, 203 files, code commit 33114421.
+     Installer SHA-256 1f52e69592ea90a65932e047cae3bde4cd54c696180efc11fc02fc4c32852e5c
+     GUI SHA-256       b036da70085a061b673ee97518eee2dce9123510d66b65a61bd2e9412c291aa2
+     Engine SHA-256    9a0700af70d0e55a55baafde02ad2bb3b37e9deca6f9a19b02ca71e12932d2f7
+     CLI SHA-256       b8af0a07a7171ef6a5393e36fd942220ba0dec84b1c0ac8dc53c26a1da381776
+PASS Staged package smoke 22/22. Ran with only Windows on PATH and an isolated
+     working folder. Install/uninstall was outside this check. The standard
+     self-test writes a snapshot at a path already in use in Documents.
+PASS git diff --check.
