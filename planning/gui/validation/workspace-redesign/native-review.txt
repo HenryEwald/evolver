@@ -14,3 +14,14 @@ First native runs exceeded 512 px in Evolve, Design and Editor. Tighter Console
 margins and a one-row History minimum let the window resize. Editor measured
 911x512 with History and Console and a 502 px minimum height. One intermediate
 Design child missed Escape and focus; its isolated rerun passed.
+
+Post-merge console and recovery review, executable commit 539da360
+GUI unit tests: 280 suites, 10239 assertions passed, 0 failed.
+Console: 37/37. Ctrl+Space completed a newly defined procedure and 2.70a
+keywords. Enter and Tab inserted the selected token without dispatching.
+File operations: 85/85. The first evidence path exceeded the Softimage
+filename limit. The repeat used build/rev27.
+Checkpoints: 113/113 after revealing the recovery panel on engine failure.
+Windows installer developer-machine self-test: 17/17. Installed GUI and CLI
+reported energy 5.1124931277274 after g 5. Silent uninstall passed.
+Installer SHA-256: d589b10054292afefd11fdd6d9edb80774d74d28ed856402b93d1219fb7d0295
