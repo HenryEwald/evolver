@@ -1,5 +1,10 @@
 # Integrated GUI implementation status
 
+Editor model preview (2026-11-28, D-247). A successful datafile Open is
+shared by Evolve, Editor and Design. The source caret highlights bound
+geometry and the preview can show source vertex numbers.
+[Native checks](validation/editor-preview/checks.txt).
+
 Surface Evolver 2.70a (`engine-2.70`, 2026-11-25). The new engine uses the
 same v1 bridge, with positioned-text height and the existing wire encoding
 for hidden facets (D-241). Ordinary model reloads preserve permanent commands

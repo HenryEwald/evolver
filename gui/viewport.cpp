@@ -1,4 +1,5 @@
 #include "viewport.h"
+#include <algorithm>
 #include "constraintview.h"
 #include "viewporthud.h"
 #include "enginesectionpanel.h"
@@ -260,6 +261,15 @@ void Viewport::setHighlight(int type, quint64 id)
     update();
 }
 
+void Viewport::setSourceOverlay(const SceneRenderer::HighlightIds &ids,const QHash<quint64,QString> &vertices)
+{
+    if(sourceHighlights==ids && sourceVertexNumbers==vertices) return;
+    sourceHighlights=ids;
+    sourceVertexNumbers=vertices;
+    sceneRenderer.setSourceOverlay(ids,vertices);
+    update();
+}
+
 void Viewport::paintGL()
 {
     glClearColor(designClear[0], designClear[1], designClear[2], 1);
@@ -349,13 +359,38 @@ void Viewport::paintGL()
     if (live && !sceneRenderer.labels().isEmpty()) {
         painter.setPen(QColor(255, 235, 140));
         QFont small = painter.font();
+        const int cubeMargin=presentation.showCube?128:16;
+        QVector<QRectF> occupied{painter.fontMetrics().boundingRect(
+            rect().adjusted(16,16,-cubeMargin,-16),Qt::AlignTop|Qt::TextWordWrap,notice)};
+        struct ProjectedLabel { QString text; QPointF point; double depth; };
+        QVector<ProjectedLabel> sourceLabels;
         small.setPointSizeF(qMax(7.0, small.pointSizeF() - 1));
         painter.setFont(small);
         for (const auto &entry : sceneRenderer.labels()) {
             QPointF at;
+            double depth=0;
             if(sectionClipping && !Section::kept(sectionCurrent,entry.point))continue;
-            if (!projectPoint(entry.point, &at)) continue;
-            painter.drawText(at + QPointF(3, -3), entry.text);
+            if (!projectPoint(entry.point, &at, &depth)) continue;
+            if(entry.source) sourceLabels.append({entry.text,at,depth});
+            else painter.drawText(at + QPointF(3, -3), entry.text);
+        }
+        // Prefer the nearer vertex when two source numbers compete for space.
+        std::stable_sort(sourceLabels.begin(),sourceLabels.end(),
+            [](const ProjectedLabel &a,const ProjectedLabel &b) { return a.depth<b.depth; });
+        const int labelHeight=painter.fontMetrics().height()+2;
+        for(const auto &entry:sourceLabels) {
+            QRectF box(entry.point+QPointF(5,4),
+                QSizeF(painter.fontMetrics().horizontalAdvance(entry.text)+8,labelHeight));
+            if(!rect().contains(box.toAlignedRect())) box.moveBottom(entry.point.y()-4);
+            if(!rect().contains(box.toAlignedRect()) ||
+               std::any_of(occupied.cbegin(),occupied.cend(),[&](const QRectF &other) { return other.intersects(box); }))
+                continue;
+            occupied.append(box);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(24,29,38,220));
+            painter.drawRoundedRect(box,3,3);
+            painter.setPen(QColor(255,235,140));
+            painter.drawText(box,Qt::AlignCenter,entry.text);
         }
         painter.setPen(Qt::white);
         painter.setFont(QFont());

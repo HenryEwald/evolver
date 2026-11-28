@@ -58,7 +58,7 @@ public:
     // engine answers on the state snapshot as an optional additive v1 field
     // (D-042); an engine that does not know the field simply answers without
     // one, and `elementPage` stays empty.
-    bool queryElements(const QJsonObject &request);
+    bool queryElements(const QJsonObject &request,bool retainReply=true);
     QJsonObject elementPage;
     quint64 elementPageGeneration=0,elementPageRevision=0,elementPages=0;
     bool haveElementPage=false;
@@ -126,6 +126,7 @@ private:
     evg_decoder decoder;
     quint64 sendSequence=0,receiveSequence=0,request=0,execution=0,generation=0,prompt=0;
     quint64 numericalRequest=0,numericalGeneration=0,numericalRevision=0;
+    quint64 transientElementRequest=0;
     QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;

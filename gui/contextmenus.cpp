@@ -61,11 +61,6 @@ void Shell::renderModelTree()
     if(viewport) views+=viewport->presentation.views;
     // The datafile name is the path this window loaded; the state has none.
     const bool present=values.value("model_present").toBool();
-    if(treeNamePending && engine && engine->haveState && present &&
-       (!treeNameFromState || engine->stateGeneration!=treeNameFrom)) {
-        treeNamePending=false; treeDatafile=treeNamePath;
-        treeDatafileGeneration=engine->stateGeneration;
-    }
     const bool named=present && engine && !treeDatafile.isEmpty() &&
                      treeDatafileGeneration==engine->stateGeneration;
     const auto nodes=ModelTree::build(values,views,named?QFileInfo(treeDatafile).fileName():QString());

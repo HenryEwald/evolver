@@ -183,11 +183,12 @@ bool Engine::queryState()
         {"model_generation",QString::number(generation)}});
     return true;
 }
-bool Engine::queryElements(const QJsonObject &elements)
+bool Engine::queryElements(const QJsonObject &elements,bool retainReply)
 {
     if(failed || finished || stopping || active || cancelRequested ||
         !ready || !context.isEmpty()) return false;
     ++request;
+    if(!retainReply) transientElementRequest=request;
     send("query_state",QJsonObject{{"elements",elements}},
         {{"request_id",QString::number(request)},
          {"model_generation",QString::number(generation)}});
@@ -298,10 +299,16 @@ bool Engine::event(const cJSON *j)
     const bool numericalReply=type=="state_snapshot" &&
         ((numericalRequest && id(j,"request_id")==numericalRequest) ||
          cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(p,"values"),"detail_profile"));
-    if(!numericalReply && records.size()>=10000) { failure("Session event retention limit reached"); return false; }
+    // Editor binding can walk the whole mesh. Keep its pages in the state
+    // reader only, so this background read cannot exhaust session evidence.
+    const bool transientElementReply=type=="state_snapshot" && transientElementRequest &&
+        id(j,"request_id")==transientElementRequest;
+    if(transientElementReply) transientElementRequest=0;
+    const bool retain=!numericalReply && !transientElementReply;
+    if(retain && records.size()>=10000) { failure("Session event retention limit reached"); return false; }
     char *raw=cJSON_PrintUnformatted(j);
     const auto record=QString::fromUtf8(raw); cJSON_free(raw);
-    if(!numericalReply) {
+    if(retain) {
         recordBytes+=record.toUtf8().size();
         if(recordBytes>4*1024*1024) { failure("Session event retention byte limit reached"); return false; }
         records.append(record);

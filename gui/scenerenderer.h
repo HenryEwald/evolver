@@ -8,6 +8,7 @@
 #include "presentation.h"
 #include "renderrules.h"
 #include <QMap>
+#include <QSet>
 #include "fluid/designscene.h"
 #include "sectiontool.h"
 struct DisplayState
@@ -34,7 +35,11 @@ struct DisplayState
 // stays in Viewport; setScene borrows it until the next setScene or destroy.
 class SceneRenderer : protected QOpenGLFunctions {
 public:
-    struct Label { QString text; double point[3]; };
+    struct Label { QString text; double point[3]; bool source=false; };
+    using HighlightIds = QHash<int,QSet<quint64>>;
+    void setSourceOverlay(const HighlightIds &ids,const QHash<quint64,QString> &vertices)
+    { sourceHighlights=ids; sourceVertices=vertices; markDirty(); }
+    int paintedHighlightSegments() const { return highlightFloats/(2*kVertexFloats); }
     bool initialize(QString *failure);
     void destroy();
     void setScene(const Snapshot &, const DisplayState &, const ViewPresentation &, int highlightType, quint64 highlightId);
@@ -90,6 +95,8 @@ private:
     DisplayState settings;
     QVector<float> facetVertices, edgeVertices, highlightVertices;
     QVector<Label> labels_;
+    HighlightIds sourceHighlights;
+    QHash<quint64,QString> sourceVertices;
     int facetFloats = 0, edgeFloats = 0, highlightFloats = 0;
     int highlight = -1;
     quint64 highlightId = 0;

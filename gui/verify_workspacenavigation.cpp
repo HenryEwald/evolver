@@ -133,6 +133,10 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
     check(cube=="cube.fe","the live model is cube.fe");
     const QString cubePath=QFileInfo(shell.loadedModelPath).absoluteFilePath();
 
+    // Let the two lazily built workspaces adopt the startup datafile before
+    // checking that later switches preserve each open document.
+    check(WorkspaceEvidence::userSwitch(shell,1) && WorkspaceEvidence::userSwitch(shell,2) &&
+          WorkspaceEvidence::userSwitch(shell,0),"initialized all three workspaces");
     // ---- 1. Six directed switches with an evolved ordinary datafile --------
     check(shell.dispatch("g 5","Run") && wait(settled),"cube.fe evolved five steps");
     QTest::qWait(300);

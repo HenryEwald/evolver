@@ -64,7 +64,7 @@ void Shell::buildWorkflow()
     connect(openAction,&QAction::triggered,this,[this] {
         const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",
             Install::openDirectory(QDir::currentPath()),"Evolver datafiles (*.fe);;All files (*)");
-        if(!path.isEmpty()) openModel(path);
+        if(!path.isEmpty()) openSharedDatafile(path,"Open");
     });
     insert(openAction);
 
@@ -289,7 +289,7 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     return true;
 }
 
-bool Shell::openModel(const QString &path,const QString &origin)
+bool Shell::openModel(const QString &path,const QString &origin,bool share)
 {
     if(path.isEmpty() || !engine) return false;
     const auto absolute=QFileInfo(path).absoluteFilePath();
@@ -315,13 +315,25 @@ bool Shell::openModel(const QString &path,const QString &origin)
              "startup file-name prompt]");
     if(sent) {
         noteRecent(absolute);
-        noteModelLoaded(absolute,int(historyRecords.size())-1);
+        noteModelLoaded(absolute,int(historyRecords.size())-1,share);
     }
     return sent;
 }
 
-void Shell::noteModelLoaded(const QString &path,int record)
+bool Shell::openSharedDatafile(const QString &path,const QString &origin,QString *why)
 {
+    const bool share=QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0;
+    if(openModel(path,origin,share)) return true;
+    const QString message="Open model needs a ready engine or the startup file-name prompt.";
+    if(why) *why=message;
+    statusBar()->showMessage(message,8000);
+    return false;
+}
+
+void Shell::noteModelLoaded(const QString &path,int record,bool share)
+{
+    sharedDesignDiscard.clear();
+    shareDatafileLoad=share && QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0;
     ghostCandidatePath=path;ghostCandidateGeneration=engine?engine->stateGeneration+1:0;
     loadedModelPath=path.isEmpty()?QString():QFileInfo(path).absoluteFilePath();
     treeNamePending=true; treeNamePath=loadedModelPath;
@@ -336,6 +348,7 @@ void Shell::noteModelLoaded(const QString &path,int record)
     QFile file(loadedModelPath);
     modelLoadBytes=!loadedModelPath.isEmpty() && file.open(QIODevice::ReadOnly)?file.readAll():QByteArray();
     noteLiveDesign();
+    refreshEditorHighlight();
     // A design saved while Generate failed holds the design block alone, so
     // the engine loads an empty surface. Say why nothing is drawn.
     if(viewport) viewport->emptyModelNote.clear();
@@ -617,7 +630,7 @@ void Shell::rebuildRecent()
     }
     for(const auto &path : recentModels) {
         auto action=recentMenu->addAction(QDir::toNativeSeparators(path));
-        connect(action,&QAction::triggered,this,[this,path] { openModel(path); });
+        connect(action,&QAction::triggered,this,[this,path] { openSharedDatafile(path,"Open"); });
     }
     recentMenu->addSeparator();
     auto clear=recentMenu->addAction("Clear list");

@@ -69,13 +69,14 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
         return state;
     };
     const auto author=editorState();
+    auto mode=WorkspaceEvidence::selector(shell);check(mode&&mode->count()==3,"three workspace modes");if(!mode)return 1;
+    mode->setCurrentIndex(2);QTest::qWait(100);
+    check(shell.runDesignAction("design.new"),"start a new Design document for the independent fixture");
     // This legacy fixture's geometry and independent oracles are in mm.
     // New documents remain dimensionless; choose SI explicitly for this test.
     auto fixture=shell.design;fixture.units.system="si";fixture.gravity.bond.clear();
     shell.applyDesignEdit(fixture,"SI millimetre verification fixture");shell.designUndo.clear();shell.designUndo.setClean();
     const auto empty=shell.design.serialize();const auto initial=shell.design;
-    auto mode=WorkspaceEvidence::selector(shell);check(mode&&mode->count()==3,"three workspace modes");if(!mode)return 1;
-    mode->setCurrentIndex(2);QTest::qWait(100);
     const auto browser = shell.findChild<QWidget *>("designBrowser");
     check(shell.designMode&&v.cameraMode==CameraMode::Local&&browser&&browser->isVisible()&&shell.propertiesDock->isVisible(),"Design Browser and Properties with local camera");
     auto tabs = shell.findChild<QTabBar *>("designRibbonTabs");

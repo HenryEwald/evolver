@@ -128,6 +128,7 @@ ide-writing
 ide-navigation
 ide-diagnostics
 ide-session
+ide-preview
 ide-port-legacy-energies
 ide-port-physical-settings
 ide-math

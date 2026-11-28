@@ -70,10 +70,11 @@ displayed prompt; an unrelated model action cannot answer it.</p>
 <strong>Editor</strong> or <strong>Design</strong>. At its other end is the
 name of the model the engine holds, in every workspace. Hover over the name,
 or give it keyboard focus, for its full path; <kbd>Ctrl+C</kbd> copies it.
-Choosing a workspace only changes what you see. It never loads, saves or
-imports a file: a file moves between workspaces only when you choose Apply,
-Open source, Show datafile or Open live source. The Design button shows a
-marker while the design has unsaved changes.</p>
+Opening a <code>.fe</code> datafile from Evolve, Editor or Design loads the
+session model and selects that source in Editor and Design. Switching
+workspaces sends no engine command. Editor keeps unsaved text in its open
+tabs. Unsaved Design work stays open until you save it or explicitly discard
+it. The Design button marks unsaved changes.</p>
 <p>Everything works from the keyboard. <kbd>Tab</kbd> reaches the workspace
 bar, Evolve's panel rail, the drawer's Console and History selectors and
 Design's task row. The arrow keys move between the entries of each (Up and
@@ -198,6 +199,13 @@ it is already open. For the file the engine loaded, the row reads
 <em>Applied source</em>, <em>Changed since apply</em> or <em>Unsaved, changed
 since apply</em>. An applied source can describe a surface that has since
 been evolved.</p>
+<p><strong>Model preview.</strong> Place the caret on a vertex, edge, facet
+or body row to highlight it in the last loaded model. A numbered constraint
+or boundary declaration highlights its assigned elements. Use
+<strong>Vertex numbers</strong> to show or hide the source labels. While
+you edit, the preview still shows the last loaded surface. Apply to see
+your changes in the mesh. Refinement and other topology changes retire the
+source binding. Reload the datafile to restore the highlights.</p>
 <p><strong>Text and session.</strong> After Apply the document is <em>in
 sync</em>: its bytes are the ones the session loaded, and the session has not
 loaded another model since. While in sync, parameter lines show the session's

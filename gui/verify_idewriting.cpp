@@ -79,14 +79,15 @@ int verifyIdeWriting(Shell &shell,Engine &active,const QString &directory)
     check(ws && ws->openFile(copy,&why),"opens a copy of fe/mound.fe "+why);
     FeEditor *ed=ws?ws->currentEditor():nullptr;
     if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
-    auto *popup=ws->completionPopup(0);
-    auto *structure=ws->structureHelp(0);
-    auto *hover=ws->hoverCard(0);
+    const int document=ws->currentIndex();
+    auto *popup=ws->completionPopup(document);
+    auto *structure=ws->structureHelp(document);
+    auto *hover=ws->hoverCard(document);
     const QString originalText=ed->text();
     auto waitIndex=[&] {
         QElapsedTimer t; t.start();
-        while(!ws->indexAt(0) && t.elapsed()<5000) QTest::qWait(20);
-        return ws->indexAt(0)!=nullptr;
+        while(!ws->indexAt(document) && t.elapsed()<5000) QTest::qWait(20);
+        return ws->indexAt(document)!=nullptr;
     };
     auto restore=[&] {
         if(popup->isVisible()) QTest::keyClick(ed,Qt::Key_Escape);

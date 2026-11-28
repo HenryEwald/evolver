@@ -5400,3 +5400,20 @@ The engine publishes omitted identifiers in an optional compact string alongside
 the existing detailed rows. This preserves the frame limits and lets the console
 find procedures defined by a datafile or a script it reads. Each boundary
 replaces the previous vocabulary, including after a reload.
+
+## D-247 - Shared datafile opens and Editor preview highlights (2026-11-28)
+
+A successful explicit .fe Open in Evolve, Editor or Design, or a file loaded at
+startup, is shared with the other workspaces. The engine confirms the new
+generation before the open propagates. Switching pages sends no engine
+command (D-244). Open Editor buffers retain their text, and a dirty Design
+document requires an explicit discard before it can be replaced. Editor can
+open source for repair even if the engine cannot load it.
+
+Use the existing D-238 source binding and element pages to match the source
+caret to the published geometry. Highlight every facet made from one source
+row, a body's published facets, and the assigned elements of numbered
+constraints and boundaries at bind time. Draw source vertex numbers in the
+Editor's preview only. The preview stays on the last loaded mesh during
+edits, and generation or topology changes retire stale mappings. No protocol
+change.

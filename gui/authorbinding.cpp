@@ -69,6 +69,10 @@ void Shell::invalidateAuthorBinding(const QString &why)
     binding.state=AuthorBinding::State::Invalid;
     binding.reason=why;
     binding.byAuthor.clear();
+    binding.bodyFacets.clear();
+    binding.stringFacetEdges.clear();
+    binding.vertexLabels.clear();
+    binding.memberships.clear();
     binding.engineCorners.clear();
     binding.engineEnds.clear();
     if(transcript) transcript->appendPlainText("[Author binding invalid: "+why+"]");
@@ -134,7 +138,27 @@ void Shell::consumeAuthorBindingPage(const QJsonObject &page)
         if(!id || !ordinal || original+ordinal<=id) continue;
         const auto label=QString::number(original-id+ordinal);
         const auto author=binding.labels.value(type).value(label);
+        if(type!=ElementKey::Body) {
+            const auto boundary=entry.value("boundary").toString();
+            if(!boundary.isEmpty()) binding.memberships["boundary:"+boundary][type].insert(id);
+            for(const auto &item:entry.value("constraints").toArray()) {
+                const auto number=item.toObject().value("number").toString();
+                if(!number.isEmpty()) binding.memberships["constraint:"+number][type].insert(id);
+            }
+        }
+        if(type==ElementKey::Facet) {
+            for(const auto side:{"front_body","back_body"}) {
+                const auto body=entry.value(side).toObject().value("id").toString().toULongLong();
+                if(body) binding.bodyFacets[body].insert(id);
+            }
+            if(binding.stringModel)
+                for(const auto &corner:entry.value("corners").toArray()) {
+                    const auto edge=corner.toObject().value("edge").toObject().value("id").toString().toULongLong();
+                    if(edge) binding.stringFacetEdges[id].insert(unorientedElementId(edge));
+                }
+        }
         if(author.isEmpty()) continue;
+        if(type==ElementKey::Vertex) binding.vertexLabels.insert(id,label);
         binding.byAuthor[author].append({type,id,ordinal,elementFingerprint(entry)});
         if(type==ElementKey::Edge)
             binding.engineEnds[author].append({entry.value("tail").toObject().value("id").toString().toULongLong(),
@@ -281,4 +305,5 @@ QString Shell::authorBindingText() const
 void Shell::renderAuthorBinding()
 {
     if(auto *label=findChild<QLabel *>("authorBinding")) label->setText(authorBindingText());
+    refreshEditorHighlight();
 }

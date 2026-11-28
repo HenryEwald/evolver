@@ -3,6 +3,8 @@
 // show a one-line placeholder and their ribbon buttons are disabled with the
 // card that delivers them.
 #include "ide/editorworkspace.h"
+#include <algorithm>
+#include <QCheckBox>
 #include "ide/feeditor.h"
 #include "ide/breadcrumbbar.h"
 #include "ide/popupstyle.h"
@@ -330,7 +332,7 @@ QWidget *EditorWorkspace::buildSide()
     projectTree->header()->hide(); projectTree->setFrameShape(QFrame::NoFrame);
     connect(projectTree,&QTreeView::activated,this,[this](const QModelIndex &index) {
         const QString path=projectModel->filePath(index);
-        if(QFileInfo(path).isFile()) { QString why; if(!openFile(path,&why) && statusMessage) statusMessage(why); }
+        if(QFileInfo(path).isFile()) { QString why; if(!openChosenFile(path,&why) && statusMessage) statusMessage(why); }
     });
     pl->addWidget(projectTree);
     side->addWidget(project);
@@ -463,6 +465,8 @@ QWidget *EditorWorkspace::buildCentre()
     connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
         pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index));
         minimap->setVisible(index>=0 && minimapWanted); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
+        caretKey=index>=0?elementKeyAt(index,docs[index].editor->caretLine()):QString();
+        refreshInspector();
         if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
@@ -477,7 +481,16 @@ QWidget *EditorWorkspace::buildRight()
     previewPage=new QWidget; previewPage->setObjectName("idePreview");
     {
         auto l=new QVBoxLayout(previewPage); l->setContentsMargins(0,0,0,0); l->setSpacing(0);
-        l->addWidget(panelHeader("Model preview"));
+        auto header=new QHBoxLayout;
+        header->setContentsMargins(0,0,10,0);
+        header->addWidget(panelHeader("Model preview"),1);
+        vertexNumbers=new QCheckBox("Vertex numbers");
+        vertexNumbers->setObjectName("idePreviewVertexNumbers");
+        vertexNumbers->setToolTip("Show source vertex numbers on the last loaded model");
+        vertexNumbers->setChecked(true);
+        header->addWidget(vertexNumbers);
+        l->addLayout(header);
+        connect(vertexNumbers,&QCheckBox::toggled,this,[this] { if(caretElement) caretElement(); });
         previewLabel=new QLabel; previewLabel->setObjectName("idePreviewCaption");
         previewLabel->setContentsMargins(10,2,10,4); l->addWidget(previewLabel);
         l->addWidget(placeholder("idePreviewEmpty","Apply the document to see the session's model here."),1);
@@ -556,10 +569,24 @@ bool EditorWorkspace::confirm(const QString &question)
 
 int EditorWorkspace::indexOfPath(const QString &path) const
 {
-    const QString canonical=QFileInfo(path).canonicalFilePath();
+    if(path.isEmpty()) return -1;
+    const QFileInfo info(path);
+    const QString canonical=info.canonicalFilePath();
+    if(canonical.isEmpty()) return -1;
     for(int i=0;i<docs.size();++i)
         if(!docs[i].untitled && QFileInfo(docs[i].state.path).canonicalFilePath()==canonical) return i;
     return -1;
+}
+
+bool EditorWorkspace::openChosenFile(const QString &path,QString *why)
+{
+    if(!openFile(path,why)) return false;
+    if(openModelFile && QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0) {
+        // Keep the source available for repairs if the engine cannot load it.
+        QString loadProblem;
+        if(!openModelFile(path,&loadProblem) && statusMessage) statusMessage(loadProblem);
+    }
+    return true;
 }
 
 bool EditorWorkspace::openFile(const QString &path,QString *why)
@@ -593,6 +620,8 @@ void EditorWorkspace::newDocument(const QString &text,bool script,const QString 
 void EditorWorkspace::adopt(Doc doc)
 {
     FeEditor *editor=doc.editor;
+    // Let an open source tab fit the short Editor layout with its lower panels.
+    editor->setMinimumHeight(48);
     editor->setMathMode(mathModeOf(mathKey));     // D-242 Task 6
     docs.append(doc);
     pages->addWidget(editor);
@@ -608,9 +637,11 @@ void EditorWorkspace::adopt(Doc doc)
         const int i=indexOfEditor(editor); if(i<0 || i!=currentIndex()) return;
         const QString key=elementKeyAt(i,line);
         refreshSessionHints(i);
-        if(key==caretKey) return;
+        if(key==caretKey) {
+            if(caretElement) caretElement();  // constraint and boundary declarations have no element row
+            return;
+        }
         caretKey=key; refreshInspector();
-        if(caretElement) caretElement(key);
     });
     // Task 12: the index runs 250 ms after the last edit (plan section 3).
     auto timer=new QTimer(editor); timer->setSingleShot(true); timer->setInterval(250);
@@ -650,6 +681,7 @@ void EditorWorkspace::adopt(Doc doc)
         // Engine rows name lines of the text they checked: they leave with the first edit.
         if(d.previewResult.ran && d.previewRevision+1==d.state.revision) refreshProblems(i);
         else if(i==currentIndex()) refreshStatus();
+        if(i==currentIndex()) refreshInspector();
     });
     // IDE-9: a large file is not indexed until asked; its element sections start folded.
     if(!largeFile(index)) runIndex(editor);
@@ -930,7 +962,7 @@ void EditorWorkspace::showIndex(int index)
     refreshSessionHints(index);                   // Task 29
     if(index==currentIndex()) {
         const QString key=elementKeyAt(index,d.editor->caretLine());
-        if(key!=caretKey) { caretKey=key; if(caretElement) caretElement(key); }
+        caretKey=key;
         refreshInspector();
     }
     if(index==currentIndex()) {
@@ -1279,7 +1311,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     if(id=="editor.new") newDocument();
     else if(id=="editor.open") {
         const QString path=QFileDialog::getOpenFileName(this,"Open in Editor",QString(),"Evolver files (*.fe *.cmd);;All files (*)");
-        if(!path.isEmpty() && !openFile(path,&why) && statusMessage) statusMessage(why);
+        if(!path.isEmpty() && !openChosenFile(path,&why) && statusMessage) statusMessage(why);
     } else if(id=="editor.save" && editor) {
         if(!save(currentIndex(),&why) && statusMessage) statusMessage(why);
     } else if(id=="editor.save_all") { if(!saveAll(&why) && statusMessage) statusMessage(why); }
@@ -1872,6 +1904,9 @@ void EditorWorkspace::attachSplit()
             if(!isMathToggleKey(e)) return false;
             ribbonAction(QStringLiteral("editor.math_toggle")); return true;
         };
+        connect(splitView,&QsciScintilla::cursorPositionChanged,this,[this](int,int) {
+            if(splitView->hasFocus() && caretElement) caretElement();
+        });
         splitHost->layout()->addWidget(splitView);
         splitView->applyTheme(scheme);
     }
@@ -2618,8 +2653,14 @@ QString signedText(int v) { return v<0?QString::fromUtf8("−%1").arg(-v):QStrin
 QString EditorWorkspace::elementKeyAt(int index,int line) const
 {
     if(index<0 || index>=docs.size() || !docs[index].index) return {};
-    for(const auto &row:docs[index].index->rows)
-        if(row.line==line && !keyWord(row.type).isEmpty()) return keyWord(row.type)+u':'+QString::number(row.label);
+    const auto &ix=*docs[index].index;
+    auto it=std::upper_bound(ix.rows.cbegin(),ix.rows.cend(),line,
+        [](int at,const ElementRow &row) { return at<row.line; });
+    if(it!=ix.rows.cbegin()) {
+        const auto &row=*--it;
+        if(line<=ix.symbols[row.symbol].definition.endLine)
+            return keyWord(row.type)+u':'+QString::number(row.label);
+    }
     return {};
 }
 
@@ -2647,12 +2688,54 @@ void EditorWorkspace::setPreviewWidget(QWidget *w)
     static_cast<QVBoxLayout *>(previewPage->layout())->addWidget(w,1);
 }
 
+bool EditorWorkspace::showPreviewVertexNumbers() const { return vertexNumbers->isChecked(); }
+
+QString EditorWorkspace::previewElementKey() const
+{
+    const int i=currentIndex();
+    if(i<0) return {};
+    int line=0,column=0;
+    auto *view=splitView && splitView->hasFocus()?splitView:docs[i].editor;
+    view->getCursorPosition(&line,&column);
+    const auto *index=indexAt(i);
+    if(!index) {
+        // A labelled row can be identified while the debounced index catches up.
+        const auto lexed=docs[i].editor->styler()->lexedLine(line);
+        if(!lexed.rowStart) return {};
+        const QString label=QString::number(lexed.label);
+        switch(lexed.end.region) {
+        case Region::Vertices: return "vertex:"+label;
+        case Region::Edges: return "edge:"+label;
+        case Region::Faces: return "face:"+label;
+        case Region::Bodies: return "body:"+label;
+        default: return {};
+        }
+    }
+    const QString row=elementKeyAt(i,line);
+    if(!row.isEmpty()) return row;
+    for(const auto &symbol:index->symbols) {
+        if(line<symbol.definition.line || line>symbol.definition.endLine) continue;
+        if(symbol.kind==SymbolKind::Constraint) return "constraint:"+symbol.name;
+        if(symbol.kind==SymbolKind::Boundary) return "boundary:"+symbol.name;
+    }
+    return {};
+}
+
 // "synced · rev N" when the text is what the session loaded; otherwise the
 // session's last applied geometry stays, labelled so.
 QString EditorWorkspace::previewCaption() const
 {
     const int i=currentIndex();
     if(i<0) return {};
+    const auto s=sessionNow();
+    if(!s.modelPresent) return QStringLiteral("No model loaded");
+    if(docs[i].state.path!=s.loadedPath && indexOfPath(s.loadedPath)!=i)
+        return QStringLiteral("Live model %1 \u00b7 different source file").arg(QFileInfo(s.loadedPath).fileName());
+    if(!s.loadedSha.isEmpty() && DocumentState::sha256(docs[i].state.toBytes(docs[i].editor->text()))==s.loadedSha)
+        return QStringLiteral("synced \u00b7 rev %1").arg(s.revision);
+    if(!s.loadedSha.isEmpty())
+        return docs[i].state.appliedSha256.isEmpty() ? QStringLiteral("last loaded \u00b7 text differs")
+                                                     : QStringLiteral("last applied \u00b7 text differs");
     if(docs[i].state.appliedSha256.isEmpty()) return QStringLiteral("not applied · Apply (F5) loads this document");
     if(inSync(i)) return QString::fromUtf8("synced · rev %1").arg(sessionNow().revision);
     return QString::fromUtf8("last applied · text differs");
@@ -2708,6 +2791,7 @@ void EditorWorkspace::refreshSessionHints(int index)
 void EditorWorkspace::refreshInspector()
 {
     if(previewLabel) previewLabel->setText(previewCaption());
+    if(caretElement) caretElement();
     if(!inspectorText) return;
     const int i=currentIndex();
     reverseButton->setVisible(false); exploreButton->setEnabled(false);

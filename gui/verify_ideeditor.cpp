@@ -169,6 +169,10 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         QCoreApplication::processEvents();
     }
 
+    // Close the startup source to exercise the empty Editor.
+    const int startupDoc=ws->indexOfPath(shell.loadedModelPath);
+    check(startupDoc>=0 && startupDoc==ws->currentIndex() && ws->closeDocument(startupDoc),
+          "the Editor opens the startup source and can close it");
     // QA-018: with no document the buttons that act on one are disabled and
     // say why; opening a document enables them.
     const QStringList documentButtons{"save","save_all","undo","redo","format","renumber","comment","find","replace",

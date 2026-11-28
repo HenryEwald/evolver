@@ -42,6 +42,12 @@ struct ElementKey
     bool sameElement(const ElementKey &other) const;
 };
 
+// Packed source IDs may arrive with the orientation bit set (storage.h).
+inline quint64 unorientedElementId(quint64 id)
+{
+    return id & ~(id>0xffffffffULL ? (1ULL<<58) : 0x08000000ULL);
+}
+
 QString elementTypeWord(int type);
 int elementTypeFromWord(const QString &word);
 

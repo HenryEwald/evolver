@@ -26,7 +26,10 @@ The window header holds the native menu bar and a fixed workspace bar
 (`gui/workspacebar.*`, `Shell::selectWorkspace`, D-244): Evolve, Editor and
 Design, then the live model's file name, elided in the middle with the full
 path in its tooltip and accessible description. A switch sends no model
-command. In Evolve the right-hand docks are chosen from a labelled panel
+command. Opening a `.fe` from any workspace loads one engine model and
+selects its source in Editor and Design. Existing Editor buffers keep their
+edits. Unsaved Design work stays open until saved or explicitly discarded.
+In Evolve the right-hand docks are chosen from a labelled panel
 rail (`gui/workspacechrome.*`): Inspector, Evolution, Mesh and Selection,
 then Model, Display, Advanced Analysis, Files and Checkpoints in their own
 scrolling list; one docked panel is open at a time and the rest are parked,
@@ -814,9 +817,15 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   selection, Ctrl+F5 the procedure at the caret, F9 sets an engine
   breakpoint. A document is in sync while its bytes hash to the applied hash
   and the session keeps that `model_generation`; then parameter and body
-  lines show session values and the preview follows the caret. Session
+  lines show session values. Session
   errors are listed on the line the engine names, or on the line in the
   message's "(source file F, line N)" suffix for an error inside a procedure.
+- **Model preview.** The caret highlights the vertex, edge, facet or body
+  declared on its row, including continuation lines. Numbered constraints
+  and boundaries highlight the elements assigned at load time. The preview
+  uses the last loaded geometry and shows source vertex numbers when
+  **Vertex numbers** is checked. Apply to see geometry changes from edits.
+  A topology change retires the binding. Reload the source to restore it.
 - **Design.** A Design Solve runs through `Ide::ProgramRunner`
   (`gui/ide/programrunner.cpp`), which needs no widget; Detach copies the
   generated source into the Editor.
@@ -840,7 +849,7 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   primary's mode. Copy as LaTeX is on the context menu and the tool strip.
 
 The routes are `--verify-ide-editor`, `-writing`, `-navigation`,
-`-diagnostics`, `-session` and `-math`; the routes of the removed docks were ported
+`-diagnostics`, `-session`, `-preview` and `-math`; the routes of the removed docks were ported
 to `--verify-ide-port-<route>` (D-238 Task 34), which type the same source in
 the Editor and keep the old engine and CLI comparisons. Unit tests are in
 `evolver-gui-unit` (`ctest -R gui-unit`).

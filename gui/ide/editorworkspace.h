@@ -25,6 +25,7 @@
 #include <functional>
 #include <memory>
 
+class QCheckBox;
 class QFileSystemModel;
 class ElidedLabel;
 class QLabel;
@@ -70,6 +71,8 @@ public:
 
     // Documents. `why` explains a refusal.
     bool openFile(const QString &path,QString *why=nullptr);
+    bool openChosenFile(const QString &path,QString *why=nullptr);
+    std::function<bool(const QString &path,QString *why)> openModelFile;
     void newDocument(const QString &text={},bool script=false,const QString &title={});
     bool save(int index,QString *why=nullptr);
     bool saveAs(int index,const QString &path,QString *why=nullptr);
@@ -216,7 +219,10 @@ public:
     bool moveCaretToElement(const QString &path,const QString &key);   // a preview click
     void setPreviewWidget(QWidget *);                       // Shell's preview view
     QString previewCaption() const;
-    std::function<void(const QString &key)> caretElement;  // Shell highlights it in the preview
+    QString previewElementKey() const;
+    bool showPreviewVertexNumbers() const;
+
+    std::function<void()> caretElement;  // Shell highlights it in the preview
     std::function<void(const QString &key)> selectInExplore;
     std::function<QString(const QString &key)> sessionDetail;   // the binding's word on that element
 
@@ -350,6 +356,7 @@ private:
     QWidget *debugBar=nullptr;                     // Continue, Step, Abort, Where am I
     QWidget *previewPage=nullptr, *inspectorPage=nullptr;   // Task 29
     QLabel *previewLabel=nullptr, *inspectorText=nullptr;
+    QCheckBox *vertexNumbers=nullptr;
     QToolButton *reverseButton=nullptr, *exploreButton=nullptr;
     QString caretKey;                              // the element the caret is on
     void refreshSessionHints(int index);

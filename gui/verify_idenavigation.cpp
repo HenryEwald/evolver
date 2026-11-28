@@ -186,7 +186,10 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
     {   QElapsedTimer t; t.start(); while(!ws->projectIndexReady() && t.elapsed()<10000) QTest::qWait(20);
         note(QString("project index of 2 files: %1 ms").arg(t.elapsed())); }
     QTest::keyClicks(go->input(),"gogo");
-    check(go->rows().size()==5 && go->projectScope(),"Ctrl+T searches the project's symbols");
+    int moundProcedures=0;
+    for(const auto &result:go->rows())
+        if(QFileInfo(result.path)==QFileInfo(copy)) ++moundProcedures;
+    check(moundProcedures==5 && go->projectScope(),"Ctrl+T searches the project's symbols");
     QTest::keyClick(go->input(),Qt::Key_Escape);
 
     // The find bar: Ctrl+F angle, F3, Esc.

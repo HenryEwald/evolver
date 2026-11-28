@@ -597,6 +597,7 @@ void Shell::renderGeometry()
     if(!engine) return;
     if(!engine->haveGeometry) {
         viewport->clearSnapshot("No model geometry published yet");
+        if(editorPreview) editorPreview->clearSnapshot("No model geometry published yet");
         geometryShown=0; geometryGenerationShown=0;
         return;
     }
@@ -710,7 +711,12 @@ void Shell::attachEngine(Engine *controller)
     selectionNote.clear(); browsePage=QJsonObject();
     elementQueue.clear(); elementQueryInFlight=false; elementPagesApplied=0;
     bindingQueryInFlight=false;
+    treeNamePending=false;
+    treeDatafile.clear();
+    sharedDatafile.clear();
+    editorDatafilePending=designDatafilePending=false;
     invalidateAuthorBinding("the engine process was replaced");
+    if(editorPreview) editorPreview->clearSnapshot("Waiting for model geometry");
     // A new engine process is a new history: samples from the old one describe
     // a surface that no longer exists.
     solverHistory.clear(); lastDispatched.clear();
@@ -789,7 +795,10 @@ void Shell::attachEngine(Engine *controller)
         else statusBar()->clearMessage();
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
-        if(engine->failed || engine->finished) finishVertexInspection("error");
+        if(engine->failed || engine->finished) {
+            finishVertexInspection("error");
+            refreshEditorHighlight();
+        }
         if(engine->failed || engine->finished) finishFluidResults("error");
         if(engine->failed || engine->finished) finishFluidSweep("error");
         if(engine->failed || engine->finished) Critical::engineFinished(*this,"error");   // D-243
@@ -801,6 +810,8 @@ void Shell::attachEngine(Engine *controller)
         if(agentCommandActive) *agentCommandActive=false;
         if(agentCommandFinished) agentCommandFinished(outcome);
         finishHistory(outcome,at);
+        observeDatafileLoad();
+        renderModelTree();
         consoleCommandFinished();
         finishVertexInspection(outcome);
         finishFluidResults(outcome);
@@ -826,8 +837,11 @@ void Shell::attachEngine(Engine *controller)
         refreshConsoleVocabulary();
         retireFluidResults();
         Critical::engineStateChanged(*this);   // D-243
-        if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
+        if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration) {
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");
+            if(editorPreview) editorPreview->clearSnapshot("Waiting for model geometry");
+        }
+        observeDatafileLoad();
         renderState();
         renderModelTree();
         // One plot sample per published boundary, then the panel is refreshed

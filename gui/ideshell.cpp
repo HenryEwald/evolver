@@ -24,6 +24,7 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QToolBar>
+#include <QTimer>
 
 void Shell::buildEditorWorkspace()
 {
@@ -64,6 +65,9 @@ void Shell::buildEditorWorkspace()
         s.bodies=engine->stateValues.value("bodies").toArray();
         return s;
     };
+    editorWorkspace->openModelFile=[this](const QString &path,QString *why) {
+        return openSharedDatafile(path,"Editor Open",why);
+    };
     editorWorkspace->applyPath=[this](const QString &path,QString *why) { return applyEditorFile(path,why); };
     // D-244 stage 5: the combined destination, through the same Apply.
     editorWorkspace->applyAndOpen=[this](QString *why) { return applyAndOpenEvolve("Editor",why); };
@@ -91,15 +95,11 @@ void Shell::buildEditorWorkspace()
         const QString key=editorKeyFor(pick.type,pick.id);
         if(!key.isEmpty()) editorWorkspace->moveCaretToElement(loadedModelPath,key);
         selectElement(pick.type,pick.id,pick.transformIndex,"the Editor preview");
-        editorPreview->setHighlight(pick.type,pick.id);
+        refreshEditorHighlight();
     };
     editorWorkspace->setPreviewWidget(editorPreview);
     geometryShown=0; renderGeometry();                // the snapshot already published
-    editorWorkspace->caretElement=[this](const QString &key) {
-        const auto entries=authorBinding.state==AuthorBinding::State::Bound?authorBinding.byAuthor.value(key):QVector<AuthorBindingEntry>();
-        if(entries.isEmpty()) editorPreview->setHighlight(-1,0);
-        else editorPreview->setHighlight(entries.first().type,entries.first().packedId);
-    };
+    editorWorkspace->caretElement=[this] { refreshEditorHighlight(); };
     editorWorkspace->sessionDetail=[this](const QString &key) { return editorBindingDetail(key); };
     editorWorkspace->selectInExplore=[this](const QString &key) {
         selectWorkspace(Workspace::Evolve,WorkspaceReason::Selection);
@@ -155,7 +155,10 @@ void Shell::setEditorMode(bool on)
     editorRibbonHost->setVisible(on);
     centreStack->setCurrentWidget(on?static_cast<QWidget *>(editorWorkspace):viewportCentre);
     if(!on) restoreState(property("beforeEditorLayout").toByteArray());
-    if(on) editorWorkspace->sessionChanged();
+    if(on) {
+        syncEditorDatafile();
+        editorWorkspace->sessionChanged();
+    }
     statusBar()->showMessage(on?"Editor workspace - edits change only the text; Apply loads it into the simulation":
                                 "Evolve workspace - Editor documents stay open");
     refreshWorkspaceBar();
@@ -169,17 +172,59 @@ bool Shell::applyEditorFile(const QString &path,QString *why)
     if(seedSweepRunning()) return refuse("a seed sweep is running");
     const QString absolute=QFileInfo(path).absoluteFilePath();
     const bool fresh=engine->failed || engine->finished;
-    const quint64 before=fresh?0:engine->stateGeneration;
     if(fresh) {
         // Plan 5.8, no session engine: start one with the file, keeping the
         // launch options the last engine ran with.
         if(!relaunchRequested) return refuse("this window cannot start an engine");
         relaunchRequested(engine->options,absolute);
-    } else if(!openModel(absolute,"Editor Apply")) return refuse("the engine is not at a prompt that takes a model");
+    } else if(!openModel(absolute,"Editor Apply",true)) return refuse("the engine is not at a prompt that takes a model");
     modelOrigin=ModelOrigin::Editor;
-    beginEditorBinding(before,absolute);              // Task 29
     transcript->appendPlainText("[Editor Apply: loading "+QDir::toNativeSeparators(absolute)+"]");
     return true;
+}
+
+// Adopt a named load only when the engine has published its new model.
+void Shell::observeDatafileLoad()
+{
+    if(!treeNamePending || !engine || !engine->haveState) return;
+    if(modelLoadRecord>=0 && modelLoadRecord<historyRecords.size()) {
+        const QString outcome=historyRecords[modelLoadRecord].outcome;
+        if(outcome=="sent") return;
+        if(outcome!="ok") {
+            treeNamePending=false;
+            return;
+        }
+    }
+    if(treeNameFromState && engine->stateGeneration==treeNameFrom) return;
+    treeNamePending=false;
+    if(!engine->stateValues.value("model_present").toBool()) return;
+    treeDatafile=treeNamePath;
+    treeDatafileGeneration=engine->stateGeneration;
+    if(shareDatafileLoad && !modelLoadBytes.isEmpty()) {
+        sharedDatafile=treeDatafile;
+        sharedDatafileGeneration=treeDatafileGeneration;
+        editorDatafilePending=designDatafilePending=true;
+    }
+    if(editorWorkspace) syncEditorDatafile();
+    if(browser) syncDesignDatafile();
+}
+
+void Shell::syncEditorDatafile()
+{
+    if(!engine || !editorWorkspace || treeNamePending ||
+       treeDatafileGeneration!=engine->stateGeneration || treeDatafile!=loadedModelPath ||
+       QFileInfo(treeDatafile).suffix().compare("fe",Qt::CaseInsensitive)!=0) return;
+    if(editorDatafilePending && sharedDatafileGeneration==engine->stateGeneration) {
+        editorDatafilePending=false;
+        QString why;
+        if(!editorWorkspace->openFile(sharedDatafile,&why)) statusBar()->showMessage(why,8000);
+    }
+    if(!editorMode) return;
+    if(authorBinding.documentId!=treeDatafile || authorBinding.generation!=treeDatafileGeneration) {
+        beginEditorBinding(treeDatafileGeneration-1,treeDatafile);
+    }
+    updateAuthorBinding();
+    QTimer::singleShot(0,this,[this] { pumpElementQueries(); });
 }
 
 // Task 29 (plan section 6 item 8): authorBinding, rebased onto the Editor
@@ -188,9 +233,8 @@ bool Shell::applyEditorFile(const QString &path,QString *why)
 // structure check and the refusals in authorbinding.cpp are unchanged.
 void Shell::beginEditorBinding(quint64 fromGeneration,const QString &path)
 {
-    QFile file(path);
-    if(!file.open(QIODevice::ReadOnly)) return;
-    const QString text=Ide::DocumentState::fromBytes(file.readAll(),path).text();
+    if(path!=loadedModelPath || modelLoadBytes.isEmpty()) return;
+    const QString text=Ide::DocumentState::fromBytes(modelLoadBytes,path).text();
     const Ide::FeIndex ix=Ide::FeIndex::build(text,path,false,0);
     AuthorBinding binding;
     binding.documentId=path;
@@ -198,6 +242,7 @@ void Shell::beginEditorBinding(quint64 fromGeneration,const QString &path)
     binding.state=AuthorBinding::State::Pending;
     auto key=[](const char *word,int label) { return QString::fromLatin1(word)+u':'+QString::number(label); };
     const bool simplex=ix.shape.representation==u"simplex";
+    binding.stringModel=ix.shape.representation==u"string";
     for(int r=0;r<ix.rows.size();++r) {
         const auto &row=ix.rows[r];
         const QString label=QString::number(row.label);
@@ -226,6 +271,47 @@ void Shell::beginEditorBinding(quint64 fromGeneration,const QString &path)
     renderAuthorBinding();
 }
 
+void Shell::refreshEditorHighlight()
+{
+    if(!editorPreview || !editorWorkspace) return;
+    const auto &binding=authorBinding;
+    const QString path=editorWorkspace->pathAt(editorWorkspace->currentIndex());
+    const bool sameFile=!path.isEmpty() && (path==binding.documentId ||
+        QFileInfo(path)==QFileInfo(binding.documentId));
+    const bool matches=engine && !engine->finished && !engine->failed && !treeNamePending &&
+        binding.state==AuthorBinding::State::Bound && binding.generation==engine->stateGeneration &&
+        engine->stateValues.value("model_present").toBool() &&
+        sameFile;
+    SceneRenderer::HighlightIds ids;
+    int primaryType=ElementKey::None;
+    quint64 primaryId=0;
+    if(matches) {
+        const QString key=editorWorkspace->previewElementKey();
+        ids=binding.memberships.value(key);
+        const auto entries=binding.byAuthor.value(key);
+        if(!entries.isEmpty()) {
+            primaryType=entries.first().type;
+            primaryId=entries.first().packedId;
+        }
+        for(const auto &entry:entries) {
+            if(entry.type==ElementKey::Body)
+                ids[ElementKey::Facet].unite(binding.bodyFacets.value(entry.packedId));
+            else
+                ids[entry.type].insert(entry.packedId);
+        }
+        if(binding.stringModel) {
+            const auto facets=ids.value(ElementKey::Facet);
+            for(const quint64 id:facets) ids[ElementKey::Edge].unite(binding.stringFacetEdges.value(id));
+        }
+    }
+    editorPreview->setToolTip(binding.state==AuthorBinding::State::Invalid
+        ? tr("Source highlights are unavailable. Reload the datafile to bind its elements again.")
+        : tr("Source highlights follow the caret on the last loaded model."));
+    editorPreview->setHighlight(primaryType,primaryId);
+    editorPreview->setSourceOverlay(ids,matches && editorWorkspace->showPreviewVertexNumbers()
+        ? binding.vertexLabels : QHash<quint64,QString>());
+}
+
 QString Shell::editorBindingDetail(const QString &key) const
 {
     const auto &b=authorBinding;
@@ -247,10 +333,9 @@ QString Shell::editorKeyFor(int type,quint64 packedId) const
 {
     const auto &b=authorBinding;
     if(b.state!=AuthorBinding::State::Bound) return {};
-    const quint64 sign=packedId>0xffffffffULL?(1ULL<<58):0x08000000ULL;
-    const quint64 id=packedId&~sign;
+    const quint64 id=unorientedElementId(packedId);
     for(auto it=b.byAuthor.cbegin();it!=b.byAuthor.cend();++it)
-        for(const auto &e:it.value()) if(e.type==type && (e.packedId&~sign)==id) return it.key();
+        for(const auto &e:it.value()) if(e.type==type && unorientedElementId(e.packedId)==id) return it.key();
     return {};
 }
 

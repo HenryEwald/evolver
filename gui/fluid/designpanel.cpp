@@ -797,7 +797,7 @@ bool Shell::runDesignAction(const QString &id)
             operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)");
         if(path.isEmpty())return false;
         if(operation!="open"&&!reviewDesignSave(path)){statusBar()->showMessage("Save cancelled");return false;}
-        QString why;const bool ok=operation=="open"?openDesign(path,&why):saveDesign(path,&why);
+        QString why;const bool ok=operation=="open"?openDesignFile(path,&why):saveDesign(path,&why);
         if(!ok)statusBar()->showMessage(why);
         return ok;
     }
@@ -893,8 +893,37 @@ bool Shell::reviewDesignSave(const QString &path)
         QSettings().setValue("design/skipSaveWarnings",true);
     return accepted;
 }
-bool Shell::openDesign(const QString &path,QString *why)
+bool Shell::openDesignFile(const QString &path,QString *why)
 {
+    if(QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)!=0)
+        return openDesign(path,why);
+    if(datafilePanel) datafilePanel->flushPendingEdit();
+    const bool dirty=!designUndo.isClean();
+    if(dirty && !askDiscard("The Design document has unsaved changes.")) return false;
+    if(!openSharedDatafile(path,"Design Open",why)) return false;
+    sharedDesignDiscard=dirty?design.serialize()+'\0'+design.userText:QByteArray();
+    return true;
+}
+
+void Shell::syncDesignDatafile()
+{
+    if(!browser || !engine || !designDatafilePending || treeNamePending ||
+       sharedDatafileGeneration!=engine->stateGeneration) return;
+    if(datafilePanel) datafilePanel->flushPendingEdit();
+    const bool discard=!sharedDesignDiscard.isEmpty() &&
+        sharedDesignDiscard==design.serialize()+'\0'+design.userText;
+    if(!designUndo.isClean() && !discard) {
+        statusBar()->showMessage("Design has unsaved changes. Open the live datafile after saving them.",8000);
+        return;
+    }
+    designDatafilePending=false;
+    QString why;
+    if(!openDesign(sharedDatafile,&why,discard) && !why.isEmpty()) statusBar()->showMessage(why,8000);
+}
+
+bool Shell::openDesign(const QString &path,QString *why,bool discard)
+{
+    if(datafilePanel) datafilePanel->flushPendingEdit();
     QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>8*1024*1024){if(why)*why="Cannot read design (limit 8 MiB): "+file.errorString();return false;}
     std::optional<Fluid::FluidDesign> parsed;
     if(QFileInfo(path).suffix().toLower()=="fe") {
@@ -912,9 +941,9 @@ bool Shell::openDesign(const QString &path,QString *why)
         parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);
     }
     if(!parsed)return false;
-    if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
+    if(!discard && !designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
     replaceDesignDocument(*parsed, QFileInfo(path).absoluteFilePath());
-    renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();return true;
+    renderDesign();refreshDesignGhosts();if(designMode) viewport->fit();renderFiles();return true;
 }
 
 bool Shell::newDesignFromTemplate(const QString &resource,QString *why)

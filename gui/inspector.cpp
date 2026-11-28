@@ -168,7 +168,7 @@ void Shell::pumpElementQueries()
         if (!engine->queryElements(QJsonObject{
                 {"type", elementTypeWord(authorBinding.pagingType)},
                 {"offset", QString::number(authorBinding.pagingOffset)},
-                {"limit", "200"}})) return;
+                {"limit", "200"}},false)) return;
         elementQueryInFlight = true;
         bindingQueryInFlight = true;
         return;

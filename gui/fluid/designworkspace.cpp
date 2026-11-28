@@ -947,6 +947,7 @@ void Shell::layoutDesignOverlays()
 void Shell::setDesignMode(bool on)
 {
     if(on && !browser) buildDesignWorkspace();
+    if(on) syncDesignDatafile();
     if(!browser || designMode==on) return;
     if (on)
         setProperty("beforeDesignLayout", saveState());

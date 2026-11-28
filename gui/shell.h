@@ -263,7 +263,8 @@ public:
     bool runDesignAction(const QString &);
     bool saveDesign(const QString &,QString *why);
     bool reviewDesignSave(const QString &path);   // the pre-save review of Generate problems; false cancels
-    bool openDesign(const QString &,QString *why);
+    bool openDesign(const QString &,QString *why,bool discard=false);
+    bool openDesignFile(const QString &,QString *why);
     bool newDesignFromTemplate(const QString &resource,QString *why);
     bool designMeshPreview=false;
     std::optional<Fluid::GeneratedStudy> generatedStudy;
@@ -356,6 +357,10 @@ public:
         QHash<int,QHash<QString,QString>> labels;   // type -> datafile label -> AuthorId
         QHash<QString,QVector<QString>> facetVertices; // author facet -> its author vertices
         QHash<QString,QPair<QString,QString>> edgeEnds; // author edge -> tail, head
+        QHash<quint64,QSet<quint64>> bodyFacets, stringFacetEdges;
+        bool stringModel=false;
+        QHash<quint64,QString> vertexLabels;
+        QHash<QString,QHash<int,QSet<quint64>>> memberships;
         QHash<QString,QVector<quint64>> engineCorners;  // author facet -> its engine facets' corner vertex IDs
         QHash<QString,QVector<QPair<quint64,quint64>>> engineEnds; // author edge -> engine tail, head
         int pagingType=ElementKey::Vertex;
@@ -394,7 +399,15 @@ public:
     bool liveDesignEmbedded=false;
     QString modelOriginText() const;
     QString modelLoadDescription;   // 21aa: the load block of a Program origin
-    void noteModelLoaded(const QString &path,int record);
+    void noteModelLoaded(const QString &path,int record,bool share=false);
+    void observeDatafileLoad();
+    void syncEditorDatafile();
+    void syncDesignDatafile();
+    void refreshEditorHighlight();
+    bool shareDatafileLoad=false, editorDatafilePending=false, designDatafilePending=false;
+    QString sharedDatafile;
+    QByteArray sharedDesignDiscard;
+    quint64 sharedDatafileGeneration=0;
     void noteLiveDesign();          // modelLoadSha, liveDesignId and liveDesignHash from modelLoadBytes
     // The toolbar's Stop, shared by the Program dock.
     void requestStop();
@@ -429,7 +442,8 @@ public:
     bool dispatch(const QString &command, const QString &origin);
     // Loads a model, honouring the two places the engine accepts one: the
     // startup file-name prompt and an ordinary `load` at READY_MAIN.
-    bool openModel(const QString &path,const QString &origin=QStringLiteral("Open"));
+    bool openModel(const QString &path,const QString &origin=QStringLiteral("Open"),bool share=false);
+    bool openSharedDatafile(const QString &path,const QString &origin,QString *why=nullptr);
     // D-238 Task 27: the Editor's Apply. The same load as Open (or a fresh
     // engine when the session one has ended), recorded as an Editor origin.
     bool applyEditorFile(const QString &path,QString *why);

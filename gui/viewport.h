@@ -222,6 +222,8 @@ public:
     // The element drawn as selected. Type is an ElementKey type, or -1 for
     // nothing; the ID is the packed one the engine published.
     void setHighlight(int type, quint64 id);
+    void setSourceOverlay(const SceneRenderer::HighlightIds &,const QHash<quint64,QString> &);
+    int paintedHighlightSegments() const { return sceneRenderer.paintedHighlightSegments(); }
     int highlightType() const { return highlight; }
 
     // Owned by Shell; the viewport only routes input and draws its current view.
@@ -319,6 +321,8 @@ private:
     Snapshot scene;
     DisplayState settings;
     bool sceneDirty = false;
+    SceneRenderer::HighlightIds sourceHighlights;
+    QHash<quint64,QString> sourceVertexNumbers;
     int highlight = -1;
     quint64 highlightId = 0;
     QPoint pressed;

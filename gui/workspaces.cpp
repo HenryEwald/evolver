@@ -4,8 +4,8 @@
 // switch also made the destination follow the source workspace's file: it
 // loaded the Design document's saved file into the engine, imported the live
 // datafile into Design, or opened it in the Editor. A switch now changes only
-// which tools and documents are shown; documents move between workspaces
-// through explicit actions.
+// which tools are shown. An explicit Open can share its accepted datafile
+// with the other workspaces, including pages built on first entry.
 #include "shell.h"
 #include "engine.h"
 #include "workspacebar.h"

@@ -334,7 +334,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     // this same registry entry, so the two stay one description (D-032).
     if(action.id=="startup.load") {
         const auto path=values.value("path");
-        const bool sent=openModel(path);
+        const bool sent=openSharedDatafile(path,"Open");
         // In the Design workspace the file also becomes the Design document;
         // otherwise Open model would change only the engine and Design would
         // look as if the file never opened.

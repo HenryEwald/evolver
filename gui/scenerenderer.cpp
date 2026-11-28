@@ -280,7 +280,13 @@ void SceneRenderer::rebuild()
     // change to what the engine published: every transformed copy of the same
     // source element lights up, because they are that element.
     const float selected[3] = {1.0f, 0.85f, 0.10f};
-    if (highlight == ElementKey::Vertex) {
+    const auto matches=[&](int type,quint64 id) {
+        const auto source=sourceHighlights.constFind(type);
+        return id && ((highlight==type && highlightId==id) ||
+               (source!=sourceHighlights.cend() && source->contains(unorientedElementId(id))));
+    };
+    const auto active=[&](int type) { return highlight==type || sourceHighlights.contains(type); };
+    if (active(ElementKey::Vertex)) {
         // A three-axis cross, not a wide point: GL point size is outside the
         // function set this widget is written against.
         double low[3], high[3], span = 1;
@@ -291,7 +297,7 @@ void SceneRenderer::rebuild()
         }
         const double arm = span * 0.02;
         auto point = [&](const double *p, quint64 v) {
-            if (v != highlightId) return;
+            if (!matches(ElementKey::Vertex,v)) return;
             for (int axis = 0; axis < 3; ++axis) {
                 double a[3], b[3];
                 for (int k = 0; k < 3; ++k) a[k] = b[k] = p[k];
@@ -304,29 +310,47 @@ void SceneRenderer::rebuild()
             for (int i = 0; i < 3; ++i) point(f.point[i], f.vertexId[i]);
         for (const auto &e : scene.edges)
             for (int i = 0; i < 2; ++i) point(e.point[i], e.vertexId[i]);
-    } else if (highlight == ElementKey::Edge) {
+    }
+    if (active(ElementKey::Edge)) {
         // An edge reaches the display either as its own primitive (the string
         // model) or as one side of a facet record (the soapfilm wireframe).
         // Both carry the same packed source ID, so both light up.
         for (const auto &e : scene.edges) {
-            if (e.edgeId != highlightId) continue;
+            if (!matches(ElementKey::Edge,e.edgeId)) continue;
             push(highlightVertices, e.point[0], nullptr, selected, 0.f);
             push(highlightVertices, e.point[1], nullptr, selected, 0.f);
         }
         for (const auto &f : scene.facets)
             for (int i = 0; i < 3; ++i) {
-                if (f.edgeId[i] != highlightId) continue;
+                if (!matches(ElementKey::Edge,f.edgeId[i])) continue;
                 push(highlightVertices, f.point[i], nullptr, selected, 0.f);
                 push(highlightVertices, f.point[(i + 1) % 3], nullptr, selected, 0.f);
             }
-    } else if (highlight == ElementKey::Facet) {
+    }
+    if (active(ElementKey::Facet)) {
         for (const auto &f : scene.facets) {
-            if (f.facetId != highlightId) continue;
+            if (!matches(ElementKey::Facet,f.facetId)) continue;
             for (int i = 0; i < 3; ++i) {
                 push(highlightVertices, f.point[i], nullptr, selected, 0.f);
                 push(highlightVertices, f.point[(i + 1) % 3], nullptr, selected, 0.f);
             }
         }
+    }
+    if(!sourceVertices.isEmpty()) {
+        // Deduplicate adjacent primitives while retaining transformed copies.
+        QSet<QPair<quint64,int>> seen;
+        const auto number=[&](quint64 id,int copy,const double *point) {
+            if(seen.size()>=240) return;
+            id=unorientedElementId(id);
+            const auto found=sourceVertices.constFind(id);
+            if(found==sourceVertices.cend() || seen.contains({id,copy})) return;
+            seen.insert({id,copy});
+            labels_.append({found.value(),{point[0],point[1],point[2]},true});
+        };
+        for(const auto &edge:scene.edges)
+            for(int i=0;i<2;++i) number(edge.vertexId[i],edge.transformIndex,edge.point[i]);
+        for(const auto &facet:scene.facets)
+            for(int i=0;i<3;++i) number(facet.vertexId[i],facet.transformIndex,facet.point[i]);
     }
     if(presentation.grid && scene.spaceDimension==3) {
         double low[3],high[3];

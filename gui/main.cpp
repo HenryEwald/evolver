@@ -51,6 +51,7 @@ int verifyIdeWriting(Shell &,Engine &,const QString &);
 int verifyIdeNavigation(Shell &,Engine &,const QString &);
 int verifyIdeDiagnostics(Shell &,Engine &,const QString &);
 int verifyIdeSession(Shell &,Engine &,const QString &);
+int verifyIdePreview(Shell &,Engine &,const QString &);
 int verifyIdeMath(Shell &,Engine &,const QString &);
 int verifyIdePortSelectors(Shell &,Engine &,const QString &,const QString &);
 int verifyIdePortTransformDefinitions(Shell &,Engine &,const QString &,const QString &);
@@ -149,7 +150,7 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     // This route exercises persistent controls in a private settings store.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -191,7 +192,7 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir,verifyResearchUiDir,verifyAgentAttachDir;
-        QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir,verifyChannelPhysicsDir,verifyChannelAuthoringDir,verifyRegimeMapDir,verifyIdeSpikeDir,verifyIdeEditorDir,verifyIdeWritingDir,verifyIdeNavigationDir,verifyIdeDiagnosticsDir,verifyIdeSessionDir,verifyIdeMathDir;
+        QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir,verifyChannelPhysicsDir,verifyChannelAuthoringDir,verifyRegimeMapDir,verifyIdeSpikeDir,verifyIdeEditorDir,verifyIdeWritingDir,verifyIdeNavigationDir,verifyIdeDiagnosticsDir,verifyIdeSessionDir,verifyIdeMathDir,verifyIdePreviewDir;
         QString verifyIdePortSelectorsDir;
         QString verifyCriticalPointDir;
         QString verifyIdePortTransformDefinitionsDir;
@@ -324,6 +325,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-ide-navigation") verifyIdeNavigationDir=value;
             else if(option=="--verify-ide-diagnostics") verifyIdeDiagnosticsDir=value;
             else if(option=="--verify-ide-session") verifyIdeSessionDir=value;
+            else if(option=="--verify-ide-preview") verifyIdePreviewDir=value;
             else if(option=="--verify-ide-math") verifyIdeMathDir=value;
             else if(option=="--verify-ide-port-selectors") verifyIdePortSelectorsDir=value;
             else if(option=="--verify-ide-port-transform-definitions") verifyIdePortTransformDefinitionsDir=value;
@@ -438,7 +440,7 @@ int main(int argc, char **argv)
             if(chosen!=directory && QDir::setCurrent(chosen)) directory=QDir::currentPath();
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
-        if(!model.isEmpty()) shell.noteModelLoaded(model,-1);
+        if(!model.isEmpty()) shell.noteModelLoaded(model,-1,true);
         // Phase 19: a workspace records the engine's own command-line options,
         // which `src/tmain.c` reads once at startup, so applying a recorded
         // launch profile means starting a fresh isolated engine with it.
@@ -450,7 +452,7 @@ int main(int argc, char **argv)
             next->options=options;
             shell.attachEngine(next);
             old->deleteLater();
-            shell.noteModelLoaded(wanted,int(shell.historyRecords.size())-1);
+            shell.noteModelLoaded(wanted,-1,true);
             next->launch(enginePath,wanted,directory);
         };
         shell.restartRequested=[&,model,directory,enginePath=executable]() mutable {
@@ -467,6 +469,7 @@ int main(int argc, char **argv)
             next->options=old->options;
             shell.attachEngine(next);
             old->deleteLater();
+            shell.noteModelLoaded(model,-1,true);
             next->launch(enginePath,model,directory);
         };
         engine->launch(executable,model,directory);
@@ -572,6 +575,7 @@ int main(int argc, char **argv)
         if(!verifyIdeWritingDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeWritingDir] { app.exit(verifyIdeWriting(shell,*engine,verifyIdeWritingDir)); });
         if(!verifyIdeNavigationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeNavigationDir] { app.exit(verifyIdeNavigation(shell,*engine,verifyIdeNavigationDir)); });
         if(!verifyIdeDiagnosticsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeDiagnosticsDir] { app.exit(verifyIdeDiagnostics(shell,*engine,verifyIdeDiagnosticsDir)); });
+        if(!verifyIdePreviewDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdePreviewDir] { app.exit(verifyIdePreview(shell,*engine,verifyIdePreviewDir)); });
         if(!verifyIdeSessionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeSessionDir] { app.exit(verifyIdeSession(shell,*engine,verifyIdeSessionDir)); });
         if(!verifyIdeMathDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeMathDir] { app.exit(verifyIdeMath(shell,*engine,verifyIdeMathDir)); });
         if(!verifyIdePortSelectorsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyIdePortSelectorsDir,executable] { app.exit(verifyIdePortSelectors(shell,*shell.engine,executable,verifyIdePortSelectorsDir)); });
