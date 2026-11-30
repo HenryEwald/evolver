@@ -13,6 +13,11 @@ CLI smoke (cmake -P scripts/smoke.cmake): passed.
 Routes, final (100%): tutorial 59/59, tutorial-exercise 64/64, tutorial-tube 61/61 (5 consecutive passes), tutorial-practice 70/70,
   tutorial-author 29/29, ide-session 59/59, workspace-navigation 177/177, control-ledger 38/38.
 Routes, final (200%): tutorial-author 29/29, tutorial-practice 70/70, tutorial 59/59, tutorial-exercise 64/64.
+Neighbouring routes after the gui/engine.cpp destructor fix (100%): fluid-physics 170/170, ide-port-quantities 46/46,
+  bridge 46/48, workflow 61/63, shell 23/25, design-workspace 125/127 (the failures are the native-Windows / hardware-GL checks),
+  checkpoints 107/113 (needs a native Windows engine crash), console 35/41, ide-port-strings 12/18, workspace-visual 218/231
+  (200% 800x480 clipping). console, ide-port-strings and workspace-visual give the same failing checks on a build of the
+  unchanged base branch feat/tutorial-player in this container, so they are environmental here, not caused by this change.
 
 Failed first attempts (kept):
 - tutorial-practice 56/70: after one Run of 10 the coarse cube is already at equilibrium (CLI: 5.1124931277274 after 10 and 20
