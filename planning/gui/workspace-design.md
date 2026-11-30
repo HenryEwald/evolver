@@ -1,9 +1,5 @@
 # Surface Evolver desktop workspace redesign
 
-> Handoff specification for D-244, recorded unchanged from the implementation
-> assignment of 27 November 2026. The earlier graphics comparison image it
-> mentions was not supplied with the handoff and is not in the repository.
-
 Design for Surface Evolver 2.70a on Windows, 27 November 2026. Open the [interactive layout](workspace-design.html) to review Evolve, Editor and Design. It runs locally and simulates navigation. The [earlier comparison](workspace-graphics-comparison.png) records the visual direction. Use this specification for feature placement.
 
 ## The everyday workflow
