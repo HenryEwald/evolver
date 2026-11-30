@@ -1,0 +1,77 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "editor-first-datafile",
+  "title": "Complete a cube datafile",
+  "summary": "Fill in two blanks in a practice datafile and check it with a disposable engine.",
+  "objective": "Read an Evolver datafile and declare its embedding dimension and a body's fixed volume.",
+  "requires": "Starting the lesson opens a practice copy in the Editor. The live model is not changed; a check runs in a separate, disposable engine.",
+  "result": "A complete cube datafile of yours, ready to apply when you choose.",
+  "modules": ["editor.lab"],
+  "library": {
+    "editor.lab": {
+      "title": "Complete the datafile",
+      "steps": [
+        {
+          "id": "blanks",
+          "title": "Fill in the blanks",
+          "text": "The practice copy describes a unit cube whose vertices have x, y and z coordinates. Complete SPACE_DIMENSION, then give body 1 a fixed volume of 1. F8 moves to the next blank. Choose Check answer when you are ready.",
+          "target": "blank:dim",
+          "complete": "exercise.passed",
+          "annotations": [
+            {"target": "blank:dim", "label": "Embedding dimension", "text": "The number of coordinates of each vertex."},
+            {"target": "blank:volume", "label": "Body volume", "text": "The volume the engine holds the body to."}
+          ],
+          "hints": [
+            "Count the coordinates on one vertex line: the number after the vertex label is x, then y, then z.",
+            "The body's volume follows the word volume. Any expression whose value is 1 holds the cube at its starting volume."
+          ],
+          "exercise": {
+            "document": "fixtures/cube-exercise.fe",
+            "explanation": "The engine loaded your copy with three coordinates per vertex and a target volume of 1.",
+            "blanks": [
+              {
+                "id": "dim",
+                "label": "Embedding dimension",
+                "check": {"type": "integer", "accept": [3]},
+                "feedback": [
+                  {"answer": "2", "text": "Two is the dimension of the surface itself, the soap film. SPACE_DIMENSION counts the coordinates of the space the surface sits in."},
+                  {"answer": "1", "text": "One coordinate would put every vertex on a line. Count the numbers after each vertex label."}
+                ],
+                "solution": "3"
+              },
+              {
+                "id": "volume",
+                "label": "Body volume",
+                "check": {"type": "engine"},
+                "feedback": [
+                  {"answer": "0", "text": "A volume of 0 would collapse the cube. The unit cube starts with volume 1."}
+                ],
+                "solution": "1"
+              }
+            ],
+            "engine": [
+              {
+                "value": "bodies[1].target_volume",
+                "equals": 1,
+                "tolerance": 1e-12,
+                "blank": "volume",
+                "wrong": "The engine reads a target volume of {value} for body 1. The unit cube encloses a volume of 1."
+              }
+            ]
+          },
+          "success": "Your answers are checked against what the engine reported, so 1, 1.0 and 2/2 all pass."
+        },
+        {
+          "id": "apply",
+          "workspace": "Editor",
+          "title": "Applying stays your choice",
+          "text": "Your completed copy is an ordinary Editor document. Apply and open Evolve would load it into the live session, replacing the current model. The lesson never applies it for you. Choose Continue to finish.",
+          "target": "editor.applyOpenEvolve",
+          "complete": "continue",
+          "tag": "Apply and open Evolve · Loads this document into the live engine."
+        }
+      ]
+    }
+  }
+}

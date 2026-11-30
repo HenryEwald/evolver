@@ -138,3 +138,8 @@ qa-pairwise
 control-ledger
 workspace-navigation
 workspace-visual
+tutorial
+tutorial-exercise
+tutorial-tube
+tutorial-practice
+tutorial-author

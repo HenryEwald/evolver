@@ -1,0 +1,107 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "tube-first-step",
+  "title": "From design to first iteration",
+  "summary": "Take a tube design through Design, Editor and Evolve, and run its first iteration.",
+  "objective": "Find the free surface and the wall of a fluid design, open its generated datafile, complete and check one declaration, load the datafile and take one iteration.",
+  "requires": "Starting the lesson opens a practice copy of an elliptic tube design in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced only when you choose Apply and open Evolve.",
+  "result": "The tube's datafile, completed by you, loaded in the live session after one iteration.",
+  "practice": {"design": "fixtures/elliptic-tube.fe"},
+  "modules": [
+    "design.inspect",
+    "design.detach",
+    "editor.dimension",
+    "editor.apply",
+    "evolve.step"
+  ],
+  "library": {
+    "design.inspect": {
+      "workspace": "Design",
+      "title": "Inspect the tube",
+      "text": "This design is a tube with a drop of water at one end. The wall bounds the liquid, and the free surface is the part of the drop that meets the air. Find both in the highlighted view, then choose Continue.",
+      "target": "design.viewport",
+      "complete": "continue",
+      "annotations": [
+        {"target": "feature:End drop", "label": "Free surface", "text": "The drop's surface where it meets the air. The engine moves this surface to lower its energy."},
+        {"target": "feature:Tube", "label": "Wall", "text": "The tube wall. The contact line lies where the free surface meets this wall."}
+      ],
+      "hints": ["The tags point at the drop and at the wall. If a tag is missing, turn the view until that part is in front."],
+      "success": "The free surface is the only part of the model the engine moves. The wall stays fixed and holds the contact line."
+    },
+    "design.detach": {
+      "workspace": "Design",
+      "title": "Open the generated source",
+      "text": "Choose Detach in the Study panel. It copies the datafile this design generates into a new Editor document. The design stays available for geometry edits.",
+      "target": "design.detach",
+      "complete": "design.detachedDocumentOpened",
+      "tag": "Detach · Opens an editable copy of the generated source.",
+      "hints": [
+        "Detach is in the Study panel. If the panel is closed, choose Show target in this dock.",
+        "Detach does not load anything. The live session changes only when you choose Apply."
+      ],
+      "success": "The Editor now shows the generated datafile. Nothing was loaded into the engine."
+    },
+    "editor.dimension": {
+      "title": "Set the embedding dimension",
+      "text": "The lesson made a practice copy of the generated source with one declaration left blank. The tube has x, y and z coordinates. Fill in the missing integer after space_dimension, then choose Check answer.",
+      "target": "blank:dim",
+      "complete": "exercise.passed",
+      "tag": "space_dimension · The number of coordinates of each vertex.",
+      "hints": [
+        "Count the independent coordinates of a point on the tube wall.",
+        "The surface is two-dimensional, but it sits in a space with more coordinates."
+      ],
+      "exercise": {
+        "document": "detached",
+        "edits": [
+          {"find": "^linear$", "replace": "linear\nspace_dimension {{blank:dim}}"}
+        ],
+        "explanation": "A disposable engine loaded your copy and reported a space dimension of 3.",
+        "blanks": [
+          {
+            "id": "dim",
+            "label": "Embedding dimension",
+            "check": {"type": "integer", "accept": [3]},
+            "feedback": [
+              {"answer": "2", "text": "Two is the dimension of the surface itself. space_dimension counts the coordinates of the space the surface sits in."},
+              {"answer": "1", "text": "One coordinate would put every vertex on a line. A point on the tube needs more than that."}
+            ],
+            "explanation": "Each vertex has three coordinates, so space_dimension is 3. Three is also Evolver's default.",
+            "solution": "3"
+          }
+        ],
+        "engine": [
+          {
+            "value": "space_dimension",
+            "equals": 3,
+            "tolerance": 0,
+            "blank": "dim",
+            "wrong": "The engine reads a space dimension of {value}. The tube needs x, y and z."
+          }
+        ]
+      }
+    },
+    "editor.apply": {
+      "workspace": "Editor",
+      "title": "Load this source into Evolve",
+      "text": "Your practice copy is checked. Choose Apply and open Evolve with the practice copy selected. Apply saves the copy and loads it into the live session.",
+      "target": "editor.applyOpenEvolve",
+      "complete": "evolve.appliedPracticeShown",
+      "tag": "Apply · Loads this document into the live engine.",
+      "hints": ["The practice copy's tab ends in -practice.fe. Apply loads the selected tab, not the detached one."],
+      "success": "The live session now holds the datafile you completed."
+    },
+    "evolve.step": {
+      "workspace": "Evolve",
+      "title": "Take one gradient step",
+      "text": "Choose Step to run one iteration on the live surface. The lesson completes when the engine reports that the iteration finished.",
+      "target": "evolve.step",
+      "complete": "engine.stepSucceeded",
+      "requires": "model",
+      "tag": "Step · Runs one gradient iteration (F10).",
+      "hints": ["Step is in the Evolve toolbar. F10 does the same."],
+      "success": "The engine moved the free surface once. The console shows the area and energy after the iteration."
+    }
+  }
+}

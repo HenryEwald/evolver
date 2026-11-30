@@ -1,0 +1,151 @@
+<div id="ev-guide">
+<header><strong>Surface Evolver</strong><span>Tube study</span></header>
+<nav aria-label="Workspace preview">Workspace <b>Design</b><b>Editor</b><b>Evolve</b></nav>
+<div class="layout"><section class="desk">
+<div class="strip"><span class="doc"></span><div><button class="act" hidden></button><div class="tag control-tag" hidden></div></div></div>
+<div class="stage"><canvas aria-label="Illustration of a cylindrical wall enclosing a triangulated free surface" role="img"></canvas><div class="tag surface-tag" hidden></div><pre hidden></pre>
+<div class="exercise" hidden><code><label for="ev-answer"></label></code><input id="ev-answer" size="4" autocomplete="off" inputmode="numeric"><div class="tag blank-tag"></div><code>SURFACE_DIMENSION 2</code>
+<p><button class="check">Check answer</button> <button class="hint">Hint</button></p><p class="feedback" role="status"></p></div>
+<span class="caption"></span></div>
+</section><aside aria-live="polite">
+<small>GUIDED TUTORIAL</small><h2></h2><div class="ticks" aria-hidden="true"></div><p class="count"></p><h3></h3><p class="body"></p><button class="next"></button>
+<details><summary>Lesson outline</summary><ol></ol></details>
+</aside></div></div>
+<style>
+#ev-guide{color-scheme:light dark;--ink:light-dark(#24333c,#e3ebef);--paper:light-dark(#fff,#212a30);--bar:light-dark(#eef2f4,#29343b);--line:light-dark(#cdd6da,#43525c);--guide:light-dark(#006e66,#70d3c4);font:14px/1.48 "Segoe UI",sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#ev-guide [hidden]{display:none}#ev-guide header,#ev-guide nav,#ev-guide .strip{display:flex;align-items:center;gap:14px;padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#ev-guide header{background:var(--bar)}#ev-guide nav{font-size:13px}#ev-guide nav b{font-weight:500;padding:4px 10px}#ev-guide nav .current{box-shadow:inset 0 -3px var(--guide)}
+#ev-guide .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,32%)}#ev-guide aside{padding:21px;border-left:1px solid var(--line)}#ev-guide small,#ev-guide .count{color:var(--guide);font-weight:600}#ev-guide small{letter-spacing:.12em}#ev-guide h2{font-size:21px;line-height:1.18;margin:7px 0 17px}#ev-guide h3{font-size:17px;margin:4px 0}#ev-guide p{margin:9px 0 15px}#ev-guide .count{font-size:12px;margin:14px 0 4px}#ev-guide .ticks{display:flex;gap:4px}#ev-guide .ticks i{height:4px;background:var(--line);flex:1}#ev-guide .ticks .filled{background:var(--guide)}
+#ev-guide .stage{position:relative;margin:12px;background:#192831;color:#d9e8ed;border-radius:3px;overflow:hidden}#ev-guide .focus{outline:3px solid var(--guide);outline-offset:2px}#ev-guide canvas{width:100%;height:270px;display:block}#ev-guide .caption{display:block;padding:8px 14px;background:#25363f;font-size:12px}#ev-guide pre{white-space:pre-wrap;min-height:240px;padding:18px;margin:0;color:#b0e6d9}
+#ev-guide .strip{min-height:45px;justify-content:space-between}#ev-guide button{font:inherit;color:inherit;background:var(--bar);border:1px solid var(--line);border-radius:4px;padding:5px 12px;cursor:pointer}#ev-guide .next{background:var(--guide);color:var(--paper)}#ev-guide details{margin-top:20px;border-top:1px solid var(--line);padding-top:10px}#ev-guide summary{cursor:pointer}#ev-guide ol{padding-left:20px}#ev-guide li{margin:4px 0}#ev-guide li[aria-current=step]{font-weight:700}
+@media(max-width:620px){#ev-guide .layout{grid-template-columns:1fr}#ev-guide aside{border:0;border-top:1px solid var(--line)}#ev-guide canvas{height:185px}}
+</style>
+<style>
+#ev-guide .tag{max-width:28ch;border-left:3px solid var(--guide);padding:5px 9px;background:var(--bar);color:var(--ink);font-size:13px}
+#ev-guide .surface-tag{position:absolute;top:50%;left:50%;transform:translate(-50%,12px);width:max-content;max-width:70%}
+#ev-guide .surface-tag:before{content:"";position:absolute;bottom:100%;left:50%;height:12px;border-left:2px solid var(--guide)}
+#ev-guide .control-tag,#ev-guide .blank-tag{margin:7px 0}
+#ev-guide .exercise{padding:24px 16px;min-height:220px}
+#ev-guide .exercise input{font:inherit;border:2px solid var(--guide)}
+#ev-guide .exercise button{color:var(--ink)}
+</style>
+<script type="application/json" id="ev-lesson">{
+  "format_version": 1,
+  "id": "tube-first-step",
+  "title": "From design to first iteration",
+  "requires": "Prepared tube design with generated source",
+  "modules": [
+    "design.inspect",
+    "design.detach",
+    "editor.dimension",
+    "editor.apply",
+    "evolve.step"
+  ],
+  "library": {
+    "design.inspect": {
+      "workspace": "Design",
+      "title": "Inspect the tube",
+      "text": "The wall bounds the liquid. The mesh spans the free surface inside it. Find both in the highlighted viewport.",
+      "target": "design.viewport",
+      "complete": "continue",
+      "tag": "Free surface · The triangles span the liquid interface inside the wall."
+    },
+    "design.detach": {
+      "workspace": "Design",
+      "title": "Open the generated source",
+      "text": "Choose Detach to copy the generated datafile into Editor. The design remains available for geometry edits.",
+      "target": "design.detach",
+      "complete": "editor.detachedDocumentOpened",
+      "tag": "Detach · Opens an editable copy of the generated source."
+    },
+    "editor.apply": {
+      "workspace": "Editor",
+      "title": "Load this source into Evolve",
+      "text": "The editor contains a copy of the generated model. Choose Apply and open Evolve to load that datafile into the live session.",
+      "target": "editor.applyAndOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "tag": "Apply · Loads this document into the live engine."
+    },
+    "evolve.step": {
+      "workspace": "Evolve",
+      "title": "Take one gradient step",
+      "text": "Choose Step to run one iteration on the live surface. A successful engine reply completes this lesson.",
+      "target": "evolve.step",
+      "complete": "engine.stepSucceeded",
+      "tag": "Step · Requests one gradient iteration."
+    },
+    "editor.dimension": {
+      "workspace": "Editor",
+      "title": "Set the embedding dimension",
+      "text": "The tube has x, y and z coordinates. Fill in the missing integer in the practice copy, then check your answer.",
+      "target": "editor.dimensionBlank",
+      "complete": "practice.correct",
+      "blank": {
+        "prefix": "SPACE_DIMENSION ",
+        "answer": "3",
+        "hint": "Count the independent coordinates of a point on the tube.",
+        "feedback": "Two describes the surface itself. How many coordinates locate a point in space?"
+      },
+      "tag": "SPACE_DIMENSION · The number of coordinates per vertex."
+    }
+  }
+}</script>
+<script>
+(()=>{
+const root=document.getElementById('ev-guide'), q=s=>root.querySelector(s);
+const lesson=JSON.parse(document.getElementById('ev-lesson').textContent);
+const steps=lesson.modules.map(id=>lesson.library[id]);
+const controls={'design.detach':'Detach','editor.applyAndOpenEvolve':'Apply and open Evolve','evolve.step':'Step'};
+const signals={'design.detach':'editor.detachedDocumentOpened','editor.applyAndOpenEvolve':'evolve.appliedDocumentShown','evolve.step':'engine.stepSucceeded'};
+let index=0;
+function draw(){
+ const canvas=q('canvas'), w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w)return;
+ const ratio=window.devicePixelRatio||1;
+ canvas.width=w*ratio;canvas.height=h*ratio;
+ const c=canvas.getContext('2d');c.scale(ratio,ratio);c.translate(w/2,h/2);
+ const r=Math.min(w*.32,h*.42),v=r*.32, end=h*.28;
+ function ring(y){c.beginPath();c.ellipse(0,y,r,v,0,0,2*Math.PI);c.stroke()}
+ c.strokeStyle='#748c99';ring(-end);ring(end);
+ for(let i=0;i<16;i++){const a=i*Math.PI/8,x=r*Math.cos(a),y=v*Math.sin(a);c.beginPath();c.moveTo(x,y-end);c.lineTo(x,y+end);c.stroke()}
+ c.beginPath();c.ellipse(0,0,r,v,0,0,2*Math.PI);c.fillStyle='#347975';c.fill();c.save();c.clip();c.strokeStyle='#8bd4c6';
+ for(let i=-14;i<=14;i++){for(const slope of [-1,1,0]){c.beginPath();if(slope){c.moveTo(i*r/6-r,-slope*r*.42);c.lineTo(i*r/6+r,slope*r*.42)}else{c.moveTo(-r,i*v/4);c.lineTo(r,i*v/4)}c.stroke()}}c.restore();
+}
+function render(){
+ const done=index===steps.length,s=steps[Math.min(index,steps.length-1)],edit=s.workspace==='Editor';
+ q('h2').textContent=lesson.title;q('.count').textContent=done?steps.length+' of '+steps.length+' complete':'Step '+(index+1)+' of '+steps.length+' · '+s.workspace;
+ q('h3').textContent=done?'Tutorial complete':s.title;q('.body').textContent=done?'You inspected the design, opened its generated source, applied it and ran one simulated iteration.':s.text;
+ q('ol').replaceChildren(...steps.map((item,i)=>{const li=document.createElement('li');li.textContent=item.title;if(i===index)li.setAttribute('aria-current','step');return li}));
+ q('.ticks').replaceChildren(...steps.map((_,i)=>{const tick=document.createElement('i');tick.className=i<=index?'filled':'';return tick}));
+ root.querySelectorAll('nav b').forEach(b=>b.classList.toggle('current',b.textContent===s.workspace));
+ q('.doc').textContent=s.workspace==='Design'?'tube.evfd':'tube.fe';
+ q('.stage').classList.toggle('focus',s.target==='design.viewport');
+ const action=q('.act');action.hidden=done||!controls[s.target];action.textContent=controls[s.target]||'';action.classList.toggle('focus',!action.hidden);
+ q('canvas').hidden=edit;q('pre').hidden=!edit;q('pre').textContent='// Tube study · illustrative source excerpt\n\nSPACE_DIMENSION 3\nSURFACE_DIMENSION 2\n\n// Vertices on the contact line\nvertices';
+ q('.exercise').hidden=!s.blank;
+ if(s.blank){
+   q('pre').hidden=true;
+   q('.exercise label').textContent=s.blank.prefix;
+   q('#ev-answer').value='';
+   q('.feedback').textContent='';
+ }
+ for(const [selector,visible] of [['.surface-tag',s.target==='design.viewport'],['.control-tag',!action.hidden],['.blank-tag',!!s.blank]]){
+   const tag=q(selector);tag.hidden=!visible;tag.textContent=s.tag;
+ }
+ q('.caption').textContent=s.blank?'Editor · practice copy':edit?'Editor · detached source':done?'History · Step completed (simulated)':s.workspace==='Design'?'Design viewport · tube and free surface':'Evolve viewport · applied source';
+ q('.next').hidden=!done&&s.complete!=='continue';q('.next').textContent=done?'Restart preview':'Continue';draw();
+}
+function advance(event){if(index<steps.length&&event===steps[index].complete){index++;render()}}
+q('.act').onclick=()=>advance(signals[steps[index].target]);
+q('.hint').onclick=()=>{q('.feedback').textContent=steps[index].blank.hint};
+q('.check').onclick=()=>{
+ const answer=q('#ev-answer').value.trim(),blank=steps[index].blank;
+ if(answer===blank.answer){advance('practice.correct');return}
+ q('.feedback').textContent=answer==='2'?blank.feedback:'Enter the number of coordinates per vertex.';
+ q('#ev-answer').focus();
+};
+q('#ev-answer').onkeydown=event=>{if(event.key==='Enter')q('.check').click()};
+q('.next').onclick=()=>{if(index===steps.length){index=0;render()}else advance('continue')};
+render();new ResizeObserver(draw).observe(q('.stage'));
+})();
+</script>

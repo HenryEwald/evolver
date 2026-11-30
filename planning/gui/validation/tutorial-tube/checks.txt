@@ -1,0 +1,81 @@
+Guided tutorials milestone 4 (D-248) tutorial-tube route, Linux cloud container, 2026-11-30. DIAGNOSTIC (Xvfb xcb, llvmpipe, conda-forge Qt 6.8.3, GCC).
+Native Windows result at handoff: 60/61 (Show target / Detach). Fixed in D-249; see ../tutorial-practice/checks.txt for the first attempts and the valgrind finding.
+5 consecutive runs: 61/61 each. Native Windows rerun: blocked (regressions.ps1 -Routes tutorial-tube).
+
+PASS real engine ready with the start model
+PASS real Qt window exposed
+PASS the shell has a tutorial player and the Editor
+PASS the bundled practice design is readable: /home/user/evolver/gui/tutorials/fixtures/elliptic-tube.fe
+live model /home/user/evolver/fe/cube.fe, generation 1
+PASS the tube lesson opens and validates 
+PASS the introduction states the practice design, the unsaved-changes prompt and the five steps
+PASS Start enters the first step
+PASS Design shows the learner's practice design /tmp/claude-0/s/t5/tutorial-tube/practice/tube-first-step/elliptic-tube.fe
+PASS opening the practice design loads nothing into the engine
+PASS the Design view draws the tube
+pin End drop at 772,701 picks the same feature
+PASS the Free surface pin sits on a visible point of the End drop
+pin Tube at 768,493 picks the same feature
+PASS the Wall pin sits on a visible point of the Tube
+PASS the dock lists both feature explanations in order
+PASS the primary target outlines the Design view
+PASS captured the pinned tube
+pin End drop at 628,616 picks the same feature
+pin Tube at 630,452 picks the same feature
+PASS after a window resize both pins re-resolve on their features
+pin Tube at 768,493 picks the same feature
+PASS suppressing the drop withdraws its pin; the Wall pin stays and the dock keeps both explanations
+pin End drop at 772,701 picks the same feature
+PASS Undo shows the drop and its pin again
+PASS Continue moves to Detach
+PASS a different design opens from a template
+PASS the Study panel opens
+feedback: Detach opened the source of an unsaved design, not this lesson's practice design elliptic-tube.fe. Open the practice design in Design, then choose Detach again.
+PASS Detach of another design leaves the step open and says why
+PASS that Detach still opened its own document, as Detach always does
+PASS the learner reopens the practice design
+PASS with the Study panel closed, the dock offers Show target
+after Show target: Study dock visible, Detach visible, context ""
+  Detach geometry 9,335 298x22, visible region 298x22, same window 1, resolved this button, twins 1, dock exposed 1, floating 0
+PASS Show target opens the Study panel and outlines Detach
+PASS Detach of the practice design completes the step and shows the Editor
+PASS the detached source is kept beside the practice design: /tmp/claude-0/s/t5/tutorial-tube/practice/tube-first-step/detached/elliptic-tube.fe
+PASS Detach loads nothing
+PASS the exercise opens a practice copy named after the design: /tmp/claude-0/s/t5/tutorial-tube/practice/tube-first-step/elliptic-tube-practice.fe
+PASS the practice copy is the detached source with one empty slot after space_dimension
+PASS the blank's tag resolves inside the Editor
+PASS 2 is rejected with the authored explanation; no engine runs
+PASS Editor Undo restores the empty slot
+PASS 3 starts the disposable engine check
+PASS the disposable check finishes
+engine check: Correct. A disposable engine loaded your copy and reported a space dimension of 3. Each vertex has three coordinates, so space_dimension is 3. Three is also Evolver's default.
+PASS 3 passes on the engine's space_dimension
+PASS the check did not touch the session
+PASS Continue moves to Apply with the checked copy recorded
+PASS the Apply step outlines Apply and open Evolve
+PASS captured the Apply step
+PASS the learner opens fe/cube.fe in the Editor
+feedback: Evolve now runs cube.fe, which is not your practice copy elliptic-tube-practice.fe. Select elliptic-tube-practice.fe in the Editor and choose Apply and open Evolve again.
+PASS Apply of fe/cube.fe loads it but leaves the step open
+PASS the practice copy is selected again
+PASS Apply of a broken practice copy is answered
+after the broken Apply: handoff "Apply of elliptic-tube-practice.fe failed: The engine reported error for the load.", feedback "Apply of elliptic-tube-practice.fe failed: The engine reported error for the load. This step is still open. Fix the cause, then choose Apply and open Evolve again."
+PASS a failed or changed Apply leaves the step open with the reason
+typed prefix: vertices\n1 0 0 0 bogus_attribute\n
+PASS deleting the typed lines restores the checked text
+PASS the learner applies the copy and pauses at once
+PASS the Apply that finished during the pause completes nothing
+PASS Resume
+PASS Apply of the checked practice copy completes the step
+PASS Evolve shows the live practice copy /tmp/claude-0/s/t5/tutorial-tube/practice/tube-first-step/elliptic-tube-practice.fe
+PASS Step is available
+PASS the learner pauses right after Step
+PASS the Step reply that arrives during the pause completes nothing
+PASS Resume
+PASS the next Step finishes the lesson
+energies: loaded 24.124462021595221, after the paused Step 19.020531925965784, after the counted Step 13.089088235986949
+PASS the recap lists the lesson's steps
+CLI /home/user/evolver/bin/evolver.exe: energy after two iterations 13.089088235986949, GUI 13.089088235986949, relative difference 0
+PASS the GUI energy after two Steps matches a fresh CLI run at 1e-12 relative
+PASS captured the finished lesson
+PASS the bundled practice design is unchanged

@@ -138,6 +138,8 @@ void Shell::setEditorMode(bool on)
     // come back; with both shown the window grows taller and stays so.
     if(!on) editorRibbonHost->hide();
     for(auto dock:findChildren<QDockWidget *>()) {
+        // The Tutorial dock follows the learner across workspaces.
+        if(dock->property("workspaceIndependent").toBool()) continue;
         if(on) { dock->setProperty("beforeEditorVisible",dock->isVisible()); dock->hide(); }
         else if(dock->property("beforeEditorVisible").toBool()) dock->show();
     }

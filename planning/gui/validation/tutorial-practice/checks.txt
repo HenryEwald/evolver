@@ -1,0 +1,181 @@
+Guided tutorials milestone 5 (D-249), Linux cloud container, 2026-11-30. DIAGNOSTIC, not the pinned Windows kit.
+Build: build-gui (GCC 13.3, conda-forge Qt 6.8.3, RelWithDebInfo); engine build-engine -> bin/evolver-engine (2.70a, headless, unchanged source);
+  CLI reference bin/evolver (routes that call bin/evolver.exe were given a git-ignored symlink to it).
+Display: Xvfb 1600x960x24, xcb platform, Mesa llvmpipe software OpenGL (not real desktop GL). 200% = QT_SCALE_FACTOR=2 (device pixel ratio 2).
+Runner: planning/gui/validation/run-routes.sh (one route per process; the Linux stand-in for regressions.ps1).
+
+Unit: 300 suites, 10455 passed, 28 failed. All 245 tutorial checks pass (new suites tutorialSchema, tutorialBundledPractice,
+  tutorialPrediction, tutorialChallenge, tutorialRepair, tutorialRecap, tutorialPracticeLesson). The 28 failures are
+  fluidSiEmissionCompatibility (13), generatorGradient (14) and fluidZeroVaneEquivalence (1): byte/SHA-256 baselines of
+  generated fluid datafiles recorded on Windows. This change touches no fluid code; not checked against a Linux baseline build.
+CLI smoke (cmake -P scripts/smoke.cmake): passed.
+
+Routes, final (100%): tutorial 59/59, tutorial-exercise 64/64, tutorial-tube 61/61 (5 consecutive passes), tutorial-practice 70/70,
+  tutorial-author 29/29, ide-session 59/59, workspace-navigation 177/177, control-ledger 38/38.
+Routes, final (200%): tutorial-author 29/29, tutorial-practice 70/70, tutorial 59/59, tutorial-exercise 64/64.
+Neighbouring routes after the gui/engine.cpp destructor fix (100%): fluid-physics 170/170, ide-port-quantities 46/46,
+  bridge 46/48, workflow 61/63, shell 23/25, design-workspace 125/127 (the failures are the native-Windows / hardware-GL checks),
+  checkpoints 107/113 (needs a native Windows engine crash), console 35/41, ide-port-strings 12/18, workspace-visual 218/231
+  (200% 800x480 clipping). console, ide-port-strings and workspace-visual give the same failing checks on a build of the
+  unchanged base branch feat/tutorial-player in this container, so they are environmental here, not caused by this change.
+
+Failed first attempts (kept):
+- tutorial-practice 56/70: after one Run of 10 the coarse cube is already at equilibrium (CLI: 5.1124931277274 after 10 and 20
+  iterations), so a retry of a wrong prediction could never match. Fix (D-249): Predict again reopens a fresh practice copy
+  ("retry": "fresh", default). Also: the preview-progress check shared the first lesson's id (route fixed).
+- tutorial-practice 65/70: Show the problem matched nothing; Problems lists the Editor's local message "Edge 12 uses vertex 9,
+  which is not defined in this file." (the engine says "vertex 9 is not defined"). Lesson pattern now "vertex 9.*not defined".
+- tutorial-practice 67-69/70: the repair lesson checked counts.edges == 12, but the engine triangulates the six squares (36 edges);
+  now counts.bodies == 1. The repair explanation was not shown with Correct (player fixed).
+- tutorial-author 15/19 then 27/29: segfault on a null exercise after a failure (route guarded); check() messages logged the focus
+  before the key press (route captures it first); widgetAt with global coordinates is unreliable without a window manager
+  (childAt used); the workspace bar's arrows move focus and Return activates (route sends Left then Return).
+- tutorial 57/59: the recap text is now D-249's ("with a hint", not "(with help)"), route updated. "both annotated Design controls
+  resolve" (the milestone-4 handoff failure): Properties' visible region was 0x0 because the route hid Study while the sweep was in
+  the Editor, and Design re-showed it from its saved layout on entry; the route now changes the layout in Design. Show target now
+  also raises annotation targets' closed or tabbed panels.
+- tutorial-exercise 56/64: a disposable check finished inside click()'s 60 ms wait on this machine, so "a check starts" raced; the
+  route now reads checkRunning() before spinning the event loop. Same fix in tutorial-tube ("3 starts the disposable engine check").
+- tutorial-tube 59/61, then aborts (exit 134, "malloc(): unsorted double linked list corrupted", 2 of 3 runs):
+  * Show target (handoff failure): Detach existed, its panel was exposed and it was the only twin, but its visible region was 0x0:
+    scrolled below the fold of the Study panel's scroll area (the Tutorial dock shares the column). Show target now scrolls the
+    rebuilt control into view (Player::scrollIntoView) after re-raising the panel.
+  * The abort, found with valgrind: deleting a running DisposableValidation (Editor preview) destroys its Engine; ~QObject then
+    deletes the control socket, whose disconnected() reached Engine::failure() and DisposableValidation::poll() on half-destroyed
+    objects (invalid reads in QTimer::stop from Engine::failure, validation.cpp finish). Pre-existing, not tutorial code; it may be
+    the native workspace-navigation crash (-1073740286) in the milestone-4 handoff. Fix: ~Engine disconnects the socket and
+    server and clears its callbacks first (gui/engine.cpp). After it: 5 consecutive tube passes, no abort.
+- ide-session: the handoff's native failure "Where am I is off with the published reason: Print the stack trace" did not
+  reproduce here (59/59 with and without the CLI link); the only Linux failures were the bin/evolver.exe CLI comparisons.
+
+Blocked: Windows-native gates (not passed). Rerun on Windows 11 with the pinned kits (D-139):
+- Native builds: build-native-270 (TDM-GCC 10.3) and build-gui (Qt 6.8.3 + MinGW-w64 13.1.0), commands in gui/README.md.
+- Native routes: planning/gui/validation/regressions.ps1 -Build build-gui -Engine build-native-270/bin/evolver-engine.exe -Parallel 4
+  -Routes tutorial,tutorial-exercise,tutorial-tube,tutorial-practice,tutorial-author,ide-session,workspace-navigation
+  (then the full list; engine.cpp changed, so every engine-backed route is affected).
+- 200% and per-monitor DPI: the same routes at desktop scale 100/125/150/200% (QT_SCALE_FACTOR emulation only here).
+- bin/ copies (CLAUDE.md): copy evolver-gui.exe and evolver-gui-unit.exe into bin/ and verify with cmp. Engine and CLI unchanged.
+- Package: packaging\windows\stage.ps1 then selftest.ps1 (installer hashes change with any executable).
+
+--- tutorial-practice route, 100% ---
+PASS real engine ready with the start model
+PASS real Qt window exposed
+PASS the shell has a tutorial player and the Editor
+PASS the prediction lesson opens
+PASS Start loads the practice cube; the published energy is 6
+PASS the reading step continues to the prediction
+PASS the dock asks the question and offers Record prediction
+PASS a Run sent before predicting finishes
+PASS a run before the prediction does not count, and the dock says so
+PASS the learner records 'increase'
+PASS the learner's Run finishes and the after value is read
+energies: start 6, after the uncounted run 5.1124931277273991, after the wrong-prediction run 5.1124931277273991
+PASS before and after are the energies the engine published around this run: 5.1124931277273991 -> 5.1124931277273991
+PASS a wrong prediction quotes both values and the discussion, and offers no Continue
+PASS the wrong prediction is recorded as a retry
+PASS the manual link appears after the first hint
+PASS Manual opens the local manual page and anchor: 
+PASS an answer step's last stage is Reveal answer
+PASS Predict again clears the prediction and reopens a fresh practice cube (energy 6)
+PASS the learner records 'decrease'
+PASS the next Run matches the prediction
+PASS the match quotes 6 -> 5.1124931277273991 and explains the decrease
+PASS captured the matched prediction
+PASS Continue completes the prediction step
+CLI /home/user/evolver/bin/evolver: printed 5.1124931277274, 5.1124931277274
+PASS the published energies after 10 and 20 iterations equal the CLI's (relative 1e-12)
+PASS a refine predicted 'unchanged' matches
+PASS refinement leaves the published energy unchanged: 5.1124931277273991
+PASS the lesson finishes
+recap: ✓ Where the energy is published — independently | ✓ Predict ten iterations — with the manual, after one retry | ✓ Predict one refinement — independently | ✓ Search for any operation — independently | 3 of 4 steps done independently; 1 with the manual.
+PASS the recap shows the prediction with the manual after one retry, the refine independently
+commands sent during the lesson: load "/home/user/evolver/planning/gui/validation/tutorial-practice/raw/tutorial-practice/practice/evolve-predict/cube.fe" ; go 10 ; go 10 ; load "/home/user/evolver/planning/gui/validation/tutorial-practice/raw/tutorial-practice/practice/evolve-predict/cube.fe" ; go 10 ; 'r'
+PASS the lesson sent no print or recalc: only Start's load, two Runs, the retry's fresh load, a Run and Refine
+PASS the repair lesson starts and reaches the repair step
+PASS the practice copy with the authored fault is open in the Editor: /home/user/evolver/planning/gui/validation/tutorial-practice/raw/tutorial-practice/practice/editor-repair/cube-repair.fe
+PASS the dock offers Show the problem and Check repair, and no blank navigation
+PASS the Editor's preview engine lists the fault in Problems
+Problems rows: 26: Edge 12 references a missing vertex | 26: Edge 12 head references missing vertex  | 26: Edge 12 uses vertex 9, which is not defined in this file. | 31: Facet 3 is not a closed oriented edge loop at boundary position 2 | 31: Face 3 loop breaks at vertex 9. Edge 12 ends at vertex 9; edge −7 starts at vertex 8 (8 → 7). | 32: Facet 4 is not a closed oriented edge loop at boundary position 3 | 32: Face 4 loop breaks at vertex 8. Edge 8 ends at vertex 8; edge −12 starts at vertex 9 (9 → 4).
+PASS Show the problem finds the entry
+PASS the Problems entry is selected and quoted: • Problems: Edge 12 uses vertex 9, which is not defined in this file.
+PASS the caret is on the faulty line (26)
+PASS an unrepaired check is try again with the engine's message
+PASS the learner types the repair: line 26 reads '12  4 8'
+exercise view line 26: '12  4 8', same editor 1, check enabled 1
+PASS the repaired copy passes in the disposable engine with the explanation: ✓ Correct. Every edge names two vertices that the vertices section declares. Edge 12 is the vertical edge of the back face, from vertex 4 at the bottom to vertex 8 at the top.
+PASS the live session's model and energy are untouched
+PASS the repair lesson finishes
+repair recap: ✓ Find the workspaces — independently | ✓ Repair the vertex reference — independently | ✓ Problems stays with the document — independently | 3 of 3 steps done independently.
+PASS the repair is recapped as independent
+PASS the transfer lesson starts on a fresh practice cube
+PASS the guided Refine completes
+PASS the guided Run completes
+PASS the challenge outlines nothing and shows no tags
+PASS the dock lists the operations
+PASS captured the challenge
+PASS a Run before the fresh load is out of order
+PASS opening the practice copy again completes the fresh load
+PASS one refine
+PASS a second refine breaks the sequence: Refine once: done. Next: Run ten iterations.
+PASS a hint is given on demand
+PASS a fresh load and one refine again
+PASS a Run of five counts five of ten iterations
+PASS a second Run of five completes the challenge and the lesson
+transfer recap: ✓ Refine once — independently | ✓ Run ten iterations — independently | ✓ Now on your own — with a hint | 2 of 3 steps done independently; 1 with a hint.
+PASS the recap: guided steps independent, the challenge with a hint
+PASS the author catalog lists every target (and blank: and feature:), event and checker
+PASS each target row names its id and production control
+PASS the filter narrows the events to engine.refineSucceeded
+PASS captured the author catalog
+PASS Validate and preview names the file, module and field: 
+PASS the author box offers Validate again
+PASS after the fix is saved, Validate again reports a valid lesson
+PASS the step picker lists the three steps
+PASS Preview from this step starts at step 3, with nothing completed
+PASS the preview opened the lesson's practice model
+PASS the previewed step is live: its prediction can be recorded
+PASS a preview saves no progress
+PASS exiting a preview saves no progress either
+
+--- tutorial-author route, 100% ---
+PASS real engine ready with the start model
+PASS real Qt window exposed
+device pixel ratio 1, QT_SCALE_FACTOR=(unset)
+PASS the window runs at the requested display scale
+written from the guide: box-lesson/modules.json, box-lesson/fixtures/box.fe, box-lesson/fixtures/box-exercise.fe, box-lesson/lesson.json
+PASS the guide's examples make the lesson folder (lesson, shared modules and two fixtures)
+PASS Validate and preview reports the guide's lesson valid
+PASS the lesson opens as a learner would open it
+PASS Ctrl+Alt+T puts focus on Start: tutorialStart
+PASS Space starts the lesson on the practice box (energy 10)
+PASS the widget under the tagged Editor button is the button, not the overlay: workspaceEditor QToolButton
+PASS a pointer click on the tagged button switches to the Editor
+PASS Left then Return on the tagged bar returns to Evolve (focus workspaceEvolve)
+PASS Ctrl+Alt+T reaches Continue on the reading step: tutorialContinue
+PASS Space completes the shared module's step
+PASS Ctrl+Alt+T reaches the first prediction choice: tutorialPredict_decrease
+PASS Tab moves to Record prediction: tutorialPredictRecord
+PASS the prediction is recorded from the keyboard
+PASS F10 takes the Step and the prediction matches: Before the run Total energy was 10; after it, 8.5975045815065378: it decreased by 1.4025. You predicted it decreases. That matches. An iteration moves the vertices down the area gradient while the volume holds at 2.
+PASS Ctrl+Alt+T reaches Continue: tutorialContinue
+PASS the exercise opens in the Editor
+PASS the first blank has keyboard focus: ideEditor
+PASS typing and F8 fill both blanks
+PASS Ctrl+Alt+T reaches Check answer: tutorialCheck
+PASS Space checks; the disposable engine reads target volume 2: ✓ Correct.
+PASS captured the passed exercise
+PASS Ctrl+Alt+T reaches Continue: tutorialContinue
+PASS the guide's lesson finishes
+recap: ✓ Find the workspaces — independently | ✓ Predict one iteration — independently | ✓ Write the box's volume — independently | 3 of 3 steps done independently.
+PASS the recap: all three steps independently
+PASS Ctrl+Alt+T reaches Close: tutorialContinue
+PASS Space closes the dock
+
+--- tutorial-author route, 200% ---
+PASS real engine ready with the start model
+PASS real Qt window exposed
+device pixel ratio 2, QT_SCALE_FACTOR=2
+PASS the window runs at the requested display scale
+written from the guide: box-lesson/modules.json, box-lesson/fixtures/box.fe, box-lesson/fixtures/box-exercise.fe, box-lesson/lesson.json
+PASS the guide's examples make the lesson folder (lesson, shared modules and two fixtures)
+(all 29 PASS, as at 100%)
