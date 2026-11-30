@@ -109,7 +109,9 @@ UNIT_SUITE(tutorialSchema)
         u.check(out.open(QIODevice::WriteOnly) && out.write(schemaBytes()) == schemaBytes().size(), "wrote the schema to " + write);
     }
     QFile shipped(":/tutorials/tutorial.schema.json");
-    const QByteArray bytes = shipped.open(QIODevice::ReadOnly) ? shipped.readAll() : QByteArray();
+    // A Windows checkout may have CRLF line ends (core.autocrlf); compare the text.
+    QByteArray bytes = shipped.open(QIODevice::ReadOnly) ? shipped.readAll() : QByteArray();
+    bytes.replace("\r\n", "\n");
     u.check(!bytes.isEmpty() && bytes == schemaBytes(),
             "gui/tutorials/tutorial.schema.json is the schema generated from the catalog (regenerate with EVOLVER_WRITE_TUTORIAL_SCHEMA)");
     // The author guide's catalog listing is the same catalog
@@ -119,7 +121,8 @@ UNIT_SUITE(tutorialSchema)
         if (out.open(QIODevice::WriteOnly)) out.write(catalogText().toUtf8());
     }
     QFile guide(":/tutorials/README.md");
-    const QString text = guide.open(QIODevice::ReadOnly) ? QString::fromUtf8(guide.readAll()) : QString();
+    QString text = guide.open(QIODevice::ReadOnly) ? QString::fromUtf8(guide.readAll()) : QString();
+    text.replace("\r\n", "\n");
     const int a = text.indexOf("<!-- catalog:begin -->"), b = text.indexOf("<!-- catalog:end -->");
     QString listed = a >= 0 && b > a ? text.mid(a, b - a) : QString();
     listed = listed.section("```text\n", 1).section("```", 0, 0);

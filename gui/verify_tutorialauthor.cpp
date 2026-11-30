@@ -84,7 +84,8 @@ int verifyTutorialAuthor(Shell &shell, Engine &engine, const QString &directory)
 
     // 1. The folder, from the guide only.
     QFile guide(":/tutorials/README.md");
-    const QString text = guide.open(QIODevice::ReadOnly) ? QString::fromUtf8(guide.readAll()) : QString();
+    QString text = guide.open(QIODevice::ReadOnly) ? QString::fromUtf8(guide.readAll()) : QString();
+    text.replace("\r\n", "\n");   // a Windows checkout may have CRLF line ends
     const QRegularExpression block("<!-- example: ([^ ]+) -->\\n```[a-z]*\\n(.*?)```", QRegularExpression::DotMatchesEverythingOption);
     QStringList written;
     for (auto it = block.globalMatch(text); it.hasNext();) {

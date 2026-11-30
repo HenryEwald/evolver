@@ -19,6 +19,9 @@ Neighbouring routes after the gui/engine.cpp destructor fix (100%): fluid-physic
   (200% 800x480 clipping). console, ide-port-strings and workspace-visual give the same failing checks on a build of the
   unchanged base branch feat/tutorial-player in this container, so they are environmental here, not caused by this change.
 
+CRLF check (a Windows checkout with core.autocrlf): every gui/tutorials file converted to CRLF, then units 0 tutorial
+  failures, tutorial-author 29/29, tutorial-practice 70/70 (tutorialSchema and the author route now ignore CR).
+
 Failed first attempts (kept):
 - tutorial-practice 56/70: after one Run of 10 the coarse cube is already at equilibrium (CLI: 5.1124931277274 after 10 and 20
   iterations), so a retry of a wrong prediction could never match. Fix (D-249): Predict again reopens a fresh practice copy
