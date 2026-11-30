@@ -13,6 +13,7 @@
 // This is pure logic: no widget, no engine. Lesson metadata is declarative; a
 // lesson starts engine activity only through an explicit learner operation.
 #include "tutorial/exercise.h"
+#include "tutorial/practice.h"
 #include <QByteArray>
 #include <QJsonObject>
 #include <QList>
@@ -46,6 +47,13 @@ struct Step {
     bool requiresModel = false;   // an action step needs a loaded live model
     QList<Annotation> annotations;
     Exercise exercise;    // milestone 3: an Editor fill-in exercise (complete: "exercise.passed")
+    // Milestone 5: independent practice and progressive help.
+    PredictDef predict;       // "Predict, run, explain" (complete: "prediction.explained")
+    ChallengeDef challenge;   // an independent challenge, no tags (complete: "challenge.completed")
+    QString manual;           // a local manual page and anchor, "commands.htm#refine"
+    QString manualLabel;      // the link's text; the page name when empty
+    // An answer step's Show solution reveals the answer (recap "revealed").
+    bool answerStep() const { return exercise.present() || predict.present(); }
 };
 
 struct Diagnostic {
@@ -75,9 +83,27 @@ struct TargetInfo {
 struct EventInfo {
     QString id, description;
     bool needsTarget = false;   // the event refers to the step's primary target
+    QString needs;              // milestone 5: the step field it needs ("exercise", "predict", "challenge")
+};
+// Milestone 5: the checks an author can declare, for the catalog view and
+// the schema.
+struct CheckerInfo {
+    QString id, where, description;
 };
 const QList<TargetInfo> &targets();
 const QList<EventInfo> &events();
+const QList<CheckerInfo> &checkers();
+// The fields the loader accepts, for the schema (schema.cpp) and its test.
+const QStringList &lessonFields();
+const QStringList &moduleFileFields();
+const QStringList &stepFields();
+const QStringList &groupFields();
+const QStringList &annotationFields();
+const QStringList &placementNames();
+const QStringList &workspaceNames();
+// "commands.htm#refine" or "../gui/user-guide.html#tutorials": a page of the
+// local manual (doc/) and an optional anchor.
+bool validManualLink(const QString &);
 const TargetInfo *findTarget(const QString &id);
 // "blank:ID" names a blank of the step's own exercise; empty for any other target.
 QString blankTarget(const QString &target);

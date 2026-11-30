@@ -130,6 +130,8 @@ int verifyWorkspaceVisual(Shell &,Engine &,const QString &);   // D-244 stage 6
 int verifyTutorial(Shell &,Engine &,const QString &);   // guided tutorials, milestone 2
 int verifyTutorialExercise(Shell &,Engine &,const QString &);   // milestone 3: Editor exercises
 int verifyTutorialTube(Shell &,Engine &,const QString &);   // milestone 4: the cross-workspace tube lesson
+int verifyTutorialPractice(Shell &,Engine &,const QString &);   // milestone 5: practice activities and author tools
+int verifyTutorialAuthor(Shell &,Engine &,const QString &);     // milestone 5: a second author's lesson, keyboard only
 
 int main(int argc, char **argv)
 {
@@ -152,7 +154,7 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     // This route exercises persistent controls in a private settings store.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -244,7 +246,7 @@ int main(int argc, char **argv)
         QString verifyDesignCommandsDir;
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
-        QString verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir;
+        QString verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidWallsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -305,6 +307,8 @@ int main(int argc, char **argv)
             else if (option == "--verify-tutorial") verifyTutorialDir = value;
             else if (option == "--verify-tutorial-exercise") verifyTutorialExerciseDir = value;
             else if (option == "--verify-tutorial-tube") verifyTutorialTubeDir = value;
+            else if (option == "--verify-tutorial-practice") verifyTutorialPracticeDir = value;
+            else if (option == "--verify-tutorial-author") verifyTutorialAuthorDir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-visual-fixes") verifyVisualFixesDir=value;
             else if(option=="--verify-design-datafile") verifyDesignDatafileDir=value;
@@ -527,6 +531,12 @@ int main(int argc, char **argv)
         });
         if (!verifyTutorialExerciseDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialExerciseDir] {
             app.exit(verifyTutorialExercise(shell, *engine, verifyTutorialExerciseDir));
+        });
+        if (!verifyTutorialPracticeDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialPracticeDir] {
+            app.exit(verifyTutorialPractice(shell, *engine, verifyTutorialPracticeDir));
+        });
+        if (!verifyTutorialAuthorDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialAuthorDir] {
+            app.exit(verifyTutorialAuthor(shell, *engine, verifyTutorialAuthorDir));
         });
         if (!verifyTutorialTubeDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialTubeDir] {
             app.exit(verifyTutorialTube(shell, *engine, verifyTutorialTubeDir));

@@ -62,6 +62,16 @@ struct TemplateEdit {
     QString find, replace;
 };
 
+// Milestone 5: "Diagnose and repair". The practice copy is the fixture as it
+// is, with an authored fault; the learner edits freely, and the check loads
+// the text in the disposable engine. `problem` is a regular expression that
+// picks the relevant Problems entry to offer (the Editor's own list).
+struct RepairDef {
+    QString problem;         // matched against Problems messages, case-insensitive
+    QString explanation;     // shown once the repaired copy loads
+    bool present() const { return !problem.isEmpty(); }
+};
+
 struct Exercise {
     QString document;        // the template, absolute (or a Qt resource); "detached" for fromDetached
     bool fromDetached = false;   // milestone 4: the template is the source an earlier Detach opened
@@ -69,10 +79,21 @@ struct Exercise {
     QList<BlankDef> blanks;  // in lesson order
     QList<EngineCheck> engine;
     QString explanation;     // shown once the exercise passes
+    RepairDef repair;        // milestone 5: a repair exercise has no blanks
     bool present() const { return !document.isEmpty(); }
     int indexOf(const QString &blankId) const;
-    bool needsEngine() const { return !engine.isEmpty(); }
+    bool needsEngine() const { return !engine.isEmpty() || repair.present(); }
 };
+
+// The fields parseExercise accepts, for the schema and its test.
+const QStringList &exerciseFields();
+const QStringList &blankFields();
+const QStringList &checkFields();
+const QStringList &feedbackFields();
+const QStringList &engineCheckFields();
+const QStringList &editFields();
+const QStringList &repairFields();
+const QStringList &whitespaceRules();
 
 // Parses a step's "exercise" object; `error(field, message)` reports problems
 // and the template is resolved relative to `declaring`.

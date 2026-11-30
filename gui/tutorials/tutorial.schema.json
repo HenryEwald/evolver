@@ -1,0 +1,745 @@
+{
+    "$defs": {
+        "annotation": {
+            "additionalProperties": false,
+            "description": "A tag attached to a target; the step's target when target is omitted.",
+            "properties": {
+                "label": {
+                    "description": "A few words shown on the tag.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "placement": {
+                    "enum": [
+                        "auto",
+                        "right",
+                        "left",
+                        "above",
+                        "below"
+                    ]
+                },
+                "target": {
+                    "$ref": "#/$defs/target"
+                },
+                "text": {
+                    "description": "One or two sentences, on the tag and in the dock.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "label"
+            ],
+            "type": "object"
+        },
+        "blank": {
+            "additionalProperties": false,
+            "description": "One {{blank:ID}} slot of the template.",
+            "properties": {
+                "check": {
+                    "$ref": "#/$defs/check"
+                },
+                "explanation": {
+                    "description": "Shown when the exercise passes.",
+                    "type": "string"
+                },
+                "feedback": {
+                    "description": "Explanations for expected wrong answers.",
+                    "items": {
+                        "$ref": "#/$defs/feedback"
+                    },
+                    "type": "array"
+                },
+                "id": {
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                    "type": "string"
+                },
+                "label": {
+                    "description": "Names the blank in the dock and in messages.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "solution": {
+                    "description": "The worked answer behind Show solution.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "id",
+                "label",
+                "check"
+            ],
+            "type": "object"
+        },
+        "challenge": {
+            "additionalProperties": false,
+            "description": "An independent challenge: no outline, no tags.",
+            "properties": {
+                "operations": {
+                    "description": "Observed in order during the step.",
+                    "items": {
+                        "$ref": "#/$defs/challengeOp"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                }
+            },
+            "required": [
+                "operations"
+            ],
+            "type": "object"
+        },
+        "challengeOp": {
+            "anyOf": [
+                {
+                    "enum": [
+                        "model.loaded",
+                        "engine.refineSucceeded",
+                        "engine.stepSucceeded",
+                        "engine.runSucceeded",
+                        "engine.commandSucceeded"
+                    ]
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "event": {
+                            "enum": [
+                                "model.loaded",
+                                "engine.refineSucceeded",
+                                "engine.stepSucceeded",
+                                "engine.runSucceeded",
+                                "engine.commandSucceeded"
+                            ]
+                        },
+                        "iterations": {
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "label": {
+                            "description": "How the dock names the operation.",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "event"
+                    ],
+                    "type": "object"
+                }
+            ]
+        },
+        "check": {
+            "additionalProperties": false,
+            "description": "How a blank's answer is judged.",
+            "properties": {
+                "accept": {
+                    "items": {
+                        "type": [
+                            "string",
+                            "integer"
+                        ]
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "case": {
+                    "enum": [
+                        "sensitive",
+                        "insensitive"
+                    ]
+                },
+                "type": {
+                    "enum": [
+                        "integer",
+                        "token",
+                        "engine"
+                    ]
+                },
+                "whitespace": {
+                    "enum": [
+                        "trim",
+                        "collapse",
+                        "ignore",
+                        "exact"
+                    ]
+                }
+            },
+            "required": [
+                "type"
+            ],
+            "type": "object"
+        },
+        "edit": {
+            "additionalProperties": false,
+            "description": "One edit that turns a source into a template.",
+            "properties": {
+                "find": {
+                    "description": "A regular expression, matched per line, that must match once.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "replace": {
+                    "description": "The replacement; may carry {{blank:ID}} markers.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "find",
+                "replace"
+            ],
+            "type": "object"
+        },
+        "engineCheck": {
+            "additionalProperties": false,
+            "description": "A behavioural check in the disposable engine.",
+            "properties": {
+                "blank": {
+                    "description": "The blank this check judges.",
+                    "type": "string"
+                },
+                "equals": {
+                    "type": "number"
+                },
+                "tolerance": {
+                    "minimum": 0,
+                    "type": "number"
+                },
+                "value": {
+                    "description": "A published state value: total_energy, counts.facets, bodies[1].target_volume.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "wrong": {
+                    "description": "Shown when the value differs; {value} is the engine's string.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "value",
+                "equals",
+                "tolerance"
+            ],
+            "type": "object"
+        },
+        "event": {
+            "description": "The outcome that completes the step.",
+            "enum": [
+                "continue",
+                "target.activated",
+                "workspace.Evolve",
+                "workspace.Editor",
+                "workspace.Design",
+                "model.loaded",
+                "engine.commandSucceeded",
+                "engine.stepSucceeded",
+                "engine.runSucceeded",
+                "evolve.appliedDocumentShown",
+                "exercise.passed",
+                "design.detachedDocumentOpened",
+                "evolve.appliedPracticeShown",
+                "engine.refineSucceeded",
+                "prediction.explained",
+                "challenge.completed"
+            ]
+        },
+        "exercise": {
+            "additionalProperties": false,
+            "description": "An Editor exercise in a learner-owned practice copy.",
+            "properties": {
+                "blanks": {
+                    "description": "The template's blanks, in lesson order.",
+                    "items": {
+                        "$ref": "#/$defs/blank"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "document": {
+                    "description": "A fixture template relative to this file, or \"detached\".",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "edits": {
+                    "description": "Applied to the template before its markers are read.",
+                    "items": {
+                        "$ref": "#/$defs/edit"
+                    },
+                    "type": "array"
+                },
+                "engine": {
+                    "description": "Checks in a disposable engine.",
+                    "items": {
+                        "$ref": "#/$defs/engineCheck"
+                    },
+                    "type": "array"
+                },
+                "explanation": {
+                    "description": "Shown when the exercise passes.",
+                    "type": "string"
+                },
+                "repair": {
+                    "$ref": "#/$defs/repair"
+                }
+            },
+            "required": [
+                "document"
+            ],
+            "type": "object"
+        },
+        "feedback": {
+            "additionalProperties": false,
+            "description": "An explanation for an expected wrong answer.",
+            "properties": {
+                "answer": {
+                    "type": [
+                        "string",
+                        "number"
+                    ]
+                },
+                "text": {
+                    "description": "Why that answer is not right.",
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "answer",
+                "text"
+            ],
+            "type": "object"
+        },
+        "formatVersion": {
+            "const": 1,
+            "description": "The format this build reads."
+        },
+        "group": {
+            "additionalProperties": false,
+            "description": "A module of several steps.",
+            "properties": {
+                "steps": {
+                    "description": "Inline steps (each with an id) and module references, in order.",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/moduleRef"
+                            },
+                            {
+                                "$ref": "#/$defs/step"
+                            }
+                        ]
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "title": {
+                    "description": "The module's name.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "steps"
+            ],
+            "type": "object"
+        },
+        "lessonFile": {
+            "additionalProperties": false,
+            "description": "A lesson file.",
+            "properties": {
+                "format_version": {
+                    "$ref": "#/$defs/formatVersion"
+                },
+                "id": {
+                    "description": "Saved progress is stored under this id.",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+                    "type": "string"
+                },
+                "kind": {
+                    "const": "evolver-tutorial"
+                },
+                "library": {
+                    "$ref": "#/$defs/library"
+                },
+                "modules": {
+                    "description": "The lesson's modules, in order.",
+                    "items": {
+                        "$ref": "#/$defs/moduleRef"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "objective": {
+                    "description": "What the learner can do afterwards.",
+                    "type": "string"
+                },
+                "practice": {
+                    "additionalProperties": false,
+                    "description": "Practice fixtures, relative to this file.",
+                    "properties": {
+                        "design": {
+                            "description": "A fluid design copied for the learner and opened in Design.",
+                            "type": "string"
+                        },
+                        "model": {
+                            "description": "A datafile copied for the learner and opened in the live session.",
+                            "type": "string"
+                        }
+                    },
+                    "type": "object"
+                },
+                "requires": {
+                    "description": "What starting the lesson does.",
+                    "type": "string"
+                },
+                "result": {
+                    "description": "What the learner has at the end.",
+                    "type": "string"
+                },
+                "summary": {
+                    "description": "One sentence.",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "Shown in the dock and the Help menu.",
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "format_version",
+                "id",
+                "title",
+                "modules"
+            ],
+            "type": "object"
+        },
+        "library": {
+            "additionalProperties": {
+                "oneOf": [
+                    {
+                        "$ref": "#/$defs/step"
+                    },
+                    {
+                        "$ref": "#/$defs/group"
+                    }
+                ]
+            },
+            "description": "Steps and modules by id.",
+            "type": "object"
+        },
+        "manual": {
+            "anyOf": [
+                {
+                    "pattern": "^(\\.\\./gui/)?[A-Za-z0-9_][A-Za-z0-9_.-]*\\.html?(#[^#]+)?$",
+                    "type": "string"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "label": {
+                            "description": "The link's text.",
+                            "type": "string"
+                        },
+                        "page": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "page"
+                    ],
+                    "type": "object"
+                }
+            ],
+            "description": "A local manual page in doc/ and an anchor, offered after the hints."
+        },
+        "moduleFile": {
+            "additionalProperties": false,
+            "description": "A file of shared modules.",
+            "properties": {
+                "format_version": {
+                    "$ref": "#/$defs/formatVersion"
+                },
+                "kind": {
+                    "const": "evolver-tutorial-modules"
+                },
+                "library": {
+                    "$ref": "#/$defs/library"
+                }
+            },
+            "required": [
+                "format_version",
+                "kind",
+                "library"
+            ],
+            "type": "object"
+        },
+        "moduleRef": {
+            "description": "A module of this file's library, or \"file.json#module\" relative to this file.",
+            "pattern": "^([^#]+#)?[^#]+$",
+            "type": "string"
+        },
+        "predict": {
+            "additionalProperties": false,
+            "description": "Predict, run, explain.",
+            "properties": {
+                "choices": {
+                    "items": {
+                        "enum": [
+                            "decrease",
+                            "increase",
+                            "unchanged"
+                        ]
+                    },
+                    "minItems": 2,
+                    "type": "array",
+                    "uniqueItems": true
+                },
+                "discussion": {
+                    "description": "Shown after a wrong prediction, before the retry.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "explain": {
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                        "decrease": {
+                            "description": "",
+                            "type": "string"
+                        },
+                        "increase": {
+                            "description": "",
+                            "type": "string"
+                        },
+                        "unchanged": {
+                            "description": "",
+                            "type": "string"
+                        }
+                    },
+                    "type": "object"
+                },
+                "label": {
+                    "description": "How the dock names the value.",
+                    "type": "string"
+                },
+                "question": {
+                    "description": "Asked above the choices.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "retry": {
+                    "description": "fresh (default): Predict again reopens a fresh practice copy; same: keeps the model.",
+                    "enum": [
+                        "fresh",
+                        "same"
+                    ]
+                },
+                "run": {
+                    "enum": [
+                        "engine.runSucceeded",
+                        "engine.stepSucceeded",
+                        "engine.commandSucceeded"
+                    ]
+                },
+                "tolerance": {
+                    "minimum": 0,
+                    "type": "number"
+                },
+                "value": {
+                    "description": "The published value to compare; default total_energy.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "question",
+                "explain",
+                "discussion"
+            ],
+            "type": "object"
+        },
+        "repair": {
+            "additionalProperties": false,
+            "description": "Diagnose and repair: the fixture has an authored fault and no blanks.",
+            "properties": {
+                "explanation": {
+                    "description": "Shown once the repaired copy loads.",
+                    "type": "string"
+                },
+                "problem": {
+                    "description": "A regular expression for the Problems entry to offer (case-insensitive).",
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "problem"
+            ],
+            "type": "object"
+        },
+        "step": {
+            "additionalProperties": false,
+            "description": "One instruction and the event that completes it.",
+            "properties": {
+                "annotations": {
+                    "description": "Tags on catalog targets.",
+                    "items": {
+                        "$ref": "#/$defs/annotation"
+                    },
+                    "type": "array"
+                },
+                "challenge": {
+                    "$ref": "#/$defs/challenge"
+                },
+                "complete": {
+                    "$ref": "#/$defs/event"
+                },
+                "exercise": {
+                    "$ref": "#/$defs/exercise"
+                },
+                "feedback": {
+                    "description": "Same as success.",
+                    "type": "string"
+                },
+                "hint": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "items": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
+                            "type": "array"
+                        }
+                    ],
+                    "description": "Same as hints."
+                },
+                "hints": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "items": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
+                            "type": "array"
+                        }
+                    ]
+                },
+                "id": {
+                    "description": "The step's id inside its module.",
+                    "type": "string"
+                },
+                "manual": {
+                    "$ref": "#/$defs/manual"
+                },
+                "predict": {
+                    "$ref": "#/$defs/predict"
+                },
+                "requires": {
+                    "const": "model"
+                },
+                "solution": {
+                    "description": "The worked answer behind Show solution.",
+                    "type": "string"
+                },
+                "success": {
+                    "description": "Shown after the step completes.",
+                    "type": "string"
+                },
+                "tag": {
+                    "description": "Shorthand for one annotation on the target: \"Label · text\".",
+                    "type": "string"
+                },
+                "target": {
+                    "$ref": "#/$defs/target"
+                },
+                "text": {
+                    "description": "One instruction.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "title": {
+                    "description": "The step's heading.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "workspace": {
+                    "enum": [
+                        "Evolve",
+                        "Editor",
+                        "Design"
+                    ]
+                }
+            },
+            "required": [
+                "title",
+                "text",
+                "complete"
+            ],
+            "type": "object"
+        },
+        "target": {
+            "anyOf": [
+                {
+                    "enum": [
+                        "workspace.bar",
+                        "workspace.evolve",
+                        "workspace.editor",
+                        "workspace.design",
+                        "search.actions",
+                        "evolve.viewport",
+                        "evolve.step",
+                        "evolve.run",
+                        "evolve.runCount",
+                        "evolve.stop",
+                        "evolve.modelTree",
+                        "evolve.inspector",
+                        "evolve.console",
+                        "evolve.history",
+                        "evolve.panelRail",
+                        "evolve.openModel",
+                        "evolve.refine",
+                        "design.viewport",
+                        "design.ribbon",
+                        "design.ribbonTabs",
+                        "design.browser",
+                        "design.properties",
+                        "design.history",
+                        "design.documentStrip",
+                        "design.applyOpenEvolve",
+                        "design.study",
+                        "design.detach",
+                        "editor.tabs",
+                        "editor.projectTree",
+                        "editor.applyOpenEvolve",
+                        "editor.activity",
+                        "editor.problems"
+                    ]
+                },
+                {
+                    "pattern": "^blank:[A-Za-z][A-Za-z0-9_-]*$",
+                    "type": "string"
+                },
+                {
+                    "pattern": "^feature:.+$",
+                    "type": "string"
+                }
+            ],
+            "description": "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's exercise, or \"feature:NAME\" for a feature of the open design."
+        }
+    },
+    "$id": "tutorial.schema.json",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Generated from gui/tutorial/lesson.cpp (the target, event and checker catalog). The loader also checks files, module references, cycles and blank markers.",
+    "oneOf": [
+        {
+            "$ref": "#/$defs/lessonFile"
+        },
+        {
+            "$ref": "#/$defs/moduleFile"
+        }
+    ],
+    "title": "Surface Evolver guided tutorial, format_version 1"
+}

@@ -59,6 +59,9 @@ A library entry is either a step or a module with `"steps"`. Each item in
 | `solution` | The worked answer behind Show solution. |
 | `success` | Shown after the step completes: explain what the learner just saw. |
 | `requires` | `"model"`: the action only counts with a live model loaded. |
+| `manual` | A page of the local manual, `"single.htm#g"` or `{"page": "datafile.htm#edges section", "label": "the edges section"}`. Offered after the first hint (see Progressive help). |
+| `predict` | A Predict, run, explain activity (see below). Completes on `prediction.explained`. |
+| `challenge` | An independent challenge (see below). Completes on `challenge.completed`. |
 
 Unknown fields are errors, so a misspelt field is caught before the lesson starts.
 
@@ -77,6 +80,9 @@ Unknown fields are errors, so a misspelt field is caught before the lesson start
 | `exercise.passed` | The step's exercise check passes and the learner chooses Continue. |
 | `design.detachedDocumentOpened` | Detach opens the lesson's practice design as an Editor document. Needs `practice.design`. |
 | `evolve.appliedPracticeShown` | Apply and open Evolve loads the last checked exercise copy, unchanged since its check, and shows Evolve. Needs an earlier exercise. |
+| `engine.refineSucceeded` | A whole-mesh refine (Refine, Ctrl+R, `r`) finishes without error. |
+| `prediction.explained` | A run sent after the learner records a prediction matches it, and the learner chooses Continue. Needs `predict`. |
+| `challenge.completed` | Every operation of the step's `challenge` succeeds, in order, during the step. Needs `challenge`. |
 
 An engine event counts only for a command sent while the step is current and
 the lesson is not paused. Apply events count only for an Apply begun during the
@@ -136,6 +142,348 @@ learner's data folder and opens it in the Editor. The original is never changed.
 - A step's `target` and annotation targets may be `blank:ID`. The tag follows the
   blank as the learner types and scrolls.
 
+## Practice activities
+
+### Predict, run, explain
+
+```json
+"predict": {
+  "value": "total_energy", "label": "Total energy",
+  "question": "After ten iterations, the total energy...",
+  "choices": ["decrease", "increase", "unchanged"],
+  "tolerance": 1e-9, "run": "engine.runSucceeded",
+  "explain": {"decrease": "Why it fell.", "unchanged": "Why it would not move."},
+  "discussion": "What to think about after a wrong prediction."
+}
+```
+
+- The learner chooses a direction and Record prediction. A run sent before that
+  does not count, and the dock says so. The run itself is the learner's
+  ordinary Run, Step or console command (`run` names which one counts;
+  `engine.commandSucceeded` counts any command, such as Refine).
+- `value` is a published state value (as in engine checks). The dock reads it
+  from the snapshot the engine published before the run and the first one after
+  it, and quotes both strings. The lesson never sends `print` or `recalc`.
+  A change of at most `tolerance` (absolute) counts as `unchanged`.
+- A matching prediction shows the comparison and `explain` for the direction
+  the engine reported, then Continue. A wrong one shows `discussion` and
+  Predict again; the step is not done until a run matches. Reveal answer shows
+  the step's `solution`.
+- `retry` is `fresh` (the default): Predict again reopens a fresh copy of the
+  lesson's practice model, because the run already changed it. Use `same` when
+  the result does not depend on the model's state, as for a refine.
+- The step is in Evolve and needs a model.
+
+### Diagnose and repair
+
+An exercise with `repair` and no blanks: the practice copy is the fixture as it
+is, with a fault you wrote into it.
+
+```json
+"exercise": {
+  "document": "fixtures/cube-repair.fe",
+  "repair": {"problem": "vertex 9.*not defined", "explanation": "Shown when it loads."},
+  "engine": [{"value": "counts.bodies", "equals": 1, "tolerance": 0}]
+}
+```
+
+- Show the problem selects the first Editor Problems entry whose message
+  matches `problem` (a case-insensitive regular expression) and goes to its
+  line. The entry comes from the Editor's own checks and preview engine.
+- Check repair loads the learner's text in the disposable engine. It passes when
+  the engine accepts it and every `engine` check holds. Otherwise the dock
+  quotes the engine's first error.
+
+### Independent challenge
+
+```json
+"challenge": {"operations": [
+  {"event": "model.loaded", "label": "Open a fresh practice cube"},
+  "engine.refineSucceeded",
+  {"event": "engine.runSucceeded", "iterations": 10, "label": "Run ten iterations"}
+]}
+```
+
+- A challenge step has no `target`, `tag` or `annotations`: nothing is
+  outlined. Put the guidance in `hints`.
+- Each operation must succeed in order during the step. Step and Run count
+  toward `iterations` together. A model load starts the sequence again (with a
+  practice model, only a load of the practice copy counts). A listed operation
+  out of order, such as a second refine, resets it with the reason. Other
+  commands are ignored.
+- Operations: `model.loaded`, `engine.refineSucceeded`, `engine.stepSucceeded`,
+  `engine.runSucceeded`, `engine.commandSucceeded`.
+
+## Progressive help and the recap
+
+Help comes in stages: Hint (one at a time), then the step's `manual` link, then
+Show solution (Reveal answer on an exercise or a prediction). The manual link
+appears after the first hint, or at once when the step has no hints. There are
+no timers or penalties.
+
+The closing recap lists every step as done independently, with a hint, with the
+manual, with the solution or with the answer revealed (the strongest help used),
+and notes retries after a wrong prediction. Progress saved by an older build
+reads as "with help".
+
+## Author tools
+
+- **Help > Tutorials > Validate and preview lesson...** opens a lesson file for
+  its author. Problems are listed with the file, module, step and field.
+  Validate again rereads the files after you save them. Choose a step and
+  Preview from this step: the lesson's practice model or design is opened as
+  for Start and the lesson begins at that step. A preview saves no progress.
+  A step that depends on an earlier one (a detached exercise, an Apply of a
+  checked copy) says what it is missing.
+- **Help > Tutorials > Author catalog** lists every target id with its control
+  name and workspace, every event and every checker.
+- `tutorial.schema.json` beside this file is a JSON Schema (2020-12) for lesson
+  and module files, for editors that check JSON as you type. It is generated
+  from the same catalog as the loader; the loader also checks what a schema
+  cannot (files exist, references resolve, no cycles, blank markers).
+- Ctrl+Alt+T moves keyboard focus into the Tutorial dock, to the next thing to
+  do. Tab moves between its buttons; Space presses one.
+
+## Build a lesson from modules and a fixture
+
+A second author needs no C++ change for the targets, events and checks in the
+catalog. Put the lesson, its shared modules and its fixtures in one folder:
+
+```text
+box-lesson/
+  lesson.json
+  modules.json
+  fixtures/box.fe
+  fixtures/box-exercise.fe
+```
+
+`modules.json` holds steps any lesson can reuse:
+
+<!-- example: box-lesson/modules.json -->
+```json
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial-modules",
+  "library": {
+    "orient": {
+      "title": "Find the workspaces",
+      "text": "Evolve runs the live surface, Editor edits datafiles and Design builds fluid models.",
+      "target": "workspace.bar",
+      "complete": "continue",
+      "annotations": [
+        {"target": "workspace.evolve", "label": "Evolve", "text": "The live engine session."},
+        {"target": "workspace.editor", "label": "Editor", "text": "Datafiles and scripts."}
+      ]
+    }
+  }
+}
+```
+
+`fixtures/box.fe` is the practice model, a box of volume 2:
+
+<!-- example: box-lesson/fixtures/box.fe -->
+```text
+// box.fe: a 2 x 1 x 1 box of fixed volume
+vertices
+1 0 0 0
+2 2 0 0
+3 2 1 0
+4 0 1 0
+5 0 0 1
+6 2 0 1
+7 2 1 1
+8 0 1 1
+edges
+1 1 2
+2 2 3
+3 3 4
+4 4 1
+5 5 6
+6 6 7
+7 7 8
+8 8 5
+9 1 5
+10 2 6
+11 3 7
+12 4 8
+faces
+1 1 10 -5 -9
+2 2 11 -6 -10
+3 3 12 -7 -11
+4 4 9 -8 -12
+5 5 6 7 8
+6 -4 -3 -2 -1
+bodies
+1 1 2 3 4 5 6 volume 2
+```
+
+`fixtures/box-exercise.fe` is the same box as an exercise template, with two
+blanks:
+
+<!-- example: box-lesson/fixtures/box-exercise.fe -->
+```text
+// box-exercise.fe: the box, with its dimension and volume left out
+SPACE_DIMENSION {{blank:dim}}
+vertices
+1 0 0 0
+2 2 0 0
+3 2 1 0
+4 0 1 0
+5 0 0 1
+6 2 0 1
+7 2 1 1
+8 0 1 1
+edges
+1 1 2
+2 2 3
+3 3 4
+4 4 1
+5 5 6
+6 6 7
+7 7 8
+8 8 5
+9 1 5
+10 2 6
+11 3 7
+12 4 8
+faces
+1 1 10 -5 -9
+2 2 11 -6 -10
+3 3 12 -7 -11
+4 4 9 -8 -12
+5 5 6 7 8
+6 -4 -3 -2 -1
+bodies
+1 1 2 3 4 5 6 volume {{blank:volume}}
+```
+
+`lesson.json` uses the shared module, a prediction on the practice model and
+the exercise:
+
+<!-- example: box-lesson/lesson.json -->
+```json
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "box-lesson",
+  "title": "A box of volume 2",
+  "summary": "Predict how a box relaxes, then write its volume.",
+  "objective": "Predict an energy change and declare a body volume.",
+  "requires": "Starting opens a practice copy of box.fe in the live session.",
+  "result": "A relaxed box and a completed datafile.",
+  "practice": {"model": "fixtures/box.fe"},
+  "modules": ["modules.json#orient", "relax", "write"],
+  "library": {
+    "relax": {
+      "workspace": "Evolve",
+      "title": "Predict one iteration",
+      "text": "Record what you expect, then choose Step (F10).",
+      "target": "evolve.step",
+      "complete": "prediction.explained",
+      "predict": {
+        "question": "After one iteration, the total energy...",
+        "choices": ["decrease", "increase"],
+        "run": "engine.stepSucceeded",
+        "explain": {"decrease": "An iteration moves the vertices down the area gradient while the volume holds at 2."},
+        "discussion": "Gradient descent moves the surface so that its area falls. Predict again and step once more."
+      },
+      "hints": ["The energy is the area of the box. Does a box have the least area for its volume?"],
+      "manual": "single.htm#g",
+      "solution": "It decreases."
+    },
+    "write": {
+      "title": "Write the box's volume",
+      "text": "Fill in the dimension and the volume, then choose Check answer.",
+      "target": "blank:volume",
+      "complete": "exercise.passed",
+      "exercise": {
+        "document": "fixtures/box-exercise.fe",
+        "blanks": [
+          {"id": "dim", "label": "Dimension", "check": {"type": "integer", "accept": [3]}, "solution": "3"},
+          {"id": "volume", "label": "Volume", "check": {"type": "engine"}, "solution": "2"}
+        ],
+        "engine": [{"value": "bodies[1].target_volume", "equals": 2, "tolerance": 1e-12, "blank": "volume"}]
+      },
+      "hints": ["The box is 2 long, 1 wide and 1 high."]
+    }
+  }
+}
+```
+
+Open `lesson.json` with Validate and preview lesson, fix anything it lists, and
+preview each step. The `--verify-tutorial-author` route builds this folder from
+the blocks above and replays it with the keyboard only.
+
+## Catalog
+
+Generated from `tutorial/lesson.cpp`; the `tutorialSchema` unit suite checks
+that this listing, the schema and the loader agree.
+
+<!-- catalog:begin -->
+```text
+Targets (id | workspace | control | label | description)
+  workspace.bar | any | workspaceBar | Workspace bar | Switches between Evolve, Editor and Design.
+  workspace.evolve | any | workspaceEvolve | Evolve | Opens the Evolve workspace.
+  workspace.editor | any | workspaceEditor | Editor | Opens the Editor workspace.
+  workspace.design | any | workspaceDesign | Design | Opens the Design workspace.
+  search.actions | any | ribbonSearch | Search actions | Finds any operation by name (Ctrl+Shift+A).
+  evolve.viewport | Evolve | modelViewport | Viewport | Shows the live surface the engine published.
+  evolve.step | Evolve | stepAction | Step | Runs one iteration (F10).
+  evolve.run | Evolve | runAction | Run | Runs the number of iterations beside it (F5).
+  evolve.runCount | Evolve | runCount | Run count | The iteration count Run uses.
+  evolve.stop | Evolve | stopAction | Stop | Requests a safe stop (Shift+F5).
+  evolve.modelTree | Evolve | model | Model tree | Lists the bodies, constraints and quantities.
+  evolve.inspector | Evolve | inspector | Inspector | Shows the published engine values.
+  evolve.console | Evolve | console | Console | Sends commands to the engine.
+  evolve.history | Evolve | history | History | Records every command that was sent.
+  evolve.panelRail | Evolve | evolvePanelRail | Panel rail | Opens the Evolve panels.
+  evolve.openModel | Evolve | openModelAction | Open model | Loads an Evolver datafile.
+  evolve.refine | Evolve | refineAction | Refine | Subdivides the whole mesh once (Ctrl+R).
+  design.viewport | Design | modelViewport | Viewport | Shows the design and its generated mesh.
+  design.ribbon | Design | designRibbon | Ribbon | Holds the Design tools, grouped by task.
+  design.ribbonTabs | Design | designRibbonTabs | Ribbon tabs | Chooses a task: sketch, fluid, mesh, study.
+  design.browser | Design | designBrowser | Browser | Lists the design's features.
+  design.properties | Design | designProperties | Properties | Edits the selected feature.
+  design.history | Design | designHistory | History bar | Steps back through design edits.
+  design.documentStrip | Design | designDocumentStrip | Document strip | Names the design and its apply state.
+  design.applyOpenEvolve | Design | ribbonApplyOpenEvolve | Apply and open Evolve | Loads the generated datafile into the live engine.
+  design.study | Design | designStudyDock | Study panel | Generates, previews, applies and detaches the design's datafile.
+  design.detach | Design | designStudy_detach | Detach | Opens the generated datafile as a new Editor document. (in designStudyDock)
+  editor.tabs | Editor | ideTabs | Documents | The open source documents.
+  editor.projectTree | Editor | ideProjectTree | Project | Files beside the current document.
+  editor.applyOpenEvolve | Editor | ideApplyOpenEvolve | Apply and open Evolve | Loads this document into the live engine.
+  editor.activity | Editor | ideActivity | Activity bar | Switches the Editor side panel.
+  editor.problems | Editor | ideBottom | Problems | Lists the local and engine diagnostics of the current document.
+  blank:ID | Editor | a blank of the step's exercise
+  feature:NAME | Design | a feature of the open design
+Events (id | description)
+  continue | The learner chooses Continue.
+  target.activated | The learner triggers the step's target (button, menu or shortcut). Needs target.
+  workspace.Evolve | The Evolve workspace is shown.
+  workspace.Editor | The Editor workspace is shown.
+  workspace.Design | The Design workspace is shown.
+  model.loaded | A model load the learner started during this step succeeds.
+  engine.commandSucceeded | A command sent during this step finishes without error.
+  engine.stepSucceeded | A Step sent during this step finishes without error.
+  engine.runSucceeded | A Run sent during this step finishes without error.
+  evolve.appliedDocumentShown | Apply and open Evolve, chosen during this step, loads the document and shows Evolve.
+  exercise.passed | The exercise check reports correct and the learner chooses Continue.
+  design.detachedDocumentOpened | Detach opens the lesson's practice design as a new Editor document.
+  evolve.appliedPracticeShown | Apply and open Evolve loads the checked practice copy and shows Evolve.
+  engine.refineSucceeded | A whole-mesh refine sent during this step (Refine, Ctrl+R, r) finishes without error.
+  prediction.explained | A run sent after the learner records a prediction matches it, and the learner chooses Continue. Needs predict.
+  challenge.completed | The step's challenge operations are all observed, in order, during this step. Needs challenge.
+Checkers (id | field | description)
+  integer | exercise.blanks[].check | The blank holds a whole number listed in accept.
+  token | exercise.blanks[].check | The blank holds a spelling listed in accept, with its case and whitespace rules.
+  engine | exercise.blanks[].check | The blank is judged by an exercise.engine check that names it.
+  engine check | exercise.engine[] | The disposable engine loads the learner's text; a published value must be within tolerance of equals.
+  repair | exercise.repair | The disposable engine loads the repaired text without error; Problems offers the entry the pattern matches.
+  prediction | predict | The direction of a published value across the learner's run (decrease, increase, unchanged) matches the prediction.
+  challenge | challenge.operations[] | Each listed operation succeeds in order during the step; Step and Run may count iterations.
+```
+<!-- catalog:end -->
+
 ## Targets
 
 A Design step can pin a tag to a feature of the open design with
@@ -143,9 +491,13 @@ A Design step can pin a tag to a feature of the open design with
 point of the feature and disappears while the feature is suppressed, hidden or
 behind another part. Its step needs `"workspace": "Design"`.
 
-`tutorial/lesson.cpp` (`targets()`) is the catalog. Each entry maps a stable
+`tutorial/lesson.cpp` (`targets()`) is the catalog (Help > Tutorials > Author
+catalog shows it, and the Catalog section above lists it). Each entry maps a stable
 id to the production control's object name and its workspace. Ids that start
 with `workspace.` or `search.` are in every workspace. The Editor's `editor.tabs` and
 `editor.applyOpenEvolve` appear once a document is open. To add a target, add
-a row there. The `--verify-tutorial` route checks that every row resolves
+a row there, then regenerate the schema and the listing above: run
+`evolver-gui-unit` with `EVOLVER_WRITE_TUTORIAL_SCHEMA=gui/tutorials/tutorial.schema.json`
+and `EVOLVER_WRITE_TUTORIAL_CATALOG=<file>`, and paste that file between the
+catalog markers. The `--verify-tutorial` route checks that every row resolves
 to a visible control.

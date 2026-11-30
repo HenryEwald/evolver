@@ -120,7 +120,13 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
               (unresolved.isEmpty() ? QString() : ": missing " + unresolved.join(", ")));
     // The sweep opened the Study panel for its Detach row; close it again so it
     // does not cover Properties, which shares its tab group, in the Design tour.
+    // The sweep ends in the Editor; Design restores its own layout on entry,
+    // so change it in Design.
+    WorkspaceEvidence::quietSwitch(shell, 2);
     if (shell.designStudyDock) shell.designStudyDock->hide();
+    // Hiding one tab leaves whichever tab Qt picks on top; the tour's step
+    // annotates Properties, so bring its tab forward as a learner's Show target would.
+    if (shell.propertiesDock) { shell.propertiesDock->show(); shell.propertiesDock->raise(); }
     WorkspaceEvidence::quietSwitch(shell, 0);
 
     // 3. Invalid lesson.
@@ -176,6 +182,20 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     // Tag layout: inside the window and clear of each other and of targets.
     {
         const QRect browser = player->targetRect("design.browser"), properties = player->targetRect("design.properties");
+        if (browser.isNull() || properties.isNull()) {
+            for (const char *name : {"designBrowser", "designProperties"}) {
+                auto *w = shell.findChild<QWidget *>(name);
+                QString dock;
+                for (QWidget *p = w; p; p = p->parentWidget())
+                    if (auto *d = qobject_cast<QDockWidget *>(p)) { dock = d->objectName() + (d->isVisible() ? " visible" : " hidden"); break; }
+                log << "  " << name << ": " << (w ? (w->isVisible() ? "visible" : "hidden") : "missing") << ", region "
+                    << (w ? w->visibleRegion().boundingRect().width() : -1) << "x" << (w ? w->visibleRegion().boundingRect().height() : -1)
+                    << ", dock " << dock << '\n';
+            }
+            for (auto *d : shell.tabifiedDockWidgets(shell.propertiesDock))
+                log << "  tabbed with Properties: " << d->objectName() << (d->isVisible() ? " visible" : " hidden")
+                    << " exposed " << d->property("designPanelExposed").toBool() << '\n';
+        }
         check(!browser.isNull() && !properties.isNull(), "both annotated Design controls resolve");
         QList<Tutorial::TagRequest> req = {{browser, QSize(220, 60), "auto"}, {properties, QSize(220, 60), "auto"}};
         const auto placed = Tutorial::placeTags(shell.rect().adjusted(4, 4, -4, -4), {browser, properties}, req);
@@ -287,8 +307,8 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(300);
     check(int(shell.historyRecords.size()) == beforeResume, "resuming with the practice model still loaded sends nothing");
     check(click("tutorialContinue") && click("tutorialContinue") && player->session().state() == Tutorial::Session::State::Finished
-              && label("tutorialIntro").contains("(with help)"),
-          "the Evolve lesson finishes and the recap marks the assisted step");
+              && label("tutorialIntro").contains("— with a hint"),
+          "the Evolve lesson finishes and the recap marks the assisted step (with a hint, D-249)");
     click("tutorialContinue");
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

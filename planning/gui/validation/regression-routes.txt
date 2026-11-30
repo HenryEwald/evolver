@@ -141,3 +141,5 @@ workspace-visual
 tutorial
 tutorial-exercise
 tutorial-tube
+tutorial-practice
+tutorial-author

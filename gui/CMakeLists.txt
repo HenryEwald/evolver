@@ -243,14 +243,19 @@ target_sources(evolver-gui PRIVATE announce.cpp verify_workspacevisual.cpp)
 # Milestone 3: Editor exercises (tutorial/exercise*.cpp) and their route.
 target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tutorial/exerciseview.cpp
+    tutorial/practice.cpp tutorial/schema.cpp tutorial/catalogview.cpp   # milestone 5
     tutorial/player.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
-    verify_tutorialtube.cpp)   # milestone 4: the cross-workspace tube lesson
+    verify_tutorialtube.cpp   # milestone 4: the cross-workspace tube lesson
+    verify_tutorialpractice.cpp verify_tutorialauthor.cpp)   # milestone 5
 target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
-    tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp)
+    tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp
+    tutorial/practice.cpp tutorial/schema.cpp tests/test_tutorialpractice.cpp)   # milestone 5
 set(EVOLVER_TUTORIAL_FILES tutorials/common.json tutorials/evolve-first-run.json
     tutorials/design-tour.json tutorials/editor-first-datafile.json
     tutorials/fixtures/cube.fe tutorials/fixtures/cube-exercise.fe
-    tutorials/tube-first-step.json tutorials/fixtures/elliptic-tube.fe)
+    tutorials/tube-first-step.json tutorials/fixtures/elliptic-tube.fe
+    tutorials/evolve-predict.json tutorials/editor-repair.json tutorials/evolve-transfer.json
+    tutorials/fixtures/cube-repair.fe tutorials/tutorial.schema.json tutorials/README.md)   # milestone 5
 qt_add_resources(evolver-gui tutorials PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 qt_add_resources(evolver-gui-unit tutorials-unit PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)

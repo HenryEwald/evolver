@@ -8,6 +8,11 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QCheckBox>
+#include <QButtonGroup>
+#include <QDesktopServices>
+#include <QRadioButton>
+#include <QShortcut>
+#include <QUrl>
 #include <QComboBox>
 #include <QCryptographicHash>
 #include <QJsonArray>
@@ -269,6 +274,28 @@ void Player::build()
     startRow->addWidget(resumeButton_);
     startRow->addStretch();
     v->addLayout(startRow);
+    // Milestone 5, Validate and preview: the author's controls.
+    authorBox_ = new QWidget;
+    authorBox_->setObjectName("tutorialAuthor");
+    auto av = new QVBoxLayout(authorBox_);
+    av->setContentsMargins(0, 0, 0, 0);
+    av->setSpacing(4);
+    authorLabel_ = wrapped("tutorialAuthorStatus");
+    av->addWidget(authorLabel_);
+    previewStep_ = new QComboBox;
+    previewStep_->setObjectName("tutorialPreviewStep");
+    previewStep_->setAccessibleName("Step to preview");
+    av->addWidget(previewStep_);
+    auto authorRow = new QHBoxLayout;
+    previewButton_ = new QPushButton("Preview from this step");
+    previewButton_->setObjectName("tutorialPreviewStart");
+    validateButton_ = new QPushButton("Validate again");
+    validateButton_->setObjectName("tutorialValidate");
+    authorRow->addWidget(previewButton_);
+    authorRow->addWidget(validateButton_);
+    authorRow->addStretch();
+    av->addLayout(authorRow);
+    v->addWidget(authorBox_);
     stepTitle_ = wrapped("tutorialStepTitle");
     QFont bold = stepTitle_->font();
     bold.setBold(true);
@@ -292,6 +319,43 @@ void Player::build()
     tags_->setObjectName("tutorialTagsToggle");
     tags_->setChecked(true);
     v->addWidget(tags_);
+    // Milestone 5: Predict, run, explain. The choice is recorded before the
+    // run counts; the comparison comes from published state only.
+    predictBox_ = new QWidget;
+    predictBox_->setObjectName("tutorialPredict");
+    auto pv = new QVBoxLayout(predictBox_);
+    pv->setContentsMargins(0, 0, 0, 0);
+    pv->setSpacing(3);
+    predictQuestion_ = wrapped("tutorialPredictQuestion");
+    pv->addWidget(predictQuestion_);
+    auto group = new QButtonGroup(predictBox_);
+    for (const auto &d : directions()) {
+        auto r = new QRadioButton("It " + directionText(d));
+        r->setObjectName("tutorialPredict_" + d);
+        group->addButton(r);
+        pv->addWidget(r);
+        predictChoices_ << r;
+    }
+    auto predictRow = new QHBoxLayout;
+    predictRecord_ = new QPushButton("Record prediction");
+    predictRecord_->setObjectName("tutorialPredictRecord");
+    predictRetry_ = new QPushButton("Predict again");
+    predictRetry_->setObjectName("tutorialPredictRetry");
+    predictRow->addWidget(predictRecord_);
+    predictRow->addWidget(predictRetry_);
+    predictRow->addStretch();
+    pv->addLayout(predictRow);
+    predictResult_ = wrapped("tutorialPredictResult");
+    pv->addWidget(predictResult_);
+    v->addWidget(predictBox_);
+    // Independent challenge: the operations, ticked as they succeed.
+    challengeBox_ = new QWidget;
+    challengeBox_->setObjectName("tutorialChallenge");
+    auto cv = new QVBoxLayout(challengeBox_);
+    cv->setContentsMargins(0, 0, 0, 0);
+    challengeLabel_ = wrapped("tutorialChallengeProgress");
+    cv->addWidget(challengeLabel_);
+    v->addWidget(challengeBox_);
     // Milestone 3: the exercise controls. Check answer is the learner's
     // explicit request; it may start a disposable engine, never the session.
     exerciseBox_ = new QWidget;
@@ -307,6 +371,10 @@ void Player::build()
     nextBlankButton_->setToolTip("Selects the next blank in the practice copy (F8; Shift+F8 goes back)");
     exRow->addWidget(checkButton_);
     exRow->addWidget(nextBlankButton_);
+    problemButton_ = new QPushButton("Show the problem");
+    problemButton_->setObjectName("tutorialShowProblem");
+    problemButton_->setToolTip("Selects the Problems entry for the fault and goes to its line");
+    exRow->addWidget(problemButton_);
     exRow->addStretch();
     ev->addLayout(exRow);
     checkLabel_ = wrapped("tutorialCheckResult");
@@ -325,6 +393,10 @@ void Player::build()
     solutionButton_ = new QPushButton("Show solution");
     solutionButton_->setObjectName("tutorialSolution");
     helpRow->addWidget(hintButton_);
+    // Milestone 5: the manual stage between the hints and the solution.
+    manualButton_ = new QPushButton("Manual");
+    manualButton_->setObjectName("tutorialManual");
+    helpRow->addWidget(manualButton_);
     helpRow->addWidget(solutionButton_);
     helpRow->addStretch();
     v->addLayout(helpRow);
@@ -382,6 +454,36 @@ void Player::build()
     connect(checkButton_, &QPushButton::clicked, this, [this] { checkAnswer(); });
     connect(nextBlankButton_, &QPushButton::clicked, this, [this] { nextBlank(1); });
     connect(restoreButton_, &QPushButton::clicked, this, [this] { restoreExercise(); });
+    connect(predictRecord_, &QPushButton::clicked, this, [this] {
+        for (int i = 0; i < predictChoices_.size(); ++i)
+            if (predictChoices_[i]->isChecked() && predictChoices_[i]->isVisible()) { predict(directions()[i]); return; }
+        predictionText_ = "Choose what you expect first.";
+        predictionError_ = true;
+        render();
+    });
+    connect(predictRetry_, &QPushButton::clicked, this, [this] { retryPrediction(); });
+    connect(problemButton_, &QPushButton::clicked, this, [this] { showProblem(); });
+    connect(manualButton_, &QPushButton::clicked, this, [this] { openManual(); });
+    connect(validateButton_, &QPushButton::clicked, this, [this] { validateAgain(); });
+    connect(previewButton_, &QPushButton::clicked, this, [this] { preview(previewStep_->currentIndex()); });
+    // Keyboard: Ctrl+Alt+T moves focus into the Tutorial dock (and back out
+    // is the ordinary Tab or a click), so a lesson can be followed without a pointer.
+    auto focus = new QShortcut(QKeySequence("Ctrl+Alt+T"), w);
+    focus->setObjectName("tutorialFocusShortcut");
+    focus->setContext(Qt::ApplicationShortcut);
+    connect(focus, &QShortcut::activated, this, [this] {
+        if (!dock_->isVisible()) return;
+        dock_->raise();
+        // The next thing to do: a choice to predict, the context action, Continue, Check...
+        if (predictBox_->isVisible() && predictRecord_->isVisible())
+            for (auto *c : predictChoices_)
+                if (c->isVisible() && c->isEnabled()) { c->setFocus(Qt::ShortcutFocusReason); return; }
+        for (QWidget *b : std::initializer_list<QWidget *>{contextButton_, continueButton_, checkButton_, predictRetry_, startButton_,
+                                                           previewButton_, hintButton_, pauseButton_, exitButton_})
+            if (b->isVisible() && b->isEnabled()) { b->setFocus(Qt::ShortcutFocusReason); return; }
+        dock_->widget()->setFocus(Qt::ShortcutFocusReason);
+    });
+    openUrl = [](const QString &url) { return QDesktopServices::openUrl(QUrl(url)); };
     connect(contextButton_, &QPushButton::clicked, this, [this] {
         switch (context_) {
         case Context::Workspace:
@@ -416,9 +518,40 @@ void Player::build()
     connect(timer_, &QTimer::timeout, this, [this] { refresh(); });
 }
 
+bool Player::openForAuthor(const QString &path, QList<Diagnostic> *diagnostics)
+{
+    const bool ok = open(path, diagnostics);
+    author_ = true;
+    previewStep_->clear();
+    for (int i = 0; i < session_.lesson().steps.size(); ++i) {
+        const auto &st = session_.lesson().steps[i];
+        previewStep_->addItem(QString("%1. %2 (%3)").arg(i + 1).arg(st.title, st.instanceId));
+    }
+    render();
+    return ok;
+}
+
+bool Player::validateAgain()
+{
+    if (!author_ || lessonPath_.isEmpty()) return false;
+    const QString path = lessonPath_;
+    return openForAuthor(path);
+}
+
+bool Player::preview(int index)
+{
+    if (!author_ || !session_.lesson().valid() || index < 0 || index >= session_.lesson().steps.size()) return false;
+    preview_ = true;
+    if (!start(false, index)) { preview_ = false; return false; }
+    return true;
+}
+
 bool Player::open(const QString &path, QList<Diagnostic> *diagnostics)
 {
     if (active()) close();
+    author_ = false;
+    preview_ = false;
+    lessonPath_ = path;
     diagnostics_.clear();
     auto lesson = load(path, &diagnostics_);
     if (diagnostics) *diagnostics = diagnostics_;
@@ -470,7 +603,7 @@ bool isApplyStep(const Step *s)
 }
 } // namespace
 
-bool Player::start(bool resume)
+bool Player::start(bool resume, int from)
 {
     const auto lesson = session_.lesson();
     if (!lesson.valid()) return false;
@@ -525,7 +658,7 @@ bool Player::start(bool resume)
     resumeExercise_ = resuming ? saved.value("exercise").toObject() : QJsonObject();
     session_ = Session(lesson);
     if (resuming) session_.restore(saved);
-    if (session_.state() != Session::State::Active) session_.start(0);
+    if (session_.state() != Session::State::Active) session_.start(qBound(0, from, int(lesson.steps.size()) - 1));
     resumeIndex_ = -1;
     setFeedback(QString());
     stepChanged();
@@ -568,7 +701,7 @@ void Player::setFeedback(const QString &text, bool error)
 void Player::saveProgress()
 {
     const auto &l = session_.lesson();
-    if (!l.valid()) return;
+    if (!l.valid() || preview_) return;   // an author preview leaves the learner's progress alone
     QSettings s("SurfaceEvolver", "evolver-gui");
     auto record = session_.progress();
     const auto snapshot = exerciseSnapshot();
@@ -587,6 +720,7 @@ void Player::stepChanged()
 {
     pending_ = false;
     handoffToken_ = 0;
+    resetPractice();
     prepareExercise();
     saveProgress();
     connectTarget();
@@ -607,6 +741,14 @@ bool Player::continueStep()
 {
     const auto *before = session_.currentStep();
     const QString success = before ? before->success : QString();
+    // A prediction completes on Continue once a run matched it.
+    if (before && before->complete == "prediction.explained") {
+        if (session_.state() != Session::State::Active || session_.reviewing() || !predictionPassed_) return false;
+        if (!session_.event("prediction.explained", session_.token())) return false;
+        setFeedback(success);
+        stepChanged();
+        return true;
+    }
     // An exercise completes on the learner's Continue after a passing check.
     if (before && before->complete == "exercise.passed") {
         if (session_.state() != Session::State::Active || session_.reviewing()) return false;
@@ -691,9 +833,29 @@ void Player::commandSent(const QString &origin, const QString &command)
 {
     const auto *s = session_.currentStep();
     if (session_.state() != Session::State::Active || !s) return;
-    if (!s->complete.startsWith("engine.") && s->complete != "model.loaded") return;
+    const bool predicting = s->predict.present(), challenging = s->challenge.present();
+    if (!s->complete.startsWith("engine.") && s->complete != "model.loaded" && !predicting && !challenging) return;
     // The step's prerequisite is confirmed when the learner acts, not assumed.
     if (s->requiresModel && host_.modelPresent && !host_.modelPresent()) return;
+    if (predicting) {
+        if (predictionPassed_) return;
+        const Observed o = classifyCommand(origin, command);
+        const bool counts = o.event == s->predict.run || s->predict.run == "engine.commandSucceeded"
+                            || (s->predict.run == "engine.runSucceeded" && o.event == "engine.runSucceeded");
+        if (!counts) return;
+        if (predicted_.isEmpty()) {
+            // The run does not count until the prediction is recorded.
+            predictionText_ = "That run does not count yet: record your prediction first, then run again.";
+            predictionError_ = true;
+            render();
+            return;
+        }
+        // The value before the run: the snapshot published now (D-003).
+        before_ = host_.publishedState ? stateValue(host_.publishedState(), s->predict.value) : QString();
+        beforeRevision_ = host_.stateRevision ? host_.stateRevision() : 0;
+        after_.clear();
+        awaitingAfter_ = 0;
+    }
     pending_ = true;
     pendingToken_ = session_.token();
     pendingOrigin_ = origin;
@@ -712,10 +874,40 @@ void Player::commandFinished(const QString &outcome)
         return;
     }
     const auto token = pendingToken_;
+    const auto *s = session_.currentStep();
+    if (s && s->predict.present()) {
+        // Compare once the snapshot after this run is published; it normally
+        // precedes command_finished, otherwise the next one is awaited.
+        awaitingAfter_ = token;
+        if (host_.stateRevision && host_.stateRevision() != beforeRevision_) judgeRun();
+        else render();
+        return;
+    }
+    if (s && s->challenge.present()) {
+        Observed o = classifyCommand(pendingOrigin_, pendingCommand_);
+        // "A fresh cube": a load counts only for this lesson's practice copy.
+        if (o.event == "model.loaded" && !practiceCopy().isEmpty()) {
+            static const QRegularExpression quoted("\"([^\"]+)\"");
+            const auto m = quoted.match(pendingCommand_);
+            const QString loaded = m.hasMatch() ? m.captured(1) : pendingCommand_.trimmed();
+            if (!sameFile(loaded, practiceCopy())) {
+                challengeNote_ = "That loaded " + QFileInfo(loaded).fileName() + ", not this lesson's practice copy "
+                                 + QFileInfo(practiceCopy()).fileName() + ".";
+                o.event = "engine.commandSucceeded";
+            }
+        }
+        const QString note = advanceChallenge(s->challenge, challenge_, o);
+        if (!note.isEmpty()) challengeNote_ = note;
+        if (challengeDone(s->challenge, challenge_)) { fire("challenge.completed", token); return; }
+        saveProgress();
+        render();
+        return;
+    }
     QStringList fired = {"engine.commandSucceeded"};
     if (isStepCommand(pendingOrigin_, pendingCommand_)) fired << "engine.stepSucceeded";
     if (isRunCommand(pendingOrigin_, pendingCommand_)) fired << "engine.runSucceeded";
     if (isLoadCommand(pendingOrigin_, pendingCommand_)) fired << "model.loaded";
+    if (classifyCommand(pendingOrigin_, pendingCommand_).event == "engine.refineSucceeded") fired << "engine.refineSucceeded";
     for (const auto &e : fired) fire(e, token);
 }
 
@@ -823,8 +1015,15 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
     const auto *info = findTarget(targetId);
     if (!info) return nullptr;
     auto *w = host_.window;
-    for (auto *c : w->findChildren<QWidget *>(info->objectName))
-        if (c->isVisible() && c->window() == w) return c;
+    // isVisible() also holds for a control in a covered dock tab, and a panel
+    // rebuild can leave a twin for a moment: prefer one that is exposed.
+    QWidget *fallback = nullptr;
+    for (auto *c : w->findChildren<QWidget *>(info->objectName)) {
+        if (!c->isVisible() || c->window() != w) continue;
+        if (!c->visibleRegion().isEmpty()) return c;
+        if (!fallback) fallback = c;
+    }
+    if (fallback) return fallback;
     for (auto *a : w->findChildren<QAction *>(info->objectName)) {
         if (actionOut) *actionOut = a;
         for (auto *o : a->associatedObjects()) {
@@ -869,6 +1068,16 @@ void Player::revealTarget()
 {
     const auto *s = session_.viewedStep();
     if (!s || s->target.isEmpty()) return;
+    // Annotation targets in a closed or tabbed panel come forward first, so
+    // the primary target's panel is the one left on top.
+    for (const auto &a : s->annotations) {
+        if (a.target == s->target || !targetRect(a.target).isNull()) continue;
+        const auto *info = findTarget(a.target);
+        if (!info || !info->dock.isEmpty()) continue;
+        for (auto *c : host_.window->findChildren<QWidget *>(info->objectName))
+            for (QWidget *p = c; p; p = p->parentWidget())
+                if (auto *d = qobject_cast<QDockWidget *>(p)) { d->show(); d->raise(); break; }
+    }
     if (!s->workspace.isEmpty() && host_.workspace && host_.workspace() != s->workspace)
         host_.selectWorkspace(s->workspace);
     if (const QString blank = blankTarget(s->target); !blank.isEmpty()) {
@@ -882,10 +1091,25 @@ void Player::revealTarget()
     if (!info) return;
     QWidget *c = host_.window->findChild<QWidget *>(info->objectName);
     // A control its panel builds only while shown: open that panel.
-    if (!info->dock.isEmpty() && (!c || !c->isVisible()))
+    if (!info->dock.isEmpty() && (!c || !c->isVisible() || c->visibleRegion().isEmpty()))
         if (auto *d = host_.window->findChild<QDockWidget *>(info->dock)) {
             if (host_.revealDock) host_.revealDock(d);
             else { d->show(); d->raise(); }
+            // Showing a panel can switch the ribbon task, which raises another
+            // tab of the same group; bring this one forward again once it settles.
+            QPointer<QDockWidget> dock(d);
+            const QString name = info->objectName;
+            QTimer::singleShot(0, this, [this, dock, name] {
+                if (!dock) return;
+                dock->raise();
+                if (host_.revealDock) host_.revealDock(dock);
+                // The panel is rebuilt: scroll the fresh control into view.
+                QTimer::singleShot(0, this, [this, dock, name] {
+                    if (!dock) return;
+                    if (auto *c = dock->findChild<QWidget *>(name)) scrollIntoView(c);
+                    refresh();
+                });
+            });
             return;
         }
     if (!c)
@@ -900,6 +1124,17 @@ void Player::revealTarget()
         }
         if (auto *bar = qobject_cast<QToolBar *>(p)) bar->show();
     }
+    if (c && info->dock.isEmpty()) scrollIntoView(c);
+}
+
+void Player::scrollIntoView(QWidget *c)
+{
+    // A control below the fold of a panel's scroll area has an empty visible
+    // region; Show target brings it into view in every enclosing scroll area.
+    for (QWidget *p = c->parentWidget(); p; p = p->parentWidget())
+        if (auto *area = qobject_cast<QScrollArea *>(p)) {
+            if (area->widget() && area->widget()->isAncestorOf(c)) area->ensureWidgetVisible(c, 8, 8);
+        }
 }
 
 void Player::refresh()
@@ -976,16 +1211,24 @@ void Player::render()
         parts << QString("%1 steps.").arg(lesson.steps.size());
         intro_->setText(parts.join("\n\n"));
     } else if (finished) {
-        title_->setText("Lesson complete: " + lesson.title);
-        QStringList recap;
-        for (int i = 0; i < lesson.steps.size(); ++i)
-            recap << QString("%1 %2%3").arg(session_.completed(i) ? "✓" : "·", lesson.steps[i].title,
-                                            session_.assisted(i) ? " (with help)" : "");
-        intro_->setText("What you did:\n" + recap.join("\n"));
+        title_->setText((preview_ ? "Preview complete: " : "Lesson complete: ") + lesson.title);
+        // Milestone 5: which steps were done independently and with what help.
+        intro_->setText("What you did:\n" + recapLines(session_).join("\n"));
     } else {
-        title_->setText(lesson.title);
+        title_->setText((preview_ ? "Preview: " : QString()) + lesson.title);
     }
     intro_->setVisible(!lesson.valid() || intro || finished);
+    // Milestone 5: the author's Validate and preview controls.
+    authorBox_->setVisible(author_);
+    if (author_) {
+        authorLabel_->setText(lesson.valid()
+                                  ? QString("Valid: %1 steps from %2 files. Preview starts at the chosen step with the lesson's "
+                                            "practice fixtures and saves no progress.").arg(lesson.steps.size()).arg(lesson.files.size())
+                                  : QString("%1 problems. Fix them, save the file and choose Validate again.").arg(diagnostics_.size()));
+        previewStep_->setVisible(lesson.valid());
+        previewButton_->setVisible(lesson.valid());
+        previewButton_->setEnabled(lesson.valid() && !running);
+    }
     startButton_->setVisible(lesson.valid() && intro);
     startButton_->setText(!lesson.practiceDesign.isEmpty() ? "Start with a practice design"
                           : lesson.practiceModel.isEmpty() ? "Start" : "Start with a practice model");
@@ -1076,6 +1319,8 @@ void Player::render()
     if (s && !session_.reviewing()) {
         for (int i = 0; i < session_.hintsShown() && i < s->hints.size(); ++i)
             help << QString("Hint %1: %2").arg(i + 1).arg(s->hints[i]);
+        if (session_.manualShown())
+            help << "Manual: " + s->manual + (manualUrl_.isEmpty() ? QString(" (not installed)") : QString(" (opened)"));
         if (session_.solutionShown()) help << "Solution: " + s->solution;
     }
     help_->setVisible(!help.isEmpty());
@@ -1084,6 +1329,11 @@ void Player::render()
     hintButton_->setVisible(current && !c->hints.isEmpty());
     hintButton_->setEnabled(current && session_.hintsShown() < c->hints.size());
     hintButton_->setText(current && session_.hintsShown() > 0 ? "Another hint" : "Hint");
+    // Progressive help: hints, then the manual, then the solution.
+    manualButton_->setVisible(current && !c->manual.isEmpty() && (c->hints.isEmpty() || session_.hintsShown() > 0));
+    if (current && !c->manual.isEmpty())
+        manualButton_->setText("Manual: " + (c->manualLabel.isEmpty() ? c->manual.section('#', 0, 0) : c->manualLabel));
+    solutionButton_->setText(current && c->answerStep() ? "Reveal answer" : "Show solution");
     solutionButton_->setVisible(current && !c->solution.isEmpty());
     solutionButton_->setEnabled(current && !session_.solutionShown());
 
@@ -1093,6 +1343,30 @@ void Player::render()
     checkButton_->setEnabled(attached && !checkRunning());
     checkButton_->setText(checkRunning() ? "Checking..." : "Check answer");
     nextBlankButton_->setEnabled(attached);
+    const bool repairing = exerciseStep && c->exercise.repair.present();
+    nextBlankButton_->setVisible(!repairing);
+    problemButton_->setVisible(repairing);
+    problemButton_->setEnabled(attached);
+    if (!checkRunning()) checkButton_->setText(repairing ? "Check repair" : "Check answer");
+    // Predict, run, explain.
+    const bool predicting = current && c->predict.present();
+    predictBox_->setVisible(predicting);
+    if (predicting) {
+        predictQuestion_->setText(c->predict.question);
+        for (int i = 0; i < predictChoices_.size(); ++i) {
+            predictChoices_[i]->setVisible(c->predict.choices.contains(directions()[i]));
+            predictChoices_[i]->setEnabled(predicted_.isEmpty() && !predictionPassed_);
+        }
+        predictRecord_->setVisible(predicted_.isEmpty() && !predictionPassed_);
+        predictRetry_->setVisible(!predicted_.isEmpty() && !predictionPassed_);
+    predictRetry_->setText(c->predict.retry == "fresh" && !lesson.practiceModel.isEmpty() ? "Predict again from a fresh copy" : "Predict again");
+        predictResult_->setVisible(!predictionText_.isEmpty());
+        predictResult_->setText(predictionText_.isEmpty() ? QString()
+                                : (predictionPassed_ ? "✓ " : predictionError_ ? "⚠ " : "• ") + predictionText_);
+    }
+    // Independent challenge.
+    challengeBox_->setVisible(current && c->challenge.present());
+    if (current && c->challenge.present()) challengeLabel_->setText(challengeText());
     restoreButton_->setVisible(attached && exercise_->anyLost());
     checkLabel_->setVisible(exerciseStep && !checkText_.isEmpty());
     checkLabel_->setText(checkText_.isEmpty() ? QString() : (checkError_ ? "⚠ " : passed_ ? "✓ " : "• ") + checkText_);
@@ -1100,7 +1374,8 @@ void Player::render()
 
     backButton_->setVisible(running);
     backButton_->setEnabled(running && (session_.reviewing() ? session_.viewed() : session_.current()) > 0);
-    continueButton_->setVisible((current && c->complete == "continue") || finished || (attached && passed_));
+    continueButton_->setVisible((current && c->complete == "continue") || finished || (attached && passed_)
+                                || (predicting && predictionPassed_));
     continueButton_->setText(finished ? "Close" : "Continue");
     pauseButton_->setVisible(running);
     pauseButton_->setText(state == Session::State::Paused ? "Resume" : "Pause");
@@ -1386,6 +1661,7 @@ void Player::report(const CheckReport &r)
         const auto &e = exercise_->exercise();
         QStringList parts = {"Correct."};
         if (!e.explanation.isEmpty()) parts << e.explanation;
+        if (!e.repair.explanation.isEmpty()) parts << e.repair.explanation;
         for (const auto &b : e.blanks)
             if (!b.explanation.isEmpty()) parts << b.explanation;
         checkText_ = parts.join(' ');
@@ -1453,6 +1729,152 @@ bool Player::nextBlank(int direction)
 {
     if (!exercise_ || !exercise_->alive()) return false;
     return exercise_->move(direction) >= 0;
+}
+
+// ---- Milestone 5: independent practice and progressive help --------------
+
+void Player::resetPractice()
+{
+    predicted_.clear();
+    before_.clear();
+    after_.clear();
+    predictionText_.clear();
+    predictionPassed_ = predictionError_ = false;
+    beforeRevision_ = awaitingAfter_ = 0;
+    challenge_ = ChallengeProgress{};
+    challengeNote_.clear();
+    manualUrl_.clear();
+    for (auto *b : predictChoices_) {
+        b->setAutoExclusive(false);
+        b->setChecked(false);
+        b->setAutoExclusive(true);
+    }
+}
+
+bool Player::predict(const QString &direction)
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || session_.reviewing() || !s || !s->predict.present()
+        || !s->predict.choices.contains(direction) || predictionPassed_)
+        return false;
+    predicted_ = direction;
+    const int i = directions().indexOf(direction);
+    if (i >= 0 && i < predictChoices_.size()) predictChoices_[i]->setChecked(true);
+    predictionText_ = "Recorded: you expect " + s->predict.label.toLower() + " " + directionText(direction)
+                      + ". Now run it; the dock compares the values the engine publishes before and after.";
+    predictionError_ = false;
+    saveProgress();
+    render();
+    return true;
+}
+
+bool Player::retryPrediction()
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || !s || !s->predict.present() || predictionPassed_ || predicted_.isEmpty())
+        return false;
+    // The run changed the model: start again from a fresh practice copy, through
+    // the same open route as Start (the learner's explicit Predict again).
+    const QString copy = practiceCopy();
+    const bool fresh = s->predict.retry == "fresh" && !copy.isEmpty();
+    if (fresh && (!freshCopy(session_.lesson().practiceModel, copy) || !host_.openModel || !host_.openModel(copy))) {
+        predictionText_ = "Could not reopen a fresh practice copy. Wait until the engine is ready, then choose Predict again.";
+        predictionError_ = true;
+        render();
+        return false;
+    }
+    predicted_.clear();
+    awaitingAfter_ = 0;
+    for (auto *b : predictChoices_) {
+        b->setAutoExclusive(false);
+        b->setChecked(false);
+        b->setAutoExclusive(true);
+    }
+    predictionText_ = fresh ? "A fresh practice copy is loaded. Choose again, record it, then run again."
+                            : "Choose again, record it, then run again.";
+    predictionError_ = false;
+    render();
+    return true;
+}
+
+void Player::stateChanged()
+{
+    if (awaitingAfter_ != 0 && host_.stateRevision && host_.stateRevision() != beforeRevision_) judgeRun();
+}
+
+void Player::judgeRun()
+{
+    const auto *s = session_.currentStep();
+    const quint64 token = awaitingAfter_;
+    awaitingAfter_ = 0;
+    if (!s || !s->predict.present() || token != session_.token() || session_.state() != Session::State::Active) return;
+    after_ = host_.publishedState ? stateValue(host_.publishedState(), s->predict.value) : QString();
+    const auto r = judgePrediction(s->predict, predicted_, before_, after_);
+    predictionText_ = r.message;
+    predictionPassed_ = r.outcome == PredictionResult::Outcome::Correct;
+    predictionError_ = r.outcome != PredictionResult::Outcome::Correct;
+    if (r.outcome == PredictionResult::Outcome::Wrong) session_.noteRetry();
+    saveProgress();
+    render();
+    refresh();
+}
+
+bool Player::showProblem()
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || !s || !s->exercise.repair.present() || !exercise_ || !exercise_->alive())
+        return false;
+    const QRegularExpression re(s->exercise.repair.problem, QRegularExpression::CaseInsensitiveOption);
+    const QStringList rows = host_.problems ? host_.problems(exercisePath_) : QStringList();
+    for (int i = 0; i < rows.size(); ++i)
+        if (re.match(rows[i]).hasMatch()) {
+            const bool shown = host_.showProblem && host_.showProblem(exercisePath_, i);
+            checkText_ = shown ? "Problems: " + rows[i] : "Problems lists \"" + rows[i] + "\", but it could not be selected.";
+            checkError_ = !shown;
+            render();
+            return shown;
+        }
+    checkText_ = rows.isEmpty() ? QString("Problems lists nothing for this copy yet. The Editor checks it a moment after it opens; try again.")
+                                : QString("Problems does not list the fault this step is about. Your edits may have changed it; choose Check repair.");
+    checkError_ = false;
+    render();
+    return false;
+}
+
+QString Player::challengeText() const
+{
+    const auto *s = session_.currentStep();
+    if (!s || !s->challenge.present()) return QString();
+    QStringList lines;
+    const auto &ops = s->challenge.operations;
+    for (int i = 0; i < ops.size(); ++i) {
+        QString line = (i < challenge_.done ? "✓ " : i == challenge_.done ? "▸ " : "· ") + ops[i].label;
+        if (i == challenge_.done && ops[i].iterations > 0 && challenge_.iterations > 0)
+            line += QString(" (%1 of %2)").arg(challenge_.iterations).arg(ops[i].iterations);
+        lines << line;
+    }
+    if (!challengeNote_.isEmpty()) lines << challengeNote_;
+    return lines.join('\n');
+}
+
+bool Player::openManual()
+{
+    const auto *s = session_.currentStep();
+    if (!s || s->manual.isEmpty() || !session_.openManual()) return false;
+    manualUrl_ = host_.manualUrl ? host_.manualUrl(s->manual) : QString();
+    if (manualUrl_.isEmpty()) {
+        setFeedback("The manual page " + s->manual + " is not installed with this build.", true);
+    } else if (!openUrl || !openUrl(manualUrl_)) {
+        setFeedback("Could not open " + manualUrl_ + ".", true);
+    }
+    saveProgress();
+    render();
+    return !manualUrl_.isEmpty();
+}
+
+QStringList Player::recap() const
+{
+    return recapLines(session_);
 }
 
 } // namespace Tutorial

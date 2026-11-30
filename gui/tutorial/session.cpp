@@ -2,6 +2,7 @@
 #include "tutorial/session.h"
 
 #include <QJsonArray>
+#include <QMap>
 
 namespace Tutorial {
 
@@ -22,6 +23,7 @@ void Session::enter(int index)
     current_ = viewed_ = index;
     hintsShown_ = 0;
     solutionShown_ = false;
+    manualShown_ = false;
     ++token_;
 }
 
@@ -97,7 +99,7 @@ bool Session::nextHint()
     const auto *s = currentStep();
     if (state_ != State::Active || !s || hintsShown_ >= s->hints.size()) return false;
     ++hintsShown_;
-    assisted_ << current_;
+    help_[current_].hints = qMax(help_[current_].hints, hintsShown_);
     return true;
 }
 
@@ -106,16 +108,43 @@ bool Session::revealSolution()
     const auto *s = currentStep();
     if (state_ != State::Active || !s || s->solution.isEmpty() || solutionShown_) return false;
     solutionShown_ = true;
-    assisted_ << current_;
+    help_[current_].solution = true;
     return true;
+}
+
+bool Session::openManual()
+{
+    const auto *s = currentStep();
+    if (state_ != State::Active || !s || s->manual.isEmpty()) return false;
+    manualShown_ = true;
+    help_[current_].manual = true;
+    return true;
+}
+
+void Session::noteRetry()
+{
+    if (state_ == State::Active && currentStep()) ++help_[current_].retries;
+}
+
+Assistance Session::assistance(int index) const
+{
+    const bool answer = index >= 0 && index < lesson_.steps.size() && lesson_.steps[index].answerStep();
+    return classify(help_.value(index), answer);
 }
 
 QJsonObject Session::progress() const
 {
-    QJsonArray done, assisted;
+    QJsonArray done, assistedList;
+    QJsonObject help;
     for (int i = 0; i < lesson_.steps.size(); ++i) {
         if (done_.contains(i)) done << lesson_.steps[i].instanceId;
-        if (assisted_.contains(i)) assisted << lesson_.steps[i].instanceId;
+        if (assisted(i)) assistedList << lesson_.steps[i].instanceId;
+        // Milestone 5: the detail behind "assisted" (older records have only the list).
+        const StepHelp h = help_.value(i);
+        if (h.hints || h.manual || h.solution || h.retries || h.legacy)
+            help.insert(lesson_.steps[i].instanceId, QJsonObject{{"hints", h.hints}, {"manual", h.manual},
+                                                                  {"solution", h.solution}, {"retries", h.retries},
+                                                                  {"legacy", h.legacy}});
     }
     const auto *s = currentStep();
     return {{"lesson", lesson_.id},
@@ -123,7 +152,8 @@ QJsonObject Session::progress() const
             {"step", s ? s->instanceId : QString()},
             {"finished", state_ == State::Finished},
             {"completed", done},
-            {"assisted", assisted}};
+            {"assisted", assistedList},
+            {"help", help}};
 }
 
 int Session::resumeIndex(const Lesson &lesson, const QJsonObject &p)
@@ -139,16 +169,51 @@ void Session::restore(const QJsonObject &p)
     const int index = resumeIndex(lesson_, p);
     if (index < 0) return;
     done_.clear();
-    assisted_.clear();
+    help_.clear();
     for (const auto v : p.value("completed").toArray()) {
         const int i = lesson_.indexOf(v.toString());
         if (i >= 0 && i < index) done_ << i;
     }
+    const auto help = p.value("help").toObject();
+    for (auto it = help.begin(); it != help.end(); ++it) {
+        const int i = lesson_.indexOf(it.key());
+        if (i < 0 || i > index) continue;
+        const auto h = it.value().toObject();
+        help_[i] = StepHelp{h.value("hints").toInt(), h.value("manual").toBool(), h.value("solution").toBool(),
+                            h.value("retries").toInt(), h.value("legacy").toBool()};
+    }
+    // A record from before milestone 5 says only that a step was assisted.
     for (const auto v : p.value("assisted").toArray()) {
         const int i = lesson_.indexOf(v.toString());
-        if (i >= 0 && i <= index) assisted_ << i;
+        if (i >= 0 && i <= index && !help_.contains(i)) help_[i].legacy = true;
     }
     start(index);
+}
+
+QStringList recapLines(const Session &session)
+{
+    QStringList lines;
+    const auto &steps = session.lesson().steps;
+    int independent = 0;
+    QMap<int, int> helped;   // Assistance -> count
+    for (int i = 0; i < steps.size(); ++i) {
+        if (!session.completed(i)) {
+            lines << QString("· %1 — not done").arg(steps[i].title);
+            continue;
+        }
+        const Assistance a = session.assistance(i);
+        const StepHelp h = session.help(i);
+        QString line = QString("✓ %1 — %2").arg(steps[i].title, assistanceText(a));
+        if (h.retries > 0) line += h.retries == 1 ? QString(", after one retry") : QString(", after %1 retries").arg(h.retries);
+        lines << line;
+        if (a == Assistance::Independent) ++independent;
+        else ++helped[int(a)];
+    }
+    QStringList summary{QString("%1 of %2 steps done independently").arg(independent).arg(steps.size())};
+    for (auto it = helped.begin(); it != helped.end(); ++it)
+        summary << QString("%1 %2").arg(it.value()).arg(assistanceText(Assistance(it.key())));
+    lines << summary.join("; ") + ".";
+    return lines;
 }
 
 } // namespace Tutorial

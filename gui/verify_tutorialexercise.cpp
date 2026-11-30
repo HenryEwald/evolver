@@ -70,6 +70,14 @@ int verifyTutorialExercise(Shell &shell, Engine &engine, const QString &director
         QTest::qWait(60);
         return true;
     };
+    // Clicks Check without spinning the event loop, so a disposable engine
+    // that answers quickly cannot finish before checkRunning() is read.
+    auto clickNow = [&](const char *name) {
+        auto *b = button(name);
+        if (!b || !b->isVisible() || !b->isEnabled()) return false;
+        QTest::mouseClick(b, Qt::LeftButton);
+        return true;
+    };
     auto visible = [&](const char *name) { auto *b = button(name); return b && b->isVisible(); };
     auto label = [&](const char *name) { auto *l = shell.findChild<QLabel *>(name); return l && l->isVisible() ? l->text() : QString(); };
     using SB = QsciScintillaBase;
@@ -181,7 +189,7 @@ int verifyTutorialExercise(Shell &shell, Engine &engine, const QString &director
     QTest::keyClicks(ed, "2");
     QTest::qWait(80);
     check(view->answer(1) == "2", "the learner types a volume of 2");
-    check(click("tutorialCheck") && player->checkRunning() && label("tutorialCheckResult").contains("disposable engine"),
+    check(clickNow("tutorialCheck") && player->checkRunning() && label("tutorialCheckResult").contains("disposable engine"),
           "the volume check starts a disposable engine");
     check(wait([&] { return !player->checkRunning(); }, 70000), "the disposable check finishes");
     log << "engine check (volume 2): " << player->checkResult() << '\n';
@@ -207,12 +215,12 @@ int verifyTutorialExercise(Shell &shell, Engine &engine, const QString &director
     check(view->answer(1) == "2/20" && !player->exercisePassed() && !visible("tutorialContinue")
               && label("tutorialCheckResult").contains("changed a checked answer"),
           "editing the passed answer withdraws the pass and Continue");
-    check(click("tutorialCheck") && player->checkRunning(), "a check starts");
+    check(clickNow("tutorialCheck") && player->checkRunning(), "a check starts");
     QTest::keyClick(ed, Qt::Key_Backspace);
     QTest::qWait(120);
     check(!player->checkRunning() && label("tutorialCheckResult").contains("stopped") && view->answer(1) == "2/2",
           "an edit during the check stops it");
-    check(click("tutorialCheck") && player->checkRunning(), "another check starts");
+    check(clickNow("tutorialCheck") && player->checkRunning(), "another check starts");
     check(click("tutorialPause") && !player->checkRunning(), "pausing stops the running check");
     QTest::qWait(1500);
     check(player->session().current() == 0 && !player->exercisePassed(), "no late reply completes the step while paused");
@@ -272,8 +280,8 @@ int verifyTutorialExercise(Shell &shell, Engine &engine, const QString &director
     check(!player->targetRect("editor.applyOpenEvolve").isNull(), "the Apply step outlines Apply and open Evolve");
     check(Verify::captureWindow(&shell, out, "exercise-apply"), "captured the Apply step");
     check(click("tutorialContinue") && player->session().state() == Tutorial::Session::State::Finished
-              && label("tutorialIntro").contains("(with help)"),
-          "the lesson finishes and the recap marks the assisted exercise");
+              && label("tutorialIntro").contains("Fill in the blanks — with "),
+          "the lesson finishes and the recap marks the assisted exercise (D-249 names the help)");
     click("tutorialContinue");
     {
         QFile f(fixture);
