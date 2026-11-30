@@ -38,6 +38,10 @@ struct PredictDef {
     QString run;                      // the observed operation: an engine.* event
     QHash<QString, QString> explain;  // by observed direction: why it moved that way
     QString discussion;               // shown after a wrong prediction, before the retry
+    // A run changes the model, so a retry normally starts again from a fresh
+    // practice copy ("fresh", the learner's explicit Predict again); "same"
+    // keeps the current model, for a step whose result does not depend on it.
+    QString retry = "fresh";
     bool present() const { return !run.isEmpty(); }
 };
 

@@ -149,16 +149,18 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
           "Manual opens the local manual page and anchor: " + opened.value(0));
     check(button("tutorialSolution")->text() == "Reveal answer", "an answer step's last stage is Reveal answer");
     // Retry, matching.
-    check(click("tutorialPredictRetry") && player->prediction().isEmpty(), "Predict again clears the prediction");
+    check(button("tutorialPredictRetry")->text().contains("fresh") && click("tutorialPredictRetry") && player->prediction().isEmpty()
+              && wait(settled) && wait([&] { return energy() == "6"; }, 15000),
+          "Predict again clears the prediction and reopens a fresh practice cube (energy 6)");
     auto *decrease = shell.findChild<QRadioButton *>("tutorialPredict_decrease");
     if (decrease) QTest::mouseClick(decrease, Qt::LeftButton, {}, QPoint(8, decrease->height() / 2));
     check(click("tutorialPredictRecord") && player->prediction() == "decrease", "the learner records 'decrease'");
     check(trigger("runAction") && wait(settled) && wait([&] { return player->predictionPassed(); }, 5000),
           "the next Run matches the prediction");
     const QString e3 = energy();
-    check(player->predictionBefore() == e2 && player->predictionAfter() == e3 && label("tutorialPredictResult").contains("That matches")
+    check(player->predictionBefore() == "6" && player->predictionAfter() == e3 && label("tutorialPredictResult").contains("That matches")
               && label("tutorialPredictResult").contains("sphere"),
-          "the match quotes " + e2 + " -> " + e3 + " and explains the decrease");
+          "the match quotes 6 -> " + e3 + " and explains the decrease");
     check(Verify::captureWindow(&shell, out, "prediction-correct"), "captured the matched prediction");
     check(click("tutorialContinue") && current() == 2, "Continue completes the prediction step");
     // Independent reference: the same commands in the CLI.
@@ -166,7 +168,7 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
         QProcess cli;
         const QString exe = QDir::current().absoluteFilePath("bin/evolver");
         cli.start(exe, {QDir::current().absoluteFilePath("gui/tutorials/fixtures/cube.fe")});
-        cli.write("g 10\ng 10\nprint total_energy\ng 10\nprint total_energy\nq\nq\n");
+        cli.write("g 10\nprint total_energy\ng 10\nprint total_energy\nq\nq\n");
         cli.closeWriteChannel();
         const bool ran = cli.waitForFinished(30000);
         const QString text = QString::fromLocal8Bit(cli.readAllStandardOutput());
@@ -174,9 +176,9 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
         QStringList printed;
         for (auto it = values; it.hasNext();) printed << it.next().captured(1);
         log << "CLI " << QDir::toNativeSeparators(exe) << ": printed " << printed.join(", ") << '\n';
-        check(ran && printed.size() == 2 && std::abs(printed[0].toDouble() - e2.toDouble()) <= 1e-12 * std::abs(e2.toDouble())
-                  && std::abs(printed[1].toDouble() - e3.toDouble()) <= 1e-12 * std::abs(e3.toDouble()),
-              "the published energies after 20 and 30 iterations equal the CLI's (relative 1e-12)");
+        check(ran && printed.size() == 2 && std::abs(printed[0].toDouble() - e3.toDouble()) <= 1e-12 * std::abs(e3.toDouble())
+                  && std::abs(printed[1].toDouble() - e2.toDouble()) <= 1e-12 * std::abs(e2.toDouble()),
+              "the published energies after 10 and 20 iterations equal the CLI's (relative 1e-12)");
     }
     // Refine predicted unchanged.
     auto *same = shell.findChild<QRadioButton *>("tutorialPredict_unchanged");
@@ -201,7 +203,8 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
         reads |= shell.historyRecords[i].command.contains("print") || shell.historyRecords[i].command.contains("recalc");
     }
     log << "commands sent during the lesson: " << sent.join(" ; ") << '\n';
-    check(!reads && sent.size() == 5, "the lesson sent no print or recalc: only the learner's load, three Runs and Refine");
+    check(!reads && sent.size() == 6,
+          "the lesson sent no print or recalc: only Start's load, two Runs, the retry's fresh load, a Run and Refine");
     click("tutorialContinue");
 
     // ---- 2. Diagnose and repair ------------------------------------------------
@@ -223,6 +226,9 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
               return false;
           }, 20000),
           "the Editor's preview engine lists the fault in Problems");
+    QStringList rows;
+    for (const auto &p : shell.editorWorkspace->problemsAt(index)) rows << QString("%1: %2").arg(p.range.line + 1).arg(p.message);
+    log << "Problems rows: " << rows.join(" | ") << '\n';
     check(click("tutorialShowProblem"), "Show the problem finds the entry");
     auto *tree = shell.editorWorkspace->problemsPanel()->tree();
     const int caretLine = int(ed->SendScintilla(SB::SCI_LINEFROMPOSITION, ed->SendScintilla(SB::SCI_GETCURRENTPOS)));
@@ -240,10 +246,15 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
         QTest::keyClicks(ed, "8");
         QTest::qWait(100);
     }
-    check(ed->text().contains("12  4 8"), "the learner types the repair");
-    check(click("tutorialCheck") && wait([&] { return !player->checkRunning(); }, 20000) && player->exercisePassed()
+    const QString line26 = ed->text().split('\n').value(25);
+    check(line26.trimmed() == "12  4 8", "the learner types the repair: line 26 reads '" + line26 + "'");
+    log << "exercise view line 26: '" << QString::fromUtf8(player->exercise()->text()).split('\n').value(25)
+        << "', same editor " << (player->exercise()->editor() == ed) << ", check enabled " << button("tutorialCheck")->isEnabled() << '\n';
+    const bool clicked = click("tutorialCheck");
+    check(clicked && wait([&] { return !player->checkRunning(); }, 20000) && player->exercisePassed()
               && label("tutorialCheckResult").contains("Correct") && label("tutorialCheckResult").contains("vertex 4"),
-          "the repaired copy passes in the disposable engine with the explanation");
+          "the repaired copy passes in the disposable engine with the explanation: " + label("tutorialCheckResult"));
+
     check(shell.loadedModelPath == liveModel && energy() == liveEnergy, "the live session's model and energy are untouched");
     check(click("tutorialContinue") && current() == 2 && click("tutorialContinue")
               && player->session().state() == Tutorial::Session::State::Finished,
@@ -346,6 +357,7 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
     check(combo && combo->count() == 3, "the step picker lists the three steps");
     if (combo) combo->setCurrentIndex(2);
     shell.openModel(QDir::current().absoluteFilePath("fe/cube.fe"), "route");
+    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");   // the first lesson shared this id
     wait(settled);
     check(click("tutorialPreviewStart") && wait(settled) && current() == 2 && player->previewing()
               && player->session().completedCount() == 0 && label("tutorialTitle").startsWith("Preview:"),

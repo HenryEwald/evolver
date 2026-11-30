@@ -179,8 +179,8 @@ is, with a fault you wrote into it.
 ```json
 "exercise": {
   "document": "fixtures/cube-repair.fe",
-  "repair": {"problem": "vertex 9 is not defined", "explanation": "Shown when it loads."},
-  "engine": [{"value": "counts.edges", "equals": 12, "tolerance": 0}]
+  "repair": {"problem": "vertex 9.*not defined", "explanation": "Shown when it loads."},
+  "engine": [{"value": "counts.bodies", "equals": 1, "tolerance": 0}]
 }
 ```
 
@@ -418,6 +418,66 @@ that this listing, the schema and the loader agree.
 
 <!-- catalog:begin -->
 ```text
+Targets (id | workspace | control | label | description)
+  workspace.bar | any | workspaceBar | Workspace bar | Switches between Evolve, Editor and Design.
+  workspace.evolve | any | workspaceEvolve | Evolve | Opens the Evolve workspace.
+  workspace.editor | any | workspaceEditor | Editor | Opens the Editor workspace.
+  workspace.design | any | workspaceDesign | Design | Opens the Design workspace.
+  search.actions | any | ribbonSearch | Search actions | Finds any operation by name (Ctrl+Shift+A).
+  evolve.viewport | Evolve | modelViewport | Viewport | Shows the live surface the engine published.
+  evolve.step | Evolve | stepAction | Step | Runs one iteration (F10).
+  evolve.run | Evolve | runAction | Run | Runs the number of iterations beside it (F5).
+  evolve.runCount | Evolve | runCount | Run count | The iteration count Run uses.
+  evolve.stop | Evolve | stopAction | Stop | Requests a safe stop (Shift+F5).
+  evolve.modelTree | Evolve | model | Model tree | Lists the bodies, constraints and quantities.
+  evolve.inspector | Evolve | inspector | Inspector | Shows the published engine values.
+  evolve.console | Evolve | console | Console | Sends commands to the engine.
+  evolve.history | Evolve | history | History | Records every command that was sent.
+  evolve.panelRail | Evolve | evolvePanelRail | Panel rail | Opens the Evolve panels.
+  evolve.openModel | Evolve | openModelAction | Open model | Loads an Evolver datafile.
+  evolve.refine | Evolve | refineAction | Refine | Subdivides the whole mesh once (Ctrl+R).
+  design.viewport | Design | modelViewport | Viewport | Shows the design and its generated mesh.
+  design.ribbon | Design | designRibbon | Ribbon | Holds the Design tools, grouped by task.
+  design.ribbonTabs | Design | designRibbonTabs | Ribbon tabs | Chooses a task: sketch, fluid, mesh, study.
+  design.browser | Design | designBrowser | Browser | Lists the design's features.
+  design.properties | Design | designProperties | Properties | Edits the selected feature.
+  design.history | Design | designHistory | History bar | Steps back through design edits.
+  design.documentStrip | Design | designDocumentStrip | Document strip | Names the design and its apply state.
+  design.applyOpenEvolve | Design | ribbonApplyOpenEvolve | Apply and open Evolve | Loads the generated datafile into the live engine.
+  design.study | Design | designStudyDock | Study panel | Generates, previews, applies and detaches the design's datafile.
+  design.detach | Design | designStudy_detach | Detach | Opens the generated datafile as a new Editor document. (in designStudyDock)
+  editor.tabs | Editor | ideTabs | Documents | The open source documents.
+  editor.projectTree | Editor | ideProjectTree | Project | Files beside the current document.
+  editor.applyOpenEvolve | Editor | ideApplyOpenEvolve | Apply and open Evolve | Loads this document into the live engine.
+  editor.activity | Editor | ideActivity | Activity bar | Switches the Editor side panel.
+  editor.problems | Editor | ideBottom | Problems | Lists the local and engine diagnostics of the current document.
+  blank:ID | Editor | a blank of the step's exercise
+  feature:NAME | Design | a feature of the open design
+Events (id | description)
+  continue | The learner chooses Continue.
+  target.activated | The learner triggers the step's target (button, menu or shortcut). Needs target.
+  workspace.Evolve | The Evolve workspace is shown.
+  workspace.Editor | The Editor workspace is shown.
+  workspace.Design | The Design workspace is shown.
+  model.loaded | A model load the learner started during this step succeeds.
+  engine.commandSucceeded | A command sent during this step finishes without error.
+  engine.stepSucceeded | A Step sent during this step finishes without error.
+  engine.runSucceeded | A Run sent during this step finishes without error.
+  evolve.appliedDocumentShown | Apply and open Evolve, chosen during this step, loads the document and shows Evolve.
+  exercise.passed | The exercise check reports correct and the learner chooses Continue.
+  design.detachedDocumentOpened | Detach opens the lesson's practice design as a new Editor document.
+  evolve.appliedPracticeShown | Apply and open Evolve loads the checked practice copy and shows Evolve.
+  engine.refineSucceeded | A whole-mesh refine sent during this step (Refine, Ctrl+R, r) finishes without error.
+  prediction.explained | A run sent after the learner records a prediction matches it, and the learner chooses Continue. Needs predict.
+  challenge.completed | The step's challenge operations are all observed, in order, during this step. Needs challenge.
+Checkers (id | field | description)
+  integer | exercise.blanks[].check | The blank holds a whole number listed in accept.
+  token | exercise.blanks[].check | The blank holds a spelling listed in accept, with its case and whitespace rules.
+  engine | exercise.blanks[].check | The blank is judged by an exercise.engine check that names it.
+  engine check | exercise.engine[] | The disposable engine loads the learner's text; a published value must be within tolerance of equals.
+  repair | exercise.repair | The disposable engine loads the repaired text without error; Problems offers the entry the pattern matches.
+  prediction | predict | The direction of a published value across the learner's run (decrease, increase, unchanged) matches the prediction.
+  challenge | challenge.operations[] | Each listed operation succeeds in order during the step; Step and Run may count iterations.
 ```
 <!-- catalog:end -->
 

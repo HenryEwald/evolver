@@ -17,9 +17,20 @@ practice copy with tracked blanks in the real Editor. Check answer reports
 empty, invalid and wrong blanks with feedback, then uses a disposable engine for
 behavioural checks. Restore, Resume and F8 navigation are in. There is a third
 bundled lesson, Editor-only. `--verify-tutorial-exercise` passes natively at 100% and
-200% ([evidence](validation/tutorial-exercise/checks.txt)). Milestones 4-5 (the tube
-lesson, author tools) are not started. The milestone-1 mockup is still waiting for
-your review.
+200% ([evidence](validation/tutorial-exercise/checks.txt)). Milestone 4 (2026-11-29,
+D-248): the cross-workspace tube lesson (Design, Detach, Editor exercise, Apply,
+Evolve). Milestone 5 (2026-11-30, D-249, branch `feat/tutorial-authoring`) is done:
+Predict, run, explain; Diagnose and repair; an independent challenge; a manual stage in
+progressive help; a recap naming each step's help; and author tools (a generated JSON
+Schema, the Author catalog view, Validate and preview, Ctrl+Alt+T to the dock). There
+are three new bundled lessons, and the author guide builds a lesson from modules and a
+fixture with no C++ edits. Checked only in a Linux cloud container (GCC with
+conda-forge Qt 6.8.3, Xvfb xcb, Mesa llvmpipe): units (all tutorial suites pass) and the
+routes `tutorial-practice`, `tutorial-author` (100% and `QT_SCALE_FACTOR=2`),
+`tutorial`, `tutorial-exercise`, `tutorial-tube` and `ide-session`
+([evidence](validation/tutorial-practice/checks.txt)). Blocked on Windows: the native
+builds, the native route runs, per-monitor DPI, the package, and the `bin/` copies
+CLAUDE.md requires. The milestone-1 mockup is still waiting for your review.
 
 Console completion (2026-11-28, D-245) also receives live model names that
 exceed the detailed symbol budget. [Native checks](validation/console-model-names/checks.txt).

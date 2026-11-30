@@ -105,7 +105,7 @@ int verifyTutorialAuthor(Shell &shell, Engine &engine, const QString &directory)
           "Validate and preview reports the guide's lesson valid" + (why.isEmpty() ? QString() : ": " + why));
     // 3. Replay as a learner, keyboard only.
     check(shell.openTutorial(lessonPath), "the lesson opens as a learner would open it");
-    check(toDock() == "tutorialStart", "Ctrl+Alt+T puts focus on Start: " + focused());
+    { const QString f = toDock(); check(f == "tutorialStart", "Ctrl+Alt+T puts focus on Start: " + f); }
     key(Qt::Key_Space);
     check(wait(settled) && player->session().state() == Tutorial::Session::State::Active
               && wait([&] { return engine.stateValues.value("total_energy").toString() == "10"; }, 15000),
@@ -116,18 +116,25 @@ int verifyTutorialAuthor(Shell &shell, Engine &engine, const QString &directory)
         auto *bar = WorkspaceEvidence::barButton(shell, 1);
         const QRect tagged = player->targetRect("workspace.editor");
         const QPoint centre = tagged.center();
-        QWidget *under = QApplication::widgetAt(shell.mapToGlobal(centre));
-        check(!tagged.isNull() && under == bar, "the widget under the tagged Editor button is the button, not the overlay");
+        QWidget *under = shell.childAt(centre);   // skips widgets transparent for mouse events, as delivery does
+        check(!tagged.isNull() && under && (under == bar || bar->isAncestorOf(under)),
+              "the widget under the tagged Editor button is the button, not the overlay: " + (under ? under->objectName() + " " + under->metaObject()->className() : QString("none")));
         QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, {}, centre * 1);
         check(WorkspaceEvidence::settle(shell, 1), "a pointer click on the tagged button switches to the Editor");
         bar->setFocus(Qt::TabFocusReason);
-        QTest::keyClick(bar, Qt::Key_Left);
-        check(WorkspaceEvidence::settle(shell, 0) && current() == 0, "the arrow key on the tagged bar returns to Evolve");
+        QTest::qWait(100);
+        // The bar's arrows move focus between its buttons; Return activates one.
+        QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : bar, Qt::Key_Left);
+        QTest::qWait(80);
+        QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : bar, Qt::Key_Return);
+        const bool back = WorkspaceEvidence::settle(shell, 0);
+        check(back && current() == 0, QString("Left then Return on the tagged bar returns to Evolve (focus %1)").arg(focused()));
+        if (!back) WorkspaceEvidence::quietSwitch(shell, 0);
     }
-    check(toDock() == "tutorialContinue", "Ctrl+Alt+T reaches Continue on the reading step: " + focused());
+    { const QString f = toDock(); check(f == "tutorialContinue", "Ctrl+Alt+T reaches Continue on the reading step: " + f); }
     key(Qt::Key_Space);
     check(current() == 1, "Space completes the shared module's step");
-    check(toDock() == "tutorialPredict_decrease", "Ctrl+Alt+T reaches the first prediction choice: " + focused());
+    { const QString f = toDock(); check(f == "tutorialPredict_decrease", "Ctrl+Alt+T reaches the first prediction choice: " + f); }
     key(Qt::Key_Space);
     key(Qt::Key_Tab);
     check(focused() == "tutorialPredictRecord", "Tab moves to Record prediction: " + focused());
@@ -135,14 +142,15 @@ int verifyTutorialAuthor(Shell &shell, Engine &engine, const QString &directory)
     check(player->prediction() == "decrease", "the prediction is recorded from the keyboard");
     shell.activateWindow();
     QTest::keyClick(&shell, Qt::Key_F10);
-    check(wait(settled) && wait([&] { return player->predictionPassed(); }, 5000),
-          "F10 takes the Step and the prediction matches: " + player->predictionResult());
-    check(toDock() == "tutorialContinue", "Ctrl+Alt+T reaches Continue: " + focused());
+    const bool matched = wait(settled) && wait([&] { return player->predictionPassed(); }, 5000);
+    check(matched, "F10 takes the Step and the prediction matches: " + player->predictionResult());
+    { const QString f = toDock(); check(f == "tutorialContinue", "Ctrl+Alt+T reaches Continue: " + f); }
     key(Qt::Key_Space);
     check(current() == 2 && wait([&] { return player->exercise() && player->exercise()->alive(); }, 5000)
               && shell.workspace() == Shell::Workspace::Editor,
           "the exercise opens in the Editor");
     QTest::qWait(300);
+    if (!player->exercise()) { log << "RESULT FAIL\n"; return 1; }
     auto *ed = player->exercise()->editor();
     check(QApplication::focusWidget() == ed || (QApplication::focusWidget() && ed->isAncestorOf(QApplication::focusWidget())),
           "the first blank has keyboard focus: " + focused());
@@ -150,17 +158,17 @@ int verifyTutorialAuthor(Shell &shell, Engine &engine, const QString &directory)
     key(Qt::Key_F8);
     key(Qt::Key_2);
     check(player->exercise()->answer(0) == "3" && player->exercise()->answer(1) == "2", "typing and F8 fill both blanks");
-    check(toDock() == "tutorialCheck", "Ctrl+Alt+T reaches Check answer: " + focused());
+    { const QString f = toDock(); check(f == "tutorialCheck", "Ctrl+Alt+T reaches Check answer: " + f); }
     key(Qt::Key_Space);
-    check(wait([&] { return !player->checkRunning(); }, 20000) && player->exercisePassed(),
-          "Space checks; the disposable engine reads target volume 2: " + label("tutorialCheckResult"));
+    const bool checked = wait([&] { return !player->checkRunning(); }, 20000) && player->exercisePassed();
+    check(checked, "Space checks; the disposable engine reads target volume 2: " + label("tutorialCheckResult"));
     check(Verify::captureWindow(&shell, out, "author-exercise-passed"), "captured the passed exercise");
-    check(toDock() == "tutorialContinue", "Ctrl+Alt+T reaches Continue: " + focused());
+    { const QString f = toDock(); check(f == "tutorialContinue", "Ctrl+Alt+T reaches Continue: " + f); }
     key(Qt::Key_Space);
     check(player->session().state() == Tutorial::Session::State::Finished, "the guide's lesson finishes");
     log << "recap: " << player->recap().join(" | ") << '\n';
     check(player->recap().last().startsWith("3 of 3 steps done independently"), "the recap: all three steps independently");
-    check(toDock() == "tutorialContinue", "Ctrl+Alt+T reaches Close");
+    { const QString f = toDock(); check(f == "tutorialContinue", "Ctrl+Alt+T reaches Close: " + f); }
     key(Qt::Key_Space);
     check(!player->dock()->isVisible(), "Space closes the dock");
 

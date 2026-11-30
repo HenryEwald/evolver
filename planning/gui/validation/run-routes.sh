@@ -13,8 +13,9 @@ build=$1 engine=$(realpath "$2") out=$3; shift 3
 gui=$build/gui/bin/evolver-gui
 mkdir -p "$out"
 if [ -z "${DISPLAY:-}" ]; then
-  Xvfb :91 -screen 0 1600x960x24 -nolisten tcp >/dev/null 2>&1 &
-  xvfb=$!; export DISPLAY=:91; sleep 1
+  n=91; while [ -e /tmp/.X$n-lock ]; do n=$((n+1)); done   # a free display
+  Xvfb :$n -screen 0 1600x960x24 -nolisten tcp >/dev/null 2>&1 &
+  xvfb=$!; export DISPLAY=:$n; sleep 1
   trap 'kill $xvfb 2>/dev/null' EXIT
 fi
 export QT_QPA_PLATFORM=xcb

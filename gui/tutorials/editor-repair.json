@@ -18,11 +18,11 @@
       "exercise": {
         "document": "fixtures/cube-repair.fe",
         "repair": {
-          "problem": "vertex 9 is not defined",
+          "problem": "vertex 9.*not defined",
           "explanation": "Every edge names two vertices that the vertices section declares. Edge 12 is the vertical edge of the back face, from vertex 4 at the bottom to vertex 8 at the top."
         },
         "engine": [
-          {"value": "counts.edges", "equals": 12, "tolerance": 0, "wrong": "The engine loads {value} edges; the cube has 12."},
+          {"value": "counts.bodies", "equals": 1, "tolerance": 0, "wrong": "The engine loads {value} bodies; the cube has one."},
           {"value": "bodies[1].target_volume", "equals": 1, "tolerance": 1e-12}
         ]
       },

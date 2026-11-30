@@ -53,7 +53,7 @@ QString directionText(const QString &d)
 PredictDef parsePredict(const QJsonObject &o, const ErrorFn &error)
 {
     PredictDef p;
-    unknownKeys(o, {"value", "label", "question", "choices", "tolerance", "run", "explain", "discussion"}, "predict.", error);
+    unknownKeys(o, {"value", "label", "question", "choices", "tolerance", "run", "explain", "discussion", "retry"}, "predict.", error);
     p.value = o.value("value").toString("total_energy");
     if (p.value.trimmed().isEmpty()) error("predict.value", "must name a published state value, e.g. total_energy");
     p.label = o.value("label").toString(p.value == "total_energy" ? QString("Total energy") : p.value);
@@ -87,6 +87,8 @@ PredictDef parsePredict(const QJsonObject &o, const ErrorFn &error)
         else p.explain.insert(it.key(), it.value().toString());
     }
     if (explain.isObject() && p.explain.isEmpty()) error("predict.explain", "must explain at least one direction");
+    p.retry = o.value("retry").toString("fresh");
+    if (p.retry != "fresh" && p.retry != "same") error("predict.retry", "must be \"fresh\" or \"same\"");
     p.discussion = o.value("discussion").toString();
     if (p.discussion.trimmed().isEmpty()) error("predict.discussion", "is required: what to think about after a wrong prediction");
     return p;

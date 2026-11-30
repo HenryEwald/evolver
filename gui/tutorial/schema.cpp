@@ -112,7 +112,9 @@ QJsonObject schema()
                                    {"run", QJsonObject{{"enum", QJsonArray{"engine.runSucceeded", "engine.stepSucceeded", "engine.commandSucceeded"}}}},
                                    {"explain", QJsonObject{{"type", "object"}, {"minProperties", 1}, {"additionalProperties", false},
                                                            {"properties", QJsonObject{{"decrease", text("")}, {"increase", text("")}, {"unchanged", text("")}}}}},
-                                   {"discussion", nonEmpty("Shown after a wrong prediction, before the retry.")}},
+                                   {"discussion", nonEmpty("Shown after a wrong prediction, before the retry.")},
+                                   {"retry", QJsonObject{{"enum", QJsonArray{"fresh", "same"}},
+                                                         {"description", "fresh (default): Predict again reopens a fresh practice copy; same: keeps the model."}}}},
                                   {"question", "explain", "discussion"}, "Predict, run, explain."));
     defs.insert("challengeOp", QJsonObject{
         {"anyOf", QJsonArray{QJsonObject{{"enum", QJsonArray{"model.loaded", "engine.refineSucceeded", "engine.stepSucceeded",

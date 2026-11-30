@@ -34,9 +34,9 @@
         "explain": {
           "decrease": "Each iteration moves every vertex down the energy gradient, and the volume constraint is restored after the move. A cube is not the least-area shape of its volume, so the area falls towards that of a sphere.",
           "increase": "An iteration can raise the energy only when the step is too large; the optimising scale shrinks it, so this is rare.",
-          "unchanged": "The energy holds still only at an equilibrium. A cube is not one."
+          "unchanged": "The energy holds still only at an equilibrium of the mesh. A fresh cube is not one."
         },
-        "discussion": "Think about what gradient descent does: it moves each vertex so that the energy goes down, while the body keeps its volume. Is a cube already the shape of least area for its volume? Choose Predict again and run once more."
+        "discussion": "Think about what gradient descent does: it moves each vertex so that the energy goes down, while the body keeps its volume. Is a cube already the shape of least area for its volume? Choose Predict again: it reopens a fresh practice cube, and you run once more."
       },
       "hints": ["Energy here is surface area. Ask whether a sphere of the same volume has more or less area than the cube."],
       "manual": {"page": "single.htm#g", "label": "the g command"},
@@ -57,7 +57,8 @@
           "decrease": "The area changes only when vertices move; refinement places new vertices on the old triangles.",
           "increase": "The area changes only when vertices move; refinement places new vertices on the old triangles."
         },
-        "discussion": "Refinement adds vertices but does not move any. Where does a midpoint of a straight edge lie? Choose Predict again and refine once more."
+        "discussion": "Refinement adds vertices but does not move any. Where does a midpoint of a straight edge lie? Choose Predict again and refine once more.",
+        "retry": "same"
       },
       "hints": ["Picture one flat triangle split into four by its edge midpoints. Does the covered area change?"],
       "manual": "single.htm#r",

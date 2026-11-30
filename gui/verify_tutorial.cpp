@@ -290,8 +290,8 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(300);
     check(int(shell.historyRecords.size()) == beforeResume, "resuming with the practice model still loaded sends nothing");
     check(click("tutorialContinue") && click("tutorialContinue") && player->session().state() == Tutorial::Session::State::Finished
-              && label("tutorialIntro").contains("(with help)"),
-          "the Evolve lesson finishes and the recap marks the assisted step");
+              && label("tutorialIntro").contains("— with a hint"),
+          "the Evolve lesson finishes and the recap marks the assisted step (with a hint, D-249)");
     click("tutorialContinue");
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

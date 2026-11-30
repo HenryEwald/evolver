@@ -222,6 +222,7 @@ private:
     bool author_ = false, preview_ = false;
     QString lessonPath_;
     void resetPractice();
+    void scrollIntoView(QWidget *);
     void judgeRun();
     QWidget *exerciseBox_ = nullptr;
     QLabel *checkLabel_ = nullptr;

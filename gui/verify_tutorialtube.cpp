@@ -187,6 +187,16 @@ int verifyTutorialTube(Shell &shell, Engine &engine, const QString &directory)
         auto *d = button("designStudy_detach");
         log << "after Show target: Study dock " << (shell.designStudyDock && shell.designStudyDock->isVisible() ? "visible" : "hidden")
             << ", Detach " << (d ? (d->isVisible() ? "visible" : "hidden") : "missing") << ", context \"" << label("tutorialContext") << "\"\n";
+        if (d) {
+            const QRect vr = d->visibleRegion().boundingRect();
+            QWidget *r = player->resolve("design.detach");
+            log << "  Detach geometry " << d->geometry().x() << "," << d->geometry().y() << " " << d->width() << "x" << d->height()
+                << ", visible region " << vr.width() << "x" << vr.height() << ", same window " << (d->window() == &shell)
+                << ", resolved " << (r == d ? "this button" : r ? "another widget" : "nothing")
+                << ", twins " << shell.findChildren<QWidget *>("designStudy_detach").size()
+                << ", dock exposed " << (shell.designStudyDock ? shell.designStudyDock->property("designPanelExposed").toBool() : false)
+                << ", floating " << (shell.designStudyDock && shell.designStudyDock->isFloating()) << '\n';
+        }
     }
     check(shown, "Show target opens the Study panel and outlines Detach");
     QStringList problems;
@@ -224,7 +234,12 @@ int verifyTutorialTube(Shell &shell, Engine &engine, const QString &directory)
     check(view->answer(0).isEmpty() && ed->text() == expected, "Editor Undo restores the empty slot");
     QTest::keyClicks(ed, "3");
     QTest::qWait(80);
-    check(click("tutorialCheck") && player->checkRunning(), "3 starts the disposable engine check");
+    // Clicked without spinning the event loop: a fast disposable engine could
+    // otherwise finish inside click()'s wait before checkRunning() is read.
+    auto *checkButton = button("tutorialCheck");
+    const bool checkClicked = checkButton && checkButton->isVisible() && checkButton->isEnabled();
+    if (checkClicked) QTest::mouseClick(checkButton, Qt::LeftButton);
+    check(checkClicked && player->checkRunning(), "3 starts the disposable engine check");
     check(wait([&] { return !player->checkRunning(); }, 90000), "the disposable check finishes");
     log << "engine check: " << player->checkResult() << '\n';
     check(player->exercisePassed() && player->checkResult().startsWith("Correct."), "3 passes on the engine's space_dimension");

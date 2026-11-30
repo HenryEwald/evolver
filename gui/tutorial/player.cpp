@@ -1098,11 +1098,17 @@ void Player::revealTarget()
             // Showing a panel can switch the ribbon task, which raises another
             // tab of the same group; bring this one forward again once it settles.
             QPointer<QDockWidget> dock(d);
-            QTimer::singleShot(0, this, [this, dock] {
+            const QString name = info->objectName;
+            QTimer::singleShot(0, this, [this, dock, name] {
                 if (!dock) return;
                 dock->raise();
                 if (host_.revealDock) host_.revealDock(dock);
-                refresh();
+                // The panel is rebuilt: scroll the fresh control into view.
+                QTimer::singleShot(0, this, [this, dock, name] {
+                    if (!dock) return;
+                    if (auto *c = dock->findChild<QWidget *>(name)) scrollIntoView(c);
+                    refresh();
+                });
             });
             return;
         }
@@ -1118,6 +1124,17 @@ void Player::revealTarget()
         }
         if (auto *bar = qobject_cast<QToolBar *>(p)) bar->show();
     }
+    if (c && info->dock.isEmpty()) scrollIntoView(c);
+}
+
+void Player::scrollIntoView(QWidget *c)
+{
+    // A control below the fold of a panel's scroll area has an empty visible
+    // region; Show target brings it into view in every enclosing scroll area.
+    for (QWidget *p = c->parentWidget(); p; p = p->parentWidget())
+        if (auto *area = qobject_cast<QScrollArea *>(p)) {
+            if (area->widget() && area->widget()->isAncestorOf(c)) area->ensureWidgetVisible(c, 8, 8);
+        }
 }
 
 void Player::refresh()
@@ -1342,6 +1359,7 @@ void Player::render()
         }
         predictRecord_->setVisible(predicted_.isEmpty() && !predictionPassed_);
         predictRetry_->setVisible(!predicted_.isEmpty() && !predictionPassed_);
+    predictRetry_->setText(c->predict.retry == "fresh" && !lesson.practiceModel.isEmpty() ? "Predict again from a fresh copy" : "Predict again");
         predictResult_->setVisible(!predictionText_.isEmpty());
         predictResult_->setText(predictionText_.isEmpty() ? QString()
                                 : (predictionPassed_ ? "✓ " : predictionError_ ? "⚠ " : "• ") + predictionText_);
@@ -1643,6 +1661,7 @@ void Player::report(const CheckReport &r)
         const auto &e = exercise_->exercise();
         QStringList parts = {"Correct."};
         if (!e.explanation.isEmpty()) parts << e.explanation;
+        if (!e.repair.explanation.isEmpty()) parts << e.repair.explanation;
         for (const auto &b : e.blanks)
             if (!b.explanation.isEmpty()) parts << b.explanation;
         checkText_ = parts.join(' ');
@@ -1754,6 +1773,16 @@ bool Player::retryPrediction()
     const auto *s = session_.currentStep();
     if (session_.state() != Session::State::Active || !s || !s->predict.present() || predictionPassed_ || predicted_.isEmpty())
         return false;
+    // The run changed the model: start again from a fresh practice copy, through
+    // the same open route as Start (the learner's explicit Predict again).
+    const QString copy = practiceCopy();
+    const bool fresh = s->predict.retry == "fresh" && !copy.isEmpty();
+    if (fresh && (!freshCopy(session_.lesson().practiceModel, copy) || !host_.openModel || !host_.openModel(copy))) {
+        predictionText_ = "Could not reopen a fresh practice copy. Wait until the engine is ready, then choose Predict again.";
+        predictionError_ = true;
+        render();
+        return false;
+    }
     predicted_.clear();
     awaitingAfter_ = 0;
     for (auto *b : predictChoices_) {
@@ -1761,7 +1790,8 @@ bool Player::retryPrediction()
         b->setChecked(false);
         b->setAutoExclusive(true);
     }
-    predictionText_ = "Choose again, record it, then run again.";
+    predictionText_ = fresh ? "A fresh practice copy is loaded. Choose again, record it, then run again."
+                            : "Choose again, record it, then run again.";
     predictionError_ = false;
     render();
     return true;

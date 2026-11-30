@@ -64,7 +64,7 @@ QByteArray lesson(const QString &library, const QString &modules = "[\"s\"]", co
 }
 
 const char predictStep[] = R"("s": {"workspace": "Evolve", "title": "P", "text": "t", "complete": "prediction.explained",
-    "predict": {"question": "Energy?", "tolerance": 1e-9, "explain": {"decrease": "Down."}, "discussion": "Think."}})";
+    "solution": "Down.", "predict": {"question": "Energy?", "tolerance": 1e-9, "explain": {"decrease": "Down."}, "discussion": "Think."}})";
 
 } // namespace
 
