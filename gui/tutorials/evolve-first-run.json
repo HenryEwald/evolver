@@ -1,0 +1,89 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "evolve-first-run",
+  "title": "First run in Evolve",
+  "summary": "Load a practice cube, take one iteration and run ten more.",
+  "objective": "Run the gradient descent on a loaded surface and read what changed.",
+  "requires": "Starting the lesson opens a practice copy of cube.fe in the live session, replacing the current model.",
+  "result": "A cube relaxed towards a sphere of the same volume, with every command recorded in History.",
+  "practice": {"model": "fixtures/cube.fe"},
+  "modules": [
+    "common.json#workspace.orient",
+    "evolve.meet",
+    "evolve.iterate",
+    "common.json#search.find"
+  ],
+  "library": {
+    "evolve.meet": {
+      "title": "Meet the live surface",
+      "steps": [
+        {
+          "id": "viewport",
+          "workspace": "Evolve",
+          "title": "The live surface",
+          "text": "The viewport draws the surface the engine last published: a unit cube of fixed volume. Drag to turn it; nothing you do with the camera changes the model.",
+          "target": "evolve.viewport",
+          "complete": "continue",
+          "tag": "Viewport · The engine's published geometry."
+        },
+        {
+          "id": "model",
+          "workspace": "Evolve",
+          "title": "What the model contains",
+          "text": "The Model tree lists the bodies, constraints and quantities the datafile declared. The Inspector beside it shows the engine's values, such as total energy and body volume.",
+          "target": "evolve.modelTree",
+          "complete": "continue",
+          "annotations": [
+            {"target": "evolve.modelTree", "label": "Model tree", "text": "Bodies, constraints and quantities."},
+            {"target": "evolve.inspector", "label": "Inspector", "text": "Published engine values."}
+          ]
+        }
+      ]
+    },
+    "evolve.iterate": {
+      "title": "Iterate",
+      "steps": [
+        {
+          "id": "step",
+          "workspace": "Evolve",
+          "title": "Take one iteration",
+          "text": "Choose Step to run one gradient iteration. The step completes when the engine reports success.",
+          "target": "evolve.step",
+          "complete": "engine.stepSucceeded",
+          "requires": "model",
+          "hints": [
+            "Step is on the Workflow toolbar, next to Run.",
+            "Press F10, or type go 1 in the console."
+          ],
+          "success": "The surface area dropped while the volume constraint held. One iteration moves each vertex along the energy gradient.",
+          "tag": "Step · One gradient iteration (F10)."
+        },
+        {
+          "id": "run",
+          "workspace": "Evolve",
+          "title": "Run ten iterations",
+          "text": "Run uses the count beside it. Leave it at 10 and choose Run.",
+          "target": "evolve.run",
+          "complete": "engine.runSucceeded",
+          "requires": "model",
+          "hints": ["Run is to the right of the Run count box. F5 runs it from the keyboard."],
+          "success": "Each iteration printed its energy. The cube is relaxing towards a sphere of the same volume.",
+          "annotations": [
+            {"target": "evolve.run", "label": "Run", "text": "Runs the count of iterations (F5)."},
+            {"target": "evolve.runCount", "label": "Run count", "text": "How many iterations Run sends."}
+          ]
+        },
+        {
+          "id": "history",
+          "workspace": "Evolve",
+          "title": "Every command is recorded",
+          "text": "History lists each command that went to the engine, with its outcome. Buttons, the console and lessons all use the same route.",
+          "target": "evolve.history",
+          "complete": "continue",
+          "tag": "History · The commands sent and their outcomes."
+        }
+      ]
+    }
+  }
+}

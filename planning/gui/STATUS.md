@@ -7,6 +7,20 @@ and variables. Windows terminal checks use the 2.70a CLI. The full regression
 matrix remains open, including Editor checks that depend on 2.30c syntax or
 diagnostics. See [engine validation](validation/engine-270/checks.txt).
 
+Guided tutorials (2026-11-28, D-246, branch `feat/tutorial-player`): milestone 2 of
+[the tutorial plan](tutorial-preview/tutorial-system-plan.md). Help > Tutorials, the
+lesson loader and validator, reusable modules, the Tutorial dock, the target outline and
+anchored tags, hints, review, pause, and saved progress. There are two bundled lessons:
+Evolve-only with a practice cube, and Design-only. `--verify-tutorial` passes natively.
+Milestone 3 (2026-11-28, D-247): Editor exercises. An exercise step opens a
+practice copy with tracked blanks in the real Editor. Check answer reports
+empty, invalid and wrong blanks with feedback, then uses a disposable engine for
+behavioural checks. Restore, Resume and F8 navigation are in. There is a third
+bundled lesson, Editor-only. `--verify-tutorial-exercise` passes natively at 100% and
+200% ([evidence](validation/tutorial-exercise/checks.txt)). Milestones 4-5 (the tube
+lesson, author tools) are not started. The milestone-1 mockup is still waiting for
+your review.
+
 Console completion (2026-11-28, D-245) also receives live model names that
 exceed the detailed symbol budget. [Native checks](validation/console-model-names/checks.txt).
 

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "criticalpanel.h"
 #include "ide/editorworkspace.h"
@@ -113,6 +114,7 @@ Shell::Shell()
     setDockOptions(AllowNestedDocks | AllowTabbedDocks | AnimatedDocks);
     setDocumentMode(true);
     viewport = new Viewport(this);
+    viewport->setObjectName("modelViewport");   // tutorial target catalog
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
     viewportCentre=new QWidget(this);
@@ -246,6 +248,8 @@ Shell::Shell()
     tools->addAction(resetAction);
     tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
+    buildTutorials(help);
+    help->addSeparator();
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
     auto corner = new QWidget(this);
@@ -658,6 +662,7 @@ void Shell::resetLayout()
     }
     selectWorkspace(Workspace::Evolve);
     restoreState(initialLayout);
+    if(tutorial) tutorial->keepDockShown();   // a running lesson keeps its dock
     // D-244: the default arrangement is Inspector and Console open; the rail
     // and the strip select the rest. Documents, engine and history stay.
     workspaceChrome->restored();
@@ -800,6 +805,7 @@ void Shell::attachEngine(Engine *controller)
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         if(agentCommandActive) *agentCommandActive=false;
         if(agentCommandFinished) agentCommandFinished(outcome);
+        if(tutorial) tutorial->commandFinished(outcome);
         finishHistory(outcome,at);
         consoleCommandFinished();
         finishVertexInspection(outcome);

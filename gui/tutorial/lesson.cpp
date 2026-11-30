@@ -1,0 +1,531 @@
+// Guided tutorials: lesson loader, module expansion and validation (see lesson.h).
+#include "tutorial/lesson.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
+#include <QRegularExpression>
+#include <QSet>
+
+namespace Tutorial {
+
+QString Diagnostic::text() const
+{
+    QStringList where;
+    if (!file.isEmpty()) where << QFileInfo(file).fileName();
+    if (!module.isEmpty()) where << "module " + module;
+    if (!step.isEmpty() && step != module) where << "step " + step;
+    if (!field.isEmpty()) where << "field " + field;
+    return (where.isEmpty() ? QString() : where.join(", ") + ": ") + message;
+}
+
+int Lesson::indexOf(const QString &instanceId) const
+{
+    for (int i = 0; i < steps.size(); ++i)
+        if (steps[i].instanceId == instanceId) return i;
+    return -1;
+}
+
+// The catalog. Object names are the production widgets' own names; the
+// player resolves them in the live window and the tutorial route checks that
+// every entry resolves in its workspace.
+const QList<TargetInfo> &targets()
+{
+    static const QList<TargetInfo> list = {
+        {"workspace.bar", "", "workspaceBar", "Workspace bar", "Switches between Evolve, Editor and Design."},
+        {"workspace.evolve", "", "workspaceEvolve", "Evolve", "Opens the Evolve workspace."},
+        {"workspace.editor", "", "workspaceEditor", "Editor", "Opens the Editor workspace."},
+        {"workspace.design", "", "workspaceDesign", "Design", "Opens the Design workspace."},
+        {"search.actions", "", "ribbonSearch", "Search actions", "Finds any operation by name (Ctrl+Shift+A)."},
+        {"evolve.viewport", "Evolve", "modelViewport", "Viewport", "Shows the live surface the engine published."},
+        {"evolve.step", "Evolve", "stepAction", "Step", "Runs one iteration (F10)."},
+        {"evolve.run", "Evolve", "runAction", "Run", "Runs the number of iterations beside it (F5)."},
+        {"evolve.runCount", "Evolve", "runCount", "Run count", "The iteration count Run uses."},
+        {"evolve.stop", "Evolve", "stopAction", "Stop", "Requests a safe stop (Shift+F5)."},
+        {"evolve.modelTree", "Evolve", "model", "Model tree", "Lists the bodies, constraints and quantities."},
+        {"evolve.inspector", "Evolve", "inspector", "Inspector", "Shows the published engine values."},
+        {"evolve.console", "Evolve", "console", "Console", "Sends commands to the engine."},
+        {"evolve.history", "Evolve", "history", "History", "Records every command that was sent."},
+        {"evolve.panelRail", "Evolve", "evolvePanelRail", "Panel rail", "Opens the Evolve panels."},
+        {"evolve.openModel", "Evolve", "openModelAction", "Open model", "Loads an Evolver datafile."},
+        {"design.viewport", "Design", "modelViewport", "Viewport", "Shows the design and its generated mesh."},
+        {"design.ribbon", "Design", "designRibbon", "Ribbon", "Holds the Design tools, grouped by task."},
+        {"design.ribbonTabs", "Design", "designRibbonTabs", "Ribbon tabs", "Chooses a task: sketch, fluid, mesh, study."},
+        {"design.browser", "Design", "designBrowser", "Browser", "Lists the design's features."},
+        {"design.properties", "Design", "designProperties", "Properties", "Edits the selected feature."},
+        {"design.history", "Design", "designHistory", "History bar", "Steps back through design edits."},
+        {"design.documentStrip", "Design", "designDocumentStrip", "Document strip", "Names the design and its apply state."},
+        {"design.applyOpenEvolve", "Design", "ribbonApplyOpenEvolve", "Apply and open Evolve", "Loads the generated datafile into the live engine."},
+        {"design.study", "Design", "designStudyDock", "Study panel", "Generates, previews, applies and detaches the design's datafile."},
+        {"design.detach", "Design", "designStudy_detach", "Detach", "Opens the generated datafile as a new Editor document.", "designStudyDock"},
+        {"editor.tabs", "Editor", "ideTabs", "Documents", "The open source documents."},
+        {"editor.projectTree", "Editor", "ideProjectTree", "Project", "Files beside the current document."},
+        {"editor.applyOpenEvolve", "Editor", "ideApplyOpenEvolve", "Apply and open Evolve", "Loads this document into the live engine."},
+        {"editor.activity", "Editor", "ideActivity", "Activity bar", "Switches the Editor side panel."},
+    };
+    return list;
+}
+
+const QList<EventInfo> &events()
+{
+    static const QList<EventInfo> list = {
+        {"continue", "The learner chooses Continue."},
+        {"target.activated", "The learner triggers the step's target (button, menu or shortcut).", true},
+        {"workspace.Evolve", "The Evolve workspace is shown."},
+        {"workspace.Editor", "The Editor workspace is shown."},
+        {"workspace.Design", "The Design workspace is shown."},
+        {"model.loaded", "A model load the learner started during this step succeeds."},
+        {"engine.commandSucceeded", "A command sent during this step finishes without error."},
+        {"engine.stepSucceeded", "A Step sent during this step finishes without error."},
+        {"engine.runSucceeded", "A Run sent during this step finishes without error."},
+        {"evolve.appliedDocumentShown", "Apply and open Evolve, chosen during this step, loads the document and shows Evolve."},
+        {"exercise.passed", "The exercise check reports correct and the learner chooses Continue."},
+        {"design.detachedDocumentOpened", "Detach opens the lesson's practice design as a new Editor document."},
+        {"evolve.appliedPracticeShown", "Apply and open Evolve loads the checked practice copy and shows Evolve."},
+    };
+    return list;
+}
+
+const TargetInfo *findTarget(const QString &id)
+{
+    for (const auto &t : targets()) if (t.id == id) return &t;
+    return nullptr;
+}
+
+const EventInfo *findEvent(const QString &id)
+{
+    for (const auto &e : events()) if (e.id == id) return &e;
+    return nullptr;
+}
+
+QString blankTarget(const QString &target)
+{
+    return target.startsWith(QLatin1String("blank:")) ? target.mid(6) : QString();
+}
+
+QString featureTarget(const QString &target)
+{
+    return target.startsWith(QLatin1String("feature:")) ? target.mid(8).trimmed() : QString();
+}
+
+bool knownWorkspace(const QString &w)
+{
+    return w == "Evolve" || w == "Editor" || w == "Design";
+}
+
+FileReader fileSystemReader()
+{
+    return [](const QString &path, QByteArray *bytes) {
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) return false;
+        *bytes = f.readAll();
+        return true;
+    };
+}
+
+Annotation tagAnnotation(const QString &tag, const QString &target)
+{
+    Annotation a;
+    a.target = target;
+    a.placement = "auto";
+    const int dot = tag.indexOf(QChar(0x00B7));
+    a.label = (dot < 0 ? tag : tag.left(dot)).trimmed();
+    a.text = dot < 0 ? QString() : tag.mid(dot + 1).trimmed();
+    return a;
+}
+
+namespace {
+
+const QSet<QString> lessonKeys = {"format_version", "kind", "id", "title", "summary", "objective",
+                                  "requires", "result", "practice", "modules", "library"};
+const QSet<QString> moduleFileKeys = {"format_version", "kind", "library"};
+const QSet<QString> stepKeys = {"id", "workspace", "title", "text", "target", "complete", "tag",
+                                "annotations", "hints", "hint", "solution", "success", "requires",
+                                "exercise", "feedback"};
+const QSet<QString> groupKeys = {"title", "steps"};
+const QSet<QString> annotationKeys = {"target", "label", "text", "placement"};
+const QSet<QString> placements = {"auto", "right", "left", "above", "below"};
+
+QString resolvePath(const QString &declaring, const QString &relative)
+{
+    if (QDir::isAbsolutePath(relative) || relative.startsWith(":/")) return QDir::cleanPath(relative);
+    return QDir::cleanPath(QFileInfo(declaring).path() + "/" + relative);
+}
+
+struct Loader {
+    const FileReader &reader;
+    QList<Diagnostic> &diags;
+    Loader(const FileReader &r, QList<Diagnostic> &d) : reader(r), diags(d) {}
+    QHash<QString, QJsonObject> files;   // parsed, by clean path
+    QStringList order;                   // every file read, in order
+    QCryptographicHash hash{QCryptographicHash::Sha256};
+    QStringList stack;                   // module keys being expanded
+    QSet<QString> instanceIds;
+    Lesson lesson;
+
+    void error(const QString &file, const QString &module, const QString &step,
+               const QString &field, const QString &message)
+    {
+        diags.append({file, module, step, field, message});
+    }
+
+    void unknownKeys(const QJsonObject &o, const QSet<QString> &allowed, const QString &file,
+                     const QString &module, const QString &step, const QString &prefix = QString())
+    {
+        for (auto it = o.begin(); it != o.end(); ++it)
+            if (!allowed.contains(it.key()))
+                error(file, module, step, prefix + it.key(), "unknown field");
+    }
+
+    bool read(const QString &path, QByteArray *bytes, const QString &fromFile, const QString &module,
+              const QString &field = QString())
+    {
+        if (!reader(path, bytes)) {
+            error(fromFile, module, QString(), field, "cannot read " + path);
+            return false;
+        }
+        hash.addData(path.toUtf8());
+        hash.addData(QByteArray(1, '\0'));
+        hash.addData(*bytes);
+        if (!order.contains(path)) order << path;   // templates and fixtures too
+        return true;
+    }
+
+    // Opens a lesson or module file once; null on failure (diagnosed).
+    const QJsonObject *file(const QString &path, const QString &fromFile, const QString &module, bool lessonFile,
+                            const QString &field = QString())
+    {
+        auto it = files.find(path);
+        if (it != files.end()) return &it.value();
+        QByteArray bytes;
+        if (!read(path, &bytes, fromFile, module, field)) return nullptr;
+        QJsonParseError pe;
+        const auto doc = QJsonDocument::fromJson(bytes, &pe);
+        if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
+            error(path, QString(), QString(), QString(),
+                  pe.error != QJsonParseError::NoError
+                      ? QString("invalid JSON at byte %1: %2").arg(pe.offset).arg(pe.errorString())
+                      : QString("the file is not a JSON object"));
+            return nullptr;
+        }
+        const auto o = doc.object();
+        const auto version = o.value("format_version");
+        if (!version.isDouble() || version.toInt() != FormatVersion || version.toDouble() != FormatVersion) {
+            error(path, QString(), QString(), "format_version",
+                  QString("unsupported version %1; this build reads version %2")
+                      .arg(version.isUndefined() ? QString("(missing)") : version.toVariant().toString())
+                      .arg(FormatVersion));
+            return nullptr;
+        }
+        const auto kind = o.value("kind").toString(lessonFile ? "evolver-tutorial" : "evolver-tutorial-modules");
+        const QString expected = lessonFile ? "evolver-tutorial" : "evolver-tutorial-modules";
+        if (kind != expected && !(!lessonFile && kind == "evolver-tutorial"))
+            error(path, QString(), QString(), "kind", "expected \"" + expected + "\"");
+        if (!lessonFile && kind == "evolver-tutorial-modules") unknownKeys(o, moduleFileKeys, path, QString(), QString());
+        if (o.contains("library") && !o.value("library").isObject())
+            error(path, QString(), QString(), "library", "must be an object of modules");
+        return &files.insert(path, o).value();
+    }
+
+    void addStep(const QJsonObject &o, const QString &path, const QString &moduleId, const QString &instance)
+    {
+        Step s;
+        s.instanceId = instance;
+        s.moduleId = moduleId;
+        s.source = path;
+        unknownKeys(o, stepKeys, path, moduleId, instance);
+        auto str = [&](const char *key, bool required) {
+            const auto v = o.value(key);
+            if (v.isUndefined()) {
+                if (required) error(path, moduleId, instance, key, "is required");
+                return QString();
+            }
+            if (!v.isString()) { error(path, moduleId, instance, key, "must be a string"); return QString(); }
+            if (required && v.toString().trimmed().isEmpty()) error(path, moduleId, instance, key, "must not be empty");
+            return v.toString();
+        };
+        s.title = str("title", true);
+        s.text = str("text", true);
+        s.workspace = str("workspace", false);
+        s.target = str("target", false);
+        s.complete = str("complete", true);
+        s.solution = str("solution", false);
+        s.success = str("success", false);
+        const auto feedback = str("feedback", false);
+        if (!feedback.isEmpty() && s.success.isEmpty()) s.success = feedback;
+        if (!s.workspace.isEmpty() && !knownWorkspace(s.workspace))
+            error(path, moduleId, instance, "workspace", "unknown workspace \"" + s.workspace + "\" (Evolve, Editor or Design)");
+        if (o.contains("exercise")) {
+            if (!o.value("exercise").isObject()) error(path, moduleId, instance, "exercise", "must be an object");
+            else {
+                s.exercise = parseExercise(o.value("exercise").toObject(), path, [&](const QString &field, const QString &message) {
+                    error(path, moduleId, instance, field, message);
+                });
+                // Show solution reveals each blank's worked answer unless the
+                // step gives its own.
+                if (s.solution.isEmpty()) {
+                    QStringList parts;
+                    for (const auto &b : s.exercise.blanks)
+                        if (!b.solution.isEmpty()) parts << b.label + ": " + b.solution;
+                    s.solution = parts.join("; ");
+                }
+                if (s.workspace.isEmpty()) s.workspace = "Editor";
+                else if (s.workspace != "Editor")
+                    error(path, moduleId, instance, "workspace", "an exercise is done in the Editor workspace");
+                if (s.complete != "exercise.passed")
+                    error(path, moduleId, instance, "complete", "a step with an exercise completes on \"exercise.passed\"");
+                if (s.exercise.fromDetached) {
+                    // The source exists only once the learner detaches it; the
+                    // edits' markers are checked now, their matches at the step.
+                    QByteArray joined, source;
+                    for (const auto &e : s.exercise.edits) joined += e.replace.toUtf8() + '\n';
+                    QList<BlankRange> ranges;
+                    QString why;
+                    if (!instantiate(joined, s.exercise, &source, &ranges, &why))
+                        error(path, moduleId, instance, "exercise.edits", why);
+                } else if (!s.exercise.document.isEmpty()) {
+                    QByteArray bytes, edited, source;
+                    QList<BlankRange> ranges;
+                    QString why;
+                    if (read(s.exercise.document, &bytes, path, moduleId, "exercise.document")) {
+                        bytes.replace("\r\n", "\n");
+                        if (!applyEdits(bytes, s.exercise.edits, &edited, &why))
+                            error(path, moduleId, instance, "exercise.edits", QFileInfo(s.exercise.document).fileName() + ": " + why);
+                        else if (!instantiate(edited, s.exercise, &source, &ranges, &why))
+                            error(path, moduleId, instance, "exercise.document", QFileInfo(s.exercise.document).fileName() + ": " + why);
+                    }
+                }
+            }
+        } else if (s.complete == "exercise.passed") {
+            error(path, moduleId, instance, "complete", "\"exercise.passed\" needs an exercise");
+        }
+        auto blankKnown = [&](const QString &t) { return !blankTarget(t).isEmpty() && s.exercise.indexOf(blankTarget(t)) >= 0; };
+        const TargetInfo *target = nullptr;
+        // A design feature is pinned by the Design view, so its step is in Design.
+        auto featureOk = [&](const QString &t, const QString &field) {
+            if (featureTarget(t).isEmpty()) error(path, moduleId, instance, field, "\"feature:\" needs a feature name");
+            else if (s.workspace != "Design")
+                error(path, moduleId, instance, field, "a design feature is shown in Design; set the step's workspace to Design");
+        };
+        if (!s.target.isEmpty() && s.target.startsWith(QLatin1String("feature:"))) {
+            featureOk(s.target, "target");
+            if (s.complete == "target.activated")
+                error(path, moduleId, instance, "complete", "a design feature cannot be activated; use another event");
+        } else if (!s.target.isEmpty() && !blankTarget(s.target).isEmpty()) {
+            if (!blankKnown(s.target))
+                error(path, moduleId, instance, "target", "no blank \"" + blankTarget(s.target) + "\" in this step's exercise");
+        } else if (!s.target.isEmpty()) {
+            target = findTarget(s.target);
+            if (!target) error(path, moduleId, instance, "target", "unknown target \"" + s.target + "\"");
+            else if (!target->workspace.isEmpty() && !s.workspace.isEmpty() && target->workspace != s.workspace)
+                error(path, moduleId, instance, "target",
+                      "\"" + s.target + "\" is in " + target->workspace + ", not " + s.workspace);
+        }
+        if (!s.complete.isEmpty()) {
+            const auto *event = findEvent(s.complete);
+            if (!event) error(path, moduleId, instance, "complete", "unknown event \"" + s.complete + "\"");
+            else if (event->needsTarget && s.target.isEmpty())
+                error(path, moduleId, instance, "complete", "\"" + s.complete + "\" needs a target");
+        }
+        const auto requires_ = o.value("requires");
+        if (!requires_.isUndefined()) {
+            if (requires_.toString() == "model") s.requiresModel = true;
+            else error(path, moduleId, instance, "requires", "only \"model\" is supported");
+        }
+        const auto hints = o.contains("hints") ? o.value("hints") : o.value("hint");
+        if (hints.isString()) s.hints << hints.toString();
+        else if (hints.isArray()) {
+            for (const auto h : hints.toArray()) {
+                if (h.isString() && !h.toString().trimmed().isEmpty()) s.hints << h.toString();
+                else error(path, moduleId, instance, "hints", "each hint must be a non-empty string");
+            }
+        } else if (!hints.isUndefined()) error(path, moduleId, instance, "hints", "must be a string or a list of strings");
+        const auto tag = str("tag", false);
+        if (!tag.isEmpty()) {
+            if (s.target.isEmpty()) error(path, moduleId, instance, "tag", "a tag needs the step's target");
+            else s.annotations << tagAnnotation(tag, s.target);
+        }
+        const auto notes = o.value("annotations");
+        if (!notes.isUndefined() && !notes.isArray())
+            error(path, moduleId, instance, "annotations", "must be a list");
+        int n = 0;
+        for (const auto item : notes.toArray()) {
+            const QString field = QString("annotations[%1]").arg(n++);
+            if (!item.isObject()) { error(path, moduleId, instance, field, "must be an object"); continue; }
+            const auto a = item.toObject();
+            unknownKeys(a, annotationKeys, path, moduleId, instance, field + ".");
+            Annotation an;
+            an.target = a.value("target").toString();
+            an.label = a.value("label").toString().trimmed();
+            an.text = a.value("text").toString().trimmed();
+            an.placement = a.value("placement").toString("auto");
+            if (an.target.isEmpty()) an.target = s.target;
+            const auto *t = findTarget(an.target);
+            if (an.target.startsWith(QLatin1String("feature:"))) {
+                featureOk(an.target, field + ".target");
+            } else if (!blankTarget(an.target).isEmpty()) {
+                if (!blankKnown(an.target))
+                    error(path, moduleId, instance, field + ".target", "no blank \"" + blankTarget(an.target) + "\" in this step's exercise");
+            } else if (an.target.isEmpty()) error(path, moduleId, instance, field + ".target", "is required (the step has no target)");
+            else if (!t) error(path, moduleId, instance, field + ".target", "unknown target \"" + an.target + "\"");
+            else if (!t->workspace.isEmpty() && !s.workspace.isEmpty() && t->workspace != s.workspace)
+                error(path, moduleId, instance, field + ".target", "\"" + an.target + "\" is in " + t->workspace + ", not " + s.workspace);
+            if (an.label.isEmpty()) error(path, moduleId, instance, field + ".label", "is required");
+            if (!placements.contains(an.placement))
+                error(path, moduleId, instance, field + ".placement", "unknown placement \"" + an.placement + "\"");
+            s.annotations << an;
+        }
+        lesson.steps << s;
+    }
+
+    // Expands one reference declared in `declaring`.
+    void expand(const QString &ref, const QString &declaring, const QString &prefix, const QString &fieldName)
+    {
+        const int hashAt = ref.indexOf('#');
+        const QString filePath = hashAt < 0 ? declaring : resolvePath(declaring, ref.left(hashAt));
+        const QString id = hashAt < 0 ? ref : ref.mid(hashAt + 1);
+        if (id.isEmpty()) { error(declaring, QString(), QString(), fieldName, "empty module reference \"" + ref + "\""); return; }
+        const QString key = filePath + "#" + id;
+        if (stack.contains(key)) {
+            error(declaring, id, QString(), fieldName, "reference cycle: " + (stack + QStringList{key}).join(" -> "));
+            return;
+        }
+        const auto *f = file(filePath, declaring, id, false, fieldName);
+        if (!f) return;
+        const auto entry = f->value("library").toObject().value(id);
+        if (!entry.isObject()) {
+            error(declaring, id, QString(), fieldName,
+                  "no module \"" + id + "\" in " + QFileInfo(filePath).fileName());
+            return;
+        }
+        QString instance = prefix.isEmpty() ? id : prefix + "/" + id;
+        if (prefix.isEmpty() && instanceIds.contains(instance)) {
+            int k = 2;
+            while (instanceIds.contains(instance + "~" + QString::number(k))) ++k;
+            instance += "~" + QString::number(k);
+        }
+        stack << key;
+        expandEntry(entry.toObject(), filePath, id, instance);
+        stack.removeLast();
+    }
+
+    void expandEntry(const QJsonObject &o, const QString &path, const QString &id, const QString &instance)
+    {
+        if (!o.contains("steps")) {
+            if (instanceIds.contains(instance))
+                error(path, id, instance, "id", "duplicate step instance \"" + instance + "\"");
+            instanceIds << instance;
+            addStep(o, path, id, instance);
+            return;
+        }
+        unknownKeys(o, groupKeys, path, id, QString());
+        const auto steps = o.value("steps");
+        if (!steps.isArray() || steps.toArray().isEmpty()) {
+            error(path, id, QString(), "steps", "must be a non-empty list");
+            return;
+        }
+        int n = 0;
+        for (const auto item : steps.toArray()) {
+            const QString field = QString("steps[%1]").arg(n++);
+            if (item.isString()) expand(item.toString(), path, instance, field);
+            else if (item.isObject()) {
+                const auto so = item.toObject();
+                const QString local = so.value("id").toString(QString::number(n));
+                const QString inst = instance + "/" + local;
+                if (instanceIds.contains(inst))
+                    error(path, id, inst, field + ".id", "duplicate step instance \"" + inst + "\"");
+                instanceIds << inst;
+                addStep(so, path, id, inst);
+            } else error(path, id, QString(), field, "must be a module reference or a step object");
+        }
+    }
+};
+
+} // namespace
+
+Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const FileReader &reader)
+{
+    QList<Diagnostic> local;
+    auto &diags = diagnostics ? *diagnostics : local;
+    diags.clear();
+    Loader loader(reader, diags);
+    const QString path = QDir::cleanPath(lessonPath);
+    loader.lesson.path = path;
+    const auto *root = loader.file(path, path, QString(), true);
+    if (!root) return Lesson{};
+    loader.unknownKeys(*root, lessonKeys, path, QString(), QString());
+    auto &lesson = loader.lesson;
+    lesson.id = root->value("id").toString();
+    lesson.title = root->value("title").toString();
+    lesson.summary = root->value("summary").toString();
+    lesson.objective = root->value("objective").toString();
+    lesson.requires_ = root->value("requires").toString();
+    lesson.result = root->value("result").toString();
+    static const QRegularExpression idPattern("^[A-Za-z0-9][A-Za-z0-9._-]*$");
+    if (!idPattern.match(lesson.id).hasMatch())
+        loader.error(path, QString(), QString(), "id", "must be letters, digits, '.', '_' or '-'");
+    if (lesson.title.trimmed().isEmpty()) loader.error(path, QString(), QString(), "title", "is required");
+    const auto practice = root->value("practice");
+    if (!practice.isUndefined()) {
+        const auto po = practice.toObject();
+        const auto model = po.value("model").toString();
+        const auto designFile = po.value("design").toString();
+        if (!practice.isObject() || (model.isEmpty() && designFile.isEmpty()))
+            loader.error(path, QString(), QString(), "practice",
+                         "must be {\"model\": \"relative/path.fe\"} or {\"design\": \"relative/design.fe\"}");
+        else {
+            loader.unknownKeys(po, {"model", "design"}, path, QString(), QString(), "practice.");
+            QByteArray bytes;
+            if (!model.isEmpty()) {
+                lesson.practiceModel = resolvePath(path, model);
+                loader.read(lesson.practiceModel, &bytes, path, QString(), "practice.model");
+            }
+            if (!designFile.isEmpty()) {
+                // Milestone 4: a fluid design (.fe with its design block, or .evfd)
+                // copied for the learner and opened in Design.
+                lesson.practiceDesign = resolvePath(path, designFile);
+                if (loader.read(lesson.practiceDesign, &bytes, path, QString(), "practice.design")
+                    && !bytes.contains("evolver-fluid-design"))
+                    loader.error(path, QString(), QString(), "practice.design",
+                                 QFileInfo(lesson.practiceDesign).fileName() + " holds no fluid design");
+            }
+        }
+    }
+    const auto modules = root->value("modules");
+    if (!modules.isArray() || modules.toArray().isEmpty())
+        loader.error(path, QString(), QString(), "modules", "must be a non-empty list of module references");
+    int n = 0;
+    for (const auto m : modules.toArray()) {
+        const QString field = QString("modules[%1]").arg(n++);
+        if (!m.isString()) { loader.error(path, QString(), QString(), field, "must be a module reference"); continue; }
+        loader.expand(m.toString(), path, QString(), field);
+    }
+    // Milestone 4: events and exercises that depend on an earlier step or on
+    // the practice design, checked once the order of the steps is known.
+    bool detachedBefore = false, exerciseBefore = false;
+    for (const auto &s : lesson.steps) {
+        if (s.complete == "design.detachedDocumentOpened" && lesson.practiceDesign.isEmpty())
+            loader.error(s.source, s.moduleId, s.instanceId, "complete",
+                         "\"design.detachedDocumentOpened\" needs the lesson's practice.design");
+        if (s.exercise.fromDetached && !detachedBefore)
+            loader.error(s.source, s.moduleId, s.instanceId, "exercise.document",
+                         "\"detached\" needs an earlier step that completes on \"design.detachedDocumentOpened\"");
+        if (s.complete == "evolve.appliedPracticeShown" && !exerciseBefore)
+            loader.error(s.source, s.moduleId, s.instanceId, "complete",
+                         "\"evolve.appliedPracticeShown\" needs an earlier exercise step");
+        detachedBefore |= s.complete == "design.detachedDocumentOpened";
+        exerciseBefore |= s.exercise.present();
+    }
+    lesson.files = loader.order;
+    lesson.contentVersion = QString::fromLatin1(loader.hash.result().toHex());
+    if (!diags.isEmpty()) return Lesson{};
+    lesson.formatVersion = FormatVersion;
+    return lesson;
+}
+
+} // namespace Tutorial

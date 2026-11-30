@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "design-tour",
+  "title": "Tour of the Design workspace",
+  "summary": "Find the parts of Design that build a fluid model.",
+  "objective": "Name the Design controls you use to describe a fluid model and send it to the engine.",
+  "requires": "No model is needed. The lesson only opens the Design workspace.",
+  "result": "You know where the ribbon, the browser, the properties and the apply controls are.",
+  "modules": [
+    "common.json#workspace.orient",
+    "design.open",
+    "design.layout",
+    "design.apply"
+  ],
+  "library": {
+    "design.open": {
+      "title": "Open Design",
+      "text": "Choose Design in the workspace bar.",
+      "target": "workspace.design",
+      "complete": "workspace.Design",
+      "hints": ["Design is the third button in the workspace bar under the menus."],
+      "tag": "Design · Opens the fluid design workspace."
+    },
+    "design.layout": {
+      "title": "The design tools",
+      "steps": [
+        {
+          "id": "ribbon",
+          "workspace": "Design",
+          "title": "The ribbon",
+          "text": "The ribbon groups the Design tools by task. Each tab is one stage of building a model: sketch the shapes, assign fluids, mesh and study.",
+          "target": "design.ribbon",
+          "complete": "continue",
+          "tag": "Ribbon · Tools grouped by task."
+        },
+        {
+          "id": "browser",
+          "workspace": "Design",
+          "title": "Features and their properties",
+          "text": "The browser lists the features of the design. Select one to edit it in Properties. Every edit is one entry in the history bar, so you can step back through it.",
+          "target": "design.browser",
+          "complete": "continue",
+          "annotations": [
+            {"target": "design.browser", "label": "Browser", "text": "The design's features."},
+            {"target": "design.properties", "label": "Properties", "text": "Edits the selected feature."}
+          ]
+        }
+      ]
+    },
+    "design.apply": {
+      "workspace": "Design",
+      "title": "Send the design to the engine",
+      "text": "A design is a document, not the simulation. Apply and open Evolve generates its datafile and loads it into the live engine. You decide when that happens.",
+      "target": "design.documentStrip",
+      "complete": "continue",
+      "tag": "Document strip · The design name and whether it is applied."
+    }
+  }
+}

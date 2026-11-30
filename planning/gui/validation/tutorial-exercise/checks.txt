@@ -1,0 +1,77 @@
+Guided tutorials milestone 3 (D-247), native Windows, 2026-11-28
+Build: build-gui-main (Qt 6.8.3, MinGW 13.1.0); engine bin/evolver-engine.exe (2.70a, unchanged)
+Unit: 291 suites, 10376 passed, 0 failed (5 new exercise suites)
+Routes: tutorial-exercise 64/64 at 100% and at QT_SCALE_FACTOR=2; tutorial 59/59 (milestone 2, unchanged behaviour)
+First attempts kept: (1) the route failed its third check because the Editor workspace is built on first use; host.openDocument now builds it, as File > Open does. (2) one failure: the route expected a wrong dimension to be reported while the volume blank was still empty; the plan reports empty slots first, so the route was corrected, not the player.
+Not run: the full regression matrix, CLI smoke (engine unchanged), installer package (not rebuilt).
+
+--- tutorial-exercise route, 100% ---
+PASS real engine ready with the start model
+PASS real Qt window exposed
+PASS the shell has a tutorial player and the Editor
+PASS the source fixture template is readable: C:\Users\Henry\Documents\Research\evolver\gui\tutorials\fixtures\cube-exercise.fe
+live model C:\Users\Henry\Documents\Research\evolver\fe\cube.fe, energy 6
+PASS the Editor lesson opens
+PASS the introduction says the check uses a disposable engine; Start opens no live model
+PASS Start enters the exercise step
+PASS a practice copy is attached in the learner's practice folder: C:\Users\Henry\Documents\Research\evolver\build-gui-main\regressions\tutorial-exercise\practice\editor-first-datafile\cube-exercise.fe
+PASS the lesson shows the Editor
+PASS the copy is an ordinary, current Editor document
+PASS the practice copy holds no template markers, only empty slots
+PASS the practice copy is editable
+PASS the first blank is selected
+PASS empty slots are drawn on a layer that takes no input
+PASS the blank target resolves to its text range inside the editor
+PASS the dock lists the tags attached to both blanks
+PASS captured the exercise with its blank tags
+PASS Check answer reports the empty blanks and selects the earliest
+PASS an empty check leaves the text as it was
+PASS typing into the empty slot fills the blank
+PASS with a wrong dimension and an empty volume, the empty volume is reported and selected first
+PASS the learner types a volume of 0
+PASS 2 is rejected first, as the earliest wrong answer, with the authored explanation; no engine runs
+PASS no Continue before the exercise passes
+PASS the attempt is kept after a wrong answer
+PASS Editor Undo removes the volume; its blank follows
+PASS Editor Undo restores the text and the blank follows
+PASS the learner types 3
+PASS F8 selects the next blank
+PASS Shift+F8 goes back to the previous blank
+PASS Next blank in the dock does the same
+PASS with one blank left, Check answer names it and selects it
+PASS the learner types a volume of 2
+PASS the volume check starts a disposable engine
+PASS the disposable check finishes
+engine check (volume 2): Try again. The engine reads a target volume of 2 for body 1. The unit cube encloses a volume of 1.
+PASS the engine's target volume of 2 is rejected and the blank is selected
+PASS the learner replaces it with the expression 2/2
+PASS the second check finishes
+engine check (volume 2/2): Correct. The engine loaded your copy with three coordinates per vertex and a target volume of 1.
+PASS the alternative answer 2/2 passes on the engine's value and Continue appears
+PASS the session engine, its model, energy and History are untouched by the checks
+PASS editing the passed answer withdraws the pass and Continue
+PASS a check starts
+PASS an edit during the check stops it
+PASS another check starts
+PASS pausing stops the running check
+PASS no late reply completes the step while paused
+PASS after resuming, the check passes again
+PASS Exit removes the exercise decorations and leaves the learner's document open
+PASS reopening the lesson offers Resume
+PASS Resume reattaches the same document and both blanks
+PASS deleting the SPACE_DIMENSION line loses its blank
+PASS the dock offers to restore the exercise
+PASS Check answer cannot check a lost blank and says so
+PASS Restore
+PASS a fresh copy opens as cube-exercise-2.fe with empty blanks
+PASS the first document stays open with the learner's text
+PASS Show solution reveals each blank's answer and marks the step assisted
+PASS the fresh copy passes with 3 and 1.0
+engine check (fresh copy): Correct. The engine loaded your copy with three coordinates per vertex and a target volume of 1.
+PASS Continue completes the exercise and leaves its decorations behind
+PASS the Apply step outlines Apply and open Evolve
+PASS captured the Apply step
+PASS the lesson finishes and the recap marks the assisted exercise
+PASS the bundled fixture template is unchanged
+PASS the lesson sent nothing to the session engine
+RESULT PASS

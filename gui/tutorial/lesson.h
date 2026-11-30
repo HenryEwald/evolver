@@ -1,0 +1,101 @@
+#pragma once
+// Guided tutorials (planning/gui/tutorial-preview/tutorial-system-plan.md,
+// milestone 2): the lesson file format, its loader and its validator.
+//
+// A lesson is versioned UTF-8 JSON. Its ordered `modules` list names steps or
+// multi-step modules from the lesson's own `library`, or from another module
+// file referenced relative to the declaring file ("shared/evolve.json#id").
+// Loading expands every reference into an ordered list of step instances and
+// validates it once against the target and event catalog, so the player never
+// meets an unknown target or event mid-lesson. Every diagnostic names the
+// file, the module, the step and the field.
+//
+// This is pure logic: no widget, no engine. Lesson metadata is declarative; a
+// lesson starts engine activity only through an explicit learner operation.
+#include "tutorial/exercise.h"
+#include <QByteArray>
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+#include <QStringList>
+#include <functional>
+
+namespace Tutorial {
+
+constexpr int FormatVersion = 1;
+
+// A short explanation attached to a highlighted target.
+struct Annotation {
+    QString target;     // catalog target id
+    QString label;      // a few words, shown on the tag
+    QString text;       // one or two sentences, shown on the tag and in the dock
+    QString placement;  // "auto" (default), "right", "left", "above", "below"
+};
+
+struct Step {
+    QString instanceId;   // unique in the lesson: the module path, e.g. "evolve.tour/step"
+    QString moduleId;     // the library id the step came from
+    QString source;       // the file that declared it
+    QString workspace;    // "Evolve", "Editor", "Design" or empty (any)
+    QString title, text;
+    QString target;       // the primary target (catalog id), may be empty
+    QString complete;     // catalog event id; "continue" for a reading step
+    QStringList hints;    // progressive help, conceptual first
+    QString solution;     // optional worked answer, shown on request
+    QString success;      // optional explanation shown when the step completes
+    bool requiresModel = false;   // an action step needs a loaded live model
+    QList<Annotation> annotations;
+    Exercise exercise;    // milestone 3: an Editor fill-in exercise (complete: "exercise.passed")
+};
+
+struct Diagnostic {
+    QString file, module, step, field, message;
+    QString text() const;
+};
+
+struct Lesson {
+    int formatVersion = 0;
+    QString id, title, summary, objective, requires_, result;
+    QString path;            // the lesson file
+    QString contentVersion;  // SHA-256 over every file the lesson read
+    QString practiceModel;   // optional datafile copied for the learner (absolute)
+    QString practiceDesign;  // milestone 4: optional fluid design copied and opened in Design (absolute)
+    QList<Step> steps;
+    QStringList files;       // every file read, lesson first
+    bool valid() const { return formatVersion == FormatVersion && !steps.isEmpty(); }
+    int indexOf(const QString &instanceId) const;
+};
+
+// The stable names a lesson may use. The native player resolves each target
+// to a widget or action presentation; the loader only checks the name.
+struct TargetInfo {
+    QString id, workspace, objectName, label, description;
+    QString dock;   // a panel that builds the control only while shown (Show target opens it)
+};
+struct EventInfo {
+    QString id, description;
+    bool needsTarget = false;   // the event refers to the step's primary target
+};
+const QList<TargetInfo> &targets();
+const QList<EventInfo> &events();
+const TargetInfo *findTarget(const QString &id);
+// "blank:ID" names a blank of the step's own exercise; empty for any other target.
+QString blankTarget(const QString &target);
+// Milestone 4: "feature:NAME" names a feature of the open Design document,
+// pinned where the Design view draws it; empty for any other target.
+QString featureTarget(const QString &target);
+const EventInfo *findEvent(const QString &id);
+bool knownWorkspace(const QString &);
+
+// Reads a file for the loader. The default reads the file system (and Qt
+// resources); tests substitute an in-memory map.
+using FileReader = std::function<bool(const QString &path, QByteArray *bytes)>;
+FileReader fileSystemReader();
+
+Lesson load(const QString &path, QList<Diagnostic> *diagnostics,
+            const FileReader &reader = fileSystemReader());
+
+// Splits the preview's "Label · text" tag shorthand.
+Annotation tagAnnotation(const QString &tag, const QString &target);
+
+} // namespace Tutorial

@@ -1544,4 +1544,44 @@ project paths. Copy the Claude Desktop configuration into your client, then
 connect there. Test connection starts the selected server with --version and
 shows its server/catalog versions. Auto mode asks for consent before attaching
 to an enabled GUI and otherwise runs private engines.</p></section>
+<section><a name="tutorials"></a><h2>Guided tutorials</h2>
+<p>Help &gt; Tutorials lists the bundled lessons; Open lesson file opens your
+own. The Tutorial dock shows what the lesson teaches, what it needs and what
+you will have at the end. Start begins the lesson. A lesson with a practice
+model first loads a fresh copy of that model into the live session, through
+the same route as File &gt; Open model.</p>
+<p>Each step outlines one control and can attach short explanation tags to
+others. The dock lists the same explanations, numbered, so a crowded tag that
+collapses to its number is still readable. Clear Show explanation tags to keep
+only the numbers. A reading step has Continue. An action step completes when you
+use the highlighted control, its menu or keyboard equivalent, or the matching
+console command, and the engine reports success. A failed command leaves the
+step open. Hint gives one clue at a time; Show solution gives the answer. Both
+mark the step as done with help in the closing recap.</p>
+<p>Back reviews an earlier step without repeating it. Pause stops the lesson
+listening for actions until you resume it. If the control for a step is hidden,
+the dock offers Show target or names the workspace to open. Exit keeps your
+place: reopening the lesson offers Resume at the saved step, as long as the
+lesson file has not changed. The lesson format is described in
+gui/tutorials/README.md.</p>
+<p>An Editor exercise opens a practice copy of a datafile in the Editor. It is
+an ordinary document of yours, in the tutorials folder of your local data. The
+blanks are outlined; an empty blank shows as a dashed slot. Type your answer in
+the blank. F8 selects the next blank and Shift+F8 the previous one; Next blank
+in the dock does the same. Choose Check answer when you are ready. Empty blanks
+are named first, then answers that are not right yet, with an explanation where
+the lesson has one. Some answers are checked by loading your text in a separate,
+disposable engine, so any expression with the right value passes. That check
+never changes the live model. If you edit a checked answer, check it again
+before you continue. If an edit removes the text around a blank, choose Restore
+the exercise in a fresh copy; your current document keeps its text. Applying the
+finished datafile to the live session is always your own choice.</p>
+<p>From design to first iteration opens a practice copy of a tube design in
+Design. Tags point at parts of the design itself, such as the free surface and
+the wall; turn the view if a tag is missing. Detach in the Study panel copies
+the design's datafile into the Editor; the step completes only for the
+lesson's own design. The exercise is then built from that datafile. Apply and
+open Evolve completes the Apply step only for your checked practice copy: if you
+apply another document, the load fails, or you edit the copy after the check,
+the dock says so and the step stays open.</p></section>
 </html>

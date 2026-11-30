@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial-modules",
+  "library": {
+    "workspace.orient": {
+      "title": "Find the workspaces",
+      "text": "Surface Evolver has three workspaces. Evolve runs the live surface, Editor edits datafiles and scripts, and Design builds fluid models from shapes. Switching between them never changes the live model.",
+      "target": "workspace.bar",
+      "complete": "continue",
+      "annotations": [
+        {"target": "workspace.evolve", "label": "Evolve", "text": "The live engine session."},
+        {"target": "workspace.editor", "label": "Editor", "text": "Datafiles and command scripts."},
+        {"target": "workspace.design", "label": "Design", "text": "Fluid designs that generate datafiles."}
+      ]
+    },
+    "search.find": {
+      "title": "Search for any operation",
+      "text": "Every menu operation is also in action search. Type part of a name, such as refine or volume, to find it. Choose Continue when you are ready.",
+      "target": "search.actions",
+      "complete": "continue",
+      "tag": "Search actions · Ctrl+Shift+A opens the same list from the keyboard."
+    }
+  }
+}

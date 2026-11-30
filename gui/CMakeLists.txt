@@ -238,6 +238,21 @@ target_sources(evolver-gui PRIVATE handoff.cpp)
 target_sources(evolver-gui-unit PRIVATE handoff.cpp tests/test_handoff.cpp)
 # D-244 stage 6: announcements and the visual, DPI and keyboard route.
 target_sources(evolver-gui PRIVATE announce.cpp verify_workspacevisual.cpp)
+# Guided tutorials (planning/gui/tutorial-preview/tutorial-system-plan.md):
+# lesson loader, session, tag placement, native player and its route.
+# Milestone 3: Editor exercises (tutorial/exercise*.cpp) and their route.
+target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
+    tutorial/exercise.cpp tutorial/exerciseview.cpp
+    tutorial/player.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
+    verify_tutorialtube.cpp)   # milestone 4: the cross-workspace tube lesson
+target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
+    tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp)
+set(EVOLVER_TUTORIAL_FILES tutorials/common.json tutorials/evolve-first-run.json
+    tutorials/design-tour.json tutorials/editor-first-datafile.json
+    tutorials/fixtures/cube.fe tutorials/fixtures/cube-exercise.fe
+    tutorials/tube-first-step.json tutorials/fixtures/elliptic-tube.fe)
+qt_add_resources(evolver-gui tutorials PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
+qt_add_resources(evolver-gui-unit tutorials-unit PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 

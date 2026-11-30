@@ -24,6 +24,7 @@
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
+namespace Tutorial { class Player; }
 class QStackedWidget;
 class ConsoleInput;
 class PlaceFluidPanel;
@@ -99,6 +100,15 @@ public:
     // D-244: the Evolve panel rail and drawer, the Design document strip and
     // the Apply-and-open-Evolve handoff (workspacechrome.h).
     class WorkspaceChrome *workspaceChrome=nullptr;
+    // Guided tutorials (planning/gui/tutorial-preview/tutorial-system-plan.md):
+    // Help > Tutorials opens a lesson in the Tutorial dock. The player only
+    // observes; every step is completed through the ordinary controls.
+    Tutorial::Player *tutorial=nullptr;
+    void buildTutorials(class QMenu *help);
+    bool openTutorial(const QString &path,QString *why=nullptr);
+    // Milestone 4: where the Design view shows a visible point of a named
+    // feature (window coordinates), for a tutorial pin; null when it cannot.
+    QRect tutorialFeatureRect(const QString &feature);
     void resetLayout();
     void attachEngine(Engine *);
     // Rebuilds the inspector from the engine's last published snapshot. Engine

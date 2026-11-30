@@ -468,7 +468,8 @@ QDockWidget *WorkspaceChrome::activeDrawer() const
 bool WorkspaceChrome::panelCollapsed() const
 {
     for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly))
-        if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea) return false;
+        if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea
+           && !d->property("workspaceIndependent").toBool()) return false;
     return true;
 }
 
@@ -484,7 +485,8 @@ void WorkspaceChrome::setPanelCollapsed(bool collapsed)
         collapsedPanels.clear();
         if(auto active=activePanel()) lastPanel=active->objectName();
         for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly))
-            if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea) {
+            if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea
+               && !d->property("workspaceIndependent").toBool()) {
                 collapsedPanels.append(d);
                 park(d);
             }
