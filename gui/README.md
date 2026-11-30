@@ -2350,3 +2350,31 @@ so an unsaved design gets the usual prompt; nothing is loaded.
 - Run the gate with `--verify-tutorial-tube <directory>`. It also compares the
   energy after the lesson's iterations with a fresh `evolver.exe` run of the
   same practice copy.
+
+### Independent practice and author tools (milestone 5, D-249)
+
+Pure logic in `tutorial/practice.cpp` (prediction judgement, challenge
+progress, command classification, recap classes) and `tutorial/schema.cpp`
+(the JSON Schema and catalog listing generated from `lesson.cpp`), tested by
+`tests/test_tutorialpractice.cpp`. The author catalog view is
+`tutorial/catalogview.cpp`.
+
+- `predict`: the player reads the published value (`Host::publishedState`,
+  `Host::stateRevision`) when the counted run is sent and from the next
+  snapshot after it. It sends nothing itself.
+- An exercise with `repair` uses the Editor's own Problems rows
+  (`Host::problems`, `Host::showProblem`) and the disposable check.
+- `challenge`: operations from `classifyCommand` of the learner's successful
+  commands; nothing is outlined.
+- `manual`: a `doc/` page and anchor resolved by `Actions::manualUrl`; the
+  recap uses the per-step help the session records.
+- Help > Tutorials > Validate and preview lesson and Author catalog. Ctrl+Alt+T
+  focuses the dock.
+- Bundled lessons: `evolve-predict.json`, `editor-repair.json` (fixture
+  `fixtures/cube-repair.fe`) and `evolve-transfer.json`. The schema is
+  `tutorials/tutorial.schema.json`; regenerate it with
+  `EVOLVER_WRITE_TUTORIAL_SCHEMA=gui/tutorials/tutorial.schema.json evolver-gui-unit`.
+- Gates: `--verify-tutorial-practice <directory>` (the three activities, recap,
+  catalog, Validate and preview) and `--verify-tutorial-author <directory>` (a
+  lesson written only from the guide's examples, replayed keyboard-only; also
+  run it with `QT_SCALE_FACTOR=2`). Both run serially.

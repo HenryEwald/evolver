@@ -121,6 +121,9 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     // The sweep opened the Study panel for its Detach row; close it again so it
     // does not cover Properties, which shares its tab group, in the Design tour.
     if (shell.designStudyDock) shell.designStudyDock->hide();
+    // Hiding one tab leaves whichever tab Qt picks on top; the tour's step
+    // annotates Properties, so bring its tab forward as a learner's Show target would.
+    if (shell.propertiesDock) { shell.propertiesDock->show(); shell.propertiesDock->raise(); }
     WorkspaceEvidence::quietSwitch(shell, 0);
 
     // 3. Invalid lesson.

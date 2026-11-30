@@ -474,8 +474,12 @@ void Player::build()
     connect(focus, &QShortcut::activated, this, [this] {
         if (!dock_->isVisible()) return;
         dock_->raise();
-        for (QWidget *b : std::initializer_list<QWidget *>{continueButton_, checkButton_, predictRecord_, startButton_, previewButton_,
-                                                           hintButton_, pauseButton_, exitButton_})
+        // The next thing to do: a choice to predict, the context action, Continue, Check...
+        if (predictBox_->isVisible() && predictRecord_->isVisible())
+            for (auto *c : predictChoices_)
+                if (c->isVisible() && c->isEnabled()) { c->setFocus(Qt::ShortcutFocusReason); return; }
+        for (QWidget *b : std::initializer_list<QWidget *>{contextButton_, continueButton_, checkButton_, predictRetry_, startButton_,
+                                                           previewButton_, hintButton_, pauseButton_, exitButton_})
             if (b->isVisible() && b->isEnabled()) { b->setFocus(Qt::ShortcutFocusReason); return; }
         dock_->widget()->setFocus(Qt::ShortcutFocusReason);
     });
@@ -880,7 +884,19 @@ void Player::commandFinished(const QString &outcome)
         return;
     }
     if (s && s->challenge.present()) {
-        const QString note = advanceChallenge(s->challenge, challenge_, classifyCommand(pendingOrigin_, pendingCommand_));
+        Observed o = classifyCommand(pendingOrigin_, pendingCommand_);
+        // "A fresh cube": a load counts only for this lesson's practice copy.
+        if (o.event == "model.loaded" && !practiceCopy().isEmpty()) {
+            static const QRegularExpression quoted("\"([^\"]+)\"");
+            const auto m = quoted.match(pendingCommand_);
+            const QString loaded = m.hasMatch() ? m.captured(1) : pendingCommand_.trimmed();
+            if (!sameFile(loaded, practiceCopy())) {
+                challengeNote_ = "That loaded " + QFileInfo(loaded).fileName() + ", not this lesson's practice copy "
+                                 + QFileInfo(practiceCopy()).fileName() + ".";
+                o.event = "engine.commandSucceeded";
+            }
+        }
+        const QString note = advanceChallenge(s->challenge, challenge_, o);
         if (!note.isEmpty()) challengeNote_ = note;
         if (challengeDone(s->challenge, challenge_)) { fire("challenge.completed", token); return; }
         saveProgress();
@@ -999,8 +1015,15 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
     const auto *info = findTarget(targetId);
     if (!info) return nullptr;
     auto *w = host_.window;
-    for (auto *c : w->findChildren<QWidget *>(info->objectName))
-        if (c->isVisible() && c->window() == w) return c;
+    // isVisible() also holds for a control in a covered dock tab, and a panel
+    // rebuild can leave a twin for a moment: prefer one that is exposed.
+    QWidget *fallback = nullptr;
+    for (auto *c : w->findChildren<QWidget *>(info->objectName)) {
+        if (!c->isVisible() || c->window() != w) continue;
+        if (!c->visibleRegion().isEmpty()) return c;
+        if (!fallback) fallback = c;
+    }
+    if (fallback) return fallback;
     for (auto *a : w->findChildren<QAction *>(info->objectName)) {
         if (actionOut) *actionOut = a;
         for (auto *o : a->associatedObjects()) {
@@ -1068,10 +1091,19 @@ void Player::revealTarget()
     if (!info) return;
     QWidget *c = host_.window->findChild<QWidget *>(info->objectName);
     // A control its panel builds only while shown: open that panel.
-    if (!info->dock.isEmpty() && (!c || !c->isVisible()))
+    if (!info->dock.isEmpty() && (!c || !c->isVisible() || c->visibleRegion().isEmpty()))
         if (auto *d = host_.window->findChild<QDockWidget *>(info->dock)) {
             if (host_.revealDock) host_.revealDock(d);
             else { d->show(); d->raise(); }
+            // Showing a panel can switch the ribbon task, which raises another
+            // tab of the same group; bring this one forward again once it settles.
+            QPointer<QDockWidget> dock(d);
+            QTimer::singleShot(0, this, [this, dock] {
+                if (!dock) return;
+                dock->raise();
+                if (host_.revealDock) host_.revealDock(dock);
+                refresh();
+            });
             return;
         }
     if (!c)

@@ -1583,5 +1583,33 @@ the design's datafile into the Editor; the step completes only for the
 lesson's own design. The exercise is then built from that datafile. Apply and
 open Evolve completes the Apply step only for your checked practice copy: if you
 apply another document, the load fails, or you edit the copy after the check,
-the dock says so and the step stays open.</p></section>
+the dock says so and the step stays open.</p>
+<p>Predict, run, explain asks what you expect before you run. Choose a
+direction and Record prediction, then use Run, Step or Refine as usual; a run
+before you record a prediction does not count. The dock then shows the total
+energy the engine published before and after your run, and explains the result.
+If your prediction did not match, read the discussion, choose Predict again and
+run once more.</p>
+<p>Diagnose and repair opens a datafile with a fault in the Editor. Show the
+problem selects the engine's message in Problems and moves to its line. Fix the
+line and choose Check repair; the copy is loaded in a disposable engine, never
+the live session.</p>
+<p>A challenge step outlines nothing: it lists the operations to do, such as
+opening a fresh practice cube, refining once and running ten iterations, and
+ticks each one as it succeeds. Doing them out of order starts the list again
+and says why. Hints are there on request.</p>
+<p>Help comes in stages: Hint, then a link to the page of the manual, then Show
+solution (Reveal answer for an exercise or a prediction). The closing recap says
+which steps you did on your own and which with a hint, the manual, the solution
+or a revealed answer. There are no timers or penalties.</p>
+<p>Ctrl+Alt+T moves the keyboard focus into the Tutorial dock, to the next
+thing to do; Tab and Space work there as in any dialog.</p>
+<p>For lesson authors: Help &gt; Tutorials &gt; Validate and preview lesson
+checks a lesson file and lists each problem with its file, module, step and
+field. Validate again rereads it after you save. Choose a step and Preview from
+this step to start there with the lesson's practice files; a preview saves no
+progress. Help &gt; Tutorials &gt; Author catalog lists the controls, events and
+checks a lesson may use. gui/tutorials/README.md explains how to build a lesson
+from shared modules and a fixture, and tutorial.schema.json beside it lets a
+JSON editor check a lesson as you type.</p></section>
 </html>
