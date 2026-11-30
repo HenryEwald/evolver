@@ -18,15 +18,26 @@ int Exercise::indexOf(const QString &blankId) const
     return -1;
 }
 
+const QStringList &exerciseFields() { static const QStringList l = {"document", "edits", "blanks", "engine", "explanation", "repair"}; return l; }
+const QStringList &editFields() { static const QStringList l = {"find", "replace"}; return l; }
+const QStringList &blankFields() { static const QStringList l = {"id", "label", "check", "feedback", "explanation", "solution"}; return l; }
+const QStringList &checkFields() { static const QStringList l = {"type", "accept", "case", "whitespace"}; return l; }
+const QStringList &feedbackFields() { static const QStringList l = {"answer", "text"}; return l; }
+const QStringList &engineCheckFields() { static const QStringList l = {"value", "equals", "tolerance", "blank", "wrong"}; return l; }
+const QStringList &repairFields() { static const QStringList l = {"problem", "explanation"}; return l; }
+const QStringList &whitespaceRules() { static const QStringList l = {"trim", "collapse", "ignore", "exact"}; return l; }
+
 namespace {
 
-const QSet<QString> exerciseKeys = {"document", "edits", "blanks", "engine", "explanation"};
-const QSet<QString> editKeys = {"find", "replace"};
-const QSet<QString> blankKeys = {"id", "label", "check", "feedback", "explanation", "solution"};
-const QSet<QString> checkKeys = {"type", "accept", "case", "whitespace"};
-const QSet<QString> feedbackKeys = {"answer", "text"};
-const QSet<QString> engineKeys = {"value", "equals", "tolerance", "blank", "wrong"};
-const QSet<QString> whitespaceModes = {"trim", "collapse", "ignore", "exact"};
+QSet<QString> keys(const QStringList &l) { return QSet<QString>(l.begin(), l.end()); }
+const QSet<QString> exerciseKeys = keys(exerciseFields());
+const QSet<QString> editKeys = keys(editFields());
+const QSet<QString> blankKeys = keys(blankFields());
+const QSet<QString> checkKeys = keys(checkFields());
+const QSet<QString> feedbackKeys = keys(feedbackFields());
+const QSet<QString> engineKeys = keys(engineCheckFields());
+const QSet<QString> repairKeys = keys(repairFields());
+const QSet<QString> whitespaceModes = keys(whitespaceRules());
 const char marker[] = "{{blank:";
 
 void unknown(const QJsonObject &o, const QSet<QString> &allowed, const QString &prefix,
@@ -88,9 +99,25 @@ Exercise parseExercise(const QJsonObject &o, const QString &declaring,
     }
     if (e.fromDetached && e.edits.isEmpty())
         error("exercise.edits", "a detached exercise needs at least one edit to place its blanks");
+    // Milestone 5: a repair exercise has an authored fault and no blanks.
+    const auto repair = o.value("repair");
+    if (!repair.isUndefined()) {
+        if (!repair.isObject()) error("exercise.repair", "must be {\"problem\": \"regular expression\", \"explanation\": ...}");
+        const auto ro = repair.toObject();
+        unknown(ro, repairKeys, "exercise.repair.", error);
+        e.repair.problem = ro.value("problem").toString();
+        e.repair.explanation = ro.value("explanation").toString();
+        if (e.repair.problem.isEmpty())
+            error("exercise.repair.problem", "is required: a regular expression for the Problems entry to offer");
+        else if (!QRegularExpression(e.repair.problem).isValid())
+            error("exercise.repair.problem", "invalid regular expression: " + QRegularExpression(e.repair.problem).errorString());
+        if (e.fromDetached) error("exercise.repair", "a repair starts from a fixture with an authored fault, not from \"detached\"");
+        if (o.contains("blanks")) error("exercise.blanks", "a repair exercise has no blanks; the learner edits the source freely");
+    }
     static const QRegularExpression idPattern("^[A-Za-z][A-Za-z0-9_-]*$");
     const auto blanks = o.value("blanks");
-    if (!blanks.isArray() || blanks.toArray().isEmpty()) error("exercise.blanks", "must be a non-empty list");
+    if (!e.repair.present() && repair.isUndefined() && (!blanks.isArray() || blanks.toArray().isEmpty()))
+        error("exercise.blanks", "must be a non-empty list");
     QSet<QString> ids;
     int n = 0;
     for (const auto item : blanks.toArray()) {
@@ -389,8 +416,8 @@ CheckReport checkEngine(const Exercise &e, const EngineRun &run)
     if (!run.accepted) {
         r.outcome = CheckReport::Outcome::TryAgain;
         const QString why = run.firstError.isEmpty() ? run.failure : run.firstError;
-        r.message = "The engine did not accept the practice copy" + (why.isEmpty() ? QString(".") : ": " + why) +
-                    " Problems lists the same message.";
+        r.message = (e.repair.present() ? QString("The engine still rejects the practice copy") : QString("The engine did not accept the practice copy"))
+                    + (why.isEmpty() ? QString(".") : ": " + why) + " Problems lists the same message.";
         return r;
     }
     for (const auto &k : e.engine) {

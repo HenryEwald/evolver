@@ -828,6 +828,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {
+        if(tutorial) tutorial->stateChanged();   // a prediction compares published values
         refreshEngineChip();
         refreshConsoleVocabulary();
         retireFluidResults();

@@ -53,6 +53,7 @@ const QList<TargetInfo> &targets()
         {"evolve.history", "Evolve", "history", "History", "Records every command that was sent."},
         {"evolve.panelRail", "Evolve", "evolvePanelRail", "Panel rail", "Opens the Evolve panels."},
         {"evolve.openModel", "Evolve", "openModelAction", "Open model", "Loads an Evolver datafile."},
+        {"evolve.refine", "Evolve", "refineAction", "Refine", "Subdivides the whole mesh once (Ctrl+R)."},
         {"design.viewport", "Design", "modelViewport", "Viewport", "Shows the design and its generated mesh."},
         {"design.ribbon", "Design", "designRibbon", "Ribbon", "Holds the Design tools, grouped by task."},
         {"design.ribbonTabs", "Design", "designRibbonTabs", "Ribbon tabs", "Chooses a task: sketch, fluid, mesh, study."},
@@ -67,6 +68,7 @@ const QList<TargetInfo> &targets()
         {"editor.projectTree", "Editor", "ideProjectTree", "Project", "Files beside the current document."},
         {"editor.applyOpenEvolve", "Editor", "ideApplyOpenEvolve", "Apply and open Evolve", "Loads this document into the live engine."},
         {"editor.activity", "Editor", "ideActivity", "Activity bar", "Switches the Editor side panel."},
+        {"editor.problems", "Editor", "ideBottom", "Problems", "Lists the local and engine diagnostics of the current document."},
     };
     return list;
 }
@@ -87,8 +89,51 @@ const QList<EventInfo> &events()
         {"exercise.passed", "The exercise check reports correct and the learner chooses Continue."},
         {"design.detachedDocumentOpened", "Detach opens the lesson's practice design as a new Editor document."},
         {"evolve.appliedPracticeShown", "Apply and open Evolve loads the checked practice copy and shows Evolve."},
+        // Milestone 5: independent practice.
+        {"engine.refineSucceeded", "A whole-mesh refine sent during this step (Refine, Ctrl+R, r) finishes without error."},
+        {"prediction.explained", "A run sent after the learner records a prediction matches it, and the learner chooses Continue.", false, "predict"},
+        {"challenge.completed", "The step's challenge operations are all observed, in order, during this step.", false, "challenge"},
     };
     return list;
+}
+
+const QList<CheckerInfo> &checkers()
+{
+    static const QList<CheckerInfo> list = {
+        {"integer", "exercise.blanks[].check", "The blank holds a whole number listed in accept."},
+        {"token", "exercise.blanks[].check", "The blank holds a spelling listed in accept, with its case and whitespace rules."},
+        {"engine", "exercise.blanks[].check", "The blank is judged by an exercise.engine check that names it."},
+        {"engine check", "exercise.engine[]", "The disposable engine loads the learner's text; a published value must be within tolerance of equals."},
+        {"repair", "exercise.repair", "The disposable engine loads the repaired text without error; Problems offers the entry the pattern matches."},
+        {"prediction", "predict", "The direction of a published value across the learner's run (decrease, increase, unchanged) matches the prediction."},
+        {"challenge", "challenge.operations[]", "Each listed operation succeeds in order during the step; Step and Run may count iterations."},
+    };
+    return list;
+}
+
+const QStringList &lessonFields()
+{
+    static const QStringList l = {"format_version", "kind", "id", "title", "summary", "objective",
+                                  "requires", "result", "practice", "modules", "library"};
+    return l;
+}
+const QStringList &moduleFileFields() { static const QStringList l = {"format_version", "kind", "library"}; return l; }
+const QStringList &stepFields()
+{
+    static const QStringList l = {"id", "workspace", "title", "text", "target", "complete", "tag",
+                                  "annotations", "hints", "hint", "solution", "success", "requires",
+                                  "exercise", "feedback", "manual", "predict", "challenge"};
+    return l;
+}
+const QStringList &groupFields() { static const QStringList l = {"title", "steps"}; return l; }
+const QStringList &annotationFields() { static const QStringList l = {"target", "label", "text", "placement"}; return l; }
+const QStringList &placementNames() { static const QStringList l = {"auto", "right", "left", "above", "below"}; return l; }
+const QStringList &workspaceNames() { static const QStringList l = {"Evolve", "Editor", "Design"}; return l; }
+
+bool validManualLink(const QString &link)
+{
+    static const QRegularExpression re("^(\\.\\./gui/)?[A-Za-z0-9_][A-Za-z0-9_.-]*\\.html?(#[^#]+)?$");
+    return re.match(link).hasMatch();
 }
 
 const TargetInfo *findTarget(const QString &id)
@@ -115,7 +160,7 @@ QString featureTarget(const QString &target)
 
 bool knownWorkspace(const QString &w)
 {
-    return w == "Evolve" || w == "Editor" || w == "Design";
+    return workspaceNames().contains(w);
 }
 
 FileReader fileSystemReader()
@@ -141,15 +186,13 @@ Annotation tagAnnotation(const QString &tag, const QString &target)
 
 namespace {
 
-const QSet<QString> lessonKeys = {"format_version", "kind", "id", "title", "summary", "objective",
-                                  "requires", "result", "practice", "modules", "library"};
-const QSet<QString> moduleFileKeys = {"format_version", "kind", "library"};
-const QSet<QString> stepKeys = {"id", "workspace", "title", "text", "target", "complete", "tag",
-                                "annotations", "hints", "hint", "solution", "success", "requires",
-                                "exercise", "feedback"};
-const QSet<QString> groupKeys = {"title", "steps"};
-const QSet<QString> annotationKeys = {"target", "label", "text", "placement"};
-const QSet<QString> placements = {"auto", "right", "left", "above", "below"};
+QSet<QString> keySet(const QStringList &l) { return QSet<QString>(l.begin(), l.end()); }
+const QSet<QString> lessonKeys = keySet(lessonFields());
+const QSet<QString> moduleFileKeys = keySet(moduleFileFields());
+const QSet<QString> stepKeys = keySet(stepFields());
+const QSet<QString> groupKeys = keySet(groupFields());
+const QSet<QString> annotationKeys = keySet(annotationFields());
+const QSet<QString> placements = keySet(placementNames());
 
 QString resolvePath(const QString &declaring, const QString &relative)
 {
@@ -304,6 +347,46 @@ struct Loader {
         } else if (s.complete == "exercise.passed") {
             error(path, moduleId, instance, "complete", "\"exercise.passed\" needs an exercise");
         }
+        // Milestone 5: predict, challenge and the manual help stage.
+        auto object = [&](const char *key) {
+            const auto v = o.value(key);
+            if (!v.isUndefined() && !v.isObject()) error(path, moduleId, instance, key, "must be an object");
+            return v.isObject() ? v.toObject() : QJsonObject();
+        };
+        auto fieldError = [&](const QString &field, const QString &message) { error(path, moduleId, instance, field, message); };
+        if (o.contains("predict")) {
+            s.predict = parsePredict(object("predict"), fieldError);
+            if (s.predict.run.isEmpty()) s.predict.run = "engine.runSucceeded";
+            if (s.complete != "prediction.explained")
+                error(path, moduleId, instance, "complete", "a step with a prediction completes on \"prediction.explained\"");
+            if (s.workspace.isEmpty()) s.workspace = "Evolve";
+            else if (s.workspace != "Evolve") error(path, moduleId, instance, "workspace", "a prediction is run in the Evolve workspace");
+            if (s.exercise.present()) error(path, moduleId, instance, "predict", "a step has an exercise or a prediction, not both");
+            s.requiresModel = true;
+        }
+        if (o.contains("challenge")) {
+            s.challenge = parseChallenge(object("challenge"), fieldError);
+            if (s.complete != "challenge.completed")
+                error(path, moduleId, instance, "complete", "a step with a challenge completes on \"challenge.completed\"");
+            // Independent practice: no outline and no tags. Hints say where to look.
+            for (const char *k : {"target", "tag", "annotations"})
+                if (o.contains(k))
+                    error(path, moduleId, instance, k, "a challenge hides its controls; give guidance in hints instead");
+            if (s.exercise.present() || o.contains("predict"))
+                error(path, moduleId, instance, "challenge", "a challenge step has no exercise or prediction");
+        }
+        for (const auto &e : events())
+            if (e.id == s.complete && !e.needs.isEmpty() && !o.contains(e.needs))
+                error(path, moduleId, instance, "complete", "\"" + e.id + "\" needs a \"" + e.needs + "\" object");
+        const auto manual = o.value("manual");
+        if (manual.isString()) s.manual = manual.toString();
+        else if (manual.isObject()) {
+            unknownKeys(manual.toObject(), {"page", "label"}, path, moduleId, instance, "manual.");
+            s.manual = manual.toObject().value("page").toString();
+            s.manualLabel = manual.toObject().value("label").toString();
+        } else if (!manual.isUndefined()) error(path, moduleId, instance, "manual", "must be \"page.htm#anchor\" or {\"page\": ..., \"label\": ...}");
+        if (!manual.isUndefined() && !validManualLink(s.manual))
+            error(path, moduleId, instance, "manual", "\"" + s.manual + "\" is not a manual page: use \"commands.htm#refine\" (a page in doc/ and an anchor)");
         auto blankKnown = [&](const QString &t) { return !blankTarget(t).isEmpty() && s.exercise.indexOf(blankTarget(t)) >= 0; };
         const TargetInfo *target = nullptr;
         // A design feature is pinned by the Design view, so its step is in Design.

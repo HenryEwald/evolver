@@ -10,6 +10,8 @@
 // learner using the ordinary controls (D-031 single dispatcher).
 #include "tutorial/session.h"
 #include "tutorial/exercise.h"
+#include "tutorial/practice.h"
+#include <QJsonObject>
 #include <QMetaObject>
 #include <QObject>
 #include <QPointer>
@@ -17,6 +19,8 @@
 #include <functional>
 #include <memory>
 
+class QAbstractButton;
+class QComboBox;
 class QAction;
 class QDockWidget;
 class QLabel;
@@ -58,6 +62,16 @@ public:
         std::function<QString()> designPath;
         std::function<QRect(const QString &feature)> featureRect;
         std::function<void(QDockWidget *)> revealDock;      // shows (and renders) a closed panel
+        // Milestone 5. publishedState is the engine's last state snapshot
+        // (protocol v1 values) and stateRevision its revision, read and never
+        // requested; problems lists a document's Problems messages in row
+        // order and showProblem selects one and goes to it; manualUrl maps a
+        // "page.htm#anchor" to the local manual (empty when not installed).
+        std::function<QJsonObject()> publishedState;
+        std::function<quint64()> stateRevision;
+        std::function<QStringList(const QString &path)> problems;
+        std::function<bool(const QString &path, int row)> showProblem;
+        std::function<QString(const QString &page)> manualUrl;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -65,9 +79,17 @@ public:
 
     // Loads and validates a lesson; on failure the dock lists the diagnostics.
     bool open(const QString &path, QList<Diagnostic> *diagnostics = nullptr);
+    // Milestone 5, Validate and preview: opens the lesson for its author. The
+    // dock adds Validate again and a step picker; a preview starts at any step
+    // with the lesson's practice fixtures and saves no progress.
+    bool openForAuthor(const QString &path, QList<Diagnostic> *diagnostics = nullptr);
+    bool validateAgain();
+    bool preview(int index);
+    bool authoring() const { return author_; }
+    bool previewing() const { return preview_; }
     // Starts (or resumes) the open lesson. With a practice model, a fresh
     // learner-owned copy is opened first; false if the host refused it.
-    bool start(bool resume = false);
+    bool start(bool resume = false, int from = 0);
     void close();
 
     // Outcome events from the shell.
@@ -83,6 +105,9 @@ public:
     void handoffBegan(const QString &origin, const QString &path);
     void handoffApplied(const QString &origin, const QString &path, const QByteArray &hash);
     void handoffEnded(const QString &message);   // failed, cancelled, superseded or stayed
+    // Milestone 5: a new state snapshot was published (a prediction waits
+    // for the snapshot after its run).
+    void stateChanged();
     // A layout restore (Reset layout, leaving the Editor) must not close a
     // running lesson's dock.
     void keepDockShown();
@@ -112,6 +137,27 @@ public:
     QString checkResult() const { return checkText_; }
     bool restoreExercise();             // a fresh copy; the current document keeps its text
     bool nextBlank(int direction = 1);
+
+    // Milestone 5: Predict, run, explain. `predict` records the learner's
+    // choice (a direction); the next matching run is compared from the
+    // published values before and after it.
+    bool predict(const QString &direction);
+    bool retryPrediction();
+    QString prediction() const { return predicted_; }
+    bool predictionPassed() const { return predictionPassed_; }
+    QString predictionResult() const { return predictionText_; }
+    QString predictionBefore() const { return before_; }
+    QString predictionAfter() const { return after_; }
+    // Diagnose and repair: selects the Problems entry the step names.
+    bool showProblem();
+    // Independent challenge progress.
+    ChallengeProgress challengeProgress() const { return challenge_; }
+    QString challengeText() const;
+    // The manual stage of progressive help.
+    bool openManual();
+    std::function<bool(const QString &url)> openUrl;   // default: the desktop's browser
+    QString lastManualUrl() const { return manualUrl_; }
+    QStringList recap() const;   // the closing recap's lines
 
     // Resolution, for the dock and the verification route.
     QWidget *resolve(const QString &targetId, QAction **action = nullptr) const;
@@ -160,6 +206,23 @@ private:
                 *backButton_ = nullptr, *continueButton_ = nullptr, *pauseButton_ = nullptr,
                 *hintButton_ = nullptr, *solutionButton_ = nullptr, *exitButton_ = nullptr;
     QCheckBox *tags_ = nullptr;
+    // Milestone 5 dock widgets.
+    QWidget *predictBox_ = nullptr, *challengeBox_ = nullptr, *authorBox_ = nullptr;
+    QLabel *predictQuestion_ = nullptr, *predictResult_ = nullptr, *challengeLabel_ = nullptr, *authorLabel_ = nullptr;
+    QList<QAbstractButton *> predictChoices_;
+    QPushButton *predictRecord_ = nullptr, *predictRetry_ = nullptr, *problemButton_ = nullptr, *manualButton_ = nullptr,
+                *validateButton_ = nullptr, *previewButton_ = nullptr;
+    QComboBox *previewStep_ = nullptr;
+    // Milestone 5 state of the current step.
+    QString predicted_, before_, after_, predictionText_, manualUrl_;
+    quint64 beforeRevision_ = 0, awaitingAfter_ = 0;
+    bool predictionPassed_ = false, predictionError_ = false;
+    ChallengeProgress challenge_;
+    QString challengeNote_;
+    bool author_ = false, preview_ = false;
+    QString lessonPath_;
+    void resetPractice();
+    void judgeRun();
     QWidget *exerciseBox_ = nullptr;
     QLabel *checkLabel_ = nullptr;
     QPushButton *checkButton_ = nullptr, *nextBlankButton_ = nullptr, *restoreButton_ = nullptr;

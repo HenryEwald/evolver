@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "evolve-predict",
+  "title": "Predict, run, explain",
+  "summary": "Predict how the energy of a practice cube changes, run it, and compare with what the engine reports.",
+  "objective": "Reason about what an iteration and a refinement do to the total energy before you run them.",
+  "requires": "Starting the lesson opens a practice copy of cube.fe in the live session, replacing the current model.",
+  "result": "Two predictions checked against the engine's published energy, with an explanation of each result.",
+  "practice": {"model": "fixtures/cube.fe"},
+  "modules": ["predict.read", "predict.run", "predict.refine", "common.json#search.find"],
+  "library": {
+    "predict.read": {
+      "workspace": "Evolve",
+      "title": "Where the energy is published",
+      "text": "The Inspector shows the values the engine published after its last command, including the total energy. For this cube the energy is its surface area: 6 for a unit cube of volume 1.",
+      "target": "evolve.inspector",
+      "complete": "continue",
+      "tag": "Inspector · Total energy is read from here, never recomputed by the lesson."
+    },
+    "predict.run": {
+      "workspace": "Evolve",
+      "title": "Predict ten iterations",
+      "text": "Choose what you expect, record it, then choose Run with the count at 10. The dock compares the energy the engine publishes before and after your run.",
+      "complete": "prediction.explained",
+      "target": "evolve.run",
+      "predict": {
+        "value": "total_energy",
+        "label": "Total energy",
+        "question": "After ten iterations of gradient descent with the volume held at 1, the total energy...",
+        "choices": ["decrease", "increase", "unchanged"],
+        "tolerance": 1e-9,
+        "run": "engine.runSucceeded",
+        "explain": {
+          "decrease": "Each iteration moves every vertex down the energy gradient, and the volume constraint is restored after the move. A cube is not the least-area shape of its volume, so the area falls towards that of a sphere.",
+          "increase": "An iteration can raise the energy only when the step is too large; the optimising scale shrinks it, so this is rare.",
+          "unchanged": "The energy holds still only at an equilibrium. A cube is not one."
+        },
+        "discussion": "Think about what gradient descent does: it moves each vertex so that the energy goes down, while the body keeps its volume. Is a cube already the shape of least area for its volume? Choose Predict again and run once more."
+      },
+      "hints": ["Energy here is surface area. Ask whether a sphere of the same volume has more or less area than the cube."],
+      "manual": {"page": "single.htm#g", "label": "the g command"},
+      "solution": "It decreases. The surface relaxes from the cube towards a sphere of the same volume, and a sphere has the least area for a given volume."
+    },
+    "predict.refine": {
+      "workspace": "Evolve",
+      "title": "Predict one refinement",
+      "text": "Refine splits every triangle into four by adding edge midpoints. Record a prediction, then choose Refine (Ctrl+R).",
+      "complete": "prediction.explained",
+      "target": "evolve.refine",
+      "predict": {
+        "question": "Refining the mesh once, without iterating, makes the total energy...",
+        "tolerance": 1e-9,
+        "run": "engine.commandSucceeded",
+        "explain": {
+          "unchanged": "A midpoint of a straight edge lies on that edge, so the four new triangles tile the old flat one exactly. The shape, and so its area, does not move until the next iteration.",
+          "decrease": "The area changes only when vertices move; refinement places new vertices on the old triangles.",
+          "increase": "The area changes only when vertices move; refinement places new vertices on the old triangles."
+        },
+        "discussion": "Refinement adds vertices but does not move any. Where does a midpoint of a straight edge lie? Choose Predict again and refine once more."
+      },
+      "hints": ["Picture one flat triangle split into four by its edge midpoints. Does the covered area change?"],
+      "manual": "single.htm#r",
+      "solution": "It stays the same: the new triangles tile the old flat triangles exactly. Iterating afterwards lowers the energy further, because the finer mesh can bend closer to a sphere."
+    }
+  }
+}

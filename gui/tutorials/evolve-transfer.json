@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "evolve-transfer",
+  "title": "Refine and run on your own",
+  "summary": "Refine and run a cube with guidance, then repeat it on a fresh cube with the labels hidden.",
+  "objective": "Load, refine and evolve a surface without step-by-step labels.",
+  "requires": "Starting the lesson opens a practice copy of cube.fe in the live session, replacing the current model.",
+  "result": "A refined cube evolved twice: once guided and once on your own.",
+  "practice": {"model": "fixtures/cube.fe"},
+  "modules": ["transfer.guided", "transfer.challenge"],
+  "library": {
+    "transfer.guided": {
+      "title": "Guided",
+      "steps": [
+        {
+          "id": "refine",
+          "workspace": "Evolve",
+          "title": "Refine once",
+          "text": "Choose Refine to split every triangle into four.",
+          "target": "evolve.refine",
+          "complete": "engine.refineSucceeded",
+          "requires": "model",
+          "tag": "Refine · Subdivides the whole mesh (Ctrl+R).",
+          "hints": ["Refine is on the Workflow toolbar. Ctrl+R refines from the keyboard."]
+        },
+        {
+          "id": "run",
+          "workspace": "Evolve",
+          "title": "Run ten iterations",
+          "text": "Leave the count at 10 and choose Run.",
+          "target": "evolve.run",
+          "complete": "engine.runSucceeded",
+          "requires": "model",
+          "annotations": [
+            {"target": "evolve.run", "label": "Run", "text": "Runs the count of iterations (F5)."},
+            {"target": "evolve.runCount", "label": "Run count", "text": "How many iterations Run sends."}
+          ],
+          "success": "The finer mesh can bend closer to a sphere, so the energy falls below what the coarse cube reached."
+        }
+      ]
+    },
+    "transfer.challenge": {
+      "workspace": "Evolve",
+      "title": "Now on your own",
+      "text": "Start from a fresh cube: open the practice cube again, refine it once, and run ten iterations. Nothing is highlighted; ask for a hint if you need one.",
+      "complete": "challenge.completed",
+      "challenge": {
+        "operations": [
+          {"event": "model.loaded", "label": "Open a fresh practice cube"},
+          {"event": "engine.refineSucceeded", "label": "Refine once"},
+          {"event": "engine.runSucceeded", "iterations": 10, "label": "Run ten iterations"}
+        ]
+      },
+      "hints": [
+        "File > Open recent lists the practice cube this lesson opened. Opening it again starts from the saved cube.",
+        "After the cube loads: Refine (Ctrl+R) once, then Run (F5) with the count at 10."
+      ],
+      "manual": {"page": "single.htm#r", "label": "single-letter commands"},
+      "solution": "File > Open recent > cube.fe, then Refine once, then Run with the count at 10.",
+      "success": "You repeated the sequence without labels."
+    }
+  }
+}

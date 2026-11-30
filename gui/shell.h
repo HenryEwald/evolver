@@ -106,6 +106,10 @@ public:
     Tutorial::Player *tutorial=nullptr;
     void buildTutorials(class QMenu *help);
     bool openTutorial(const QString &path,QString *why=nullptr);
+    // Milestone 5: Validate and preview, and the author catalog.
+    bool openTutorialForAuthor(const QString &path,QString *why=nullptr);
+    void showTutorialCatalog();
+    class QDialog *tutorialCatalog=nullptr;
     // Milestone 4: where the Design view shows a visible point of a named
     // feature (window coordinates), for a tutorial pin; null when it cannot.
     QRect tutorialFeatureRect(const QString &feature);

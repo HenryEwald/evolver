@@ -3,6 +3,9 @@
 // model is opened through Shell::openModel, the same route as File > Open.
 #include "shell.h"
 #include "tutorial/player.h"
+#include "tutorial/catalogview.h"
+#include "actions.h"
+#include "ide/problemspanel.h"
 #include "engine.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
@@ -17,6 +20,8 @@
 #include <QMatrix4x4>
 #include <QMenu>
 #include <QStatusBar>
+#include <QTabWidget>
+#include <QTreeWidget>
 #include <algorithm>
 
 void Shell::buildTutorials(QMenu *help)
@@ -77,6 +82,43 @@ void Shell::buildTutorials(QMenu *help)
             renderDesignPanels();
     };
     host.featureRect = [this](const QString &name) { return tutorialFeatureRect(name); };
+    // Milestone 5: published state (read, never requested), the Editor's own
+    // Problems list, and the local manual.
+    host.publishedState = [this] { return engine && engine->haveState ? engine->stateValues : QJsonObject(); };
+    host.stateRevision = [this] { return engine ? (engine->stateGeneration << 32) + engine->stateRevision : quint64(0); };
+    host.problems = [this](const QString &path) {
+        QStringList rows;
+        const int index = editorWorkspace ? editorWorkspace->indexOfPath(path) : -1;
+        if (index >= 0)
+            for (const auto &p : editorWorkspace->problemsAt(index)) rows << p.message;
+        return rows;
+    };
+    host.showProblem = [this](const QString &path, int row) {
+        const int index = editorWorkspace ? editorWorkspace->indexOfPath(path) : -1;
+        if (index < 0) return false;
+        const auto all = editorWorkspace->problemsAt(index);
+        if (row < 0 || row >= all.size()) return false;
+        if (workspace() != Workspace::Editor) selectWorkspace(Workspace::Editor, WorkspaceReason::User);
+        editorWorkspace->setCurrent(index);
+        auto *panel = editorWorkspace->problemsPanel();
+        for (QWidget *p = panel; p; p = p->parentWidget())
+            if (auto *tabs = qobject_cast<QTabWidget *>(p)) { tabs->setCurrentWidget(panel); tabs->show(); break; }
+        // The same row in the panel's filtered list, selected and activated as Enter would.
+        const auto &shown = panel->shown();
+        for (int i = 0; i < shown.size(); ++i)
+            if (shown[i].message == all[row].message && shown[i].range.line == all[row].range.line) {
+                if (auto *item = panel->tree()->topLevelItem(i)) panel->tree()->setCurrentItem(item);
+                if (panel->activated) panel->activated(shown[i]);
+                return true;
+            }
+        return false;
+    };
+    host.manualUrl = [](const QString &page) {
+        ActionSpec spec;
+        spec.manualFile = page.section('#', 0, 0);
+        spec.manualAnchor = page.section('#', 1);
+        return Actions::manualUrl(spec, Actions::documentationRoot());
+    };
     tutorial = new Tutorial::Player(host, this);
 
     auto menu = help->addMenu("&Tutorials");
@@ -84,6 +126,14 @@ void Shell::buildTutorials(QMenu *help)
     const QStringList bundled = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
                                   ":/tutorials/editor-first-datafile.json", ":/tutorials/tube-first-step.json"};
     for (const auto &path : bundled) {
+        const auto lesson = Tutorial::load(path, nullptr);
+        auto a = menu->addAction(lesson.valid() ? lesson.title : QFileInfo(path).completeBaseName());
+        a->setObjectName("tutorialOpen." + QFileInfo(path).completeBaseName());
+        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
+        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
+    }
+    for (const auto &path : {QString(":/tutorials/evolve-predict.json"), QString(":/tutorials/editor-repair.json"),
+                             QString(":/tutorials/evolve-transfer.json")}) {   // milestone 5
         const auto lesson = Tutorial::load(path, nullptr);
         auto a = menu->addAction(lesson.valid() ? lesson.title : QFileInfo(path).completeBaseName());
         a->setObjectName("tutorialOpen." + QFileInfo(path).completeBaseName());
@@ -98,6 +148,40 @@ void Shell::buildTutorials(QMenu *help)
                                                        "Tutorial lessons (*.json);;All files (*)");
         if (!path.isEmpty()) openTutorial(path);
     });
+    // Milestone 5: author tools.
+    auto author = menu->addAction("Validate and preview lesson...");
+    author->setObjectName("tutorialValidatePreview");
+    author->setToolTip("Checks a lesson file and starts it at any step with its practice fixtures");
+    connect(author, &QAction::triggered, this, [this] {
+        const auto path = QFileDialog::getOpenFileName(this, "Validate and preview lesson", QDir::currentPath(),
+                                                       "Tutorial lessons (*.json);;All files (*)");
+        if (!path.isEmpty()) openTutorialForAuthor(path);
+    });
+    auto catalog = menu->addAction("Author catalog");
+    catalog->setObjectName("tutorialAuthorCatalog");
+    catalog->setToolTip("Targets, events and checkers a lesson may use");
+    connect(catalog, &QAction::triggered, this, [this] { showTutorialCatalog(); });
+}
+
+bool Shell::openTutorialForAuthor(const QString &path, QString *why)
+{
+    if (!tutorial) return false;
+    QList<Tutorial::Diagnostic> diagnostics;
+    const bool ok = tutorial->openForAuthor(path, &diagnostics);
+    if (!ok && why) {
+        QStringList lines;
+        for (const auto &d : diagnostics) lines << d.text();
+        *why = lines.join("\n");
+    }
+    return ok;
+}
+
+void Shell::showTutorialCatalog()
+{
+    if (!tutorialCatalog) tutorialCatalog = new Tutorial::CatalogView(this);
+    tutorialCatalog->show();
+    tutorialCatalog->raise();
+    tutorialCatalog->activateWindow();
 }
 
 // Milestone 4 (plan, "Text attached to highlighted targets"): the Design view

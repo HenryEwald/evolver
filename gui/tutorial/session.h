@@ -10,6 +10,7 @@
 // a late reply carrying an older token cannot complete a different step.
 #include "tutorial/lesson.h"
 #include <QJsonObject>
+#include <QHash>
 #include <QSet>
 
 namespace Tutorial {
@@ -32,7 +33,10 @@ public:
     int hintsShown() const { return hintsShown_; }
     bool solutionShown() const { return solutionShown_; }
     bool completed(int index) const { return done_.contains(index); }
-    bool assisted(int index) const { return assisted_.contains(index); }
+    bool assisted(int index) const { return assistance(index) != Assistance::Independent; }
+    // Milestone 5: what help each step used, for the recap.
+    StepHelp help(int index) const { return help_.value(index); }
+    Assistance assistance(int index) const;
     int completedCount() const { return done_.size(); }
 
     void start(int index = 0);
@@ -51,6 +55,11 @@ public:
     // step assisted for the recap.
     bool nextHint();
     bool revealSolution();
+    // Milestone 5: the manual stage between the hints and the solution, and
+    // a failed attempt (a wrong prediction) the learner retries.
+    bool openManual();
+    bool manualShown() const { return manualShown_; }
+    void noteRetry();
 
     // The progress record: lesson id, content version, current step instance
     // and completed instances. `resumeIndex` returns -1 when the record does
@@ -66,8 +75,14 @@ private:
     int current_ = -1, viewed_ = -1;
     quint64 token_ = 1;
     int hintsShown_ = 0;
-    bool solutionShown_ = false;
-    QSet<int> done_, assisted_;
+    bool solutionShown_ = false, manualShown_ = false;
+    QSet<int> done_;
+    QHash<int, StepHelp> help_;
 };
+
+// Milestone 5: the closing recap, one line per step ("✓ Title — independently",
+// "· Title — not done"), then a summary of how many steps were done
+// independently and with each kind of help.
+QStringList recapLines(const Session &);
 
 } // namespace Tutorial
