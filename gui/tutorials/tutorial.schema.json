@@ -525,6 +525,13 @@
                     "minLength": 1,
                     "type": "string"
                 },
+                "retry": {
+                    "description": "fresh (default): Predict again reopens a fresh practice copy; same: keeps the model.",
+                    "enum": [
+                        "fresh",
+                        "same"
+                    ]
+                },
                 "run": {
                     "enum": [
                         "engine.runSucceeded",

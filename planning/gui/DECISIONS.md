@@ -5538,6 +5538,10 @@ additive, and older lessons and saved progress load unchanged. See
   (D-003). The direction is decided by the author's absolute `tolerance`. A
   wrong prediction shows the discussion and Predict again, and is counted as a
   retry; the step completes only on Continue after a matching run.
+  A run changes the model (one Run of 10 already brings the coarse practice
+  cube to equilibrium), so Predict again reopens a fresh practice copy through
+  `Shell::openModel`, the learner's explicit operation like Start
+  (`"retry": "fresh"`, the default; `"same"` keeps the model, for a refine).
 - **Diagnose and repair** is an exercise with `repair` and no blanks. The
   practice copy is the fixture verbatim. Show the problem selects the first row
   of the Editor's own Problems list whose message matches the author's pattern
@@ -5577,6 +5581,14 @@ additive, and older lessons and saved progress load unchanged. See
   the guide's marked example blocks, validates it and replays it keyboard-only;
   run it at 100% and with `QT_SCALE_FACTOR=2`. `--verify-tutorial-practice`
   covers the three activities, the recap and the author tools.
+
+- **Milestone-4 fixes.** Show target scrolls a control below the fold of its
+  panel's scroll area into view and raises closed or tabbed panels of
+  annotation targets; `resolve` prefers an exposed twin. `Engine::~Engine`
+  now disconnects its control socket and server and clears its callbacks first:
+  valgrind showed the socket's `disconnected()` reaching `Engine::failure()`
+  and `DisposableValidation::poll()` on half-destroyed objects whenever a
+  running Editor preview was replaced, which corrupted the heap.
 
 Not built: engine-element pins (generation, revision, oriented source ID); no
 lesson needs them yet.

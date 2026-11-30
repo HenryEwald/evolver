@@ -169,6 +169,9 @@ learner's data folder and opens it in the Editor. The original is never changed.
   the engine reported, then Continue. A wrong one shows `discussion` and
   Predict again; the step is not done until a run matches. Reveal answer shows
   the step's `solution`.
+- `retry` is `fresh` (the default): Predict again reopens a fresh copy of the
+  lesson's practice model, because the run already changed it. Use `same` when
+  the result does not depend on the model's state, as for a refine.
 - The step is in Evolve and needs a model.
 
 ### Diagnose and repair
