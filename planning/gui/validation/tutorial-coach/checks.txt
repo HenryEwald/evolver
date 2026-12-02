@@ -16,3 +16,10 @@ Task 2 (card placement and settle geometry):
   Unit, standalone driver (g++ -std=c++17, Qt6Core 6.4.2, tutorial/coachplace.cpp + tests/test_tutorialcoach.cpp):
     tutorialCoachPlace 31 passed, 0 failed.
   Windows: build-gui, evolver-gui-unit.exe (all suites), copy evolver-gui.exe and evolver-gui-unit.exe to bin/ and cmp.
+
+Task 3 (coach overlay replaces the outline layer):
+  Compile: tutorial/coach.cpp and tutorial/player.cpp, -fsyntax-only with the build-gui flags (Qt 6.4.2): no errors.
+  Overlay removed from player.cpp; Player::overlay() returns the main window's Coach (object name tutorialOverlay,
+  primary()/placements()/notes() kept). Scrim policy None in this card.
+  Routes: run after the first full Linux build (see "Linux routes" below).
+  Windows: the five tutorial routes with regressions.ps1, bin/ copies.

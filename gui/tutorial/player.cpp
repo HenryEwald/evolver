@@ -1,6 +1,7 @@
 // Guided tutorials: native player, dock and overlay (see player.h).
 #include "tutorial/player.h"
 #include "tutorial/placement.h"
+#include "tutorial/coach.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
 #include "ide/feeditor.h"
@@ -42,150 +43,6 @@
 #include <QVBoxLayout>
 
 namespace Tutorial {
-
-// The transparent layer that draws the outline, markers and tags. It never
-// takes input: every click and key reaches the control underneath.
-class Overlay : public QWidget
-{
-public:
-    struct Note {
-        QRect target;
-        int number = 0;
-        QString label, text, placement;
-    };
-    explicit Overlay(QMainWindow *window) : QWidget(window), window_(window)
-    {
-        setObjectName("tutorialOverlay");
-        setAttribute(Qt::WA_TransparentForMouseEvents);
-        setAttribute(Qt::WA_NoSystemBackground);
-        setFocusPolicy(Qt::NoFocus);
-        window->installEventFilter(this);
-        setGeometry(window->rect());
-        hide();
-    }
-    void set(const QRect &primary, const QList<Note> &notes, bool tags, const QRect &dock, const QList<QRect> &controls)
-    {
-        if (primary == primary_ && sameNotes(notes) && tags == tags_ && dock == dock_ && controls == controls_) return;
-        primary_ = primary;
-        notes_ = notes;
-        tags_ = tags;
-        dock_ = dock;
-        controls_ = controls;
-        layoutTags();
-        update();
-    }
-    QRect primary() const { return primary_; }
-    const QList<TagPlacement> &placements() const { return placed_; }
-    const QList<Note> &notes() const { return notes_; }
-
-protected:
-    bool eventFilter(QObject *o, QEvent *e) override
-    {
-        if (o == window_ && e->type() == QEvent::Resize) {
-            setGeometry(window_->rect());
-            layoutTags();
-        }
-        return QWidget::eventFilter(o, e);
-    }
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        const QColor accent = palette().color(QPalette::Highlight);
-        if (!primary_.isNull()) {
-            QColor halo = accent;
-            halo.setAlpha(60);
-            p.setPen(QPen(halo, 7));
-            p.drawRoundedRect(QRectF(primary_).adjusted(-4, -4, 4, 4), 6, 6);
-            p.setPen(QPen(accent, 2.5));
-            p.drawRoundedRect(QRectF(primary_).adjusted(-3, -3, 3, 3), 5, 5);
-        }
-        const QColor tagBack = palette().color(QPalette::ToolTipBase);
-        const QColor tagText = palette().color(QPalette::ToolTipText);
-        for (int i = 0; i < notes_.size() && i < placed_.size(); ++i) {
-            const auto &n = notes_[i];
-            const auto &t = placed_[i];
-            if (n.target != primary_) {
-                p.setPen(QPen(accent, 1.5, Qt::DashLine));
-                p.setBrush(Qt::NoBrush);
-                p.drawRoundedRect(QRectF(n.target).adjusted(-2, -2, 2, 2), 4, 4);
-            }
-            if (!t.collapsed && t.anchor != t.rect.center()) {
-                p.setPen(QPen(accent, 1.5));
-                const QPoint edge(qBound(t.rect.left(), t.anchor.x(), t.rect.right()),
-                                  qBound(t.rect.top(), t.anchor.y(), t.rect.bottom()));
-                p.drawLine(t.anchor, edge);
-            }
-            if (!t.collapsed) {
-                p.setPen(QPen(accent, 1.2));
-                p.setBrush(tagBack);
-                p.drawRoundedRect(QRectF(t.rect), 5, 5);
-                QFont bold = font();
-                bold.setBold(true);
-                p.setFont(bold);
-                p.setPen(tagText);
-                const QRect inner = t.rect.adjusted(8, 6, -8, -6);
-                const int labelH = QFontMetrics(bold).height();
-                p.drawText(QRect(inner.left() + markerSize() + 4, inner.top(), inner.width() - markerSize() - 4, labelH),
-                           Qt::AlignLeft | Qt::AlignVCenter, n.label);
-                p.setFont(font());
-                p.drawText(QRect(inner.left(), inner.top() + labelH + 2, inner.width(), inner.height() - labelH - 2),
-                           Qt::TextWordWrap, n.text);
-                drawMarker(p, QPoint(inner.left() + markerSize() / 2, inner.top() + labelH / 2), n.number, accent);
-            }
-            drawMarker(p, t.marker, n.number, accent);
-        }
-    }
-
-private:
-    int markerSize() const { return QFontMetrics(font()).height() + 2; }
-    void drawMarker(QPainter &p, const QPoint &c, int number, const QColor &accent)
-    {
-        const int d = markerSize();
-        p.setPen(Qt::NoPen);
-        p.setBrush(accent);
-        p.drawEllipse(QRect(c.x() - d / 2, c.y() - d / 2, d, d));
-        QFont f = font();
-        f.setBold(true);
-        p.setFont(f);
-        p.setPen(palette().color(QPalette::HighlightedText));
-        p.drawText(QRect(c.x() - d / 2, c.y() - d / 2, d, d), Qt::AlignCenter, QString::number(number));
-    }
-    bool sameNotes(const QList<Note> &o) const
-    {
-        if (o.size() != notes_.size()) return false;
-        for (int i = 0; i < o.size(); ++i)
-            if (o[i].target != notes_[i].target || o[i].label != notes_[i].label || o[i].text != notes_[i].text) return false;
-        return true;
-    }
-    void layoutTags()
-    {
-        QList<QRect> avoid;
-        if (!primary_.isNull()) avoid << primary_.adjusted(-5, -5, 5, 5);
-        for (const auto &n : notes_) avoid << n.target.adjusted(-3, -3, 3, 3);
-        if (!dock_.isNull()) avoid << dock_;
-        QList<TagRequest> requests;
-        QFont bold = font();
-        bold.setBold(true);
-        const QFontMetrics fm(font()), bm(bold);
-        const int width = qMax(200, fm.averageCharWidth() * 34);
-        for (const auto &n : notes_) {
-            const QRect text = fm.boundingRect(QRect(0, 0, width, 2000), Qt::TextWordWrap, n.text);
-            const int w = qMin(width, qMax(bm.horizontalAdvance(n.label) + markerSize() + 4, text.width())) + 16;
-            const int h = bm.height() + 2 + (n.text.isEmpty() ? 0 : text.height()) + 12;
-            requests << TagRequest{n.target, QSize(w, h), n.placement};
-        }
-        placed_ = placeTags(rect().adjusted(4, 4, -4, -4), avoid, requests, 10, controls_);
-        if (!tags_)
-            for (auto &t : placed_) t.collapsed = true;
-    }
-    QMainWindow *window_;
-    QRect primary_, dock_;
-    QList<QRect> controls_;   // buttons and fields a tag should not cover
-    QList<Note> notes_;
-    QList<TagPlacement> placed_;
-    bool tags_ = true;
-};
 
 namespace {
 QString settingsKey(const QString &id) { return "tutorials/progress/" + id; }
@@ -512,7 +369,7 @@ void Player::build()
         refresh();
     });
 
-    overlay_ = new Overlay(w);
+    overlay_ = new Coach(w);
     timer_ = new QTimer(this);
     timer_->setInterval(120);
     connect(timer_, &QTimer::timeout, this, [this] { refresh(); });
@@ -1148,13 +1005,16 @@ void Player::refresh()
         connectTarget();
     const auto *s = session_.viewedStep();
     QRect primary = s && !s->target.isEmpty() ? targetRect(s->target) : QRect();
-    QList<Overlay::Note> notes;
+    QList<Coach::Note> notes;
+    QList<Coach::Ring> rings;
+    if (!primary.isNull()) rings << Coach::Ring{primary, 0, true};
     int n = 0;
     for (const auto &a : s ? s->annotations : QList<Annotation>{}) {
         ++n;
         const QRect r = targetRect(a.target);
         if (r.isNull()) continue;
-        notes << Overlay::Note{r, n, a.label, a.text, a.placement};
+        notes << Coach::Note{r, n, a.label, a.text, a.placement};
+        if (r != primary) rings << Coach::Ring{r, n, false};
     }
     QRect dockRect;
     if (dock_ && dock_->isVisible() && !dock_->isFloating())
@@ -1169,7 +1029,8 @@ void Player::refresh()
                 continue;
             controls << QRect(c->mapTo(host_.window, QPoint(0, 0)), c->size());
         }
-    overlay_->set(primary, notes, tags_->isChecked(), dockRect, controls);
+    overlay_->setTagContext(tags_->isChecked(), dockRect, controls);
+    overlay_->setScene(rings, notes, Coach::ScrimPolicy::None);
     if (!overlay_->isVisible()) overlay_->show();
     const auto siblings = host_.window->children();
     if (!siblings.isEmpty() && siblings.last() != overlay_) overlay_->raise();

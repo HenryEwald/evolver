@@ -35,7 +35,7 @@ namespace Authoring { class DisposableValidation; }
 
 namespace Tutorial {
 
-class Overlay;
+class Coach;
 class ExerciseView;
 
 class Player : public QObject
@@ -120,7 +120,8 @@ public:
     bool active() const;
     bool canResume() const { return resumeIndex_ >= 0; }
     QDockWidget *dock() const { return dock_; }
-    Overlay *overlay() const { return overlay_; }
+    // The coach layer over the main window (object name tutorialOverlay).
+    Coach *overlay() const { return overlay_; }
     QString practiceCopy() const;
     QString practiceDesignCopy() const;
     QString detachedSource() const { return detachedPath_; }   // the saved Detach output
@@ -196,7 +197,7 @@ private:
     int resumeIndex_ = -1;
     QList<Diagnostic> diagnostics_;
     QDockWidget *dock_ = nullptr;   // owned by the window
-    Overlay *overlay_ = nullptr;
+    Coach *overlay_ = nullptr;
     QTimer *timer_ = nullptr;
     // Dock widgets.
     QLabel *title_ = nullptr, *intro_ = nullptr, *progress_ = nullptr, *stepTitle_ = nullptr,
