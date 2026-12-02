@@ -28,3 +28,14 @@ Task 4 (coach card widget):
   Compile: tutorial/card.cpp -fsyntax-only with the build-gui flags: no errors. Not wired to the player in this card.
   Routes: the five tutorial routes, after the first full Linux build (unchanged behaviour expected).
   Windows: the five tutorial routes, bin/ copies.
+
+Task 5 (the player presents steps in the card):
+  Compile: tutorial/playercard.cpp, player.cpp, tutorialshell.cpp and the five older routes, -fsyntax-only: no errors.
+  Presentation setting tutorials/presentation (coach default, panel). The toggle is Window > Tutorial panel
+  (tutorialPanelAction): the plan says View, but every dock toggle of this window lives in the Window menu and the card
+  asks for it "next to the other dock toggles" (deviation recorded for D-251).
+  Route compatibility: verify_tutorial, verify_tutorialexercise, verify_tutorialtube, verify_tutorialpractice and
+  verify_tutorialauthor click the Lesson panel's buttons (tutorialStart, tutorialContinue, tutorialCheck, ...), which
+  coach mode hides, so each pins panel mode at its start with Tutorial::PresentationScope("panel"). The scope restores
+  the learner's own tutorials/presentation afterwards, because these routes use the real settings store.
+  The coach itself is tested by --verify-tutorial-coach (Task 7).

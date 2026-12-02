@@ -19,6 +19,9 @@
 #include <QLineF>
 #include <QMatrix4x4>
 #include <QMenu>
+#include <QMenuBar>
+#include <QSettings>
+#include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTreeWidget>
@@ -120,6 +123,24 @@ void Shell::buildTutorials(QMenu *help)
         return Actions::manualUrl(spec, Actions::documentationRoot());
     };
     tutorial = new Tutorial::Player(host, this);
+    // D-251: the coach card is the default presentation; Window > Tutorial
+    // panel shows the lesson in the dock instead (for authors, screen-reader
+    // users and anyone who prefers it). It sits with the other panel toggles.
+    auto panel = new QAction("Tutorial panel", this);
+    panel->setObjectName("tutorialPanelAction");
+    panel->setCheckable(true);
+    panel->setToolTip("Show lessons in the Tutorial panel instead of the coach card");
+    panel->setChecked(QSettings("SurfaceEvolver", "evolver-gui").value("tutorials/presentation", "coach").toString() == "panel");
+    connect(panel, &QAction::toggled, this, [this](bool on) { tutorial->setPresentation(on ? "panel" : "coach"); });
+    tutorial->presentationChanged = [panel](const QString &mode) {
+        const QSignalBlocker block(panel);
+        panel->setChecked(mode == "panel");
+    };
+    for (auto *a : menuBar()->actions())
+        if (a->menu() && a->text() == "&Window") {
+            a->menu()->addAction(panel);
+            break;
+        }
 
     auto menu = help->addMenu("&Tutorials");
     menu->setObjectName("tutorialMenu");

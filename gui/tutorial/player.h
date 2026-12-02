@@ -11,6 +11,8 @@
 #include "tutorial/session.h"
 #include "tutorial/exercise.h"
 #include "tutorial/practice.h"
+#include "tutorial/coachplace.h"
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QObject>
@@ -29,6 +31,8 @@ class QMainWindow;
 class QPushButton;
 class QCheckBox;
 class QTimer;
+class QVariantAnimation;
+class QRadioButton;
 class QWidget;
 namespace Ide { class FeEditor; }
 namespace Authoring { class DisposableValidation; }
@@ -36,7 +40,17 @@ namespace Authoring { class DisposableValidation; }
 namespace Tutorial {
 
 class Coach;
+class Card;
 class ExerciseView;
+
+// For verification routes: pins tutorials/presentation for the route's
+// lifetime and restores the learner's own choice when the route ends.
+struct PresentationScope {
+    explicit PresentationScope(const QString &mode);
+    ~PresentationScope();
+    QString was;
+    bool had = false;
+};
 
 class Player : public QObject
 {
@@ -165,6 +179,23 @@ public:
     QRect targetRect(const QString &targetId) const;   // window coordinates, null if not visible
     void refresh();                                   // re-resolve targets and repaint
 
+    // Overlay coach (D-251): "coach" (default) presents steps in a card
+    // beside the target; "panel" shows the Tutorial dock as before. Read
+    // from tutorials/presentation when a lesson opens.
+    QString presentation() const { return presentation_; }
+    void setPresentation(const QString &mode);
+    std::function<void(const QString &)> presentationChanged;   // the Window menu's check mark
+    Card *card() const { return card_; }
+    // The kind a step is presented as (version 1 steps: inferred).
+    static QString kindOf(const Step &);
+    // The rectangle the coach rings now (the workspace button during a hop),
+    // window coordinates; the card's last placement; whether a target change
+    // is still settling.
+    QRect ringTarget() const { return settledRing_; }
+    CardPlacement cardPlacement() const { return placement_; }
+    bool settling() const;
+    bool hopping() const;   // the current step is in another workspace
+
     // Dock controls (also reachable by keyboard in the dock).
     bool continueStep();
     bool showHint();
@@ -176,6 +207,16 @@ public:
 
 private:
     void build();
+    // Overlay coach presentation (playercard.cpp).
+    void buildCard();
+    void renderCard();
+    void runContext();
+    QRect currentRingTarget() const;
+    void feedCoach(const QRect &primary);
+    void settleTick();
+    void placeCardNow(bool force = false);
+    void moveCard(const QPoint &to);
+    bool coachMode() const { return presentation_ != "panel"; }
     void stepChanged();
     void render();
     void saveProgress();
@@ -254,6 +295,23 @@ private:
     QString feedbackText_;
     bool feedbackError_ = false;
     enum class Context { None, Workspace, Model, Document, Target, Review } context_ = Context::None;
+    // Overlay coach state.
+    QString presentation_ = "coach";
+    bool cardOpen_ = false;          // a lesson is open (introduction to finish)
+    Card *card_ = nullptr;
+    QTimer *settleTimer_ = nullptr;
+    QVariantAnimation *cardAnim_ = nullptr;
+    QElapsedTimer clock_;
+    SettleTracker settle_;
+    QRect seenRing_, settledRing_, placedTarget_;
+    QSize placedCard_;
+    QString placedKey_, activityKey_, predictChoice_;
+    CardPlacement placement_;
+    std::function<void()> primaryAction_;
+    QList<std::function<void()>> helpActions_;
+    QPointer<QLabel> actWaiting_, actResult_, actHelp_, actQuestion_;
+    QList<QPointer<QRadioButton>> actChoices_;
+    QPointer<QPushButton> actNextBlank_, actProblem_, actRestore_;
 };
 
 } // namespace Tutorial

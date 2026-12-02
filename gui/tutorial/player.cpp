@@ -2,6 +2,7 @@
 #include "tutorial/player.h"
 #include "tutorial/placement.h"
 #include "tutorial/coach.h"
+#include "tutorial/card.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
 #include "ide/feeditor.h"
@@ -329,6 +330,14 @@ void Player::build()
     focus->setObjectName("tutorialFocusShortcut");
     focus->setContext(Qt::ApplicationShortcut);
     connect(focus, &QShortcut::activated, this, [this] {
+        // In coach mode the card takes focus: its primary action, else its first control.
+        if (coachMode() && card_ && card_->isVisible()) {
+            if (auto *p = card_->primaryButton(); p->isVisible() && p->isEnabled()) { p->setFocus(Qt::ShortcutFocusReason); return; }
+            for (auto *c : card_->findChildren<QWidget *>())
+                if (c->isVisible() && c->isEnabled() && (c->focusPolicy() & Qt::TabFocus)) { c->setFocus(Qt::ShortcutFocusReason); return; }
+            card_->setFocus(Qt::ShortcutFocusReason);
+            return;
+        }
         if (!dock_->isVisible()) return;
         dock_->raise();
         // The next thing to do: a choice to predict, the context action, Continue, Check...
@@ -341,38 +350,42 @@ void Player::build()
         dock_->widget()->setFocus(Qt::ShortcutFocusReason);
     });
     openUrl = [](const QString &url) { return QDesktopServices::openUrl(QUrl(url)); };
-    connect(contextButton_, &QPushButton::clicked, this, [this] {
-        switch (context_) {
-        case Context::Workspace:
-            if (const auto *s = session_.currentStep()) host_.selectWorkspace(s->workspace);
-            break;
-        case Context::Model:
-            start(true);
-            break;
-        case Context::Document: {
-            QString why;
-            dropExercise();
-            exerciseProblem_.clear();
-            if (!openExercise(false, &why)) exerciseProblem_ = why;
-            break;
-        }
-        case Context::Target:
-            revealTarget();
-            break;
-        case Context::Review:
-            returnToCurrent();
-            break;
-        case Context::None:
-            break;
-        }
-        render();
-        refresh();
-    });
+    connect(contextButton_, &QPushButton::clicked, this, [this] { runContext(); });
 
     overlay_ = new Coach(w);
     timer_ = new QTimer(this);
     timer_->setInterval(120);
     connect(timer_, &QTimer::timeout, this, [this] { refresh(); });
+    buildCard();
+}
+
+void Player::runContext()
+{
+    switch (context_) {
+    case Context::Workspace:
+        if (const auto *s = session_.currentStep()) host_.selectWorkspace(s->workspace);
+        break;
+    case Context::Model:
+        start(true);
+        break;
+    case Context::Document: {
+        QString why;
+        dropExercise();
+        exerciseProblem_.clear();
+        if (!openExercise(false, &why)) exerciseProblem_ = why;
+        break;
+    }
+    case Context::Target:
+        revealTarget();
+        break;
+    case Context::Review:
+        returnToCurrent();
+        break;
+    case Context::None:
+        break;
+    }
+    render();
+    refresh();
 }
 
 bool Player::openForAuthor(const QString &path, QList<Diagnostic> *diagnostics)
@@ -415,7 +428,16 @@ bool Player::open(const QString &path, QList<Diagnostic> *diagnostics)
     session_ = Session(lesson);
     resumeIndex_ = lesson.valid() ? Session::resumeIndex(lesson, savedProgress(lesson.id)) : -1;
     setFeedback(QString());
+    // D-251: the coach card is the default; the dock is the optional Lesson panel.
+    presentation_ = QSettings("SurfaceEvolver", "evolver-gui").value("tutorials/presentation", "coach").toString() == "panel"
+                        ? "panel" : "coach";
+    if (presentationChanged) presentationChanged(presentation_);
+    cardOpen_ = true;
     render();
+    if (coachMode()) {
+        dock_->hide();
+        return lesson.valid();
+    }
     dock_->show();
     dock_->raise();
     // Sharing the right column, the dock gets at least half its height so the
@@ -534,8 +556,11 @@ void Player::close()
     // The practice document stays open in the Editor: it is the learner's.
     dropExercise();
     timer_->stop();
+    settleTimer_->stop();
     overlay_->hide();
     dock_->hide();
+    cardOpen_ = false;
+    renderCard();
 }
 
 bool Player::active() const
@@ -670,6 +695,7 @@ void Player::returnToCurrent()
 
 void Player::keepDockShown()
 {
+    if (coachMode()) return;   // the Lesson panel stays hidden while the coach presents
     if (active() && dock_ && !dock_->isVisible()) {
         dock_->show();
         dock_->raise();
@@ -1030,10 +1056,24 @@ void Player::refresh()
             controls << QRect(c->mapTo(host_.window, QPoint(0, 0)), c->size());
         }
     overlay_->setTagContext(tags_->isChecked(), dockRect, controls);
-    overlay_->setScene(rings, notes, Coach::ScrimPolicy::None);
+    if (coachMode()) {
+        // The coach rings the settled target (the workspace button during a
+        // hop) and dims the rest; feedCoach settles it and places the card.
+        feedCoach(primary);
+        rings.clear();
+        if (!settledRing_.isNull()) rings << Coach::Ring{settledRing_, 0, true};
+        for (const auto &note : notes)
+            if (note.target != primary) rings << Coach::Ring{note.target, note.number, false};
+        const QString kind = s ? kindOf(*s) : QString();
+        const double dim = kind == "read" || session_.reviewing() ? 0.55 : 0.30;
+        overlay_->setScene(rings, notes, Coach::ScrimPolicy::Dim, dim);
+    } else {
+        overlay_->setScene(rings, notes, Coach::ScrimPolicy::None);
+    }
     if (!overlay_->isVisible()) overlay_->show();
     const auto siblings = host_.window->children();
-    if (!siblings.isEmpty() && siblings.last() != overlay_) overlay_->raise();
+    if (!siblings.isEmpty() && siblings.last() != overlay_ && siblings.last() != card_) overlay_->raise();
+    if (card_ && card_->isVisible()) card_->raise();
     // The dock's context line depends on what is visible now.
     const Context before = context_;
     if (before != Context::Review) {
@@ -1247,6 +1287,7 @@ void Player::render()
         const auto *e = findEvent(c->complete);
         progress_->setText(progress_->text() + (e ? "\nCompletes when: " + e->description : QString()));
     }
+    renderCard();
 }
 
 // ---- Milestone 3: Editor exercises --------------------------------------

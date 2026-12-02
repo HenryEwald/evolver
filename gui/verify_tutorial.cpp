@@ -83,6 +83,9 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     check(player && player->dock() && player->dock()->objectName() == "tutorialDock", "the shell owns one tutorial player and dock");
     if (!player) { log << "RESULT FAIL\n"; return 1; }
     player->practiceRoot = out.filePath("practice");
+    // This route drives the Lesson panel's buttons; the coach card (D-251, the
+    // default) has its own route, --verify-tutorial-coach.
+    const Tutorial::PresentationScope presentation("panel");
 
     // 1. Help menu.
     auto *menu = shell.findChild<QMenu *>("tutorialMenu");
