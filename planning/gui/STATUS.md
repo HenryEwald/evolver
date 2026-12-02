@@ -1,5 +1,14 @@
 # Integrated GUI implementation status
 
+Tutorial overlay coach (2026-12-02, D-251, approved, not started). A floating
+coach card with a spotlight replaces the Tutorial dock as the default, across
+Evolve, Editor and Design. Lesson format 2 adds tours, quizzes, choice and card
+blanks, and try-it checks with pass or retry. A worked Problem 5 end-drop
+lesson is included. See [the plan](tutorial-preview/overlay-coach-plan.md),
+[the mockup](tutorial-preview/overlay-coach-mockup.html) and
+[19 task cards](tutorial-preview/overlay-coach-tasks.md), branch
+`feat/tutorial-coach`. Next: Task 1, the native milestone-5 records.
+
 Editor model preview (2026-11-28, D-250). A successful datafile Open is
 shared by Evolve, Editor and Design. The source caret highlights bound
 geometry and the preview can show source vertex numbers.

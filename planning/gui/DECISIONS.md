@@ -5609,3 +5609,35 @@ constraints and boundaries at bind time. Draw source vertex numbers in the
 Editor's preview only. The preview stays on the last loaded mesh during
 edits, and generation or topology changes retire stale mappings. No protocol
 change.
+
+## D-251 - Guided tutorials: the overlay coach and practice activities (2026-12-02)
+
+Approved by the user on 2026-12-02: `planning/gui/tutorial-preview/overlay-coach-plan.md`,
+its mockup `overlay-coach-mockup.html` and the cards in `overlay-coach-tasks.md`
+(milestones 6-9 of the tutorial system).
+
+- **Coach by default.** Lessons are presented in a floating card beside the
+  step's target, with a ring and a dimming scrim, one coach per top-level
+  window. The Tutorial dock stays as an optional Lesson panel
+  (`tutorials/presentation` = `coach` or `panel`) that shows the same session.
+- **The learner switches workspace.** When a step is in another workspace the
+  card rings that workspace's button and offers Go to; the lesson never
+  switches by itself except as the documented result of a learner action
+  (Detach, Apply and open Evolve). This keeps D-246: the player never acts.
+- **Activities.** Lesson format version 2 adds `kind`, tours (`stops`), quizzes
+  (single, multi, numeric, hotspot), choice and card blanks, and try it
+  yourself (`try`, criteria over published values, Design document values and
+  outcome events, with named `checkpoints` for Retry). Version 1 lessons and
+  progress records keep loading; their kind is inferred.
+- **Numbers.** Try-it criteria read published protocol v1 values only.
+  Derived values are display arithmetic (`+ - * / ^ sqrt`) on them; the engine
+  stays the numerical authority (D-003). A value not current is "could not
+  check". Retry reopens a fresh checkpoint copy through the host's open route
+  on the learner's click; Show me may type into the console input but never
+  sends.
+- **Problem 5 lesson.** The worked lesson uses the bundled template 17 copy
+  for Design and a copy of the submitted AR 1.5, 40° end-drop datafile (team
+  header removed) for Editor and Evolve, because the generated source has no
+  `report`, `vstar` or `Lref`. The generator and template hashes stay
+  unchanged. The reference E* is 0.2935 (Problem 5 report) until the fresh CLI
+  replay of Task 16 replaces it.
