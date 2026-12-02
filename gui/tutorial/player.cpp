@@ -3,6 +3,7 @@
 #include "tutorial/placement.h"
 #include "tutorial/coach.h"
 #include "tutorial/card.h"
+#include "tutorial/lessonmap.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
 #include "ide/feeditor.h"
@@ -560,6 +561,11 @@ void Player::close()
     overlay_->hide();
     dock_->hide();
     cardOpen_ = false;
+    runCommand_.clear();
+    runningPill_ = false;
+    runTimer_->stop();
+    runTick_->stop();
+    if (map_) map_->close();
     renderCard();
 }
 
@@ -714,6 +720,13 @@ void Player::workspaceShown(const QString &name)
 
 void Player::commandSent(const QString &origin, const QString &command)
 {
+    // D-251: a command the learner sent during an active step that is still
+    // running after 600 ms collapses the card to the running pill.
+    if (session_.state() == Session::State::Active) {
+        runCommand_ = command;
+        runStart_ = clock_.elapsed();
+        runTimer_->start();
+    }
     const auto *s = session_.currentStep();
     if (session_.state() != Session::State::Active || !s) return;
     const bool predicting = s->predict.present(), challenging = s->challenge.present();
@@ -747,6 +760,15 @@ void Player::commandSent(const QString &origin, const QString &command)
 
 void Player::commandFinished(const QString &outcome)
 {
+    if (!runCommand_.isEmpty() || runningPill_) {
+        runCommand_.clear();
+        runTimer_->stop();
+        runTick_->stop();
+        if (runningPill_) {
+            runningPill_ = false;
+            render();   // the card returns on the completion
+        }
+    }
     if (!pending_) return;
     pending_ = false;
     if (pendingToken_ != session_.token()) return;   // a late reply for another step
@@ -1022,9 +1044,11 @@ void Player::scrollIntoView(QWidget *c)
 
 void Player::refresh()
 {
-    const bool show = session_.state() == Session::State::Active;
+    // D-251: the running pill hides the ring and the scrim, as Pause does.
+    const bool show = session_.state() == Session::State::Active && !(coachMode() && runningPill_);
     if (!show) {
         overlay_->hide();
+        if (floatCoach_) floatCoach_->hide();
         return;
     }
     if (session_.currentStep() && session_.currentStep()->complete == "target.activated" && !connectedTarget_)
@@ -1056,6 +1080,7 @@ void Player::refresh()
             controls << QRect(c->mapTo(host_.window, QPoint(0, 0)), c->size());
         }
     overlay_->setTagContext(tags_->isChecked(), dockRect, controls);
+    feedFloating(s);
     if (coachMode()) {
         // The coach rings the settled target (the workspace button during a
         // hop) and dims the rest; feedCoach settles it and places the card.

@@ -41,6 +41,8 @@ namespace Tutorial {
 
 class Coach;
 class Card;
+class LessonMap;
+class Pill;
 class ExerciseView;
 
 // For verification routes: pins tutorials/presentation for the route's
@@ -86,6 +88,8 @@ public:
         std::function<QStringList(const QString &path)> problems;
         std::function<bool(const QString &path, int row)> showProblem;
         std::function<QString(const QString &page)> manualUrl;
+        // Overlay coach (D-251): the workspace bar's lesson chip.
+        std::function<void(const QString &title, int done, int total, bool visible)> lessonChip;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -194,7 +198,21 @@ public:
     QRect ringTarget() const { return settledRing_; }
     CardPlacement cardPlacement() const { return placement_; }
     bool settling() const;
+    // The rectangles the last settle check was fed, oldest first (for the route).
+    QList<QRect> settleTrace() const { return settleTrace_; }
     bool hopping() const;   // the current step is in another workspace
+    // The lesson map (a side sheet; the workspace bar's chip and the card's
+    // map button toggle it) and the pill shown while paused or running.
+    LessonMap *lessonMap() const { return map_; }
+    Pill *pill() const { return pill_; }
+    void toggleMap();
+    bool runningPill() const { return runningPill_; }
+    // A target in a floating panel is ringed by a coach layer in that
+    // panel's own window (object name tutorialFloatOverlay).
+    Coach *floatingCoach() const;
+    // Stop on the running pill: the existing Stop action, triggered as the
+    // learner's click (it goes through Shell::dispatch like the toolbar's).
+    bool stopRunning();
 
     // Dock controls (also reachable by keyboard in the dock).
     bool continueStep();
@@ -217,6 +235,10 @@ private:
     void placeCardNow(bool force = false);
     void moveCard(const QPoint &to);
     bool coachMode() const { return presentation_ != "panel"; }
+    void renderPill();
+    void updateChip();
+    QWidget *resolveFloating(const QString &targetId) const;
+    void feedFloating(const Step *);
     void stepChanged();
     void render();
     void saveProgress();
@@ -304,6 +326,7 @@ private:
     QElapsedTimer clock_;
     SettleTracker settle_;
     QRect seenRing_, settledRing_, placedTarget_;
+    QList<QRect> settleTrace_;
     QSize placedCard_;
     QString placedKey_, activityKey_, predictChoice_;
     CardPlacement placement_;
@@ -312,6 +335,13 @@ private:
     QPointer<QLabel> actWaiting_, actResult_, actHelp_, actQuestion_;
     QList<QPointer<QRadioButton>> actChoices_;
     QPointer<QPushButton> actNextBlank_, actProblem_, actRestore_;
+    LessonMap *map_ = nullptr;
+    Pill *pill_ = nullptr;
+    QTimer *runTimer_ = nullptr, *runTick_ = nullptr;
+    QString runCommand_;
+    qint64 runStart_ = 0;
+    bool runningPill_ = false;
+    QPointer<QWidget> floatCoach_;   // a Coach
 };
 
 } // namespace Tutorial

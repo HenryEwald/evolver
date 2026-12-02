@@ -42,6 +42,11 @@ public:
     void setLiveModel(const QString &name,const QString &detail);
     QToolButton *button(int index) const;
     ElidedLabel *liveModel() const { return model; }
+    // D-251: the open lesson's chip ("<title> · n/m" with a progress ring),
+    // shown in every workspace while a lesson is open. A click opens the map.
+    void setLessonChip(const QString &title,int done,int total,bool visible);
+    QToolButton *lessonChip() const { return chip; }
+    std::function<void()> lessonChipClicked;
 protected:
     bool eventFilter(QObject *,QEvent *) override;
     void changeEvent(QEvent *) override;
@@ -49,6 +54,7 @@ private:
     void fitButtons();
     QToolButton *buttons[3]={};
     QLabel *caption=nullptr;
+    QToolButton *chip=nullptr;
     ElidedLabel *model=nullptr;
     int shown=0;
     bool designDirty=false;

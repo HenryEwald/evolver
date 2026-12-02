@@ -10,6 +10,7 @@
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "fluid/gizmo.h"
+#include "workspacebar.h"
 
 #include <QDir>
 #include <QDockWidget>
@@ -121,6 +122,15 @@ void Shell::buildTutorials(QMenu *help)
         spec.manualFile = page.section('#', 0, 0);
         spec.manualAnchor = page.section('#', 1);
         return Actions::manualUrl(spec, Actions::documentationRoot());
+    };
+    // D-251: the workspace bar's lesson chip; a click toggles the lesson map.
+    host.lessonChip = [this](const QString &title, int done, int total, bool visible) {
+        if (!workspaceBar) return;
+        if (!workspaceBar->lessonChipClicked)
+            workspaceBar->lessonChipClicked = [this] {
+                if (tutorial) tutorial->toggleMap();
+            };
+        workspaceBar->setLessonChip(title, done, total, visible);
     };
     tutorial = new Tutorial::Player(host, this);
     // D-251: the coach card is the default presentation; Window > Tutorial

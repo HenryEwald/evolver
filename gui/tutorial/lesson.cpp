@@ -41,6 +41,8 @@ const QList<TargetInfo> &targets()
         {"workspace.evolve", "", "workspaceEvolve", "Evolve", "Opens the Evolve workspace."},
         {"workspace.editor", "", "workspaceEditor", "Editor", "Opens the Editor workspace."},
         {"workspace.design", "", "workspaceDesign", "Design", "Opens the Design workspace."},
+        {"workspace.lessonChip", "", "workspaceLessonChip", "Lesson chip",
+         "Shows the open lesson and its progress in every workspace; opens the lesson map."},
         {"search.actions", "", "ribbonSearch", "Search actions", "Finds any operation by name (Ctrl+Shift+A)."},
         {"evolve.viewport", "Evolve", "modelViewport", "Viewport", "Shows the live surface the engine published."},
         {"evolve.step", "Evolve", "stepAction", "Step", "Runs one iteration (F10)."},

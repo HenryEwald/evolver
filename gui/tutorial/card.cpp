@@ -241,7 +241,12 @@ void Card::setText(const QString &t)
 void Card::setActivity(QWidget *w)
 {
     if (activity_ == w) return;
-    if (activity_) activity_->deleteLater();
+    if (activity_) {
+        // Out of the layout now, so the card's size is right in this frame.
+        activity_->hide();
+        slot_->removeWidget(activity_);
+        activity_->deleteLater();
+    }
     activity_ = w;
     if (w) {
         slot_->addWidget(w);

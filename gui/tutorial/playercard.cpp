@@ -6,6 +6,7 @@
 #include "tutorial/player.h"
 #include "tutorial/card.h"
 #include "tutorial/coach.h"
+#include "tutorial/lessonmap.h"
 #include "tutorial/exerciseview.h"
 #include "ide/feeditor.h"
 
@@ -17,6 +18,8 @@
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QAction>
 #include <QRadioButton>
 #include <QSettings>
 #include <QTextDocument>
@@ -123,10 +126,32 @@ void Player::buildCard()
     card_->onPause = [this] {
         if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) togglePause();
     };
-    card_->onMap = [this] {
-        // The lesson map arrives with Task 6; until then the Lesson panel's outline is the map.
-        setPresentation("panel");
+    card_->onMap = [this] { toggleMap(); };
+    map_ = new LessonMap(host_.window);
+    map_->onRow = [this](int index) {
+        if (index == session_.current()) returnToCurrent();
+        else reviewStep(index);
     };
+    map_->onClosed = [this] {
+        if (card_->isVisible()) card_->primaryButton()->setFocus(Qt::OtherFocusReason);
+    };
+    pill_ = new Pill(host_.window);
+    pill_->onAction = [this] {
+        if (runningPill_) stopRunning();
+        else if (session_.state() == Session::State::Paused) togglePause();
+    };
+    runTimer_ = new QTimer(this);
+    runTimer_->setSingleShot(true);
+    runTimer_->setInterval(600);
+    connect(runTimer_, &QTimer::timeout, this, [this] {
+        if (runCommand_.isEmpty() || session_.state() != Session::State::Active) return;
+        runningPill_ = true;
+        runTick_->start();
+        render();
+    });
+    runTick_ = new QTimer(this);
+    runTick_->setInterval(1000);
+    connect(runTick_, &QTimer::timeout, this, [this] { renderPill(); });
     settleTimer_ = new QTimer(this);
     settleTimer_->setInterval(16);
     connect(settleTimer_, &QTimer::timeout, this, [this] { settleTick(); });
@@ -159,6 +184,7 @@ void Player::feedCoach(const QRect &primary)
         seenRing_ = ring;
         settle_.reset(clock_.elapsed());
         settle_.feed(ring, clock_.elapsed());
+        settleTrace_ = {ring};
         settleTimer_->start();
     }
 }
@@ -167,6 +193,7 @@ void Player::settleTick()
 {
     const QRect ring = currentRingTarget();
     if (ring != seenRing_) seenRing_ = ring;
+    settleTrace_ << ring;
     if (!settle_.feed(ring, clock_.elapsed())) return;
     settleTimer_->stop();
     settledRing_ = ring;
@@ -190,7 +217,7 @@ void Player::placeCardNow(bool force)
 {
     if (!card_ || !card_->isVisible()) return;
     card_->adjustSize();
-    const QSize size(card_->width(), card_->sizeHint().height());
+    const QSize size(card_->width(), card_->hasHeightForWidth() ? card_->heightForWidth(card_->width()) : card_->sizeHint().height());
     if (card_->height() != size.height()) card_->resize(size);
     const QString workspace = host_.workspace ? host_.workspace() : QString();
     // A card the learner dragged stays put until the lesson moves to another workspace.
@@ -201,8 +228,11 @@ void Player::placeCardNow(bool force)
     }
     card_->setDragKey(workspace);
     const bool active = session_.state() == Session::State::Active;
-    const QRect target = active ? settledRing_ : QRect();
     const QString key = QString("%1|%2|%3").arg(int(session_.state())).arg(session_.viewed()).arg(hopping());
+    // A new step is placed against its target as it is now, so the card is
+    // at its final place in the first frame when the target holds still; the
+    // settle check places it again only if the target moved meanwhile.
+    const QRect target = !active ? QRect() : key != placedKey_ ? currentRingTarget() : settledRing_;
     if (!force && key == placedKey_ && keepPlacement(placedTarget_, placedCard_, target, size)) return;
     CardRequest q;
     q.bounds = host_.window->rect().adjusted(12, 12, -12, -12);
@@ -216,13 +246,129 @@ void Player::placeCardNow(bool force)
     moveCard(placement_.rect.topLeft());
 }
 
+Coach *Player::floatingCoach() const
+{
+    return static_cast<Coach *>(floatCoach_.data());
+}
+
+QWidget *Player::resolveFloating(const QString &targetId) const
+{
+    const auto *info = findTarget(targetId);
+    if (!info) return nullptr;
+    for (auto *c : host_.window->findChildren<QWidget *>(info->objectName)) {
+        auto *dock = qobject_cast<QDockWidget *>(c->window());
+        if (!c->isVisible() || !dock || !dock->isFloating() || c->visibleRegion().isEmpty()) continue;
+        return c;
+    }
+    return nullptr;
+}
+
+void Player::feedFloating(const Step *s)
+{
+    QWidget *c = coachMode() && session_.state() == Session::State::Active && s && !s->target.isEmpty()
+                     && targetRect(s->target).isNull()
+                     ? resolveFloating(s->target) : nullptr;
+    if (!c) {
+        if (floatCoach_) floatCoach_->hide();
+        return;
+    }
+    QWidget *window = c->window();
+    if (!floatCoach_ || floatCoach_->parentWidget() != window) {
+        delete floatCoach_;
+        floatCoach_ = new Coach(window);
+        floatCoach_->setObjectName("tutorialFloatOverlay");
+    }
+    const QRect visible = c->visibleRegion().boundingRect();
+    const QRect r(c->mapTo(window, visible.topLeft()), visible.size());
+    auto *layer = floatingCoach();
+    layer->setScene({Coach::Ring{r, 0, true}}, {}, Coach::ScrimPolicy::None);
+    layer->show();
+    layer->raise();
+}
+
+void Player::toggleMap()
+{
+    if (!map_ || !cardOpen_ || !session_.lesson().valid()) return;
+    if (map_->isOpen()) { map_->close(); return; }
+    renderCard();   // fresh rows
+    int top = 0;
+    if (auto *bar = host_.window->findChild<QWidget *>("workspaceBar"); bar && bar->isVisible())
+        top = bar->mapTo(host_.window, QPoint(0, bar->height())).y();
+    map_->open(top);
+}
+
+bool Player::stopRunning()
+{
+    QAction *action = nullptr;
+    resolve("evolve.stop", &action);
+    if (!action) action = host_.window->findChild<QAction *>("stopAction");
+    if (!action || !action->isEnabled()) return false;
+    action->trigger();   // the learner's click on the pill's Stop
+    return true;
+}
+
+void Player::updateChip()
+{
+    if (!host_.lessonChip) return;
+    const auto &l = session_.lesson();
+    const bool show = cardOpen_ && l.valid() && session_.state() != Session::State::Exited;
+    host_.lessonChip(l.title, session_.completedCount(), int(l.steps.size()), show);
+}
+
+void Player::renderPill()
+{
+    if (!pill_) return;
+    const bool show = coachMode() && cardOpen_
+                      && (runningPill_ || session_.state() == Session::State::Paused);
+    if (!show) {
+        pill_->hide();
+        return;
+    }
+    if (runningPill_) {
+        const qint64 s = (clock_.elapsed() - runStart_) / 1000;
+        const QString word = runCommand_.trimmed().section(QRegularExpression("[\\s;(]"), 0, 0);
+        pill_->present(QString("Running %1 \u00B7 %2:%3").arg(word).arg(s / 60).arg(s % 60, 2, 10, QChar('0')),
+                       "Stop", true);
+    } else {
+        pill_->present(QString("Paused \u00B7 Step %1 of %2").arg(session_.current() + 1).arg(session_.lesson().steps.size()),
+                       "Resume", false);
+    }
+}
+
 void Player::renderCard()
 {
     if (!card_) return;
+    updateChip();
+    renderPill();
+    if (map_) {
+        QList<LessonMap::Row> rows;
+        const auto &steps = session_.lesson().steps;
+        bool seenWorkspace = false;
+        for (int i = 0; i < steps.size(); ++i) {
+            LessonMap::Row r;
+            r.index = i;
+            r.kind = kindOf(steps[i]);
+            r.title = steps[i].title;
+            if (!steps[i].workspace.isEmpty()) {
+                r.workspace = steps[i].workspace;
+                seenWorkspace = true;
+            } else {
+                r.workspace = seenWorkspace ? "Finish" : "Start";
+            }
+            r.current = i == session_.current();
+            const StepHelp h = session_.help(i);
+            if (r.current && session_.state() == Session::State::Active) r.state = "current";
+            else if (session_.completed(i)) r.state = h.retries > 0 ? "retried" : session_.assisted(i) ? "with help" : "done";
+            r.reachable = session_.state() != Session::State::Intro && i <= session_.current();
+            rows << r;
+        }
+        map_->setRows(session_.lesson().title, rows);
+    }
     const auto &lesson = session_.lesson();
     const auto state = session_.state();
     const bool show = coachMode() && cardOpen_ && state != Session::State::Exited;
-    if (!show) {
+    // Paused, or a learner's command is running: the pill replaces the card.
+    if (!show || state == Session::State::Paused || runningPill_) {
         cardAnim_->stop();
         card_->hide();
         return;
@@ -301,14 +447,6 @@ void Player::renderCard()
         card_->setText(lines.join("<br>"));
         card_->setPrimary("Finish", true);
         primaryAction_ = [this] { close(); };
-        card_->setBack(false, false);
-    } else if (state == Session::State::Paused) {
-        card_->setStep(session_.current() + 1, total, kind, double(session_.completedCount()) / qMax(1, total));
-        card_->setStepLabel(QString("Paused · step %1 of %2").arg(session_.current() + 1).arg(total));
-        card_->setTitle(s ? s->title : QString());
-        card_->setText("The lesson is paused. Nothing you do now completes a step.");
-        card_->setPrimary("Resume", true);
-        primaryAction_ = [this] { togglePause(); };
         card_->setBack(false, false);
     } else if (s) {
         card_->setStep(session_.viewed() + 1, total, kind, double(session_.completedCount()) / qMax(1, total));

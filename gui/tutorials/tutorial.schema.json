@@ -688,6 +688,7 @@
                         "workspace.evolve",
                         "workspace.editor",
                         "workspace.design",
+                        "workspace.lessonChip",
                         "search.actions",
                         "evolve.viewport",
                         "evolve.step",

@@ -39,3 +39,34 @@ Task 5 (the player presents steps in the card):
   coach mode hides, so each pins panel mode at its start with Tutorial::PresentationScope("panel"). The scope restores
   the learner's own tutorials/presentation afterwards, because these routes use the real settings store.
   The coach itself is tested by --verify-tutorial-coach (Task 7).
+
+Linux build and units after Tasks 2-6 (first full build of this branch here):
+  Build: cmake --build build-gui --parallel 4 (Ninja, RelWithDebInfo). Engine and CLI: build-engine (headless, 2.70a,
+    unchanged source) -> build-engine/bin/evolver-engine and evolver; build-engine/bin/evolver.exe is a symlink to evolver
+    (in the ignored build tree) because tutorial-tube looks for evolver.exe beside the engine.
+  First attempt failed: Qt 6.4 lacks QStyleHints::colorScheme (theme.cpp, main.cpp), QByteArrayView::mid
+    (authoring/sourceimport.cpp), QAccessibleAnnouncementEvent (announce.cpp), plus two const/QJsonValue overloads
+    (fluid/profiles.cpp, mcp/tools_export.cpp). Patched locally only (a marked local patch, never committed).
+    Second attempt: QPointer<Coach> in player.h needs the complete type in every includer; now QPointer<QWidget>.
+  Units: build-gui/gui/bin/evolver-gui-unit (QT_QPA_PLATFORM=offscreen; pure logic, no real-graphics check):
+    301 suites, 10484 passed, 30 failed. 28 are the Windows-recorded fluid baselines also failing in milestone 5's
+    Linux record (fluidSiEmissionCompatibility 13, generatorGradient 14, fluidZeroVaneEquivalence 1); 2 were
+    tutorialSchema, because Task 6 added workspace.lessonChip. Regenerated tutorial.schema.json and the README
+    listing, rebuilt: tutorialSchema 16/16, tutorialCoachPlace 31/31.
+
+Linux routes (planning/gui/validation/run-routes.sh, Xvfb 1600x960x24, xcb, Mesa llvmpipe; diagnostic only):
+  With Tasks 3-5 (older routes pinned to panel mode):
+    tutorial 60/61 (FAIL every catalog target resolves: missing workspace.lessonChip; the chip shows only while a lesson
+      is open, so the sweep now opens design-tour for that one target), tutorial-exercise 64/64,
+    tutorial-tube 60/61 (FAIL a CLI reference is available: no evolver.exe beside the engine; symlink added in build-engine),
+    tutorial-practice 69/70 (FAIL the published energies equal the CLI's: the route runs <repo>/bin/evolver, which this
+      container may not create because bin/ is reserved for the Windows builds; environmental).
+  After the fixes: tutorial 61/61, tutorial-exercise 64/64, tutorial-tube 61/61, tutorial-practice 69/70 (same CLI
+    path), tutorial-author 29/29.
+
+Task 6 (pills, lesson chip and map): units above; routes through Task 7's coach route. The Task 6 commit also carries
+  the product fixes that route found before it was committed: the floating-panel coach layer (tutorialFloatOverlay),
+  the settle trace, placing a new step against its live target (the card was placed against the previous ring and
+  then moved after the settle), and the card's height taken in the same frame (the old activity widget left the
+  layout only on deleteLater).
+  Windows: units (tutorialSchema), the six tutorial routes, bin/ copies.

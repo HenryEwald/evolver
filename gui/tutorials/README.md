@@ -426,6 +426,7 @@ Targets (id | workspace | control | label | description)
   workspace.evolve | any | workspaceEvolve | Evolve | Opens the Evolve workspace.
   workspace.editor | any | workspaceEditor | Editor | Opens the Editor workspace.
   workspace.design | any | workspaceDesign | Design | Opens the Design workspace.
+  workspace.lessonChip | any | workspaceLessonChip | Lesson chip | Shows the open lesson and its progress in every workspace; opens the lesson map.
   search.actions | any | ribbonSearch | Search actions | Finds any operation by name (Ctrl+Shift+A).
   evolve.viewport | Evolve | modelViewport | Viewport | Shows the live surface the engine published.
   evolve.step | Evolve | stepAction | Step | Runs one iteration (F10).
