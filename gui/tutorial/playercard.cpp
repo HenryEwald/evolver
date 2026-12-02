@@ -8,6 +8,7 @@
 #include "tutorial/coach.h"
 #include "tutorial/lessonmap.h"
 #include "tutorial/quizview.h"
+#include "tutorial/tryview.h"
 #include "tutorial/exerciseview.h"
 #include "ide/feeditor.h"
 
@@ -394,6 +395,7 @@ void Player::renderCard()
         actChoices_.clear();
         actNextBlank_ = actProblem_ = actRestore_ = nullptr;
         actQuiz_ = nullptr;
+        actTry_ = nullptr;
         predictChoice_.clear();
     }
     QWidget *activity = rebuild ? new QWidget : card_->activity();
@@ -640,6 +642,36 @@ void Player::renderCard()
                 }
                 card_->setPrimary(quizPassed_ ? "Next" : "Click your answer", current && quizPassed_);
                 primaryAction_ = [this] { continueStep(); };
+            } else if (kind == "try") {
+                if (rebuild || !actTry_) {
+                    auto *view = new TryView(s->tryIt);
+                    if (activity && activity->layout()) activity->layout()->addWidget(view);
+                    actTry_ = view;
+                }
+                if (auto *view = static_cast<TryView *>(actTry_.data())) view->setResults(tryResults_);
+                bool couldNot = false;
+                for (const auto &r : tryResults_) couldNot |= r.state == CriterionResult::CouldNotCheck;
+                if (tryChecked_ && tryPassed_) {
+                    fbState = Card::Feedback::Correct;
+                    fbText = "<b>Pass.</b> " + rich(s->success.isEmpty() ? QString("Every criterion is met.") : s->success);
+                } else if (tryChecked_) {
+                    fbState = couldNot ? Card::Feedback::CouldNotCheck : Card::Feedback::TryAgain;
+                    fbText = couldNot ? QString("<b>Could not check.</b> A value is not available yet.") : QString("<b>Not yet.</b>");
+                }
+                if (!tryNote_.isEmpty()) {
+                    if (fbState == Card::Feedback::None) fbState = Card::Feedback::Info;
+                    fbText += (fbText.isEmpty() ? QString() : QString(" ")) + rich(tryNote_);
+                }
+                if (tryChecked_ && tryPassed_) {
+                    card_->setPrimary("Next", current);
+                    primaryAction_ = [this] { continueStep(); };
+                } else if (tryChecked_ && !s->tryIt.checkpoint.isEmpty()) {
+                    card_->setPrimary("Retry from " + s->tryIt.checkpoint, current);
+                    primaryAction_ = [this] { retryTry(); };
+                } else {
+                    card_->setPrimary(tryChecked_ ? "Check again" : "Check my result", current);
+                    primaryAction_ = [this] { checkTry(); };
+                }
             } else if (kind == "challenge") {
                 if (rebuild) {
                     actWaiting_ = cardLabel("tutorialCardChallenge");
@@ -659,7 +691,15 @@ void Player::renderCard()
                 help << "Manual";
                 helpActions_ << [this] { openManual(); };
             }
-            if (!s->solution.isEmpty() && !session_.solutionShown()) {
+            if (kind == "try" && !tryPassed_) {
+                // Show me rings the right control (and types a console command, unsent).
+                help << "Show me";
+                helpActions_ << [this] { showMe(); };
+                if (tryChecked_ && !s->tryIt.checkpoint.isEmpty()) {
+                    help << "Check again";
+                    helpActions_ << [this] { checkTry(); };
+                }
+            } else if (!s->solution.isEmpty() && !session_.solutionShown()) {
                 help << (s->answerStep() ? "Reveal answer" : "Show solution");
                 helpActions_ << [this] { showSolution(); };
             }

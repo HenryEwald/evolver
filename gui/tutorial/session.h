@@ -67,6 +67,7 @@ public:
     bool nextStop();
     bool previousStop();
     void noteAttempt();
+    void noteShown();   // Show me: counted as help in the recap
 
     // The progress record: lesson id, content version, current step instance
     // and completed instances. `resumeIndex` returns -1 when the record does

@@ -237,6 +237,21 @@ public:
     bool quizPassed() const { return quizPassed_; }
     QString quizResult() const { return quizText_; }
     bool previousStop();
+    // Try it yourself (Task 14). checkTry reads the latest published state and
+    // the Design document only, on the learner's request; it is refused while
+    // a command the learner sent is running. retryTry reopens a fresh copy of
+    // the step's checkpoint through the host's open route (the learner's
+    // click); showMe pulses the ring and, for a console step, types the
+    // step's solution into the console input without sending it.
+    bool checkTry();
+    bool retryTry();
+    bool showMe();
+    QList<CriterionResult> tryResults() const { return tryResults_; }
+    bool tryChecked() const { return tryChecked_; }
+    bool tryPassed() const { return tryPassed_; }
+    QString tryNote() const { return tryNote_; }
+    QStringList seenOutcomes() const { return seen_; }
+    QString checkpointCopy(const QString &name) const;
     // A hotspot quiz's click, at a window position (the coach captures it).
     bool hotspotClick(const QPoint &windowPos);
     QString lastRegion() const { return lastRegion_; }
@@ -384,6 +399,14 @@ private:
     // Format version 2: the current try step's last check.
     QList<CriterionResult> tryResults_;
     bool tryChecked_ = false, tryPassed_ = false;
+    QString tryNote_;                 // why a check was refused or could not run
+    QStringList seen_;                // outcomes seen during this step: "event\tcommand"
+    quint64 runToken_ = 0, retryGeneration_ = 0;
+    bool retried_ = false;
+    QPointer<QWidget> actTry_;        // TryView
+    QWidget *tryBox_ = nullptr;
+    QLabel *tryLabel_ = nullptr;
+    QPushButton *tryCheck_ = nullptr, *tryRetry_ = nullptr;
 };
 
 } // namespace Tutorial

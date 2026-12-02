@@ -236,7 +236,7 @@ Assistance classify(const StepHelp &h, bool answerStep)
     if (h.solution) return answerStep ? Assistance::Revealed : Assistance::Solution;
     if (h.manual) return Assistance::Manual;
     if (h.hints > 0) return Assistance::Hint;
-    if (h.legacy) return Assistance::Help;
+    if (h.legacy || h.shown) return Assistance::Help;
     return Assistance::Independent;
 }
 

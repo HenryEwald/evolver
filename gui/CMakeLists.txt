@@ -249,7 +249,7 @@ target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tuto
     verify_tutorialpractice.cpp verify_tutorialauthor.cpp)   # milestone 5
 # Overlay coach (overlay-coach-plan.md, D-251).
 target_sources(evolver-gui PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tutorial/coach.cpp tutorial/card.cpp
-    tutorial/playercard.cpp tutorial/lessonmap.cpp tutorial/quizview.cpp verify_tutorialcoach.cpp)
+    tutorial/playercard.cpp tutorial/lessonmap.cpp tutorial/quizview.cpp tutorial/tryview.cpp verify_tutorialcoach.cpp)
 target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp
     tutorial/practice.cpp tutorial/schema.cpp tests/test_tutorialpractice.cpp)   # milestone 5

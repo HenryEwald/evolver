@@ -193,3 +193,21 @@ Task 13 (Design values and design events):
     regeneration ran on the binary from before the event was added; rerun after the build).
   Routes (the Design paths touched): tutorial-tube 61/61, tutorial 61/61. The try-it route check is in Task 15.
   Windows: units, tutorial-tube, design routes (design-workspace, fluid-templates), bin/ copies.
+
+Task 14 (try-it view: check, pass, not yet, retry):
+  tutorial/tryview.{h,cpp} (goal, a row per criterion: pending, pass with the measured value and its target, fail or
+    could not check with the measured value and the wrong text). Card: Check my result; after a failure Retry from
+    <checkpoint> (or Check again), with Check again also offered as a help link; Pass shows the step's success text
+    and Next fires try.passed. Hint and Show me are the help links. The Lesson panel shows the same state
+    (tutorialPanelTry, tutorialTryCheck, tutorialTryRetry).
+  Check reads Host::publishedState and Host::designValue only and is refused while a command the learner sent runs.
+    Event criteria read the outcomes seen during the step (commandFinished "ok" for a command sent with the step's
+    token). Retry copies the checkpoint fresh into <practice>/<lesson>/checkpoints/ and opens it with
+    Host::openModel; until a state of a newer model generation is published, published values give could not check.
+  Show me pulses the ring, reveals the target and, for evolve.consoleInput or evolve.console, puts the step's solution
+    in the console input without sending it; it is recorded as help (StepHelp.shown, "with help" in the recap; kept in
+    progress records, absent in older ones).
+  Units: tutorialTryHelp 5/5; tutorialRecap 17, tutorialSession 21, tutorialTourQuiz 18 unchanged.
+  Routes: tutorial-coach 94/94, tutorial 61/61, tutorial-author 29/29, tutorial-practice 69/70 (CLI path). The try
+    route checks are Task 15.
+  Windows: units, the six tutorial routes, bin/ copies.

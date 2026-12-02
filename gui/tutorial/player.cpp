@@ -5,6 +5,7 @@
 #include "tutorial/card.h"
 #include "tutorial/lessonmap.h"
 #include "tutorial/quizview.h"
+#include "tutorial/tryview.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
 #include "ide/feeditor.h"
@@ -257,6 +258,25 @@ void Player::build()
     qv->addWidget(quizLabel_);
     v->addWidget(quizBox_);
     connect(quizCheck_, &QPushButton::clicked, this, [this] { checkQuizAnswer(); });
+    // Format version 2: a try step in the Lesson panel.
+    tryBox_ = new QWidget;
+    tryBox_->setObjectName("tutorialPanelTry");
+    auto tv = new QVBoxLayout(tryBox_);
+    tv->setContentsMargins(0, 0, 0, 0);
+    tryLabel_ = wrapped("tutorialTryResult");
+    tv->addWidget(tryLabel_);
+    auto tryRow = new QHBoxLayout;
+    tryCheck_ = new QPushButton("Check my result");
+    tryCheck_->setObjectName("tutorialTryCheck");
+    tryRetry_ = new QPushButton("Retry");
+    tryRetry_->setObjectName("tutorialTryRetry");
+    tryRow->addWidget(tryCheck_);
+    tryRow->addWidget(tryRetry_);
+    tryRow->addStretch();
+    tv->addLayout(tryRow);
+    v->addWidget(tryBox_);
+    connect(tryCheck_, &QPushButton::clicked, this, [this] { checkTry(); });
+    connect(tryRetry_, &QPushButton::clicked, this, [this] { retryTry(); });
     feedback_ = wrapped("tutorialFeedback");
     v->addWidget(feedback_);
     help_ = wrapped("tutorialHelp");
@@ -626,6 +646,11 @@ void Player::saveProgress()
 
 void Player::stepChanged()
 {
+    tryChecked_ = tryPassed_ = retried_ = false;
+    tryResults_.clear();
+    tryNote_.clear();
+    seen_.clear();
+    retryGeneration_ = 0;
     quizPassed_ = quizError_ = false;
     quizText_.clear();
     pending_ = false;
@@ -678,6 +703,13 @@ bool Player::continueStep()
             return true;
         }
         if (!session_.event("tour.finished", session_.token())) return false;
+        setFeedback(success);
+        stepChanged();
+        return true;
+    }
+    if (before && before->complete == "try.passed") {
+        if (session_.state() != Session::State::Active || session_.reviewing() || !tryPassed_) return false;
+        if (!session_.event("try.passed", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
@@ -860,6 +892,7 @@ void Player::commandSent(const QString &origin, const QString &command)
     // running after 600 ms collapses the card to the running pill.
     if (session_.state() == Session::State::Active) {
         runCommand_ = command;
+        runToken_ = session_.token();
         runStart_ = clock_.elapsed();
         runTimer_->start();
     }
@@ -896,6 +929,14 @@ void Player::commandSent(const QString &origin, const QString &command)
 
 void Player::commandFinished(const QString &outcome)
 {
+    // Format version 2: the outcomes a try step's event criteria read. Only a
+    // command sent during this step counts (its token), and only a success.
+    if (!runCommand_.isEmpty() && outcome == "ok" && runToken_ == session_.token() && session_.state() == Session::State::Active) {
+        seen_ << "engine.commandSucceeded\t" + runCommand_;
+        if (isStepCommand(QString(), runCommand_)) seen_ << "engine.stepSucceeded\t" + runCommand_;
+        if (isRunCommand(QString(), runCommand_)) seen_ << "engine.runSucceeded\t" + runCommand_;
+        if (isLoadCommand(QString(), runCommand_)) seen_ << "model.loaded\t" + runCommand_;
+    }
     if (!runCommand_.isEmpty() || runningPill_) {
         runCommand_.clear();
         runTimer_->stop();
@@ -1525,6 +1566,24 @@ void Player::render()
                                 || (predicting && predictionPassed_) || (current && c->complete == "tour.finished")
                                 || (current && c->complete == "quiz.passed" && quizPassed_));
     renderPanelQuiz(current ? c : nullptr);
+    const bool trying = current && c->tryIt.present() && !coachMode();
+    tryBox_->setVisible(trying);
+    if (trying) {
+        QStringList lines{c->tryIt.goal};
+        for (int i = 0; i < c->tryIt.criteria.size(); ++i) {
+            const auto *r = i < tryResults_.size() ? &tryResults_[i] : nullptr;
+            const QString mark = !r ? QString::fromUtf8("\u25CB") : r->state == CriterionResult::Pass ? QString::fromUtf8("\u2713")
+                                 : r->state == CriterionResult::Fail ? QString::fromUtf8("\u2717") : QString("?");
+            lines << mark + " " + c->tryIt.criteria[i].label + (r && !r->measured.isEmpty() ? QString::fromUtf8(" \u2014 ") + r->measured : QString())
+                         + (r && r->state != CriterionResult::Pass && !r->message.isEmpty() ? ": " + r->message : QString());
+        }
+        if (!tryNote_.isEmpty()) lines << tryNote_;
+        tryLabel_->setText(lines.join("\n"));
+        tryCheck_->setVisible(!tryPassed_);
+        tryRetry_->setVisible(tryChecked_ && !tryPassed_);
+        tryRetry_->setText(c->tryIt.checkpoint.isEmpty() ? "Check again" : "Retry from " + c->tryIt.checkpoint);
+        continueButton_->setVisible(tryPassed_);
+    }
     if (current && !c->stops.isEmpty())
         stepText_->setText(QString("%1\n\nStop %2 of %3: %4. %5").arg(c->text).arg(session_.stop() + 1).arg(c->stops.size())
                                .arg(c->stops[session_.stop()].title, c->stops[session_.stop()].text));
@@ -1946,6 +2005,104 @@ bool Player::retryPrediction()
     predictionText_ = fresh ? "A fresh practice copy is loaded. Choose again, record it, then run again."
                             : "Choose again, record it, then run again.";
     predictionError_ = false;
+    render();
+    return true;
+}
+
+QString Player::checkpointCopy(const QString &name) const
+{
+    const QString fixture = session_.lesson().checkpoints.value(name);
+    if (fixture.isEmpty()) return QString();
+    return QDir::cleanPath(practiceRoot + "/" + session_.lesson().id + "/checkpoints/" + QFileInfo(fixture).fileName());
+}
+
+bool Player::checkTry()
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || session_.reviewing() || !s || !s->tryIt.present()) return false;
+    tryNote_.clear();
+    // Only values the learner's own actions produced, and only once they are published.
+    if (!runCommand_.isEmpty()) {
+        tryNote_ = "A command is still running. Check your result when it has finished.";
+        render();
+        return false;
+    }
+    const QJsonObject state = host_.publishedState ? host_.publishedState() : QJsonObject();
+    const ValueSource design = [this](const QString &path) -> std::optional<QString> {
+        return host_.designValue ? host_.designValue(path) : std::nullopt;
+    };
+    ValueSource source = publishedSource(state, design);
+    MissingReason why = publishedReason(state);
+    // After Retry, the state before the reopened model is published is not a measurement.
+    const quint64 generation = host_.stateRevision ? host_.stateRevision() >> 32 : 0;
+    if (retryGeneration_ != 0 && generation <= retryGeneration_) {
+        source = [design](const QString &path) -> std::optional<QString> {
+            return path.startsWith(QLatin1String("design:")) ? design(path.mid(7)) : std::nullopt;
+        };
+        why = [](const QString &path) {
+            return path.startsWith(QLatin1String("design:")) ? QString("the Design document has no " + path.mid(7))
+                                                             : QString("the fresh checkpoint copy has not been published yet");
+        };
+    }
+    tryResults_.clear();
+    bool all = true;
+    for (const auto &c : s->tryIt.criteria) {
+        tryResults_ << evaluate(c, source, seen_, why);
+        all &= tryResults_.last().state == CriterionResult::Pass;
+    }
+    tryChecked_ = true;
+    tryPassed_ = all;
+    if (!all) session_.noteAttempt();
+    saveProgress();
+    render();
+    return true;
+}
+
+bool Player::retryTry()
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || session_.reviewing() || !s || !s->tryIt.present() || tryPassed_) return false;
+    if (!s->tryIt.checkpoint.isEmpty()) {
+        // A fresh learner-owned copy of the checkpoint, through the open route
+        // Start uses: the learner's explicit Retry.
+        const QString copy = checkpointCopy(s->tryIt.checkpoint);
+        if (!freshCopy(session_.lesson().checkpoints.value(s->tryIt.checkpoint), copy) || !host_.openModel || !host_.openModel(copy)) {
+            tryNote_ = "Could not reopen a fresh copy of the " + s->tryIt.checkpoint + " checkpoint. Wait until the engine is ready, then retry.";
+            render();
+            return false;
+        }
+        retryGeneration_ = host_.stateRevision ? host_.stateRevision() >> 32 : 0;
+        tryNote_ = "A fresh copy of the " + s->tryIt.checkpoint + " checkpoint is loaded.";
+    } else {
+        tryNote_.clear();
+    }
+    session_.noteRetry();
+    retried_ = true;
+    tryChecked_ = tryPassed_ = false;
+    tryResults_.clear();
+    seen_.clear();
+    saveProgress();
+    render();
+    refresh();
+    return true;
+}
+
+bool Player::showMe()
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || session_.reviewing() || !s) return false;
+    revealTarget();
+    overlay_->pulse();
+    const QString t = viewedTarget();
+    if ((t == "evolve.consoleInput" || t == "evolve.console") && !s->solution.isEmpty()) {
+        // Typed into the console input, not sent: the learner presses Enter.
+        if (auto *in = host_.window->findChild<QLineEdit *>("consoleInput")) {
+            in->setText(s->solution.section('\n', 0, 0).trimmed());
+            in->setFocus(Qt::OtherFocusReason);
+        }
+    }
+    session_.noteShown();   // Show me is help in the recap
+    saveProgress();
     render();
     return true;
 }

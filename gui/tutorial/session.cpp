@@ -149,6 +149,11 @@ void Session::noteAttempt()
     if (state_ == State::Active && currentStep()) ++help_[current_].attempts;
 }
 
+void Session::noteShown()
+{
+    if (state_ == State::Active && currentStep()) help_[current_].shown = true;
+}
+
 Assistance Session::assistance(int index) const
 {
     const bool answer = index >= 0 && index < lesson_.steps.size() && lesson_.steps[index].answerStep();
@@ -164,10 +169,11 @@ QJsonObject Session::progress() const
         if (assisted(i)) assistedList << lesson_.steps[i].instanceId;
         // Milestone 5: the detail behind "assisted" (older records have only the list).
         const StepHelp h = help_.value(i);
-        if (h.hints || h.manual || h.solution || h.retries || h.legacy || h.attempts) {
+        if (h.hints || h.manual || h.solution || h.retries || h.legacy || h.attempts || h.shown) {
             QJsonObject detail{{"hints", h.hints}, {"manual", h.manual}, {"solution", h.solution},
                                {"retries", h.retries}, {"legacy", h.legacy}};
             if (h.attempts) detail.insert("attempts", h.attempts);   // format version 2; absent in older records
+            if (h.shown) detail.insert("shown", true);
             help.insert(lesson_.steps[i].instanceId, detail);
         }
     }
@@ -205,7 +211,8 @@ void Session::restore(const QJsonObject &p)
         if (i < 0 || i > index) continue;
         const auto h = it.value().toObject();
         help_[i] = StepHelp{h.value("hints").toInt(), h.value("manual").toBool(), h.value("solution").toBool(),
-                            h.value("retries").toInt(), h.value("legacy").toBool(), h.value("attempts").toInt(0)};
+                            h.value("retries").toInt(), h.value("legacy").toBool(), h.value("attempts").toInt(0),
+                            h.value("shown").toBool(false)};
     }
     // A record from before milestone 5 says only that a step was assisted.
     for (const auto v : p.value("assisted").toArray()) {

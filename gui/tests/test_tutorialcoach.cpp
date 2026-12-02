@@ -654,3 +654,32 @@ UNIT_SUITE(tutorialDesignValues)
     ar.tolerance = 1e-12;
     u.check(evaluate(ar, source, {}).state == CriterionResult::Pass, "a design: criterion passes on the edited document");
 }
+
+// ---- Try help in the session (Task 14) ----------------------------------------
+UNIT_SUITE(tutorialTryHelp)
+{
+    MemoryFiles f;
+    f.map["/l/seed.fe"] = "// seed\n";
+    f.map["/l/lesson.json"] = R"({"format_version": 2, "id": "th", "title": "TH", "checkpoints": {"seed": "seed.fe"},
+      "modules": ["t", "r"],
+      "library": {
+        "t": {"kind": "try", "workspace": "Evolve", "title": "Solve", "text": "Solve.", "solution": "fluid_solve",
+              "try": {"goal": "g", "checkpoint": "seed", "criteria": [{"label": "E", "value": "total_energy", "below": 1}]}},
+        "r": {"kind": "read", "title": "End", "text": "Done."}
+      }})";
+    QList<Diagnostic> d;
+    const auto l = load("/l/lesson.json", &d, f.reader());
+    u.check(l.valid(), "a try lesson with a checkpoint loads");
+    if (!l.valid()) return;
+    Session s(l);
+    s.start();
+    s.noteRetry();
+    s.noteShown();
+    u.check(s.help(0).shown && s.help(0).retries == 1 && s.assistance(0) == Assistance::Help, "Show me counts as help; Retry as a retry");
+    const auto record = s.progress();
+    Session back(l);
+    back.restore(record);
+    u.check(back.help(0).shown && back.help(0).retries == 1, "the progress record keeps Show me and the retry");
+    u.check(s.event("try.passed", s.token()) && s.continueStep() && s.state() == Session::State::Finished, "try.passed completes the step");
+    u.check(recapLines(s).value(0).contains("Solve — with help, after one retry"), "the recap marks the retried try: " + recapLines(s).value(0));
+}
