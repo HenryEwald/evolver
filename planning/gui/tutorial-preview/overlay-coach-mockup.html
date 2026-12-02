@@ -1,0 +1,767 @@
+<title>Tutorial Overlay Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: review header, then a fixed 1280x760 mock of the GUI scaled to fit, with the coach overlay inside it. */
+:root{
+  color-scheme: dark;
+  --ground:#0d1016; --panel:#151922; --panel2:#1b2029; --line:#262c37; --line2:#313847;
+  --ink:#e6e9ef; --ink2:#a3abba; --ink3:#6b7385;
+  --accent:#19d3c5; --accent2:#8b7cf6; --accentSoft:rgba(25,211,197,.14);
+  --ok:#3ccf8e; --okSoft:rgba(60,207,142,.12); --warn:#f2b453; --warnSoft:rgba(242,180,83,.12);
+  --drop:#E69F00; --cline:#F0E442; --wall:#56B4E9;
+  --display:"Oswald","Arial Narrow",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.rev{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.rev h1{font-family:var(--display);font-weight:600;font-size:28px;letter-spacing:.01em;margin:0;text-wrap:balance}
+.rev p{margin:4px 0 0;color:var(--ink2);max-width:70ch;line-height:1.5}
+.revctl{display:flex;gap:8px;flex-wrap:wrap}
+.chipbtn{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--ink2)}
+.chipbtn:hover{color:var(--ink);border-color:var(--ink3)}
+.chipbtn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+.jump{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink3)}
+.jump button{font-family:var(--mono);font-size:12px;min-width:30px;padding:4px 6px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--ink2);cursor:pointer}
+.jump button.on{border-color:var(--accent);color:var(--accent)}
+.jump button.done{color:var(--ok)}
+.stage{width:100%;position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line)}
+#frame{width:1280px;height:760px;transform-origin:0 0;position:relative;background:#10131a;font-size:13px;overflow:hidden;user-select:none}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.note h3{margin:0 0 4px;font-size:13px;font-family:var(--mono);color:var(--accent);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.note p{margin:0;color:var(--ink2);line-height:1.5;font-size:14px}
+
+/* ---------- mock GUI ---------- */
+.titlebar{height:28px;display:flex;align-items:center;padding:0 12px;color:var(--ink3);font-size:12px;border-bottom:1px solid var(--line);background:#0e1117}
+.menubar{height:26px;display:flex;gap:16px;align-items:center;padding:0 12px;color:var(--ink2);font-size:12px;background:#12151c}
+.wsbar{height:44px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#141821;border-bottom:1px solid var(--line)}
+.wstab{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:8px;color:var(--ink2);cursor:pointer;border:1px solid transparent;background:none}
+.wstab svg{width:16px;height:16px}
+.wstab.on{background:var(--panel2);color:var(--ink);border-color:var(--line2)}
+.wsbar .grow{flex:1}
+.lessonchip{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:999px;background:var(--accentSoft);color:var(--accent);border:1px solid rgba(25,211,197,.35);cursor:pointer;font-size:12px}
+.lessonchip .ring{width:22px;height:22px}
+.search{width:220px;height:28px;border-radius:6px;background:#0f1218;border:1px solid var(--line);color:var(--ink3);font-size:12px;display:flex;align-items:center;padding:0 10px}
+.ws{position:absolute;top:98px;left:0;right:0;bottom:0;display:none}
+.ws.on{display:block}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.phead{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding:8px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+/* Design */
+.ribbonTabs{position:absolute;left:10px;top:8px;display:flex;gap:4px}
+.ribbonTabs span{padding:5px 12px;border-radius:6px;color:var(--ink2);font-size:12px}
+.ribbonTabs span.on{background:var(--panel2);color:var(--ink)}
+.ribbon{position:absolute;left:10px;right:10px;top:38px;height:58px;display:flex;gap:6px;align-items:center;padding:0 8px}
+.rbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 10px;border-radius:6px;color:var(--ink2);font-size:11px;background:none;border:1px solid transparent;cursor:pointer}
+.rbtn:hover{background:var(--panel2)}
+.rbtn i{width:22px;height:22px;border-radius:5px;background:var(--line2);display:block}
+.rbtn.primary{color:var(--ink)}
+.rbtn.primary i{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.rsep{width:1px;height:36px;background:var(--line)}
+#d-browser{position:absolute;left:10px;top:104px;width:230px;bottom:40px}
+.tree{padding:6px 4px;font-size:13px}
+.tree div{padding:5px 8px;border-radius:5px;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.tree div.sub{padding-left:24px}
+.tree div.sub2{padding-left:40px}
+.tree .dot{width:8px;height:8px;border-radius:2px;flex:none}
+.tree .act{margin-left:auto;font-size:10px;color:var(--accent);border:1px solid rgba(25,211,197,.4);border-radius:4px;padding:0 5px}
+.tree div.selshape{cursor:pointer}
+.tree div.selshape:hover{background:var(--panel2)}
+#d-viewport{position:absolute;left:250px;right:300px;top:104px;bottom:40px;background:radial-gradient(ellipse at 50% 40%,#1a2030,#0f1219)}
+#d-right{position:absolute;right:10px;width:280px;top:104px;bottom:40px;display:flex;flex-direction:column;gap:8px}
+.props{padding:6px 10px 10px;display:grid;grid-template-columns:1fr 110px;gap:8px 10px;align-items:center;font-size:13px}
+.props label{color:var(--ink2)}
+.props input{background:#0f1218;border:1px solid var(--line2);border-radius:5px;padding:4px 7px;font-family:var(--mono);font-size:12px;width:100%}
+.props .ro{font-family:var(--mono);font-size:12px;color:var(--ink3);padding:4px 7px}
+.study{padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sbtn{padding:7px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line2);font-size:12px;cursor:pointer;color:var(--ink)}
+.sbtn:hover{border-color:var(--ink3)}
+.docstrip{position:absolute;left:10px;right:10px;bottom:8px;height:24px;display:flex;align-items:center;gap:10px;color:var(--ink3);font-size:12px}
+.docstrip b{color:var(--ink2);font-weight:500}
+/* Editor */
+#e-act{position:absolute;left:0;top:0;bottom:0;width:44px;background:#12151c;border-right:1px solid var(--line)}
+#e-act i{display:block;width:20px;height:20px;border-radius:4px;background:var(--line2);margin:14px auto}
+#e-tree{position:absolute;left:52px;top:8px;width:220px;bottom:150px}
+#e-main{position:absolute;left:280px;right:10px;top:8px;bottom:150px;display:flex;flex-direction:column}
+#e-tabs{display:flex;gap:2px;align-items:center;border-bottom:1px solid var(--line);padding:0 6px;height:36px}
+.etab{padding:7px 12px;font-size:12px;color:var(--ink3);border-radius:6px 6px 0 0;cursor:pointer}
+.etab.on{color:var(--ink);background:#10131a;border:1px solid var(--line);border-bottom-color:#10131a;margin-bottom:-1px}
+#e-apply{margin-left:auto;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer}
+#e-code{flex:1;overflow:hidden;background:#10131a;font-family:var(--mono);font-size:12.5px;line-height:21px;padding:8px 0;position:relative}
+.cl{display:flex;white-space:pre}
+.cl .n{width:52px;text-align:right;padding-right:14px;color:#454d5e;flex:none}
+.cl .t{color:#c9d1e0}
+.cl.hl{background:rgba(25,211,197,.06)}
+.k{color:#c792ea}.c{color:#5f6b80}.num{color:#f2b453}.fn{color:#82aaff}
+.blank{font-family:var(--mono);font-size:12.5px;background:rgba(139,124,246,.12);border:1px dashed var(--accent2);border-radius:4px;color:var(--ink);padding:0 4px;height:19px;width:70px;outline:none}
+.blank:focus{border-style:solid;border-color:var(--accent)}
+.blank.ok{border:1px solid var(--ok);background:var(--okSoft)}
+.blank.bad{border:1px solid var(--warn);background:var(--warnSoft)}
+select.blank{width:56px;padding:0}
+#e-problems{position:absolute;left:52px;right:10px;bottom:8px;height:134px}
+.prob{padding:8px 12px;font-size:12px;color:var(--ink3);font-family:var(--mono)}
+/* Evolve */
+#v-rail{position:absolute;left:0;top:0;bottom:0;width:44px;background:#12151c;border-right:1px solid var(--line)}
+#v-rail i{display:block;width:20px;height:20px;border-radius:4px;background:var(--line2);margin:14px auto}
+#v-tool{position:absolute;left:52px;top:8px;right:300px;height:40px;display:flex;gap:6px;align-items:center}
+.tbtn{padding:6px 12px;border-radius:6px;background:var(--panel2);border:1px solid var(--line2);font-size:12px;cursor:pointer}
+.tcount{width:52px;padding:6px;border-radius:6px;background:#0f1218;border:1px solid var(--line2);font-family:var(--mono);font-size:12px}
+#v-viewport{position:absolute;left:52px;top:54px;right:300px;bottom:210px;background:radial-gradient(ellipse at 50% 40%,#1a2030,#0f1219)}
+#v-inspector{position:absolute;right:10px;width:280px;top:8px;bottom:210px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:7px 10px;padding:10px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--ink2)}
+.kv span:nth-child(even){font-family:var(--mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.kv .flash{color:var(--accent)}
+#v-console{position:absolute;left:52px;right:10px;bottom:8px;height:194px;display:flex;flex-direction:column}
+#v-out{flex:1;overflow:hidden;padding:8px 12px;font-family:var(--mono);font-size:12px;line-height:18px;color:var(--ink2);display:flex;flex-direction:column;justify-content:flex-end}
+#v-out .cmd{color:var(--ink)}
+#v-out .sim{color:var(--ink3)}
+#v-out .err{color:var(--warn)}
+.cin{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 12px;font-family:var(--mono);font-size:12px}
+.cin span{color:var(--accent)}
+#v-input{flex:1;background:none;border:none;outline:none;font-family:var(--mono);font-size:12px}
+svg text{font-family:var(--body)}
+
+/* ---------- coach overlay ---------- */
+#overlay{position:absolute;inset:0;pointer-events:none;z-index:50}
+#spot{position:absolute;border-radius:12px;box-shadow:0 0 0 2px var(--accent),0 0 26px 6px rgba(25,211,197,.40),0 0 0 4000px rgba(4,6,10,var(--dim,.55));transition:left .22s cubic-bezier(.2,.8,.2,1),top .22s cubic-bezier(.2,.8,.2,1),width .22s cubic-bezier(.2,.8,.2,1),height .22s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+#spot.none{box-shadow:0 0 0 4000px rgba(4,6,10,var(--dim,.55))}
+#spot.off{box-shadow:none}
+#spot.pulse{animation:pulse .7s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 2px var(--accent),0 0 0 0 rgba(25,211,197,.8),0 0 0 4000px rgba(4,6,10,var(--dim,.55))}100%{box-shadow:0 0 0 2px var(--accent),0 0 0 18px rgba(25,211,197,0),0 0 0 4000px rgba(4,6,10,var(--dim,.55))}}
+#coach{position:absolute;width:368px;pointer-events:auto;background:#1a1e26;border:1px solid rgba(25,211,197,.55);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4);overflow:hidden;transition:left .2s cubic-bezier(.2,.8,.2,1),top .2s cubic-bezier(.2,.8,.2,1),opacity .15s}
+#coach.hidden{opacity:0;pointer-events:none}
+.pbar{height:4px;background:#262b35}
+.pbar i{display:block;height:100%;background:var(--accent);border-radius:0 2px 2px 0;transition:width .3s}
+.chead{display:flex;align-items:center;gap:10px;padding:14px 18px 0}
+.chead .ico{width:18px;height:18px;color:var(--accent)}
+.steplbl{font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+.steplbl em{font-style:normal;color:var(--ink3)}
+.chead .sp{flex:1}
+.iconbtn{width:28px;height:28px;border-radius:7px;border:none;background:none;color:var(--ink3);display:grid;place-items:center;cursor:pointer}
+.iconbtn:hover{background:#262b35;color:var(--ink)}
+.iconbtn svg{width:16px;height:16px}
+.cbody{padding:10px 18px 4px;display:flex;flex-direction:column;gap:10px}
+.cbody h2{font-family:var(--display);font-weight:600;font-size:21px;line-height:1.2;margin:0;letter-spacing:.005em;text-wrap:balance}
+.cbody p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.55}
+.cbody p b{color:var(--ink);font-weight:500}
+.cbody code{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:#262b35;border-radius:4px;padding:1px 5px}
+.dots{display:flex;gap:6px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#353b48}
+.dots i.on{background:var(--accent)}
+.dots i.done{background:rgba(25,211,197,.45)}
+.choices{display:flex;flex-direction:column;gap:6px}
+.choice{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:9px;border:1px solid var(--line2);background:#20252e;cursor:pointer;font-size:14px;color:var(--ink)}
+.choice:hover{border-color:var(--ink3)}
+.choice .r{width:15px;height:15px;border-radius:50%;border:2px solid var(--ink3);flex:none}
+.choice.sel{border-color:var(--accent)}
+.choice.sel .r{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 45%,transparent 50%)}
+.choice.right{border-color:var(--ok);background:var(--okSoft)}
+.choice.wrong{border-color:var(--warn);background:var(--warnSoft)}
+.numrow{display:flex;gap:8px;align-items:center}
+.numrow input{width:130px;background:#0f1218;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:14px}
+.numrow span{color:var(--ink3);font-size:13px}
+.crit{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.crit li{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;font-size:13.5px;color:var(--ink2);padding:6px 10px;border-radius:8px;background:#20252e}
+.crit li .m{font-family:var(--mono);font-size:12px;color:var(--ink3)}
+.crit li.pass{color:var(--ink)}.crit li.pass .st{color:var(--ok)}
+.crit li.fail{color:var(--ink)}.crit li.fail .st{color:var(--warn)}
+.crit .st{width:16px;height:16px}
+.fb{border-radius:9px;padding:9px 12px;font-size:13.5px;line-height:1.5;display:flex;gap:9px}
+.fb svg{width:16px;height:16px;flex:none;margin-top:2px}
+.fb.ok{background:var(--okSoft);color:#bdf0d6;border:1px solid rgba(60,207,142,.35)}
+.fb.warn{background:var(--warnSoft);color:#f6dcae;border:1px solid rgba(242,180,83,.35)}
+.fb.info{background:#20252e;color:var(--ink2);border:1px solid var(--line2)}
+.hop{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--accentSoft);border:1px solid rgba(25,211,197,.35);color:var(--ink);font-size:14px}
+.waiting{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--accent);font-family:var(--mono);letter-spacing:.04em}
+.waiting i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.cfoot{display:flex;align-items:center;gap:8px;padding:12px 18px 18px}
+.cfoot .sp{flex:1}
+.ghost{background:none;border:none;color:var(--ink3);font-size:14.5px;padding:8px 6px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.ghost:hover:not(:disabled){color:var(--ink)}
+.ghost:disabled{opacity:.4;cursor:default}
+.ghost svg{width:15px;height:15px}
+.link{background:none;border:none;color:var(--ink2);font-size:13px;padding:6px 4px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.link:hover{color:var(--ink)}
+.primary{display:flex;align-items:center;gap:8px;border:none;border-radius:12px;padding:12px 22px;font-weight:700;font-size:15.5px;color:#fff;background:linear-gradient(100deg,var(--accent),var(--accent2));box-shadow:0 6px 20px rgba(25,211,197,.25);cursor:pointer}
+.primary:disabled{filter:grayscale(.8) brightness(.6);cursor:default;box-shadow:none}
+.primary svg{width:17px;height:17px}
+.recap{display:flex;flex-direction:column;gap:5px;max-height:250px;overflow:auto}
+.recap div{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink2);padding:4px 0;border-bottom:1px solid #262b35}
+.tagc{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:4px;white-space:nowrap}
+.tagc.ind{color:var(--ok);background:var(--okSoft)}
+.tagc.help{color:var(--warn);background:var(--warnSoft)}
+.tagc.todo{color:var(--ink3);background:#262b35}
+#pill{position:absolute;right:18px;bottom:18px;pointer-events:auto;display:none;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:999px;background:#1a1e26;border:1px solid rgba(25,211,197,.55);box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:13px}
+#pill.on{display:flex}
+#pill .steplbl{font-size:12px}
+#pill button{border:none;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:linear-gradient(100deg,var(--accent),var(--accent2))}
+#pill button.stop{background:#2b303b;color:var(--ink)}
+#map{position:absolute;right:0;top:98px;bottom:0;width:320px;background:#161a22;border-left:1px solid var(--line2);pointer-events:auto;transform:translateX(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(0,0,0,.35)}
+#map.on{transform:none}
+#map header{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+#map header b{font-family:var(--display);font-weight:600;font-size:17px;flex:1}
+#map .grp{padding:10px 16px 2px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+#map .row{display:flex;align-items:center;gap:10px;padding:7px 16px;font-size:13px;color:var(--ink2);cursor:pointer;border:none;background:none;text-align:left;width:100%}
+#map .row:hover{background:#1d222b}
+#map .row.cur{color:var(--ink);background:var(--accentSoft)}
+#map .row .n{font-family:var(--mono);font-size:11px;width:20px;color:var(--ink3)}
+#map .row svg{width:14px;height:14px;flex:none}
+#map .row .tagc{margin-left:auto}
+.reduce *{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){#spot,#coach,#map,.pbar i{transition:none}#spot.pulse,.waiting i{animation:none}}
+</style>
+
+<div class="wrap">
+  <div class="rev">
+    <div>
+      <h1>Tutorial overlay coach</h1>
+      <p>Clickable mockup for review. Lesson: Problem 5, end drop in the AR 1.5, 40° elliptic tube, across Design, Editor and Evolve. Engine output in Evolve is simulated, except the reference E* = 0.2935 from the Problem 5 report. Click the real mock controls, or use Next.</p>
+    </div>
+    <div class="revctl">
+      <button class="chipbtn" id="btnReset">Restart lesson</button>
+      <button class="chipbtn" id="btnMotion" aria-pressed="false">Reduced motion</button>
+      <button class="chipbtn" id="btnFail" aria-pressed="false">Show failure paths</button>
+    </div>
+  </div>
+  <div class="jump" id="jump"><span>Jump to step</span></div>
+  <div class="stage" id="stage">
+    <div id="frame">
+      <div class="titlebar">Surface Evolver 2.70a · practice: elliptic-tube.evfd</div>
+      <div class="menubar"><span>File</span><span>Edit</span><span>View</span><span>Model</span><span>Window</span><span>Help</span></div>
+      <div class="wsbar" id="wsbar">
+        <button class="wstab" id="tab-Evolve" data-ws="Evolve"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12c2-6 4-8 6-8s4 2 6 8"/><circle cx="8" cy="4" r="1.5"/></svg>Evolve</button>
+        <button class="wstab" id="tab-Editor" data-ws="Editor"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 4 1.5 8 5 12M11 4l3.5 4-3.5 4M9.5 2.5l-3 11"/></svg>Editor</button>
+        <button class="wstab" id="tab-Design" data-ws="Design"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/><path d="M7 4.5h3.5V9"/></svg>Design</button>
+        <div class="grow"></div>
+        <button class="lessonchip" id="lessonChip" title="Lesson map"><svg class="ring" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="none" stroke="rgba(25,211,197,.25)" stroke-width="3"/><circle id="chipArc" cx="11" cy="11" r="8.5" fill="none" stroke="#19d3c5" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 60" transform="rotate(-90 11 11)"/></svg><span id="chipText">Problem 5 · 1/12</span></button>
+        <div class="search">Search actions  Ctrl+Shift+A</div>
+      </div>
+
+      <!-- DESIGN -->
+      <div class="ws" id="ws-Design">
+        <div class="ribbonTabs"><span>Sketch</span><span class="on">Fluid</span><span>Mesh</span><span>Study</span></div>
+        <div class="ribbon pane">
+          <button class="rbtn"><i></i>Tube</button><button class="rbtn"><i></i>Liquid</button><button class="rbtn"><i></i>Seed shape</button><div class="rsep"></div>
+          <button class="rbtn"><i></i>Volume</button><button class="rbtn"><i></i>Contact angle</button><div class="rsep"></div>
+          <button class="rbtn"><i></i>Generate</button><button class="rbtn"><i></i>Checks</button>
+          <button class="rbtn primary" id="d-apply"><i></i>Apply and open Evolve</button>
+        </div>
+        <div id="d-browser" class="pane">
+          <div class="phead">Browser</div>
+          <div class="tree">
+            <div><span class="dot" style="background:#7c8598"></span>Elliptic tube</div>
+            <div class="sub" id="d-profile"><span class="dot" style="background:#8b7cf6"></span>Tube profile <span style="color:var(--ink3);font-size:11px">sketch</span></div>
+            <div class="sub" id="d-tube"><span class="dot" style="background:var(--wall)"></span>Tube <span style="color:var(--ink3);font-size:11px">wall</span></div>
+            <div class="sub"><span class="dot" style="background:#3c8de6"></span>Water</div>
+            <div class="sub"><span class="dot" style="background:#4a5163"></span>Air</div>
+            <div id="d-shapes">
+              <div class="sub" style="padding-left:24px;color:var(--ink3);font-size:11px;letter-spacing:.06em;text-transform:uppercase">Starting shapes</div>
+              <div class="sub2 selshape" data-shape="End drop"><span class="dot" style="background:var(--drop)"></span>End drop<span class="act" data-act="End drop">active</span></div>
+              <div class="sub2 selshape" data-shape="Side drop"><span class="dot" style="background:#9aa3b5"></span>Side drop<span class="act" data-act="Side drop" hidden>active</span></div>
+              <div class="sub2 selshape" data-shape="Plug"><span class="dot" style="background:#009E73"></span>Plug<span class="act" data-act="Plug" hidden>active</span></div>
+              <div class="sub2 selshape" data-shape="Sleeve"><span class="dot" style="background:var(--wall)"></span>Sleeve<span class="act" data-act="Sleeve" hidden>active</span></div>
+            </div>
+          </div>
+        </div>
+        <div id="d-viewport" class="pane"><svg id="d-svg" width="100%" height="100%"></svg></div>
+        <div id="d-right">
+          <div class="pane" id="d-props">
+            <div class="phead">Properties · Parameters</div>
+            <div class="props">
+              <label for="in-ar">AR (a / b)</label><input id="in-ar" value="1.1">
+              <label for="in-th">th (contact angle, °)</label><input id="in-th" value="30">
+              <label>a (semi-major)</label><div class="ro" id="ro-a"></div>
+              <label>b (semi-minor)</label><div class="ro" id="ro-b"></div>
+              <label>Perimeter</label><div class="ro">2π</div>
+            </div>
+          </div>
+          <div class="pane" id="d-study">
+            <div class="phead">Study</div>
+            <div class="study">
+              <button class="sbtn">Generate</button><button class="sbtn">Preview</button>
+              <button class="sbtn">Apply</button><button class="sbtn" id="d-detach">Detach</button>
+            </div>
+          </div>
+        </div>
+        <div class="docstrip"><b>elliptic-tube.evfd</b><span>practice copy</span><span>·</span><span id="d-state">not applied</span></div>
+      </div>
+
+      <!-- EDITOR -->
+      <div class="ws" id="ws-Editor">
+        <div id="e-act"><i></i><i></i><i></i><i></i></div>
+        <div id="e-tree" class="pane">
+          <div class="phead">Project</div>
+          <div class="tree" style="font-family:var(--mono);font-size:12px">
+            <div>tutorial-practice/</div>
+            <div class="sub" id="e-file1">elliptic-tube.generated.fe</div>
+            <div class="sub" id="e-file2" hidden>p5-enddrop-practice.fe</div>
+            <div class="sub" style="color:var(--ink3)">elliptic-tube.evfd</div>
+          </div>
+        </div>
+        <div id="e-main" class="pane">
+          <div id="e-tabs">
+            <div class="etab on" id="etab1">elliptic-tube.generated.fe</div>
+            <div class="etab" id="etab2" hidden>p5-enddrop-practice.fe</div>
+            <button id="e-apply">Apply and open Evolve</button>
+          </div>
+          <div id="e-code"></div>
+        </div>
+        <div id="e-problems" class="pane"><div class="phead">Problems</div><div class="prob" id="probText">No problems in this document.</div></div>
+      </div>
+
+      <!-- EVOLVE -->
+      <div class="ws" id="ws-Evolve">
+        <div id="v-rail"><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="v-tool">
+          <button class="tbtn">Step</button><button class="tbtn" id="v-run">Run</button><input class="tcount" value="10" aria-label="Run count"><button class="tbtn">Stop</button><button class="tbtn">Refine</button>
+          <span style="margin-left:auto;color:var(--ink3);font-size:12px" id="v-file">No model loaded</span>
+        </div>
+        <div id="v-viewport" class="pane"><svg id="v-svg" width="100%" height="100%"></svg></div>
+        <div id="v-inspector" class="pane">
+          <div class="phead">Inspector</div>
+          <div class="kv" id="kv"></div>
+        </div>
+        <div id="v-console" class="pane">
+          <div class="phead">Console <span>History</span></div>
+          <div id="v-out"><div class="sim">Surface Evolver 2.70a engine ready.</div></div>
+          <div class="cin"><span>Enter command:</span><input id="v-input" autocomplete="off" spellcheck="false" aria-label="Console command"></div>
+        </div>
+      </div>
+
+      <!-- OVERLAY -->
+      <div id="overlay">
+        <div id="spot" class="none"></div>
+        <div id="coach" role="dialog" aria-label="Tutorial step">
+          <div class="pbar"><i id="pfill"></i></div>
+          <div class="chead">
+            <span class="ico" id="kindIco"></span>
+            <span class="steplbl" id="stepLbl">Step 1 of 12</span>
+            <span class="sp"></span>
+            <button class="iconbtn" id="btnMap" title="Lesson map"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h10M3 8h10M3 12h6"/></svg></button>
+            <button class="iconbtn" id="btnPause" title="Pause (Esc)"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg></button>
+          </div>
+          <div class="cbody" id="cbody"></div>
+          <div class="cfoot" id="cfoot"></div>
+        </div>
+        <div id="pill"><span class="steplbl" id="pillLbl"></span><span id="pillText" style="color:var(--ink2)"></span><button id="pillBtn">Resume</button></div>
+        <aside id="map" aria-label="Lesson map">
+          <header><b>Problem 5 lesson</b><button class="iconbtn" id="mapClose" title="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
+          <div id="mapRows" style="overflow:auto;flex:1;padding-bottom:12px"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>Card and ring</h3><p>Card beside the target, never over it. Ring and card glide when the target changes and ignore small layout shifts. Drag the card to move it.</p></div>
+    <div class="note"><h3>Three workspaces</h3><p>When the next step is in another workspace, the card rings that workspace's button and offers Go to. The lesson chip in the workspace bar opens the map in any workspace.</p></div>
+    <div class="note"><h3>Activities</h3><p>Tour (step 2), quizzes (3, 7, 10, 11), try it with pass or retry (4, 9), Editor blanks (6), guided actions (5, 8), recap (12).</p></div>
+    <div class="note"><h3>Failure paths</h3><p>Turn on Show failure paths to see wrong answers explained. In step 9, type <code style="font-family:var(--mono)">g 10</code> instead of fluid_solve to see Not yet and Retry from checkpoint.</p></div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const frame=$('#frame'), stage=$('#stage');
+let scale=1;
+function fit(){scale=Math.min(1,stage.clientWidth/1280);frame.style.transform=`scale(${scale})`;stage.style.height=(760*scale)+'px';place(true);}
+window.addEventListener('resize',fit);
+
+/* ---- icons ---- */
+const I={
+ read:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M9 3 1 7l8 4 6-3v4h1.5V7z"/><path d="M4 9.5V13c1.5 1.3 3.2 2 5 2s3.5-.7 5-2V9.5L9 12z"/></svg>',
+ tour:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 16s5-4.6 5-8.5A5 5 0 0 0 4 7.5C4 11.4 9 16 9 16z"/><circle cx="9" cy="7.5" r="1.8"/></svg>',
+ quiz:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="7"/><path d="M7 7a2 2 0 1 1 2.7 1.9c-.5.2-.7.6-.7 1.1v.5"/><circle cx="9" cy="12.8" r=".6" fill="currentColor"/></svg>',
+ blank:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3H3v12h2M13 3h2v12h-2M6.5 11h5"/></svg>',
+ try:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2h4M7.5 2v5L3 14.5A1 1 0 0 0 3.9 16h10.2a1 1 0 0 0 .9-1.5L10.5 7V2"/><path d="M5 11.5h8"/></svg>',
+ action:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 3 10 5-4.2 1.3L8 14z"/></svg>',
+ recap:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16V2.5M4 3h9l-2 3 2 3H4"/></svg>',
+ ok:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 8.5 3 3 7-7"/></svg>',
+ warn:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4v5M8 11.5v.5"/><circle cx="8" cy="8" r="6.5" stroke-width="1.5"/></svg>',
+ pend:'<svg viewBox="0 0 16 16" fill="none" stroke="#6b7385" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/></svg>',
+ arrowR:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>',
+ arrowL:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 8H3M7 4 3 8l4 4"/></svg>'
+};
+const KLBL={read:'Intro',tour:'Guided tour',quiz:'Quiz',blank:'Fill in',try:'Try it',action:'Do it',recap:'Recap'};
+
+/* ---- physics bits: ellipse of perimeter 2*pi ---- */
+function ellipE(m){let a=1,b=Math.sqrt(1-m),c,s=m/2,p=0.5;for(let i=0;i<30;i++){const an=(a+b)/2,bn=Math.sqrt(a*b);c=(a-b)/2;a=an;b=bn;p*=2;s+=p*c*c;if(Math.abs(c)<1e-16)break;}return Math.PI/(2*a)*(1-s);}
+function axes(ar){if(!(ar>=1))return null;const a=Math.PI/(2*ellipE(1-1/(ar*ar)));return{a,b:a/ar};}
+
+/* ---- state ---- */
+let S;
+function fresh(){return{i:0,stop:0,ws:'Evolve',paused:false,map:false,
+  res:{},       // per step: {help:'', attempts:0, retried:0, done:false}
+  d:{ar:'1.1',th:'30',shape:'End drop',detached:false},
+  e:{tab:1,blanks:{th:'',gap:'',lref:'',vstar:''},checked:null},
+  v:{loaded:false,vstar:null,E:null,facets:null,refine:0,solved:false,running:false,lastCmd:''},
+  q:{sel:null,result:null,val:''}, t:{result:null}, hop:false, dragged:null};}
+S=fresh();
+const R=i=>S.res[i]||(S.res[i]={help:'',attempts:0,retried:0,done:false});
+function useHelp(kind){const r=R(S.i);const order=['','hint','shown','revealed'];if(order.indexOf(kind)>order.indexOf(r.help))r.help=kind;}
+
+/* ---- the lesson ---- */
+const STEPS=[
+ {ws:null,kind:'read',title:'Problem 5: an end drop in an elliptic tube',
+  html:()=>`<p>You will set up the <b>AR 1.5, 40°</b> elliptic tube, complete its datafile, solve the end drop at <b>V* = 0.5</b> and check it against the Problem 5 report.</p>
+  <div class="fb info">${I.read.replace('viewBox','style="width:16px;height:16px;flex:none" viewBox')}<span>Start opens a practice copy of the elliptic tube design in Design. Your own files and live model are not changed. About 25 minutes, including one 1-5 minute solve.</span></div>`,
+  primary:'Start lesson'},
+ {ws:'Design',kind:'tour',stops:[
+  {target:'#d-browser',title:'The design is a list of features',text:'Everything the generator writes comes from these features. Select one to edit it in Properties.'},
+  {target:'#d-profile',title:'Tube profile',text:'An ellipse x²/a² + y²/b² = 1. The design scales it so the perimeter is 2π at every aspect ratio, as in Jaron and Collicott.'},
+  {target:'#d-tube',title:'Tube wall',text:'The wall is an exact level set, <code>constraint 1</code>. It is never meshed. Only the liquid\'s free surface is.'},
+  {target:'#d-shapes',title:'Starting shapes',text:'End drop, Side drop, Plug and Sleeve are seeds. One is active. The solver relaxes it to the nearest equilibrium.'},
+  {target:'#d-props',title:'Two numbers drive the case',text:'<b>AR</b> = a/b sets the cross-section. <b>th</b> is the contact angle where water meets the wall.'}]},
+ {ws:'Design',kind:'quiz',target:'#d-props',title:'Check your picture of the ellipse',
+  quiz:{type:'single',q:'The perimeter stays 2π. As AR rises from 1.1 to 1.5, the semi-minor axis b…',
+   choices:[{t:'gets longer',fb:'Only a can grow. If b grew too, the perimeter would grow past 2π.'},{t:'gets shorter',ok:true},{t:'stays at 1',fb:'b = 1 only for the circle, AR = 1. Any other AR moves both axes.'}],
+   explain:'a grows and b shrinks so the perimeter holds at 2π. At AR 1.5, a = 1.18809 and b = 0.79206. Change AR in Properties to watch them move.'}},
+ {ws:'Design',kind:'try',target:'#d-props',title:'Set up the Problem 5 case',
+  text:'Set <b>AR</b> to 1.5 and <b>th</b> to 40°. Keep End drop as the active starting shape. Then check your setup.',
+  crit:[{l:'AR = 1.5',get:()=>parseFloat(S.d.ar),eq:1.5,tol:1e-9,wrong:v=>`AR is ${fmt(v)}. Problem 5 uses 1.5.`},
+        {l:'th = 40°',get:()=>parseFloat(S.d.th),eq:40,tol:1e-9,wrong:v=>`th is ${fmt(v)}°, the template default. This case uses 40°.`},
+        {l:'End drop is active',get:()=>S.d.shape,eq:'End drop',wrong:v=>`${v} is active. Choose End drop in the browser.`}],
+  hints:['AR and th are the first two rows of Properties.'],
+  showme:()=>{flashEl('#in-ar');}},
+ {ws:'Design',kind:'action',target:'#d-detach',title:'Open the generated datafile',
+  text:'Choose <b>Detach</b> in the Study panel. It writes the datafile this design generates and opens it in Editor.',
+  wait:'Waiting for Detach'},
+ {ws:'Editor',kind:'blank',target:'#e-code',place:'inside-tr',title:'Complete the Problem 5 datafile',
+  text:'The generated file has <code>fluid_solve</code> but no report. This practice copy is the full Problem 5 case with four blanks. Fill them and choose Check answer.',
+  blanks:[
+   {id:'th',l:'Contact angle',ok:v=>v.trim()==='40',fb:{'30':'30 is the template default. The case is 40°.'},sol:'40'},
+   {id:'gap',l:'Gap energy',ok:v=>v==='1',fb:{'0':'The straight contact-line edges cut across the curved wall. The gap energy corrects that and must stay on for the solve. It is switched off only for eigenprobe.'},sol:'1'},
+   {id:'lref',l:'Length scale',ok:v=>['aa*bb','bb*aa'].includes(v.replace(/\s+/g,'')),fb:{'aa':'Lref is the geometric mean of both axes, √(a·b).','aa^2':'Lref is the geometric mean of both axes, √(a·b).'},sol:'aa*bb'},
+   {id:'vstar',l:'Target V*',ok:v=>Math.abs(parseFloat(v)-0.5)<1e-12,fb:{'0.4905':'0.4905 is the seed volume. fluid_solve ramps it to the vstar you set here.'},sol:'0.5'}]},
+ {ws:'Editor',kind:'quiz',target:'#line-1700',title:'Why pin the axis?',
+  quiz:{type:'single',q:'The tube is infinite. <code>set pin_axis target pin_axis.value</code> fixes the first moment of the volume. Without it, the drop could…',
+   choices:[{t:'slide along the tube',ok:true},{t:'change its volume',fb:'The body target already fixes the volume. pin_axis is a separate constraint.'},{t:'change its contact angle',fb:'th is a parameter of the wetting energy. No constraint on the volume changes it.'}],
+   explain:'Sliding along z costs no energy in an infinite tube, so the Hessian has a zero mode. Fixing the first moment removes it.'}},
+ {ws:'Editor',kind:'action',target:'#e-apply',title:'Load it into the engine',
+  text:'Choose <b>Apply and open Evolve</b>. The checked practice copy loads into the live session.',wait:'Waiting for Apply and open Evolve'},
+ {ws:'Evolve',kind:'try',target:'#v-console',title:'Solve the end drop at V* = 0.5',
+  text:'Run the procedure that ramps the volume, refines and relaxes. Then print the <code>report</code>. A real run takes one to five minutes.',
+  crit:[{l:'V* = 0.5',get:()=>S.v.vstar,eq:0.5,tol:1e-3,wrong:v=>`V* is ${fmt(v)}, the seed volume. fluid_solve ramps the volume to vstar.`},
+        {l:'E* = 0.2935 (Problem 5)',get:()=>S.v.E,eq:0.2935,tol:2e-3,wrong:v=>v==null?'E* is not available yet. Run the solve first.':`E* is ${fmt(v)}. The relaxed end drop is near 0.2935.`},
+        {l:'fluid_solve finished',get:()=>S.v.solved?'yes':'no',eq:'yes',wrong:()=>'No fluid_solve has finished during this step.'}],
+  hints:['The procedure is defined near the end of the file: fluid_solve := { … }.','After it finishes, type report to print V* and E*.'],
+  showme:()=>{const inp=$('#v-input');inp.value='fluid_solve';inp.focus();},retry:true},
+ {ws:'Evolve',kind:'quiz',target:'#v-inspector',title:'Where E* comes from',
+  quiz:{type:'numeric',q:'E* = E / Lref², with Lref = √(a·b). Here a = 1.18809 and b = 0.79206. What is Lref?',ans:0.9700707,tol:1e-3,
+   fbv:[{near:0.94104,tol:2e-3,t:'0.941 is a·b. Take the square root.'},{near:0.99,tol:0.012,t:'That is the arithmetic mean of a and b. Lref is the geometric mean.'}],
+   explain:'Lref = 0.97007. The report divides E by Lref² = a·b and the volume by Lref³, so results compare across aspect ratios.'}},
+ {ws:'Evolve',kind:'quiz',target:'#v-viewport',title:'Find the contact line',
+  quiz:{type:'hotspot',q:'Click the contact line in the viewport: where the free surface meets the wall.',
+   explain:'The contact line is the set of edges on constraint 1. The wetting energy −cos(th) × wetted area is integrated along it.'}},
+ {ws:null,kind:'recap',title:'Lesson complete'}
+];
+const N=STEPS.length;
+
+/* ---- helpers ---- */
+function fmt(v){if(v==null||Number.isNaN(v))return '—';if(typeof v==='number')return (Math.round(v*1e4)/1e4).toString();return v;}
+function flashEl(sel){const el=$(sel);if(!el)return;el.animate([{boxShadow:'0 0 0 0 rgba(25,211,197,.9)'},{boxShadow:'0 0 0 10px rgba(25,211,197,0)'}],{duration:700});el.focus&&el.focus();}
+function curStep(){return STEPS[S.i];}
+function targetSel(){const st=curStep();if(needHop())return '#tab-'+st.ws;if(st.kind==='tour')return st.stops[S.stop].target;return st.target||null;}
+function needHop(){const st=curStep();return st.ws&&st.ws!==S.ws;}
+
+/* ---- workspaces ---- */
+function setWs(ws,byLearner){S.ws=ws;document.querySelectorAll('.ws').forEach(w=>w.classList.toggle('on',w.id==='ws-'+ws));document.querySelectorAll('.wstab').forEach(t=>t.classList.toggle('on',t.dataset.ws===ws));
+  if(ws==='Design')designUpdate();if(ws==='Evolve')kvRender();
+  render();settleThenPlace();}
+document.querySelectorAll('.wstab').forEach(t=>t.addEventListener('click',()=>setWs(t.dataset.ws,true)));
+
+/* ---- design view ---- */
+function drawTube(svg,opt){
+  const W=svg.clientWidth||600,H=svg.clientHeight||400;const ax=axes(opt.ar)||{a:1,b:1};
+  const cx=W/2,cy=H/2,L=W*0.62,sc=Math.min(H*0.30,120);const ry=ax.a*sc,rx=ax.b*sc*0.42; // major axis vertical, foreshortened minor
+  const x0=cx-L/2,x1=cx+L/2;
+  let g=`<defs><linearGradient id="tg${opt.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56B4E9" stop-opacity=".16"/><stop offset="1" stop-color="#56B4E9" stop-opacity=".04"/></linearGradient>
+  <radialGradient id="dg${opt.id}" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#ffc861"/><stop offset=".6" stop-color="#E69F00"/><stop offset="1" stop-color="#a86f00"/></radialGradient></defs>`;
+  g+=`<rect x="${x0}" y="${cy-ry}" width="${L}" height="${2*ry}" fill="url(#tg${opt.id})"/>`;
+  g+=`<ellipse cx="${x0}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#56B4E9" stroke-opacity=".55" stroke-width="1.5"/>`;
+  for(let k=1;k<4;k++){const x=x0+L*k/4;g+=`<path d="M${x} ${cy-ry} A${rx} ${ry} 0 0 1 ${x} ${cy+ry}" fill="none" stroke="#56B4E9" stroke-opacity=".22" stroke-width="1"/>`;}
+  g+=`<line x1="${x0}" y1="${cy-ry}" x2="${x1}" y2="${cy-ry}" stroke="#56B4E9" stroke-opacity=".6" stroke-width="1.5"/><line x1="${x0}" y1="${cy+ry}" x2="${x1}" y2="${cy+ry}" stroke="#56B4E9" stroke-opacity=".6" stroke-width="1.5"/>`;
+  g+=`<g id="hs-wall${opt.id}" class="hs" data-r="wall"><rect x="${x0}" y="${cy+ry-14}" width="${L}" height="28" fill="transparent"/><rect x="${x0}" y="${cy-ry-14}" width="${L}" height="28" fill="transparent"/></g>`;
+  if(opt.drop){ // end drop hugging the sharp end (top of the major axis)
+    const dl=L*(opt.solved?0.34:0.30),dh=ry*(opt.solved?0.62:0.56),dx=cx-dl/2;const top=cy-ry;
+    const path=`M${dx} ${top} C ${dx+dl*0.18} ${top+dh*1.05}, ${dx+dl*0.82} ${top+dh*1.05}, ${dx+dl} ${top} Z`;
+    g+=`<g class="hs" data-r="free"><path d="${path}" fill="url(#dg${opt.id})" fill-opacity=".92" stroke="#ffd27a" stroke-opacity=".5"/>`;
+    if(opt.mesh){const n=opt.solved?14:6;for(let k=1;k<n;k++){const t=k/n;g+=`<path d="M${dx+dl*t} ${top} Q ${dx+dl*t} ${top+dh*0.8*Math.sin(Math.PI*t)} ${dx+dl*t+2} ${top+dh*0.77*Math.sin(Math.PI*t)}" fill="none" stroke="#5a3b00" stroke-opacity=".35"/>`;}}
+    g+=`</g>`;
+    g+=`<g class="hs" data-r="cline"><path d="M${dx} ${top} C ${dx+dl*0.3} ${top+rx*0.0+6}, ${dx+dl*0.7} ${top+6}, ${dx+dl} ${top}" fill="none" stroke="#F0E442" stroke-width="3.5" stroke-linecap="round"/><path d="M${dx} ${top} L ${dx+dl} ${top}" stroke="transparent" stroke-width="22"/></g>`;
+  }
+  g+=`<text x="14" y="${H-14}" fill="#6b7385" font-size="12">AR ${fmt(opt.ar)} · a ${ax.a.toFixed(4)} · b ${ax.b.toFixed(4)}${opt.label?' · '+opt.label:''}</text>`;
+  svg.innerHTML=g;
+}
+function designUpdate(){const ax=axes(parseFloat(S.d.ar));$('#ro-a').textContent=ax?ax.a.toFixed(5):'—';$('#ro-b').textContent=ax?ax.b.toFixed(5):'—';
+  drawTube($('#d-svg'),{id:'d',ar:parseFloat(S.d.ar)||1,drop:S.d.shape==='End drop',mesh:true,label:S.d.shape+' seed'});
+  document.querySelectorAll('.act[data-act]').forEach(a=>a.hidden=a.dataset.act!==S.d.shape);}
+$('#in-ar').addEventListener('input',e=>{S.d.ar=e.target.value;designUpdate();clearTry();});
+$('#in-th').addEventListener('input',e=>{S.d.th=e.target.value;clearTry();});
+document.querySelectorAll('.selshape').forEach(el=>el.addEventListener('click',()=>{S.d.shape=el.dataset.shape;designUpdate();clearTry();}));
+$('#d-detach').addEventListener('click',()=>{
+  S.d.detached=true;$('#d-state').textContent='detached to Editor';
+  S.e.tab=1;editorRender();
+  if(curStep().kind==='action'&&curStep().target==='#d-detach'&&!S.paused){R(S.i).done=true;S.i++;S.stop=0;resetLocal();onEnter();}
+  setWs('Editor');
+});
+$('#d-apply').addEventListener('click',()=>{flashEl('#d-apply');});
+
+/* ---- editor ---- */
+const GEN=[[10,'<span class="k">parameter</span> th = <span class="num">@TH</span>  <span class="c">// @author 8333c4f8-1314-5356-a565-63cc2ade45fd</span>'],
+ [11,'<span class="k">parameter</span> tension_Water = <span class="num">72.75</span>  <span class="c">// @author 361caff5-…</span>'],
+ [12,'<span class="k">parameter</span> bond_Water = <span class="num">0</span>'],[16,'<span class="k">parameter</span> volume_Water = <span class="num">0.20000000000000001</span>'],
+ [17,''],[18,'<span class="c">// … 1,560 generated lines …</span>'],[1581,'<span class="fn">fluid_solve</span> := {  <span class="c">// @author 8d3f35a6-…</span>'],
+ [1582,'  <span class="c">// volume ramp, refinements, relaxation</span>'],[1583,'}']];
+function bl(id,w){const v=S.e.blanks[id]||'';if(id==='gap')return `<select class="blank" data-b="gap" aria-label="gap_constant"><option value=""${v===''?' selected':''}>___</option><option${v==='0'?' selected':''}>0</option><option${v==='1'?' selected':''}>1</option></select>`;
+  return `<input class="blank" data-b="${id}" value="${v}" style="width:${w||70}px" aria-label="blank ${id}" spellcheck="false">`;}
+function practiceLines(){return [
+ [44,''],[45,`<span class="k">parameter</span> th = ${bl('th',48)}     <span class="c">// contact angle (degrees)</span>`],
+ [46,'<span class="k">parameter</span> aa = <span class="num">1.1880891049665099</span>     <span class="c">// semi-major axis (x)</span>'],
+ [47,'<span class="k">parameter</span> bb = <span class="num">0.7920594033107907</span>     <span class="c">// semi-minor axis (y)</span>'],
+ [48,'<span class="k">parameter</span> volume_Water = <span class="num">0.5</span>'],[49,''],
+ [50,'<span class="k">gravity_constant</span> <span class="num">0</span>'],[51,`<span class="k">gap_constant</span> ${bl('gap')}`],[52,''],
+ [59,'<span class="k">constraint</span> 1 <span class="k">convex formula</span>: bb*(1 - <span class="fn">sqrt</span>(…)) = 0'],
+ [1693,'<span class="fn">fluid_solve</span> := {'],
+ [1696,'  <span class="k">for</span> ( kk := 1 ; kk &lt;= 10 <span class="k">and</span> breakflag == 0 ; kk := kk + 1 ) {'],
+ [1697,'    body[1].target := 0.44776929695550355 + …; go 5; };'],
+ [1700,'  <span class="k">set</span> pin_axis <span class="k">target</span> pin_axis.value;','line-1700'],
+ [1701,'  conj_grad on; refine edge where on_constraint 1; go 300;  <span class="c">…</span>'],[1728,''],
+ [1729,`Lref := <span class="fn">sqrt</span>(${bl('lref',70)});`],
+ [1730,`vstar := ${bl('vstar',58)};                <span class="c">// starting V*; fluid_solve ramps to it</span>`],
+ [1731,'volume_Water := vstar*Lref^3;'],[1733,'<span class="fn">report</span> := { printf "V* = %.10f  E* = %.10f …", body[1].volume/Lref^3, total_energy/Lref^2, … }']];}
+function editorRender(){
+  const code=$('#e-code');const showPractice=S.e.tab===2;
+  $('#etab1').classList.toggle('on',!showPractice);$('#etab2').classList.toggle('on',showPractice);
+  $('#etab2').hidden=$('#e-file2').hidden=!S.e.practice;
+  const rows=showPractice?practiceLines():GEN.map(([n,t])=>[n,t.replace('@TH',fmt(parseFloat(S.d.th)))]);
+  code.innerHTML=rows.map(([n,t,id])=>`<div class="cl${id?' hl':''}"${id?` id="${id}"`:''}><span class="n">${n}</span><span class="t">${t}</span></div>`).join('');
+  code.querySelectorAll('.blank').forEach(b=>{const ev=b.tagName==='SELECT'?'change':'input';b.addEventListener(ev,()=>{S.e.blanks[b.dataset.b]=b.value;b.classList.remove('ok','bad');S.e.checked=null;if(curStep().kind==='blank')renderBody();});
+    if(S.e.checked&&S.e.checked[b.dataset.b]!=null)b.classList.add(S.e.checked[b.dataset.b]?'ok':'bad');});
+}
+$('#etab1').addEventListener('click',()=>{S.e.tab=1;editorRender();place();});
+$('#etab2').addEventListener('click',()=>{S.e.tab=2;editorRender();place();});
+$('#e-apply').addEventListener('click',()=>{
+  loadSeed();
+  if(curStep().target==='#e-apply'&&!S.paused){R(S.i).done=true;S.i++;S.stop=0;resetLocal();onEnter();}
+  setWs('Evolve');
+});
+
+/* ---- evolve ---- */
+function kvRender(flash){const v=S.v;const rows=[['Model',v.loaded?'p5-enddrop-practice.fe':'—'],['Facets',v.facets==null?'—':v.facets.toLocaleString('en-US')],['V*',v.vstar==null?'—':v.vstar.toFixed(4)],['E*',v.E==null?'—':v.E.toFixed(4)],['th',v.loaded?'40°':'—'],['gap_constant',v.loaded?'1':'—'],['Body volume current',v.loaded?'yes':'—']];
+  $('#kv').innerHTML=rows.map(([k,x])=>`<span>${k}</span><span class="${flash&&['V*','E*','Facets'].includes(k)?'flash':''}">${x}</span>`).join('');
+  $('#v-file').textContent=v.loaded?'p5-enddrop-practice.fe · loaded':'No model loaded';
+  drawTube($('#v-svg'),{id:'v',ar:1.5,drop:v.loaded,mesh:true,solved:v.solved,label:v.loaded?(v.solved?'end drop · relaxed':'end drop · seed'):'no model'});
+  bindHotspots();}
+function out(t,c){const o=$('#v-out');const d=document.createElement('div');if(c)d.className=c;d.textContent=t;o.appendChild(d);while(o.children.length>9)o.removeChild(o.firstChild);}
+function loadSeed(){Object.assign(S.v,{loaded:true,vstar:0.4905,E:null,facets:508,refine:2,solved:false,running:false});out('load p5-enddrop-practice.fe','cmd');out('508 facets · seed V* 0.4905 · mesh length 0.2, 2 refinements','sim');kvRender(true);}
+$('#v-input').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const cmd=e.target.value.trim();e.target.value='';if(!cmd)return;runCmd(cmd);});
+function runCmd(cmd){
+  out('Enter command: '+cmd,'cmd');S.v.lastCmd=cmd;
+  if(!S.v.loaded){out('No model is loaded.','err');return;}
+  if(/^fluid_solve\b/.test(cmd)){
+    S.v.running=true;render();let k=0;const lines=['ramp: body target 0.4478 → 0.4564 in 10 steps of go 5','set pin_axis target; conj_grad on','refine edge where on_constraint 1; go 300','u; V; refine contact-line edges; go 300','r; edgeweed; areaweed; go 300','conj_grad off; go 40; converge loop','done (mockup: simulated output)'];
+    const t0=performance.now();const tick=()=>{if(!S.v.running)return;out(lines[k],'sim');k++;$('#pillText').textContent=`Running fluid_solve · 0:0${Math.min(9,Math.floor((performance.now()-t0)/400))}`;
+      if(k<lines.length)setTimeout(tick,380);else{Object.assign(S.v,{running:false,solved:true,vstar:0.5,E:0.2935,facets:4136,refine:5});kvRender(true);render();settleThenPlace();}};
+    tick();return;}
+  if(/^report\b/.test(cmd)){out(`facets ${S.v.facets}`,'');out(`V* = ${S.v.vstar.toFixed(4)}  E* = ${S.v.E==null?'(not solved)':S.v.E.toFixed(4)}`,'');out(S.v.solved?'(mockup: E* is the Problem 5 report value; a real run prints ten digits)':'(mockup: simulated)','sim');return;}
+  const g=cmd.match(/^g\s*(\d+)?$/);if(g){const n=+(g[1]||1);S.v.E=S.v.E==null?0.3121:S.v.E-0.0004;S.v.E=Math.max(S.v.E,0.2935);out(`${n} iterations · V* ${S.v.vstar.toFixed(4)} (target unchanged)`,'sim');kvRender(true);return;}
+  out('(mockup: command echoed, not simulated)','sim');
+}
+$('#v-run').addEventListener('click',()=>runCmd('g '+document.querySelector('.tcount').value));
+function bindHotspots(){document.querySelectorAll('#v-svg .hs').forEach(h=>h.onclick=ev=>{ev.stopPropagation();hotspotClick(h.dataset.r);});
+  $('#v-svg').onclick=()=>hotspotClick('none');}
+
+/* ---- coach rendering ---- */
+function resetLocal(){S.q={sel:null,result:null,val:''};S.t={result:null};S.e.checked=null;S.dragged=null;}
+function clearTry(){if(curStep().kind==='try'&&S.t.result){S.t.result=null;renderBody();}}
+function render(){
+  const st=curStep();
+  $('#kindIco').innerHTML=I[st.kind];
+  $('#stepLbl').innerHTML=`Step ${S.i+1} of ${N} <em>· ${KLBL[st.kind]}</em>`;
+  let frac=S.i/(N-1);if(st.kind==='tour')frac=(S.i+S.stop/st.stops.length)/(N-1);
+  $('#pfill').style.width=(Math.max(0.03,frac)*100)+'%';
+  $('#chipText').textContent=`Problem 5 · ${S.i+1}/${N}`;$('#chipArc').setAttribute('stroke-dasharray',`${53.4*frac} 60`);
+  $('#coach').classList.toggle('hidden',S.paused||S.v.running);
+  $('#pill').classList.toggle('on',S.paused||S.v.running);
+  $('#pillLbl').textContent=`Step ${S.i+1} of ${N}`;
+  if(S.v.running){$('#pillText').textContent='Running fluid_solve · 0:00';$('#pillBtn').textContent='Stop';$('#pillBtn').className='stop';}
+  else{$('#pillText').textContent='Paused';$('#pillBtn').textContent='Resume';$('#pillBtn').className='';}
+  renderBody();mapRender();jumpRender();
+}
+function renderBody(){
+  const st=curStep(),b=$('#cbody'),f=$('#cfoot');let h='',ft='';
+  const back=`<button class="ghost" id="cBack" ${S.i===0&&S.stop===0?'disabled':''}>${I.arrowL}Back</button>`;
+  const next=(lbl,dis)=>`<button class="primary" id="cNext" ${dis?'disabled':''}>${lbl||'Next'}${I.arrowR}</button>`;
+  if(needHop()){
+    h=`<h2>${st.kind==='tour'?st.stops[0].title:st.title}</h2><div class="hop">${I.arrowR.replace('viewBox','style="width:16px;height:16px;color:var(--accent);flex:none" viewBox')}<span>This step is in <b>${st.ws}</b>. Switch with the ringed button, or here.</span></div>`;
+    ft=back+'<span class="sp"></span>'+`<button class="primary" id="cGo">Go to ${st.ws}${I.arrowR}</button>`;
+  } else if(st.kind==='read'){h=`<h2>${st.title}</h2>${st.html()}`;ft=back+'<span class="sp"></span>'+next(st.primary);}
+  else if(st.kind==='tour'){const s=st.stops[S.stop];h=`<div class="dots">${st.stops.map((_,k)=>`<i class="${k===S.stop?'on':k<S.stop?'done':''}"></i>`).join('')}</div><h2>${s.title}</h2><p>${s.text}</p>`;
+    ft=back+'<span class="sp"></span>'+next(S.stop===st.stops.length-1?'Finish tour':'Next');}
+  else if(st.kind==='quiz'){const q=st.quiz;h=`<h2>${st.title}</h2><p>${q.q}</p>`;
+    if(q.type==='single'){h+=`<div class="choices" role="radiogroup">${q.choices.map((c,k)=>{let cl='choice';if(S.q.sel===k)cl+=' sel';if(S.q.result&&S.q.sel===k)cl+=c.ok?' right':' wrong';return `<button class="${cl}" data-k="${k}" role="radio" aria-checked="${S.q.sel===k}"><span class="r"></span>${c.t}</button>`;}).join('')}</div>`;}
+    if(q.type==='numeric'){h+=`<div class="numrow"><input id="qnum" inputmode="decimal" value="${S.q.val}" placeholder="0.000" aria-label="Your answer"><span>dimensionless, ± ${q.tol}</span></div>`;}
+    if(q.type==='hotspot'&&!S.q.result)h+=`<div class="waiting"><i></i>Click in the viewport</div>`;
+    if(S.q.result)h+=fbBox(S.q.result.ok,S.q.result.text);
+    const passed=S.q.result&&S.q.result.ok;
+    ft=back+(passed?'':`<button class="link" id="cReveal">Reveal answer</button>`)+'<span class="sp"></span>'+(passed?next():q.type==='hotspot'?next('Next',true):`<button class="primary" id="cCheck" ${q.type==='single'&&S.q.sel==null?'disabled':''}>${S.q.result?'Check again':'Check'}${I.arrowR}</button>`);}
+  else if(st.kind==='try'){h=`<h2>${st.title}</h2><p>${st.text}</p><ul class="crit">${st.crit.map((c,k)=>{const r=S.t.result&&S.t.result[k];const cls=r?(r.ok?'pass':'fail'):'';const ic=r?(r.ok?I.ok:I.warn):I.pend;return `<li class="${cls}"><span class="st">${ic}</span><span>${c.l}</span><span class="m">${r?fmt(r.v):''}</span></li>`;}).join('')}</ul>`;
+    if(S.t.result){const allok=S.t.result.every(r=>r.ok);h+=allok?fbBox(true,'<b>Pass.</b> Every criterion holds on the values the engine published after your run.'):fbBox(false,'<b>Not yet.</b> '+S.t.result.filter(r=>!r.ok).map(r=>r.wrong).join(' '));
+      ft=back+(allok?'':`<button class="link" id="cHint">Hint</button><button class="link" id="cShow">Show me</button>`)+'<span class="sp"></span>'+(allok?next():st.retry?`<button class="primary" id="cRetry">Retry from seed${I.arrowR}</button>`:`<button class="primary" id="cCheck">Check again${I.arrowR}</button>`);}
+    else ft=back+`<button class="link" id="cHint">Hint</button><button class="link" id="cShow">Show me</button>`+'<span class="sp"></span>'+`<button class="primary" id="cCheck">Check my result${I.arrowR}</button>`;
+    if(S.hint)h+=`<div class="fb info">${I.warn}<span>${S.hint}</span></div>`;}
+  else if(st.kind==='action'){h=`<h2>${st.title}</h2><p>${st.text}</p><div class="waiting"><i></i>${st.wait}</div>`;ft=back+`<button class="link" id="cShow">Show me</button>`+'<span class="sp"></span>'+next('Next',true);}
+  else if(st.kind==='blank'){
+    const ck=S.e.checked;h=`<h2>${st.title}</h2><p>${st.text}</p><ul class="crit">${st.blanks.map(bk=>{const v=S.e.blanks[bk.id];const r=ck?ck[bk.id]:null;const cls=r==null?'':r?'pass':'fail';const ic=r==null?I.pend:r?I.ok:I.warn;return `<li class="${cls}"><span class="st">${ic}</span><span>${bk.l}</span><span class="m">${v===''?'empty':v}</span></li>`;}).join('')}</ul>`;
+    if(ck){const bad=st.blanks.filter(bk=>!ck[bk.id]);if(!bad.length)h+=fbBox(true,'<b>Correct.</b> Checked in a disposable engine: the file loads, th = 40, gap_constant 1, Lref = 0.97007, V* target 0.5.');
+      else{const bk=bad[0];const v=S.e.blanks[bk.id];h+=fbBox(false,v===''?`<b>${bk.l}</b> is empty. The first empty blank is selected.`:(bk.fb[v.replace(/\s+/g,'')]||`<b>${bk.l}</b>: ${v} is not right yet.`));}}
+    const allok=ck&&st.blanks.every(bk=>ck[bk.id]);
+    ft=back+(allok?'':`<button class="link" id="cNextBlank">Next blank</button><button class="link" id="cReveal">Reveal</button>`)+'<span class="sp"></span>'+(allok?next():`<button class="primary" id="cCheckBlanks">Check answer${I.arrowR}</button>`);}
+  else if(st.kind==='recap'){
+    const rows=STEPS.slice(0,-1).map((s,k)=>{const r=S.res[k];let tag='<span class="tagc todo">not done</span>';if(r&&r.done){tag=r.help?`<span class="tagc help">${r.help==='hint'?'with a hint':r.help==='shown'?'shown':'revealed'}${r.retried?' · retried':''}</span>`:`<span class="tagc ind">on your own${r.retried?' · retried':''}${r.attempts>1?' · '+r.attempts+' tries':''}</span>`;}
+      return `<div><span>${k+1}. ${s.kind==='tour'?'Tour of the design':s.title}</span>${tag}</div>`;}).join('');
+    const by={};STEPS.slice(0,-1).forEach((s,k)=>{const w=s.ws||'Start';by[w]=by[w]||[0,0];by[w][1]++;if(S.res[k]&&S.res[k].done&&!S.res[k].help)by[w][0]++;});
+    h=`<h2>${st.title}</h2><p>${Object.entries(by).filter(([w])=>w!=='Start').map(([w,[a,t]])=>`<b>${w}</b> ${a}/${t} on your own`).join(' · ')}</p><div class="recap">${rows}</div>`;
+    ft=back+`<button class="link" id="cReview">Review mistakes</button><span class="sp"></span>`+`<button class="primary" id="cFinish">Finish${I.arrowR}</button>`;}
+  b.innerHTML=h;f.innerHTML=ft;wireCard();
+}
+function fbBox(ok,t){return `<div class="fb ${ok?'ok':'warn'}" role="status">${ok?I.ok:I.warn}<span>${t}</span></div>`;}
+function wireCard(){
+  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
+  on('cBack',back);on('cNext',next);on('cGo',()=>setWs(curStep().ws,true));
+  document.querySelectorAll('#cbody .choice').forEach(c=>c.onclick=()=>{S.q.sel=+c.dataset.k;S.q.result=null;renderBody();});
+  const qn=$('#qnum');if(qn){qn.oninput=()=>{S.q.val=qn.value;};qn.onkeydown=e=>{if(e.key==='Enter'){e.stopPropagation();checkQuiz();}};}
+  on('cCheck',()=>curStep().kind==='quiz'?checkQuiz():checkTry());
+  on('cReveal',()=>{useHelp('revealed');const st=curStep();if(st.kind==='quiz'){const q=st.quiz;if(q.type==='single'){S.q.sel=q.choices.findIndex(c=>c.ok);}if(q.type==='numeric'){S.q.val='0.97007';}S.q.result={ok:true,text:'<b>Answer revealed.</b> '+q.explain};}
+    if(st.kind==='blank'){st.blanks.forEach(bk=>S.e.blanks[bk.id]=bk.sol);editorRender();checkBlanks(true);return;}renderBody();});
+  on('cHint',()=>{useHelp('hint');const st=curStep();S.hintN=(S.hintN||0);S.hint=(st.hints||['Look at the ringed control.'])[Math.min(S.hintN,(st.hints||[1]).length-1)];S.hintN++;renderBody();});
+  on('cShow',()=>{useHelp('shown');const st=curStep();const sp=$('#spot');sp.classList.remove('pulse');void sp.offsetWidth;sp.classList.add('pulse');st.showme&&st.showme();});
+  on('cRetry',()=>{R(S.i).retried++;$('#v-out').innerHTML='';out('Retry from checkpoint: fresh copy of p5-enddrop-seed.fe','sim');loadSeed();S.t.result=null;S.hint=null;renderBody();});
+  on('cCheckBlanks',()=>checkBlanks());
+  on('cNextBlank',()=>{const ins=[...document.querySelectorAll('#e-code .blank')];const st=curStep();const ck=S.e.checked||{};const t=ins.find(x=>!ck[x.dataset.b])||ins[0];t&&t.focus();});
+  on('cReview',()=>{const k=Object.keys(S.res).map(Number).find(k=>S.res[k].help||S.res[k].retried);if(k!=null)go(k);});
+  on('cFinish',()=>{S.paused=true;render();$('#pillText').textContent='Lesson finished';$('#pillBtn').textContent='Restart';$('#pillBtn').onclick=restart;place();});
+}
+function checkQuiz(){const st=curStep(),q=st.quiz;R(S.i).attempts++;
+  if(q.type==='single'){const c=q.choices[S.q.sel];S.q.result=c.ok?{ok:true,text:'<b>Correct.</b> '+q.explain}:{ok:false,text:c.fb+' Try again.'};}
+  if(q.type==='numeric'){const v=parseFloat(S.q.val);if(Number.isNaN(v)){S.q.result={ok:false,text:'Enter a number, for example 0.95.'};}
+    else if(Math.abs(v-q.ans)<=q.tol)S.q.result={ok:true,text:'<b>Correct.</b> '+q.explain};
+    else{const m=q.fbv.find(x=>Math.abs(v-x.near)<=x.tol);S.q.result={ok:false,text:(m?m.t:`${v} is not within ± ${q.tol} of Lref.`)+' Try again.'};}}
+  renderBody();}
+function hotspotClick(r){const st=curStep();if(st.kind!=='quiz'||st.quiz.type!=='hotspot'||S.paused||needHop())return;R(S.i).attempts++;
+  const T={cline:{ok:true,text:'<b>Correct.</b> '+st.quiz.explain},free:{ok:false,text:'That is the free surface, the meshed liquid–air interface. The contact line is its edge on the wall.'},wall:{ok:false,text:'That is the tube wall, constraint 1. The contact line is where the drop touches it.'},none:{ok:false,text:'That is empty space. Look along the top wall, at the yellow edge of the drop.'}};
+  S.q.result=T[r];renderBody();}
+function checkTry(){const st=curStep();R(S.i).attempts++;S.t.result=st.crit.map(c=>{const v=c.get();const ok=typeof c.eq==='number'?(v!=null&&Math.abs(v-c.eq)<=c.tol):v===c.eq;return{ok,v,wrong:ok?'':c.wrong(v)};});S.hint=null;renderBody();}
+function checkBlanks(revealed){const st=curStep();R(S.i).attempts++;const ck={};st.blanks.forEach(bk=>ck[bk.id]=bk.ok(S.e.blanks[bk.id]||''));S.e.checked=ck;editorRender();renderBody();
+  const firstBad=st.blanks.find(bk=>!ck[bk.id]);if(firstBad){const el=document.querySelector(`#e-code .blank[data-b="${firstBad.id}"]`);el&&el.focus();}}
+
+/* ---- navigation ---- */
+function next(){const st=curStep();
+  if(needHop()){setWs(st.ws,true);return;}
+  if(st.kind==='tour'&&S.stop<st.stops.length-1){S.stop++;render();place();return;}
+  R(S.i).done=true;
+  if(S.i===0&&!S.started){S.started=true;}
+  if(S.i<N-1){S.i++;S.stop=0;resetLocal();S.hint=null;S.hintN=0;onEnter();}
+  render();settleThenPlace();}
+function back(){const st=curStep();if(st.kind==='tour'&&S.stop>0&&!needHop()){S.stop--;render();place();return;}
+  if(S.i>0){S.i--;const p=curStep();S.stop=p.kind==='tour'?p.stops.length-1:0;resetLocal();if(p.ws&&p.ws!==S.ws)setWs(p.ws);}
+  render();settleThenPlace();}
+function onEnter(){const st=curStep();
+  if(st.kind==='blank'){S.e.practice=true;S.e.tab=2;editorRender();}
+  if(st.kind==='try'&&st.target==='#v-console'&&!S.v.loaded)loadSeed();}
+function go(k){ // jump (review / demo)
+  S.i=k;S.stop=0;resetLocal();S.hint=null;
+  const st=curStep();
+  // bring state up to what the step expects
+  if(k>=4){S.d.ar='1.5';S.d.th='40';$('#in-ar').value='1.5';$('#in-th').value='40';designUpdate();}
+  if(k>=5){S.d.detached=true;$('#d-state').textContent='detached to Editor';}
+  if(k>=5){S.e.practice=true;S.e.tab=2;}
+  if(k>=6){S.e.blanks={th:'40',gap:'1',lref:'aa*bb',vstar:'0.5'};}
+  if(k>=8&&!S.v.loaded)loadSeed();
+  if(k>=9&&!S.v.solved){Object.assign(S.v,{solved:true,vstar:0.5,E:0.2935,facets:4136});kvRender();}
+  for(let j=0;j<k;j++)R(j).done=true;
+  editorRender();
+  if(st.ws)setWs(st.ws);else{render();settleThenPlace();}
+}
+function restart(){S=fresh();$('#in-ar').value='1.1';$('#in-th').value='30';$('#v-out').innerHTML='<div class="sim">Surface Evolver 2.70a engine ready.</div>';$('#pillBtn').onclick=pillClick;designUpdate();editorRender();kvRender();setWs('Evolve');}
+$('#btnReset').onclick=restart;
+
+/* ---- pause, map, pill ---- */
+function pillClick(){if(S.v.running){S.v.running=false;out('Stop requested at the next safe point (mockup).','err');render();settleThenPlace();return;}S.paused=false;render();settleThenPlace();}
+$('#pillBtn').onclick=pillClick;
+$('#btnPause').onclick=()=>{S.paused=true;render();place();};
+function toggleMap(v){S.map=v==null?!S.map:v;$('#map').classList.toggle('on',S.map);}
+$('#btnMap').onclick=()=>toggleMap();$('#lessonChip').onclick=()=>toggleMap();$('#mapClose').onclick=()=>toggleMap(false);
+function mapRender(){const groups=[['Start',[0]],['Design',[1,2,3,4]],['Editor',[5,6,7]],['Evolve',[8,9,10]],['Finish',[11]]];
+  $('#mapRows').innerHTML=groups.map(([g,ks])=>`<div class="grp">${g}</div>`+ks.map(k=>{const s=STEPS[k],r=S.res[k];let tag='';if(r&&r.done)tag=r.help||r.retried?'<span class="tagc help">with help</span>':'<span class="tagc ind">done</span>';
+    return `<button class="row${k===S.i?' cur':''}" data-k="${k}"><span class="n">${k+1}</span>${I[s.kind]}<span>${s.kind==='tour'?'Tour of the design':s.title}</span>${tag}</button>`;}).join('')).join('');
+  document.querySelectorAll('#map .row').forEach(r=>r.onclick=()=>{toggleMap(false);go(+r.dataset.k);});}
+function jumpRender(){const j=$('#jump');if(!j.dataset.built){for(let k=0;k<N;k++){const b=document.createElement('button');b.textContent=k+1;b.title=STEPS[k].title||'Tour';b.onclick=()=>go(k);j.appendChild(b);}j.dataset.built=1;}
+  [...j.querySelectorAll('button')].forEach((b,k)=>{b.classList.toggle('on',k===S.i);b.classList.toggle('done',!!(S.res[k]&&S.res[k].done)&&k!==S.i);});}
+
+/* ---- placement ---- */
+let lastT=null,settleTimer=null;
+function rectOf(sel){const el=sel&&document.querySelector(sel);if(!el||!el.offsetParent)return null;const fr=frame.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:(r.left-fr.left)/scale,y:(r.top-fr.top)/scale,w:r.width/scale,h:r.height/scale};}
+function settleThenPlace(){clearTimeout(settleTimer);let prev=null,stable=0;const t0=performance.now();
+  const loop=()=>{const r=rectOf(targetSel());const same=prev&&r&&Math.abs(r.x-prev.x)<1&&Math.abs(r.y-prev.y)<1&&Math.abs(r.w-prev.w)<1;stable=same?stable+1:0;prev=r;
+    if(stable>=2||performance.now()-t0>300)place(true);else requestAnimationFrame(loop);};requestAnimationFrame(loop);}
+function place(force){
+  const spot=$('#spot'),card=$('#coach');const st=curStep();
+  const dimVal=st.kind==='action'||(st.kind==='try'&&!needHop())||st.kind==='blank'?.32:.55;
+  spot.style.setProperty('--dim',(S.paused||S.v.running)?0:dimVal);
+  const sel=targetSel();const r=rectOf(sel);
+  if(S.paused||S.v.running){spot.className='off';return;}
+  const cw=card.offsetWidth||368,ch=card.offsetHeight||240,W=1280,H=760,M=12,G=18;
+  if(!r){spot.className='none';spot.style.left='640px';spot.style.top='380px';spot.style.width='0px';spot.style.height='0px';
+    card.style.left=((W-cw)/2)+'px';card.style.top=((H-ch)/2)+'px';lastT=null;return;}
+  spot.className='';const pad=6;spot.style.left=(r.x-pad)+'px';spot.style.top=(r.y-pad)+'px';spot.style.width=(r.w+2*pad)+'px';spot.style.height=(r.h+2*pad)+'px';
+  if(S.dragged&&S.dragged.sel===sel){card.style.left=S.dragged.x+'px';card.style.top=S.dragged.y+'px';return;}
+  if(st.place==='inside-tr'&&!needHop()){card.style.left=(r.x+r.w-cw-16)+'px';card.style.top=(r.y+12)+'px';lastT={sel,x:r.x,y:r.y,h:ch};return;}
+  if(!force&&lastT&&lastT.sel===sel&&Math.abs(lastT.x-r.x)<4&&Math.abs(lastT.y-r.y)<4&&Math.abs(lastT.h-ch)<4)return; // hysteresis
+  const clampY=y=>Math.max(M+98*0,Math.min(H-ch-M,y)),clampX=x=>Math.max(M,Math.min(W-cw-M,x));
+  const cands=[['right',r.x+r.w+G,clampY(r.y+r.h/2-ch/2)],['below',clampX(r.x+r.w/2-cw/2),r.y+r.h+G],['left',r.x-G-cw,clampY(r.y+r.h/2-ch/2)],['above',clampX(r.x+r.w/2-cw/2),r.y-G-ch]];
+  const fits=([,x,y])=>x>=M&&y>=M&&x+cw<=W-M&&y+ch<=H-M&&!(x<r.x+r.w+pad&&x+cw>r.x-pad&&y<r.y+r.h+pad&&y+ch>r.y-pad);
+  let c=cands.find(fits)||['corner',W-cw-24,H-ch-24];
+  card.style.left=c[1]+'px';card.style.top=c[2]+'px';lastT={sel,x:r.x,y:r.y,h:ch};
+}
+/* drag the card by its header */
+(()=>{const hd=document.querySelector('#coach .chead');let d=null;hd.style.cursor='grab';
+  hd.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const c=$('#coach');d={sx:e.clientX,sy:e.clientY,x:c.offsetLeft,y:c.offsetTop};hd.setPointerCapture(e.pointerId);c.style.transition='none';});
+  hd.addEventListener('pointermove',e=>{if(!d)return;const c=$('#coach');const x=d.x+(e.clientX-d.sx)/scale,y=d.y+(e.clientY-d.sy)/scale;c.style.left=x+'px';c.style.top=y+'px';S.dragged={sel:targetSel(),x,y};});
+  hd.addEventListener('pointerup',()=>{d=null;$('#coach').style.transition='';});})();
+
+/* ---- keyboard ---- */
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.altKey&&(e.key==='t'||e.key==='T')){e.preventDefault();const f=document.querySelector('#cfoot .primary, #cfoot button');f&&f.focus();return;}
+  if(e.key==='Escape'){if(S.map){toggleMap(false);return;}S.paused=!S.paused;render();settleThenPlace();return;}
+  if(e.altKey&&e.key==='ArrowLeft'){back();return;}
+  if(e.key==='Enter'&&!e.target.closest('input,select,textarea,button')){const p=document.querySelector('#cfoot .primary:not(:disabled)');if(p){e.preventDefault();p.click();}}
+});
+
+/* ---- review toggles ---- */
+$('#btnMotion').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);frame.classList.toggle('reduce',on);};
+$('#btnFail').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);
+  if(!on)return; // pre-fill wrong answers on the current step to show feedback
+  const st=curStep();
+  if(st.kind==='quiz'&&st.quiz.type==='single'){S.q.sel=st.quiz.choices.findIndex(c=>!c.ok);checkQuiz();}
+  else if(st.kind==='quiz'&&st.quiz.type==='numeric'){S.q.val='0.941';checkQuiz();}
+  else if(st.kind==='quiz'&&st.quiz.type==='hotspot'){hotspotClick('free');}
+  else if(st.kind==='blank'){S.e.blanks={th:'30',gap:'0',lref:'aa',vstar:'0.4905'};editorRender();checkBlanks();}
+  else if(st.kind==='try'&&st.target==='#d-props'){S.d.ar='1.5';$('#in-ar').value='1.5';S.d.th='30';$('#in-th').value='30';designUpdate();checkTry();}
+  else if(st.kind==='try'){if(!S.v.loaded)loadSeed();Object.assign(S.v,{solved:false,vstar:0.4905});runCmd('g 10');checkTry();}
+  e.currentTarget.setAttribute('aria-pressed','false');place(true);};
+
+/* ---- boot ---- */
+designUpdate();editorRender();kvRender();setWs('Evolve');fit();
+new ResizeObserver(()=>place()).observe($('#coach'));
+})();
+</script>

@@ -1,5 +1,13 @@
 # Integrated GUI implementation status
 
+Tutorial overlay coach (2026-12-02, D-251, approved; implementation in progress on branch `feat/tutorial-coach`, not merged). A floating
+coach card with a spotlight replaces the Tutorial dock as the default, across
+Evolve, Editor and Design. Lesson format 2 adds tours, quizzes, choice and card
+blanks, and try-it checks with pass or retry. A worked Problem 5 end-drop
+lesson is included. See [the plan](tutorial-preview/overlay-coach-plan.md),
+[the mockup](tutorial-preview/overlay-coach-mockup.html) and
+[19 task cards](tutorial-preview/overlay-coach-tasks.md).
+
 GUI review fixes (2026-12-03, branch `claude/intelligent-euler-w92d68`). The console no
 longer scrolls a reader who has scrolled back, and output no longer drops their selection. The
 transcript menu adds Scroll to end and Clear console. Camera commits appear as one console line;
