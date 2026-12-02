@@ -120,6 +120,14 @@ QString blankTarget(const QString &target);
 // Milestone 4: "feature:NAME" names a feature of the open Design document,
 // pinned where the Design view draws it; empty for any other target.
 QString featureTarget(const QString &target);
+// Format version 2 (D-251): targets with a parameter. "design.parameter:NAME"
+// is the Properties field editing design parameter NAME, "evolve.inspector:KEY"
+// the Inspector row KEY (its caption, a published parameter name or a row
+// object name), "editor.line:N" line N of the lesson's practice document.
+// True for any of these forms; `workspace` gets its workspace and `problem`
+// says what is wrong with a malformed one.
+bool parameterisedTarget(const QString &target, QString *workspace = nullptr, QString *problem = nullptr);
+QString targetParameter(const QString &target);   // the part after the colon
 const EventInfo *findEvent(const QString &id);
 bool knownWorkspace(const QString &);
 

@@ -62,6 +62,11 @@ public:
     void pulse();   // one expanding halo, as a scrim click or Show me does
 
     std::function<void()> onScrimClicked;
+    // A hotspot quiz (D-251): every click is the coach's, none reaches the
+    // control; one inside the cutout is reported with its window position.
+    void setCapture(bool capture);
+    bool capturing() const { return capture_; }
+    std::function<void(const QPoint &windowPos)> onCutoutClicked;
 
     static constexpr int Pad = 6;
     // Reduced motion: the setting tutorials/reduceMotion, the environment
@@ -95,7 +100,7 @@ private:
     bool tags_ = true;
     ScrimPolicy policy_ = ScrimPolicy::None;
     double dim_ = 0.55, alpha_ = 0, pulse_ = -1;
-    bool edgeShown_ = false;
+    bool edgeShown_ = false, capture_ = false;
     QString edgeSide_;
     QPoint edgePoint_;
     QVariantAnimation *ringAnim_ = nullptr, *scrimAnim_ = nullptr, *pulseAnim_ = nullptr;

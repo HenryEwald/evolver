@@ -52,6 +52,7 @@ const QList<TargetInfo> &targets()
         {"evolve.modelTree", "Evolve", "model", "Model tree", "Lists the bodies, constraints and quantities."},
         {"evolve.inspector", "Evolve", "inspector", "Inspector", "Shows the published engine values."},
         {"evolve.console", "Evolve", "console", "Console", "Sends commands to the engine."},
+        {"evolve.consoleInput", "Evolve", "consoleInput", "Command input", "Type an engine command; Enter sends it."},
         {"evolve.history", "Evolve", "history", "History", "Records every command that was sent."},
         {"evolve.panelRail", "Evolve", "evolvePanelRail", "Panel rail", "Opens the Evolve panels."},
         {"evolve.openModel", "Evolve", "openModelAction", "Open model", "Loads an Evolver datafile."},
@@ -176,6 +177,33 @@ QString blankTarget(const QString &target)
 QString featureTarget(const QString &target)
 {
     return target.startsWith(QLatin1String("feature:")) ? target.mid(8).trimmed() : QString();
+}
+
+bool parameterisedTarget(const QString &target, QString *workspace, QString *problem)
+{
+    static const QList<QPair<QString, QString>> forms = {
+        {"design.parameter:", "Design"}, {"evolve.inspector:", "Evolve"}, {"editor.line:", "Editor"}};
+    for (const auto &f : forms) {
+        if (!target.startsWith(f.first)) continue;
+        if (workspace) *workspace = f.second;
+        const QString rest = target.mid(f.first.size()).trimmed();
+        QString why;
+        if (rest.isEmpty()) why = "\"" + f.first + "\" needs a name after the colon";
+        else if (f.first == "editor.line:") {
+            bool ok = false;
+            const int n = rest.toInt(&ok);
+            if (!ok || n < 1) why = "\"editor.line:\" needs a line number of at least 1";
+        }
+        if (problem) *problem = why;
+        return true;
+    }
+    return false;
+}
+
+QString targetParameter(const QString &target)
+{
+    const int colon = target.indexOf(':');
+    return colon < 0 ? QString() : target.mid(colon + 1).trimmed();
 }
 
 bool knownWorkspace(const QString &w)
@@ -437,6 +465,13 @@ struct Loader {
         } else if (!s.target.isEmpty() && !blankTarget(s.target).isEmpty()) {
             if (!blankKnown(s.target))
                 error(path, moduleId, instance, "target", "no blank \"" + blankTarget(s.target) + "\" in this step's exercise");
+        } else if (QString w, why; !s.target.isEmpty() && parameterisedTarget(s.target, &w, &why)) {
+            if (!why.isEmpty()) error(path, moduleId, instance, "target", why);
+            else if (versions.value(path, 1) < 2) error(path, moduleId, instance, "target", "\"" + s.target + "\" needs format_version 2");
+            else if (!s.workspace.isEmpty() && s.workspace != w)
+                error(path, moduleId, instance, "target", "\"" + s.target + "\" is in " + w + ", not " + s.workspace);
+            if (s.complete == "target.activated")
+                error(path, moduleId, instance, "complete", "\"" + s.target + "\" cannot be activated; use another event");
         } else if (!s.target.isEmpty()) {
             target = findTarget(s.target);
             if (!target) error(path, moduleId, instance, "target", "unknown target \"" + s.target + "\"");
@@ -490,6 +525,11 @@ struct Loader {
                 if (!blankKnown(an.target))
                     error(path, moduleId, instance, field + ".target", "no blank \"" + blankTarget(an.target) + "\" in this step's exercise");
             } else if (an.target.isEmpty()) error(path, moduleId, instance, field + ".target", "is required (the step has no target)");
+            else if (QString w, why; parameterisedTarget(an.target, &w, &why)) {
+                if (!why.isEmpty()) error(path, moduleId, instance, field + ".target", why);
+                else if (!s.workspace.isEmpty() && s.workspace != w)
+                    error(path, moduleId, instance, field + ".target", "\"" + an.target + "\" is in " + w + ", not " + s.workspace);
+            }
             else if (!t) error(path, moduleId, instance, field + ".target", "unknown target \"" + an.target + "\"");
             else if (!t->workspace.isEmpty() && !s.workspace.isEmpty() && t->workspace != s.workspace)
                 error(path, moduleId, instance, field + ".target", "\"" + an.target + "\" is in " + t->workspace + ", not " + s.workspace);
@@ -512,6 +552,11 @@ struct Loader {
             if (t.isEmpty()) return;
             if (!featureTarget(t).isEmpty()) {
                 if (s.workspace != "Design") fieldError(field, "a design feature is shown in Design; set the step's workspace to Design");
+                return;
+            }
+            if (QString w, why; parameterisedTarget(t, &w, &why)) {
+                if (!why.isEmpty()) fieldError(field, why);
+                else if (!s.workspace.isEmpty() && s.workspace != w) fieldError(field, "\"" + t + "\" is in " + w + ", not " + s.workspace);
                 return;
             }
             const auto *info = findTarget(t);

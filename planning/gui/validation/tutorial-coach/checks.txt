@@ -130,3 +130,28 @@ Task 9 (tours and quizzes in the card):
     tutorial-practice 69/70 (CLI at <repo>/bin/evolver, environmental). Manual replay of that check with
     build-engine/bin/evolver: g 10, g 10 prints 5.1124931277274; the route published 5.1124931277273991 (agree to 1e-15).
   Windows: units, tutorial-coach at 100/200%, the five older routes, bin/ copies.
+
+Task 10 (hotspot quizzes and parameter, inspector, console and line targets):
+  Units: tutorialParameterTargets 15/15; tutorialSchema 18/18 after regenerating (target patterns, the new catalog row
+    evolve.consoleInput and the listing of parameterised forms and hotspot regions).
+  evolve.inspector:KEY resolves by the Inspector's existing row keys (inspectorRowKey "label/<caption>:", the published
+    parameter fields parameter_<name>, or a row object name such as stateEnergy) instead of new inspectorRow_<KEY>
+    names: every row already has a stable key, so shell.cpp is unchanged. design.parameter:NAME is the selected
+    parameter's Expression field, renamed designParameter_<NAME> in designpanel.cpp (no route used its old name).
+  Hotspots: Shell::tutorialRegionAt uses the viewport's projectPoint and pickAt on the current snapshot, 6 px; the
+    edge-type bits are mirrored in snapshot.h (FIXED_EDGE 0x10, CONSTRAINT_EDGE 0x20, BARE_EDGE 0x40 from src/extern.h).
+    While a hotspot quiz is open the coach captures every click (setCapture), so the model is never selected.
+  Route tutorial-coach: failed first attempt 80/81 (kept): design.parameter:AR was 0x0 because Properties shared a
+    tabbed column with another panel after the design opened; the route raises the field's panel as Show target does,
+    and Player::revealTarget now raises the panel of a parameterised target (product fix).
+    Final 81/81: evolve.consoleInput, evolve.inspector:Total energy and :stateFacets, editor.line:3 (one line of the
+    editor-first-datafile practice copy), design.parameter:AR (Expression "2" of template 17) resolve; design.parameter:th
+    has no field while AR is selected. Hotspot on the practice cube (no constraint edges, so the route lesson's correct
+    region is free-surface, as the card says): a click beside the model is "none" and explained; a click on the largest
+    projected facet is free-surface and passes; History unchanged; capture ends once answered.
+    The card asked for "passes on an edge click and explains a facet click": on the cube every edge is a plain
+    free-surface edge (no CONSTRAINT or FIXED bits), so an edge and a facet give the same region; the route uses a miss
+    as the wrong click instead. The contact-line case is played on the Problem 5 fixture in Task 18.
+  Older routes unchanged: tutorial 61/61 (its catalog sweep includes evolve.consoleInput), tutorial-exercise 64/64,
+    tutorial-tube 61/61, tutorial-author 29/29, tutorial-practice 69/70 (CLI path, environmental).
+  Windows: units, the six tutorial routes, bin/ copies.

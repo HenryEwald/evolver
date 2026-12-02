@@ -38,6 +38,8 @@
 #include <QSettings>
 #include <QTextStream>
 #include <QToolButton>
+#include <QTreeWidget>
+#include "viewport.h"
 #include <QWindow>
 #include <QtTest/QTest>
 
@@ -479,6 +481,122 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
               && recap.contains("Evolve 4/4 on your own"),
           "the recap lists the tries and the per-workspace line");
     Verify::captureWindow(&shell, out, "quiz-recap");
+    QTest::mouseClick(primary, Qt::LeftButton);
+
+    // ---- Task 10: targets with a parameter, and a hotspot quiz ---------------------
+    check(player->targetRect("evolve.consoleInput").isValid(), "evolve.consoleInput resolves to " + rect(player->targetRect("evolve.consoleInput")));
+    if (!shell.inspectorDock->isVisible()) { shell.inspectorDock->show(); shell.inspectorDock->raise(); }
+    QTest::qWait(300);
+    check(player->targetRect("evolve.inspector:Total energy").isValid() && player->targetRect("evolve.inspector:stateFacets").isValid(),
+          "evolve.inspector:Total energy (a caption) and :stateFacets (a row name) resolve: "
+              + rect(player->targetRect("evolve.inspector:Total energy")));
+    // editor.line:N: the practice document of editor-first-datafile's exercise.
+    {
+        QList<Tutorial::Diagnostic> dd;
+        player->openForAuthor(":/tutorials/editor-first-datafile.json", &dd);
+        int exerciseStep = -1;
+        for (int i = 0; i < player->session().lesson().steps.size(); ++i)
+            if (player->session().lesson().steps[i].exercise.present()) exerciseStep = i;
+        player->preview(qMax(0, exerciseStep));
+        wait([&] { return player->exercise() != nullptr; }, 8000);
+        QTest::qWait(300);
+        const QRect line3 = player->targetRect("editor.line:3");
+        check(line3.isValid() && line3.height() < 60, "editor.line:3 resolves to one line of the practice copy: " + rect(line3));
+        player->close();
+    }
+    // design.parameter:NAME on the tube fixture (template 17), after the learner selects AR in the browser.
+    {
+        const QString design = out.filePath("elliptic-tube.fe");
+        QFile::remove(design);
+        QFile::copy(":/tutorials/fixtures/elliptic-tube.fe", design);
+        QFile::setPermissions(design, QFile::permissions(design) | QFileDevice::WriteOwner);
+        QString why2;
+        WorkspaceEvidence::userSwitch(shell, 2);
+        check(shell.openDesign(design, &why2, true), "the tube fixture opens in Design: " + why2);
+        QTest::qWait(500);
+        QTreeWidget *tree = nullptr;
+        for (auto *t : shell.findChildren<QTreeWidget *>())
+            if (t->isVisible() && !t->findItems("AR", Qt::MatchExactly | Qt::MatchRecursive).isEmpty()) tree = t;
+        QTreeWidgetItem *ar = tree ? tree->findItems("AR", Qt::MatchExactly | Qt::MatchRecursive).value(0) : nullptr;
+        if (ar) {
+            tree->scrollToItem(ar);
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(ar).center());
+        }
+        QTest::qWait(400);
+        // Properties may share a tabbed column with another panel: raise it as Show target does.
+        for (auto *e : shell.findChildren<QLineEdit *>("designParameter_AR"))
+            for (QWidget *p = e; p; p = p->parentWidget())
+                if (auto *dock = qobject_cast<QDockWidget *>(p)) { dock->show(); dock->raise(); break; }
+        QTest::qWait(400);
+        const QRect field = player->targetRect("design.parameter:AR");
+        QLineEdit *edit = nullptr;
+        for (auto *e : shell.findChildren<QLineEdit *>("designParameter_AR"))
+            if (e->isVisible()) edit = e;
+        note(QString("browser tree %1, AR item %2, field %3 visible %4 region %5 text '%6', properties dock visible %7")
+                 .arg(tree ? tree->objectName() : QString("(none)")).arg(ar != nullptr).arg(edit != nullptr)
+                 .arg(edit && edit->isVisible()).arg(edit ? rect(edit->visibleRegion().boundingRect()) : QString())
+                 .arg(edit ? edit->text() : QString())
+                 .arg(shell.findChild<QWidget *>("designProperties") && shell.findChild<QWidget *>("designProperties")->isVisible()));
+        check(ar && field.isValid() && edit && edit->text() == "2",
+              "selecting AR in the browser shows its Expression field, design.parameter:AR, at " + rect(field));
+        check(player->targetRect("design.parameter:th").isNull(), "design.parameter:th has no field while AR is selected");
+        WorkspaceEvidence::userSwitch(shell, 0);
+        QTest::qWait(300);
+    }
+    // A hotspot quiz on the practice cube: no constraint edges there, so the
+    // route lesson's correct region is the free surface.
+    const QString hotFile = out.filePath("coach-hotspot.json");
+    {
+        QFile f(hotFile);
+        f.open(QIODevice::WriteOnly);
+        f.write(R"({"format_version": 2, "id": "coach-hotspot", "title": "Coach hotspot",
+  "practice": {"model": "fixtures/cube.fe"},
+  "modules": ["hot"],
+  "library": {
+    "hot": {"kind": "quiz", "workspace": "Evolve", "title": "The film", "text": "Find the soap film.", "requires": "model",
+            "quiz": {"type": "hotspot", "question": "Click the free surface.", "target": "evolve.viewport",
+                     "explanation": "The facets are the film.",
+                     "regions": [{"id": "free-surface", "correct": true}, {"id": "wall", "feedback": "The cube has no wall."},
+                                 {"id": "contact-line", "feedback": "The cube has no contact line."}]}}
+  }})");
+    }
+    check(shell.openTutorial(hotFile, &why), "the hotspot lesson opens: " + why);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait(settled) && wait([&] { return player->session().state() == Tutorial::Session::State::Active; }, 5000),
+          "Start opens a fresh practice cube");
+    wait([&] { return shell.viewport && shell.viewport->hasSnapshot(); }, 8000);
+    rest();
+    check(coach->capturing() && !coach->testAttribute(Qt::WA_TransparentForMouseEvents) && player->ringTarget() == player->targetRect("evolve.viewport"),
+          "the hotspot quiz rings the viewport and captures its clicks");
+    const int historyHot = int(shell.historyRecords.size());
+    const QRect vpRect = player->targetRect("evolve.viewport");
+    // A miss: the viewport's top left corner shows no model.
+    const QPoint miss = vpRect.topLeft() + QPoint(8, 8);
+    QTest::mouseClick(coach, Qt::LeftButton, {}, coach->mapFrom(&shell, miss));
+    QTest::qWait(100);
+    check(player->lastRegion() == "none" && card->feedbackState() == Tutorial::Card::Feedback::TryAgain
+              && card->feedbackText().contains("model itself"),
+          "a click beside the model is region none and explained: " + card->feedbackText());
+    // A facet: the projected centroid of the largest published facet.
+    QPoint hit;
+    double area = 0;
+    for (const auto &fc : shell.viewport->snapshot().facets) {
+        QPointF p[3];
+        bool ok = true;
+        for (int i = 0; i < 3 && ok; ++i) ok = shell.viewport->projectPoint(fc.point[i], &p[i]);
+        if (!ok) continue;
+        const double a = qAbs((p[1].x() - p[0].x()) * (p[2].y() - p[0].y()) - (p[2].x() - p[0].x()) * (p[1].y() - p[0].y()));
+        if (a > area) { area = a; hit = shell.viewport->mapTo(&shell, ((p[0] + p[1] + p[2]) / 3).toPoint()); }
+    }
+    QTest::mouseClick(coach, Qt::LeftButton, {}, coach->mapFrom(&shell, hit));
+    QTest::qWait(100);
+    check(player->lastRegion() == "free-surface" && player->quizPassed() && card->feedbackText().contains("The facets are the film"),
+          QString("a click on a facet at %1,%2 is the free surface and passes").arg(hit.x()).arg(hit.y()));
+    check(int(shell.historyRecords.size()) == historyHot, "the hotspot clicks sent nothing (History unchanged)");
+    check(!coach->capturing(), "an answered hotspot no longer captures clicks");
+    Verify::captureWindow(&shell, out, "hotspot");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "Next completes the hotspot quiz");
     QTest::mouseClick(primary, Qt::LeftButton);
 
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");

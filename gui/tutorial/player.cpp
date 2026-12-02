@@ -8,6 +8,7 @@
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
 #include "ide/feeditor.h"
+#include <Qsci/qsciscintillabase.h>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -368,6 +369,11 @@ void Player::build()
     connect(contextButton_, &QPushButton::clicked, this, [this] { runContext(); });
 
     overlay_ = new Coach(w);
+    overlay_->onCutoutClicked = [this](const QPoint &at) { hotspotClick(at); };
+    overlay_->onScrimClicked = [this] {
+        // A click outside a blocked target: the card pulses once (the coach pulsed the ring).
+        if (card_ && card_->isVisible()) card_->raise();
+    };
     timer_ = new QTimer(this);
     timer_->setInterval(120);
     connect(timer_, &QTimer::timeout, this, [this] { refresh(); });
@@ -703,7 +709,27 @@ QString Player::viewedTarget() const
     if (!s) return QString();
     // A tour rings its current stop; a review of a tour shows its first.
     if (!s->stops.isEmpty()) return s->stops.value(session_.reviewing() ? 0 : session_.stop()).target;
+    // A hotspot quiz rings the target its regions belong to.
+    if (s->target.isEmpty() && s->quiz.type == "hotspot") return s->quiz.hotspotTarget;
     return s->target;
+}
+
+bool Player::hotspotClick(const QPoint &windowPos)
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || session_.reviewing() || !s || s->quiz.type != "hotspot" || quizPassed_)
+        return false;
+    // The view answers which region the pixel shows; nothing is selected or sent.
+    lastRegion_ = host_.regionAt ? host_.regionAt(s->quiz.hotspotTarget, windowPos) : QString("none");
+    const auto r = checkQuiz(s->quiz, {}, QString(), lastRegion_);
+    session_.noteAttempt();
+    quizPassed_ = r.correct;
+    quizError_ = !r.correct;
+    quizText_ = r.correct ? "<b>Correct.</b> " + r.feedback.toHtmlEscaped() : r.feedback.toHtmlEscaped();
+    saveProgress();
+    render();
+    refresh();
+    return true;
 }
 
 QList<Annotation> Player::viewedAnnotations() const
@@ -1016,9 +1042,50 @@ void Player::connectTarget()
     connectedToken_ = token;
 }
 
+QString Player::practiceDocument() const
+{
+    // The lesson's practice document: the current exercise copy, else the
+    // last checked one (a later step may point at a line of it).
+    if (!exercisePath_.isEmpty() && QFileInfo::exists(exercisePath_)) return exercisePath_;
+    return checkedPath_;
+}
+
+QWidget *Player::resolveParameterised(const QString &targetId) const
+{
+    const QString key = targetParameter(targetId);
+    auto *w = host_.window;
+    auto shown = [&](QWidget *c) { return c && c->isVisible() && c->window() == w && !c->visibleRegion().isEmpty(); };
+    if (targetId.startsWith(QLatin1String("design.parameter:"))) {
+        // The Properties field of the selected design parameter (designpanel.cpp).
+        for (auto *c : w->findChildren<QWidget *>("designParameter_" + key))
+            if (shown(c)) return c;
+        return nullptr;
+    }
+    if (targetId.startsWith(QLatin1String("evolve.inspector:"))) {
+        // A row by its caption ("Total energy"), a published parameter's field
+        // ("aa") or a row object name ("stateEnergy").
+        auto *dock = w->findChild<QDockWidget *>("inspector");
+        QWidget *root = dock ? static_cast<QWidget *>(dock) : w;
+        for (auto *c : root->findChildren<QWidget *>()) {
+            if (!shown(c)) continue;
+            const QString row = c->property("inspectorRowKey").toString();
+            if ((!row.isEmpty() && row.compare("label/" + key + ":", Qt::CaseInsensitive) == 0)
+                || c->objectName() == "parameter_" + key || c->objectName() == key)
+                return c;
+        }
+        return nullptr;
+    }
+    if (targetId.startsWith(QLatin1String("editor.line:"))) {
+        auto *editor = host_.editorFor ? host_.editorFor(practiceDocument()) : nullptr;
+        return editor && shown(editor->viewport()) ? editor->viewport() : nullptr;
+    }
+    return nullptr;
+}
+
 QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
 {
     if (actionOut) *actionOut = nullptr;
+    if (parameterisedTarget(targetId)) return resolveParameterised(targetId);
     if (!blankTarget(targetId).isEmpty())
         return exercise_ && exercise_->alive() && exercise_->viewport() && exercise_->viewport()->isVisible()
                    ? exercise_->viewport() : nullptr;
@@ -1067,6 +1134,21 @@ QRect Player::targetRect(const QString &targetId) const
         if (shown.isEmpty()) return QRect();
         return QRect(vp->mapTo(host_.window, shown.topLeft()), shown.size());
     }
+    if (targetId.startsWith(QLatin1String("editor.line:"))) {
+        // Line N of the practice document, recomputed on every refresh so it
+        // follows scrolling, wrapping and zoom (as a blank's range does).
+        auto *vp = resolve(targetId);
+        auto *editor = vp ? dynamic_cast<Ide::FeEditor *>(vp->parentWidget()) : nullptr;
+        if (!editor) return QRect();
+        const long line = targetParameter(targetId).toLong() - 1;
+        if (line >= editor->SendScintilla(QsciScintillaBase::SCI_GETLINECOUNT)) return QRect();
+        const long pos = editor->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE, (unsigned long)line);
+        const int y = int(editor->SendScintilla(QsciScintillaBase::SCI_POINTYFROMPOSITION, 0UL, pos));
+        const int h = int(editor->SendScintilla(QsciScintillaBase::SCI_TEXTHEIGHT, (unsigned long)line));
+        const QRect box = QRect(0, y, vp->width(), h).intersected(vp->visibleRegion().boundingRect());
+        if (box.isEmpty()) return QRect();
+        return QRect(vp->mapTo(host_.window, box.topLeft()), box.size());
+    }
     auto *c = resolve(targetId);
     if (!c) return QRect();
     const QRect visible = c->visibleRegion().boundingRect();
@@ -1077,7 +1159,7 @@ QRect Player::targetRect(const QString &targetId) const
 void Player::revealTarget()
 {
     const auto *s = session_.viewedStep();
-    if (!s || s->target.isEmpty()) return;
+    if (!s || viewedTarget().isEmpty()) return;
     // Annotation targets in a closed or tabbed panel come forward first, so
     // the primary target's panel is the one left on top.
     for (const auto &a : s->annotations) {
@@ -1097,7 +1179,26 @@ void Player::revealTarget()
         }
         return;
     }
-    const auto *info = findTarget(s->target);
+    // Format version 2: a target with a parameter is raised with its panel
+    // (Properties may share a tabbed column with another panel).
+    if (const QString t = viewedTarget(); parameterisedTarget(t)) {
+        const QString key = targetParameter(t);
+        const QString name = t.startsWith(QLatin1String("design.parameter:")) ? "designParameter_" + key
+                             : t.startsWith(QLatin1String("evolve.inspector:")) ? QString("inspector") : QString();
+        if (t.startsWith(QLatin1String("editor.line:"))) {
+            if (host_.openDocument && !practiceDocument().isEmpty()) host_.openDocument(practiceDocument(), nullptr);
+            return;
+        }
+        for (auto *c : host_.window->findChildren<QWidget *>(name))
+            for (QWidget *p = c; p; p = p->parentWidget())
+                if (auto *d = qobject_cast<QDockWidget *>(p)) {
+                    if (host_.revealDock) host_.revealDock(d);
+                    else { d->show(); d->raise(); }
+                    break;
+                }
+        return;
+    }
+    const auto *info = findTarget(viewedTarget());
     if (!info) return;
     QWidget *c = host_.window->findChild<QWidget *>(info->objectName);
     // A control its panel builds only while shown: open that panel.
@@ -1187,6 +1288,9 @@ void Player::refresh()
         }
     overlay_->setTagContext(tags_->isChecked(), dockRect, controls);
     feedFloating(s);
+    // A hotspot quiz takes the clicks on its target until it is answered.
+    const auto *cur = session_.currentStep();
+    overlay_->setCapture(cur && !session_.reviewing() && cur->quiz.type == "hotspot" && !quizPassed_);
     if (coachMode()) {
         // The coach rings the settled target (the workspace button during a
         // hop) and dims the rest; feedCoach settles it and places the card.
@@ -1196,8 +1300,13 @@ void Player::refresh()
         for (const auto &note : notes)
             if (note.target != primary) rings << Coach::Ring{note.target, note.number, false};
         const QString kind = s ? kindOf(*s) : QString();
-        const double dim = kind == "read" || session_.reviewing() ? 0.55 : 0.30;
-        overlay_->setScene(rings, notes, Coach::ScrimPolicy::Dim, dim);
+        const double dim = kind == "read" || kind == "tour" || kind == "quiz" || session_.reviewing() ? 0.55 : 0.30;
+        // A step's own scrim (version 2), else Dim; a tour blocks by default.
+        const QString scrim = s && !s->scrim.isEmpty() ? s->scrim : kind == "tour" ? QString("block") : QString("dim");
+        const auto policy = hopping() ? Coach::ScrimPolicy::Dim
+                            : scrim == "block" ? Coach::ScrimPolicy::Block
+                            : scrim == "none" ? Coach::ScrimPolicy::None : Coach::ScrimPolicy::Dim;
+        overlay_->setScene(rings, notes, policy, dim);
     } else {
         overlay_->setScene(rings, notes, Coach::ScrimPolicy::None);
     }

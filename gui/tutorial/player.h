@@ -90,6 +90,12 @@ public:
         std::function<QString(const QString &page)> manualUrl;
         // Overlay coach (D-251): the workspace bar's lesson chip.
         std::function<void(const QString &title, int done, int total, bool visible)> lessonChip;
+        // Format version 2: the Editor showing a document, if it is open
+        // (nothing is opened), and the hotspot region a click at a window
+        // position hits on a target ("contact-line", "free-surface", "wall",
+        // "none"), answered by the view's own projection and pick.
+        std::function<Ide::FeEditor *(const QString &path)> editorFor;
+        std::function<QString(const QString &target, const QPoint &windowPos)> regionAt;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -224,6 +230,9 @@ public:
     bool quizPassed() const { return quizPassed_; }
     QString quizResult() const { return quizText_; }
     bool previousStop();
+    // A hotspot quiz's click, at a window position (the coach captures it).
+    bool hotspotClick(const QPoint &windowPos);
+    QString lastRegion() const { return lastRegion_; }
 
     // Dock controls (also reachable by keyboard in the dock).
     bool continueStep();
@@ -362,6 +371,9 @@ private:
     QPushButton *quizCheck_ = nullptr;
     QLabel *quizLabel_ = nullptr;
     void renderPanelQuiz(const Step *current);
+    QWidget *resolveParameterised(const QString &targetId) const;
+    QString practiceDocument() const;
+    QString lastRegion_;
 };
 
 } // namespace Tutorial

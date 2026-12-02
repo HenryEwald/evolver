@@ -162,8 +162,10 @@ void Coach::applyInput()
     // Dim and None pass every click through. Block swallows clicks on the
     // scrim and lets those inside the cutout reach the control below.
     const bool block = policy_ == ScrimPolicy::Block;
-    setAttribute(Qt::WA_TransparentForMouseEvents, !block);
-    if (block) {
+    setAttribute(Qt::WA_TransparentForMouseEvents, !block && !capture_);
+    if (capture_) {
+        clearMask();   // the cutout too: a hotspot click is answered, not forwarded
+    } else if (block) {
         QRegion region(rect());
         // The cutout is the target itself (2 px in from the ring's line, so
         // the ring stays painted inside the mask).
@@ -172,6 +174,13 @@ void Coach::applyInput()
     } else {
         clearMask();
     }
+}
+
+void Coach::setCapture(bool capture)
+{
+    if (capture == capture_) return;
+    capture_ = capture;
+    applyInput();
 }
 
 void Coach::pulse()
@@ -193,8 +202,13 @@ bool Coach::eventFilter(QObject *o, QEvent *e)
 
 void Coach::mousePressEvent(QMouseEvent *e)
 {
-    // Only reached under Block, outside the cutout.
+    // Under Block, outside the cutout; while capturing, anywhere.
     e->accept();
+    const QPoint at = e->position().toPoint();
+    if (capture_ && !shown_.isNull() && shown_.contains(at)) {
+        if (onCutoutClicked) onCutoutClicked(mapTo(window(), at));
+        return;
+    }
     pulse();
     if (onScrimClicked) onScrimClicked();
 }

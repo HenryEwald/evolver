@@ -514,6 +514,7 @@ Targets (id | workspace | control | label | description)
   evolve.modelTree | Evolve | model | Model tree | Lists the bodies, constraints and quantities.
   evolve.inspector | Evolve | inspector | Inspector | Shows the published engine values.
   evolve.console | Evolve | console | Console | Sends commands to the engine.
+  evolve.consoleInput | Evolve | consoleInput | Command input | Type an engine command; Enter sends it.
   evolve.history | Evolve | history | History | Records every command that was sent.
   evolve.panelRail | Evolve | evolvePanelRail | Panel rail | Opens the Evolve panels.
   evolve.openModel | Evolve | openModelAction | Open model | Loads an Evolver datafile.
@@ -535,6 +536,13 @@ Targets (id | workspace | control | label | description)
   editor.problems | Editor | ideBottom | Problems | Lists the local and engine diagnostics of the current document.
   blank:ID | Editor | a blank of the step's exercise
   feature:NAME | Design | a feature of the open design
+  design.parameter:NAME | Design | the Properties field of design parameter NAME (version 2)
+  evolve.inspector:KEY | Evolve | the Inspector row KEY: a caption, a parameter or a row name (version 2)
+  editor.line:N | Editor | line N of the lesson's practice document (version 2)
+Hotspot regions of evolve.viewport (quiz.regions[].id)
+  contact-line | an edge on a constraint (CONSTRAINT_EDGE), or the facet edge nearest the click
+  free-surface | a facet of the model, not a constraint surface
+  wall | a constraint surface the display draws, or a fixed edge
 Events (id | description)
   continue | The learner chooses Continue.
   target.activated | The learner triggers the step's target (button, menu or shortcut). Needs target.

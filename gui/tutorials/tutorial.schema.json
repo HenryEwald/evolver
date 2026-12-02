@@ -910,6 +910,7 @@
                         "evolve.modelTree",
                         "evolve.inspector",
                         "evolve.console",
+                        "evolve.consoleInput",
                         "evolve.history",
                         "evolve.panelRail",
                         "evolve.openModel",
@@ -937,6 +938,18 @@
                 },
                 {
                     "pattern": "^feature:.+$",
+                    "type": "string"
+                },
+                {
+                    "pattern": "^design\\.parameter:.+$",
+                    "type": "string"
+                },
+                {
+                    "pattern": "^evolve\\.inspector:.+$",
+                    "type": "string"
+                },
+                {
+                    "pattern": "^editor\\.line:[1-9][0-9]*$",
                     "type": "string"
                 }
             ],

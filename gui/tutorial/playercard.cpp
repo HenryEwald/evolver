@@ -623,6 +623,23 @@ void Player::renderCard()
                     card_->setPrimary("Check", current);
                     primaryAction_ = [this] { checkQuizAnswer(); };
                 }
+            } else if (kind == "quiz" && s->quiz.type == "hotspot") {
+                // The coach captures clicks on the ringed target; the view says
+                // which region was hit. Nothing is selected or sent.
+                if (rebuild) {
+                    actQuestion_ = cardLabel("tutorialCardHotspot");
+                    layout->addWidget(actQuestion_);
+                }
+                const auto *info = findTarget(s->quiz.hotspotTarget);
+                if (actQuestion_)
+                    actQuestion_->setText("<b>" + s->quiz.question.toHtmlEscaped() + "</b><br>Click in the ringed "
+                                          + (info ? info->label : s->quiz.hotspotTarget).toHtmlEscaped() + ".");
+                if (!quizText_.isEmpty()) {
+                    fbState = quizPassed_ ? Card::Feedback::Correct : Card::Feedback::TryAgain;
+                    fbText = quizText_;
+                }
+                card_->setPrimary(quizPassed_ ? "Next" : "Click your answer", current && quizPassed_);
+                primaryAction_ = [this] { continueStep(); };
             } else if (kind == "challenge") {
                 if (rebuild) {
                     actWaiting_ = cardLabel("tutorialCardChallenge");

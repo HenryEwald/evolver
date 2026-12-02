@@ -360,3 +360,41 @@ UNIT_SUITE(tutorialTourQuiz)
     Session fresh(l);
     u.check(workspaceRecap(fresh).startsWith("Design 0/2"), "an unstarted lesson recaps 0 done per workspace");
 }
+
+// ---- Targets with a parameter (Task 10) -------------------------------------
+UNIT_SUITE(tutorialParameterTargets)
+{
+    QString w, why;
+    u.check(parameterisedTarget("design.parameter:AR", &w, &why) && w == "Design" && why.isEmpty() && targetParameter("design.parameter:AR") == "AR",
+            "design.parameter:AR is a Design target with parameter AR");
+    u.check(parameterisedTarget("evolve.inspector:Total energy", &w, &why) && w == "Evolve" && why.isEmpty()
+                && targetParameter("evolve.inspector:Total energy") == "Total energy",
+            "evolve.inspector:Total energy keeps its spaces");
+    u.check(parameterisedTarget("editor.line:1700", &w, &why) && w == "Editor" && why.isEmpty() && targetParameter("editor.line:1700") == "1700",
+            "editor.line:1700 is an Editor target");
+    u.check(parameterisedTarget("editor.line:0", &w, &why) && why.contains("at least 1"), "editor.line:0 is malformed");
+    u.check(parameterisedTarget("editor.line:x", &w, &why) && why.contains("line number"), "editor.line:x is malformed");
+    u.check(parameterisedTarget("design.parameter:", &w, &why) && why.contains("needs a name"), "an empty parameter is malformed");
+    u.check(!parameterisedTarget("evolve.viewport") && !parameterisedTarget("feature:Tube") && !parameterisedTarget("blank:th"),
+            "catalog, feature and blank targets are not parameterised");
+    u.check(findTarget("evolve.consoleInput") && findTarget("evolve.consoleInput")->objectName == "consoleInput",
+            "evolve.consoleInput is in the catalog");
+    QList<Diagnostic> d;
+    auto l = loadOne(R"({"kind": "read", "workspace": "Design", "title": "AR", "text": "This field.", "target": "design.parameter:AR",
+        "annotations": [{"target": "design.parameter:th", "label": "th"}]})", &d);
+    u.check(l.valid(), "a version 2 step may target design.parameter:AR and tag design.parameter:th");
+    l = loadOne(R"({"kind": "tour", "workspace": "Evolve", "title": "T", "text": "x",
+        "stops": [{"target": "evolve.inspector:Total energy", "title": "E"}, {"target": "evolve.consoleInput", "title": "In"}]})", &d);
+    u.check(l.valid(), "tour stops may use evolve.inspector:KEY and evolve.consoleInput");
+    l = loadOne(R"({"kind": "quiz", "workspace": "Editor", "title": "L", "text": "x", "target": "editor.line:1700",
+        "quiz": {"type": "single", "question": "q", "choices": [{"text": "a", "correct": true}, {"text": "b"}]}})", &d);
+    u.check(l.valid() && l.steps[0].target == "editor.line:1700", "a quiz may be tagged on editor.line:1700");
+    l = loadOne(R"({"title": "T", "text": "x", "complete": "continue", "target": "design.parameter:AR"})", &d, 1);
+    u.check(!l.valid() && says(d, "target", "needs format_version 2"), "a version 1 file cannot use a parameterised target");
+    l = loadOne(R"({"kind": "read", "workspace": "Evolve", "title": "T", "text": "x", "target": "design.parameter:AR"})", &d);
+    u.check(!l.valid() && says(d, "target", "is in Design, not Evolve"), "a parameterised target in another workspace is refused");
+    l = loadOne(R"({"kind": "action", "workspace": "Editor", "title": "T", "text": "x", "target": "editor.line:3", "complete": "target.activated"})", &d);
+    u.check(!l.valid() && says(d, "complete", "cannot be activated"), "a line cannot be activated");
+    l = loadOne(R"({"kind": "read", "workspace": "Editor", "title": "T", "text": "x", "target": "editor.line:0"})", &d);
+    u.check(!l.valid() && says(d, "target", "at least 1"), "a malformed line target is refused");
+}
